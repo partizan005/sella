@@ -12,6 +12,7 @@ dp = Dispatcher()
 menu = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+        [KeyboardButton(text="⚙️ Админка", web_app=WebAppInfo(url="https://sella-chi.vercel.app/admin.html"))],
         [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
     ],
     resize_keyboard=True

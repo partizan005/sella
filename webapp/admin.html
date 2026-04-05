@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nevo Admin</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
     <style>
@@ -29,6 +30,12 @@
             margin-bottom: 24px;
         }
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+@media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+    .form-card { padding: 16px; }
+}
         .form-field { display: flex; flex-direction: column; gap: 6px; }
         .form-field.full { grid-column: 1 / -1; }
         .form-label {
@@ -164,6 +171,7 @@
     <div class="toast" id="toast"></div>
 
     <script>
+        window.Telegram.WebApp.expand();
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
         const { createClient } = window.supabase;
