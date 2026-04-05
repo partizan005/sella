@@ -3,133 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sella</title>
+    <title>Nevo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script>
-        window.Telegram.WebApp.expand();
-    
-        // Корзина
-        let cart = [];
-    
-        function addToCart(name, price) {
-            const existing = cart.find(item => item.name === name);
-            if (existing) {
-                existing.qty += 1;
-            } else {
-                cart.push({ name, price, qty: 1 });
-            }
-            updateCartBadge();
-            showToast(name + ' добавлен в корзину');
-        }
-    
-        function updateCartBadge() {
-            const total = cart.reduce((sum, item) => sum + item.qty, 0);
-            const badge = document.getElementById('cartBadge');
-            if (total > 0) {
-                badge.style.display = 'flex';
-                badge.innerText = total;
-            } else {
-                badge.style.display = 'none';
-            }
-        }
-    
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            toast.innerText = msg;
-            toast.style.display = 'block';
-            setTimeout(() => toast.style.display = 'none', 2000);
-        }
-    
-        function openCart() {
-            document.getElementById('homePage').style.display = 'none';
-            document.getElementById('clothesPage').style.display = 'none';
-            document.getElementById('beautyPage').style.display = 'none';
-            document.getElementById('cartPage').style.display = 'block';
-            document.getElementById('backBtn').style.display = 'block';
-            renderCart();
-        }
-    
-        function renderCart() {
-            const container = document.getElementById('cartItems');
-            if (cart.length === 0) {
-                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Корзина пуста</div>';
-                document.getElementById('cartTotal').style.display = 'none';
-                return;
-            }
-            container.innerHTML = cart.map(item => `
-                <div class="cart-item">
-                    <div class="cart-item-info">
-                        <div class="cart-item-name">${item.name}</div>
-                        <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
-                    </div>
-                    <div class="cart-item-qty">
-                        <button onclick="changeQty('${item.name}', -1)">−</button>
-                        <span>${item.qty}</span>
-                        <button onclick="changeQty('${item.name}', 1)">+</button>
-                    </div>
-                </div>
-            `).join('');
-    
-            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-            document.getElementById('cartTotal').style.display = 'block';
-            document.getElementById('cartTotalPrice').innerText = total.toLocaleString() + ' ₽';
-        }
-    
-        function changeQty(name, delta) {
-            let currentProduct = null;
-let selectedSize = null;
-
-function openProduct(icon, name, price, desc, sizes) {
-    currentProduct = { icon, name, price };
-    selectedSize = null;
-
-    document.getElementById('productImg').innerText = icon;
-    document.getElementById('productName').innerText = name;
-    document.getElementById('productPrice').innerText = price.toLocaleString() + ' ₽';
-    document.getElementById('productDesc').innerText = desc;
-
-    const sizesEl = document.getElementById('productSizes');
-    if (sizes.length > 0) {
-        sizesEl.innerHTML = sizes.map(s => `
-            <button class="size-btn" onclick="selectSize(this, '${s}')">${s}</button>
-        `).join('');
-        sizesEl.style.display = 'flex';
-        document.querySelector('.sizes-title').style.display = 'block';
-    } else {
-        sizesEl.style.display = 'none';
-        document.querySelector('.sizes-title').style.display = 'none';
-    }
-
-    document.getElementById('productAddBtn').onclick = () => {
-        const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
-        addToCart(finalName, price);
-    };
-
-    document.getElementById('homePage').style.display = 'none';
-    document.getElementById('clothesPage').style.display = 'none';
-    document.getElementById('beautyPage').style.display = 'none';
-    document.getElementById('cartPage').style.display = 'none';
-    document.getElementById('productPage').style.display = 'block';
-    document.getElementById('backBtn').style.display = 'block';
-}
-
-function selectSize(btn, size) {
-    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedSize = size;
-}
-            const item = cart.find(i => i.name === name);
-            if (item) {
-                item.qty += delta;
-                if (item.qty <= 0) cart = cart.filter(i => i.name !== name);
-            }
-            updateCartBadge();
-            renderCart();
-        }
-    </script>
     <style>
         /* ===== CSS ПЕРЕМЕННЫЕ ДЛЯ ТЕМ ===== */
         body.theme-neutral {
@@ -186,6 +64,9 @@ function selectSize(btn, size) {
             align-items: center;
             justify-content: space-between;
             transition: background-color 0.4s ease, border-color 0.4s ease;
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         .header-logo {
@@ -203,6 +84,7 @@ function selectSize(btn, size) {
             color: var(--text);
             font-size: 20px;
             cursor: pointer;
+            width: 40px;
         }
 
         /* ===== ГЛАВНАЯ СТРАНИЦА ===== */
@@ -289,6 +171,7 @@ function selectSize(btn, size) {
             border-radius: 16px;
             overflow: hidden;
             transition: all 0.4s ease;
+            cursor: pointer;
         }
 
         .product-img {
@@ -337,82 +220,219 @@ function selectSize(btn, size) {
         .product-btn:active {
             opacity: 0.8;
         }
+
         /* ===== СТРАНИЦА ТОВАРА ===== */
-.product-detail {
-    display: none;
-    padding: 16px;
-}
+        .product-detail {
+            display: none;
+            padding: 16px;
+        }
 
-.product-detail-img {
-    width: 100%;
-    height: 260px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 80px;
-    margin-bottom: 16px;
-}
+        .product-detail-img {
+            width: 100%;
+            height: 260px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            margin-bottom: 16px;
+        }
 
-.product-detail-name {
-    font-family: 'Manrope', sans-serif;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 6px;
-}
+        .product-detail-name {
+            font-family: 'Manrope', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
 
-.product-detail-price {
-    font-family: 'Manrope', sans-serif;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--accent);
-    margin-bottom: 16px;
-}
+        .product-detail-price {
+            font-family: 'Manrope', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
 
-.product-detail-desc {
-    font-size: 14px;
-    color: var(--text-secondary);
-    line-height: 1.6;
-    margin-bottom: 20px;
-}
+        .product-detail-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
 
-.sizes-title {
-    font-family: 'Manrope', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-}
+        .sizes-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
 
-.sizes {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 24px;
-}
+        .sizes {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
 
-.size-btn {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-family: 'Manrope', sans-serif;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
+        .size-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
 
-.size-btn.active {
-    background: var(--button);
-    border-color: var(--button);
-    color: white;
-}
+        .size-btn.active {
+            background: var(--button);
+            border-color: var(--button);
+            color: white;
+        }
+
+        /* ===== КОРЗИНА ===== */
+        .cart-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            transition: all 0.4s ease;
+        }
+
+        .cart-item-name {
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .cart-item-price {
+            font-size: 13px;
+            color: var(--accent);
+            margin-top: 4px;
+        }
+
+        .cart-item-qty {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cart-item-qty button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .cart-item-qty span {
+            font-weight: 600;
+            color: var(--text);
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .cart-total {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+            transition: all 0.4s ease;
+        }
+
+        .cart-total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .cart-total-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .cart-total-price {
+            font-family: 'Manrope', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .checkout-btn {
+            width: 100%;
+            background: var(--button);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: opacity 0.2s ease;
+        }
+
+        .checkout-btn:active {
+            opacity: 0.8;
+        }
+
+        /* ===== TOAST ===== */
+        #toast {
+            display: none;
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--button);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            z-index: 999;
+            white-space: nowrap;
+        }
+
+        /* ===== BADGE ===== */
+        .nav-badge-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        #cartBadge {
+            display: none;
+            position: absolute;
+            top: -6px;
+            right: -8px;
+            background: #e74c3c;
+            color: white;
+            font-size: 10px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
 
         /* ===== BOTTOM NAV ===== */
         .bottom-nav {
@@ -425,6 +445,7 @@ function selectSize(btn, size) {
             display: flex;
             padding: 10px 0;
             transition: background-color 0.4s ease, border-color 0.4s ease;
+            z-index: 100;
         }
 
         .nav-item {
@@ -450,153 +471,20 @@ function selectSize(btn, size) {
         .page-content {
             padding-bottom: 70px;
         }
-        /* ===== КОРЗИНА ===== */
-.cart-item {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-    transition: all 0.4s ease;
-}
-
-.cart-item-name {
-    font-family: 'Manrope', sans-serif;
-    font-weight: 600;
-    font-size: 14px;
-    color: var(--text);
-}
-
-.cart-item-price {
-    font-size: 13px;
-    color: var(--accent);
-    margin-top: 4px;
-}
-
-.cart-item-qty {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.cart-item-qty button {
-    background: var(--accent);
-    color: white;
-    border: none;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-.cart-item-qty span {
-    font-weight: 600;
-    color: var(--text);
-    min-width: 20px;
-    text-align: center;
-}
-
-.cart-total {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    margin-top: 16px;
-    transition: all 0.4s ease;
-}
-
-.cart-total-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-}
-
-.cart-total-label {
-    font-size: 14px;
-    color: var(--text-secondary);
-}
-
-.cart-total-price {
-    font-family: 'Manrope', sans-serif;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text);
-}
-
-.checkout-btn {
-    width: 100%;
-    background: var(--button);
-    color: white;
-    border: none;
-    padding: 14px;
-    border-radius: 12px;
-    font-size: 15px;
-    font-family: 'Manrope', sans-serif;
-    font-weight: 600;
-    cursor: pointer;
-    letter-spacing: 1px;
-    transition: opacity 0.2s ease;
-}
-
-.checkout-btn:active {
-    opacity: 0.8;
-}
-
-/* ===== TOAST ===== */
-#toast {
-    display: none;
-    position: fixed;
-    bottom: 80px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--button);
-    color: white;
-    padding: 10px 20px;
-    border-radius: 20px;
-    font-size: 13px;
-    z-index: 999;
-    white-space: nowrap;
-}
-
-/* ===== BADGE ===== */
-.nav-badge-wrap {
-    position: relative;
-    display: inline-block;
-}
-
-#cartBadge {
-    display: none;
-    position: absolute;
-    top: -6px;
-    right: -8px;
-    background: #e74c3c;
-    color: white;
-    font-size: 10px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-}
     </style>
 </head>
 <body class="theme-neutral">
 
     <!-- HEADER -->
     <div class="header">
-        <button class="back-btn" id="backBtn" onclick="goHome()">←</button>
+        <button class="back-btn" id="backBtn" onclick="goBack()">←</button>
         <div class="header-logo">NEVO</div>
         <div style="width:40px"></div>
     </div>
 
-    <!-- ГЛАВНАЯ СТРАНИЦА -->
     <div class="page-content">
+
+        <!-- ГЛАВНАЯ СТРАНИЦА -->
         <div class="home-page" id="homePage">
             <div class="home-title">Выберите категорию</div>
             <div class="categories">
@@ -624,116 +512,118 @@ function selectSize(btn, size) {
         </div>
 
         <!-- СТРАНИЦА ОДЕЖДЫ -->
-        <div class="product-card" onclick="openProduct('👗', 'Платье летнее', 2490, 'Лёгкое летнее платье из натуральной ткани. Идеально для жаркой погоды.', ['XS','S','M','L','XL'])">
-            <div class="product-img">👗</div>
-            <div class="product-info">
-                <div class="product-name">Платье летнее</div>
-                <div class="product-price">2 490 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Платье летнее', 2490)">В корзину</button>
-            </div>
-        </div>
-        
-        <div class="product-card" onclick="openProduct('👕', 'Футболка базовая', 1290, 'Базовая футболка из 100% хлопка. Подходит для любого образа.', ['S','M','L','XL'])">
-            <div class="product-img">👕</div>
-            <div class="product-info">
-                <div class="product-name">Футболка базовая</div>
-                <div class="product-price">1 290 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Футболка базовая', 1290)">В корзину</button>
-            </div>
-        </div>
-        
-        <div class="product-card" onclick="openProduct('🧥', 'Куртка осенняя', 5990, 'Тёплая осенняя куртка. Защитит от ветра и лёгкого дождя.', ['S','M','L','XL'])">
-            <div class="product-img">🧥</div>
-            <div class="product-info">
-                <div class="product-name">Куртка осенняя</div>
-                <div class="product-price">5 990 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Куртка осенняя', 5990)">В корзину</button>
-            </div>
-        </div>
-        
-        <div class="product-card" onclick="openProduct('👖', 'Джинсы slim', 3490, 'Джинсы slim fit из качественного денима. Современный крой.', ['S','M','L','XL'])">
-            <div class="product-img">👖</div>
-            <div class="product-info">
-                <div class="product-name">Джинсы slim</div>
-                <div class="product-price">3 490 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Джинсы slim', 3490)">В корзину</button>
+        <div class="category-page" id="clothesPage">
+            <div class="products-grid">
+                <div class="product-card" onclick="openProduct('👗', 'Платье летнее', 2490, 'Лёгкое летнее платье из натуральной ткани. Идеально для жаркой погоды.', ['XS','S','M','L','XL'])">
+                    <div class="product-img">👗</div>
+                    <div class="product-info">
+                        <div class="product-name">Платье летнее</div>
+                        <div class="product-price">2 490 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Платье летнее', 2490)">В корзину</button>
+                    </div>
+                </div>
+                <div class="product-card" onclick="openProduct('👕', 'Футболка базовая', 1290, 'Базовая футболка из 100% хлопка. Подходит для любого образа.', ['S','M','L','XL'])">
+                    <div class="product-img">👕</div>
+                    <div class="product-info">
+                        <div class="product-name">Футболка базовая</div>
+                        <div class="product-price">1 290 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Футболка базовая', 1290)">В корзину</button>
+                    </div>
+                </div>
+                <div class="product-card" onclick="openProduct('🧥', 'Куртка осенняя', 5990, 'Тёплая осенняя куртка. Защитит от ветра и лёгкого дождя.', ['S','M','L','XL'])">
+                    <div class="product-img">🧥</div>
+                    <div class="product-info">
+                        <div class="product-name">Куртка осенняя</div>
+                        <div class="product-price">5 990 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Куртка осенняя', 5990)">В корзину</button>
+                    </div>
+                </div>
+                <div class="product-card" onclick="openProduct('👖', 'Джинсы slim', 3490, 'Джинсы slim fit из качественного денима. Современный крой.', ['S','M','L','XL'])">
+                    <div class="product-img">👖</div>
+                    <div class="product-info">
+                        <div class="product-name">Джинсы slim</div>
+                        <div class="product-price">3 490 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Джинсы slim', 3490)">В корзину</button>
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- СТРАНИЦА КОСМЕТИКИ -->
-        <div class="product-card" onclick="openProduct('💄', 'Помада стойкая', 890, 'Стойкая помада до 12 часов. Насыщенный цвет и комфортное нанесение.', [])">
-            <div class="product-img">💄</div>
-            <div class="product-info">
-                <div class="product-name">Помада стойкая</div>
-                <div class="product-price">890 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Помада стойкая', 890)">В корзину</button>
+        <div class="category-page" id="beautyPage">
+            <div class="products-grid">
+                <div class="product-card" onclick="openProduct('💄', 'Помада стойкая', 890, 'Стойкая помада до 12 часов. Насыщенный цвет и комфортное нанесение.', [])">
+                    <div class="product-img">💄</div>
+                    <div class="product-info">
+                        <div class="product-name">Помада стойкая</div>
+                        <div class="product-price">890 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Помада стойкая', 890)">В корзину</button>
+                    </div>
+                </div>
+                <div class="product-card" onclick="openProduct('🧴', 'Крем для лица', 1590, 'Увлажняющий крем для всех типов кожи. Натуральные компоненты.', [])">
+                    <div class="product-img">🧴</div>
+                    <div class="product-info">
+                        <div class="product-name">Крем для лица</div>
+                        <div class="product-price">1 590 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Крем для лица', 1590)">В корзину</button>
+                    </div>
+                </div>
+                <div class="product-card" onclick="openProduct('🌸', 'Парфюм нежный', 2990, 'Лёгкий цветочный аромат. Стойкость до 8 часов.', [])">
+                    <div class="product-img">🌸</div>
+                    <div class="product-info">
+                        <div class="product-name">Парфюм нежный</div>
+                        <div class="product-price">2 990 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Парфюм нежный', 2990)">В корзину</button>
+                    </div>
+                </div>
+                <div class="product-card" onclick="openProduct('✨', 'Хайлайтер', 790, 'Нежный хайлайтер для сияния кожи. Подходит для всех тонов кожи.', [])">
+                    <div class="product-img">✨</div>
+                    <div class="product-info">
+                        <div class="product-name">Хайлайтер</div>
+                        <div class="product-price">790 ₽</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Хайлайтер', 790)">В корзину</button>
+                    </div>
+                </div>
             </div>
         </div>
-        
-        <div class="product-card" onclick="openProduct('🧴', 'Крем для лица', 1590, 'Увлажняющий крем для всех типов кожи. Натуральные компоненты.', [])">
-            <div class="product-img">🧴</div>
-            <div class="product-info">
-                <div class="product-name">Крем для лица</div>
-                <div class="product-price">1 590 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Крем для лица', 1590)">В корзину</button>
+
+        <!-- СТРАНИЦА ТОВАРА -->
+        <div class="product-detail" id="productPage">
+            <div class="product-detail-img" id="productImg"></div>
+            <div class="product-detail-name" id="productName"></div>
+            <div class="product-detail-price" id="productPrice"></div>
+            <div class="product-detail-desc" id="productDesc"></div>
+            <div class="sizes-title" id="sizesTitle">Размер</div>
+            <div class="sizes" id="productSizes"></div>
+            <button class="checkout-btn" id="productAddBtn">В корзину</button>
+        </div>
+
+        <!-- СТРАНИЦА КОРЗИНЫ -->
+        <div class="category-page" id="cartPage" style="padding:16px">
+            <div id="cartItems"></div>
+            <div class="cart-total" id="cartTotal" style="display:none">
+                <div class="cart-total-row">
+                    <div class="cart-total-label">Итого:</div>
+                    <div class="cart-total-price" id="cartTotalPrice"></div>
+                </div>
+                <button class="checkout-btn">Оформить заказ</button>
             </div>
         </div>
-        
-        <div class="product-card" onclick="openProduct('🌸', 'Парфюм нежный', 2990, 'Лёгкий цветочный аромат. Стойкость до 8 часов.', [])">
-            <div class="product-img">🌸</div>
-            <div class="product-info">
-                <div class="product-name">Парфюм нежный</div>
-                <div class="product-price">2 990 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Парфюм нежный', 2990)">В корзину</button>
-            </div>
-        </div>
-        
-        <div class="product-card" onclick="openProduct('✨', 'Хайлайтер', 790, 'Нежный хайлайтер для сияния кожи. Подходит для всех тонов кожи.', [])">
-            <div class="product-img">✨</div>
-            <div class="product-info">
-                <div class="product-name">Хайлайтер</div>
-                <div class="product-price">790 ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('Хайлайтер', 790)">В корзину</button>
-            </div>
-        </div>
+
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
 
     <!-- BOTTOM NAV -->
-     <!-- СТРАНИЦА КОРЗИНЫ -->
-      <!-- СТРАНИЦА ТОВАРА -->
-<div class="product-detail page-content" id="productPage">
-    <div class="product-detail-img" id="productImg"></div>
-    <div class="product-detail-name" id="productName"></div>
-    <div class="product-detail-price" id="productPrice"></div>
-    <div class="product-detail-desc" id="productDesc"></div>
-    <div class="sizes-title">Размер</div>
-    <div class="sizes" id="productSizes"></div>
-    <button class="checkout-btn" id="productAddBtn">В корзину</button>
-</div>
-<div class="category-page" id="cartPage" style="padding:16px">
-    <div id="cartItems"></div>
-    <div class="cart-total" id="cartTotal" style="display:none">
-        <div class="cart-total-row">
-            <div class="cart-total-label">Итого:</div>
-            <div class="cart-total-price" id="cartTotalPrice"></div>
-        </div>
-        <button class="checkout-btn">Оформить заказ</button>
-    </div>
-</div>
-
-<!-- TOAST -->
-<div id="toast"></div>
     <div class="bottom-nav">
-        <div class="nav-item active">
+        <div class="nav-item" onclick="goHome()">
             <div class="nav-icon">🏠</div>
             <div>Главная</div>
         </div>
         <div class="nav-item">
             <div class="nav-icon">🔍</div>
             <div>Поиск</div>
-        </div>
-        <div class="nav-item">
-            <div class="nav-icon">🛒</div>
-            <div>Корзина</div>
         </div>
         <div class="nav-item" onclick="openCart()">
             <div class="nav-badge-wrap">
@@ -742,37 +632,179 @@ function selectSize(btn, size) {
             </div>
             <div>Корзина</div>
         </div>
+        <div class="nav-item">
+            <div class="nav-icon">👤</div>
+            <div>Профиль</div>
+        </div>
     </div>
 
     <script>
-        function openCategory(type) {
-            // Скрываем главную
-            document.getElementById('homePage').style.display = 'none';
-            document.getElementById('clothesPage').style.display = 'none';
-            document.getElementById('beautyPage').style.display = 'none';
+        window.Telegram.WebApp.expand();
 
-            // Показываем кнопку назад
-            document.getElementById('backBtn').style.display = 'block';
+        // ===== СОСТОЯНИЕ =====
+        let cart = [];
+        let currentCategory = null;
+        let currentProduct = null;
+        let selectedSize = null;
 
-            if (type === 'clothes') {
-                document.body.className = 'theme-dark-premium';
-                document.getElementById('clothesPage').style.display = 'block';
-            } else if (type === 'beauty') {
-                document.body.className = 'theme-soft-beauty';
-                document.getElementById('beautyPage').style.display = 'block';
-            }
+        // ===== НАВИГАЦИЯ =====
+        function showPage(pageId) {
+            const pages = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage'];
+            pages.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+            const target = document.getElementById(pageId);
+            if (target) target.style.display = 'block';
         }
 
         function goHome() {
-    document.body.className = 'theme-neutral';
-    document.getElementById('homePage').style.display = 'block';
-    document.getElementById('clothesPage').style.display = 'none';
-    document.getElementById('beautyPage').style.display = 'none';
-    document.getElementById('cartPage').style.display = 'none';
-    document.getElementById('productPage').style.display = 'none';
-    document.getElementById('backBtn').style.display = 'none';
-    document.getElementById('toast').style.display = 'none';
-}
+            document.body.className = 'theme-neutral';
+            showPage('homePage');
+            document.getElementById('backBtn').style.display = 'none';
+            document.getElementById('toast').style.display = 'none';
+            currentCategory = null;
+        }
+
+        function goBack() {
+            if (currentProduct) {
+                currentProduct = null;
+                if (currentCategory === 'clothes') {
+                    showPage('clothesPage');
+                } else if (currentCategory === 'beauty') {
+                    showPage('beautyPage');
+                } else {
+                    goHome();
+                }
+            } else {
+                goHome();
+            }
+        }
+
+        function openCategory(type) {
+            currentCategory = type;
+            currentProduct = null;
+            document.getElementById('backBtn').style.display = 'block';
+            if (type === 'clothes') {
+                document.body.className = 'theme-dark-premium';
+                showPage('clothesPage');
+            } else if (type === 'beauty') {
+                document.body.className = 'theme-soft-beauty';
+                showPage('beautyPage');
+            }
+        }
+
+        function openCart() {
+            document.getElementById('backBtn').style.display = 'block';
+            showPage('cartPage');
+            renderCart();
+        }
+
+        // ===== СТРАНИЦА ТОВАРА =====
+        function openProduct(icon, name, price, desc, sizes) {
+            currentProduct = { icon, name, price };
+            selectedSize = null;
+
+            document.getElementById('productImg').innerText = icon;
+            document.getElementById('productName').innerText = name;
+            document.getElementById('productPrice').innerText = price.toLocaleString() + ' ₽';
+            document.getElementById('productDesc').innerText = desc;
+
+            const sizesEl = document.getElementById('productSizes');
+            const sizesTitle = document.getElementById('sizesTitle');
+
+            if (sizes.length > 0) {
+                sizesEl.innerHTML = sizes.map(s => `
+                    <button class="size-btn" onclick="selectSize(this, '${s}')">${s}</button>
+                `).join('');
+                sizesEl.style.display = 'flex';
+                sizesTitle.style.display = 'block';
+            } else {
+                sizesEl.style.display = 'none';
+                sizesTitle.style.display = 'none';
+            }
+
+            document.getElementById('productAddBtn').onclick = () => {
+                const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
+                addToCart(finalName, price);
+            };
+
+            document.getElementById('backBtn').style.display = 'block';
+            showPage('productPage');
+        }
+
+        function selectSize(btn, size) {
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedSize = size;
+        }
+
+        // ===== КОРЗИНА =====
+        function addToCart(name, price) {
+            const existing = cart.find(item => item.name === name);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ name, price, qty: 1 });
+            }
+            updateCartBadge();
+            showToast(name + ' добавлен в корзину');
+        }
+
+        function updateCartBadge() {
+            const total = cart.reduce((sum, item) => sum + item.qty, 0);
+            const badge = document.getElementById('cartBadge');
+            if (total > 0) {
+                badge.style.display = 'flex';
+                badge.innerText = total;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Корзина пуста</div>';
+                document.getElementById('cartTotal').style.display = 'none';
+                return;
+            }
+            container.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
+                    </div>
+                    <div class="cart-item-qty">
+                        <button onclick="changeQty('${item.name}', -1)">−</button>
+                        <span>${item.qty}</span>
+                        <button onclick="changeQty('${item.name}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            document.getElementById('cartTotal').style.display = 'block';
+            document.getElementById('cartTotalPrice').innerText = total.toLocaleString() + ' ₽';
+        }
+
+        function changeQty(name, delta) {
+            const item = cart.find(i => i.name === name);
+            if (item) {
+                item.qty += delta;
+                if (item.qty <= 0) cart = cart.filter(i => i.name !== name);
+            }
+            updateCartBadge();
+            renderCart();
+        }
+
+        // ===== TOAST =====
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2000);
+        }
     </script>
 
 </body>
