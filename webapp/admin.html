@@ -110,7 +110,7 @@
         .empty { text-align: center; padding: 40px; color: #B8ADA1; }
     </style>
 </head>
-<body>
+<body onload="checkAuth()">
 
     <div class="header">
         <div class="logo">NEVO <span>ADMIN</span></div>
@@ -240,6 +240,17 @@
         }
 
         loadProducts();
+        function checkAuth() {
+    const password = localStorage.getItem('nevo_admin');
+    if (password !== 'nevo2024') {
+        const input = prompt('Введите пароль:');
+        if (input !== 'nevo2024') {
+            document.body.innerHTML = '<div style="text-align:center;padding:40px;color:#F3EDE6;background:#121212;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Manrope">❌ Доступ запрещён</div>';
+            return;
+        }
+        localStorage.setItem('nevo_admin', input);
+    }
+}
     </script>
 
 </body>
