@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         /* ===== CSS ПЕРЕМЕННЫЕ ДЛЯ ТЕМ ===== */
         body.theme-neutral {
@@ -598,80 +599,17 @@
         </div>
 
         <!-- СТРАНИЦА ОДЕЖДЫ -->
-        <div class="category-page" id="clothesPage">
-            <div class="products-grid">
-                <div class="product-card" onclick="openProduct('👗', 'Платье летнее', 2490, 'Лёгкое летнее платье из натуральной ткани. Идеально для жаркой погоды.', ['XS','S','M','L','XL'])">
-                    <div class="product-img">👗</div>
-                    <div class="product-info">
-                        <div class="product-name">Платье летнее</div>
-                        <div class="product-price">2 490 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Платье летнее', 2490)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card" onclick="openProduct('👕', 'Футболка базовая', 1290, 'Базовая футболка из 100% хлопка. Подходит для любого образа.', ['S','M','L','XL'])">
-                    <div class="product-img">👕</div>
-                    <div class="product-info">
-                        <div class="product-name">Футболка базовая</div>
-                        <div class="product-price">1 290 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Футболка базовая', 1290)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card" onclick="openProduct('🧥', 'Куртка осенняя', 5990, 'Тёплая осенняя куртка. Защитит от ветра и лёгкого дождя.', ['S','M','L','XL'])">
-                    <div class="product-img">🧥</div>
-                    <div class="product-info">
-                        <div class="product-name">Куртка осенняя</div>
-                        <div class="product-price">5 990 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Куртка осенняя', 5990)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card" onclick="openProduct('👖', 'Джинсы slim', 3490, 'Джинсы slim fit из качественного денима. Современный крой.', ['S','M','L','XL'])">
-                    <div class="product-img">👖</div>
-                    <div class="product-info">
-                        <div class="product-name">Джинсы slim</div>
-                        <div class="product-price">3 490 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Джинсы slim', 3490)">В корзину</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
+<div class="category-page" id="clothesPage">
+    <div class="products-grid" id="clothesGrid">
+        <div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>
+    </div>
+</div>
         <!-- СТРАНИЦА КОСМЕТИКИ -->
-        <div class="category-page" id="beautyPage">
-            <div class="products-grid">
-                <div class="product-card" onclick="openProduct('💄', 'Помада стойкая', 890, 'Стойкая помада до 12 часов. Насыщенный цвет и комфортное нанесение.', [])">
-                    <div class="product-img">💄</div>
-                    <div class="product-info">
-                        <div class="product-name">Помада стойкая</div>
-                        <div class="product-price">890 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Помада стойкая', 890)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card" onclick="openProduct('🧴', 'Крем для лица', 1590, 'Увлажняющий крем для всех типов кожи. Натуральные компоненты.', [])">
-                    <div class="product-img">🧴</div>
-                    <div class="product-info">
-                        <div class="product-name">Крем для лица</div>
-                        <div class="product-price">1 590 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Крем для лица', 1590)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card" onclick="openProduct('🌸', 'Парфюм нежный', 2990, 'Лёгкий цветочный аромат. Стойкость до 8 часов.', [])">
-                    <div class="product-img">🌸</div>
-                    <div class="product-info">
-                        <div class="product-name">Парфюм нежный</div>
-                        <div class="product-price">2 990 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Парфюм нежный', 2990)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card" onclick="openProduct('✨', 'Хайлайтер', 790, 'Нежный хайлайтер для сияния кожи. Подходит для всех тонов кожи.', [])">
-                    <div class="product-img">✨</div>
-                    <div class="product-info">
-                        <div class="product-name">Хайлайтер</div>
-                        <div class="product-price">790 ₽</div>
-                        <button class="product-btn" onclick="event.stopPropagation();addToCart('Хайлайтер', 790)">В корзину</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="category-page" id="beautyPage">
+    <div class="products-grid" id="beautyGrid">
+        <div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>
+    </div>
+</div>
 
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail" id="productPage">
@@ -746,6 +684,37 @@
 
     <script>
         window.Telegram.WebApp.expand();
+        // ===== SUPABASE =====
+const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function loadProducts(category) {
+    const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('category', category);
+
+    if (error) {
+        console.error(error);
+        return;
+    }
+
+    const grid = category === 'clothes' 
+        ? document.getElementById('clothesGrid')
+        : document.getElementById('beautyGrid');
+
+    grid.innerHTML = data.map(item => `
+        <div class="product-card" onclick="openProduct('${item.icon}', '${item.name}', ${item.price}, '${item.description}', ${item.sizes ? JSON.stringify(item.sizes.split(',')) : '[]'})">
+            <div class="product-img">${item.icon}</div>
+            <div class="product-info">
+                <div class="product-name">${item.name}</div>
+                <div class="product-price">${item.price.toLocaleString()} ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${item.price})">В корзину</button>
+            </div>
+        </div>
+    `).join('');
+}
 
         // ===== СОСТОЯНИЕ =====
         let cart = [];
@@ -794,9 +763,11 @@
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
                 showPage('clothesPage');
+                loadProducts('clothes');
             } else if (type === 'beauty') {
                 document.body.className = 'theme-soft-beauty';
                 showPage('beautyPage');
+                loadProducts('beauty');
             }
         }
 
