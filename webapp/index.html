@@ -634,27 +634,28 @@
             </div>
         </div>
 
-    </div>
-<!-- СТРАНИЦА ОФОРМЛЕНИЯ ЗАКАЗА -->
-<div class="order-page" id="orderPage">
-    <div class="order-title">Оформление заказа</div>
+    <!-- СТРАНИЦА ОФОРМЛЕНИЯ ЗАКАЗА -->
+    <div class="order-page" id="orderPage">
+        <div class="order-title">Оформление заказа</div>
 
-    <div class="order-summary" id="orderSummary"></div>
+        <div class="order-summary" id="orderSummary"></div>
 
-    <div class="order-field">
-        <div class="order-label">Имя</div>
-        <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
-    </div>
-    <div class="order-field">
-        <div class="order-label">Телефон</div>
-        <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
-    </div>
-    <div class="order-field">
-        <div class="order-label">Адрес доставки</div>
-        <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+        <div class="order-field">
+            <div class="order-label">Имя</div>
+            <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+        </div>
+        <div class="order-field">
+            <div class="order-label">Телефон</div>
+            <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
+        </div>
+        <div class="order-field">
+            <div class="order-label">Адрес доставки</div>
+            <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+        </div>
+
+        <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
     </div>
 
-    <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
 </div>
     <!-- TOAST -->
     <div id="toast"></div>
@@ -683,6 +684,7 @@
     </div>
 
     <script>
+        window.Telegram.WebApp.ready();
         window.Telegram.WebApp.expand();
         // ===== SUPABASE =====
 const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
@@ -724,7 +726,7 @@ async function loadProducts(category) {
 
         // ===== НАВИГАЦИЯ =====
         function showPage(pageId) {
-            const pages = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage'];
+            const pages = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage', 'orderPage'];
             pages.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
