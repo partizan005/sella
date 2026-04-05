@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nevo Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #121212; color: #F3EDE6; min-height: 100vh; }
+        .header {
+            background: #1E1A17;
+            border-bottom: 1px solid #2C2622;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: 4px; }
+        .logo span { color: #7A5C43; }
+        .container { max-width: 800px; margin: 0 auto; padding: 24px; }
+        .section-title { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+        .form-card {
+            background: #1E1A17;
+            border: 1px solid #2C2622;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-field { display: flex; flex-direction: column; gap: 6px; }
+        .form-field.full { grid-column: 1 / -1; }
+        .form-label {
+            font-size: 11px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            color: #B8ADA1;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .form-input {
+            background: #121212;
+            border: 1px solid #2C2622;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 14px;
+            color: #F3EDE6;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .form-input:focus { border-color: #7A5C43; }
+        .form-input::placeholder { color: #B8ADA1; }
+        select.form-input option { background: #1E1A17; }
+        .btn-add {
+            width: 100%;
+            background: #7A5C43;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 16px;
+            transition: opacity 0.2s;
+        }
+        .btn-add:hover { opacity: 0.9; }
+        .products-list { display: flex; flex-direction: column; gap: 10px; }
+        .product-row {
+            background: #1E1A17;
+            border: 1px solid #2C2622;
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .product-row-left { display: flex; align-items: center; gap: 12px; }
+        .product-row-icon { font-size: 28px; }
+        .product-row-name { font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 14px; }
+        .product-row-cat { font-size: 12px; color: #B8ADA1; margin-top: 2px; }
+        .product-row-price { font-family: 'Manrope', sans-serif; font-weight: 700; color: #7A5C43; }
+        .btn-delete {
+            background: none;
+            border: 1px solid #2C2622;
+            color: #B8ADA1;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .btn-delete:hover { border-color: #e74c3c; color: #e74c3c; }
+        .toast {
+            display: none;
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #7A5C43;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 999;
+        }
+        .empty { text-align: center; padding: 40px; color: #B8ADA1; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo">NEVO <span>ADMIN</span></div>
+    </div>
+
+    <div class="container">
+
+        <!-- ФОРМА ДОБАВЛЕНИЯ -->
+        <div class="section-title">Добавить товар</div>
+        <div class="form-card">
+            <div class="form-grid">
+                <div class="form-field">
+                    <div class="form-label">Название</div>
+                    <input class="form-input" id="pName" placeholder="Платье летнее">
+                </div>
+                <div class="form-field">
+                    <div class="form-label">Цена (₽)</div>
+                    <input class="form-input" id="pPrice" type="number" placeholder="2490">
+                </div>
+                <div class="form-field">
+                    <div class="form-label">Категория</div>
+                    <select class="form-input" id="pCategory">
+                        <option value="clothes">👗 Одежда</option>
+                        <option value="beauty">💄 Косметика</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <div class="form-label">Иконка (эмодзи)</div>
+                    <input class="form-input" id="pIcon" placeholder="👗">
+                </div>
+                <div class="form-field full">
+                    <div class="form-label">Описание</div>
+                    <input class="form-input" id="pDesc" placeholder="Описание товара">
+                </div>
+                <div class="form-field full">
+                    <div class="form-label">Размеры (через запятую, для косметики оставь пустым)</div>
+                    <input class="form-input" id="pSizes" placeholder="XS,S,M,L,XL">
+                </div>
+            </div>
+            <button class="btn-add" onclick="addProduct()">+ Добавить товар</button>
+        </div>
+
+        <!-- СПИСОК ТОВАРОВ -->
+        <div class="section-title">Все товары</div>
+        <div class="products-list" id="productsList">
+            <div class="empty">Загрузка...</div>
+        </div>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
+        const { createClient } = window.supabase;
+        const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function loadProducts() {
+            const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
+            const list = document.getElementById('productsList');
+            if (error || !data || data.length === 0) {
+                list.innerHTML = '<div class="empty">Товаров пока нет</div>';
+                return;
+            }
+            list.innerHTML = data.map(item => `
+                <div class="product-row">
+                    <div class="product-row-left">
+                        <div class="product-row-icon">${item.icon}</div>
+                        <div>
+                            <div class="product-row-name">${item.name}</div>
+                            <div class="product-row-cat">${item.category === 'clothes' ? '👗 Одежда' : '💄 Косметика'} ${item.sizes ? '· ' + item.sizes : ''}</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div class="product-row-price">${item.price.toLocaleString()} ₽</div>
+                        <button class="btn-delete" onclick="deleteProduct(${item.id})">Удалить</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function addProduct() {
+            const name = document.getElementById('pName').value.trim();
+            const price = parseInt(document.getElementById('pPrice').value);
+            const category = document.getElementById('pCategory').value;
+            const icon = document.getElementById('pIcon').value.trim();
+            const description = document.getElementById('pDesc').value.trim();
+            const sizes = document.getElementById('pSizes').value.trim();
+
+            if (!name || !price || !icon) {
+                showToast('Заполните название, цену и иконку!');
+                return;
+            }
+
+            const { error } = await db.from('products').insert([{ name, price, category, icon, description, sizes }]);
+
+            if (error) {
+                showToast('Ошибка при добавлении');
+                return;
+            }
+
+            showToast('Товар добавлен! ✅');
+            document.getElementById('pName').value = '';
+            document.getElementById('pPrice').value = '';
+            document.getElementById('pIcon').value = '';
+            document.getElementById('pDesc').value = '';
+            document.getElementById('pSizes').value = '';
+            loadProducts();
+        }
+
+        async function deleteProduct(id) {
+            const { error } = await db.from('products').delete().eq('id', id);
+            if (error) {
+                showToast('Ошибка при удалении');
+                return;
+            }
+            showToast('Товар удалён');
+            loadProducts();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2500);
+        }
+
+        loadProducts();
+    </script>
+
+</body>
+</html>
