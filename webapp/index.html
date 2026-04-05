@@ -494,37 +494,45 @@
 
         // ===== SUPABASE =====
         async function loadProducts(category) {
-            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
-            const grid = document.getElementById(gridId);
-            grid.innerHTML = '<div class="loading">Загрузка...</div>';
+    const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
 
-            const { data, error } = await db
-                .from('products')
-                .select('*')
-                .eq('category', category);
+    const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('category', category);
 
-            if (error || !data || data.length === 0) {
-                grid.innerHTML = '<div class="loading">Товары не найдены</div>';
-                return;
-            }
+    if (error || !data || data.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+        return;
+    }
 
-            grid.innerHTML = data.map(item => {
-                const sizes = item.sizes ? item.sizes.split(',').map(s => s.trim()).filter(Boolean) : [];
-                const sizesJson = JSON.stringify(sizes).replace(/'/g, "\\'");
-                const desc = (item.description || '').replace(/'/g, "\\'");
-                const name = item.name.replace(/'/g, "\\'");
-                return `
-                    <div class="product-card" onclick="openProduct('${item.icon}', '${name}', ${item.price}, '${desc}', ${JSON.stringify(sizes)})">
-                        <div class="product-img">${item.icon}</div>
-                        <div class="product-info">
-                            <div class="product-name">${item.name}</div>
-                            <div class="product-price">${item.price.toLocaleString()} ₽</div>
-                            <button class="product-btn" onclick="event.stopPropagation();addToCart('${name}', ${item.price})">В корзину</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+    window._products = window._products || {};
+    window._products[category] = data;
+
+    grid.innerHTML = data.map((item, index) => `
+        <div class="product-card" onclick="openProductById('${category}', ${index})">
+            <div class="product-img">${item.icon}</div>
+            <div class="product-info">
+                <div class="product-name">${item.name}</div>
+                <div class="product-price">${item.price.toLocaleString()} ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function openProductById(category, index) {
+    const item = window._products[category][index];
+    const sizes = item.sizes ? item.sizes.split(',').map(s => s.trim()).filter(Boolean) : [];
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes);
+}
+
+function addToCartById(category, index) {
+    const item = window._products[category][index];
+    addToCart(item.name, item.price);
+}
 
         // ===== СТРАНИЦА ТОВАРА =====
         function openProduct(icon, name, price, desc, sizes) {
