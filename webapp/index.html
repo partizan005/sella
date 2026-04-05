@@ -427,7 +427,8 @@
         const BOT_TOKEN = '8684273841:AAE-KmMYyiv7VqVlQfiSEwZaBco_HmssHtg';
         const CHAT_ID = '1459174454';
 
-        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const { createClient } = window.supabase;
+        const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
         let cart = [];
         let currentCategory = null;
