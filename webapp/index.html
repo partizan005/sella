@@ -10,7 +10,6 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        /* ===== CSS ПЕРЕМЕННЫЕ ДЛЯ ТЕМ ===== */
         body.theme-neutral {
             --bg: #F5F1EC;
             --surface: #FFF8F3;
@@ -20,7 +19,6 @@
             --accent: #B99272;
             --button: #B99272;
         }
-
         body.theme-dark-premium {
             --bg: #121212;
             --surface: #1E1A17;
@@ -30,7 +28,6 @@
             --accent: #6B4F3A;
             --button: #7A5C43;
         }
-
         body.theme-soft-beauty {
             --bg: #F7F1EB;
             --surface: #FFF8F3;
@@ -40,23 +37,13 @@
             --accent: #C7A98B;
             --button: #B99272;
         }
-
-        /* ===== БАЗОВЫЕ СТИЛИ ===== */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
         body {
             background: var(--bg);
             color: var(--text);
             transition: background-color 0.4s ease, color 0.4s ease;
             min-height: 100vh;
         }
-
-        /* ===== HEADER ===== */
         .header {
             background: var(--surface);
             border-bottom: 1px solid var(--border);
@@ -69,7 +56,6 @@
             top: 0;
             z-index: 100;
         }
-
         .header-logo {
             font-size: 22px;
             font-family: 'Manrope', sans-serif;
@@ -77,7 +63,6 @@
             letter-spacing: 6px;
             color: var(--text);
         }
-
         .back-btn {
             display: none;
             background: none;
@@ -87,12 +72,7 @@
             cursor: pointer;
             width: 40px;
         }
-
-        /* ===== ГЛАВНАЯ СТРАНИЦА ===== */
-        .home-page {
-            padding: 24px 16px;
-        }
-
+        .home-page { padding: 24px 16px; }
         .home-title {
             font-size: 13px;
             letter-spacing: 3px;
@@ -101,13 +81,7 @@
             margin-bottom: 24px;
             text-align: center;
         }
-
-        .categories {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
+        .categories { display: flex; flex-direction: column; gap: 12px; }
         .category-card {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -119,53 +93,14 @@
             align-items: center;
             justify-content: space-between;
         }
-
-        .category-card:active {
-            transform: scale(0.98);
-            border-color: var(--accent);
-        }
-
-        .category-left {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .category-icon {
-            font-size: 32px;
-        }
-
-        .category-name {
-            font-size: 18px;
-            font-family: 'Manrope', sans-serif;
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .category-sub {
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-top: 2px;
-        }
-
-        .category-arrow {
-            color: var(--accent);
-            font-size: 20px;
-        }
-
-        /* ===== СТРАНИЦА КАТЕГОРИИ ===== */
-        .category-page {
-            display: none;
-            padding: 16px;
-        }
-
-        .products-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-top: 8px;
-        }
-
+        .category-card:active { transform: scale(0.98); border-color: var(--accent); }
+        .category-left { display: flex; align-items: center; gap: 16px; }
+        .category-icon { font-size: 32px; }
+        .category-name { font-size: 18px; font-family: 'Manrope', sans-serif; font-weight: 600; color: var(--text); }
+        .category-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        .category-arrow { color: var(--accent); font-size: 20px; }
+        .category-page { display: none; padding: 16px; }
+        .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
         .product-card {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -174,7 +109,6 @@
             transition: all 0.4s ease;
             cursor: pointer;
         }
-
         .product-img {
             width: 100%;
             height: 140px;
@@ -185,25 +119,9 @@
             font-size: 44px;
             border-bottom: 1px solid var(--border);
         }
-
-        .product-info {
-            padding: 12px;
-        }
-
-        .product-name {
-            font-size: 13px;
-            font-family: 'Manrope', sans-serif;
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .product-price {
-            font-size: 14px;
-            font-weight: bold;
-            color: var(--accent);
-            margin-top: 4px;
-        }
-
+        .product-info { padding: 12px; }
+        .product-name { font-size: 13px; font-family: 'Manrope', sans-serif; font-weight: 600; color: var(--text); }
+        .product-price { font-size: 14px; font-weight: bold; color: var(--accent); margin-top: 4px; }
         .product-btn {
             width: 100%;
             background: var(--button);
@@ -217,17 +135,8 @@
             letter-spacing: 1px;
             transition: opacity 0.2s ease;
         }
-
-        .product-btn:active {
-            opacity: 0.8;
-        }
-
-        /* ===== СТРАНИЦА ТОВАРА ===== */
-        .product-detail {
-            display: none;
-            padding: 16px;
-        }
-
+        .product-btn:active { opacity: 0.8; }
+        .product-detail { display: none; padding: 16px; }
         .product-detail-img {
             width: 100%;
             height: 260px;
@@ -240,47 +149,11 @@
             font-size: 80px;
             margin-bottom: 16px;
         }
-
-        .product-detail-name {
-            font-family: 'Manrope', sans-serif;
-            font-size: 20px;
-            font-weight: 700;
-            color: var(--text);
-            margin-bottom: 6px;
-        }
-
-        .product-detail-price {
-            font-family: 'Manrope', sans-serif;
-            font-size: 22px;
-            font-weight: 700;
-            color: var(--accent);
-            margin-bottom: 16px;
-        }
-
-        .product-detail-desc {
-            font-size: 14px;
-            color: var(--text-secondary);
-            line-height: 1.6;
-            margin-bottom: 20px;
-        }
-
-        .sizes-title {
-            font-family: 'Manrope', sans-serif;
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 10px;
-        }
-
-        .sizes {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-        }
-
+        .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+        .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
+        .product-detail-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px; }
+        .sizes-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+        .sizes { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
         .size-btn {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -293,14 +166,7 @@
             cursor: pointer;
             transition: all 0.2s ease;
         }
-
-        .size-btn.active {
-            background: var(--button);
-            border-color: var(--button);
-            color: white;
-        }
-
-        /* ===== КОРЗИНА ===== */
+        .size-btn.active { background: var(--button); border-color: var(--button); color: white; }
         .cart-item {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -312,26 +178,9 @@
             margin-bottom: 10px;
             transition: all 0.4s ease;
         }
-
-        .cart-item-name {
-            font-family: 'Manrope', sans-serif;
-            font-weight: 600;
-            font-size: 14px;
-            color: var(--text);
-        }
-
-        .cart-item-price {
-            font-size: 13px;
-            color: var(--accent);
-            margin-top: 4px;
-        }
-
-        .cart-item-qty {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
+        .cart-item-name { font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 14px; color: var(--text); }
+        .cart-item-price { font-size: 13px; color: var(--accent); margin-top: 4px; }
+        .cart-item-qty { display: flex; align-items: center; gap: 12px; }
         .cart-item-qty button {
             background: var(--accent);
             color: white;
@@ -342,14 +191,7 @@
             font-size: 16px;
             cursor: pointer;
         }
-
-        .cart-item-qty span {
-            font-weight: 600;
-            color: var(--text);
-            min-width: 20px;
-            text-align: center;
-        }
-
+        .cart-item-qty span { font-weight: 600; color: var(--text); min-width: 20px; text-align: center; }
         .cart-total {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -358,26 +200,9 @@
             margin-top: 16px;
             transition: all 0.4s ease;
         }
-
-        .cart-total-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-        .cart-total-label {
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-
-        .cart-total-price {
-            font-family: 'Manrope', sans-serif;
-            font-size: 20px;
-            font-weight: 700;
-            color: var(--text);
-        }
-
+        .cart-total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .cart-total-label { font-size: 14px; color: var(--text-secondary); }
+        .cart-total-price { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); }
         .checkout-btn {
             width: 100%;
             background: var(--button);
@@ -392,98 +217,29 @@
             letter-spacing: 1px;
             transition: opacity 0.2s ease;
         }
-
-        .checkout-btn:active {
-            opacity: 0.8;
+        .checkout-btn:active { opacity: 0.8; }
+        .order-page { display: none; padding: 16px; }
+        .order-title { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 20px; }
+        .order-field { margin-bottom: 14px; }
+        .order-label { font-size: 12px; font-family: 'Manrope', sans-serif; font-weight: 600; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+        .order-input {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 15px;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s ease;
+            font-family: 'Inter', sans-serif;
         }
-        /* ===== ОФОРМЛЕНИЕ ЗАКАЗА ===== */
-.order-page {
-    display: none;
-    padding: 16px;
-}
-
-.order-title {
-    font-family: 'Manrope', sans-serif;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 20px;
-}
-
-.order-field {
-    margin-bottom: 14px;
-}
-
-.order-label {
-    font-size: 12px;
-    font-family: 'Manrope', sans-serif;
-    font-weight: 600;
-    color: var(--text-secondary);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin-bottom: 6px;
-}
-
-.order-input {
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    font-size: 15px;
-    color: var(--text);
-    outline: none;
-    transition: border-color 0.2s ease;
-    font-family: 'Inter', sans-serif;
-}
-
-.order-input:focus {
-    border-color: var(--accent);
-}
-
-.order-input::placeholder {
-    color: var(--text-secondary);
-}
-
-.order-summary {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 16px;
-}
-
-.order-summary-title {
-    font-family: 'Manrope', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-}
-
-.order-summary-item {
-    display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    color: var(--text);
-    margin-bottom: 8px;
-}
-
-.order-summary-total {
-    display: flex;
-    justify-content: space-between;
-    font-family: 'Manrope', sans-serif;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--text);
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-}
-
-        /* ===== TOAST ===== */
+        .order-input:focus { border-color: var(--accent); }
+        .order-input::placeholder { color: var(--text-secondary); }
+        .order-summary { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+        .order-summary-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
+        .order-summary-item { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); margin-bottom: 8px; }
+        .order-summary-total { display: flex; justify-content: space-between; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
         #toast {
             display: none;
             position: fixed;
@@ -498,13 +254,7 @@
             z-index: 999;
             white-space: nowrap;
         }
-
-        /* ===== BADGE ===== */
-        .nav-badge-wrap {
-            position: relative;
-            display: inline-block;
-        }
-
+        .nav-badge-wrap { position: relative; display: inline-block; }
         #cartBadge {
             display: none;
             position: absolute;
@@ -520,8 +270,6 @@
             justify-content: center;
             font-weight: 700;
         }
-
-        /* ===== BOTTOM NAV ===== */
         .bottom-nav {
             position: fixed;
             bottom: 0;
@@ -534,7 +282,6 @@
             transition: background-color 0.4s ease, border-color 0.4s ease;
             z-index: 100;
         }
-
         .nav-item {
             flex: 1;
             display: flex;
@@ -546,23 +293,14 @@
             font-size: 10px;
             transition: color 0.2s ease;
         }
-
-        .nav-item.active {
-            color: var(--accent);
-        }
-
-        .nav-icon {
-            font-size: 22px;
-        }
-
-        .page-content {
-            padding-bottom: 70px;
-        }
+        .nav-item.active { color: var(--accent); }
+        .nav-icon { font-size: 22px; }
+        .page-content { padding-bottom: 70px; }
+        .loading { text-align: center; padding: 40px; color: var(--text-secondary); grid-column: 1 / -1; }
     </style>
 </head>
 <body class="theme-neutral">
 
-    <!-- HEADER -->
     <div class="header">
         <button class="back-btn" id="backBtn" onclick="goBack()">←</button>
         <div class="header-logo">NEVO</div>
@@ -571,7 +309,7 @@
 
     <div class="page-content">
 
-        <!-- ГЛАВНАЯ СТРАНИЦА -->
+        <!-- ГЛАВНАЯ -->
         <div class="home-page" id="homePage">
             <div class="home-title">Выберите категорию</div>
             <div class="categories">
@@ -598,18 +336,19 @@
             </div>
         </div>
 
-        <!-- СТРАНИЦА ОДЕЖДЫ -->
-<div class="category-page" id="clothesPage">
-    <div class="products-grid" id="clothesGrid">
-        <div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>
-    </div>
-</div>
-        <!-- СТРАНИЦА КОСМЕТИКИ -->
-<div class="category-page" id="beautyPage">
-    <div class="products-grid" id="beautyGrid">
-        <div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>
-    </div>
-</div>
+        <!-- ОДЕЖДА -->
+        <div class="category-page" id="clothesPage">
+            <div class="products-grid" id="clothesGrid">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <!-- КОСМЕТИКА -->
+        <div class="category-page" id="beautyPage">
+            <div class="products-grid" id="beautyGrid">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
 
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail" id="productPage">
@@ -622,7 +361,7 @@
             <button class="checkout-btn" id="productAddBtn">В корзину</button>
         </div>
 
-        <!-- СТРАНИЦА КОРЗИНЫ -->
+        <!-- КОРЗИНА -->
         <div class="category-page" id="cartPage" style="padding:16px">
             <div id="cartItems"></div>
             <div class="cart-total" id="cartTotal" style="display:none">
@@ -634,33 +373,29 @@
             </div>
         </div>
 
-    <!-- СТРАНИЦА ОФОРМЛЕНИЯ ЗАКАЗА -->
-    <div class="order-page" id="orderPage">
-        <div class="order-title">Оформление заказа</div>
-
-        <div class="order-summary" id="orderSummary"></div>
-
-        <div class="order-field">
-            <div class="order-label">Имя</div>
-            <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+        <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
+        <div class="order-page" id="orderPage">
+            <div class="order-title">Оформление заказа</div>
+            <div class="order-summary" id="orderSummary"></div>
+            <div class="order-field">
+                <div class="order-label">Имя</div>
+                <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+            </div>
+            <div class="order-field">
+                <div class="order-label">Телефон</div>
+                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
+            </div>
+            <div class="order-field">
+                <div class="order-label">Адрес доставки</div>
+                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+            </div>
+            <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
         </div>
-        <div class="order-field">
-            <div class="order-label">Телефон</div>
-            <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
-        </div>
-        <div class="order-field">
-            <div class="order-label">Адрес доставки</div>
-            <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
-        </div>
 
-        <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
     </div>
 
-</div>
-    <!-- TOAST -->
     <div id="toast"></div>
 
-    <!-- BOTTOM NAV -->
     <div class="bottom-nav">
         <div class="nav-item" onclick="goHome()">
             <div class="nav-icon">🏠</div>
@@ -684,41 +419,16 @@
     </div>
 
     <script>
-        window.Telegram.WebApp.ready();
+        // ===== ИНИЦИАЛИЗАЦИЯ =====
         window.Telegram.WebApp.expand();
-        // ===== SUPABASE =====
-const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-async function loadProducts(category) {
-    const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('category', category);
+        const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
+        const BOT_TOKEN = '8684273841:AAE-KmMYyiv7VqVlQfiSEwZaBco_HmssHtg';
+        const CHAT_ID = '1459174454';
 
-    if (error) {
-        console.error(error);
-        return;
-    }
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const grid = category === 'clothes' 
-        ? document.getElementById('clothesGrid')
-        : document.getElementById('beautyGrid');
-
-    grid.innerHTML = data.map(item => `
-        <div class="product-card" onclick="openProduct('${item.icon}', '${item.name}', ${item.price}, '${item.description}', ${item.sizes ? JSON.stringify(item.sizes.split(',')) : '[]'})">
-            <div class="product-img">${item.icon}</div>
-            <div class="product-info">
-                <div class="product-name">${item.name}</div>
-                <div class="product-price">${item.price.toLocaleString()} ₽</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${item.price})">В корзину</button>
-            </div>
-        </div>
-    `).join('');
-}
-
-        // ===== СОСТОЯНИЕ =====
         let cart = [];
         let currentCategory = null;
         let currentProduct = null;
@@ -726,8 +436,7 @@ async function loadProducts(category) {
 
         // ===== НАВИГАЦИЯ =====
         function showPage(pageId) {
-            const pages = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage', 'orderPage'];
-            pages.forEach(id => {
+            ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -741,6 +450,7 @@ async function loadProducts(category) {
             document.getElementById('backBtn').style.display = 'none';
             document.getElementById('toast').style.display = 'none';
             currentCategory = null;
+            currentProduct = null;
         }
 
         function goBack() {
@@ -753,6 +463,9 @@ async function loadProducts(category) {
                 } else {
                     goHome();
                 }
+            } else if (currentCategory === 'order') {
+                currentCategory = null;
+                openCart();
             } else {
                 goHome();
             }
@@ -779,6 +492,40 @@ async function loadProducts(category) {
             renderCart();
         }
 
+        // ===== SUPABASE =====
+        async function loadProducts(category) {
+            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '<div class="loading">Загрузка...</div>';
+
+            const { data, error } = await db
+                .from('products')
+                .select('*')
+                .eq('category', category);
+
+            if (error || !data || data.length === 0) {
+                grid.innerHTML = '<div class="loading">Товары не найдены</div>';
+                return;
+            }
+
+            grid.innerHTML = data.map(item => {
+                const sizes = item.sizes ? item.sizes.split(',').map(s => s.trim()).filter(Boolean) : [];
+                const sizesJson = JSON.stringify(sizes).replace(/'/g, "\\'");
+                const desc = (item.description || '').replace(/'/g, "\\'");
+                const name = item.name.replace(/'/g, "\\'");
+                return `
+                    <div class="product-card" onclick="openProduct('${item.icon}', '${name}', ${item.price}, '${desc}', ${JSON.stringify(sizes)})">
+                        <div class="product-img">${item.icon}</div>
+                        <div class="product-info">
+                            <div class="product-name">${item.name}</div>
+                            <div class="product-price">${item.price.toLocaleString()} ₽</div>
+                            <button class="product-btn" onclick="event.stopPropagation();addToCart('${name}', ${item.price})">В корзину</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         // ===== СТРАНИЦА ТОВАРА =====
         function openProduct(icon, name, price, desc, sizes) {
             currentProduct = { icon, name, price };
@@ -786,13 +533,13 @@ async function loadProducts(category) {
 
             document.getElementById('productImg').innerText = icon;
             document.getElementById('productName').innerText = name;
-            document.getElementById('productPrice').innerText = price.toLocaleString() + ' ₽';
+            document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
 
             const sizesEl = document.getElementById('productSizes');
             const sizesTitle = document.getElementById('sizesTitle');
 
-            if (sizes.length > 0) {
+            if (sizes && sizes.length > 0) {
                 sizesEl.innerHTML = sizes.map(s => `
                     <button class="size-btn" onclick="selectSize(this, '${s}')">${s}</button>
                 `).join('');
@@ -824,7 +571,7 @@ async function loadProducts(category) {
             if (existing) {
                 existing.qty += 1;
             } else {
-                cart.push({ name, price, qty: 1 });
+                cart.push({ name, price: Number(price), qty: 1 });
             }
             updateCartBadge();
             showToast(name + ' добавлен в корзину');
@@ -844,7 +591,7 @@ async function loadProducts(category) {
         function renderCart() {
             const container = document.getElementById('cartItems');
             if (cart.length === 0) {
-                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Корзина пуста</div>';
+                container.innerHTML = '<div class="loading">Корзина пуста</div>';
                 document.getElementById('cartTotal').style.display = 'none';
                 return;
             }
@@ -876,9 +623,11 @@ async function loadProducts(category) {
             updateCartBadge();
             renderCart();
         }
-// ===== ЗАКАЗ =====
-function openOrder() {
+
+        // ===== ЗАКАЗ =====
+        function openOrder() {
             if (cart.length === 0) return;
+            currentCategory = 'order';
 
             const summary = document.getElementById('orderSummary');
             const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -913,29 +662,23 @@ function openOrder() {
 
             const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
             const items = cart.map(item => `${item.name} x${item.qty} — ${(item.price * item.qty).toLocaleString()} ₽`).join('\n');
-
             const text = `🛍 Новый заказ Nevo!\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
-            // Отправляем уведомление
-            const TOKEN = '8684273841:AAE-KmMYyiv7VqVlQfiSEwZaBco_HmssHtg';
-            const CHAT_ID = '1459174454';
-
             try {
-                await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ chat_id: CHAT_ID, text })
                 });
-
                 cart = [];
                 updateCartBadge();
                 showToast('Заказ принят! Мы свяжемся с вами 🎉');
                 setTimeout(() => goHome(), 2500);
-
             } catch (e) {
                 showToast('Ошибка. Попробуйте снова.');
             }
         }
+
         // ===== TOAST =====
         function showToast(msg) {
             const toast = document.getElementById('toast');
