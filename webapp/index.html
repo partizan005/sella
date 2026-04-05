@@ -10,6 +10,83 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script>
         window.Telegram.WebApp.expand();
+    
+        // Корзина
+        let cart = [];
+    
+        function addToCart(name, price) {
+            const existing = cart.find(item => item.name === name);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ name, price, qty: 1 });
+            }
+            updateCartBadge();
+            showToast(name + ' добавлен в корзину');
+        }
+    
+        function updateCartBadge() {
+            const total = cart.reduce((sum, item) => sum + item.qty, 0);
+            const badge = document.getElementById('cartBadge');
+            if (total > 0) {
+                badge.style.display = 'flex';
+                badge.innerText = total;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2000);
+        }
+    
+        function openCart() {
+            document.getElementById('homePage').style.display = 'none';
+            document.getElementById('clothesPage').style.display = 'none';
+            document.getElementById('beautyPage').style.display = 'none';
+            document.getElementById('cartPage').style.display = 'block';
+            document.getElementById('backBtn').style.display = 'block';
+            renderCart();
+        }
+    
+        function renderCart() {
+            const container = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Корзина пуста</div>';
+                document.getElementById('cartTotal').style.display = 'none';
+                return;
+            }
+            container.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
+                    </div>
+                    <div class="cart-item-qty">
+                        <button onclick="changeQty('${item.name}', -1)">−</button>
+                        <span>${item.qty}</span>
+                        <button onclick="changeQty('${item.name}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+    
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            document.getElementById('cartTotal').style.display = 'block';
+            document.getElementById('cartTotalPrice').innerText = total.toLocaleString() + ' ₽';
+        }
+    
+        function changeQty(name, delta) {
+            const item = cart.find(i => i.name === name);
+            if (item) {
+                item.qty += delta;
+                if (item.qty <= 0) cart = cart.filter(i => i.name !== name);
+            }
+            updateCartBadge();
+            renderCart();
+        }
     </script>
     <style>
         /* ===== CSS ПЕРЕМЕННЫЕ ДЛЯ ТЕМ ===== */
@@ -255,6 +332,140 @@
         .page-content {
             padding-bottom: 70px;
         }
+        /* ===== КОРЗИНА ===== */
+.cart-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    transition: all 0.4s ease;
+}
+
+.cart-item-name {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.cart-item-price {
+    font-size: 13px;
+    color: var(--accent);
+    margin-top: 4px;
+}
+
+.cart-item-qty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cart-item-qty button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.cart-item-qty span {
+    font-weight: 600;
+    color: var(--text);
+    min-width: 20px;
+    text-align: center;
+}
+
+.cart-total {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 16px;
+    transition: all 0.4s ease;
+}
+
+.cart-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.cart-total-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.cart-total-price {
+    font-family: 'Manrope', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.checkout-btn {
+    width: 100%;
+    background: var(--button);
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity 0.2s ease;
+}
+
+.checkout-btn:active {
+    opacity: 0.8;
+}
+
+/* ===== TOAST ===== */
+#toast {
+    display: none;
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--button);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 999;
+    white-space: nowrap;
+}
+
+/* ===== BADGE ===== */
+.nav-badge-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+#cartBadge {
+    display: none;
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    background: #e74c3c;
+    color: white;
+    font-size: 10px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
     </style>
 </head>
 <body class="theme-neutral">
@@ -302,7 +513,7 @@
                     <div class="product-info">
                         <div class="product-name">Платье летнее</div>
                         <div class="product-price">2 490 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Платье летнее', 2490)">В корзину</button>
                     </div>
                 </div>
                 <div class="product-card">
@@ -310,7 +521,7 @@
                     <div class="product-info">
                         <div class="product-name">Футболка базовая</div>
                         <div class="product-price">1 290 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Футболка базовая', 1290)">В корзину</button>
                     </div>
                 </div>
                 <div class="product-card">
@@ -318,7 +529,7 @@
                     <div class="product-info">
                         <div class="product-name">Куртка осенняя</div>
                         <div class="product-price">5 990 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Куртка осенняя', 5990)">В корзину</button>
                     </div>
                 </div>
                 <div class="product-card">
@@ -326,7 +537,7 @@
                     <div class="product-info">
                         <div class="product-name">Джинсы slim</div>
                         <div class="product-price">3 490 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Джинсы slim', 3490)">В корзину</button>
                     </div>
                 </div>
             </div>
@@ -340,7 +551,7 @@
                     <div class="product-info">
                         <div class="product-name">Помада стойкая</div>
                         <div class="product-price">890 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Помада стойкая', 890)">В корзину</button>
                     </div>
                 </div>
                 <div class="product-card">
@@ -348,7 +559,7 @@
                     <div class="product-info">
                         <div class="product-name">Крем для лица</div>
                         <div class="product-price">1 590 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Крем для лица', 1590)">В корзину</button>
                     </div>
                 </div>
                 <div class="product-card">
@@ -356,7 +567,7 @@
                     <div class="product-info">
                         <div class="product-name">Парфюм нежный</div>
                         <div class="product-price">2 990 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Парфюм нежный', 2990)">В корзину</button>
                     </div>
                 </div>
                 <div class="product-card">
@@ -364,7 +575,7 @@
                     <div class="product-info">
                         <div class="product-name">Хайлайтер</div>
                         <div class="product-price">790 ₽</div>
-                        <button class="product-btn">В корзину</button>
+                        <button class="product-btn" onclick="addToCart('Хайлайтер', 790)">В корзину</button>
                     </div>
                 </div>
             </div>
@@ -372,6 +583,20 @@
     </div>
 
     <!-- BOTTOM NAV -->
+     <!-- СТРАНИЦА КОРЗИНЫ -->
+<div class="category-page" id="cartPage" style="padding:16px">
+    <div id="cartItems"></div>
+    <div class="cart-total" id="cartTotal" style="display:none">
+        <div class="cart-total-row">
+            <div class="cart-total-label">Итого:</div>
+            <div class="cart-total-price" id="cartTotalPrice"></div>
+        </div>
+        <button class="checkout-btn">Оформить заказ</button>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
     <div class="bottom-nav">
         <div class="nav-item active">
             <div class="nav-icon">🏠</div>
@@ -385,9 +610,12 @@
             <div class="nav-icon">🛒</div>
             <div>Корзина</div>
         </div>
-        <div class="nav-item">
-            <div class="nav-icon">👤</div>
-            <div>Профиль</div>
+        <div class="nav-item" onclick="openCart()">
+            <div class="nav-badge-wrap">
+                <div class="nav-icon">🛒</div>
+                <div id="cartBadge"></div>
+            </div>
+            <div>Корзина</div>
         </div>
     </div>
 
