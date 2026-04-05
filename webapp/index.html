@@ -395,6 +395,92 @@
         .checkout-btn:active {
             opacity: 0.8;
         }
+        /* ===== ОФОРМЛЕНИЕ ЗАКАЗА ===== */
+.order-page {
+    display: none;
+    padding: 16px;
+}
+
+.order-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 20px;
+}
+
+.order-field {
+    margin-bottom: 14px;
+}
+
+.order-label {
+    font-size: 12px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+
+.order-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s ease;
+    font-family: 'Inter', sans-serif;
+}
+
+.order-input:focus {
+    border-color: var(--accent);
+}
+
+.order-input::placeholder {
+    color: var(--text-secondary);
+}
+
+.order-summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.order-summary-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.order-summary-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+.order-summary-total {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Manrope', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
 
         /* ===== TOAST ===== */
         #toast {
@@ -606,12 +692,32 @@
                     <div class="cart-total-label">Итого:</div>
                     <div class="cart-total-price" id="cartTotalPrice"></div>
                 </div>
-                <button class="checkout-btn">Оформить заказ</button>
+                <button class="checkout-btn" onclick="openOrder()">Оформить заказ</button>
             </div>
         </div>
 
     </div>
+<!-- СТРАНИЦА ОФОРМЛЕНИЯ ЗАКАЗА -->
+<div class="order-page" id="orderPage">
+    <div class="order-title">Оформление заказа</div>
 
+    <div class="order-summary" id="orderSummary"></div>
+
+    <div class="order-field">
+        <div class="order-label">Имя</div>
+        <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+    </div>
+    <div class="order-field">
+        <div class="order-label">Телефон</div>
+        <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
+    </div>
+    <div class="order-field">
+        <div class="order-label">Адрес доставки</div>
+        <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+    </div>
+
+    <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
+</div>
     <!-- TOAST -->
     <div id="toast"></div>
 
@@ -797,7 +903,66 @@
             updateCartBadge();
             renderCart();
         }
+// ===== ЗАКАЗ =====
+function openOrder() {
+            if (cart.length === 0) return;
 
+            const summary = document.getElementById('orderSummary');
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+            summary.innerHTML = `
+                <div class="order-summary-title">Ваш заказ</div>
+                ${cart.map(item => `
+                    <div class="order-summary-item">
+                        <span>${item.name} x${item.qty}</span>
+                        <span>${(item.price * item.qty).toLocaleString()} ₽</span>
+                    </div>
+                `).join('')}
+                <div class="order-summary-total">
+                    <span>Итого</span>
+                    <span>${total.toLocaleString()} ₽</span>
+                </div>
+            `;
+
+            document.getElementById('backBtn').style.display = 'block';
+            showPage('orderPage');
+        }
+
+        async function confirmOrder() {
+            const name = document.getElementById('orderName').value.trim();
+            const phone = document.getElementById('orderPhone').value.trim();
+            const address = document.getElementById('orderAddress').value.trim();
+
+            if (!name || !phone || !address) {
+                showToast('Заполните все поля!');
+                return;
+            }
+
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const items = cart.map(item => `${item.name} x${item.qty} — ${(item.price * item.qty).toLocaleString()} ₽`).join('\n');
+
+            const text = `🛍 Новый заказ Nevo!\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
+
+            // Отправляем уведомление
+            const TOKEN = '8684273841:AAE-KmMYyiv7VqVlQfiSEwZaBco_HmssHtg';
+            const CHAT_ID = '1459174454';
+
+            try {
+                await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: CHAT_ID, text })
+                });
+
+                cart = [];
+                updateCartBadge();
+                showToast('Заказ принят! Мы свяжемся с вами 🎉');
+                setTimeout(() => goHome(), 2500);
+
+            } catch (e) {
+                showToast('Ошибка. Попробуйте снова.');
+            }
+        }
         // ===== TOAST =====
         function showToast(msg) {
             const toast = document.getElementById('toast');
