@@ -79,6 +79,48 @@
         }
     
         function changeQty(name, delta) {
+            let currentProduct = null;
+let selectedSize = null;
+
+function openProduct(icon, name, price, desc, sizes) {
+    currentProduct = { icon, name, price };
+    selectedSize = null;
+
+    document.getElementById('productImg').innerText = icon;
+    document.getElementById('productName').innerText = name;
+    document.getElementById('productPrice').innerText = price.toLocaleString() + ' ₽';
+    document.getElementById('productDesc').innerText = desc;
+
+    const sizesEl = document.getElementById('productSizes');
+    if (sizes.length > 0) {
+        sizesEl.innerHTML = sizes.map(s => `
+            <button class="size-btn" onclick="selectSize(this, '${s}')">${s}</button>
+        `).join('');
+        sizesEl.style.display = 'flex';
+        document.querySelector('.sizes-title').style.display = 'block';
+    } else {
+        sizesEl.style.display = 'none';
+        document.querySelector('.sizes-title').style.display = 'none';
+    }
+
+    document.getElementById('productAddBtn').onclick = () => {
+        const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
+        addToCart(finalName, price);
+    };
+
+    document.getElementById('homePage').style.display = 'none';
+    document.getElementById('clothesPage').style.display = 'none';
+    document.getElementById('beautyPage').style.display = 'none';
+    document.getElementById('cartPage').style.display = 'none';
+    document.getElementById('productPage').style.display = 'block';
+    document.getElementById('backBtn').style.display = 'block';
+}
+
+function selectSize(btn, size) {
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedSize = size;
+}
             const item = cart.find(i => i.name === name);
             if (item) {
                 item.qty += delta;
@@ -295,6 +337,82 @@
         .product-btn:active {
             opacity: 0.8;
         }
+        /* ===== СТРАНИЦА ТОВАРА ===== */
+.product-detail {
+    display: none;
+    padding: 16px;
+}
+
+.product-detail-img {
+    width: 100%;
+    height: 260px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    margin-bottom: 16px;
+}
+
+.product-detail-name {
+    font-family: 'Manrope', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+}
+
+.product-detail-price {
+    font-family: 'Manrope', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 16px;
+}
+
+.product-detail-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.sizes-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+.sizes {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.size-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.size-btn.active {
+    background: var(--button);
+    border-color: var(--button);
+    color: white;
+}
 
         /* ===== BOTTOM NAV ===== */
         .bottom-nav {
@@ -506,84 +624,91 @@
         </div>
 
         <!-- СТРАНИЦА ОДЕЖДЫ -->
-        <div class="category-page" id="clothesPage">
-            <div class="products-grid">
-                <div class="product-card">
-                    <div class="product-img">👗</div>
-                    <div class="product-info">
-                        <div class="product-name">Платье летнее</div>
-                        <div class="product-price">2 490 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Платье летнее', 2490)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card">
-                    <div class="product-img">👕</div>
-                    <div class="product-info">
-                        <div class="product-name">Футболка базовая</div>
-                        <div class="product-price">1 290 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Футболка базовая', 1290)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card">
-                    <div class="product-img">🧥</div>
-                    <div class="product-info">
-                        <div class="product-name">Куртка осенняя</div>
-                        <div class="product-price">5 990 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Куртка осенняя', 5990)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card">
-                    <div class="product-img">👖</div>
-                    <div class="product-info">
-                        <div class="product-name">Джинсы slim</div>
-                        <div class="product-price">3 490 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Джинсы slim', 3490)">В корзину</button>
-                    </div>
-                </div>
+        <div class="product-card" onclick="openProduct('👗', 'Платье летнее', 2490, 'Лёгкое летнее платье из натуральной ткани. Идеально для жаркой погоды.', ['XS','S','M','L','XL'])">
+            <div class="product-img">👗</div>
+            <div class="product-info">
+                <div class="product-name">Платье летнее</div>
+                <div class="product-price">2 490 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Платье летнее', 2490)">В корзину</button>
+            </div>
+        </div>
+        
+        <div class="product-card" onclick="openProduct('👕', 'Футболка базовая', 1290, 'Базовая футболка из 100% хлопка. Подходит для любого образа.', ['S','M','L','XL'])">
+            <div class="product-img">👕</div>
+            <div class="product-info">
+                <div class="product-name">Футболка базовая</div>
+                <div class="product-price">1 290 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Футболка базовая', 1290)">В корзину</button>
+            </div>
+        </div>
+        
+        <div class="product-card" onclick="openProduct('🧥', 'Куртка осенняя', 5990, 'Тёплая осенняя куртка. Защитит от ветра и лёгкого дождя.', ['S','M','L','XL'])">
+            <div class="product-img">🧥</div>
+            <div class="product-info">
+                <div class="product-name">Куртка осенняя</div>
+                <div class="product-price">5 990 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Куртка осенняя', 5990)">В корзину</button>
+            </div>
+        </div>
+        
+        <div class="product-card" onclick="openProduct('👖', 'Джинсы slim', 3490, 'Джинсы slim fit из качественного денима. Современный крой.', ['S','M','L','XL'])">
+            <div class="product-img">👖</div>
+            <div class="product-info">
+                <div class="product-name">Джинсы slim</div>
+                <div class="product-price">3 490 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Джинсы slim', 3490)">В корзину</button>
             </div>
         </div>
 
         <!-- СТРАНИЦА КОСМЕТИКИ -->
-        <div class="category-page" id="beautyPage">
-            <div class="products-grid">
-                <div class="product-card">
-                    <div class="product-img">💄</div>
-                    <div class="product-info">
-                        <div class="product-name">Помада стойкая</div>
-                        <div class="product-price">890 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Помада стойкая', 890)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card">
-                    <div class="product-img">🧴</div>
-                    <div class="product-info">
-                        <div class="product-name">Крем для лица</div>
-                        <div class="product-price">1 590 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Крем для лица', 1590)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card">
-                    <div class="product-img">🌸</div>
-                    <div class="product-info">
-                        <div class="product-name">Парфюм нежный</div>
-                        <div class="product-price">2 990 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Парфюм нежный', 2990)">В корзину</button>
-                    </div>
-                </div>
-                <div class="product-card">
-                    <div class="product-img">✨</div>
-                    <div class="product-info">
-                        <div class="product-name">Хайлайтер</div>
-                        <div class="product-price">790 ₽</div>
-                        <button class="product-btn" onclick="addToCart('Хайлайтер', 790)">В корзину</button>
-                    </div>
-                </div>
+        <div class="product-card" onclick="openProduct('💄', 'Помада стойкая', 890, 'Стойкая помада до 12 часов. Насыщенный цвет и комфортное нанесение.', [])">
+            <div class="product-img">💄</div>
+            <div class="product-info">
+                <div class="product-name">Помада стойкая</div>
+                <div class="product-price">890 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Помада стойкая', 890)">В корзину</button>
             </div>
         </div>
-    </div>
+        
+        <div class="product-card" onclick="openProduct('🧴', 'Крем для лица', 1590, 'Увлажняющий крем для всех типов кожи. Натуральные компоненты.', [])">
+            <div class="product-img">🧴</div>
+            <div class="product-info">
+                <div class="product-name">Крем для лица</div>
+                <div class="product-price">1 590 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Крем для лица', 1590)">В корзину</button>
+            </div>
+        </div>
+        
+        <div class="product-card" onclick="openProduct('🌸', 'Парфюм нежный', 2990, 'Лёгкий цветочный аромат. Стойкость до 8 часов.', [])">
+            <div class="product-img">🌸</div>
+            <div class="product-info">
+                <div class="product-name">Парфюм нежный</div>
+                <div class="product-price">2 990 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Парфюм нежный', 2990)">В корзину</button>
+            </div>
+        </div>
+        
+        <div class="product-card" onclick="openProduct('✨', 'Хайлайтер', 790, 'Нежный хайлайтер для сияния кожи. Подходит для всех тонов кожи.', [])">
+            <div class="product-img">✨</div>
+            <div class="product-info">
+                <div class="product-name">Хайлайтер</div>
+                <div class="product-price">790 ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart('Хайлайтер', 790)">В корзину</button>
+            </div>
+        </div>
 
     <!-- BOTTOM NAV -->
      <!-- СТРАНИЦА КОРЗИНЫ -->
+      <!-- СТРАНИЦА ТОВАРА -->
+<div class="product-detail page-content" id="productPage">
+    <div class="product-detail-img" id="productImg"></div>
+    <div class="product-detail-name" id="productName"></div>
+    <div class="product-detail-price" id="productPrice"></div>
+    <div class="product-detail-desc" id="productDesc"></div>
+    <div class="sizes-title">Размер</div>
+    <div class="sizes" id="productSizes"></div>
+    <button class="checkout-btn" id="productAddBtn">В корзину</button>
+</div>
 <div class="category-page" id="cartPage" style="padding:16px">
     <div id="cartItems"></div>
     <div class="cart-total" id="cartTotal" style="display:none">
@@ -644,6 +769,7 @@
     document.getElementById('clothesPage').style.display = 'none';
     document.getElementById('beautyPage').style.display = 'none';
     document.getElementById('cartPage').style.display = 'none';
+    document.getElementById('productPage').style.display = 'none';
     document.getElementById('backBtn').style.display = 'none';
     document.getElementById('toast').style.display = 'none';
 }
