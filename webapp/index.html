@@ -57,13 +57,22 @@
     z-index: 100;
     min-height: 64px;
 }
-        .header-logo {
-            font-size: 22px;
-            font-family: 'Manrope', sans-serif;
-            font-weight: 600;
-            letter-spacing: 6px;
-            color: var(--text);
-        }
+.header-logo {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 22px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    letter-spacing: 6px;
+    color: var(--text);
+    text-align: center;
+    pointer-events: none;
+}
+.header-spacer {
+    width: 40px;
+    flex-shrink: 0;
+}
         .back-btn {
             display: none;
             background: none;
@@ -305,7 +314,7 @@
     <div class="header">
         <button class="back-btn" id="backBtn" onclick="goBack()">←</button>
         <div class="header-logo">NEVO</div>
-        <div style="width:40px"></div>
+        <div class="header-spacer"></div>
     </div>
 
     <div class="page-content">
