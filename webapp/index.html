@@ -44,19 +44,18 @@
     transition: background-color 0.4s ease, color 0.4s ease;
     min-height: 100vh;
 }
-        .header {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            padding: 16px;
-            padding-top: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            transition: background-color 0.4s ease, border-color 0.4s ease;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
+.header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background-color 0.4s ease, border-color 0.4s ease;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
         .header-logo {
             font-size: 22px;
             font-family: 'Manrope', sans-serif;
@@ -422,9 +421,21 @@
     <script>
         // ===== ИНИЦИАЛИЗАЦИЯ =====
         window.Telegram.WebApp.expand();
-        const headerEl = document.querySelector('.header');
-const topInset = window.Telegram.WebApp.safeAreaInset?.top || 0;
-headerEl.style.paddingTop = topInset + 'px';
+
+const tg = window.Telegram.WebApp;
+const headerEl = document.querySelector('.header');
+
+function applyHeaderInset() {
+    const topInset = window.Telegram.WebApp.contentSafeAreaInset?.top ?? window.Telegram.WebApp.safeAreaInset?.top ?? 0;
+    headerEl.style.paddingTop = (topInset + 23) + 'px';
+}
+
+applyHeaderInset();
+
+if (tg.onEvent) {
+    tg.onEvent('safeAreaChanged', applyHeaderInset);
+    tg.onEvent('contentSafeAreaChanged', applyHeaderInset);
+}
         
 
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
