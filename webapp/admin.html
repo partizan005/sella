@@ -172,7 +172,9 @@
 
     <script>
         window.Telegram.WebApp.expand();
-        window.Telegram.WebApp.requestFullscreen();
+        const headerEl = document.querySelector('.header');
+        const topInset = window.Telegram.WebApp.safeAreaInset?.top || 0;
+        headerEl.style.paddingTop = (16 + topInset) + 'px';
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
         const { createClient } = window.supabase;

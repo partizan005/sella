@@ -422,6 +422,9 @@
     <script>
         // ===== ИНИЦИАЛИЗАЦИЯ =====
         window.Telegram.WebApp.expand();
+        const headerEl = document.querySelector('.header');
+const topInset = window.Telegram.WebApp.safeAreaInset?.top || 0;
+headerEl.style.paddingTop = topInset + 'px';
         
 
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
