@@ -43,13 +43,12 @@
     color: var(--text);
     transition: background-color 0.4s ease, color 0.4s ease;
     min-height: 100vh;
-    padding-top: env(safe-area-inset-top);
 }
         .header {
             background: var(--surface);
             border-bottom: 1px solid var(--border);
             padding: 16px;
-            padding-top: calc(16px + env(safe-area-inset-top));
+            padding-top: env(safe-area-inset-top);
             display: flex;
             align-items: center;
             justify-content: space-between;
