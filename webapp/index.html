@@ -48,6 +48,7 @@
             background: var(--surface);
             border-bottom: 1px solid var(--border);
             padding: 16px;
+            padding-top: calc(16px + env(safe-area-inset-top));
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -421,6 +422,7 @@
     <script>
         // ===== ИНИЦИАЛИЗАЦИЯ =====
         window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.requestFullscreen();
 
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
