@@ -57,18 +57,49 @@
     z-index: 100;
     min-height: 64px;
 }
-.header-logo {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 22px;
-    font-family: 'Manrope', sans-serif;
-    font-weight: 600;
-    letter-spacing: 6px;
-    color: var(--text);
-    text-align: center;
-    pointer-events: none;
+.header-left-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    padding: 4px 0;
+    min-width: 60px;
+    text-align: left;
 }
+
+.header-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.header-title {
+    font-size: 16px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--text);
+}
+
+.header-subtitle {
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.5px;
+}
+
+.header-menu-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 18px;
+    cursor: pointer;
+    min-width: 60px;
+    text-align: right;
+    letter-spacing: 2px;
+}
+
 .header-spacer {
     width: 40px;
     flex-shrink: 0;
@@ -312,9 +343,12 @@
 <body class="theme-neutral">
 
     <div class="header">
-        <button class="back-btn" id="backBtn" onclick="goBack()">←</button>
-        <div class="header-logo">NEVO</div>
-        <div class="header-spacer"></div>
+        <button class="header-left-btn" id="headerLeftBtn" onclick="handleHeaderLeft()">Закрыть</button>
+        <div class="header-center">
+            <div class="header-title">Nevo</div>
+            <div class="header-subtitle">мини-приложение</div>
+        </div>
+        <button class="header-menu-btn" id="headerMenuBtn" onclick="openMenu()">•••</button>
     </div>
 
     <div class="page-content">
@@ -472,36 +506,45 @@ if (tg.onEvent) {
         }
 
         function goHome() {
-            document.body.className = 'theme-neutral';
-            showPage('homePage');
-            document.getElementById('backBtn').style.display = 'none';
-            document.getElementById('toast').style.display = 'none';
-            currentCategory = null;
-            currentProduct = null;
-        }
+    document.body.className = 'theme-neutral';
+    showPage('homePage');
+    document.getElementById('headerLeftBtn').innerText = 'Закрыть';
+    document.getElementById('toast').style.display = 'none';
+    currentCategory = null;
+    currentProduct = null;
+}
 
-        function goBack() {
-            if (currentProduct) {
-                currentProduct = null;
-                if (currentCategory === 'clothes') {
-                    showPage('clothesPage');
-                } else if (currentCategory === 'beauty') {
-                    showPage('beautyPage');
-                } else {
-                    goHome();
-                }
-            } else if (currentCategory === 'order') {
-                currentCategory = null;
-                openCart();
-            } else {
-                goHome();
-            }
+function goBack() {
+    if (currentProduct) {
+        currentProduct = null;
+        if (currentCategory === 'clothes') {
+            showPage('clothesPage');
+        } else if (currentCategory === 'beauty') {
+            showPage('beautyPage');
+        } else {
+            goHome();
         }
+    } else if (currentCategory === 'order') {
+        currentCategory = null;
+        openCart();
+    } else {
+        goHome();
+    }
+}
+
+function handleHeaderLeft() {
+    const btn = document.getElementById('headerLeftBtn').innerText;
+    if (btn === 'Закрыть') {
+        window.Telegram.WebApp.close();
+    } else {
+        goBack();
+    }
+}
 
         function openCategory(type) {
             currentCategory = type;
             currentProduct = null;
-            document.getElementById('backBtn').style.display = 'block';
+            document.getElementById('headerLeftBtn').innerText = 'Назад';
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
                 showPage('clothesPage');
@@ -514,11 +557,24 @@ if (tg.onEvent) {
         }
 
         function openCart() {
-            document.getElementById('backBtn').style.display = 'block';
+            document.getElementById('headerLeftBtn').innerText = 'Назад';
             showPage('cartPage');
             renderCart();
         }
-
+        function openMenu() {
+    window.Telegram.WebApp.showPopup({
+        title: 'Nevo',
+        message: 'Меню приложения',
+        buttons: [
+            { id: 'share', type: 'default', text: '🔗 Поделиться' },
+            { id: 'refresh', type: 'default', text: '🔄 Обновить' },
+            { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
+            { id: 'close', type: 'cancel', text: 'Закрыть' }
+        ]
+    }, (btnId) => {
+        if (btnId === 'refresh') location.reload();
+    });
+}
         // ===== SUPABASE =====
         async function loadProducts(category) {
     const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
@@ -565,7 +621,7 @@ function addToCartById(category, index) {
         function openProduct(icon, name, price, desc, sizes) {
             currentProduct = { icon, name, price };
             selectedSize = null;
-
+            document.getElementById('headerLeftBtn').innerText = 'Назад';
             document.getElementById('productImg').innerText = icon;
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
@@ -661,6 +717,7 @@ function addToCartById(category, index) {
 
         // ===== ЗАКАЗ =====
         function openOrder() {
+            document.getElementById('headerLeftBtn').innerText = 'Назад';
             if (cart.length === 0) return;
             currentCategory = 'order';
 
