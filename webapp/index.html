@@ -44,64 +44,7 @@
     transition: background-color 0.4s ease, color 0.4s ease;
     min-height: 100vh;
 }
-.header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 16px;
-    display: grid;
-    grid-template-columns: 80px 1fr 80px;
-    align-items: center;
-    transition: background-color 0.4s ease, border-color 0.4s ease;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    min-height: 64px;
-}
-.header-left-btn {
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-size: 14px;
-    font-family: 'Inter', sans-serif;
-    cursor: pointer;
-    padding: 4px 0;
-    min-width: 60px;
-    text-align: left;
-}
 
-.header-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-}
-
-.header-title {
-    font-size: 16px;
-    font-family: 'Manrope', sans-serif;
-    font-weight: 700;
-    letter-spacing: 3px;
-    color: var(--text);
-}
-
-.header-subtitle {
-    font-size: 11px;
-    color: var(--text-secondary);
-    letter-spacing: 0.5px;
-}
-
-.header-menu-btn {
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    font-size: 18px;
-    cursor: pointer;
-    min-width: 60px;
-    text-align: right;
-    letter-spacing: 2px;
-}
-       
 .home-page {
     padding: 18px 16px 24px;
 }
@@ -354,15 +297,6 @@
 </head>
 <body class="theme-neutral">
 
-    <div class="header">
-        <button class="header-left-btn" id="headerLeftBtn" onclick="handleHeaderLeft()">Закрыть</button>
-        <div class="header-center">
-            <div class="header-title">Nevo</div>
-            <div class="header-subtitle">мини-приложение</div>
-        </div>
-        <button class="header-menu-btn" id="headerMenuBtn" onclick="openMenu()">•••</button>
-    </div>
-
     <div class="page-content">
 
         <!-- ГЛАВНАЯ -->
@@ -479,19 +413,8 @@
         window.Telegram.WebApp.expand();
 
 const tg = window.Telegram.WebApp;
-const headerEl = document.querySelector('.header');
 
-function applyHeaderInset() {
-    const topInset = window.Telegram.WebApp.contentSafeAreaInset?.top ?? window.Telegram.WebApp.safeAreaInset?.top ?? 0;
-    headerEl.style.paddingTop = (topInset + 23) + 'px';
-}
 
-applyHeaderInset();
-
-if (tg.onEvent) {
-    tg.onEvent('safeAreaChanged', applyHeaderInset);
-    tg.onEvent('contentSafeAreaChanged', applyHeaderInset);
-}
         
 
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
@@ -520,7 +443,6 @@ if (tg.onEvent) {
         function goHome() {
     document.body.className = 'theme-neutral';
     showPage('homePage');
-    document.getElementById('headerLeftBtn').innerText = 'Закрыть';
     document.getElementById('toast').style.display = 'none';
     document.querySelector('.bottom-nav').classList.add('hidden');
     currentCategory = null;
@@ -545,19 +467,10 @@ function goBack() {
     }
 }
 
-function handleHeaderLeft() {
-    const btn = document.getElementById('headerLeftBtn').innerText;
-    if (btn === 'Закрыть') {
-        window.Telegram.WebApp.close();
-    } else {
-        goBack();
-    }
-}
 
         function openCategory(type) {
             currentCategory = type;
             currentProduct = null;
-            document.getElementById('headerLeftBtn').innerText = 'Назад';
             document.querySelector('.bottom-nav').classList.remove('hidden');
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
@@ -571,7 +484,6 @@ function handleHeaderLeft() {
         }
 
         function openCart() {
-            document.getElementById('headerLeftBtn').innerText = 'Назад';
             document.querySelector('.bottom-nav').classList.remove('hidden');
             showPage('cartPage');
             renderCart();
@@ -636,7 +548,6 @@ function addToCartById(category, index) {
         function openProduct(icon, name, price, desc, sizes) {
             currentProduct = { icon, name, price };
             selectedSize = null;
-            document.getElementById('headerLeftBtn').innerText = 'Назад';
             document.getElementById('productImg').innerText = icon;
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
@@ -732,7 +643,6 @@ function addToCartById(category, index) {
 
         // ===== ЗАКАЗ =====
         function openOrder() {
-            document.getElementById('headerLeftBtn').innerText = 'Назад';
             if (cart.length === 0) return;
             currentCategory = 'order';
 
