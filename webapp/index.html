@@ -414,8 +414,18 @@
 
 const tg = window.Telegram.WebApp;
 
+function updateTelegramBackButton(pageId) {
+    if (pageId === 'homePage') {
+        tg.BackButton.hide();
+        return;
+    }
 
-        
+    tg.BackButton.show();
+    tg.BackButton.onClick(goBack);
+}
+
+
+
 
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
@@ -447,6 +457,7 @@ const tg = window.Telegram.WebApp;
     document.querySelector('.bottom-nav').classList.add('hidden');
     currentCategory = null;
     currentProduct = null;
+    updateTelegramBackButton('homePage');
 }
 
 function goBack() {
@@ -475,10 +486,12 @@ function goBack() {
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
                 showPage('clothesPage');
+                updateTelegramBackButton('clothesPage');
                 loadProducts('clothes');
             } else if (type === 'beauty') {
                 document.body.className = 'theme-soft-beauty';
                 showPage('beautyPage');
+                updateTelegramBackButton('beautyPage');
                 loadProducts('beauty');
             }
         }
@@ -584,6 +597,7 @@ function addToCartById(category, index) {
 
             
             showPage('productPage');
+            updateTelegramBackButton('productPage');
         }
 
         function selectSize(btn, size) {
