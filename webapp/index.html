@@ -964,6 +964,20 @@ function goBack() {
     });
 }
         // ===== SUPABASE =====
+        function normalizeCategory(value) {
+            const raw = String(value || '').trim().toLowerCase();
+            if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
+            if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
+            return 'clothes';
+        }
+
+        function normalizeSizes(value) {
+            return String(value || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
         async function loadProducts(category) {
     const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
     const grid = document.getElementById(gridId);
@@ -971,37 +985,44 @@ function goBack() {
 
     const { data, error } = await db
         .from('products')
-        .select('*')
-        .eq('category', category);
+        .select('*');
 
     if (error || !data || data.length === 0) {
         grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
         return;
     }
 
-    window._products = window._products || {};
-    window._products[category] = data;
+    const normalized = data
+        .map(item => ({ ...item, category: normalizeCategory(item.category) }))
+        .filter(item => item.category === category);
 
-    grid.innerHTML = data.map((item, index) => `
+    if (normalized.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+        return;
+    }
+
+    window._products = window._products || {};
+    window._products[category] = normalized;
+
+    grid.innerHTML = normalized.map((item, index) => `
         <div class="product-card" onclick="openProductById('${category}', ${index})">
             <div class="product-img">${item.icon}</div>
             <div class="product-info">
                 <div class="product-badges">
                     ${index === 0 ? '<div class="product-badge">New</div>' : ''}
-                    ${item.sizes ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
+                    ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
                 </div>
                 <div class="product-name">${item.name}</div>
-                <div class="product-price">${item.price.toLocaleString()} ₽</div>
+                <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
                 <div class="product-desc">${item.description || 'Стильный товар для вашего каталога'}</div>
                 <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
             </div>
         </div>
     `).join('');
 }
-
 function openProductById(category, index) {
     const item = window._products[category][index];
-    const sizes = item.sizes ? item.sizes.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const sizes = normalizeSizes(item.sizes);
     openProduct(item.icon, item.name, item.price, item.description || '', sizes);
 }
 

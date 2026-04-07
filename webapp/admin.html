@@ -181,6 +181,17 @@
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        function normalizeCategory(value) {
+            const raw = String(value || '').trim().toLowerCase();
+            if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
+            if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
+            return 'clothes';
+        }
+
+        function formatCategoryLabel(value) {
+            return normalizeCategory(value) === 'clothes' ? 'Одежда' : 'Косметика';
+        }
+
         async function loadProducts() {
             const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
             const list = document.getElementById('productsList');
@@ -188,30 +199,33 @@
                 list.innerHTML = '<div class="empty">Товаров пока нет</div>';
                 return;
             }
-            list.innerHTML = data.map(item => `
+            list.innerHTML = data.map(item => {
+                const category = normalizeCategory(item.category);
+                return `
                 <div class="product-row">
                     <div class="product-row-left">
                         <div class="product-row-icon">${item.icon}</div>
                         <div>
                             <div class="product-row-name">${item.name}</div>
-                            <div class="product-row-cat">${item.category === 'clothes' ? '👗 Одежда' : '💄 Косметика'} ${item.sizes ? '· ' + item.sizes : ''} ${item.article ? '· ' + item.article : ''}</div>
+                            <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}${item.article ? ' · ' + item.article : ''}</div>
                         </div>
                     </div>
                     <div style="display:flex;align-items:center;gap:12px">
-                        <div class="product-row-price">${item.price.toLocaleString()} ₽</div>
+                        <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
                         <button class="btn-delete" onclick="deleteProduct(${item.id})">Удалить</button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         async function addProduct() {
             const name = document.getElementById('pName').value.trim();
             const price = parseInt(document.getElementById('pPrice').value);
-            const category = document.getElementById('pCategory').value;
+            const category = normalizeCategory(document.getElementById('pCategory').value);
             const icon = document.getElementById('pIcon').value.trim();
             const description = document.getElementById('pDesc').value.trim();
-            const sizes = document.getElementById('pSizes').value.trim();
+            const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
 
             if (!name || !price || !icon) {
                 showToast('Заполните название, цену и иконку!');
