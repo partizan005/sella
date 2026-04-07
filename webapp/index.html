@@ -59,20 +59,56 @@
 }
         .categories { display: flex; flex-direction: column; gap: 12px; }
         .category-card {
-    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, white 8%), var(--surface));
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 24px 22px;
+    border-radius: 20px;
+    padding: 22px 20px;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
 }
-        .category-card:active { transform: scale(0.98); border-color: var(--accent); }
+        .category-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: linear-gradient(180deg, var(--accent), transparent);
+    opacity: 0.9;
+}
+        .category-card:active { transform: scale(0.985); border-color: var(--accent); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.06); }
         .category-left { display: flex; align-items: center; gap: 16px; }
         .category-icon {
-    font-size: 30px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 28px;
+    background: rgba(185, 146, 114, 0.1);
+    border: 1px solid rgba(185, 146, 114, 0.16);
+    border-radius: 14px;
+}
+.category-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+.category-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.8;
 }
 .bottom-nav.hidden {
     display: none;
@@ -307,6 +343,7 @@
                     <div class="category-left">
                         <div class="category-icon">👗</div>
                         <div>
+                            <div class="category-badge">New drops</div>
                             <div class="category-name">Одежда</div>
                             <div class="category-sub">Коллекции и новинки</div>
                         </div>
@@ -317,6 +354,7 @@
                     <div class="category-left">
                         <div class="category-icon">💄</div>
                         <div>
+                            <div class="category-badge">Beauty edit</div>
                             <div class="category-name">Косметика</div>
                             <div class="category-sub">Уход и красота</div>
                         </div>
