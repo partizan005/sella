@@ -49,6 +49,87 @@
     padding: 18px 16px 24px;
 }
 
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, white 4%), var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+}
+.home-hero::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent), transparent);
+    opacity: 0.8;
+}
+.home-hero::after {
+    content: '';
+    position: absolute;
+    right: -20px;
+    top: 50%;
+    width: 86px;
+    height: 86px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(185, 146, 114, 0.16) 0%, rgba(185, 146, 114, 0.08) 40%, transparent 72%);
+    filter: blur(2px);
+    pointer-events: none;
+}
+.home-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+.home-hero-kicker::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.85;
+}
+.home-hero-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 21px;
+    line-height: 1.12;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.4px;
+}
+.home-hero-subtitle {
+    margin-top: 6px;
+    max-width: 250px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+.home-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(185, 146, 114, 0.10);
+    border: 1px solid rgba(185, 146, 114, 0.14);
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+}
 .home-title {
     font-size: 12px;
     letter-spacing: 4px;
@@ -481,6 +562,12 @@
 
         <!-- ГЛАВНАЯ -->
         <div class="home-page" id="homePage">
+            <div class="home-hero">
+                <div class="home-hero-kicker">Nevo collection</div>
+                <div class="home-hero-title">Подберите вещи и beauty-акценты в одном чистом пространстве</div>
+                <div class="home-hero-subtitle">Аккуратный каталог с premium-подачей для быстрого выбора в Telegram.</div>
+                <div class="home-hero-chip">Curated drops</div>
+            </div>
             <div class="home-title">Выберите категорию</div>
             <div class="categories">
                 <div class="category-card" onclick="openCategory('clothes')">
