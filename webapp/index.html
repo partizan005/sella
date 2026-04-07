@@ -116,13 +116,16 @@
     position: relative;
     overflow: hidden;
     background:
-                radial-gradient(circle at top right, rgba(185, 146, 114, 0.12), transparent 42%),
-                linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, white 4%), var(--surface));
-    border: 1px solid var(--border);
-    border-radius: 20px;
+        radial-gradient(circle at top right, rgba(185, 146, 114, 0.18), transparent 34%),
+        radial-gradient(circle at bottom left, rgba(255, 255, 255, 0.06), transparent 28%),
+        linear-gradient(180deg, #1B1714 0%, #14110F 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 24px;
     padding: 18px 18px 16px;
-    margin-bottom: 14px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+    margin-bottom: 12px;
+    box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .home-hero::before {
     content: '';
@@ -131,20 +134,20 @@
     top: 0;
     bottom: 0;
     width: 3px;
-    background: linear-gradient(180deg, var(--accent), transparent);
-    opacity: 0.8;
+    background: linear-gradient(180deg, rgba(185, 146, 114, 0.95), transparent);
+    opacity: 0.9;
 }
 .home-hero::after {
     content: '';
     position: absolute;
-    right: -20px;
-    top: 50%;
-    width: 86px;
-    height: 86px;
+    right: -18px;
+    top: 52%;
+    width: 92px;
+    height: 92px;
     transform: translateY(-50%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(185, 146, 114, 0.16) 0%, rgba(185, 146, 114, 0.08) 40%, transparent 72%);
-    filter: blur(2px);
+    background: radial-gradient(circle, rgba(185, 146, 114, 0.22) 0%, rgba(185, 146, 114, 0.08) 42%, transparent 72%);
+    filter: blur(3px);
     pointer-events: none;
 }
 .home-hero-kicker {
@@ -154,7 +157,7 @@
     font-size: 10px;
     letter-spacing: 1.4px;
     text-transform: uppercase;
-    color: var(--text-secondary);
+    color: rgba(243, 237, 230, 0.72);
     margin-bottom: 8px;
 }
 .home-hero-kicker::before {
@@ -162,23 +165,24 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--accent);
-    opacity: 0.85;
+    background: #C7A98B;
+    opacity: 0.95;
 }
 .home-hero-title {
     font-family: 'Manrope', sans-serif;
-    font-size: 21px;
-    line-height: 1.12;
+    font-size: 22px;
+    line-height: 1.1;
     font-weight: 800;
-    color: var(--text);
-    letter-spacing: -0.4px;
+    color: #F5EFE8;
+    letter-spacing: -0.5px;
+    max-width: 240px;
 }
 .home-hero-subtitle {
     margin-top: 6px;
-    max-width: 250px;
+    max-width: 252px;
     font-size: 13px;
     line-height: 1.45;
-    color: var(--text-secondary);
+    color: rgba(243, 237, 230, 0.70);
 }
 .home-hero-chip {
     display: inline-flex;
@@ -186,14 +190,78 @@
     margin-top: 10px;
     padding: 6px 10px;
     border-radius: 999px;
-    background: rgba(185, 146, 114, 0.10);
-    border: 1px solid rgba(185, 146, 114, 0.14);
-    color: var(--accent);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #E2C8B1;
     font-size: 10px;
     letter-spacing: 1px;
     text-transform: uppercase;
     font-family: 'Manrope', sans-serif;
     font-weight: 700;
+}
+.home-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.home-action {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+    text-align: left;
+    cursor: pointer;
+}
+.home-action::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent), transparent);
+    opacity: 0.85;
+}
+.home-action:active { transform: scale(0.987); }
+.home-action-icon {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(185, 146, 114, 0.14), rgba(185, 146, 114, 0.08));
+    border: 1px solid rgba(185, 146, 114, 0.16);
+    color: var(--accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.home-action-icon svg { width: 22px; height: 22px; display: block; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.home-action-body { flex: 1; min-width: 0; }
+.home-action-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 16px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: var(--text);
+}
+.home-action-desc {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+.home-action-arrow {
+    flex: 0 0 auto;
+    color: var(--accent);
+    font-size: 22px;
+    line-height: 1;
+    opacity: 0.9;
 }
 .home-title {
     font-size: 12px;
@@ -684,9 +752,40 @@
         <div class="home-page" id="homePage">
             <div class="home-hero">
                 <div class="home-hero-kicker">Nevo collection</div>
-                <div class="home-hero-title">Curated pieces, softly presented</div>
-                <div class="home-hero-subtitle">Аккуратный каталог для быстрого выбора в Telegram.</div>
+                <div class="home-hero-title">Premium drops in a clean Telegram flow</div>
+                <div class="home-hero-subtitle">Быстрый старт: выберите категорию и переходите к подборке без лишнего шума.</div>
                 <div class="home-hero-chip">Curated drops</div>
+            </div>
+            <div class="home-actions">
+                <button class="home-action" type="button" onclick="openCategory('clothes')">
+                    <div class="home-action-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M8 4.5c1.2 0 2.1.6 2.7 1.6l1.3 2.2 1.3-2.2c.6-1 1.5-1.6 2.7-1.6l1.9 1.3-1.2 4.5-1.1.8v8.9H8.4v-8.9l-1.1-.8-1.2-4.5L8 4.5Z" />
+                            <path d="M9.3 8.3h5.4" />
+                        </svg>
+                    </div>
+                    <div class="home-action-body">
+                        <div class="home-action-title">Одежда</div>
+                        <div class="home-action-desc">Коллекции, базовые вещи и новые поступления.</div>
+                    </div>
+                    <div class="home-action-arrow">→</div>
+                </button>
+                <button class="home-action" type="button" onclick="openCategory('beauty')">
+                    <div class="home-action-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3.5c2.1 0 3.8 1.7 3.8 3.8V14H8.2V7.3c0-2.1 1.7-3.8 3.8-3.8Z" />
+                            <path d="M8.2 14h7.6v2.2c0 .9-.7 1.6-1.6 1.6H9.8c-.9 0-1.6-.7-1.6-1.6V14Z" />
+                            <path d="M10.2 4.8v.9" />
+                            <path d="M13.8 4.8v.9" />
+                            <path d="M10.6 17.8h2.8" />
+                        </svg>
+                    </div>
+                    <div class="home-action-body">
+                        <div class="home-action-title">Косметика</div>
+                        <div class="home-action-desc">Уход, beauty-товары и спокойная подборка.</div>
+                    </div>
+                    <div class="home-action-arrow">→</div>
+                </button>
             </div>
             <div class="home-title">Выберите категорию</div>
             <div class="categories">
