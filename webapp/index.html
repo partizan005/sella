@@ -489,7 +489,9 @@ function goBack() {
             renderCart();
         }
         function openMenu() {
-    const closeText = currentCategory || currentProduct ? 'Назад' : 'Закрыть';
+    const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
+        .find(id => document.getElementById(id)?.style.display === 'block');
+    const closeText = visiblePage === 'homePage' ? 'Закрыть' : 'Назад';
     window.Telegram.WebApp.showPopup({
         title: 'Nevo',
         message: 'Меню приложения',
@@ -502,10 +504,10 @@ function goBack() {
     }, (btnId) => {
         if (btnId === 'refresh') location.reload();
         if (btnId === 'close') {
-            if (currentCategory || currentProduct) {
-                goBack();
-            } else {
+            if (visiblePage === 'homePage') {
                 window.Telegram.WebApp.close();
+            } else {
+                goBack();
             }
         }
     });
