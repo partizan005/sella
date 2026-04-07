@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, minimum-scale=1, user-scalable=no">
     <title>Nevo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -677,33 +677,36 @@
             left: 12px;
             right: 12px;
             bottom: calc(12px + env(safe-area-inset-bottom));
-            height: 76px;
-            min-height: 76px;
+            height: 78px;
+            min-height: 78px;
             box-sizing: border-box;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.05)), color-mix(in srgb, var(--surface) 86%, transparent);
-            border: 1px solid rgba(231, 216, 204, 0.72);
-            backdrop-filter: blur(20px) saturate(1.08);
-            -webkit-backdrop-filter: blur(20px) saturate(1.08);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06)), color-mix(in srgb, var(--surface) 88%, transparent);
+            border: 1px solid rgba(231, 216, 204, 0.74);
+            backdrop-filter: blur(22px) saturate(1.1);
+            -webkit-backdrop-filter: blur(22px) saturate(1.1);
             display: flex;
-            padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+            align-items: stretch;
+            padding: 8px;
             border-radius: 22px;
             box-shadow: 0 -10px 26px rgba(0, 0, 0, 0.06);
             transition: background-color 0.4s ease, border-color 0.4s ease;
             z-index: 100;
+            overflow: hidden;
         }
         .nav-item {
             flex: 1;
+            min-width: 0;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: 5px;
             cursor: pointer;
-            color: color-mix(in srgb, var(--text-secondary) 88%, var(--text) 12%);
+            color: color-mix(in srgb, var(--text-secondary) 82%, var(--text) 18%);
             font-size: 12px;
             line-height: 1;
             height: 100%;
-            padding: 0;
+            padding: 0 6px;
             border-radius: 16px;
             transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
             -webkit-tap-highlight-color: transparent;
@@ -731,6 +734,7 @@
             background: rgba(255, 255, 255, 0.18);
             border: 1px solid rgba(231, 216, 204, 0.50);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            flex: 0 0 auto;
         }
         .nav-icon svg {
             width: 21px;
@@ -741,13 +745,19 @@
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .nav-item div:last-child { font-size: 12px; color: inherit; }
-        .page-content { padding-bottom: 108px; }
+        .nav-item div:last-child { font-size: 12px; color: inherit; white-space: nowrap; }
+        .page-content { padding-bottom: 110px; }
         .nav-item:active { transform: none; }
-        .nav-icon svg .fill-soft { fill: currentColor; stroke: none; opacity: 0.18; }
-        .page-content { padding-bottom: 96px; }
         .nav-item .nav-icon { line-height: 1; }
         .nav-item div:last-child { line-height: 1; }
+        .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
+        .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        .nav-item, .nav-icon { transform: none !important; }
+        .nav-item:hover { transform: none; }
+        .nav-item:focus-visible { outline: none; }
+        .nav-item:active .nav-icon { transform: none; }
+        .nav-icon svg .fill-soft { fill: currentColor; stroke: none; opacity: 0.18; }
+        .page-content { padding-bottom: 96px; }
         .nav-item:active { transform: translateY(1px); }
         .loading { text-align: center; padding: 40px; color: var(--text-secondary); grid-column: 1 / -1; }
     </style>
@@ -961,10 +971,25 @@ function updateTelegramBackButton(pageId) {
     document.body.className = 'theme-neutral';
     showPage('homePage');
     document.getElementById('toast').style.display = 'none';
-    document.querySelector('.bottom-nav').classList.add('hidden');
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (bottomNav) bottomNav.classList.remove('hidden');
     currentCategory = null;
     currentProduct = null;
     updateTelegramBackButton('homePage');
+}
+
+function syncBottomNavState(pageId) {
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (!bottomNav) return;
+    bottomNav.classList.toggle('hidden', false);
+    bottomNav.style.display = 'flex';
+    bottomNav.style.visibility = 'visible';
+    bottomNav.style.opacity = '1';
+    bottomNav.style.height = '78px';
+    bottomNav.style.minHeight = '78px';
+    bottomNav.style.transform = 'none';
+    bottomNav.style.top = 'auto';
+    bottomNav.style.bottom = 'calc(12px + env(safe-area-inset-bottom))';
 }
 
 function goBack() {
@@ -989,7 +1014,7 @@ function goBack() {
         function openCategory(type) {
             currentCategory = type;
             currentProduct = null;
-            document.querySelector('.bottom-nav').classList.remove('hidden');
+            syncBottomNavState(type === 'clothes' ? 'clothesPage' : 'beautyPage');
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
                 showPage('clothesPage');
@@ -1002,6 +1027,13 @@ function goBack() {
                 loadProducts('beauty');
             }
         }
+
+        const originalShowPage = showPage;
+        showPage = function(pageId) {
+            originalShowPage(pageId);
+            syncBottomNavState(pageId);
+        };
+        syncBottomNavState('homePage');
 
         function openCart() {
             document.querySelector('.bottom-nav').classList.remove('hidden');
