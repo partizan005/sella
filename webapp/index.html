@@ -489,6 +489,7 @@ function goBack() {
             renderCart();
         }
         function openMenu() {
+    const closeText = currentCategory || currentProduct ? 'Назад' : 'Закрыть';
     window.Telegram.WebApp.showPopup({
         title: 'Nevo',
         message: 'Меню приложения',
@@ -496,10 +497,17 @@ function goBack() {
             { id: 'share', type: 'default', text: '🔗 Поделиться' },
             { id: 'refresh', type: 'default', text: '🔄 Обновить' },
             { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
-            { id: 'close', type: 'cancel', text: 'Закрыть' }
+            { id: 'close', type: 'cancel', text: closeText }
         ]
     }, (btnId) => {
         if (btnId === 'refresh') location.reload();
+        if (btnId === 'close') {
+            if (currentCategory || currentProduct) {
+                goBack();
+            } else {
+                window.Telegram.WebApp.close();
+            }
+        }
     });
 }
         // ===== SUPABASE =====
