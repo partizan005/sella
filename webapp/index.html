@@ -700,18 +700,18 @@
             font-size: 80px;
             margin-bottom: 16px;
         }
-        .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
-        .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 16px; }
-        .product-detail-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px; }
-        .sizes-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
-        .sizes { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+        .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -0.35px; color: var(--text); margin-bottom: 8px; }
+        .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 23px; line-height: 1.1; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
+        .product-detail-desc { font-size: 15px; color: color-mix(in srgb, var(--text-secondary) 92%, var(--text) 8%); line-height: 1.65; margin-bottom: 18px; max-width: 36ch; }
+        .sizes-title { font-family: 'Manrope', sans-serif; font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1.6px; text-transform: uppercase; margin-bottom: 10px; }
+        .sizes { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
         .size-btn {
             background: var(--surface);
             border: 1px solid var(--border);
             color: var(--text);
-            padding: 10px 18px;
+            padding: 10px 16px;
             border-radius: 10px;
-            font-size: 14px;
+            font-size: 13px;
             font-family: 'Manrope', sans-serif;
             font-weight: 600;
             cursor: pointer;
@@ -809,17 +809,21 @@
         #cartBadge {
             display: none;
             position: absolute;
-            top: -6px;
-            right: -8px;
+            top: -4px;
+            right: -4px;
             background: #e74c3c;
             color: white;
             font-size: 10px;
-            width: 18px;
+            min-width: 18px;
             height: 18px;
-            border-radius: 50%;
+            padding: 0 4px;
+            border-radius: 999px;
             align-items: center;
             justify-content: center;
             font-weight: 700;
+            line-height: 1;
+            white-space: nowrap;
+            box-sizing: border-box;
         }
         .bottom-nav {
             position: fixed;
@@ -829,10 +833,10 @@
             height: 78px;
             min-height: 78px;
             box-sizing: border-box;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06)), color-mix(in srgb, var(--surface) 88%, transparent);
-            border: 1px solid rgba(231, 216, 204, 0.74);
-            backdrop-filter: blur(22px) saturate(1.1);
-            -webkit-backdrop-filter: blur(22px) saturate(1.1);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.08)), color-mix(in srgb, var(--surface) 82%, transparent);
+            border: 1px solid rgba(231, 216, 204, 0.62);
+            backdrop-filter: blur(14px) saturate(1.08);
+            -webkit-backdrop-filter: blur(14px) saturate(1.08);
             display: flex;
             align-items: stretch;
             padding: 8px;
