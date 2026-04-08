@@ -271,6 +271,84 @@
     gap: 10px;
     margin-bottom: 16px;
 }
+.home-section {
+    margin-top: 8px;
+    margin-bottom: 4px;
+}
+.home-section-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 2px 10px;
+}
+.home-section-title {
+    font-family: 'Manrope', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.2px;
+}
+.home-section-subtitle {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+.home-picks {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.home-picks::-webkit-scrollbar { display: none; }
+.home-pick-card {
+    flex: 0 0 168px;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+}
+.home-pick-media {
+    height: 124px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
+    font-size: 42px;
+}
+.home-pick-body {
+    padding: 12px;
+}
+.home-pick-name {
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text);
+}
+.home-pick-price {
+    margin-top: 6px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--accent);
+}
+.home-pick-btn {
+    width: 100%;
+    margin-top: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--button) 92%, white 8%), var(--button));
+    color: #fff;
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.home-pick-btn:active { opacity: 0.85; }
 .home-action {
     position: relative;
     overflow: hidden;
@@ -913,10 +991,134 @@
                     <div class="home-action-arrow">→</div>
                 </button>
             </div>
+            <div class="home-section">
+                <div class="home-section-head">
+                    <div>
+                        <div class="home-section-title">Новинки</div>
+                        <div class="home-section-subtitle">Несколько свежих позиций из каталога</div>
+                    </div>
+                </div>
+                <div class="home-picks" id="homePicks">
+                    <div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Загрузка...</div>
+                </div>
+            </div>
         </div>
 
         <!-- ОДЕЖДА -->
         <div class="category-page" id="clothesPage">
+            <div class="category-hero">
+                <div class="category-hero-kicker">Категория</div>
+                <div class="category-hero-title">Одежда</div>
+                <div class="category-hero-subtitle">Подборка аккуратных вещей для повседневного и premium-образа.</div>
+                <div class="category-hero-chip">New drops</div>
+            </div>
+            <div class="products-grid" id="clothesGrid">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <!-- КОСМЕТИКА -->
+        <div class="category-page" id="beautyPage">
+            <div class="category-hero">
+                <div class="category-hero-kicker">Категория</div>
+                <div class="category-hero-title">Косметика</div>
+                <div class="category-hero-subtitle">Уход и beauty-товары в спокойной, чистой подаче.</div>
+                <div class="category-hero-chip">Beauty edit</div>
+            </div>
+            <div class="products-grid" id="beautyGrid">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <!-- СТРАНИЦА ТОВАРА -->
+        <div class="product-detail" id="productPage">
+            <div class="product-detail-img" id="productImg"></div>
+            <div class="product-detail-name" id="productName"></div>
+            <div class="product-detail-price" id="productPrice"></div>
+            <div class="product-detail-desc" id="productDesc"></div>
+            <div class="sizes-title" id="sizesTitle">Размер</div>
+            <div class="sizes" id="productSizes"></div>
+            <button class="checkout-btn" id="productAddBtn">В корзину</button>
+        </div>
+
+        <!-- КОРЗИНА -->
+        <div class="category-page" id="cartPage" style="padding:16px">
+            <div id="cartItems"></div>
+            <div class="cart-total" id="cartTotal" style="display:none">
+                <div class="cart-total-row">
+                    <div class="cart-total-label">Итого:</div>
+                    <div class="cart-total-price" id="cartTotalPrice"></div>
+                </div>
+                <button class="checkout-btn" onclick="openOrder()">Оформить заказ</button>
+            </div>
+        </div>
+
+        <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
+        <div class="order-page" id="orderPage">
+            <div class="order-title">Оформление заказа</div>
+            <div class="order-summary" id="orderSummary"></div>
+            <div class="order-field">
+                <div class="order-label">Имя</div>
+                <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+            </div>
+            <div class="order-field">
+                <div class="order-label">Телефон</div>
+                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
+            </div>
+            <div class="order-field">
+                <div class="order-label">Адрес доставки</div>
+                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+            </div>
+            <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
+        </div>
+
+        </div>
+
+        <div id="toast"></div>
+
+        <div class="bottom-nav">
+            <div class="nav-item" onclick="goHome()">
+                <div class="nav-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4.5 11.2 12 5l7.5 6.2" />
+                        <path d="M6.8 10.8V19h4.2v-4.8h2V19h4.2v-8.2" />
+                    </svg>
+                </div>
+                <div>Главная</div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="5.2" />
+                        <path d="m15.2 15.2 3.3 3.3" />
+                    </svg>
+                </div>
+                <div>Поиск</div>
+            </div>
+            <div class="nav-item" onclick="openCart()">
+                <div class="nav-badge-wrap">
+                    <div class="nav-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z" />
+                            <path d="M9 19.5a.8.8 0 1 0 0 .01" />
+                            <path d="M17 19.5a.8.8 0 1 0 0 .01" />
+                            <path d="M6.5 7 5.8 4.8H4.3" />
+                        </svg>
+                    </div>
+                    <div id="cartBadge"></div>
+                </div>
+                <div>Корзина</div>
+            </div>
+            <div class="nav-item">
+                <div class="nav-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 12.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" />
+                        <path d="M5.8 19.2c.9-3.2 3.2-4.8 6.2-4.8s5.3 1.6 6.2 4.8" />
+                    </svg>
+                </div>
+                <div>Профиль</div>
+            </div>
+        </div>
             <div class="category-hero">
                 <div class="category-hero-kicker">Категория</div>
                 <div class="category-hero-title">Одежда</div>
@@ -1212,6 +1414,7 @@ function goBack() {
 
     window._products = window._products || {};
     window._products[category] = normalized;
+    renderHomePicks(data.map(item => ({ ...item, category: normalizeCategory(item.category) })));
 
     grid.innerHTML = normalized.map((item, index) => `
         <div class="product-card" onclick="openProductById('${category}', ${index})">
@@ -1225,6 +1428,28 @@ function goBack() {
                 <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
                 <div class="product-desc">${item.description || 'Стильный товар для вашего каталога'}</div>
                 <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderHomePicks(items) {
+    const picks = document.getElementById('homePicks');
+    if (!picks) return;
+
+    const list = (items || []).slice(0, 6);
+    if (list.length === 0) {
+        picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Товары не найдены</div>';
+        return;
+    }
+
+    picks.innerHTML = list.map((item, index) => `
+        <div class="home-pick-card">
+            <div class="home-pick-media">${item.icon || '•'}</div>
+            <div class="home-pick-body">
+                <div class="home-pick-name">${item.name}</div>
+                <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
+                <button class="home-pick-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${Number(item.price)})">В корзину</button>
             </div>
         </div>
     `).join('');
