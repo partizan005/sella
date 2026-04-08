@@ -806,83 +806,82 @@
             white-space: nowrap;
         }
         #cartBadge {
-            display: none;
             position: absolute;
             top: -2px;
             right: -2px;
-            background: #e74c3c;
-            color: white;
-            font-size: 10px;
             min-width: 18px;
             height: 18px;
             padding: 0 4px;
-            border-radius: 999px;
+            display: none;
             align-items: center;
             justify-content: center;
+            border-radius: 999px;
+            background: #e74c3c;
+            color: white;
+            box-sizing: border-box;
+            font-size: 10px;
             font-weight: 700;
             line-height: 1;
             white-space: nowrap;
-            box-sizing: border-box;
         }
         .bottom-nav {
             position: fixed;
             left: 12px;
             right: 12px;
             bottom: calc(12px + env(safe-area-inset-bottom));
-            height: 78px;
-            min-height: 78px;
-            box-sizing: border-box;
-            background: rgba(248, 244, 238, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
+            z-index: 100;
             display: flex;
             align-items: stretch;
+            gap: 0;
+            height: 78px;
+            min-height: 78px;
             padding: 8px;
+            box-sizing: border-box;
+            overflow: hidden;
             border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(248, 244, 238, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.10);
             transition: background-color 0.4s ease, border-color 0.4s ease;
-            z-index: 100;
-            overflow: hidden;
         }
         .nav-item {
             position: relative;
+            z-index: 0;
             flex: 1;
             min-width: 0;
+            height: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             gap: 5px;
+            padding: 0 6px;
+            border-radius: 16px;
             cursor: pointer;
             color: color-mix(in srgb, var(--text-secondary) 82%, var(--text) 18%);
             font-size: 12px;
             line-height: 1;
-            height: 100%;
-            padding: 0 6px;
-            border-radius: 16px;
-            transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
             -webkit-tap-highlight-color: transparent;
-            z-index: 0;
+            transition: color 0.2s ease;
         }
         .nav-item::before {
             content: '';
             position: absolute;
             inset: 7px 8px;
+            z-index: -1;
             border-radius: 999px;
             background: transparent;
-            transition: background-color 0.2s ease, box-shadow 0.2s ease;
-            z-index: -1;
             pointer-events: none;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
         }
         .nav-item.active {
             color: var(--text);
         }
         .nav-item.active::before {
             background: rgba(185, 146, 114, 0.30);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.24),
-                0 1px 0 rgba(255, 255, 255, 0.10);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 1px 0 rgba(255, 255, 255, 0.10);
         }
         .nav-item.active .nav-icon {
             background: rgba(185, 146, 114, 0.34);
@@ -890,42 +889,45 @@
             box-shadow: none;
         }
         .nav-item.active div:last-child { font-weight: 700; }
-        .nav-item svg { width: 26px; height: 26px; display: block; }
         .nav-icon {
             width: 36px;
             height: 36px;
+            flex: 0 0 auto;
             display: grid;
             place-items: center;
             border-radius: 13px;
             background: rgba(255, 255, 255, 0.18);
             border: 1px solid rgba(231, 216, 204, 0.50);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-            flex: 0 0 auto;
         }
         .nav-icon svg {
             width: 21px;
             height: 21px;
+            display: block;
             stroke: currentColor;
             fill: none;
             stroke-width: 1.8;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .nav-item div:last-child { font-size: 12px; color: inherit; white-space: nowrap; }
-        .page-content { padding-bottom: 96px; }
-        .nav-item:active { transform: none; }
-        .nav-item .nav-icon { line-height: 1; }
-        .nav-item div:last-child { line-height: 1; }
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
+        .nav-item div:last-child {
+            font-size: 12px;
+            line-height: 1;
+            color: inherit;
+            white-space: nowrap;
+        }
         .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-        .nav-item, .nav-icon { transform: none !important; }
         .nav-item:hover { transform: none; }
-        .nav-item:focus-visible { outline: none; }
-        .nav-item:active .nav-icon { transform: none; }
         .nav-item:active { transform: translateY(1px); }
-        .page-content { padding-bottom: 96px; }
-        .page-content, #app { background: var(--bg); }
+        .nav-item:active .nav-icon { transform: none; }
+        .nav-item:focus-visible { outline: none; }
         .bottom-nav.hidden { display: none !important; }
+        .page-content {
+            padding-bottom: 96px;
+            background: var(--bg);
+        }
+        #app { background: var(--bg); }
         .loading { text-align: center; padding: 40px; color: var(--text-secondary); grid-column: 1 / -1; }
     </style>
 </head>
