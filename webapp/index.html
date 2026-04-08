@@ -1059,7 +1059,7 @@
         <div id="toast"></div>
 
         <div class="bottom-nav">
-            <div class="nav-item" onclick="goHome()">
+            <div class="nav-item" data-nav="home" onclick="goHome()">
                 <div class="nav-icon">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4.5 11.2 12 5l7.5 6.2" />
@@ -1077,7 +1077,7 @@
                 </div>
                 <div>Поиск</div>
             </div>
-            <div class="nav-item" onclick="openCart()">
+            <div class="nav-item" data-nav="cart" onclick="openCart()">
                 <div class="nav-badge-wrap">
                     <div class="nav-icon">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1091,7 +1091,7 @@
                 </div>
                 <div>Корзина</div>
             </div>
-            <div class="nav-item" onclick="openProfile()">
+            <div class="nav-item" data-nav="profile" onclick="openProfile()">
                 <div class="nav-icon">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M12 12.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" />
@@ -1174,6 +1174,11 @@ function syncBottomNavState(pageId) {
     bottomNav.style.transform = 'none';
     bottomNav.style.top = 'auto';
     bottomNav.style.bottom = 'calc(12px + env(safe-area-inset-bottom))';
+
+    const activeKey = pageId === 'cartPage' ? 'cart' : pageId === 'homePage' ? 'home' : null;
+    bottomNav.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.nav === activeKey);
+    });
 }
 
 function openSearch() {
@@ -1207,6 +1212,7 @@ function goBack() {
             currentCategory = type;
             currentProduct = null;
             syncBottomNavState(type === 'clothes' ? 'clothesPage' : 'beautyPage');
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
                 showPage('clothesPage');
