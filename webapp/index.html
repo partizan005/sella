@@ -1167,13 +1167,10 @@ function updateTelegramBackButton(pageId) {
             });
         }
 
-        function updatePage(pageId, options = {}) {
-            const { backButton = pageId !== 'homePage' } = options;
+        function updatePage(pageId) {
             showPage(pageId);
             syncBottomNavState(pageId);
-            if (backButton) {
-                updateTelegramBackButton(pageId);
-            }
+            updateTelegramBackButton(pageId);
         }
 
         function goHome() {
