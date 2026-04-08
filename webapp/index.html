@@ -1272,23 +1272,32 @@ function updateTelegramBackButton(pageId) {
                 .filter(Boolean);
         }
 
-        async function loadProducts(category) {
-            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
-            const grid = document.getElementById(gridId);
-            grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
-
+        async function loadCatalog() {
             const { data, error } = await db
                 .from('products')
                 .select('*');
 
             if (error || !data || data.length === 0) {
-                grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
-                return;
+                renderHomePicks([]);
+                return [];
             }
 
-            const normalized = data
-                .map(item => ({ ...item, category: normalizeCategory(item.category) }))
-                .filter(item => item.category === category);
+            const normalized = data.map(item => ({ ...item, category: normalizeCategory(item.category) }));
+            window._catalog = normalized;
+            window._products = window._products || {};
+            window._products.clothes = normalized.filter(item => item.category === 'clothes');
+            window._products.beauty = normalized.filter(item => item.category === 'beauty');
+            renderHomePicks(normalized);
+            return normalized;
+        }
+
+        async function loadProducts(category) {
+            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
+
+            const catalog = window._catalog || await loadCatalog();
+            const normalized = (catalog || []).filter(item => item.category === category);
 
             if (normalized.length === 0) {
                 grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
@@ -1297,7 +1306,6 @@ function updateTelegramBackButton(pageId) {
 
             window._products = window._products || {};
             window._products[category] = normalized;
-            renderHomePicks(data.map(item => ({ ...item, category: normalizeCategory(item.category) })));
 
             grid.innerHTML = normalized.map((item, index) => `
                 <div class="product-card" onclick="openProductById('${category}', ${index})">
@@ -1326,8 +1334,8 @@ function updateTelegramBackButton(pageId) {
                 return;
             }
 
-            picks.innerHTML = list.map(item => `
-                <div class="home-pick-card">
+            picks.innerHTML = list.map((item, index) => `
+                <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
                     <div class="home-pick-media">${item.icon || '•'}</div>
                     <div class="home-pick-body">
                         <div class="home-pick-name">${item.name}</div>
@@ -1336,6 +1344,13 @@ function updateTelegramBackButton(pageId) {
                     </div>
                 </div>
             `).join('');
+        }
+
+        function openProductByCatalogIndex(index) {
+            const item = (window._catalog || [])[index];
+            if (!item) return;
+            const sizes = normalizeSizes(item.sizes);
+            openProduct(item.icon, item.name, item.price, item.description || '', sizes);
         }
 
         function openProductById(category, index) {
