@@ -486,7 +486,7 @@
     opacity: 0.8;
 }
 .bottom-nav.hidden {
-    display: none;
+    display: none !important;
 }
 .category-name {
     font-size: 17px;
@@ -879,14 +879,14 @@
             color: var(--text);
         }
         .nav-item.active::before {
-            background: rgba(185, 146, 114, 0.22);
+            background: rgba(185, 146, 114, 0.30);
             box-shadow:
                 inset 0 1px 0 rgba(255, 255, 255, 0.24),
                 0 1px 0 rgba(255, 255, 255, 0.10);
         }
         .nav-item.active .nav-icon {
-            background: rgba(185, 146, 114, 0.28);
-            border-color: rgba(185, 146, 114, 0.22);
+            background: rgba(185, 146, 114, 0.34);
+            border-color: rgba(185, 146, 114, 0.24);
             box-shadow: none;
         }
         .nav-item.active div:last-child { font-weight: 700; }
@@ -912,7 +912,7 @@
             stroke-linejoin: round;
         }
         .nav-item div:last-child { font-size: 12px; color: inherit; white-space: nowrap; }
-        .page-content { padding-bottom: 110px; }
+        .page-content { padding-bottom: 96px; }
         .nav-item:active { transform: none; }
         .nav-item .nav-icon { line-height: 1; }
         .nav-item div:last-child { line-height: 1; }
@@ -925,7 +925,7 @@
         .nav-item:active { transform: translateY(1px); }
         .page-content { padding-bottom: 96px; }
         .page-content, #app { background: var(--bg); }
-        .bottom-nav.hidden { display: flex; }
+        .bottom-nav.hidden { display: none !important; }
         .loading { text-align: center; padding: 40px; color: var(--text-secondary); grid-column: 1 / -1; }
     </style>
 </head>
@@ -1137,6 +1137,12 @@ function updateTelegramBackButton(pageId) {
         let selectedSize = null;
 
         // ===== НАВИГАЦИЯ =====
+        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage']);
+        const NAV_ACTIVE_KEYS = {
+            homePage: 'home',
+            cartPage: 'cart'
+        };
+
         function showPage(pageId) {
             ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1146,96 +1152,80 @@ function updateTelegramBackButton(pageId) {
             if (target) target.style.display = 'block';
         }
 
-        function setBottomNavVisible(visible) {
-    const bottomNav = document.querySelector('.bottom-nav');
-    if (!bottomNav) return;
-    bottomNav.style.display = visible ? 'flex' : 'none';
-}
+        function syncBottomNavState(pageId) {
+            const bottomNav = document.querySelector('.bottom-nav');
+            if (!bottomNav) return;
 
-function goHome() {
-    document.body.className = 'theme-neutral';
-    showPage('homePage');
-    document.getElementById('toast').style.display = 'none';
-    setBottomNavVisible(true);
-    currentCategory = null;
-    currentProduct = null;
-    updateTelegramBackButton('homePage');
-}
+            bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId));
 
-function syncBottomNavState(pageId) {
-    const bottomNav = document.querySelector('.bottom-nav');
-    if (!bottomNav) return;
-    const visible = ['homePage', 'cartPage'].includes(pageId);
-    bottomNav.style.display = visible ? 'flex' : 'none';
-    bottomNav.style.visibility = 'visible';
-    bottomNav.style.opacity = '1';
-    bottomNav.style.height = '78px';
-    bottomNav.style.minHeight = '78px';
-    bottomNav.style.transform = 'none';
-    bottomNav.style.top = 'auto';
-    bottomNav.style.bottom = 'calc(12px + env(safe-area-inset-bottom))';
-
-    const activeKey = pageId === 'cartPage' ? 'cart' : pageId === 'homePage' ? 'home' : null;
-    bottomNav.querySelectorAll('.nav-item').forEach(item => {
-        item.classList.toggle('active', item.dataset.nav === activeKey);
-    });
-}
-
-function openSearch() {
-    showToast('Поиск скоро будет доступен');
-}
-
-function openProfile() {
-    showToast('Профиль скоро будет доступен');
-}
-
-function goBack() {
-    if (currentProduct) {
-        currentProduct = null;
-        if (currentCategory === 'clothes') {
-            showPage('clothesPage');
-        } else if (currentCategory === 'beauty') {
-            showPage('beautyPage');
-        } else {
-            goHome();
+            const activeKey = NAV_ACTIVE_KEYS[pageId] || null;
+            bottomNav.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.nav === activeKey);
+            });
         }
-    } else if (currentCategory === 'order') {
-        currentCategory = null;
-        openCart();
-    } else {
-        goHome();
-    }
-}
+
+        function updatePage(pageId, options = {}) {
+            const { backButton = pageId !== 'homePage' } = options;
+            showPage(pageId);
+            syncBottomNavState(pageId);
+            if (backButton) {
+                updateTelegramBackButton(pageId);
+            }
+        }
+
+        function goHome() {
+            document.body.className = 'theme-neutral';
+            document.getElementById('toast').style.display = 'none';
+            currentCategory = null;
+            currentProduct = null;
+            updatePage('homePage');
+        }
+
+        function openSearch() {
+            showToast('Поиск скоро будет доступен');
+        }
+
+        function openProfile() {
+            showToast('Профиль скоро будет доступен');
+        }
+
+        function goBack() {
+            if (currentProduct) {
+                currentProduct = null;
+                if (currentCategory === 'clothes') {
+                    updatePage('clothesPage');
+                } else if (currentCategory === 'beauty') {
+                    updatePage('beautyPage');
+                } else {
+                    goHome();
+                }
+            } else if (currentCategory === 'order') {
+                currentCategory = null;
+                openCart();
+            } else {
+                goHome();
+            }
+        }
 
 
         function openCategory(type) {
             currentCategory = type;
             currentProduct = null;
-            syncBottomNavState(type === 'clothes' ? 'clothesPage' : 'beautyPage');
-            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
-                showPage('clothesPage');
-                updateTelegramBackButton('clothesPage');
+                updatePage('clothesPage');
                 loadProducts('clothes');
             } else if (type === 'beauty') {
                 document.body.className = 'theme-soft-beauty';
-                showPage('beautyPage');
-                updateTelegramBackButton('beautyPage');
+                updatePage('beautyPage');
                 loadProducts('beauty');
             }
         }
 
-        const originalShowPage = showPage;
-        showPage = function(pageId) {
-            originalShowPage(pageId);
-            syncBottomNavState(pageId);
-        };
         syncBottomNavState('homePage');
 
         function openCart() {
-            setBottomNavVisible(true);
-            showPage('cartPage');
+            updatePage('cartPage');
             renderCart();
         }
 
@@ -1384,8 +1374,7 @@ function goBack() {
                 addToCart(finalName, price);
             };
 
-            showPage('productPage');
-            updateTelegramBackButton('productPage');
+            updatePage('productPage');
         }
 
         function selectSize(btn, size) {
@@ -1477,7 +1466,7 @@ function goBack() {
                 </div>
             `;
 
-            showPage('orderPage');
+            updatePage('orderPage');
         }
 
         async function confirmOrder() {
