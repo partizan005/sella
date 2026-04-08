@@ -291,20 +291,21 @@
 }
 .home-section-subtitle {
     font-size: 12px;
-    line-height: 1.35;
-    color: var(--text-secondary);
+    line-height: 1.4;
+    color: color-mix(in srgb, var(--text-secondary) 88%, var(--text) 12%);
 }
 .home-picks {
     display: flex;
     gap: 10px;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-bottom: 6px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
 }
 .home-picks::-webkit-scrollbar { display: none; }
+.home-section-title { color: color-mix(in srgb, var(--text) 92%, black 8%); }
 .home-pick-card {
-    flex: 0 0 168px;
+    flex: 0 0 172px;
     overflow: hidden;
     border-radius: 18px;
     border: 1px solid var(--border);
@@ -316,14 +317,14 @@
     display: grid;
     place-items: center;
     background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
-    font-size: 42px;
+    font-size: 44px;
 }
 .home-pick-body {
-    padding: 12px;
+    padding: 12px 12px 13px;
 }
 .home-pick-name {
     font-family: 'Manrope', sans-serif;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     line-height: 1.25;
     color: var(--text);
@@ -331,7 +332,7 @@
 .home-pick-price {
     margin-top: 6px;
     font-family: 'Manrope', sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
     color: var(--accent);
 }
@@ -349,6 +350,10 @@
     cursor: pointer;
 }
 .home-pick-btn:active { opacity: 0.85; }
+.product-name { font-size: 15px; line-height: 1.25; }
+.product-price { font-size: 17px; }
+.product-desc { font-size: 13px; line-height: 1.5; }
+.product-info { padding: 13px 12px 14px; }
 .home-action {
     position: relative;
     overflow: hidden;
@@ -1086,7 +1091,7 @@
                 </div>
                 <div>Главная</div>
             </div>
-            <div class="nav-item">
+            <div class="nav-item" onclick="openSearch()">
                 <div class="nav-icon">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="11" cy="11" r="5.2" />
@@ -1109,7 +1114,7 @@
                 </div>
                 <div>Корзина</div>
             </div>
-            <div class="nav-item">
+            <div class="nav-item" onclick="openProfile()">
                 <div class="nav-icon">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M12 12.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" />
@@ -1277,12 +1282,17 @@ function updateTelegramBackButton(pageId) {
             if (target) target.style.display = 'block';
         }
 
-        function goHome() {
+        function setBottomNavVisible(visible) {
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (!bottomNav) return;
+    bottomNav.style.display = visible ? 'flex' : 'none';
+}
+
+function goHome() {
     document.body.className = 'theme-neutral';
     showPage('homePage');
     document.getElementById('toast').style.display = 'none';
-    const bottomNav = document.querySelector('.bottom-nav');
-    if (bottomNav) bottomNav.classList.remove('hidden');
+    setBottomNavVisible(true);
     currentCategory = null;
     currentProduct = null;
     updateTelegramBackButton('homePage');
@@ -1291,8 +1301,8 @@ function updateTelegramBackButton(pageId) {
 function syncBottomNavState(pageId) {
     const bottomNav = document.querySelector('.bottom-nav');
     if (!bottomNav) return;
-    bottomNav.classList.toggle('hidden', false);
-    bottomNav.style.display = 'flex';
+    const visible = ['homePage', 'cartPage'].includes(pageId);
+    bottomNav.style.display = visible ? 'flex' : 'none';
     bottomNav.style.visibility = 'visible';
     bottomNav.style.opacity = '1';
     bottomNav.style.height = '78px';
@@ -1300,6 +1310,14 @@ function syncBottomNavState(pageId) {
     bottomNav.style.transform = 'none';
     bottomNav.style.top = 'auto';
     bottomNav.style.bottom = 'calc(12px + env(safe-area-inset-bottom))';
+}
+
+function openSearch() {
+    showToast('Поиск скоро будет доступен');
+}
+
+function openProfile() {
+    showToast('Профиль скоро будет доступен');
 }
 
 function goBack() {
@@ -1346,34 +1364,36 @@ function goBack() {
         syncBottomNavState('homePage');
 
         function openCart() {
-            document.querySelector('.bottom-nav').classList.remove('hidden');
+            setBottomNavVisible(true);
             showPage('cartPage');
             renderCart();
         }
+
         function openMenu() {
-    const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
-        .find(id => document.getElementById(id)?.style.display === 'block');
-    const closeText = visiblePage === 'homePage' ? 'Закрыть' : 'Назад';
-    window.Telegram.WebApp.showPopup({
-        title: 'Nevo',
-        message: 'Меню приложения',
-        buttons: [
-            { id: 'share', type: 'default', text: '🔗 Поделиться' },
-            { id: 'refresh', type: 'default', text: '🔄 Обновить' },
-            { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
-            { id: 'close', type: 'cancel', text: closeText }
-        ]
-    }, (btnId) => {
-        if (btnId === 'refresh') location.reload();
-        if (btnId === 'close') {
-            if (visiblePage === 'homePage') {
-                window.Telegram.WebApp.close();
-            } else {
-                goBack();
-            }
+            const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
+                .find(id => document.getElementById(id)?.style.display === 'block');
+            const closeText = visiblePage === 'homePage' ? 'Закрыть' : 'Назад';
+            window.Telegram.WebApp.showPopup({
+                title: 'Nevo',
+                message: 'Меню приложения',
+                buttons: [
+                    { id: 'share', type: 'default', text: '🔗 Поделиться' },
+                    { id: 'refresh', type: 'default', text: '🔄 Обновить' },
+                    { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
+                    { id: 'close', type: 'cancel', text: closeText }
+                ]
+            }, (btnId) => {
+                if (btnId === 'refresh') location.reload();
+                if (btnId === 'close') {
+                    if (visiblePage === 'homePage') {
+                        window.Telegram.WebApp.close();
+                    } else {
+                        goBack();
+                    }
+                }
+            });
         }
-    });
-}
+
         // ===== SUPABASE =====
         function normalizeCategory(value) {
             const raw = String(value || '').trim().toLowerCase();
@@ -1390,71 +1410,349 @@ function goBack() {
         }
 
         async function loadProducts(category) {
-    const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
-    const grid = document.getElementById(gridId);
-    grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
+            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
 
-    const { data, error } = await db
-        .from('products')
-        .select('*');
+            const { data, error } = await db
+                .from('products')
+                .select('*');
 
-    if (error || !data || data.length === 0) {
-        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
-        return;
-    }
+            if (error || !data || data.length === 0) {
+                grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+                return;
+            }
 
-    const normalized = data
-        .map(item => ({ ...item, category: normalizeCategory(item.category) }))
-        .filter(item => item.category === category);
+            const normalized = data
+                .map(item => ({ ...item, category: normalizeCategory(item.category) }))
+                .filter(item => item.category === category);
 
-    if (normalized.length === 0) {
-        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
-        return;
-    }
+            if (normalized.length === 0) {
+                grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+                return;
+            }
 
-    window._products = window._products || {};
-    window._products[category] = normalized;
-    renderHomePicks(data.map(item => ({ ...item, category: normalizeCategory(item.category) })));
+            window._products = window._products || {};
+            window._products[category] = normalized;
+            renderHomePicks(data.map(item => ({ ...item, category: normalizeCategory(item.category) })));
 
-    grid.innerHTML = normalized.map((item, index) => `
-        <div class="product-card" onclick="openProductById('${category}', ${index})">
-            <div class="product-img">${item.icon}</div>
-            <div class="product-info">
-                <div class="product-badges">
-                    ${index === 0 ? '<div class="product-badge">New</div>' : ''}
-                    ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
+            grid.innerHTML = normalized.map((item, index) => `
+                <div class="product-card" onclick="openProductById('${category}', ${index})">
+                    <div class="product-img">${item.icon}</div>
+                    <div class="product-info">
+                        <div class="product-badges">
+                            ${index === 0 ? '<div class="product-badge">New</div>' : ''}
+                            ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
+                        </div>
+                        <div class="product-name">${item.name}</div>
+                        <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
+                        <div class="product-desc">${item.description || 'Стильный товар для вашего каталога'}</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
+                    </div>
                 </div>
-                <div class="product-name">${item.name}</div>
-                <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
-                <div class="product-desc">${item.description || 'Стильный товар для вашего каталога'}</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
-            </div>
-        </div>
-    `).join('');
-}
+            `).join('');
+        }
 
-function renderHomePicks(items) {
-    const picks = document.getElementById('homePicks');
-    if (!picks) return;
+        function renderHomePicks(items) {
+            const picks = document.getElementById('homePicks');
+            if (!picks) return;
 
-    const list = (items || []).slice(0, 6);
-    if (list.length === 0) {
-        picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Товары не найдены</div>';
-        return;
+            const list = (items || []).slice(0, 6);
+            if (list.length === 0) {
+                picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Товары не найдены</div>';
+                return;
+            }
+
+            picks.innerHTML = list.map(item => `
+                <div class="home-pick-card">
+                    <div class="home-pick-media">${item.icon || '•'}</div>
+                    <div class="home-pick-body">
+                        <div class="home-pick-name">${item.name}</div>
+                        <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
+                        <button class="home-pick-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${Number(item.price)})">В корзину</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
+            .find(id => document.getElementById(id)?.style.display === 'block');
+        const closeText = visiblePage === 'homePage' ? 'Закрыть' : 'Назад';
+        window.Telegram.WebApp.showPopup({
+            title: 'Nevo',
+            message: 'Меню приложения',
+            buttons: [
+                { id: 'share', type: 'default', text: '🔗 Поделиться' },
+                { id: 'refresh', type: 'default', text: '🔄 Обновить' },
+                { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
+                { id: 'close', type: 'cancel', text: closeText }
+            ]
+        }, (btnId) => {
+            if (btnId === 'refresh') location.reload();
+            if (btnId === 'close') {
+                if (visiblePage === 'homePage') {
+                    window.Telegram.WebApp.close();
+                } else {
+                    goBack();
+                }
+            }
+        });
     }
+        // ===== SUPABASE =====
+        function normalizeCategory(value) {
+            const raw = String(value || '').trim().toLowerCase();
+            if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
+            if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
+            return 'clothes';
+        }
 
-    picks.innerHTML = list.map((item, index) => `
-        <div class="home-pick-card">
-            <div class="home-pick-media">${item.icon || '•'}</div>
-            <div class="home-pick-body">
-                <div class="home-pick-name">${item.name}</div>
-                <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
-                <button class="home-pick-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${Number(item.price)})">В корзину</button>
-            </div>
-        </div>
-    `).join('');
-}
+        function normalizeSizes(value) {
+            return String(value || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
+        async function loadProducts(category) {
+            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
+
+            const { data, error } = await db
+                .from('products')
+                .select('*');
+
+            if (error || !data || data.length === 0) {
+                grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+                return;
+            }
+
+            const normalized = data
+                .map(item => ({ ...item, category: normalizeCategory(item.category) }))
+                .filter(item => item.category === category);
+
+            if (normalized.length === 0) {
+                grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+                return;
+            }
+
+            window._products = window._products || {};
+            window._products[category] = normalized;
+            renderHomePicks(data.map(item => ({ ...item, category: normalizeCategory(item.category) })));
+
+            grid.innerHTML = normalized.map((item, index) => `
+                <div class="product-card" onclick="openProductById('${category}', ${index})">
+                    <div class="product-img">${item.icon}</div>
+                    <div class="product-info">
+                        <div class="product-badges">
+                            ${index === 0 ? '<div class="product-badge">New</div>' : ''}
+                            ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
+                        </div>
+                        <div class="product-name">${item.name}</div>
+                        <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
+                        <div class="product-desc">${item.description || 'Стильный товар для вашего каталога'}</div>
+                        <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderHomePicks(items) {
+            const picks = document.getElementById('homePicks');
+            if (!picks) return;
+
+            const list = (items || []).slice(0, 6);
+            if (list.length === 0) {
+                picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Товары не найдены</div>';
+                return;
+            }
+
+            picks.innerHTML = list.map(item => `
+                <div class="home-pick-card">
+                    <div class="home-pick-media">${item.icon || '•'}</div>
+                    <div class="home-pick-body">
+                        <div class="home-pick-name">${item.name}</div>
+                        <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
+                        <button class="home-pick-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${Number(item.price)})">В корзину</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
 function openProductById(category, index) {
+    const item = window._products[category][index];
+    const sizes = normalizeSizes(item.sizes);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes);
+}
+
+function addToCartById(category, index) {
+    const item = window._products[category][index];
+    addToCart(item.name, item.price);
+}
+
+        // ===== СТРАНИЦА ТОВАРА =====
+        function openProduct(icon, name, price, desc, sizes) {
+            currentProduct = { icon, name, price };
+            selectedSize = null;
+            document.getElementById('productImg').innerText = icon;
+            document.getElementById('productName').innerText = name;
+            document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
+            document.getElementById('productDesc').innerText = desc;
+
+            const sizesEl = document.getElementById('productSizes');
+            const sizesTitle = document.getElementById('sizesTitle');
+
+            if (sizes && sizes.length > 0) {
+                sizesEl.innerHTML = sizes.map(s => `
+                    <button class="size-btn" onclick="selectSize(this, '${s}')">${s}</button>
+                `).join('');
+                sizesEl.style.display = 'flex';
+                sizesTitle.style.display = 'block';
+            } else {
+                sizesEl.style.display = 'none';
+                sizesTitle.style.display = 'none';
+            }
+
+            document.getElementById('productAddBtn').onclick = () => {
+                const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
+                addToCart(finalName, price);
+            };
+
+            showPage('productPage');
+            updateTelegramBackButton('productPage');
+        }
+
+        function selectSize(btn, size) {
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedSize = size;
+        }
+
+        // ===== КОРЗИНА =====
+        function addToCart(name, price) {
+            const existing = cart.find(item => item.name === name);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ name, price: Number(price), qty: 1 });
+            }
+            updateCartBadge();
+            showToast(name + ' добавлен в корзину');
+        }
+
+        function updateCartBadge() {
+            const total = cart.reduce((sum, item) => sum + item.qty, 0);
+            const badge = document.getElementById('cartBadge');
+            if (badge) {
+                if (total > 0) {
+                    badge.style.display = 'flex';
+                    badge.innerText = total;
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="loading">Корзина пуста</div>';
+                document.getElementById('cartTotal').style.display = 'none';
+                return;
+            }
+            container.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
+                    </div>
+                    <div class="cart-item-qty">
+                        <button onclick="changeQty('${item.name}', -1)">−</button>
+                        <span>${item.qty}</span>
+                        <button onclick="changeQty('${item.name}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            document.getElementById('cartTotal').style.display = 'block';
+            document.getElementById('cartTotalPrice').innerText = total.toLocaleString() + ' ₽';
+        }
+
+        function changeQty(name, delta) {
+            const item = cart.find(i => i.name === name);
+            if (item) {
+                item.qty += delta;
+                if (item.qty <= 0) cart = cart.filter(i => i.name !== name);
+            }
+            updateCartBadge();
+            renderCart();
+        }
+
+        // ===== ЗАКАЗ =====
+        function openOrder() {
+            if (cart.length === 0) return;
+            currentCategory = 'order';
+
+            const summary = document.getElementById('orderSummary');
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+            summary.innerHTML = `
+                <div class="order-summary-title">Ваш заказ</div>
+                ${cart.map(item => `
+                    <div class="order-summary-item">
+                        <span>${item.name} x${item.qty}</span>
+                        <span>${(item.price * item.qty).toLocaleString()} ₽</span>
+                    </div>
+                `).join('')}
+                <div class="order-summary-total">
+                    <span>Итого</span>
+                    <span>${total.toLocaleString()} ₽</span>
+                </div>
+            `;
+
+            showPage('orderPage');
+        }
+
+        async function confirmOrder() {
+            const name = document.getElementById('orderName').value.trim();
+            const phone = document.getElementById('orderPhone').value.trim();
+            const address = document.getElementById('orderAddress').value.trim();
+
+            if (!name || !phone || !address) {
+                showToast('Заполните все поля!');
+                return;
+            }
+
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const items = cart.map(item => `${item.name} x${item.qty} — ${(item.price * item.qty).toLocaleString()} ₽`).join('\n');
+            const text = `🛍 Новый заказ Nevo!\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
+
+            try {
+                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: CHAT_ID, text })
+                });
+                cart = [];
+                updateCartBadge();
+                showToast('Заказ принят! Мы свяжемся с вами 🎉');
+                setTimeout(() => goHome(), 2500);
+            } catch (e) {
+                showToast('Ошибка. Попробуйте снова.');
+            }
+        }
+
+        // ===== TOAST =====
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2000);
+        }
+    </script>
+
+</body>
+</html>
     const item = window._products[category][index];
     const sizes = normalizeSizes(item.sizes);
     openProduct(item.icon, item.name, item.price, item.description || '', sizes);
