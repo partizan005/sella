@@ -846,6 +846,7 @@
             overflow: hidden;
         }
         .nav-item {
+            position: relative;
             flex: 1;
             min-width: 0;
             display: flex;
@@ -862,18 +863,31 @@
             border-radius: 16px;
             transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
             -webkit-tap-highlight-color: transparent;
+            z-index: 0;
+        }
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            inset: 7px 8px;
+            border-radius: 999px;
+            background: transparent;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
+            z-index: -1;
+            pointer-events: none;
         }
         .nav-item.active {
             color: var(--text);
-            background: rgba(185, 146, 114, 0.18);
+        }
+        .nav-item.active::before {
+            background: rgba(185, 146, 114, 0.22);
             box-shadow:
-                0 8px 16px rgba(185, 146, 114, 0.10),
-                inset 0 1px 0 rgba(255, 255, 255, 0.28),
-                0 0 0 1px rgba(185, 146, 114, 0.16) inset;
+                inset 0 1px 0 rgba(255, 255, 255, 0.24),
+                0 1px 0 rgba(255, 255, 255, 0.10);
         }
         .nav-item.active .nav-icon {
-            background: rgba(185, 146, 114, 0.24);
-            box-shadow: 0 6px 14px rgba(185, 146, 114, 0.12);
+            background: rgba(185, 146, 114, 0.28);
+            border-color: rgba(185, 146, 114, 0.22);
+            box-shadow: none;
         }
         .nav-item.active div:last-child { font-weight: 700; }
         .nav-item svg { width: 26px; height: 26px; display: block; }
@@ -908,7 +922,6 @@
         .nav-item:hover { transform: none; }
         .nav-item:focus-visible { outline: none; }
         .nav-item:active .nav-icon { transform: none; }
-        .nav-icon svg .fill-soft { fill: currentColor; stroke: none; opacity: 0.18; }
         .nav-item:active { transform: translateY(1px); }
         .page-content { padding-bottom: 96px; }
         .page-content, #app { background: var(--bg); }
