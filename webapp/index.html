@@ -1581,10 +1581,12 @@ function updateTelegramBackButton(pageId) {
         loadOrderHistory();
 
         // ===== НАВИГАЦИЯ =====
-        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage']);
+        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'searchPage', 'profilePage']);
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
-            cartPage: 'cart'
+            cartPage: 'cart',
+            searchPage: 'search',
+            profilePage: 'profile'
         };
 
         let searchQuery = '';
@@ -1627,9 +1629,14 @@ function updateTelegramBackButton(pageId) {
             const target = document.getElementById(pageId);
             if (target) target.style.display = 'block';
             syncBottomNavState(pageId);
+            updateTelegramBackButton(pageId);
             if (pageId === 'clothesPage' || pageId === 'beautyPage' || pageId === 'productPage' || pageId === 'orderPage') {
                 if (tg.BackButton) tg.BackButton.show();
             }
+            if (pageId === 'homePage' || pageId === 'cartPage' || pageId === 'searchPage' || pageId === 'profilePage') {
+                if (tg.BackButton) tg.BackButton.hide();
+            }
+            if (pageId === 'profilePage') renderOrderHistory();
         }
 
         function showPage(pageId) {
