@@ -691,6 +691,149 @@
         }
         .product-btn:active { opacity: 0.8; transform: translateY(1px); }
         .product-btn:active { opacity: 0.8; }
+        .order-history-page { display: none; padding: 16px; }
+        .order-history-hero {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px 18px 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .order-history-hero::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, var(--accent), transparent);
+            opacity: 0.8;
+        }
+        .order-history-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        .order-history-kicker::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0.85;
+        }
+        .order-history-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 22px;
+            line-height: 1.1;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.4px;
+        }
+        .order-history-subtitle {
+            margin-top: 6px;
+            max-width: 250px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: var(--text-secondary);
+        }
+        .order-history-list { display: flex; flex-direction: column; gap: 12px; }
+        .order-history-card {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .order-history-card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .order-history-id {
+            font-family: 'Manrope', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .order-history-date {
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .order-history-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(185, 146, 114, 0.10);
+            border: 1px solid rgba(185, 146, 114, 0.14);
+            color: var(--accent);
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .order-history-summary {
+            font-size: 13px;
+            line-height: 1.45;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        .order-history-total {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+        .order-history-total-label {
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+        }
+        .order-history-total-value {
+            font-family: 'Manrope', sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+        .order-history-empty {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .order-history-empty-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .order-history-empty-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
         .product-detail { display: none; padding: 16px; }
         .product-detail-img {
             width: 100%;
@@ -1117,6 +1260,16 @@
             </div>
         </div>
 
+        <!-- МОИ ЗАКАЗЫ -->
+        <div class="order-history-page" id="profilePage">
+            <div class="order-history-hero">
+                <div class="order-history-kicker">Профиль</div>
+                <div class="order-history-title">Мои заказы</div>
+                <div class="order-history-subtitle">История последних оформленных заказов хранится локально на устройстве.</div>
+            </div>
+            <div class="order-history-list" id="orderHistoryList"></div>
+        </div>
+
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail" id="productPage">
             <div class="product-detail-img" id="productImg"></div>
@@ -1250,16 +1403,89 @@ function updateTelegramBackButton(pageId) {
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+        const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
+
         let cart = [];
         let currentCategory = null;
         let currentProduct = null;
         let selectedSize = null;
+        let orderHistory = [];
+
+        function loadOrderHistory() {
+            try {
+                const stored = localStorage.getItem(ORDER_HISTORY_STORAGE_KEY);
+                orderHistory = stored ? JSON.parse(stored) : [];
+                if (!Array.isArray(orderHistory)) orderHistory = [];
+            } catch (e) {
+                orderHistory = [];
+            }
+        }
+
+        function saveOrderHistory() {
+            localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(orderHistory));
+        }
+
+        function formatOrderHistoryDate(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return '';
+            return date.toLocaleString('ru-RU', {
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function getOrderHistorySummary(items) {
+            return (items || []).map(item => `${item.name} × ${item.qty}`).join(', ');
+        }
+
+        function renderOrderHistory() {
+            const list = document.getElementById('orderHistoryList');
+            if (!list) return;
+
+            if (!orderHistory.length) {
+                list.innerHTML = `
+                    <div class="order-history-empty">
+                        <div class="order-history-empty-title">Пока нет заказов</div>
+                        <div class="order-history-empty-text">Оформите первый заказ, и он появится здесь вместе с датой, составом и статусом.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = orderHistory.map(order => `
+                <div class="order-history-card">
+                    <div class="order-history-card-head">
+                        <div>
+                            <div class="order-history-id">Заказ #${order.id}</div>
+                            <div class="order-history-date">${formatOrderHistoryDate(order.createdAt)}</div>
+                        </div>
+                        <div class="order-history-status">${order.status}</div>
+                    </div>
+                    <div class="order-history-summary">${order.summary}</div>
+                    <div class="order-history-total">
+                        <div class="order-history-total-label">Итого</div>
+                        <div class="order-history-total-value">${Number(order.total).toLocaleString()} ₽</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addOrderToHistory(order) {
+            orderHistory.unshift(order);
+            saveOrderHistory();
+            renderOrderHistory();
+        }
+
+        loadOrderHistory();
 
         // ===== НАВИГАЦИЯ =====
         const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage']);
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
-            cartPage: 'cart'
+            cartPage: 'cart',
+            profilePage: 'profile'
         };
 
         function closeBackButton() {
@@ -1274,7 +1500,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         function showPage(pageId) {
-            ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','profilePage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -1307,6 +1533,29 @@ function updateTelegramBackButton(pageId) {
             }
         }
 
+        function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items) {
+            const id = `NV-${Date.now().toString(36).toUpperCase()}`;
+            return {
+                id,
+                createdAt: new Date().toISOString(),
+                items,
+                total,
+                name: nameValue,
+                phone: phoneValue,
+                address: addressValue,
+                status: 'Принят',
+                summary: getOrderHistorySummary(items)
+            };
+        }
+
+        function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
+            const items = cart.map(item => ({ name: item.name, qty: item.qty, price: item.price }));
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+            const order = buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items);
+            addOrderToHistory(order);
+            return order;
+        }
+
         function goHome() {
             document.body.className = 'theme-neutral';
             document.getElementById('toast').style.display = 'none';
@@ -1320,7 +1569,10 @@ function updateTelegramBackButton(pageId) {
         }
 
         function openProfile() {
-            showToast('Профиль скоро будет доступен');
+            currentCategory = null;
+            currentProduct = null;
+            renderOrderHistory();
+            updatePage('profilePage');
         }
 
         function goBack() {
@@ -1357,6 +1609,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         syncBottomNavState('homePage');
+        renderOrderHistory();
         loadCatalog();
 
         function openCart() {
@@ -1759,12 +2012,14 @@ function updateTelegramBackButton(pageId) {
                     throw new Error('Failed to send order');
                 }
 
+                syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
                 cart = [];
                 updateCartBadge();
                 renderCart();
+                renderOrderHistory();
                 showToast('Заказ принят! Мы свяжемся с вами 🎉');
                 setTimeout(() => {
-                    goHome();
+                    openProfile();
                 }, 1800);
             } catch (e) {
                 showToast('Ошибка. Попробуйте снова.');
