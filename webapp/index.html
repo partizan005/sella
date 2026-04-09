@@ -174,7 +174,10 @@
     -webkit-backdrop-filter: blur(12px);
 }
 .top-action svg, .category-icon svg { width: 18px; height: 18px; display: block; }
-.nav-icon svg { width: 24px; height: 24px; display: block; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nav-icon svg { width: 26px; height: 26px; display: block; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nav-item.active .nav-pill .nav-icon svg { transform: none; }
+.nav-item:active .nav-pill { transform: none; }
+.nav-item:active .nav-icon { transform: none; }
 .home-page {
     padding: 18px 16px 24px;
 }
@@ -839,11 +842,14 @@
             box-sizing: border-box;
             border-radius: 24px;
             overflow: hidden;
-            background: rgba(248, 244, 238, 0.64);
-            border: 1px solid rgba(255, 255, 255, 0.40);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+            background: rgba(248, 244, 238, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.46);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
             box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.10);
+        }
+        .bottom-nav.hidden {
+            display: none !important;
         }
         .nav-item {
             appearance: none;
@@ -935,7 +941,7 @@
         }
         .nav-item:focus-visible { outline: none; }
         .nav-item:hover { transform: none; }
-        .nav-item:active { transform: translateY(1px); }
+        .nav-item:active { transform: none; }
         .nav-item:active .nav-icon { transform: none; }
         .nav-item:focus-visible { outline: none; }
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
