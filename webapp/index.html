@@ -722,6 +722,41 @@
             transition: all 0.2s ease;
         }
         .size-btn.active { background: var(--button); border-color: var(--button); color: white; }
+        .cart-page { display: none; padding: 16px; }
+        .cart-empty {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .cart-empty-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .cart-empty-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+        .cart-empty-btn {
+            width: 100%;
+            background: var(--button);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
         .cart-item {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -795,6 +830,9 @@
         .order-summary-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
         .order-summary-item { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); margin-bottom: 8px; }
         .order-summary-total { display: flex; justify-content: space-between; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .order-form-note { font-size: 13px; line-height: 1.45; color: var(--text-secondary); margin-bottom: 14px; }
+        .order-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+        .order-submit:active { opacity: 0.8; }
         #toast {
             display: none;
             position: fixed;
@@ -1049,15 +1087,35 @@
         </div>
 
         <!-- КОРЗИНА -->
-        <div class="category-page" id="cartPage" style="padding:16px">
+        <div class="cart-page" id="cartPage">
             <div id="cartItems"></div>
             <div class="cart-total" id="cartTotal" style="display:none">
                 <div class="cart-total-row">
                     <div class="cart-total-label">Итого:</div>
                     <div class="cart-total-price" id="cartTotalPrice"></div>
                 </div>
-                <button class="checkout-btn" onclick="openOrder()">Оформить заказ</button>
+                <button class="checkout-btn" id="openOrderBtn" onclick="openOrder()">Оформить заказ</button>
             </div>
+        </div>
+
+        <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
+        <div class="order-page" id="orderPage">
+            <div class="order-title">Оформление заказа</div>
+            <div class="order-form-note">Проверьте состав заказа и заполните контактные данные для оформления.</div>
+            <div class="order-summary" id="orderSummary"></div>
+            <div class="order-field">
+                <div class="order-label">Имя</div>
+                <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+            </div>
+            <div class="order-field">
+                <div class="order-label">Телефон</div>
+                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
+            </div>
+            <div class="order-field">
+                <div class="order-label">Адрес доставки</div>
+                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+            </div>
+            <button class="checkout-btn order-submit" onclick="confirmOrder()">Подтвердить заказ</button>
         </div>
 
         <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
@@ -1476,8 +1534,16 @@ function updateTelegramBackButton(pageId) {
         function renderCart() {
             const container = document.getElementById('cartItems');
             if (cart.length === 0) {
-                container.innerHTML = '<div class="loading">Корзина пуста</div>';
+                container.innerHTML = `
+                    <div class="cart-empty">
+                        <div class="cart-empty-title">Корзина пуста</div>
+                        <div class="cart-empty-text">Добавьте товары, чтобы собрать заказ и перейти к оформлению.</div>
+                        <button class="cart-empty-btn" onclick="goHome()">Вернуться к покупкам</button>
+                    </div>
+                `;
                 document.getElementById('cartTotal').style.display = 'none';
+                const openOrderBtn = document.getElementById('openOrderBtn');
+                if (openOrderBtn) openOrderBtn.disabled = true;
                 return;
             }
             container.innerHTML = cart.map(item => `
@@ -1497,6 +1563,8 @@ function updateTelegramBackButton(pageId) {
             const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
             document.getElementById('cartTotal').style.display = 'block';
             document.getElementById('cartTotalPrice').innerText = total.toLocaleString() + ' ₽';
+            const openOrderBtn = document.getElementById('openOrderBtn');
+            if (openOrderBtn) openOrderBtn.disabled = false;
         }
 
         function changeQty(name, delta) {
@@ -1511,8 +1579,12 @@ function updateTelegramBackButton(pageId) {
 
         // ===== ЗАКАЗ =====
         function openOrder() {
-            if (cart.length === 0) return;
+            if (cart.length === 0) {
+                showToast('Корзина пуста');
+                return;
+            }
             currentCategory = 'order';
+            renderCart();
 
             const summary = document.getElementById('orderSummary');
             const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -1540,7 +1612,11 @@ function updateTelegramBackButton(pageId) {
             const address = document.getElementById('orderAddress').value.trim();
 
             if (!name || !phone || !address) {
-                showToast('Заполните все поля!');
+                const missing = [];
+                if (!name) missing.push('имя');
+                if (!phone) missing.push('телефон');
+                if (!address) missing.push('адрес');
+                showToast(`Заполните: ${missing.join(', ')}`);
                 return;
             }
 
