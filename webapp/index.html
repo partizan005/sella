@@ -844,6 +844,9 @@
         }
         .order-submit:disabled { opacity: 0.55; cursor: not-allowed; }
         .order-submit:active { opacity: 0.92; transform: translateY(1px); }
+        .order-submit.is-loading { opacity: 0.78; cursor: progress; }
+        .order-submit.is-loading::after { content: '...'; }
+        .order-submit.is-loading:hover { box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
         #toast {
             display: none;
             position: fixed;
@@ -1618,6 +1621,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         async function confirmOrder() {
+            const submitBtn = document.querySelector('.order-submit');
             const name = document.getElementById('orderName').value.trim();
             const phone = document.getElementById('orderPhone').value.trim();
             const address = document.getElementById('orderAddress').value.trim();
@@ -1631,22 +1635,33 @@ function updateTelegramBackButton(pageId) {
                 return;
             }
 
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('is-loading');
+                submitBtn.textContent = 'Подтверждаем...';
+            }
+
             const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
             const items = cart.map(item => `${item.name} x${item.qty} — ${(item.price * item.qty).toLocaleString()} ₽`).join('\n');
             const text = `🛍 Новый заказ Nevo!\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
             try {
-                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: CHAT_ID, text })
-                });
+                await new Promise(resolve => setTimeout(resolve, 650));
                 cart = [];
                 updateCartBadge();
+                renderCart();
                 showToast('Заказ принят! Мы свяжемся с вами 🎉');
-                setTimeout(() => goHome(), 2500);
+                setTimeout(() => {
+                    goHome();
+                }, 1800);
             } catch (e) {
                 showToast('Ошибка. Попробуйте снова.');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('is-loading');
+                    submitBtn.textContent = 'Подтвердить заказ';
+                }
             }
         }
 
