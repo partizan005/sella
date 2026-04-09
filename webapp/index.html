@@ -1130,8 +1130,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: 7px 9px;
-            height: 62px;
+            padding: 3px 8px;
+            height: 48px;
             box-sizing: border-box;
             border-radius: 22px;
             overflow: hidden;
@@ -1154,7 +1154,7 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            color: color-mix(in srgb, var(--text-secondary) 55%, #fff 45%);
+            color: color-mix(in srgb, var(--text-secondary) 42%, #fff 58%);
             -webkit-tap-highlight-color: transparent;
         }
         .nav-pill {
@@ -1163,9 +1163,9 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 3px;
-            min-width: 62px;
-            padding: 6px 10px 5px;
+            gap: 1px;
+            min-width: 58px;
+            padding: 4px 8px 3px;
             border-radius: 999px;
             transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
         }
@@ -1173,8 +1173,8 @@
             background: rgba(185, 146, 114, 0.22);
         }
         .nav-icon {
-            width: 22px;
-            height: 22px;
+            width: 35px;
+            height: 35px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -1182,27 +1182,45 @@
             flex: 0 0 auto;
         }
         .nav-icon svg {
-            width: 20px;
-            height: 20px;
+            width: 32px;
+            height: 32px;
             display: block;
             stroke: currentColor;
             fill: none;
-            stroke-width: 2;
+            stroke-width: 2.15;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
         .nav-label {
-            font-size: 12px;
-            line-height: 1.05;
+            font-size: 11px;
+            line-height: 1;
             white-space: nowrap;
             color: inherit;
-            font-weight: 500;
+            font-weight: 600;
         }
         .nav-item.active {
-            color: #fff;
+            color: #111;
         }
         .nav-item.active .nav-label {
-            font-weight: 700;
+            font-weight: 800;
+        }
+        .nav-item:not(.active) .nav-icon {
+            opacity: 0.72;
+        }
+        .nav-item.active .nav-icon {
+            opacity: 1;
+        }
+        .nav-item.active .nav-icon svg {
+            stroke: #111;
+        }
+        .nav-item:not(.active) .nav-icon svg {
+            stroke: rgba(255, 255, 255, 0.86);
+        }
+        .nav-item.active .nav-label {
+            color: #111;
+        }
+        .nav-item:not(.active) .nav-label {
+            color: rgba(255, 255, 255, 0.78);
         }
         .nav-badge-wrap .nav-pill {
             overflow: visible;
