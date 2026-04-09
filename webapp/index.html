@@ -173,7 +173,8 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
 }
-.top-action svg, .nav-icon svg, .category-icon svg { width: 18px; height: 18px; display: block; }
+.top-action svg, .category-icon svg { width: 18px; height: 18px; display: block; }
+.nav-icon svg { width: 24px; height: 24px; display: block; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .home-page {
     padding: 18px 16px 24px;
 }
@@ -807,22 +808,21 @@
         }
         #cartBadge {
             position: absolute;
-            top: -2px;
-            right: -2px;
+            top: 3px;
+            right: 10px;
             min-width: 18px;
             height: 18px;
-            padding: 0 4px;
-            display: none;
+            padding: 0 5px;
+            border-radius: 999px;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: 999px;
-            background: #e74c3c;
-            color: white;
-            box-sizing: border-box;
-            font-size: 10px;
-            font-weight: 700;
+            background: #e95b4f;
+            color: #fff;
+            font-size: 11px;
             line-height: 1;
-            white-space: nowrap;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.16);
         }
         .bottom-nav {
             position: fixed;
@@ -844,9 +844,6 @@
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.10);
-        }
-        .bottom-nav.hidden {
-            display: none !important;
         }
         .nav-item {
             appearance: none;
@@ -937,11 +934,12 @@
             background: rgba(185, 146, 114, 0.08);
         }
         .nav-item:focus-visible { outline: none; }
-        .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
-        .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
         .nav-item:hover { transform: none; }
         .nav-item:active { transform: translateY(1px); }
         .nav-item:active .nav-icon { transform: none; }
+        .nav-item:focus-visible { outline: none; }
+        .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
+        .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
         .page-content {
             padding-bottom: 100px;
             background: var(--bg);
@@ -1173,6 +1171,17 @@ function updateTelegramBackButton(pageId) {
             cartPage: 'cart'
         };
 
+        function closeBackButton() {
+            if (tg.BackButton) tg.BackButton.hide();
+        }
+
+        function showBackButton() {
+            if (tg.BackButton) {
+                tg.BackButton.show();
+                tg.BackButton.onClick(goBack);
+            }
+        }
+
         function showPage(pageId) {
             ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1186,7 +1195,7 @@ function updateTelegramBackButton(pageId) {
             const bottomNav = document.getElementById('bottomNav');
             if (!bottomNav) return;
 
-            bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.includes(pageId));
+            bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId));
 
             bottomNav.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
 
@@ -1200,7 +1209,11 @@ function updateTelegramBackButton(pageId) {
         function updatePage(pageId) {
             showPage(pageId);
             syncBottomNavState(pageId);
-            updateTelegramBackButton(pageId);
+            if (pageId === 'homePage') {
+                closeBackButton();
+            } else {
+                showBackButton();
+            }
         }
 
         function goHome() {
