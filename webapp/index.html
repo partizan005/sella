@@ -834,7 +834,104 @@
             line-height: 1.5;
             color: var(--text-secondary);
         }
+        .search-page { display: none; padding: 16px; }
+        .search-panel {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .search-label {
+            font-family: 'Manrope', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+        .search-input {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 15px;
+            color: var(--text);
+            background: var(--surface);
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-results { display: flex; flex-direction: column; gap: 12px; }
+        .search-result-empty {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px 18px;
+            text-align: center;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .search-result-empty-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .search-result-empty-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+        .search-result-card {
+            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+            cursor: pointer;
+        }
+        .search-result-card:active { transform: scale(0.985); }
+        .search-result-body { padding: 12px 12px 13px; }
+        .search-result-meta {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .search-result-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: rgba(185, 146, 114, 0.12);
+            border: 1px solid rgba(185, 146, 114, 0.16);
+            color: var(--accent);
+            font-size: 9px;
+            line-height: 1;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 700;
+        }
+        .search-result-name { font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.25; }
+        .search-result-desc { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+        .search-result-price { margin-top: 8px; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 800; color: var(--accent); }
         .product-detail { display: none; padding: 16px; }
+        .product-detail-img {
+            width: 100%;
+            height: 260px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            margin-bottom: 16px;
+        }
         .product-detail-img {
             width: 100%;
             height: 260px;
@@ -1004,20 +1101,6 @@
         .order-summary-item { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); margin-bottom: 8px; }
         .order-summary-total { display: flex; justify-content: space-between; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
         .order-form-note { font-size: 13px; line-height: 1.45; color: var(--text-secondary); margin-bottom: 14px; }
-        .order-submit {
-            background: linear-gradient(180deg, #3B3B3F 0%, #232326 100%);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-        .order-submit:hover {
-            box-shadow: 0 14px 26px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.10);
-        }
-        .order-submit:disabled { opacity: 0.55; cursor: not-allowed; }
-        .order-submit:active { opacity: 0.92; transform: translateY(1px); }
-        .order-submit.is-loading { opacity: 0.78; cursor: progress; }
-        .order-submit.is-loading::after { content: '...'; }
-        .order-submit.is-loading:hover { box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
         #toast {
             display: none;
             position: fixed;
@@ -1070,9 +1153,6 @@
             backdrop-filter: blur(22px);
             -webkit-backdrop-filter: blur(22px);
             box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.10);
-        }
-        .bottom-nav.hidden {
-            display: none !important;
         }
         .nav-item {
             appearance: none;
@@ -1166,7 +1246,84 @@
         .nav-item:hover { transform: none; }
         .nav-item:active { transform: none; }
         .nav-item:active .nav-icon { transform: none; }
+        .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
+        .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        .nav-pill {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-width: 72px;
+            padding: 8px 12px 7px;
+            border-radius: 999px;
+            transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
+        }
+        .nav-item.active .nav-pill {
+            background: rgba(185, 146, 114, 0.20);
+        }
+        .nav-icon {
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: inherit;
+            flex: 0 0 auto;
+        }
+        .nav-icon svg {
+            width: 24px;
+            height: 24px;
+            display: block;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .nav-label {
+            font-size: 14px;
+            line-height: 1.05;
+            white-space: nowrap;
+            color: inherit;
+            font-weight: 500;
+        }
+        .nav-item.active {
+            color: var(--text);
+        }
+        .nav-item.active .nav-label {
+            font-weight: 700;
+        }
+        .nav-badge-wrap .nav-pill {
+            overflow: visible;
+        }
+        #cartBadge {
+            position: absolute;
+            top: 3px;
+            right: 10px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #e95b4f;
+            color: #fff;
+            font-size: 11px;
+            line-height: 1;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+        }
+        .bottom-nav .nav-item:not(.active):hover .nav-pill,
+        .bottom-nav .nav-item:not(.active):active .nav-pill {
+            background: rgba(185, 146, 114, 0.08);
+        }
         .nav-item:focus-visible { outline: none; }
+        .nav-item:hover { transform: none; }
+        .nav-item:active { transform: none; }
+        .nav-item:active .nav-icon { transform: none; }
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
         .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
         .page-content {
@@ -1258,6 +1415,15 @@
             <div class="products-grid" id="beautyGrid">
                 <div class="loading">Загрузка...</div>
             </div>
+        </div>
+
+        <!-- ПОИСК -->
+        <div class="search-page" id="searchPage">
+            <div class="search-panel">
+                <div class="search-label">Поиск</div>
+                <input class="search-input" id="searchInput" type="search" placeholder="Название товара или категория" autocomplete="off">
+            </div>
+            <div class="search-results" id="searchResults"></div>
         </div>
 
         <!-- МОИ ЗАКАЗЫ -->
@@ -1485,8 +1651,30 @@ function updateTelegramBackButton(pageId) {
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
             cartPage: 'cart',
-            profilePage: 'profile'
+            profilePage: 'profile',
+            searchPage: 'search'
         };
+
+        let searchQuery = '';
+        let searchData = [];
+        let searchListeningBound = false;
+        let searchTimer = null;
+        let searchMode = false;
+
+        function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items) {
+            const id = `NV-${Date.now().toString(36).toUpperCase()}`;
+            return {
+                id,
+                createdAt: new Date().toISOString(),
+                items,
+                total,
+                name: nameValue,
+                phone: phoneValue,
+                address: addressValue,
+                status: 'Принят',
+                summary: getOrderHistorySummary(items)
+            };
+        }
 
         function closeBackButton() {
             if (tg.BackButton) tg.BackButton.hide();
@@ -1500,13 +1688,86 @@ function updateTelegramBackButton(pageId) {
         }
 
         function showPage(pageId) {
-            ['homePage','clothesPage','beautyPage','profilePage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
             const target = document.getElementById(pageId);
             if (target) target.style.display = 'block';
         }
+
+        function renderSearchResults(items, query) {
+            const results = document.getElementById('searchResults');
+            if (!results) return;
+
+            const list = items || [];
+            const text = String(query || '').trim();
+            if (!text) {
+                results.innerHTML = `
+                    <div class="search-result-empty">
+                        <div class="search-result-empty-title">Начните поиск</div>
+                        <div class="search-result-empty-text">Введите название товара, чтобы быстро найти подходящую позицию в каталоге.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (!list.length) {
+                results.innerHTML = `
+                    <div class="search-result-empty">
+                        <div class="search-result-empty-title">Ничего не найдено</div>
+                        <div class="search-result-empty-text">Попробуйте другое название или уточните запрос по категории.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            results.innerHTML = list.map((item, index) => `
+                <div class="search-result-card" onclick="openSearchResult(${index})">
+                    <div class="product-img">${item.icon || '•'}</div>
+                    <div class="search-result-body">
+                        <div class="search-result-meta">
+                            <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : 'Clothes'}</div>
+                        </div>
+                        <div class="search-result-name">${item.name}</div>
+                        <div class="search-result-desc">${item.description || 'Товар из каталога Nevo'}</div>
+                        <div class="search-result-price">${Number(item.price).toLocaleString()} ₽</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function normalizeSearchQuery(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
+        function getSearchMatches(query) {
+            const normalizedQuery = normalizeSearchQuery(query);
+            if (!normalizedQuery) return [];
+
+            return (window._catalog || []).filter(item => {
+                const name = String(item.name || '').toLowerCase();
+                const category = String(item.category || '').toLowerCase();
+                return name.includes(normalizedQuery) || category.includes(normalizedQuery);
+            });
+        }
+
+
+        function runSearch(query) {
+            searchQuery = query;
+            renderSearchResults(getSearchMatches(query), query);
+        }
+
+        function bindSearchInput() {
+            const input = document.getElementById('searchInput');
+            if (!input || searchListeningBound) return;
+            searchListeningBound = true;
+            input.addEventListener('input', () => {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => runSearch(input.value), 120);
+            });
+        }
+
 
         function syncBottomNavState(pageId) {
             const bottomNav = document.getElementById('bottomNav');
@@ -1520,16 +1781,6 @@ function updateTelegramBackButton(pageId) {
             if (activeKey) {
                 const activeItem = bottomNav.querySelector(`.nav-item[data-nav="${activeKey}"]`);
                 if (activeItem) activeItem.classList.add('active');
-            }
-        }
-
-        function updatePage(pageId) {
-            showPage(pageId);
-            syncBottomNavState(pageId);
-            if (pageId === 'homePage') {
-                closeBackButton();
-            } else {
-                showBackButton();
             }
         }
 
@@ -1562,10 +1813,6 @@ function updateTelegramBackButton(pageId) {
             currentCategory = null;
             currentProduct = null;
             updatePage('homePage');
-        }
-
-        function openSearch() {
-            showToast('Поиск скоро будет доступен');
         }
 
         function openProfile() {
@@ -1669,10 +1916,14 @@ function updateTelegramBackButton(pageId) {
 
             const normalized = data.map(item => ({ ...item, category: normalizeCategory(item.category) }));
             window._catalog = normalized;
+            searchData = normalized;
             window._products = window._products || {};
             window._products.clothes = normalized.filter(item => item.category === 'clothes');
             window._products.beauty = normalized.filter(item => item.category === 'beauty');
             renderHomePicks(normalized);
+            if (document.getElementById('searchPage')?.style.display === 'block') {
+                renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+            }
             return normalized;
         }
 
