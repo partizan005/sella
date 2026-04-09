@@ -828,6 +828,34 @@
         }
         .order-input:focus { border-color: var(--accent); }
         .order-input::placeholder { color: var(--text-secondary); }
+        .field-error {
+            margin-top: 6px;
+            font-size: 12px;
+            line-height: 1.35;
+            color: #B94E45;
+            min-height: 16px;
+        }
+        .order-input.is-invalid {
+            border-color: rgba(185, 78, 69, 0.55);
+            box-shadow: 0 0 0 3px rgba(185, 78, 69, 0.08);
+        }
+        .order-input.is-valid {
+            border-color: rgba(122, 92, 67, 0.28);
+        }
+        .order-submit {
+            background: linear-gradient(180deg, #3B3B3F 0%, #232326 100%);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .order-submit:hover {
+            box-shadow: 0 14px 26px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+        }
+        .order-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+        .order-submit:active { opacity: 0.92; transform: translateY(1px); }
+        .order-submit.is-loading { opacity: 0.78; cursor: progress; }
+        .order-submit.is-loading::after { content: '...'; }
+        .order-submit.is-loading:hover { box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
         .order-summary { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
         .order-summary-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px; }
         .order-summary-item { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); margin-bottom: 8px; }
@@ -1120,36 +1148,21 @@
             <div class="order-field">
                 <div class="order-label">Имя</div>
                 <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
+                <div class="field-error" id="orderNameError"></div>
             </div>
             <div class="order-field">
                 <div class="order-label">Телефон</div>
-                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
+                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99" inputmode="tel" autocomplete="tel">
+                <div class="field-error" id="orderPhoneError"></div>
             </div>
             <div class="order-field">
                 <div class="order-label">Адрес доставки</div>
-                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
+                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира" autocomplete="street-address">
+                <div class="field-error" id="orderAddressError"></div>
             </div>
             <button class="checkout-btn order-submit" onclick="confirmOrder()">Подтвердить заказ</button>
         </div>
 
-        <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
-        <div class="order-page" id="orderPage">
-            <div class="order-title">Оформление заказа</div>
-            <div class="order-summary" id="orderSummary"></div>
-            <div class="order-field">
-                <div class="order-label">Имя</div>
-                <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
-            </div>
-            <div class="order-field">
-                <div class="order-label">Телефон</div>
-                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99">
-            </div>
-            <div class="order-field">
-                <div class="order-label">Адрес доставки</div>
-                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира">
-            </div>
-            <button class="checkout-btn" onclick="confirmOrder()">Подтвердить заказ</button>
-        </div>
 
         </div>
 
@@ -1620,20 +1633,110 @@ function updateTelegramBackButton(pageId) {
             updatePage('orderPage');
         }
 
+        function getOrderInputs() {
+            return {
+                name: document.getElementById('orderName'),
+                phone: document.getElementById('orderPhone'),
+                address: document.getElementById('orderAddress'),
+                nameError: document.getElementById('orderNameError'),
+                phoneError: document.getElementById('orderPhoneError'),
+                addressError: document.getElementById('orderAddressError')
+            };
+        }
+
+        function clearOrderError(input, errorEl) {
+            if (input) {
+                input.classList.remove('is-invalid');
+                if (input.value.trim()) input.classList.add('is-valid');
+            }
+            if (errorEl) errorEl.textContent = '';
+        }
+
+        function setOrderError(input, errorEl, message) {
+            if (input) {
+                input.classList.add('is-invalid');
+                input.classList.remove('is-valid');
+            }
+            if (errorEl) errorEl.textContent = message;
+        }
+
+        function normalizeRussianPhone(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length !== 11) return null;
+            if (digits.startsWith('7')) return `+${digits}`;
+            if (digits.startsWith('8')) return `+7${digits.slice(1)}`;
+            return null;
+        }
+
+        function validateRussianPhone(raw) {
+            const normalized = normalizeRussianPhone(raw);
+            if (!normalized) return null;
+            return /^\+79\d{9}$/.test(normalized) ? normalized : null;
+        }
+
+        function formatPhoneMask(value) {
+            const digits = String(value || '').replace(/\D/g, '').slice(0, 11);
+            const normalizedDigits = digits.startsWith('8') ? `7${digits.slice(1)}` : digits;
+            const rest = normalizedDigits.startsWith('7') ? normalizedDigits.slice(1) : normalizedDigits;
+            let out = '+7';
+            if (!normalizedDigits.length) return '+7';
+            if (rest.length > 0) out += ` (${rest.slice(0, 3)}`;
+            if (rest.length >= 4) out += `) ${rest.slice(3, 6)}`;
+            if (rest.length >= 7) out += `-${rest.slice(6, 8)}`;
+            if (rest.length >= 9) out += `-${rest.slice(8, 10)}`;
+            return out;
+        }
+
+        function attachPhoneMask() {
+            const phoneInput = document.getElementById('orderPhone');
+            if (!phoneInput || phoneInput.dataset.maskBound === '1') return;
+            phoneInput.dataset.maskBound = '1';
+            phoneInput.addEventListener('input', () => {
+                phoneInput.value = formatPhoneMask(phoneInput.value);
+                clearOrderError(phoneInput, document.getElementById('orderPhoneError'));
+            });
+            phoneInput.addEventListener('blur', () => {
+                const normalized = validateRussianPhone(phoneInput.value);
+                if (!normalized) {
+                    setOrderError(phoneInput, document.getElementById('orderPhoneError'), 'Введите корректный российский номер');
+                    return;
+                }
+                phoneInput.value = normalized;
+                clearOrderError(phoneInput, document.getElementById('orderPhoneError'));
+            });
+        }
+
         async function confirmOrder() {
             const submitBtn = document.querySelector('.order-submit');
-            const name = document.getElementById('orderName').value.trim();
-            const phone = document.getElementById('orderPhone').value.trim();
-            const address = document.getElementById('orderAddress').value.trim();
+            const { name, phone, address, nameError, phoneError, addressError } = getOrderInputs();
+            const nameValue = name.value.trim();
+            const phoneValue = phone.value.trim();
+            const addressValue = address.value.trim();
+            const normalizedPhone = validateRussianPhone(phoneValue);
 
-            if (!name || !phone || !address) {
-                const missing = [];
-                if (!name) missing.push('имя');
-                if (!phone) missing.push('телефон');
-                if (!address) missing.push('адрес');
-                showToast(`Заполните: ${missing.join(', ')}`);
+            clearOrderError(name, nameError);
+            clearOrderError(phone, phoneError);
+            clearOrderError(address, addressError);
+
+            let hasError = false;
+            if (!nameValue) {
+                setOrderError(name, nameError, 'Укажите имя');
+                hasError = true;
+            }
+            if (!normalizedPhone) {
+                setOrderError(phone, phoneError, 'Введите корректный российский номер');
+                hasError = true;
+            }
+            if (!addressValue) {
+                setOrderError(address, addressError, 'Укажите адрес доставки');
+                hasError = true;
+            }
+            if (hasError) {
+                showToast('Проверьте обязательные поля');
                 return;
             }
+
+            phone.value = normalizedPhone;
 
             if (submitBtn) {
                 submitBtn.disabled = true;
@@ -1643,7 +1746,7 @@ function updateTelegramBackButton(pageId) {
 
             const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
             const items = cart.map(item => `${item.name} x${item.qty} — ${(item.price * item.qty).toLocaleString()} ₽`).join('\n');
-            const text = `🛍 Новый заказ Nevo!\n\n👤 ${name}\n📞 ${phone}\n📍 ${address}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
+            const text = `🛍 Новый заказ Nevo!\n\n👤 ${nameValue}\n📞 ${normalizedPhone}\n📍 ${addressValue}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
             try {
                 const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -1673,6 +1776,70 @@ function updateTelegramBackButton(pageId) {
                 }
             }
         }
+
+        attachPhoneMask();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         // ===== TOAST =====
         function showToast(msg) {
