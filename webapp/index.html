@@ -795,19 +795,21 @@
         .cart-total-price { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); }
         .checkout-btn {
             width: 100%;
-            background: var(--button);
+            background: linear-gradient(180deg, color-mix(in srgb, var(--button) 92%, white 8%), var(--button));
             color: white;
-            border: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
             padding: 14px;
             border-radius: 12px;
             font-size: 15px;
             font-family: 'Manrope', sans-serif;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            letter-spacing: 1px;
-            transition: opacity 0.2s ease;
+            letter-spacing: 0.8px;
+            box-shadow: 0 10px 18px rgba(122, 92, 67, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: opacity 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
         }
-        .checkout-btn:active { opacity: 0.8; }
+        .checkout-btn:active { opacity: 0.92; transform: translateY(1px); }
+        .checkout-btn:hover { box-shadow: 0 12px 22px rgba(122, 92, 67, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.20); }
         .order-page { display: none; padding: 16px; }
         .order-title { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 20px; }
         .order-field { margin-bottom: 14px; }
