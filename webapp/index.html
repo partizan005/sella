@@ -835,27 +835,17 @@
         }
         .search-page { display: none; padding: 16px; }
         .search-panel {
-            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
             margin-bottom: 14px;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
-        }
-        .search-label {
-            font-family: 'Manrope', sans-serif;
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            color: var(--text-secondary);
-            margin-bottom: 10px;
         }
         .search-input {
-            width: 100%;
+            flex: 1 1 auto;
+            min-width: 0;
             border: 1px solid var(--border);
             border-radius: 14px;
-            padding: 14px 16px;
+            padding: 13px 14px;
             font-size: 15px;
             color: var(--text);
             background: var(--surface);
@@ -863,6 +853,22 @@
             font-family: 'Inter', sans-serif;
         }
         .search-input:focus { border-color: var(--accent); }
+        .search-cancel {
+            flex: 0 0 auto;
+            border: none;
+            background: transparent;
+            color: var(--accent);
+            font-family: 'Manrope', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            padding: 10px 2px;
+            cursor: pointer;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .search-cancel:active { opacity: 0.7; }
+        body.search-mode .bottom-nav { display: none !important; }
+        body.search-mode #bottomNav { display: none !important; }
         .search-results { display: flex; flex-direction: column; gap: 12px; }
         .search-result-empty {
             background: var(--surface);
@@ -1102,45 +1108,6 @@
             z-index: 999;
             white-space: nowrap;
         }
-        #cartBadge {
-            position: absolute;
-            top: 3px;
-            right: 10px;
-            min-width: 18px;
-            height: 18px;
-            padding: 0 5px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: #e95b4f;
-            color: #fff;
-            font-size: 11px;
-            line-height: 1;
-            font-weight: 700;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.16);
-        }
-        .bottom-nav {
-            position: fixed;
-            left: 12px;
-            right: 12px;
-            bottom: calc(8px + env(safe-area-inset-bottom));
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 3px 8px;
-            height: 48px;
-            box-sizing: border-box;
-            border-radius: 22px;
-            overflow: hidden;
-            background: rgba(33, 29, 27, 0.84);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.22);
-        }
         .nav-item {
             appearance: none;
             -webkit-appearance: none;
@@ -1225,24 +1192,6 @@
         .nav-badge-wrap .nav-pill {
             overflow: visible;
         }
-        #cartBadge {
-            position: absolute;
-            top: 1px;
-            right: 7px;
-            min-width: 16px;
-            height: 16px;
-            padding: 0 5px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: #e95b4f;
-            color: #fff;
-            font-size: 10px;
-            line-height: 1;
-            font-weight: 700;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.16);
-        }
         .bottom-nav .nav-item:not(.active):hover .nav-pill,
         .bottom-nav .nav-item:not(.active):active .nav-pill {
             background: rgba(255, 255, 255, 0.06);
@@ -1253,31 +1202,6 @@
         .nav-item:active .nav-icon { transform: none; }
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
         .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-        .page-content {
-            padding-bottom: 86px;
-            background: var(--bg);
-        }
-        .bottom-nav {
-            position: fixed;
-            left: 12px;
-            right: 12px;
-            bottom: calc(12px + env(safe-area-inset-bottom));
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 10px;
-            height: 86px;
-            box-sizing: border-box;
-            border-radius: 24px;
-            overflow: hidden;
-            background: rgba(248, 244, 238, 0.56);
-            border: 1px solid rgba(255, 255, 255, 0.46);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.10);
-        }
         .page-content {
             padding-bottom: 100px;
             background: var(--bg);
@@ -1372,8 +1296,8 @@
         <!-- ПОИСК -->
         <div class="search-page" id="searchPage">
             <div class="search-panel">
-                <div class="search-label">Поиск</div>
                 <input class="search-input" id="searchInput" type="search" placeholder="Название товара или категория" autocomplete="off">
+                <button class="search-cancel" type="button" onclick="closeSearch()">Отмена</button>
             </div>
             <div class="search-results" id="searchResults"></div>
         </div>
@@ -1599,7 +1523,7 @@ function updateTelegramBackButton(pageId) {
         loadOrderHistory();
 
         // ===== НАВИГАЦИЯ =====
-        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'searchPage', 'profilePage']);
+        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage']);
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
             cartPage: 'cart',
@@ -1654,6 +1578,14 @@ function updateTelegramBackButton(pageId) {
             if (pageId === 'homePage' || pageId === 'cartPage' || pageId === 'searchPage' || pageId === 'profilePage') {
                 if (tg.BackButton) tg.BackButton.hide();
             }
+            if (pageId === 'searchPage') {
+                document.body.classList.add('search-mode');
+                if (window.visualViewport) {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => syncBottomNavState(pageId));
+                    });
+                }
+            }
             if (pageId === 'profilePage') renderOrderHistory();
         }
 
@@ -1663,6 +1595,7 @@ function updateTelegramBackButton(pageId) {
 
         function goHome() {
             document.body.className = 'theme-neutral';
+            document.body.classList.remove('search-mode');
             document.getElementById('toast').style.display = 'none';
             currentCategory = null;
             currentProduct = null;
@@ -1671,6 +1604,7 @@ function updateTelegramBackButton(pageId) {
 
         function openHomePage() {
             document.body.className = 'theme-neutral';
+            document.body.classList.remove('search-mode');
             currentCategory = null;
             currentProduct = null;
             if (tg.BackButton) tg.BackButton.hide();
@@ -1680,6 +1614,7 @@ function updateTelegramBackButton(pageId) {
         function openSearch() {
             currentCategory = null;
             currentProduct = null;
+            document.body.classList.add('search-mode');
             updatePage('searchPage');
             const input = document.getElementById('searchInput');
             if (input) {
@@ -1688,6 +1623,14 @@ function updateTelegramBackButton(pageId) {
             }
             renderSearchResults(getSearchMatches(searchQuery), searchQuery);
         }
+
+        function closeSearch() {
+            const input = document.getElementById('searchInput');
+            if (input) input.blur();
+            document.body.classList.remove('search-mode');
+            goHome();
+        }
+
 
         function openCart() {
             updatePage('cartPage');
@@ -1796,7 +1739,7 @@ function updateTelegramBackButton(pageId) {
             const bottomNav = document.getElementById('bottomNav');
             if (!bottomNav) return;
 
-            bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId));
+            bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId) || pageId === 'searchPage');
 
             bottomNav.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
 
@@ -1827,70 +1770,6 @@ function updateTelegramBackButton(pageId) {
                 document.body.className = 'theme-soft-beauty';
                 updatePage('beautyPage');
                 loadProducts('beauty');
-            }
-        }
-
-        function openHomePage() {
-            document.body.className = 'theme-neutral';
-            currentCategory = null;
-            currentProduct = null;
-            if (tg.BackButton) tg.BackButton.hide();
-            updatePage('homePage');
-        }
-
-        function openSearch() {
-            currentCategory = null;
-            currentProduct = null;
-            updatePage('searchPage');
-            const input = document.getElementById('searchInput');
-            if (input) {
-                input.value = searchQuery;
-                input.focus();
-            }
-            renderSearchResults(getSearchMatches(searchQuery), searchQuery);
-        }
-
-        function openCart() {
-            updatePage('cartPage');
-            renderCart();
-        }
-
-        function openProfile() {
-            currentCategory = null;
-            currentProduct = null;
-            renderOrderHistory();
-            updatePage('profilePage');
-        }
-
-        function goBack() {
-            if (currentProduct) {
-                currentProduct = null;
-                if (currentCategory === 'clothes') {
-                    updatePage('clothesPage');
-                } else if (currentCategory === 'beauty') {
-                    updatePage('beautyPage');
-                } else {
-                    openHomePage();
-                }
-            } else if (currentCategory === 'order') {
-                currentCategory = null;
-                openCart();
-            } else {
-                openHomePage();
-            }
-        }
-
-        function syncBottomNavState(pageId) {
-            const bottomNav = document.getElementById('bottomNav');
-            if (!bottomNav) return;
-
-            bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId));
-            bottomNav.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
-
-            const activeKey = NAV_ACTIVE_KEYS[pageId];
-            if (activeKey) {
-                const activeItem = bottomNav.querySelector(`.nav-item[data-nav="${activeKey}"]`);
-                if (activeItem) activeItem.classList.add('active');
             }
         }
 
@@ -2318,70 +2197,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         attachPhoneMask();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // ===== TOAST =====
+// ===== TOAST =====
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.innerText = msg;
