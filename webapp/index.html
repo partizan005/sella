@@ -1580,11 +1580,8 @@ function updateTelegramBackButton(pageId) {
             }
             if (pageId === 'searchPage') {
                 document.body.classList.add('search-mode');
-                if (window.visualViewport) {
-                    requestAnimationFrame(() => {
-                        requestAnimationFrame(() => syncBottomNavState(pageId));
-                    });
-                }
+            } else {
+                document.body.classList.remove('search-mode');
             }
             if (pageId === 'profilePage') renderOrderHistory();
         }
