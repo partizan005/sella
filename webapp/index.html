@@ -1575,6 +1575,9 @@ function updateTelegramBackButton(pageId) {
             }
             renderSearchResults(getSearchMatches(searchQuery), searchQuery);
         }
+        
+        tg.BackButton.show();
+        tg.BackButton.onClick(closeSearch);
 
         function closeSearch() {
             const input = document.getElementById('searchInput');
