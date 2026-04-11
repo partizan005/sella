@@ -205,6 +205,10 @@ function getSellerId() {
 let currentSeller = null;
 
 async function loadCurrentSeller() {
+    console.log('location.search:', window.location.search);
+    console.log('location.hash:', window.location.hash);
+    console.log('tg.initDataUnsafe:', JSON.stringify(tg.initDataUnsafe));
+    console.log('getSellerId:', JSON.stringify(getSellerId()));
     const sellerId = getSellerId();
     if (!sellerId) return null;
 
