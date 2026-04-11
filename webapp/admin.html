@@ -184,18 +184,18 @@
 const tg = window.Telegram.WebApp;
 
 function getSellerId() {
-    // Способ 1: из URL параметров
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromUrl = urlParams.get('seller_id');
-    if (fromUrl) return { type: 'id', value: fromUrl };
-
-    // Способ 2: из hash (#seller_id=1)
+    // Telegram добавляет свои параметры в hash — ищем seller_id там
     const hash = window.location.hash.replace('#', '');
     const hashParams = new URLSearchParams(hash);
     const fromHash = hashParams.get('seller_id');
     if (fromHash) return { type: 'id', value: fromHash };
 
-    // Способ 3: из Telegram initDataUnsafe
+    // Из URL параметров
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromUrl = urlParams.get('seller_id');
+    if (fromUrl) return { type: 'id', value: fromUrl };
+
+    // Из Telegram initDataUnsafe
     const tgUser = tg.initDataUnsafe?.user;
     if (tgUser?.id) return { type: 'telegram_id', value: String(tgUser.id) };
 
