@@ -2159,28 +2159,42 @@ function updateTelegramBackButton(pageId) {
             const text = `🛍 Новый заказ Nevo!\n\n👤 ${nameValue}\n📞 ${normalizedPhone}\n📍 ${addressValue}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
             try {
-                const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: CHAT_ID, text })
-                });
+    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: CHAT_ID, text })
+    });
 
-                if (!response.ok) {
-                    throw new Error('Failed to send order');
-                }
+    // Уведомляем продавцов
+    const sellerIds = [...new Set(cart.map(item => {
+        const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
+        return product?.seller_id;
+    }).filter(Boolean))];
 
-                syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
-                cart = [];
-                updateCartBadge();
-                renderCart();
-                renderOrderHistory();
-                showToast('Заказ принят! Мы свяжемся с вами 🎉');
-                setTimeout(() => {
-                    openProfile();
-                }, 1800);
-            } catch (e) {
-                showToast('Ошибка. Попробуйте снова.');
-            } finally {
+    for (const sellerId of sellerIds) {
+        const { data: seller } = await db.from('sellers').select('telegram_id').eq('id', sellerId).single();
+        if (seller?.telegram_id && seller.telegram_id !== String(CHAT_ID)) {
+            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: seller.telegram_id, text })
+            });
+        }
+    }
+
+    if (!response.ok) throw new Error('Failed to send order');
+
+    syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+    cart = [];
+    updateCartBadge();
+    renderCart();
+    renderOrderHistory();
+    showToast('Заказ принят! Мы свяжемся с вами 🎉');
+    setTimeout(() => openProfile(), 1800);
+
+} catch (e) {
+    showToast('Ошибка. Попробуйте снова.');
+} finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.classList.remove('is-loading');
