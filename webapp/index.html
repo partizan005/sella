@@ -1067,26 +1067,29 @@
     flex: 1 1 0;
     min-width: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;
+    justify-content: stretch;
     /*cursor: pointer;*/
     color: rgba(60, 54, 49, 0.58)
     -webkit-tap-highlight-color: transparent;
 }
     .nav-pill {
         position: relative;
-        display: inline-flex;
+        width: calc(100% - 4px);
+        margin: auto;
+        height: 100%;
+        display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 3px;
         min-width: 74px;
-        padding: 8px 14px 7px;
+        padding: 8px 4px 7px;
         border-radius: 999px;
         transition: background-color 0.22s ease, color 0.22s ease; opacity: 0.22s;
 }
 .nav-item.active .nav-pill {
-    background: rgba(185, 146, 114, 0.20);
+    background: rgba(185, 146, 114, 0.22);
 }
 
 .nav-item:not(.active) .nav-pill {
