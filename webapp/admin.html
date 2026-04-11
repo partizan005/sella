@@ -183,7 +183,12 @@
 // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
 const telegramUser = tg.initDataUnsafe?.user;
-const telegramId = telegramUser?.id ? String(telegramUser.id) : '1459174454';
+const telegramId = telegramUser?.id 
+    ? String(telegramUser.id) 
+    : (tg.initData ? new URLSearchParams(tg.initData).get('user') 
+        ? JSON.parse(new URLSearchParams(tg.initData).get('user'))?.id?.toString()
+        : '1459174454'
+    : '1459174454');
 
 let currentSeller = null;
 
