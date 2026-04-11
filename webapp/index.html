@@ -1388,26 +1388,29 @@
         tg.disableVerticalSwipes();
 
         if (tg.BackButton) tg.BackButton.hide();
-
+        
+        function resetBackButton() {
+            tg.BackButton.offClick(goBack);
+            tg.BackButton.offClick(closeSearch);
+            tg.BackButton.hide();
+}
 function updateTelegramBackButton(pageId) {
     if (!tg.BackButton) return;
 
     const shouldShowBack =
-    pageId === 'clothesPage' ||
-    pageId === 'beautyPage' ||
-    pageId === 'shoesPage' ||
-    pageId === 'productPage' ||
-    pageId === 'orderPage';
+        pageId === 'clothesPage' ||
+        pageId === 'beautyPage' ||
+        pageId === 'shoesPage' ||
+        pageId === 'productPage' ||
+        pageId === 'orderPage' ||
+        pageId === 'searchPage';
 
-    tg.BackButton.offClick(goBack);
+    resetBackButton();
     if (shouldShowBack) {
         tg.BackButton.show();
-        tg.BackButton.onClick(goBack);
-    } else {
-        tg.BackButton.hide();
+        tg.BackButton.onClick(pageId === 'searchPage' ? closeSearch : goBack);
     }
 }
-
 
 
 
@@ -1576,9 +1579,7 @@ function updateTelegramBackButton(pageId) {
             renderSearchResults(getSearchMatches(searchQuery), searchQuery);
         }
         
-        tg.BackButton.show();
-        tg.BackButton.onClick(closeSearch);
-
+        
         function closeSearch() {
             const input = document.getElementById('searchInput');
             if (input) input.blur();
