@@ -182,14 +182,40 @@
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
-const urlParams = new URLSearchParams(window.location.search);
-const sellerIdFromUrl = urlParams.get('seller_id');
+
+function getSellerId() {
+    // Способ 1: из URL параметров
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromUrl = urlParams.get('seller_id');
+    if (fromUrl) return { type: 'id', value: fromUrl };
+
+    // Способ 2: из hash (#seller_id=1)
+    const hash = window.location.hash.replace('#', '');
+    const hashParams = new URLSearchParams(hash);
+    const fromHash = hashParams.get('seller_id');
+    if (fromHash) return { type: 'id', value: fromHash };
+
+    // Способ 3: из Telegram initDataUnsafe
+    const tgUser = tg.initDataUnsafe?.user;
+    if (tgUser?.id) return { type: 'telegram_id', value: String(tgUser.id) };
+
+    return null;
+}
 
 let currentSeller = null;
 
 async function loadCurrentSeller() {
-    if (!sellerIdFromUrl) return null;
-    const { data } = await db.from('sellers').select('*').eq('id', sellerIdFromUrl).single();
+    const sellerId = getSellerId();
+    if (!sellerId) return null;
+
+    let query = db.from('sellers').select('*');
+    if (sellerId.type === 'id') {
+        query = query.eq('id', sellerId.value);
+    } else {
+        query = query.eq('telegram_id', sellerId.value);
+    }
+
+    const { data } = await query.single();
     currentSeller = data;
     return data;
 }
