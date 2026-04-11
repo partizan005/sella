@@ -1734,7 +1734,21 @@ function updateTelegramBackButton(pageId) {
             searchQuery = query;
             renderSearchResults(getSearchMatches(query), query);
         }
+function openSearchResult(index) {
+    const matches = getSearchMatches(searchQuery);
+    const item = matches[index];
+    if (!item) return;
 
+    // Снимаем фокус с input — чтобы клавиатура не мешала
+    const input = document.getElementById('searchInput');
+    if (input) input.blur();
+
+    document.body.classList.remove('search-mode');
+
+    const sizes = normalizeSizes(item.sizes);
+    currentCategory = item.category;
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes);
+}
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
             if (!input || searchListeningBound) return;
