@@ -10,7 +10,7 @@ from supabase import create_client
 
 TOKEN = os.getenv("BOT_TOKEN", "...")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
-SUPABASE_KEY = "sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd"
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 1459174454
 
 bot = Bot(token=TOKEN)
