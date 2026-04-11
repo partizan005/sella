@@ -1395,10 +1395,11 @@ function updateTelegramBackButton(pageId) {
     if (!tg.BackButton) return;
 
     const shouldShowBack =
-        pageId === 'clothesPage' ||
-        pageId === 'beautyPage' ||
-        pageId === 'productPage' ||
-        pageId === 'orderPage';
+    pageId === 'clothesPage' ||
+    pageId === 'beautyPage' ||
+    pageId === 'shoesPage' ||
+    pageId === 'productPage' ||
+    pageId === 'orderPage';
 
     tg.BackButton.offClick(goBack);
     if (shouldShowBack) {
