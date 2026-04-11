@@ -36,7 +36,7 @@ def get_main_menu():
     )
 
 def get_seller_menu(seller_id=None):
-    admin_url = f"https://sella-chi.vercel.app/admin.html#seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
+    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
