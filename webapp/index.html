@@ -1168,7 +1168,7 @@
             </div>
             <div class="home-actions">
                 <button class="home-action" type="button" onclick="openCategory('clothes')">
-                    <div class="home-action-icon">
+                    <div class="-icon">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M8 4.5c1.2 0 2.1.6 2.7 1.6l1.3 2.2 1.3-2.2c.6-1 1.5-1.6 2.7-1.6l1.9 1.3-1.2 4.5-1.1.8v8.9H8.4v-8.9l-1.1-.8-1.2-4.5L8 4.5Z" />
                             <path d="M9.3 8.3h5.4" />
@@ -1193,6 +1193,19 @@
                     <div class="home-action-body">
                         <div class="home-action-title">Косметика</div>
                         <div class="home-action-desc">Уход, beauty-товары и спокойная подборка.</div>
+                    </div>
+                    <div class="home-action-arrow">→</div>
+                </button>
+                <button class="home-action" type="button" onclick="openCategory('shoes')">
+                    <div class="home-action-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 16.5h13.5c.8 0 1.5-.3 2.1-.8l2.4-2.2a1 1 0 0 0-.6-1.7l-2.4-.3-2-3.5a2 2 0 0 0-1.7-1H10a2 2 0 0 0-1.7 1L6.5 11H5a2 2 0 0 0-2 2v3.5Z" />
+                            <path d="M3 16.5v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1" />
+                        </svg>
+                    </div>
+                    <div class="home-action-body">
+                        <div class="home-action-title">Обувь</div>
+                        <div class="home-action-desc">Кроссовки, ботинки и повседневная обувь.</div>
                     </div>
                     <div class="home-action-arrow">→</div>
                 </button>
@@ -1235,6 +1248,18 @@
                 <div class="loading">Загрузка...</div>
             </div>
         </div>
+        <!-- ОБУВЬ -->
+<div class="category-page" id="shoesPage">
+    <div class="category-hero">
+        <div class="category-hero-kicker">Категория</div>
+        <div class="category-hero-title">Обувь</div>
+        <div class="category-hero-subtitle">Кроссовки, ботинки и повседневная обувь.</div>
+        <div class="category-hero-chip">New drops</div>
+    </div>
+    <div class="products-grid" id="shoesGrid">
+        <div class="loading">Загрузка...</div>
+    </div>
+</div>
 
         <!-- ПОИСК -->
         <div class="search-page" id="searchPage">
@@ -1501,7 +1526,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         function updatePage(pageId) {
-            ['homePage','clothesPage','beautyPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
@@ -1576,12 +1601,14 @@ function updateTelegramBackButton(pageId) {
             if (currentProduct) {
                 currentProduct = null;
                 if (currentCategory === 'clothes') {
-                    updatePage('clothesPage');
-                } else if (currentCategory === 'beauty') {
-                    updatePage('beautyPage');
-                } else {
-                    openHomePage();
-                }
+        updatePage('clothesPage');
+} else if (currentCategory === 'beauty') {
+    updatePage('beautyPage');
+} else if (currentCategory === 'shoes') {
+    updatePage('shoesPage');
+} else {
+    openHomePage();
+}
             } else if (currentCategory === 'order') {
                 currentCategory = null;
                 openCart();
@@ -1687,18 +1714,22 @@ function updateTelegramBackButton(pageId) {
         }
 
         function openCategory(type) {
-            currentCategory = type;
-            currentProduct = null;
-            if (type === 'clothes') {
-                document.body.className = 'theme-dark-premium';
-                updatePage('clothesPage');
-                loadProducts('clothes');
-            } else if (type === 'beauty') {
-                document.body.className = 'theme-soft-beauty';
-                updatePage('beautyPage');
-                loadProducts('beauty');
-            }
-        }
+    currentCategory = type;
+    currentProduct = null;
+    if (type === 'clothes') {
+        document.body.className = 'theme-dark-premium';
+        updatePage('clothesPage');
+        loadProducts('clothes');
+    } else if (type === 'beauty') {
+        document.body.className = 'theme-soft-beauty';
+        updatePage('beautyPage');
+        loadProducts('beauty');
+    } else if (type === 'shoes') {
+        document.body.className = 'theme-dark-premium';
+        updatePage('shoesPage');
+        loadProducts('shoes');
+    }
+}
 
         syncBottomNavState('homePage');
         renderOrderHistory();
@@ -1732,11 +1763,12 @@ function updateTelegramBackButton(pageId) {
 
         // ===== SUPABASE =====
         function normalizeCategory(value) {
-            const raw = String(value || '').trim().toLowerCase();
-            if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
-            if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
-            return 'clothes';
-        }
+    const raw = String(value || '').trim().toLowerCase();
+    if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
+    if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
+    if (['shoes', 'обувь', 'footwear'].includes(raw)) return 'shoes';
+    return 'clothes';
+}
 
         function normalizeSizes(value) {
             return String(value || '')
@@ -1760,6 +1792,7 @@ function updateTelegramBackButton(pageId) {
             window._products = window._products || {};
             window._products.clothes = normalized.filter(item => item.category === 'clothes');
             window._products.beauty = normalized.filter(item => item.category === 'beauty');
+            window._products.shoes = normalized.filter(item => item.category === 'shoes');
             renderHomePicks(normalized);
             if (document.getElementById('searchPage')?.style.display === 'block') {
                 renderSearchResults(getSearchMatches(searchQuery), searchQuery);
@@ -1768,7 +1801,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         async function loadProducts(category) {
-            const gridId = category === 'clothes' ? 'clothesGrid' : 'beautyGrid';
+            const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : 'shoesGrid';
             const grid = document.getElementById(gridId);
             grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
 
