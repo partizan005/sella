@@ -123,7 +123,7 @@
     -webkit-backdrop-filter: blur(12px);
 }
 .top-action svg, .category-icon svg { width: 18px; height: 18px; display: block; }
-.nav-icon svg { width: 26px; height: 26px; display: block; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
 .nav-item.active .nav-pill .nav-icon svg { transform: none; }
 .nav-item:active .nav-pill { transform: none; }
 .nav-item:active .nav-icon { transform: none; }
@@ -1069,7 +1069,6 @@
     display: flex;
     align-items: stretch;
     justify-content: stretch;
-    /*cursor: pointer;*/
     color: rgba(60, 54, 49, 0.58);
     -webkit-tap-highlight-color: transparent;
 }
@@ -1113,16 +1112,10 @@
         .nav-item:not(.active) .nav-label {
             margin-top: 0;
         }
-        .nav-item:not(.active) {
-            color: color-mix(in srgb, var(--text-secondary) 82%, #000 18%);
-        }
+       
         
-        .nav-item:not(.active) .nav-icon svg {
-            stroke: rgba(255, 255, 255, 0.82);
-        }
-        .nav-item:not(.active) .nav-icon {
-            opacity: 0.76;
-        }
+       
+       
         .nav-icon {
     width: 32px;
     height: 32px;
@@ -1197,7 +1190,7 @@
     box-sizing: border-box;
     border-radius: 999px;
     overflow: hidden;
-    background: rgba(248, 244, 238, 0.78);
+    background: rgba(248, 244, 238, 0.85);
     border: 1px solid rgba(255, 255, 255, 0.42);
     backdrop-filter: blur(11px);
     -webkit-backdrop-filter: blur(11px);
@@ -1208,19 +1201,18 @@
         }
         .bottom-nav .nav-item:not(.active):hover .nav-pill,
         .bottom-nav .nav-item:not(.active):active .nav-pill {
-            background: rgba(255, 255, 255, 0.06);
-        }
+            background: transparent;
+}
         .nav-item:focus-visible { outline: none; }
         .nav-item:hover { transform: none; }
         .nav-item:active { transform: none; }
         .nav-item:active .nav-icon { transform: none; }
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
-        .nav-item > div:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
         .page-content {
             padding-bottom: 100px;
             background: var(--bg);
         }
-        #app { background: var(--bg); }
+        
         .loading { text-align: center; padding: 40px; color: var(--text-secondary); grid-column: 1 / -1; }
         #cartBadge {
             position: absolute;
@@ -1457,13 +1449,21 @@
         if (tg.BackButton) tg.BackButton.hide();
 
 function updateTelegramBackButton(pageId) {
-    if (pageId === 'homePage' || pageId === 'cartPage' || pageId === 'searchPage' || pageId === 'profilePage') {
-        tg.BackButton.hide();
-        return;
-    }
+    if (!tg.BackButton) return;
 
-    tg.BackButton.show();
-    tg.BackButton.onClick(goBack);
+    const shouldShowBack =
+        pageId === 'clothesPage' ||
+        pageId === 'beautyPage' ||
+        pageId === 'productPage' ||
+        pageId === 'orderPage';
+
+    tg.BackButton.offClick(goBack);
+    if (shouldShowBack) {
+        tg.BackButton.show();
+        tg.BackButton.onClick(goBack);
+    } else {
+        tg.BackButton.hide();
+    }
 }
 
 
@@ -1564,7 +1564,6 @@ function updateTelegramBackButton(pageId) {
         };
 
         let searchQuery = '';
-        let searchData = [];
         let searchListeningBound = false;
         let searchTimer = null;
         let searchMode = false;
@@ -1584,17 +1583,6 @@ function updateTelegramBackButton(pageId) {
             };
         }
 
-        function closeBackButton() {
-            if (tg.BackButton) tg.BackButton.hide();
-        }
-
-        function showBackButton() {
-            if (tg.BackButton) {
-                tg.BackButton.show();
-                tg.BackButton.onClick(goBack);
-            }
-        }
-
         function updatePage(pageId) {
             ['homePage','clothesPage','beautyPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1604,12 +1592,7 @@ function updateTelegramBackButton(pageId) {
             if (target) target.style.display = 'block';
             syncBottomNavState(pageId);
             updateTelegramBackButton(pageId);
-            if (pageId === 'clothesPage' || pageId === 'beautyPage' || pageId === 'productPage' || pageId === 'orderPage') {
-                if (tg.BackButton) tg.BackButton.show();
-            }
-            if (pageId === 'homePage' || pageId === 'cartPage' || pageId === 'searchPage' || pageId === 'profilePage') {
-                if (tg.BackButton) tg.BackButton.hide();
-            }
+            
             if (pageId === 'searchPage') {
                 document.body.classList.add('search-mode');
             } else {
@@ -1636,7 +1619,6 @@ function updateTelegramBackButton(pageId) {
             document.body.classList.remove('search-mode');
             currentCategory = null;
             currentProduct = null;
-            if (tg.BackButton) tg.BackButton.hide();
             updatePage('homePage');
         }
 
@@ -1790,7 +1772,6 @@ function updateTelegramBackButton(pageId) {
         function openCategory(type) {
             currentCategory = type;
             currentProduct = null;
-            if (tg.BackButton) tg.BackButton.show();
             if (type === 'clothes') {
                 document.body.className = 'theme-dark-premium';
                 updatePage('clothesPage');
@@ -1804,6 +1785,7 @@ function updateTelegramBackButton(pageId) {
 
         syncBottomNavState('homePage');
         renderOrderHistory();
+        bindSearchInput();
         loadCatalog();
 
         function openMenu() {
@@ -1858,7 +1840,6 @@ function updateTelegramBackButton(pageId) {
 
             const normalized = data.map(item => ({ ...item, category: normalizeCategory(item.category) }));
             window._catalog = normalized;
-            searchData = normalized;
             window._products = window._products || {};
             window._products.clothes = normalized.filter(item => item.category === 'clothes');
             window._products.beauty = normalized.filter(item => item.category === 'beauty');
