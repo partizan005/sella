@@ -180,7 +180,19 @@
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+// Получаем telegram_id пользователя
+const tg = window.Telegram.WebApp;
+const telegramUser = tg.initDataUnsafe?.user;
+const telegramId = telegramUser?.id ? String(telegramUser.id) : null;
 
+let currentSeller = null;
+
+async function loadCurrentSeller() {
+    if (!telegramId) return null;
+    const { data } = await db.from('sellers').select('*').eq('telegram_id', telegramId).single();
+    currentSeller = data;
+    return data;
+}
         function normalizeCategory(value) {
             const raw = String(value || '').trim().toLowerCase();
             if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
@@ -193,7 +205,12 @@
         }
 
         async function loadProducts() {
-            const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
+    if (!currentSeller) await loadCurrentSeller();
+    if (!currentSeller) {
+        document.getElementById('productsList').innerHTML = '<div class="empty">Нет доступа</div>';
+        return;
+    }
+    const { data, error } = await db.from('products').select('*').eq('seller_id', currentSeller.id).order('created_at', { ascending: false });
             const list = document.getElementById('productsList');
             if (error || !data || data.length === 0) {
                 list.innerHTML = '<div class="empty">Товаров пока нет</div>';
@@ -232,7 +249,8 @@
                 return;
             }
 
-            const { error } = await db.from('products').insert([{ name, price, category, icon, description, sizes }]);
+            if (!currentSeller) await loadCurrentSeller();
+        const { error } = await db.from('products').insert([{ name, price, category, icon, description, sizes, seller_id: currentSeller.id }]);
 
             if (error) {
                 showToast('Ошибка при добавлении');
@@ -249,7 +267,7 @@
         }
 
         async function deleteProduct(id) {
-            const { error } = await db.from('products').delete().eq('id', id);
+        const { error } = await db.from('products').delete().eq('id', id);
             if (error) {
                 showToast('Ошибка при удалении');
                 return;
@@ -265,7 +283,13 @@
             setTimeout(() => toast.style.display = 'none', 2500);
         }
 
-        loadProducts();
+        loadCurrentSeller().then(() => {
+    if (!currentSeller) {
+        document.getElementById('productsList').innerHTML = '<div class="empty">Войдите через бота чтобы получить доступ</div>';
+        return;
+    }
+    loadProducts();
+});
         function checkAuth() {
     const password = localStorage.getItem('nevo_admin');
     if (password !== 'nevo2024') {
