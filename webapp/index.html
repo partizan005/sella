@@ -1647,7 +1647,7 @@ function updateTelegramBackButton(pageId) {
                     <div class="product-img">${item.icon || '•'}</div>
                     <div class="search-result-body">
                         <div class="search-result-meta">
-                            <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : 'Clothes'}</div>
+                           <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : item.category === 'shoes' ? 'Shoes' : 'Clothes'}</div>
                         </div>
                         <div class="search-result-name">${item.name}</div>
                         <div class="search-result-desc">${item.description || 'Товар из каталога Nevo'}</div>
@@ -1677,7 +1677,21 @@ function updateTelegramBackButton(pageId) {
             searchQuery = query;
             renderSearchResults(getSearchMatches(query), query);
         }
+        function openSearchResult(index) {
+    const matches = getSearchMatches(searchQuery);
+    const item = matches[index];
+    if (!item) return;
 
+    const input = document.getElementById('searchInput');
+    if (input) input.blur();
+
+    document.body.classList.remove('search-mode');
+    document.getElementById('searchPage').style.display = 'none';
+
+    const sizes = normalizeSizes(item.sizes);
+    currentCategory = item.category;
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes);
+}
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
             if (!input || searchListeningBound) return;
