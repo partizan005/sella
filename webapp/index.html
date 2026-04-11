@@ -1321,7 +1321,6 @@
         <div class="search-page" id="searchPage">
             <div class="search-panel">
                 <input class="search-input" id="searchInput" type="search" placeholder="Название товара или категория" autocomplete="off">
-                <button class="search-cancel" type="button" onclick="closeSearch()">Отмена</button>
             </div>
             <div class="search-results" id="searchResults"></div>
         </div>
@@ -1633,6 +1632,8 @@ function updateTelegramBackButton(pageId) {
                 input.focus();
             }
             renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+            tg.BackButton.show();
+            tg.BackButton.onClick(closeSearch);
         }
 
         function closeSearch() {
