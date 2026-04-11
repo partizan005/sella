@@ -35,11 +35,12 @@ def get_main_menu():
         resize_keyboard=True
     )
 
-def get_seller_menu():
+def get_seller_menu(seller_id=None):
+    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url="https://sella-chi.vercel.app/admin.html"))],
+            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
             [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
         ],
         resize_keyboard=True
@@ -60,7 +61,7 @@ async def start(message: Message, state: FSMContext):
                 f"👋 С возвращением, {seller['name']}!\n\n"
                 f"🏪 Ваш магазин: {seller['shop_name']}\n"
                 f"✅ Статус: Активен",
-                reply_markup=get_seller_menu()
+                reply_markup=get_seller_menu(seller_id=result.data[0]['id'])
             )
         elif seller["status"] == "pending":
             await message.answer(
