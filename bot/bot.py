@@ -41,7 +41,8 @@ def get_seller_menu(seller_id=None):
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
             [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
-            [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
+            [KeyboardButton(text="💎 Моя подписка"), KeyboardButton(text="📦 Мои заказы")],
+            [KeyboardButton(text="💬 Поддержка")]
         ],
         resize_keyboard=True
     )
@@ -193,6 +194,95 @@ async def reject_seller(message: Message):
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
+    
+@dp.message(F.text == "💎 Моя подписка")
+async def my_subscription(message: Message):
+    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+    
+    if not result.data:
+        await message.answer("Вы не зарегистрированы как продавец.")
+        return
+    
+    seller = result.data[0]
+    plan = seller.get("plan", "free")
+    expires = seller.get("plan_expires_at")
+    
+    if plan == "free":
+        status_text = "🆓 Бесплатный тариф"
+        limits_text = "• До 15 товаров\n• Базовая витрина"
+    elif plan == "basic":
+        status_text = "⭐ Базовый тариф"
+        limits_text = "• До 100 товаров\n• Аналитика\n• Приоритетная поддержка"
+    elif plan == "pro":
+        status_text = "💎 Pro тариф"
+        limits_text = "• Безлимит товаров\n• AI функции\n• Всё включено"
+    else:
+        status_text = "🆓 Бесплатный тариф"
+        limits_text = "• До 15 товаров"
+    
+    expires_text = f"\n📅 Действует до: {expires[:10]}" if expires else ""
+    
+    await message.answer(
+        f"💎 Ваша подписка\n\n"
+        f"Магазин: {seller['shop_name']}\n"
+        f"Тариф: {status_text}\n"
+        f"{limits_text}"
+        f"{expires_text}\n\n"
+        f"Выберите тариф для оплаты:",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⭐ Базовый — 100 Stars/мес", callback_data="subscribe_basic")],
+            [InlineKeyboardButton(text="💎 Pro — 250 Stars/мес", callback_data="subscribe_pro")],
+        ])
+    )
+
+@dp.callback_query(lambda c: c.data.startswith("subscribe_"))
+async def process_subscription(callback: CallbackQuery):
+    plan = callback.data.split("_")[1]
+    
+    if plan == "basic":
+        stars = 100
+        plan_name = "Базовый"
+        description = "Подписка Nevo Базовый на 1 месяц"
+    else:
+        stars = 250
+        plan_name = "Pro"
+        description = "Подписка Nevo Pro на 1 месяц"
+    
+    await callback.message.answer_invoice(
+        title=f"Nevo {plan_name}",
+        description=description,
+        payload=f"sub_{plan}_{callback.from_user.id}",
+        currency="XTR",
+        prices=[{"label": f"Nevo {plan_name}", "amount": stars}]
+    )
+    await callback.answer()
+
+@dp.pre_checkout_query()
+async def pre_checkout(pre_checkout_query):
+    await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
+
+@dp.message(F.successful_payment)
+async def successful_payment(message: Message):
+    payload = message.successful_payment.invoice_payload
+    parts = payload.split("_")
+    plan = parts[1]
+    
+    from datetime import datetime, timedelta
+    expires_at = (datetime.now() + timedelta(days=30)).isoformat()
+    stars_paid = message.successful_payment.total_amount
+    
+    supabase.table("sellers").update({
+        "plan": plan,
+        "plan_expires_at": expires_at,
+        "stars_paid": stars_paid
+    }).eq("telegram_id", str(message.from_user.id)).execute()
+    
+    await message.answer(
+        f"🎉 Оплата прошла успешно!\n\n"
+        f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
+        f"📅 Действует 30 дней\n\n"
+        f"Спасибо за доверие! 🙏"
+    )
 
 @dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
