@@ -277,7 +277,7 @@ async function loadCurrentSeller() {
             }
 // Проверка лимита по тарифу
 const plan = currentSeller?.plan || 'free';
-const limits = { free: 5, basic: 50, pro: Infinity };
+const limits = { free: 5, basic: 40, pro: 100, vip: Infinity };
 const limit = limits[plan] || 5;
 
 const { count } = await db.from('products')
