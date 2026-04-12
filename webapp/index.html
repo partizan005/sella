@@ -1764,10 +1764,17 @@ function updateTelegramBackButton(pageId) {
     }
 }
 
-        syncBottomNavState('homePage');
-        renderOrderHistory();
-        bindSearchInput();
-        loadCatalog();
+syncBottomNavState('homePage');
+renderOrderHistory();
+bindSearchInput();
+
+// Читаем shop из URL
+const _shopParam = new URLSearchParams(window.location.search).get('shop');
+if (_shopParam) {
+    window._shopSlug = _shopParam;
+}
+
+loadCatalog();
 
         function openMenu() {
             const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
@@ -1811,8 +1818,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         async function loadCatalog() {
-            const urlParams = new URLSearchParams(window.location.search);
-const shopSlug = urlParams.get('shop');
+            const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
 let query = db.from('products').select('*');
 
