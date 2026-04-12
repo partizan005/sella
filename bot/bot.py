@@ -55,10 +55,8 @@ def get_seller_menu(seller_id=None):
     )
 
 # ===== СТАРТ =====
+
 @dp.message(Command("start"))
-async def start(message: Message, state: FSMContext):
-    await state.clear()
-    @dp.message(Command("start"))
 async def start(message: Message, state: FSMContext):
     await state.clear()
 
