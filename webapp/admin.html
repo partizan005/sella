@@ -289,7 +289,11 @@ if (count >= limit) {
     return;
 }
             if (!currentSeller) await loadCurrentSeller();
-        const { error } = await db.from('products').insert([{ name, price, category, icon, description, sizes, seller_id: currentSeller.id }]);
+            const { error } = await db.from('products').insert([{ 
+    name, price, category, icon, description, sizes, 
+    seller_id: currentSeller.id,
+    seller_telegram_id: currentSeller.telegram_id
+}]);
 
             if (error) {
                 showToast('Ошибка при добавлении');

@@ -1314,6 +1314,7 @@
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
             <button class="checkout-btn" id="productAddBtn">В корзину</button>
+            <button class="checkout-btn" id="productContactBtn" style="display:none; margin-top:10px; background: transparent; border: 1px solid var(--accent); color: var(--accent);">💬 Написать продавцу</button>    
         </div>
 
         <!-- КОРЗИНА -->
@@ -1725,7 +1726,7 @@ function updateTelegramBackButton(pageId) {
 
     const sizes = normalizeSizes(item.sizes);
     currentCategory = item.category;
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null);
 }
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
@@ -1932,17 +1933,19 @@ const { data, error } = await query;
         }
 
         function openProductByCatalogIndex(index) {
-            const item = (window._catalog || [])[index];
-            if (!item) return;
-            const sizes = normalizeSizes(item.sizes);
-            openProduct(item.icon, item.name, item.price, item.description || '', sizes);
-        }
+    const item = (window._catalog || [])[index];
+    if (!item) return;
+    const sizes = normalizeSizes(item.sizes);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null);
+}
 
         function openProductById(category, index) {
-            const item = window._products[category][index];
-            const sizes = normalizeSizes(item.sizes);
-            openProduct(item.icon, item.name, item.price, item.description || '', sizes);
-        }
+    const item = window._products[category][index];
+    const sizes = normalizeSizes(item.sizes);
+    const seller = (window._catalog || []).find(p => p.seller_id === item.seller_id);
+    const sellerTg = item.seller_telegram_id || null;
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, sellerTg);
+}
 
         function addToCartById(category, index) {
             const item = window._products[category][index];
@@ -1950,7 +1953,7 @@ const { data, error } = await query;
         }
 
         // ===== СТРАНИЦА ТОВАРА =====
-        function openProduct(icon, name, price, desc, sizes) {
+        function openProduct(icon, name, price, desc, sizes, sellerTelegramId) {
             currentProduct = { icon, name, price };
             selectedSize = null;
             document.getElementById('productImg').innerText = icon;
@@ -1973,11 +1976,24 @@ const { data, error } = await query;
             }
 
             document.getElementById('productAddBtn').onclick = () => {
-                const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
-                addToCart(finalName, price);
-            };
+    const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
+    addToCart(finalName, price);
+};
 
-            updatePage('productPage');
+// Кнопка написать продавцу
+const contactBtn = document.getElementById('productContactBtn');
+if (contactBtn) {
+    if (sellerTelegramId) {
+        contactBtn.style.display = 'block';
+        contactBtn.onclick = () => {
+            window.open(`https://t.me/${sellerTelegramId}`, '_blank');
+        };
+    } else {
+        contactBtn.style.display = 'none';
+    }
+}
+
+updatePage('productPage');
         }
 
         function selectSize(btn, size) {
