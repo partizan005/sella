@@ -60,23 +60,24 @@ def get_seller_menu(seller_id=None):
 @dp.message(Command("start"))
 async def start(message: Message, state: FSMContext):
     await state.clear()
-if message.text and 'contact_' in message.text:
-    seller_telegram_id = message.text.split("contact_")[1]
-    result = supabase.table("sellers").select("*").eq("telegram_id", seller_telegram_id).execute()
-    seller = result.data[0] if result.data else None
-    shop_name = seller['shop_name'] if seller else "Продавец"
-    
-    await message.answer(
-        f"💬 Написать продавцу {shop_name}\n\n"
-        f"Напишите ваше сообщение — мы передадим его продавцу:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text=f"✍️ Написать {shop_name}",
-                callback_data=f"msg_seller_{seller_telegram_id}"
-            )],
-        ])
-    )
-    return
+
+    if message.text and 'contact_' in message.text:
+        seller_telegram_id = message.text.split("contact_")[1]
+        result = supabase.table("sellers").select("*").eq("telegram_id", seller_telegram_id).execute()
+        seller = result.data[0] if result.data else None
+        shop_name = seller['shop_name'] if seller else "Продавец"
+        await message.answer(
+            f"💬 Написать продавцу {shop_name}\n\n"
+            f"Напишите ваше сообщение — мы передадим его продавцу:",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(
+                    text=f"✍️ Написать {shop_name}",
+                    callback_data=f"msg_seller_{seller_telegram_id}"
+                )],
+            ])
+        )
+        return
+
     if message.text and 'shop_' in message.text:
         slug = message.text.split("shop_")[1]
         shop_url = f"https://sella-chi.vercel.app?shop={slug}"
