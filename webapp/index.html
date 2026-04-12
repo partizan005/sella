@@ -1939,12 +1939,10 @@ const { data, error } = await query;
     openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.item.seller_username || null);
 }
 
-        function openProductById(category, index) {
+function openProductById(category, index) {
     const item = window._products[category][index];
     const sizes = normalizeSizes(item.sizes);
-    const seller = (window._catalog || []).find(p => p.seller_id === item.seller_id);
-    const sellerTg = item.item.seller_username || null;
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, sellerTg);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_username || null);
 }
 
         function addToCartById(category, index) {
