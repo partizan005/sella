@@ -6,6 +6,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 import asyncio
 import os
+import re
 import hashlib
 import hmac
 from supabase import create_client
@@ -130,7 +131,7 @@ async def process_phone(message: Message, state: FSMContext):
     data = await state.get_data()
     
     # Сохраняем в Supabase
-    import re
+   
 slug = re.sub(r'[^a-z0-9]', '-', data["shop_name"].lower())
 slug = re.sub(r'-+', '-', slug).strip('-')
 if not slug:
