@@ -1230,6 +1230,19 @@
                         <div class="home-section-subtitle">Несколько свежих позиций из каталога</div>
                     </div>
                 </div>
+                <div id="allShopsBtn" style="display:none; text-align:center; padding: 16px 0 8px;">
+                    <button onclick="openAllShops()" style="
+                        background: transparent;
+                        border: 1px solid var(--border);
+                        color: var(--text-secondary);
+                        padding: 10px 24px;
+                        border-radius: 999px;
+                        font-size: 13px;
+                        font-family: 'Manrope', sans-serif;
+                        font-weight: 600;
+                        cursor: pointer;
+                    ">🛍 Все магазины Nevo</button>
+                </div>
                 <div class="home-picks" id="homePicks">
                     <div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Загрузка...</div>
                 </div>
@@ -1572,7 +1585,9 @@ function updateTelegramBackButton(pageId) {
             currentProduct = null;
             updatePage('homePage');
         }
-
+        function openAllShops() {
+            window.location.href = 'https://sella-chi.vercel.app';
+}
         function openHomePage() {
             document.body.className = 'theme-neutral';
             document.body.classList.remove('search-mode');
@@ -1853,9 +1868,10 @@ const { data, error } = await query;
                 renderSearchResults(getSearchMatches(searchQuery), searchQuery);
             }
             if (window._currentShop) {
-            document.getElementById('shopKicker').innerText = window._currentShop.shop_name;
-            document.getElementById('shopTitle').innerText = window._currentShop.shop_name;
-            document.getElementById('shopSubtitle').innerText = window._currentShop.description || '';
+    document.getElementById('shopKicker').innerText = window._currentShop.shop_name;
+    document.getElementById('shopTitle').innerText = window._currentShop.shop_name;
+    document.getElementById('shopSubtitle').innerText = window._currentShop.description || '';
+    document.getElementById('allShopsBtn').style.display = 'block';
 }
             return normalized;
         }
