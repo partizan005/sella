@@ -444,7 +444,7 @@ async def my_link(message: Message):
         return
     shop_url = f"https://sella-chi.vercel.app?shop={slug}"
     bot_info = await bot.get_me()
-    tg_url = f"https://t.me/{bot_info.username}?startapp=shop_{slug}"
+    tg_url = f"https://t.me/{bot_info.username}?start=shop_{slug}"
     await message.answer(
         f"🔗 Ссылка на ваш магазин:\n\n"
         f"{tg_url}\n\n"
