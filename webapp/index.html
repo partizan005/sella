@@ -1205,7 +1205,7 @@
                     </div>
                     <div class="home-action-body">
                         <div class="home-action-title">Косметика</div>
-                        <div class="home-action-desc">Уход, beauty-товары и спокойная подборка.</div>
+                        <div class="home-action-desc">Уход, beauty-товары.</div>
                     </div>
                     <div class="home-action-arrow">→</div>
                 </button>
@@ -1726,7 +1726,7 @@ function updateTelegramBackButton(pageId) {
 
     const sizes = normalizeSizes(item.sizes);
     currentCategory = item.category;
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.item.seller_username || null);
 }
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
@@ -1936,14 +1936,14 @@ const { data, error } = await query;
     const item = (window._catalog || [])[index];
     if (!item) return;
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.item.seller_username || null);
 }
 
         function openProductById(category, index) {
     const item = window._products[category][index];
     const sizes = normalizeSizes(item.sizes);
     const seller = (window._catalog || []).find(p => p.seller_id === item.seller_id);
-    const sellerTg = item.seller_telegram_id || null;
+    const sellerTg = item.item.seller_username || null;
     openProduct(item.icon, item.name, item.price, item.description || '', sizes, sellerTg);
 }
 

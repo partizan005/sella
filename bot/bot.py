@@ -151,14 +151,15 @@ async def process_phone(message: Message, state: FSMContext):
         slug = f"shop-{message.from_user.id}"
 
     seller_data = {
-        "name": message.from_user.full_name,
-        "shop_name": data["shop_name"],
-        "description": data["description"],
-        "telegram_id": str(message.from_user.id),
-        "plan": "free",
-        "status": "pending",
-        "slug": slug
-    }
+    "name": message.from_user.full_name,
+    "shop_name": data["shop_name"],
+    "description": data["description"],
+    "telegram_id": str(message.from_user.id),
+    "username": message.from_user.username or "",
+    "plan": "free",
+    "status": "pending",
+    "slug": slug
+}
 
     supabase.table("sellers").insert(seller_data).execute()
 

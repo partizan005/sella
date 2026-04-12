@@ -292,7 +292,8 @@ if (count >= limit) {
             const { error } = await db.from('products').insert([{ 
     name, price, category, icon, description, sizes, 
     seller_id: currentSeller.id,
-    seller_telegram_id: currentSeller.telegram_id
+    seller_telegram_id: currentSeller.telegram_id,
+    seller_username: currentSeller.username
 }]);
 
             if (error) {
