@@ -439,17 +439,16 @@ async def my_link(message: Message):
         await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")
         return
     shop_url = f"https://sella-chi.vercel.app?shop={slug}"
-   bot_info = await bot.get_me()
-tg_url = f"https://t.me/{bot_info.username}?startapp=shop_{slug}"
-
-await message.answer(
-    f"🔗 Ссылка на ваш магазин:\n\n"
-    f"{tg_url}\n\n"
-    f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
-    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=shop_url))],
-    ])
-)
+    bot_info = await bot.get_me()
+    tg_url = f"https://t.me/{bot_info.username}?startapp=shop_{slug}"
+    await message.answer(
+        f"🔗 Ссылка на ваш магазин:\n\n"
+        f"{tg_url}\n\n"
+        f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=shop_url))],
+        ])
+    )
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
