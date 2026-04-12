@@ -1936,7 +1936,7 @@ const { data, error } = await query;
     const item = (window._catalog || [])[index];
     if (!item) return;
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.item.seller_username || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_username || null);
 }
 
 function openProductById(category, index) {
