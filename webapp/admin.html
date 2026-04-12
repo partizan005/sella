@@ -275,7 +275,19 @@ async function loadCurrentSeller() {
                 showToast('Заполните название, цену и иконку!');
                 return;
             }
+// Проверка лимита по тарифу
+const plan = currentSeller?.plan || 'free';
+const limits = { free: 5, basic: 50, pro: Infinity };
+const limit = limits[plan] || 5;
 
+const { count } = await db.from('products')
+    .select('*', { count: 'exact', head: true })
+    .eq('seller_id', currentSeller.id);
+
+if (count >= limit) {
+    showToast(`Лимит товаров для тарифа ${plan === 'free' ? 'Free' : plan === 'basic' ? 'Базовый' : 'Pro'} — ${limit === Infinity ? '∞' : limit} товаров. Обновите тариф!`);
+    return;
+}
             if (!currentSeller) await loadCurrentSeller();
         const { error } = await db.from('products').insert([{ name, price, category, icon, description, sizes, seller_id: currentSeller.id }]);
 
