@@ -6,12 +6,16 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 import asyncio
 import os
+import hashlib
+import hmac
 from supabase import create_client
 
 TOKEN = os.getenv("BOT_TOKEN", "...")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 1459174454
+YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
+YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
 bot = Bot(token=TOKEN)
 storage = MemoryStorage()
@@ -159,6 +163,30 @@ async def process_phone(message: Message, state: FSMContext):
     await state.clear()
 
 # ===== ОДОБРЕНИЕ / ОТКЛОНЕНИЕ =====
+@dp.message(lambda m: m.text and m.text.startswith("/activate_"))
+async def activate_subscription(message: Message):
+    if message.from_user.id != ADMIN_CHAT_ID:
+        return
+    
+    parts = message.text.split("_")
+    plan = parts[1]
+    telegram_id = parts[2]
+    
+    from datetime import datetime, timedelta
+    expires_at = (datetime.now() + timedelta(days=30)).isoformat()
+    
+    supabase.table("sellers").update({
+        "plan": plan,
+        "plan_expires_at": expires_at
+    }).eq("telegram_id", telegram_id).execute()
+    
+    await bot.send_message(
+        int(telegram_id),
+        f"🎉 Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован!\n\n"
+        f"📅 Действует 30 дней\n"
+        f"Спасибо за оплату! 🙏"
+    )
+    await message.answer(f"✅ Тариф {plan} активирован для {telegram_id}!")
 @dp.message(lambda m: m.text and m.text.startswith("/approve_"))
 async def approve_seller(message: Message):
     if message.from_user.id != ADMIN_CHAT_ID:
@@ -223,18 +251,137 @@ async def my_subscription(message: Message):
     expires_text = f"\n📅 Действует до: {expires[:10]}" if expires else ""
     
     await message.answer(
-        f"💎 Ваша подписка\n\n"
-        f"Магазин: {seller['shop_name']}\n"
-        f"Тариф: {status_text}\n"
-        f"{limits_text}"
-        f"{expires_text}\n\n"
-        f"Выберите тариф для оплаты:",
+    f"💎 Ваша подписка\n\n"
+    f"Магазин: {seller['shop_name']}\n"
+    f"Тариф: {status_text}\n"
+    f"{limits_text}"
+    f"{expires_text}\n\n"
+    f"Выберите тариф для оплаты:",
+    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    [InlineKeyboardButton(text="⭐ Базовый — 100 Stars/мес", callback_data="subscribe_basic")],
+    [InlineKeyboardButton(text="💎 Pro — 250 Stars/мес", callback_data="subscribe_pro")],
+    [InlineKeyboardButton(text="💳 Базовый — 150₽ (ЮMoney)", callback_data="ym_basic")],
+    [InlineKeyboardButton(text="💳 Pro — 390₽ (ЮMoney)", callback_data="ym_pro")],
+])
+)
+@dp.callback_query(lambda c: c.data.startswith("ym_"))
+async def yoomoney_payment(callback: CallbackQuery):
+    plan = callback.data.split("_")[1]
+    
+    if plan == "basic":
+        amount = 150
+        plan_name = "Базовый"
+    else:
+        amount = 390
+        plan_name = "Pro"
+    
+    label = f"{plan}_{callback.from_user.id}"
+    pay_url = f"https://yoomoney.ru/transfer/quickpay?receiver={YOOMONEY_WALLET}&quickpay-form=shop&targets=Nevo+{plan_name}&sum={amount}&label={label}"
+    
+    await callback.message.answer(
+        f"💳 Оплата через ЮMoney\n\n"
+        f"Тариф: {plan_name}\n"
+        f"Сумма: {amount}₽\n\n"
+        f"Нажмите кнопку ниже для оплаты 👇\n"
+        f"После оплаты нажмите ✅ Проверить оплату",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⭐ Базовый — 100 Stars/мес", callback_data="subscribe_basic")],
-            [InlineKeyboardButton(text="💎 Pro — 250 Stars/мес", callback_data="subscribe_pro")],
+            [InlineKeyboardButton(text="💳 Оплатить", url=pay_url)],
+            [InlineKeyboardButton(text="✅ Проверить оплату", callback_data=f"ym_check_{plan}_{callback.from_user.id}")],
         ])
     )
+    await callback.answer()
 
+@dp.callback_query(lambda c: c.data.startswith("ym_check_"))
+async def yoomoney_check(callback: CallbackQuery):
+    parts = callback.data.split("_")
+    plan = parts[2]
+    user_id = parts[3]
+    label = f"{plan}_{user_id}"
+    
+    import aiohttp
+    async with aiohttp.ClientSession() as session:
+        async with session.get(
+            "https://yoomoney.ru/api/operation-history",
+            headers={"Authorization": f"Bearer {YOOMONEY_SECRET}"},
+            params={"label": label, "records": 5}
+        ) as resp:
+            data = await resp.json()
+    
+    operations = data.get("operations", [])
+    paid = any(op.get("status") == "success" for op in operations)
+    
+    if paid:
+        from datetime import datetime, timedelta
+        expires_at = (datetime.now() + timedelta(days=30)).isoformat()
+        supabase.table("sellers").update({
+            "plan": plan,
+            "plan_expires_at": expires_at
+        }).eq("telegram_id", user_id).execute()
+        
+        await callback.message.answer(
+            f"🎉 Оплата подтверждена!\n\n"
+            f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
+            f"📅 Действует 30 дней\n\n"
+            f"Спасибо! 🙏"
+        )
+    else:
+        await callback.message.answer(
+            "⏳ Оплата ещё не поступила.\n\n"
+            "Подождите пару минут и нажмите проверить снова."
+        )
+    await callback.answer()
+@dp.callback_query(lambda c: c.data == "subscribe_sbp")
+async def subscribe_sbp(callback: CallbackQuery):
+    result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
+    seller = result.data[0] if result.data else None
+    shop_name = seller['shop_name'] if seller else "Магазин"
+    
+    await callback.message.answer(
+        f"📱 Оплата через СБП\n\n"
+        f"Переведите нужную сумму по СБП:\n"
+        f"📞 Номер: +7XXXXXXXXXX\n"
+        f"🏦 Банк: Сбербанк\n\n"
+        f"Тарифы:\n"
+        f"• Базовый — 150 ₽/мес\n"
+        f"• Pro — 390 ₽/мес\n\n"
+        f"В комментарии к переводу укажите:\n"
+        f"<code>{shop_name} {callback.from_user.id}</code>\n\n"
+        f"После оплаты нажмите кнопку ниже 👇",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Я оплатил — Базовый", callback_data=f"sbp_paid_basic_{callback.from_user.id}")],
+            [InlineKeyboardButton(text="✅ Я оплатил — Pro", callback_data=f"sbp_paid_pro_{callback.from_user.id}")],
+        ])
+    )
+    await callback.answer()
+
+@dp.callback_query(lambda c: c.data.startswith("sbp_paid_"))
+async def sbp_paid(callback: CallbackQuery):
+    parts = callback.data.split("_")
+    plan = parts[2]
+    user_id = parts[3]
+    
+    result = supabase.table("sellers").select("*").eq("telegram_id", user_id).execute()
+    seller = result.data[0] if result.data else None
+    shop_name = seller['shop_name'] if seller else "Неизвестный"
+    
+    # Уведомляем тебя
+    await bot.send_message(
+        ADMIN_CHAT_ID,
+        f"💰 Запрос оплаты СБП!\n\n"
+        f"👤 {callback.from_user.full_name}\n"
+        f"🏪 Магазин: {shop_name}\n"
+        f"📋 Тариф: {'Базовый 150₽' if plan == 'basic' else 'Pro 390₽'}\n"
+        f"🆔 ID: {user_id}\n\n"
+        f"Для активации после проверки оплаты:\n"
+        f"/activate_{plan}_{user_id}"
+    )
+    
+    await callback.message.answer(
+        "✅ Заявка отправлена!\n\n"
+        "Мы проверим оплату и активируем тариф в течение 1 часа."
+    )
+    await callback.answer()
 @dp.callback_query(lambda c: c.data.startswith("subscribe_"))
 async def process_subscription(callback: CallbackQuery):
     plan = callback.data.split("_")[1]
