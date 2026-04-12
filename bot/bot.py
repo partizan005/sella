@@ -61,15 +61,21 @@ async def start(message: Message, state: FSMContext):
     await state.clear()
 
     if message.text and 'shop_' in message.text:
-        slug = message.text.split("shop_")[1]
-        shop_url = f"https://sella-chi.vercel.app?shop={slug}"
-        await message.answer(
-            f"🛍 Открываю магазин...",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="🛍 Открыть магазин", web_app=WebAppInfo(url=shop_url))],
-            ])
-        )
-        return
+    slug = message.text.split("shop_")[1]
+    shop_url = f"https://sella-chi.vercel.app?shop={slug}"
+    result = supabase.table("sellers").select("*").eq("slug", slug).execute()
+    seller = result.data[0] if result.data else None
+    shop_name = seller['shop_name'] if seller else "Магазин"
+    shop_desc = seller['description'] if seller else ""
+    await message.answer(
+        f"🛍 {shop_name}\n\n"
+        f"{shop_desc}\n\n"
+        f"Нажмите кнопку чтобы открыть магазин 👇",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=f"🛍 Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
+        ])
+    )
+    return
 
     # Проверяем есть ли продавец
     result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
