@@ -276,7 +276,15 @@ async def yoomoney_payment(callback: CallbackQuery):
         plan_name = "Pro"
     
     label = f"{plan}_{callback.from_user.id}"
-    pay_url = f"https://yoomoney.ru/transfer/quickpay?receiver={YOOMONEY_WALLET}&quickpay-form=shop&targets=Nevo+{plan_name}&sum={amount}&label={label}"
+    pay_url = (
+    f"https://yoomoney.ru/quickpay/confirm.xml"
+    f"?receiver={YOOMONEY_WALLET}"
+    f"&quickpay-form=shop"
+    f"&targets=Nevo+{plan_name}"
+    f"&sum={amount}"
+    f"&label={label}"
+    f"&paymentType=AC"
+)
     
     await callback.message.answer(
         f"💳 Оплата через ЮMoney\n\n"
