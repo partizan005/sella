@@ -1176,9 +1176,9 @@
         <!-- ГЛАВНАЯ -->
         <div class="home-page" id="homePage">
             <div class="home-hero">
-                <div class="home-hero-kicker">Nevo collection</div>
-                <div class="home-hero-title">Premium drops in a clean Telegram flow</div>
-                <div class="home-hero-subtitle">Быстрый старт: выберите категорию и переходите к подборке без лишнего шума.</div>
+                <div class="home-hero-kicker" id="shopKicker">Nevo collection</div>
+                <div class="home-hero-title" id="shopTitle">Премиальные снижаются в чистом потоке Telegram</div>
+                <div class="home-hero-subtitle" id="shopSubtitle">Быстрый старт: выберите категорию и переходите к подборке без лишнего шума.</div>
                 <div class="home-hero-chip">Curated drops</div>
             </div>
             <div class="home-actions">
@@ -1811,9 +1811,25 @@ function updateTelegramBackButton(pageId) {
         }
 
         async function loadCatalog() {
-            const { data, error } = await db
-                .from('products')
-                .select('*');
+            const urlParams = new URLSearchParams(window.location.search);
+const shopSlug = urlParams.get('shop');
+
+let query = db.from('products').select('*');
+
+if (shopSlug) {
+    const { data: sellerData } = await db
+        .from('sellers')
+        .select('*')
+        .eq('slug', shopSlug)
+        .single();
+    
+    if (sellerData) {
+        window._currentShop = sellerData;
+        query = query.eq('seller_id', sellerData.id);
+    }
+}
+
+const { data, error } = await query;
 
             if (error || !data || data.length === 0) {
                 renderHomePicks([]);
@@ -1830,6 +1846,11 @@ function updateTelegramBackButton(pageId) {
             if (document.getElementById('searchPage')?.style.display === 'block') {
                 renderSearchResults(getSearchMatches(searchQuery), searchQuery);
             }
+            if (window._currentShop) {
+            document.getElementById('shopKicker').innerText = window._currentShop.shop_name;
+            document.getElementById('shopTitle').innerText = window._currentShop.shop_name;
+            document.getElementById('shopSubtitle').innerText = window._currentShop.description || '';
+}
             return normalized;
         }
 

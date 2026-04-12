@@ -130,14 +130,21 @@ async def process_phone(message: Message, state: FSMContext):
     data = await state.get_data()
     
     # Сохраняем в Supabase
-    seller_data = {
-        "name": message.from_user.full_name,
-        "shop_name": data["shop_name"],
-        "description": data["description"],
-        "telegram_id": str(message.from_user.id),
-        "plan": "free",
-        "status": "pending"
-    }
+    import re
+slug = re.sub(r'[^a-z0-9]', '-', data["shop_name"].lower())
+slug = re.sub(r'-+', '-', slug).strip('-')
+if not slug:
+    slug = f"shop-{message.from_user.id}"
+
+seller_data = {
+    "name": message.from_user.full_name,
+    "shop_name": data["shop_name"],
+    "description": data["description"],
+    "telegram_id": str(message.from_user.id),
+    "plan": "free",
+    "status": "pending",
+    "slug": slug
+}
     
     supabase.table("sellers").insert(seller_data).execute()
     
@@ -195,12 +202,18 @@ async def approve_seller(message: Message):
     telegram_id = message.text.split("_")[1]
     supabase.table("sellers").update({"status": "active"}).eq("telegram_id", telegram_id).execute()
     
-    await bot.send_message(
-        int(telegram_id),
-        "🎉 Ваш магазин одобрен!\n\n"
-        "Теперь вы можете добавлять товары через админку.\n"
-        "Нажмите /start чтобы начать."
-    )
+    result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
+seller = result.data[0] if result.data else None
+shop_url = f"https://sella-chi.vercel.app?shop={seller['slug']}" if seller and seller.get('slug') else "https://sella-chi.vercel.app"
+
+await bot.send_message(
+    int(telegram_id),
+    f"🎉 Ваш магазин одобрен!\n\n"
+    f"Теперь вы можете добавлять товары через админку.\n\n"
+    f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
+    f"Поделитесь этой ссылкой с покупателями!\n"
+    f"Нажмите /start чтобы начать."
+)
     await message.answer(f"✅ Продавец {telegram_id} одобрен!")
 
 @dp.message(lambda m: m.text and m.text.startswith("/reject_"))
