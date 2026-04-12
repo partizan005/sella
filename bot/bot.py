@@ -48,8 +48,8 @@ def get_seller_menu(seller_id=None):
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
             [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
-            [KeyboardButton(text="💎 Моя подписка"), KeyboardButton(text="📦 Мои заказы")],
-            [KeyboardButton(text="💬 Поддержка")]
+            [KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="💎 Моя подписка")],
+            [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
         ],
         resize_keyboard=True
     )
@@ -413,6 +413,23 @@ async def successful_payment(message: Message):
     )
 
 # ===== ДРУГИЕ =====
+@dp.message(F.text == "🔗 Моя ссылка")
+async def my_link(message: Message):
+    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+    if not result.data:
+        await message.answer("Вы не зарегистрированы как продавец.")
+        return
+    seller = result.data[0]
+    slug = seller.get("slug")
+    if not slug:
+        await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")
+        return
+    shop_url = f"https://sella-chi.vercel.app?shop={slug}"
+    await message.answer(
+        f"🔗 Ссылка на ваш магазин:\n\n"
+        f"{shop_url}\n\n"
+        f"Поделитесь этой ссылкой с покупателями — они попадут прямо в ваш магазин! 😊"
+    )
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
