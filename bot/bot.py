@@ -58,6 +58,22 @@ def get_seller_menu(seller_id=None):
 @dp.message(Command("start"))
 async def start(message: Message, state: FSMContext):
     await state.clear()
+    @dp.message(Command("start"))
+async def start(message: Message, state: FSMContext):
+    await state.clear()
+
+    if message.text and 'shop_' in message.text:
+        slug = message.text.split("shop_")[1]
+        shop_url = f"https://sella-chi.vercel.app?shop={slug}"
+        await message.answer(
+            f"🛍 Открываю магазин...",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="🛍 Открыть магазин", web_app=WebAppInfo(url=shop_url))],
+            ])
+        )
+        return
+
+    # Проверяем есть ли продавец
     result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     if result.data:
         seller = result.data[0]
@@ -425,11 +441,17 @@ async def my_link(message: Message):
         await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")
         return
     shop_url = f"https://sella-chi.vercel.app?shop={slug}"
-    await message.answer(
-        f"🔗 Ссылка на ваш магазин:\n\n"
-        f"{shop_url}\n\n"
-        f"Поделитесь этой ссылкой с покупателями — они попадут прямо в ваш магазин! 😊"
-    )
+   bot_info = await bot.get_me()
+tg_url = f"https://t.me/{bot_info.username}?startapp=shop_{slug}"
+
+await message.answer(
+    f"🔗 Ссылка на ваш магазин:\n\n"
+    f"{tg_url}\n\n"
+    f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
+    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=shop_url))],
+    ])
+)
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
