@@ -1984,8 +1984,8 @@ if (contactBtn) {
     if (sellerTelegramId) {
         contactBtn.style.display = 'block';
         contactBtn.onclick = () => {
-            tg.openTelegramLink(`https://t.me/${sellerTelegramId}`);
-        };
+    tg.openTelegramLink(`https://t.me/sella_market_bot?start=contact_${sellerTelegramId}`);
+};
     } else {
         contactBtn.style.display = 'none';
     }
