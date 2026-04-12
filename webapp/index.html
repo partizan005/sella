@@ -1984,7 +1984,7 @@ if (contactBtn) {
     if (sellerTelegramId) {
         contactBtn.style.display = 'block';
         contactBtn.onclick = () => {
-            window.open(`https://t.me/${sellerTelegramId}`, '_blank');
+            tg.openTelegramLink(`https://t.me/${sellerTelegramId}`);
         };
     } else {
         contactBtn.style.display = 'none';
