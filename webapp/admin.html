@@ -151,9 +151,25 @@
                     <input class="form-input" id="pIcon" placeholder="👗">
                 </div>
                 <div class="form-field full">
-                    <div class="form-label">Фото товара (URL)</div>
-                    <input class="form-input" id="pPhoto" placeholder="https://example.com/photo.jpg">
-                </div>
+                    <div class="form-field full">
+                        <div class="form-label">Фото товара</div>
+                        <input type="file" id="pPhotoFile" accept="image/*" style="display:none" onchange="previewPhoto(this)">
+                        <div id="pPhotoPreview" onclick="document.getElementById('pPhotoFile').click()" style="
+                            width:100%;
+                            height:120px;
+                            border: 2px dashed #2C2622;
+                            border-radius:10px;
+                            display:flex;
+                            align-items:center;
+                            justify-content:center;
+                            cursor:pointer;
+                            color:#B8ADA1;
+                            font-size:13px;
+                            background:#121212;
+                            overflow:hidden;
+                        ">📷 Нажмите чтобы выбрать фото</div>
+                        <input class="form-input" id="pPhoto" placeholder="или вставьте URL фото" style="margin-top:8px;">
+                    </div>
                 <div class="form-field full">
                     <div class="form-label">Описание</div>
                     <input class="form-input" id="pDesc" placeholder="Описание товара">
@@ -271,7 +287,12 @@ async function loadCurrentSeller() {
             const name = document.getElementById('pName').value.trim();
             const price = parseInt(document.getElementById('pPrice').value);
             const category = normalizeCategory(document.getElementById('pCategory').value);
-            const photo = document.getElementById('pPhoto').value.trim();
+            let photo = document.getElementById('pPhoto').value.trim();
+const photoFile = document.getElementById('pPhotoFile').files[0];
+if (photoFile) {
+    const uploadedUrl = await uploadPhoto(photoFile);
+    if (uploadedUrl) photo = uploadedUrl;
+}
             const description = document.getElementById('pDesc').value.trim();
             const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
 
@@ -323,7 +344,32 @@ if (count >= limit) {
             showToast('Товар удалён');
             loadProducts();
         }
+        function previewPhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const preview = document.getElementById('pPhotoPreview');
+        preview.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
+    };
+    reader.readAsDataURL(file);
+}
 
+async function uploadPhoto(file) {
+    if (!file) return null;
+    const fileName = `${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`;
+    const { data, error } = await db.storage
+        .from('products')
+        .upload(fileName, file, { contentType: file.type });
+    if (error) {
+        showToast('Ошибка загрузки фото');
+        return null;
+    }
+    const { data: urlData } = db.storage
+        .from('products')
+        .getPublicUrl(fileName);
+    return urlData.publicUrl;
+}
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.innerText = msg;
