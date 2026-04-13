@@ -811,7 +811,8 @@
         .product-detail-img {
     width: 100%;
     height: auto;
-    aspect-ratio: 4/5;
+    min-height: 200px;
+    aspect-ratio: unset;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 20px;
@@ -1974,7 +1975,7 @@ if (allPhotos.length > 0) {
     productImgEl.innerHTML = `
         <div class="photo-slider" id="photoSlider">
             ${allPhotos.map((p, i) => `
-                <img src="${p}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;flex:0 0 100%;display:${i === 0 ? 'block' : 'none'}" data-index="${i}">
+                <img src="${p}" style="width:100%;height:auto;object-fit:contain;display:${i === 0 ? 'block' : 'none'}" data-index="${i}">
             `).join('')}
         </div>
         ${allPhotos.length > 1 ? `
