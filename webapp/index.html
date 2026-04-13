@@ -1897,8 +1897,8 @@ const { data, error } = await query;
                 <div class="product-card" onclick="openProductById('${category}', ${index})">
                     <div class="product-img">
     ${item.photo 
-        ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none;font-size:48px;">${item.icon}</span>`
-        : item.icon
+        ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:0;">`
+        : `<span style="font-size:48px;">${item.icon || '🛍'}</span>`
     }
 </div>
                     <div class="product-info">
