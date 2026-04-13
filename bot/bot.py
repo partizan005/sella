@@ -509,7 +509,37 @@ async def support(message: Message):
 
 @dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
-    await message.answer("История заказов будет доступна в следующем обновлении 🔜")
+    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+    
+    if not result.data:
+        await message.answer("Вы не зарегистрированы как продавец.")
+        return
+    
+    seller = result.data[0]
+    orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=True).limit(10).execute()
+    
+    if not orders.data:
+        await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
+        return
+    
+    text = "📦 Ваши последние заказы:\n\n"
+    for order in orders.data:
+        items = order.get("items", [])
+        items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
+        status = "✅ Принят" if order["status"] == "pending" else order["status"]
+        date = order["created_at"][:10] if order.get("created_at") else ""
+        text += (
+            f"🆔 #{order['id']}\n"
+            f"👤 {order['buyer_name']}\n"
+            f"📞 {order['buyer_phone']}\n"
+            f"📍 {order['buyer_address']}\n"
+            f"🛍 {items_text}\n"
+            f"💰 {order['total']:,} ₽\n"
+            f"📅 {date}\n"
+            f"Статус: {status}\n\n"
+        )
+    
+    await message.answer(text)
 
 async def main():
     from aiohttp import web
