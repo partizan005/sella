@@ -244,7 +244,7 @@
     font-family: 'Manrope', sans-serif;
     font-size: 12px;
     font-weight: 800;
-    cursor: pointer;
+    
 }
 .home-pick-btn:active { opacity: 0.85; }
 
@@ -261,7 +261,7 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
     text-align: left;
-    cursor: pointer;
+    
 }
 .home-action::before {
     content: '';
@@ -322,7 +322,6 @@
     border: 1px solid var(--border);
     border-radius: 20px;
     padding: 22px 20px;
-    cursor: pointer;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     display: flex;
     align-items: center;
@@ -492,7 +491,7 @@
             border-radius: 20px;
             box-shadow: 0 10px 26px rgba(0, 0, 0, 0.05);
             transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-            cursor: pointer;
+            
         }
         .product-card::before {
             content: '';
@@ -610,7 +609,6 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             padding: 11px;
             border-radius: 12px;
             margin-top: 12px;
-            cursor: pointer;
             font-size: 12px;
             letter-spacing: 1px;
             font-family: 'Manrope', sans-serif;
@@ -668,7 +666,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     border: none;
     padding: 0;
     background: rgba(255,255,255,0.45);
-    cursor: pointer;
+    
 }
 
 .photo-dot.active {
@@ -884,7 +882,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             border-radius: 18px;
             overflow: hidden;
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
-            cursor: pointer;
+            
         }
         .search-result-card:active { transform: scale(0.985); }
         .search-result-body { padding: 12px 12px 13px; }
@@ -951,11 +949,10 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 .product-action-btn {
     min-height: 52px;
     border-radius: 14px;
-    font-size: 16px;
+    font-size: 15px;
     font-family: 'Manrope', sans-serif;
     font-weight: 800;
     border: none;
-    cursor: pointer;
     transition: transform 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
 }
 
@@ -964,15 +961,17 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 }
 
 .product-action-btn-primary {
-    background: linear-gradient(180deg, #c9a27f 0%, #b99272 52%, #a97f5f 100%);
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--button) 84%, white 16%) 0%,
+        var(--button) 100%
+    );
     color: #fff;
-    border: 1px solid rgba(120, 88, 63, 0.22);
     box-shadow:
-        0 12px 24px rgba(122, 92, 67, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        0 10px 20px rgba(122, 92, 67, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.20);
 }
 .product-action-btn-primary:active {
-    transform: scale(0.985);
     box-shadow:
         0 6px 14px rgba(122, 92, 67, 0.14),
         inset 0 1px 0 rgba(255, 255, 255, 0.16);
