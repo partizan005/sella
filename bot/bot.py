@@ -512,6 +512,14 @@ async def my_orders(message: Message):
     await message.answer("История заказов будет доступна в следующем обновлении 🔜")
 
 async def main():
+    from aiohttp import web
+    import api as api_module
+
+    runner = web.AppRunner(api_module.app)
+    await runner.setup()
+    site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
+    await site.start()
+    print(f"API запущен на порту {os.getenv('PORT', 8080)}")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":

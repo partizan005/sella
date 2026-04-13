@@ -1622,8 +1622,7 @@ function updateTelegramBackButton(pageId) {
 
         const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
-        const BOT_TOKEN = '8684273841:AAE-KmMYyiv7VqVlQfiSEwZaBco_HmssHtg';
-        const CHAT_ID = '1459174454';
+        const API_URL = 'https://sella-production.up.railway.app';
 
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -2451,30 +2450,18 @@ updatePage('productPage');
             const text = `🛍 Новый заказ Nevo!\n\n👤 ${nameValue}\n📞 ${normalizedPhone}\n📍 ${addressValue}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
             try {
-    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: CHAT_ID, text })
-    });
+                const sellerIds = [...new Set(cart.map(item => {
+    const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
+    return product?.seller_id;
+}).filter(Boolean))];
 
-    // Уведомляем продавцов
-    const sellerIds = [...new Set(cart.map(item => {
-        const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
-        return product?.seller_id;
-    }).filter(Boolean))];
+const response = await fetch(`${API_URL}/send-order`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, seller_ids: sellerIds })
+});
 
-    for (const sellerId of sellerIds) {
-        const { data: seller } = await db.from('sellers').select('telegram_id').eq('id', sellerId).single();
-        if (seller?.telegram_id && seller.telegram_id !== String(CHAT_ID)) {
-            await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: seller.telegram_id, text })
-            });
-        }
-    }
-
-    if (!response.ok) throw new Error('Failed to send order');
+if (!response.ok) throw new Error('Failed to send order');
 
     syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
     cart = [];
