@@ -541,9 +541,45 @@ async def my_orders(message: Message):
     
     await message.answer(text)
 
+async def check_subscriptions():
+    while True:
+        try:
+            from datetime import datetime, timedelta
+            now = datetime.now()
+            soon = (now + timedelta(days=3)).isoformat()
+            
+            result = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
+            
+            for seller in result.data or []:
+                expires = seller.get("plan_expires_at", "")[:10]
+                plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
+                try:
+                    await bot.send_message(
+                        int(seller["telegram_id"]),
+                        f"⚠️ Ваша подписка {plan_name} истекает {expires}!\n\n"
+                        f"Продлите подписку чтобы не потерять доступ к товарам 👇",
+                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                            [InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
+                        ])
+                    )
+                except:
+                    pass
+        except Exception as e:
+            print(f"Subscription check error: {e}")
+        
+        await asyncio.sleep(86400)  # раз в сутки
+
 async def main():
     from aiohttp import web
     import api as api_module
+
+    runner = web.AppRunner(api_module.app)
+    await runner.setup()
+    site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
+    await site.start()
+    print(f"API запущен на порту {os.getenv('PORT', 8080)}")
+    asyncio.create_task(check_subscriptions())
+    await dp.start_polling(bot)
 
     runner = web.AppRunner(api_module.app)
     await runner.setup()
