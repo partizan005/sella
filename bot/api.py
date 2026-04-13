@@ -1,4 +1,5 @@
 from aiohttp import web
+from aiohttp.web_middlewares import middleware
 import os
 import aiohttp
 from supabase import create_client
@@ -10,6 +11,17 @@ ADMIN_CHAT_ID = "1459174454"
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+@middleware
+async def cors_middleware(request, handler):
+    if request.method == 'OPTIONS':
+        response = web.Response()
+    else:
+        response = await handler(request)
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    return response
+
 async def send_order(request):
     try:
         data = await request.json()
@@ -17,13 +29,10 @@ async def send_order(request):
         seller_ids = data.get("seller_ids", [])
 
         async with aiohttp.ClientSession() as session:
-            # Отправляем тебе
             await session.post(
                 f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                 json={"chat_id": ADMIN_CHAT_ID, "text": text}
             )
-
-            # Отправляем продавцам
             for seller_id in seller_ids:
                 result = supabase.table("sellers").select("telegram_id").eq("id", seller_id).execute()
                 if result.data:
@@ -38,8 +47,9 @@ async def send_order(request):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
-app = web.Application()
+app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
+app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
