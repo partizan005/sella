@@ -951,7 +951,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 .product-action-btn {
     min-height: 52px;
     border-radius: 14px;
-    font-size: 14px;
+    font-size: 16px;
     font-family: 'Manrope', sans-serif;
     font-weight: 800;
     border: none;
@@ -964,17 +964,15 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 }
 
 .product-action-btn-primary {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--button) 84%, white 16%) 0%,
-        var(--button) 100%
-    );
+    background: linear-gradient(180deg, #c9a27f 0%, #b99272 52%, #a97f5f 100%);
     color: #fff;
+    border: 1px solid rgba(120, 88, 63, 0.22);
     box-shadow:
-        0 10px 20px rgba(122, 92, 67, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.20);
+        0 12px 24px rgba(122, 92, 67, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 .product-action-btn-primary:active {
+    transform: scale(0.985);
     box-shadow:
         0 6px 14px rgba(122, 92, 67, 0.14),
         inset 0 1px 0 rgba(255, 255, 255, 0.16);
