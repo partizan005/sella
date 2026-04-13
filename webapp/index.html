@@ -914,7 +914,73 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         .search-result-name { font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.25; }
         .search-result-desc { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
         .search-result-price { margin-top: 8px; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 800; color: var(--accent); }
-        .product-detail { display: none; padding: 16px; }
+        .product-detail {
+    display: none;
+    padding: 16px;
+    padding-bottom: 108px;
+}
+
+.product-action-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 120;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(
+        180deg,
+        rgba(245, 241, 236, 0) 0%,
+        color-mix(in srgb, var(--bg) 88%, transparent) 18%,
+        var(--bg) 100%
+    );
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.product-action-bar-inner {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 10px;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface) 94%, white 6%);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
+}
+
+.product-action-btn {
+    min-height: 52px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+}
+
+.product-action-btn:active {
+    transform: scale(0.985);
+}
+
+.product-action-btn-primary {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--button) 92%, white 8%), var(--button));
+    color: white;
+}
+
+.product-action-btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid rgba(185, 146, 114, 0.26);
+}
+
+@media (max-width: 420px) {
+    .product-action-bar-inner {
+        grid-template-columns: 1fr;
+    }
+}
  
         .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 23px; line-height: 1.12; font-weight: 800; letter-spacing: -0.35px; color: var(--text); margin-bottom: 8px; }
         .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 24px; line-height: 1.08; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
@@ -1409,10 +1475,18 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="product-detail-desc" id="productDesc"></div>
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
-            <button class="checkout-btn" id="productAddBtn">В корзину</button>
-            <button class="checkout-btn" id="productContactBtn" style="display:none; margin-top:10px; background: transparent; border: 1px solid var(--accent); color: var(--accent);">💬 Написать продавцу</button>    
+        
         </div>
-
+        <div class="product-action-bar" id="productActionBar" style="display:none;">
+            <div class="product-action-bar-inner">
+                <button class="product-action-btn product-action-btn-secondary" id="productContactBtn" style="display:none;">
+                    Написать продавцу
+                </button>
+                <button class="product-action-btn product-action-btn-primary" id="productAddBtn">
+                    В корзину
+                </button>
+            </div>
+        </div>
         <!-- КОРЗИНА -->
         <div class="cart-page" id="cartPage">
             <div id="cartItems"></div>
@@ -1653,22 +1727,26 @@ function updateTelegramBackButton(pageId) {
         }
 
         function updatePage(pageId) {
-            ['homePage','clothesPage','beautyPage','shoesPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.style.display = 'none';
-            });
-            const target = document.getElementById(pageId);
-            if (target) target.style.display = 'block';
-            syncBottomNavState(pageId);
-            updateTelegramBackButton(pageId);
-            
-            if (pageId === 'searchPage') {
-                document.body.classList.add('search-mode');
-            } else {
-                document.body.classList.remove('search-mode');
-            }
-            if (pageId === 'profilePage') renderOrderHistory();
-        }
+    ['homePage','clothesPage','beautyPage','shoesPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+
+    const target = document.getElementById(pageId);
+    if (target) target.style.display = 'block';
+
+    syncBottomNavState(pageId);
+    updateTelegramBackButton(pageId);
+    updateProductActionBar(pageId === 'productPage');
+
+    if (pageId === 'searchPage') {
+        document.body.classList.add('search-mode');
+    } else {
+        document.body.classList.remove('search-mode');
+    }
+
+    if (pageId === 'profilePage') renderOrderHistory();
+}
 
         function showPage(pageId) {
             updatePage(pageId);
@@ -1681,6 +1759,7 @@ function updateTelegramBackButton(pageId) {
             currentCategory = null;
             currentProduct = null;
             updatePage('homePage');
+           
         }
         function openAllShops() {
             window.location.href = 'https://sella-chi.vercel.app';
@@ -1704,6 +1783,7 @@ function updateTelegramBackButton(pageId) {
                 input.focus();
             }
             renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+            
         }
         
         
@@ -1712,12 +1792,14 @@ function updateTelegramBackButton(pageId) {
             if (input) input.blur();
             document.body.classList.remove('search-mode');
             goHome();
+            
         }
 
 
         function openCart() {
             updatePage('cartPage');
             renderCart();
+            
         }
 
         function openProfile() {
@@ -1725,6 +1807,7 @@ function updateTelegramBackButton(pageId) {
             currentProduct = null;
             renderOrderHistory();
             updatePage('profilePage');
+            
         }
 
         function goBack() {
@@ -1744,6 +1827,7 @@ function updateTelegramBackButton(pageId) {
                 openCart();
             } else {
                 openHomePage();
+                
             }
         }
 
@@ -1878,6 +1962,7 @@ function updateTelegramBackButton(pageId) {
         document.body.className = 'theme-dark-premium';
         updatePage('shoesPage');
         loadProducts('shoes');
+        
     }
 }
 
@@ -2043,6 +2128,13 @@ const { data, error } = await query;
             `).join('');
         }
 
+        function updateProductActionBar(show) {
+    const bar = document.getElementById('productActionBar');
+    if (!bar) return;
+
+    bar.style.display = show ? 'block' : 'none';
+}
+
         function openProductByCatalogIndex(index) {
     const item = (window._catalog || [])[index];
     if (!item) return;
@@ -2127,7 +2219,7 @@ if (contactBtn) {
     }
 }
 
-updatePage('productPage');
+updatePage('productPage'); 
         }
 
         function selectSize(btn, size) {
