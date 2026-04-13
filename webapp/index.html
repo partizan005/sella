@@ -199,15 +199,25 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
 }
+
 .home-pick-media {
-    height: 124px;
+    aspect-ratio: 1 / 1;
     display: grid;
     place-items: center;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
-    font-size: 44px;
+    padding: 8px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 90%, white 10%), var(--bg));
 }
+
+.home-pick-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
 .home-pick-body {
-    padding: 12px 12px 13px;
+    padding: 10px 12px 12px;
 }
 .home-pick-name {
     font-family: 'Manrope', sans-serif;
