@@ -284,22 +284,24 @@ async function loadCurrentSeller() {
         }
 
         async function addProduct() {
-            const name = document.getElementById('pName').value.trim();
-            const price = parseInt(document.getElementById('pPrice').value);
-            const category = normalizeCategory(document.getElementById('pCategory').value);
-            let photo = document.getElementById('pPhoto').value.trim();
-const photoFile = document.getElementById('pPhotoFile').files[0];
-if (photoFile) {
-    const uploadedUrl = await uploadPhoto(photoFile);
-    if (uploadedUrl) photo = uploadedUrl;
-}
-            const description = document.getElementById('pDesc').value.trim();
-            const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
+    const name = document.getElementById('pName').value.trim();
+    const price = parseInt(document.getElementById('pPrice').value);
+    const category = normalizeCategory(document.getElementById('pCategory').value);
+    const icon = document.getElementById('pIcon').value.trim();
+    const description = document.getElementById('pDesc').value.trim();
+    const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
 
-            if (!name || !price || !icon) {
-                showToast('Заполните название, цену и иконку!');
-                return;
-            }
+    let photo = document.getElementById('pPhoto').value.trim();
+    const photoFile = document.getElementById('pPhotoFile').files[0];
+    if (photoFile) {
+        const uploadedUrl = await uploadPhoto(photoFile);
+        if (uploadedUrl) photo = uploadedUrl;
+    }
+
+    if (!name || !price || !icon) {
+        showToast('Заполните название, цену и иконку!');
+        return;
+    }
 // Проверка лимита по тарифу
 const plan = currentSeller?.plan || 'free';
 const limits = { free: 5, basic: 40, pro: 100, vip: Infinity };
