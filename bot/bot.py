@@ -557,32 +557,66 @@ async def my_orders(message: Message):
         await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
         return
     
-    text = "📦 Ваши последние заказы:\n\n"
     for order in orders.data:
         items = order.get("items", [])
         items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
         status = "✅ Принят" if order["status"] == "pending" else order["status"]
         date = order["created_at"][:10] if order.get("created_at") else ""
         await message.answer(
-    f"🆔 #{order['id']}\n"
-    f"👤 {order['buyer_name']}\n"
-    f"📞 {order['buyer_phone']}\n"
-    f"📍 {order['buyer_address']}\n"
-    f"🛍 {items_text}\n"
-    f"💰 {order['total']:,} ₽\n"
-    f"📅 {date}\n"
-    f"Статус: {status}",
-    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-            InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
-        ],
-        [
-            InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
-        ]
-    ])
-)
+            f"🆔 #{order['id']}\n"
+            f"👤 {order['buyer_name']}\n"
+            f"📞 {order['buyer_phone']}\n"
+            f"📍 {order['buyer_address']}\n"
+            f"🛍 {items_text}\n"
+            f"💰 {order['total']:,} ₽\n"
+            f"📅 {date}\n"
+            f"Статус: {status}",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
+                    InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
+                ],
+                [
+                    InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
+                ]
+            ])
+        )
 
+@dp.callback_query(lambda c: c.data.startswith("order_status_"))
+async def update_order_status(callback: CallbackQuery):
+    parts = callback.data.split("_")
+    order_id = parts[2]
+    status = parts[3]
+
+    status_map = {
+        "assembly": "📦 В сборке",
+        "shipped": "🚚 Отправлен",
+        "done": "✔️ Выполнен"
+    }
+    status_text = status_map.get(status, status)
+
+    supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
+
+    order = supabase.table("orders").select("*").eq("id", order_id).execute()
+    if order.data:
+        buyer_id = order.data[0].get("buyer_telegram_id")
+        if buyer_id:
+            try:
+                await bot.send_message(
+                    int(buyer_id),
+                    f"🛍 Обновление заказа #{order_id}\n\n"
+                    f"Статус изменён: {status_text}\n\n"
+                    f"Спасибо что выбрали Nevo! 🙏"
+                )
+            except:
+                pass
+
+    await callback.message.edit_reply_markup(reply_markup=None)
+    await callback.answer(f"Статус обновлён: {status_text}")
+
+@dp.message(F.text == "💬 Поддержка")
+async def support(message: Message):
+    await message.answer("Для связи с поддержкой: @nevo_support")
 async def check_subscriptions():
     while True:
         try:
