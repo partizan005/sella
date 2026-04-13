@@ -257,7 +257,12 @@ function formatCategoryLabel(value) {
                 return `
                 <div class="product-row">
                     <div class="product-row-left">
-                        <div class="product-row-icon">${item.icon}</div>
+                        <div class="product-row-icon">
+    ${item.photo 
+        ? `<img src="${item.photo}" style="width:40px;height:40px;object-fit:cover;border-radius:8px;">` 
+        : item.icon || '🛍'
+    }
+</div>
                         <div>
                             <div class="product-row-name">${item.name}</div>
                             <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}${item.article ? ' · ' + item.article : ''}</div>
@@ -265,7 +270,7 @@ function formatCategoryLabel(value) {
                     </div>
                     <div style="display:flex;align-items:center;gap:12px">
                         <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
-                        <button class="btn-delete" onclick="deleteProduct(${item.id})">Удалить</button>
+                        <button class="btn-delete" onclick="deleteProduct('${item.id}')">Удалить</button>
                     </div>
                 </div>
             `;
@@ -320,12 +325,14 @@ if (count >= limit) {
             }
 
             showToast('Товар добавлен! ✅');
-            document.getElementById('pName').value = '';
-            document.getElementById('pPrice').value = '';
-            document.getElementById('pIcon').value = '';
-            document.getElementById('pDesc').value = '';
-            document.getElementById('pSizes').value = '';
-            loadProducts();
+document.getElementById('pName').value = '';
+document.getElementById('pPrice').value = '';
+document.getElementById('pDesc').value = '';
+document.getElementById('pSizes').value = '';
+document.getElementById('pPhotoPreview').innerHTML = '📷 Нажмите чтобы выбрать фото';
+document.getElementById('pPhotoFile').value = '';
+uploadedPhotos = [];
+loadProducts();
         }
 
         async function deleteProduct(id) {
