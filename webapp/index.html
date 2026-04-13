@@ -659,8 +659,6 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     display: flex;
     gap: 6px;
     z-index: 3;
-}
-.photo-slide img {
     padding: 10px;
 }
 .photo-dot {
@@ -939,7 +937,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
 .product-action-bar-inner {
     display: grid;
-    grid-template-columns: 1fr 1.25fr;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
     max-width: 720px;
     margin: 0 auto;
@@ -976,11 +974,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     border: 1px solid rgba(185, 146, 114, 0.26);
 }
 
-@media (max-width: 420px) {
-    .product-action-bar-inner {
-        grid-template-columns: 1fr;
-    }
-}
+
  
         .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 23px; line-height: 1.12; font-weight: 800; letter-spacing: -0.35px; color: var(--text); margin-bottom: 8px; }
         .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 24px; line-height: 1.08; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
