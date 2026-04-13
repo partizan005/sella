@@ -503,85 +503,6 @@ async def forward_to_seller(message: Message, state: FSMContext):
     await message.answer("✅ Сообщение отправлено продавцу!")
     await state.clear()
 
-@dp.message(F.text == "💬 Поддержка")
-async def support(message: Message):
-    @dp.callback_query(lambda c: c.data.startswith("order_status_"))
-async def update_order_status(callback: CallbackQuery):
-    parts = callback.data.split("_")
-    order_id = parts[2]
-    status = parts[3]
-
-    status_map = {
-        "assembly": "📦 В сборке",
-        "shipped": "🚚 Отправлен",
-        "done": "✔️ Выполнен"
-    }
-    status_text = status_map.get(status, status)
-
-    supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
-
-    order = supabase.table("orders").select("*").eq("id", order_id).execute()
-    if order.data:
-        buyer_id = order.data[0].get("buyer_telegram_id")
-        buyer_name = order.data[0].get("buyer_name")
-        if buyer_id:
-            try:
-                await bot.send_message(
-                    int(buyer_id),
-                    f"🛍 Обновление заказа #{order_id}\n\n"
-                    f"Статус изменён: {status_text}\n\n"
-                    f"Спасибо что выбрали Nevo! 🙏"
-                )
-            except:
-                pass
-
-    await callback.message.edit_reply_markup(reply_markup=None)
-    await callback.answer(f"Статус обновлён: {status_text}")
-
-@dp.message(F.text == "💬 Поддержка")
-async def support(message: Message):
-    await message.answer("Для связи с поддержкой: @nevo_support")
-
-@dp.message(F.text == "📦 Мои заказы")
-async def my_orders(message: Message):
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    
-    if not result.data:
-        await message.answer("Вы не зарегистрированы как продавец.")
-        return
-    
-    seller = result.data[0]
-    orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=True).limit(10).execute()
-    
-    if not orders.data:
-        await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
-        return
-    
-    for order in orders.data:
-        items = order.get("items", [])
-        items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
-        status = "✅ Принят" if order["status"] == "pending" else order["status"]
-        date = order["created_at"][:10] if order.get("created_at") else ""
-        await message.answer(
-            f"🆔 #{order['id']}\n"
-            f"👤 {order['buyer_name']}\n"
-            f"📞 {order['buyer_phone']}\n"
-            f"📍 {order['buyer_address']}\n"
-            f"🛍 {items_text}\n"
-            f"💰 {order['total']:,} ₽\n"
-            f"📅 {date}\n"
-            f"Статус: {status}",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [
-                    InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-                    InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
-                ],
-                [
-                    InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
-                ]
-            ])
-        )
-
 @dp.callback_query(lambda c: c.data.startswith("order_status_"))
 async def update_order_status(callback: CallbackQuery):
     parts = callback.data.split("_")
@@ -617,15 +538,13 @@ async def update_order_status(callback: CallbackQuery):
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
+
 async def check_subscriptions():
     while True:
         try:
-            from datetime import datetime, timedelta
             now = datetime.now()
             soon = (now + timedelta(days=3)).isoformat()
-            
             result = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
-            
             for seller in result.data or []:
                 expires = seller.get("plan_expires_at", "")[:10]
                 plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
@@ -642,8 +561,7 @@ async def check_subscriptions():
                     pass
         except Exception as e:
             print(f"Subscription check error: {e}")
-        
-        await asyncio.sleep(86400)  # раз в сутки
+        await asyncio.sleep(86400)
 
 async def main():
     from aiohttp import web
@@ -655,13 +573,6 @@ async def main():
     await site.start()
     print(f"API запущен на порту {os.getenv('PORT', 8080)}")
     asyncio.create_task(check_subscriptions())
-    await dp.start_polling(bot)
-
-    runner = web.AppRunner(api_module.app)
-    await runner.setup()
-    site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
-    await site.start()
-    print(f"API запущен на порту {os.getenv('PORT', 8080)}")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
