@@ -224,16 +224,21 @@ async function loadCurrentSeller() {
     currentSeller = data;
     return data;
 }
-        function normalizeCategory(value) {
-            const raw = String(value || '').trim().toLowerCase();
-            if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
-            if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
-            return 'clothes';
-        }
+function normalizeCategory(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
+    if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
+    if (['shoes', 'обувь', 'footwear'].includes(raw)) return 'shoes';
+    return 'clothes';
+}
 
-        function formatCategoryLabel(value) {
-            return normalizeCategory(value) === 'clothes' ? 'Одежда' : 'Косметика';
-        }
+function formatCategoryLabel(value) {
+    const cat = normalizeCategory(value);
+    if (cat === 'clothes') return 'Одежда';
+    if (cat === 'beauty') return 'Косметика';
+    if (cat === 'shoes') return 'Обувь';
+    return 'Одежда';
+}
 
         async function loadProducts() {
     if (!currentSeller) await loadCurrentSeller();

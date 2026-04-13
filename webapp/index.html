@@ -809,17 +809,19 @@
         .search-result-price { margin-top: 8px; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 800; color: var(--accent); }
         .product-detail { display: none; padding: 16px; }
         .product-detail-img {
-            width: 100%;
-            height: 260px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 80px;
-            margin-bottom: 16px;
-        }
+    width: 100%;
+    height: 380px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    position: relative;
+}
         .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 23px; line-height: 1.12; font-weight: 800; letter-spacing: -0.35px; color: var(--text); margin-bottom: 8px; }
         .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 24px; line-height: 1.08; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
         .product-detail-desc { font-size: 16px; color: color-mix(in srgb, var(--text-secondary) 90%, var(--text) 10%); line-height: 1.7; margin-bottom: 18px; max-width: 36ch; }
@@ -2304,8 +2306,26 @@ function goToPhoto(index) {
 
 function initSwipe(el, total) {
     let startX = 0;
-    el.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
+    let currentX = 0;
+    let isDragging = false;
+
+    el.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        isDragging = true;
+    });
+
+    el.addEventListener('touchmove', e => {
+        if (!isDragging) return;
+        currentX = e.touches[0].clientX;
+        const diff = startX - currentX;
+        const slider = document.getElementById('photoSlider');
+        if (slider) slider.style.transform = `translateX(${-diff * 0.3}px)`;
+    });
+
     el.addEventListener('touchend', e => {
+        isDragging = false;
+        const slider = document.getElementById('photoSlider');
+        if (slider) slider.style.transform = '';
         const diff = startX - e.changedTouches[0].clientX;
         if (Math.abs(diff) > 50) {
             if (diff > 0 && currentPhotoIndex < total - 1) {
