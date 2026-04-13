@@ -1929,7 +1929,12 @@ const { data, error } = await query;
 
             picks.innerHTML = list.map((item, index) => `
                 <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
-                    <div class="home-pick-media">${item.icon || '•'}</div>
+                    <div class="home-pick-media">
+    ${item.photo 
+        ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;">` 
+        : item.icon || '🛍'
+    }
+</div>
                     <div class="home-pick-body">
                         <div class="home-pick-name">${item.name}</div>
                         <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
@@ -1968,7 +1973,7 @@ if (allPhotos.length > 0) {
     productImgEl.innerHTML = `
         <div class="photo-slider" id="photoSlider">
             ${allPhotos.map((p, i) => `
-                <img src="${p}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;flex:0 0 100%;display:${i === 0 ? 'block' : 'none'}" data-index="${i}">
+                <img src="${p}" style="width:100%;height:100%;object-fit:contain;background:#000;border-radius:20px;flex:0 0 100%;display:${i === 0 ? 'block' : 'none'}" data-index="${i}">
             `).join('')}
         </div>
         ${allPhotos.length > 1 ? `
