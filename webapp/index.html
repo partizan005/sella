@@ -512,8 +512,7 @@
 .search-result-img,
 .product-detail-img {
     width: 100%;
-    aspect-ratio: 1 / 1;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
+background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -524,13 +523,26 @@
 .product-img,
 .home-pick-media,
 .search-result-img {
+    aspect-ratio: 1 / 1;
+}
+
+.product-img,
+.home-pick-media,
+.search-result-img {
     border-radius: 18px 18px 0 0;
 }
 
 .product-detail-img {
-border: 1px solid var(--border);
-border-radius: 20px;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 78vh;
+    border: 1px solid var(--border);
+    border-radius: 20px;
     margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
 }
 
 .product-img img,
