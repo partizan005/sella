@@ -1726,7 +1726,7 @@ function updateTelegramBackButton(pageId) {
 
     const sizes = normalizeSizes(item.sizes);
     currentCategory = item.category;
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
 }
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
@@ -1941,13 +1941,13 @@ const { data, error } = await query;
     const item = (window._catalog || [])[index];
     if (!item) return;
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
 }
 
 function openProductById(category, index) {
     const item = window._products[category][index];
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
 }
 
         function addToCartById(category, index) {
@@ -1956,12 +1956,28 @@ function openProductById(category, index) {
         }
 
         // ===== СТРАНИЦА ТОВАРА =====
-        function openProduct(icon, name, price, desc, sizes, sellerTelegramId, photo) {
+        function openProduct(icon, name, price, desc, sizes, sellerTelegramId, photo, photos) {
             currentProduct = { icon, name, price };
             selectedSize = null;
             const productImgEl = document.getElementById('productImg');
-if (photo) {
-    productImgEl.innerHTML = `<img src="${photo}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;" onerror="this.style.display='none';this.parentElement.innerText='${icon}'">`;
+const allPhotos = photos && photos.length > 0 ? photos : (photo ? [photo] : []);
+
+if (allPhotos.length > 0) {
+    productImgEl.innerHTML = `
+        <div class="photo-slider" id="photoSlider">
+            ${allPhotos.map((p, i) => `
+                <img src="${p}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;flex:0 0 100%;display:${i === 0 ? 'block' : 'none'}" data-index="${i}">
+            `).join('')}
+        </div>
+        ${allPhotos.length > 1 ? `
+            <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;">
+                ${allPhotos.map((_, i) => `<div class="photo-dot ${i === 0 ? 'active' : ''}" data-index="${i}" style="width:6px;height:6px;border-radius:50%;background:${i === 0 ? '#fff' : 'rgba(255,255,255,0.5)'};cursor:pointer;" onclick="goToPhoto(${i})"></div>`).join('')}
+            </div>
+        ` : ''}
+    `;
+    productImgEl.style.position = 'relative';
+    productImgEl.style.overflow = 'hidden';
+    if (allPhotos.length > 1) initSwipe(productImgEl, allPhotos.length);
 } else {
     productImgEl.innerText = icon;
 }
@@ -2271,6 +2287,35 @@ updatePage('productPage');
         }
 
         attachPhoneMask();
+        let currentPhotoIndex = 0;
+
+function goToPhoto(index) {
+    const slider = document.getElementById('photoSlider');
+    if (!slider) return;
+    const imgs = slider.querySelectorAll('img');
+    imgs.forEach((img, i) => {
+        img.style.display = i === index ? 'block' : 'none';
+    });
+    document.querySelectorAll('.photo-dot').forEach((dot, i) => {
+        dot.style.background = i === index ? '#fff' : 'rgba(255,255,255,0.5)';
+    });
+    currentPhotoIndex = index;
+}
+
+function initSwipe(el, total) {
+    let startX = 0;
+    el.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
+    el.addEventListener('touchend', e => {
+        const diff = startX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 50) {
+            if (diff > 0 && currentPhotoIndex < total - 1) {
+                goToPhoto(currentPhotoIndex + 1);
+            } else if (diff < 0 && currentPhotoIndex > 0) {
+                goToPhoto(currentPhotoIndex - 1);
+            }
+        }
+    });
+}
 // ===== TOAST =====
         function showToast(msg) {
             const toast = document.getElementById('toast');
