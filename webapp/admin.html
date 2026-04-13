@@ -151,6 +151,10 @@
                     <input class="form-input" id="pIcon" placeholder="👗">
                 </div>
                 <div class="form-field full">
+                    <div class="form-label">Фото товара (URL)</div>
+                    <input class="form-input" id="pPhoto" placeholder="https://example.com/photo.jpg">
+                </div>
+                <div class="form-field full">
                     <div class="form-label">Описание</div>
                     <input class="form-input" id="pDesc" placeholder="Описание товара">
                 </div>
@@ -267,7 +271,7 @@ async function loadCurrentSeller() {
             const name = document.getElementById('pName').value.trim();
             const price = parseInt(document.getElementById('pPrice').value);
             const category = normalizeCategory(document.getElementById('pCategory').value);
-            const icon = document.getElementById('pIcon').value.trim();
+            const photo = document.getElementById('pPhoto').value.trim();
             const description = document.getElementById('pDesc').value.trim();
             const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
 
@@ -290,7 +294,7 @@ if (count >= limit) {
 }
             if (!currentSeller) await loadCurrentSeller();
             const { error } = await db.from('products').insert([{ 
-    name, price, category, icon, description, sizes, 
+    name, price, category, icon, description, sizes, photo,
     seller_id: currentSeller.id,
     seller_telegram_id: currentSeller.telegram_id,
     seller_username: currentSeller.username

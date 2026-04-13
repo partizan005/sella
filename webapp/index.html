@@ -1726,7 +1726,7 @@ function updateTelegramBackButton(pageId) {
 
     const sizes = normalizeSizes(item.sizes);
     currentCategory = item.category;
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.item.seller_username || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null);
 }
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
@@ -1895,7 +1895,12 @@ const { data, error } = await query;
 
             grid.innerHTML = normalized.map((item, index) => `
                 <div class="product-card" onclick="openProductById('${category}', ${index})">
-                    <div class="product-img">${item.icon}</div>
+                    <div class="product-img">
+    ${item.photo 
+        ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none;font-size:48px;">${item.icon}</span>`
+        : item.icon
+    }
+</div>
                     <div class="product-info">
                         <div class="product-badges">
                             ${index === 0 ? '<div class="product-badge">New</div>' : ''}
@@ -1936,13 +1941,13 @@ const { data, error } = await query;
     const item = (window._catalog || [])[index];
     if (!item) return;
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_username || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null);
 }
 
 function openProductById(category, index) {
     const item = window._products[category][index];
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_username || null);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null);
 }
 
         function addToCartById(category, index) {
@@ -1951,10 +1956,15 @@ function openProductById(category, index) {
         }
 
         // ===== СТРАНИЦА ТОВАРА =====
-        function openProduct(icon, name, price, desc, sizes, sellerTelegramId) {
+        function openProduct(icon, name, price, desc, sizes, sellerTelegramId, photo) {
             currentProduct = { icon, name, price };
             selectedSize = null;
-            document.getElementById('productImg').innerText = icon;
+            const productImgEl = document.getElementById('productImg');
+if (photo) {
+    productImgEl.innerHTML = `<img src="${photo}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;" onerror="this.style.display='none';this.parentElement.innerText='${icon}'">`;
+} else {
+    productImgEl.innerText = icon;
+}
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
