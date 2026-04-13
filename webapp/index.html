@@ -2463,7 +2463,26 @@ const response = await fetch(`${API_URL}/send-order`, {
 
 if (!response.ok) throw new Error('Failed to send order');
 
-    syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+
+// Сохраняем в Supabase
+const tgUser = tg.initDataUnsafe?.user;
+const sellerIdsForOrder = [...new Set(cart.map(item => {
+    const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
+    return product?.seller_id;
+}).filter(Boolean))];
+
+await db.from('orders').insert([{
+    id: order.id,
+    buyer_telegram_id: tgUser?.id ? String(tgUser.id) : null,
+    buyer_name: nameValue,
+    buyer_phone: normalizedPhone,
+    buyer_address: addressValue,
+    items: cart.map(item => ({ name: item.name, qty: item.qty, price: item.price })),
+    total: cart.reduce((sum, item) => sum + item.price * item.qty, 0),
+    status: 'pending',
+    seller_id: sellerIdsForOrder[0] || null
+}]);
     cart = [];
     updateCartBadge();
     renderCart();
