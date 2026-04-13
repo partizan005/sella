@@ -537,6 +537,9 @@ async def update_order_status(callback: CallbackQuery):
 
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.answer(f"Статус обновлён: {status_text}")
+
+@dp.message(F.text == "💬 Поддержка")
+async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
 
 @dp.message(F.text == "📦 Мои заказы")
