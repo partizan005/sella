@@ -497,24 +497,49 @@
             border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.07);
         }
-        .product-img {
+        .product-img,
+        .home-pick-media,
+        .search-result-img,
+        .product-detail-img {
             width: 100%;
-            height: 152px;
+            aspect-ratio: 1 / 1;
             background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 48px;
-            position: relative;
-        }
-        .product-img::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 0 0 18px 18px;
-            pointer-events: none;
-            box-shadow: inset 0 -1px 0 rgba(44, 38, 34, 0.08);
-        }
+        position: relative;
+            overflow: hidden;
+}
+.product-img,
+.home-pick-media,
+.search-result-img {
+    border-radius: 18px 18px 0 0;
+}
+.product-detail-img {
+    min-height: 220px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0;
+    margin-bottom: 16px;
+}
+.product-img img,
+.home-pick-media img,
+.search-result-img img,
+.product-detail-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+    background: transparent;
+}
+.product-img::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 -1px 0 rgba(44, 38, 34, 0.08);
+}
         .product-info { padding: 12px 12px 14px; }
         .product-badges {
             display: flex;
@@ -570,6 +595,62 @@
             transition: opacity 0.2s ease, transform 0.2s ease;
         }
         .product-btn:active { opacity: 0.8; transform: translateY(1px); }
+
+        .photo-slider {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.photo-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+}
+
+.photo-slide.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.photo-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+.photo-dots {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 3;
+}
+
+.photo-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    border: none;
+    padding: 0;
+    background: rgba(255,255,255,0.45);
+    cursor: pointer;
+}
+
+.photo-dot.active {
+    background: #fff;
+}
+
         .order-history-page { display: none; padding: 16px; }
         .order-history-hero {
             position: relative;
@@ -808,22 +889,7 @@
         .search-result-desc { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
         .search-result-price { margin-top: 8px; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 800; color: var(--accent); }
         .product-detail { display: none; padding: 16px; }
-        .product-detail-img {
-    width: 100%;
-    height: auto;
-    min-height: 200px;
-    aspect-ratio: unset;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 80px;
-    margin-bottom: 16px;
-    overflow: hidden;
-    position: relative;
-}
+ 
         .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 23px; line-height: 1.12; font-weight: 800; letter-spacing: -0.35px; color: var(--text); margin-bottom: 8px; }
         .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 24px; line-height: 1.08; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
         .product-detail-desc { font-size: 16px; color: color-mix(in srgb, var(--text-secondary) 90%, var(--text) 10%); line-height: 1.7; margin-bottom: 18px; max-width: 36ch; }
@@ -1685,7 +1751,12 @@ function updateTelegramBackButton(pageId) {
     <div class="search-results-grid">
         ${list.map((item, index) => `
             <div class="search-result-card" onclick="openSearchResult(${index})">
-                <div class="search-result-img">${item.icon || '•'}</div>
+                <div class="search-result-img">
+    ${item.photo
+        ? `<img src="${item.photo}" alt="${item.name}">`
+        : `<div style="font-size:44px;">${item.icon || '•'}</div>`
+    }
+</div>
                 <div class="search-result-body">
                     <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : item.category === 'shoes' ? 'Shoes' : 'Clothes'}</div>
                     <div class="search-result-name">${item.name}</div>
@@ -1901,8 +1972,8 @@ const { data, error } = await query;
                 <div class="product-card" onclick="openProductById('${category}', ${index})">
                     <div class="product-img">
     ${item.photo 
-        ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:0;">`
-        : `<span style="font-size:48px;">${item.icon || '🛍'}</span>`
+        ? `<img src="${item.photo}" alt="${item.name}">`
+        : `<div style="font-size:48px;">${item.icon || '🛍'}</div>`
     }
 </div>
                     <div class="product-info">
@@ -1933,8 +2004,8 @@ const { data, error } = await query;
                 <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
                     <div class="home-pick-media">
     ${item.photo 
-        ? `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover;">` 
-        : item.icon || '🛍'
+        ? `<img src="${item.photo}" alt="${item.name}">` 
+        : `<div style="font-size:44px;">${item.icon || '🛍'}</div>`
     }
 </div>
                     <div class="home-pick-body">
@@ -1969,26 +2040,30 @@ function openProductById(category, index) {
             currentProduct = { icon, name, price };
             selectedSize = null;
             const productImgEl = document.getElementById('productImg');
-const allPhotos = photos && photos.length > 0 ? photos : (photo ? [photo] : []);
+const allPhotos = Array.isArray(photos) && photos.length > 0 ? photos : (photo ? [photo] : []);
+currentPhotoIndex = 0;
 
 if (allPhotos.length > 0) {
     productImgEl.innerHTML = `
         <div class="photo-slider" id="photoSlider">
             ${allPhotos.map((p, i) => `
-                <img src="${p}" style="width:100%;height:auto;object-fit:contain;display:${i === 0 ? 'block' : 'none'}" data-index="${i}">
+                <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
+                    <img src="${p}" alt="${name}">
+                </div>
             `).join('')}
         </div>
         ${allPhotos.length > 1 ? `
-            <div style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;">
-                ${allPhotos.map((_, i) => `<div class="photo-dot ${i === 0 ? 'active' : ''}" data-index="${i}" style="width:6px;height:6px;border-radius:50%;background:${i === 0 ? '#fff' : 'rgba(255,255,255,0.5)'};cursor:pointer;" onclick="goToPhoto(${i})"></div>`).join('')}
+            <div class="photo-dots">
+                ${allPhotos.map((_, i) => `
+                    <button class="photo-dot ${i === 0 ? 'active' : ''}" type="button" onclick="goToPhoto(${i})"></button>
+                `).join('')}
             </div>
         ` : ''}
     `;
     productImgEl.style.position = 'relative';
-    productImgEl.style.overflow = 'hidden';
     if (allPhotos.length > 1) initSwipe(productImgEl, allPhotos.length);
 } else {
-    productImgEl.innerText = icon;
+    productImgEl.innerHTML = `<div style="font-size:80px;">${icon || '🛍'}</div>`;
 }
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
@@ -2298,16 +2373,19 @@ updatePage('productPage');
         attachPhoneMask();
         let currentPhotoIndex = 0;
 
-function goToPhoto(index) {
+        function goToPhoto(index) {
     const slider = document.getElementById('photoSlider');
     if (!slider) return;
-    const imgs = slider.querySelectorAll('img');
-    imgs.forEach((img, i) => {
-        img.style.display = i === index ? 'block' : 'none';
+
+    const slides = slider.querySelectorAll('.photo-slide');
+    slides.forEach((slide, i) => {
+        slide.classList.toggle('active', i === index);
     });
+
     document.querySelectorAll('.photo-dot').forEach((dot, i) => {
-        dot.style.background = i === index ? '#fff' : 'rgba(255,255,255,0.5)';
+        dot.classList.toggle('active', i === index);
     });
+
     currentPhotoIndex = index;
 }
 
