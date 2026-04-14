@@ -199,6 +199,7 @@
         <div class="tabs">
             <button class="tab-btn active" onclick="switchTab('products')">🛍 Товары</button>
             <button class="tab-btn" onclick="switchTab('orders')">📦 Заказы</button>
+            <button class="tab-btn" onclick="switchTab('stats')">📊 Статистика</button>
         </div>
 
         <!-- ВКЛАДКА ТОВАРЫ -->
@@ -275,7 +276,11 @@
             <div class="section-title">Заказы</div>
             <div id="ordersList"><div class="empty">Загрузка...</div></div>
         </div>
-
+        <!-- ВКЛАДКА СТАТИСТИКА -->
+        <div class="tab-content" id="tab-stats">
+            <div class="section-title">Статистика</div>
+        <div id="statsList"><div class="empty">Загрузка...</div></div>
+        </div>
     </div>
 
     <div class="toast" id="toast"></div>
@@ -556,11 +561,76 @@ async function saveLogo() {
 
 function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach((btn, i) => {
-        btn.classList.toggle('active', (i === 0 && tab === 'products') || (i === 1 && tab === 'orders'));
+        btn.classList.toggle('active',
+            (i === 0 && tab === 'products') ||
+            (i === 1 && tab === 'orders') ||
+            (i === 2 && tab === 'stats')
+        );
     });
     document.getElementById('tab-products').classList.toggle('active', tab === 'products');
     document.getElementById('tab-orders').classList.toggle('active', tab === 'orders');
+    document.getElementById('tab-stats').classList.toggle('active', tab === 'stats');
     if (tab === 'orders') loadOrders();
+    if (tab === 'stats') loadStats();
+}
+
+async function loadStats() {
+    if (!currentSeller) await loadCurrentSeller();
+    const list = document.getElementById('statsList');
+    if (!currentSeller) { list.innerHTML = '<div class="empty">Нет доступа</div>'; return; }
+
+    const { data } = await db.from('orders')
+        .select('*')
+        .eq('seller_id', currentSeller.id);
+
+    if (!data || !data.length) {
+        list.innerHTML = '<div class="empty">Заказов пока нет</div>';
+        return;
+    }
+
+    const total = data.reduce((sum, o) => sum + (o.total || 0), 0);
+    const count = data.length;
+    const done = data.filter(o => o.status === '✔️ Выполнен').length;
+    const pending = data.filter(o => o.status === 'pending' || o.status === 'Принят').length;
+    const avgOrder = Math.round(total / count);
+
+    list.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div class="form-card" style="margin-bottom:0;text-align:center;">
+                <div style="font-size:28px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${count}</div>
+                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Всего заказов</div>
+            </div>
+            <div class="form-card" style="margin-bottom:0;text-align:center;">
+                <div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${total.toLocaleString()} ₽</div>
+                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Общая сумма</div>
+            </div>
+            <div class="form-card" style="margin-bottom:0;text-align:center;">
+                <div style="font-size:28px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${done}</div>
+                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Выполнено</div>
+            </div>
+            <div class="form-card" style="margin-bottom:0;text-align:center;">
+                <div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${avgOrder.toLocaleString()} ₽</div>
+                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Средний чек</div>
+            </div>
+        </div>
+        <div class="form-card">
+            <div style="font-family:'Manrope',sans-serif;font-weight:700;margin-bottom:12px;">Статусы заказов</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:14px;">
+                    <span>🟡 Новые</span><span style="font-weight:700;">${pending}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;">
+                    <span>📦 В сборке</span><span style="font-weight:700;">${data.filter(o => o.status === '📦 В сборке').length}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;">
+                    <span>🚚 Отправлен</span><span style="font-weight:700;">${data.filter(o => o.status === '🚚 Отправлен').length}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;">
+                    <span>✔️ Выполнен</span><span style="font-weight:700;">${done}</span>
+                </div>
+            </div>
+        </div>
+    `;
 }
 
 async function loadOrders() {
