@@ -39,7 +39,7 @@ async def send_order(request):
                 result = supabase.table("sellers").select("telegram_id").eq("id", seller_id).execute()
                 if result.data:
                     tg_id = result.data[0]["telegram_id"]
-                    if tg_id != ADMIN_CHAT_ID:
+                    if True:
                         seller_keyboard = None
                         if order_id:
                             seller_keyboard = {
