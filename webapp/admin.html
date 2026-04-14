@@ -633,21 +633,30 @@ async function loadStats() {
     `;
 }
 
-async function loadOrders() {
+let ordersPage = 0;
+const ORDERS_PER_PAGE = 20;
+
+async function loadOrders(page = 0) {
     if (!currentSeller) await loadCurrentSeller();
     const list = document.getElementById('ordersList');
     if (!currentSeller) { list.innerHTML = '<div class="empty">Нет доступа</div>'; return; }
 
-    const { data, error } = await db.from('orders')
-        .select('*')
+    ordersPage = page;
+    const from = page * ORDERS_PER_PAGE;
+    const to = from + ORDERS_PER_PAGE - 1;
+
+    const { data, error, count } = await db.from('orders')
+        .select('*', { count: 'exact' })
         .eq('seller_id', currentSeller.id)
         .order('created_at', { ascending: false })
-        .limit(50);
+        .range(from, to);
 
     if (error || !data || data.length === 0) {
         list.innerHTML = '<div class="empty">Заказов пока нет</div>';
         return;
     }
+
+    const totalPages = Math.ceil(count / ORDERS_PER_PAGE);
 
     list.innerHTML = data.map(order => {
         const items = (order.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
@@ -674,6 +683,16 @@ async function loadOrders() {
             </div>
         </div>`;
     }).join('');
+
+    // Пагинация
+    if (totalPages > 1) {
+        list.innerHTML += `
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;align-items:center;">
+            <button class="btn-status" onclick="loadOrders(${page - 1})" ${page === 0 ? 'disabled style="opacity:0.3"' : ''}>← Назад</button>
+            <span style="font-size:13px;color:#B8ADA1;">${page + 1} / ${totalPages}</span>
+            <button class="btn-status" onclick="loadOrders(${page + 1})" ${page >= totalPages - 1 ? 'disabled style="opacity:0.3"' : ''}>Вперёд →</button>
+        </div>`;
+    }
 }
 
 async function updateOrderStatus(orderId, status, btn) {
