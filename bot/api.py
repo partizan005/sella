@@ -91,11 +91,18 @@ async def send_order(request):
                         {"text": "💬 Написать продавцу", "url": f"https://t.me/sella_market_bot?start=contact_{seller_tg_id}"}
                     ])
 
+                # Получаем название магазина
+                shop_name = "Продавец"
+                if seller_ids:
+                    shop_info = supabase.table("sellers").select("shop_name").eq("id", seller_ids[0]).execute()
+                    if shop_info.data:
+                        shop_name = shop_info.data[0]["shop_name"]
+
                 await session.post(
                     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                     json={
                         "chat_id": buyer_telegram_id,
-                        "text": "✅ Ваш заказ принят!\n\nПродавец свяжется с вами в ближайшее время.\nСледить за статусом можно в разделе 📦 Мои заказы.",
+                        "text": f"✅ Ваш заказ в магазине {shop_name} принят!\n\nПродавец свяжется с вами в ближайшее время.\nСледить за статусом можно в разделе 📦 Мои заказы.",
                         "reply_markup": {
                             "inline_keyboard": inline_keyboard
                         }
