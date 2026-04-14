@@ -584,36 +584,7 @@ async def my_orders(message: Message):
                 [InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
             ])
         )
-                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                    [
-                        InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-                        InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
-                    ],
-                    [
-                        InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
-                    ]
-                ])
-            )
-    else:
-        # ПОКУПАТЕЛЬ — показываем его заказы
-        orders = supabase.table("orders").select("*").eq("buyer_telegram_id", str(message.from_user.id)).order("created_at", desc=True).limit(10).execute()
-        
-        if not orders.data:
-            await message.answer("У вас пока нет заказов 📦\n\nОформите первый заказ через приложение!")
-            return
-        
-        for order in orders.data:
-            items = order.get("items", [])
-            items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
-            status = "✅ Принят" if order["status"] == "pending" else order["status"]
-            date = order["created_at"][:10] if order.get("created_at") else ""
-            await message.answer(
-                f"🛍 Заказ #{order['id']}\n\n"
-                f"🛒 {items_text}\n"
-                f"💰 {order['total']:,} ₽\n"
-                f"📅 {date}\n"
-                f"Статус: {status}"
-            )
+               
 async def check_subscriptions():
     while True:
         try:
