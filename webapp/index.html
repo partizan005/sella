@@ -1938,20 +1938,21 @@ function goBack() {
     const normalizedQuery = normalizeSearchQuery(query);
     if (!normalizedQuery) return [];
 
-    const categoryAliases = {
-        'обувь': 'shoes', 'обувью': 'shoes', 'обуви': 'shoes',
-        'одежда': 'clothes', 'одежду': 'clothes', 'одежди': 'clothes',
-        'косметика': 'beauty', 'косметику': 'beauty', 'косметики': 'beauty',
-        'shoes': 'shoes', 'clothes': 'clothes', 'beauty': 'beauty'
-    };
+    const categoryKeywords = [
+        { keys: ['обув', 'shoes'], cat: 'shoes' },
+        { keys: ['одежд', 'clothes', 'wear'], cat: 'clothes' },
+        { keys: ['косметик', 'beauty', 'makeup'], cat: 'beauty' },
+    ];
 
-    const mappedCategory = categoryAliases[normalizedQuery] || null;
+    const matchedCategory = categoryKeywords.find(c =>
+        c.keys.some(k => k.startsWith(normalizedQuery) || normalizedQuery.startsWith(k))
+    );
 
     return (window._catalog || []).filter(item => {
         const name = String(item.name || '').toLowerCase();
         const category = String(item.category || '').toLowerCase();
         const description = String(item.description || '').toLowerCase();
-        if (mappedCategory) return category === mappedCategory;
+        if (matchedCategory) return category === matchedCategory.cat;
         return name.includes(normalizedQuery) || description.includes(normalizedQuery);
     });
 }
