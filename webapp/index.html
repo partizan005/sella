@@ -2287,7 +2287,7 @@ if (allPhotos.length > 0) {
                             shopNameEl.style.cursor = 'pointer';
                             shopNameEl.onclick = () => {
                                 if (data.slug) {
-                                    tg.openTelegramLink(`https://t.me/sella_market_bot?start=shop_${data.slug}`);
+                                    window.location.href = `https://sella-chi.vercel.app?shop=${data.slug}`;
                                 }
                             };
                         }
