@@ -935,7 +935,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
 .product-action-bar-inner {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: auto 1fr;
     gap: 10px;
     max-width: 720px;
     margin: 0 auto;
@@ -982,7 +982,11 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     color: var(--text);
     border: 1px solid rgba(185, 146, 114, 0.26);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    font-size: 13px;
+    padding: 0 16px;
+    white-space: nowrap;
 }
+
 .product-action-btn-secondary:active {
     opacity: 0.9;
 }
