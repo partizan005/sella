@@ -2158,8 +2158,8 @@ const { data, error } = await query;
         const avatarEl = document.getElementById('shopBannerAvatar');
         if (shop.logo) {
             avatarEl.innerHTML = `<img src="${shop.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-            avatarEl.innerText = '';
         } else {
+            avatarEl.innerHTML = '';
             avatarEl.innerText = shop.shop_name.charAt(0).toUpperCase();
         }
         document.getElementById('shopBannerName').innerText = shop.shop_name;
