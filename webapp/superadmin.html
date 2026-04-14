@@ -320,7 +320,7 @@
             const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : 'badge-rejected';
             const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : 'Отклонён';
             const planBadge = s.plan === 'pro' ? 'badge-pro' : s.plan === 'basic' ? 'badge-basic' : 'badge-free';
-            const planText = s.plan === 'pro' ? 'Pro' : s.plan === 'basic' ? 'Бизнес' : 'Free';
+            const planText = s.plan === 'pro' ? 'Pro' : s.plan === 'basic' ? 'Бизнес' : s.plan === 'vip' ? 'VIP' : 'Free';
             return `
             <div class="card">
                 <div class="card-header">
@@ -339,14 +339,23 @@
                 <div class="divider"></div>
                 <div class="row"><span class="row-label">Telegram ID</span><span class="row-value">${s.telegram_id}</span></div>
                 <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
-                ${s.status === 'pending' ? `
-                <div style="display:flex;gap:8px;margin-top:10px;">
+                <div class="divider"></div>
+                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                    <button class="btn btn-msg" onclick="window.open('https://t.me/${s.username || s.telegram_id}', '_blank')">💬 Написать</button>
+                    <select onchange="changePlan('${s.telegram_id}', this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
+                        <option value="" disabled selected>🎯 Сменить тариф</option>
+                        <option value="free">🆓 Free</option>
+                        <option value="basic">📦 Бизнес</option>
+                        <option value="pro">🚀 Pro (вечный)</option>
+                        <option value="vip">👑 VIP</option>
+                    </select>
+                    ${s.status === 'pending' ? `
                     <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')">✅ Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">❌ Отклонить</button>
-                </div>` : ''}
+                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">❌ Отклонить</button>` : ''}
+                </div>
             </div>`;
         }).join('');
-    }
+    }   
 
     function filterSellers(query) {
         const q = query.trim().toLowerCase();
@@ -402,6 +411,21 @@
                 <div class="row"><span class="row-label">Статус</span><span class="row-value">${order.status || 'pending'}</span></div>
             </div>`;
         }).join('');
+    }
+
+    async function changePlan(telegramId, plan, selectEl) {
+        if (!plan) return;
+        const updateData = { plan };
+        if (plan === 'pro' || plan === 'vip') {
+            // Вечный тариф — ставим дату через 100 лет
+            updateData.plan_expires_at = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
+        } else {
+            updateData.plan_expires_at = null;
+        }
+        await db.from('sellers').update(updateData).eq('telegram_id', telegramId);
+        showToast(`✅ Тариф изменён на ${plan}`);
+        selectEl.selectedIndex = 0;
+        loadSellers();
     }
 
     async function approveSeller(telegramId, shopName) {
