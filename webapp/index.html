@@ -1362,7 +1362,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div class="home-hero-chip">Curated drops</div>
             </div>
             <div class="home-actions">
-                <button class="home-action" type="button" onclick="openCategory('clothes')">
+                <button class="home-action" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
                     <div class="home-action-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 7l4-3h3l2 3 2-3h3l4 3-2.5 3H16v8H8v-8H5.5L3 7z"/>
@@ -1374,7 +1374,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="home-action-arrow">→</div>
                 </button>
-                <button class="home-action" type="button" onclick="openCategory('beauty')">
+                <button class="home-action" type="button" id="categoryBtnBeauty" onclick="openCategory('beauty')">
                     <div class="home-action-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="6" height="11" rx="1"/>
@@ -1389,7 +1389,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="home-action-arrow">→</div>
                 </button>
-                <button class="home-action" type="button" onclick="openCategory('shoes')">
+                <button class="home-action" type="button" id="categoryBtnShoes" onclick="openCategory('shoes')">
                     <div class="home-action-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M2 16h13c1 0 2-.4 2.8-1.2l2.7-2.6a1 1 0 0 0-.5-1.7l-2.5-.4-2.2-3.8A2 2 0 0 0 13.5 5H10a2 2 0 0 0-1.8 1.2L6.5 10H5a3 3 0 0 0-3 3v3z"/>
@@ -2129,6 +2129,18 @@ const { data, error } = await query;
             window._products.beauty = normalized.filter(item => item.category === 'beauty');
             window._products.shoes = normalized.filter(item => item.category === 'shoes');
             renderHomePicks(normalized);
+            // Скрываем категории без товаров если открыт конкретный магазин
+            if (window._shopSlug) {
+                const hasClothes = normalized.some(i => i.category === 'clothes');
+                const hasBeauty = normalized.some(i => i.category === 'beauty');
+                const hasShoes = normalized.some(i => i.category === 'shoes');
+                const btnClothes = document.getElementById('categoryBtnClothes');
+                const btnBeauty = document.getElementById('categoryBtnBeauty');
+                const btnShoes = document.getElementById('categoryBtnShoes');
+                if (btnClothes) btnClothes.style.display = hasClothes ? '' : 'none';
+                if (btnBeauty) btnBeauty.style.display = hasBeauty ? '' : 'none';
+                if (btnShoes) btnShoes.style.display = hasShoes ? '' : 'none';
+            }
             if (document.getElementById('searchPage')?.style.display === 'block') {
                 renderSearchResults(getSearchMatches(searchQuery), searchQuery);
             }
