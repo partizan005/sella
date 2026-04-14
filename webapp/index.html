@@ -2582,17 +2582,7 @@ updatePage('productPage');
     return product?.seller_id;
 }).filter(Boolean))];
 
-const response = await fetch(`${API_URL}/send-order`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, seller_ids: sellerIds })
-});
-
-if (!response.ok) throw new Error('Failed to send order');
-
-const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
-
-// Сохраняем в Supabase
+// Получаем tgUserId заранее
 const tgUser = tg.initDataUnsafe?.user || null;
 let tgUserId = null;
 try {
@@ -2603,6 +2593,18 @@ try {
         if (userParam) tgUserId = String(JSON.parse(userParam).id);
     }
 } catch(e) {}
+
+const response = await fetch(`${API_URL}/send-order`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, seller_ids: sellerIds, buyer_telegram_id: tgUserId })
+});
+
+if (!response.ok) throw new Error('Failed to send order');
+
+const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+
+// Сохраняем в Supabase
 const sellerIdsForOrder = [...new Set(cart.map(item => {
     const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
     return product?.seller_id;

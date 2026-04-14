@@ -27,6 +27,7 @@ async def send_order(request):
         data = await request.json()
         text = data.get("text", "")
         seller_ids = data.get("seller_ids", [])
+        buyer_telegram_id = data.get("buyer_telegram_id", None)
 
         async with aiohttp.ClientSession() as session:
             await session.post(
@@ -42,6 +43,21 @@ async def send_order(request):
                             f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                             json={"chat_id": tg_id, "text": text}
                         )
+
+            # Уведомление покупателю
+            if buyer_telegram_id:
+                await session.post(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                    json={
+                        "chat_id": buyer_telegram_id,
+                        "text": "✅ Ваш заказ принят!\n\nПродавец свяжется с вами в ближайшее время.\nСледить за статусом можно в разделе 📦 Мои заказы.",
+                        "reply_markup": {
+                            "inline_keyboard": [[
+                                {"text": "📦 Открыть Nevo", "web_app": {"url": "https://sella-chi.vercel.app"}}
+                            ]]
+                        }
+                    }
+                )
 
         return web.json_response({"ok": True})
     except Exception as e:
