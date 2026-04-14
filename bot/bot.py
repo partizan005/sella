@@ -581,7 +581,7 @@ async def my_orders(message: Message):
         await message.answer(
             "🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
+                [InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=profile"))]
             ])
         )
                

@@ -2055,7 +2055,10 @@ if (_shopParam) {
     window._shopSlug = _shopParam;
 }
 
-loadCatalog();
+loadCatalog().then(() => {
+    const pageParam = new URLSearchParams(window.location.search).get('page');
+    if (pageParam === 'profile') openProfile();
+});
 
         function openMenu() {
             const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
