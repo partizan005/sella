@@ -206,16 +206,30 @@
         <div class="tab-content active" id="tab-products">
 
 <!-- ПРОФИЛЬ МАГАЗИНА -->
+<!-- ПРОФИЛЬ МАГАЗИНА -->
 <div class="form-card" style="margin-bottom:24px;">
     <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
-    <div style="display:flex;align-items:center;gap:16px;">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
         <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;">🏪</div>
         <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="previewLogo(this)">
-        <div>
+        <div style="flex:1;">
             <div style="font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;" id="shopNameDisplay">Загрузка...</div>
             <div style="font-size:13px;color:#B8ADA1;margin-top:4px;" id="shopDescDisplay"></div>
-            <button onclick="saveLogo()" style="margin-top:10px;background:#7A5C43;color:white;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;">💾 Сохранить логотип</button>
         </div>
+    </div>
+    <div class="form-grid">
+        <div class="form-field">
+            <div class="form-label">Название магазина</div>
+            <input class="form-input" id="editShopName" placeholder="Название магазина">
+        </div>
+        <div class="form-field">
+            <div class="form-label">Описание</div>
+            <input class="form-input" id="editShopDesc" placeholder="Описание магазина">
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+        <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;">💾 Сохранить логотип</button>
+        <button onclick="saveShopProfile()" style="background:#2C2622;color:#F3EDE6;border:1px solid #7A5C43;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;">✏️ Сохранить профиль</button>
     </div>
 </div>
 
@@ -520,8 +534,12 @@ async function uploadPhotos(files) {
     }
     loadProducts();
     // Заполняем профиль магазина
+    // Заполняем профиль магазина
     document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
     document.getElementById('shopDescDisplay').innerText = currentSeller.description || '';
+    document.getElementById('editShopName').value = currentSeller.shop_name || '';
+    document.getElementById('editShopDesc').value = currentSeller.description || '';
+    
     if (currentSeller.logo) {
         const preview = document.getElementById('logoPreview');
         preview.innerHTML = `<img src="${currentSeller.logo}" style="width:100%;height:100%;object-fit:cover;">`;
@@ -557,6 +575,38 @@ async function saveLogo() {
     currentSeller.logo = logoUrl;
     uploadedLogo = null;
     showToast('Логотип сохранён! ✅');
+}
+async function saveShopProfile() {
+    const newName = document.getElementById('editShopName').value.trim();
+    const newDesc = document.getElementById('editShopDesc').value.trim();
+    if (!newName) { showToast('Введите название магазина'); return; }
+
+    // Генерируем новый slug из названия
+    const translit = {
+        'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
+        'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
+        'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
+        'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
+        'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+    };
+    let slug = '';
+    for (const char of newName.toLowerCase()) slug += translit[char] || char;
+    slug = slug.replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    if (!slug) slug = `shop-${currentSeller.id}`;
+
+    const { error } = await db.from('sellers').update({
+        shop_name: newName,
+        description: newDesc,
+        slug: slug
+    }).eq('id', currentSeller.id);
+
+    if (error) { showToast('Ошибка при сохранении'); return; }
+    currentSeller.shop_name = newName;
+    currentSeller.description = newDesc;
+    currentSeller.slug = slug;
+    document.getElementById('shopNameDisplay').innerText = newName;
+    document.getElementById('shopDescDisplay').innerText = newDesc;
+    showToast('Профиль обновлён! ✅');
 }
 
 function switchTab(tab) {
