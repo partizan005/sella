@@ -52,7 +52,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
         [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
     ]
     if is_admin:
-        keyboard.append([KeyboardButton(text="👑 Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))])
+        keyboard.append([KeyboardButton(text="👑 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}"))])
     return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
 
 # ===== СТАРТ =====
