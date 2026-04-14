@@ -1860,10 +1860,12 @@ async function loadOrdersFromSupabase() {
     } catch(e) {}
 }
 
-        function goBack() {
+function goBack() {
             if (currentProduct) {
                 currentProduct = null;
-                if (currentCategory === 'clothes') {
+                if (currentCategory === 'search') {
+        openSearch();
+} else if (currentCategory === 'clothes') {
         updatePage('clothesPage');
 } else if (currentCategory === 'beauty') {
     updatePage('beautyPage');
@@ -1971,7 +1973,7 @@ async function loadOrdersFromSupabase() {
     document.getElementById('searchPage').style.display = 'none';
 
     const sizes = normalizeSizes(item.sizes);
-    currentCategory = item.category;
+    currentCategory = 'search';
     openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
 }
         function bindSearchInput() {
