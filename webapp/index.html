@@ -1344,7 +1344,14 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
         <!-- ГЛАВНАЯ -->
         <div class="home-page" id="homePage">
-            <div class="home-hero">
+            <!-- Шапка конкретного магазина (показывается только по реферальной ссылке) -->
+            <div id="shopBanner" style="display:none;background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;padding:20px;margin-bottom:16px;text-align:center;">
+                <div id="shopBannerAvatar" style="width:64px;height:64px;border-radius:50%;background:#7A5C43;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;"></div>
+                <div id="shopBannerName" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin-bottom:6px;"></div>
+                <div id="shopBannerDesc" style="font-size:13px;color:var(--text-secondary);line-height:1.5;"></div>
+            </div>
+
+            <div class="home-hero" id="homeHero">
                 <div class="home-hero-kicker" id="shopKicker">Nevo collection</div>
                 <div class="home-hero-title" id="shopTitle">Премиальные снижаются в чистом потоке Telegram</div>
                 <div class="home-hero-subtitle" id="shopSubtitle">Быстрый старт: выберите категорию и переходите к подборке без лишнего шума.</div>
@@ -2119,10 +2126,23 @@ const { data, error } = await query;
                 renderSearchResults(getSearchMatches(searchQuery), searchQuery);
             }
             if (window._currentShop) {
-    document.getElementById('shopKicker').innerText = window._currentShop.shop_name;
-    document.getElementById('shopTitle').innerText = window._currentShop.shop_name;
-    document.getElementById('shopSubtitle').innerText = window._currentShop.description || '';
+    const shop = window._currentShop;
+    document.getElementById('shopKicker').innerText = shop.shop_name;
+    document.getElementById('shopTitle').innerText = shop.shop_name;
+    document.getElementById('shopSubtitle').innerText = shop.description || '';
     document.getElementById('allShopsBtn').style.display = 'block';
+
+    // Показываем красивую шапку магазина
+    const banner = document.getElementById('shopBanner');
+    if (banner) {
+        document.getElementById('shopBannerAvatar').innerText = shop.shop_name.charAt(0).toUpperCase();
+        document.getElementById('shopBannerName').innerText = shop.shop_name;
+        document.getElementById('shopBannerDesc').innerText = shop.description || '';
+        banner.style.display = 'block';
+        // Скрываем стандартную шапку Nevo
+        const hero = document.getElementById('homeHero');
+        if (hero) hero.style.display = 'none';
+    }
 }
             return normalized;
         }
