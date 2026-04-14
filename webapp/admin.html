@@ -204,6 +204,20 @@
         <!-- ВКЛАДКА ТОВАРЫ -->
         <div class="tab-content active" id="tab-products">
 
+<!-- ПРОФИЛЬ МАГАЗИНА -->
+<div class="form-card" style="margin-bottom:24px;">
+    <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
+    <div style="display:flex;align-items:center;gap:16px;">
+        <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;">🏪</div>
+        <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="previewLogo(this)">
+        <div>
+            <div style="font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;" id="shopNameDisplay">Загрузка...</div>
+            <div style="font-size:13px;color:#B8ADA1;margin-top:4px;" id="shopDescDisplay"></div>
+            <button onclick="saveLogo()" style="margin-top:10px;background:#7A5C43;color:white;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;">💾 Сохранить логотип</button>
+        </div>
+    </div>
+</div>
+
         <!-- ФОРМА ДОБАВЛЕНИЯ -->
         <div class="section-title">Добавить товар</div>
         <div class="form-card">
@@ -500,10 +514,46 @@ async function uploadPhotos(files) {
         return;
     }
     loadProducts();
+    // Заполняем профиль магазина
+    document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
+    document.getElementById('shopDescDisplay').innerText = currentSeller.description || '';
+    if (currentSeller.logo) {
+        const preview = document.getElementById('logoPreview');
+        preview.innerHTML = `<img src="${currentSeller.logo}" style="width:100%;height:100%;object-fit:cover;">`;
+    }
 });
+
 function checkAuth() {
     // Защита через seller_id из Telegram — пароль не нужен
 }
+
+let uploadedLogo = null;
+
+function previewLogo(input) {
+    const file = input.files[0];
+    if (!file) return;
+    uploadedLogo = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const preview = document.getElementById('logoPreview');
+        preview.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
+    };
+    reader.readAsDataURL(file);
+}
+
+async function saveLogo() {
+    if (!uploadedLogo) { showToast('Выберите фото логотипа'); return; }
+    const fileName = `logo_${currentSeller.id}_${Date.now()}.${uploadedLogo.name.split('.').pop()}`;
+    const { data, error } = await db.storage.from('products').upload(fileName, uploadedLogo, { contentType: uploadedLogo.type });
+    if (error) { showToast('Ошибка загрузки'); return; }
+    const { data: urlData } = db.storage.from('products').getPublicUrl(fileName);
+    const logoUrl = urlData.publicUrl;
+    await db.from('sellers').update({ logo: logoUrl }).eq('id', currentSeller.id);
+    currentSeller.logo = logoUrl;
+    uploadedLogo = null;
+    showToast('Логотип сохранён! ✅');
+}
+
 function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach((btn, i) => {
         btn.classList.toggle('active', (i === 0 && tab === 'products') || (i === 1 && tab === 'orders'));
