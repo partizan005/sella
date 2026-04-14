@@ -71,7 +71,6 @@
             font-size: 15px;
             font-family: 'Manrope', sans-serif;
             font-weight: 600;
-            cursor: pointer;
             margin-top: 16px;
             transition: opacity 0.2s;
         }
@@ -97,7 +96,6 @@
             color: #B8ADA1;
             padding: 8px 14px;
             border-radius: 8px;
-            cursor: pointer;
             font-size: 13px;
             transition: all 0.2s;
         }
@@ -118,7 +116,7 @@
         .empty { text-align: center; padding: 40px; color: #B8ADA1; }
     </style>
 </head>
-<body onload="checkAuth()">
+<body>
 
     <div class="header">
         <div class="logo">NEVO <span>ADMIN</span></div>
@@ -392,16 +390,8 @@ async function uploadPhotos(files) {
     }
     loadProducts();
 });
-        function checkAuth() {
-    const password = localStorage.getItem('nevo_admin');
-    if (password !== 'nevo2024') {
-        const input = prompt('Введите пароль:');
-        if (input !== 'nevo2024') {
-            document.body.innerHTML = '<div style="text-align:center;padding:40px;color:#F3EDE6;background:#121212;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Manrope">❌ Доступ запрещён</div>';
-            return;
-        }
-        localStorage.setItem('nevo_admin', input);
-    }
+function checkAuth() {
+    // Защита через seller_id из Telegram — пароль не нужен
 }
     </script>
 
