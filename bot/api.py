@@ -29,6 +29,19 @@ async def send_order(request):
         seller_ids = data.get("seller_ids", [])
         buyer_telegram_id = data.get("buyer_telegram_id", None)
 
+        # Валидация
+        if not text or not isinstance(text, str) or len(text) > 4000:
+            return web.json_response({"ok": False, "error": "Invalid text"}, status=400)
+        if not seller_ids or not isinstance(seller_ids, list):
+            return web.json_response({"ok": False, "error": "Invalid seller_ids"}, status=400)
+        if len(seller_ids) > 10:
+            return web.json_response({"ok": False, "error": "Too many sellers"}, status=400)
+        # Проверяем что продавцы реально существуют в базе
+        for sid in seller_ids:
+            check = supabase.table("sellers").select("id").eq("id", sid).execute()
+            if not check.data:
+                return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
+
         async with aiohttp.ClientSession() as session:
             await session.post(
                 f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
