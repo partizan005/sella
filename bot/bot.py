@@ -43,17 +43,17 @@ def get_main_menu():
         resize_keyboard=True
     )
 
-def get_seller_menu(seller_id=None):
+def get_seller_menu(seller_id=None, is_admin=False):
     admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
-            [KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="💎 Моя подписка")],
-            [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
-        ],
-        resize_keyboard=True
-    )
+    keyboard = [
+        [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+        [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
+        [KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="💎 Моя подписка")],
+        [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
+    ]
+    if is_admin:
+        keyboard.append([KeyboardButton(text="👑 Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))])
+    return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
 
 # ===== СТАРТ =====
 
@@ -103,7 +103,7 @@ async def start(message: Message, state: FSMContext):
                 f"👋 С возвращением, {seller['name']}!\n\n"
                 f"🏪 Ваш магазин: {seller['shop_name']}\n"
                 f"✅ Статус: Активен",
-                reply_markup=get_seller_menu(seller_id=result.data[0]['id'])
+                reply_markup=get_seller_menu(seller_id=result.data[0]['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
             )
         elif seller["status"] == "pending":
             await message.answer(
