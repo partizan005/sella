@@ -538,17 +538,15 @@ async def update_order_status(callback: CallbackQuery):
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
-@dp.message(F.text == "📦 Мои заказы")
 
 @dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
-    # Проверяем — продавец или покупатель
     seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     
     if seller_result.data and seller_result.data[0]["status"] == "active":
         # ПРОДАВЕЦ — показываем входящие заказы
         seller = seller_result.data[0]
-        orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=True).limit(10).execute()
+        orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=False).limit(20).execute()
         
         if not orders.data:
             await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
@@ -568,6 +566,24 @@ async def my_orders(message: Message):
                 f"💰 {order['total']:,} ₽\n"
                 f"📅 {date}\n"
                 f"Статус: {status}",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [
+                        InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
+                        InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
+                    ],
+                    [
+                        InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
+                    ]
+                ])
+            )
+    else:
+        # ПОКУПАТЕЛЬ — отправляем в приложение
+        await message.answer(
+            "🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
+            ])
+        )
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                     [
                         InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
