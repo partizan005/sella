@@ -540,45 +540,64 @@ async def support(message: Message):
     await message.answer("Для связи с поддержкой: @nevo_support")
 @dp.message(F.text == "📦 Мои заказы")
 
+@dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+    # Проверяем — продавец или покупатель
+    seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     
-    if not result.data:
-        await message.answer("У вас пока нет заказов 📦\n\nОформите первый заказ через приложение!")
-        return
-    
-    seller = result.data[0]
-    orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=True).limit(10).execute()
-    
-    if not orders.data:
-        await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
-        return
-    
-    for order in orders.data:
-        items = order.get("items", [])
-        items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
-        status = "✅ Принят" if order["status"] == "pending" else order["status"]
-        date = order["created_at"][:10] if order.get("created_at") else ""
-        await message.answer(
-            f"🆔 #{order['id']}\n"
-            f"👤 {order['buyer_name']}\n"
-            f"📞 {order['buyer_phone']}\n"
-            f"📍 {order['buyer_address']}\n"
-            f"🛍 {items_text}\n"
-            f"💰 {order['total']:,} ₽\n"
-            f"📅 {date}\n"
-            f"Статус: {status}",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [
-                    InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-                    InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
-                ],
-                [
-                    InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
-                ]
-            ])
-        )
-
+    if seller_result.data and seller_result.data[0]["status"] == "active":
+        # ПРОДАВЕЦ — показываем входящие заказы
+        seller = seller_result.data[0]
+        orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=True).limit(10).execute()
+        
+        if not orders.data:
+            await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
+            return
+        
+        for order in orders.data:
+            items = order.get("items", [])
+            items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
+            status = "✅ Принят" if order["status"] == "pending" else order["status"]
+            date = order["created_at"][:10] if order.get("created_at") else ""
+            await message.answer(
+                f"🆔 #{order['id']}\n"
+                f"👤 {order['buyer_name']}\n"
+                f"📞 {order['buyer_phone']}\n"
+                f"📍 {order['buyer_address']}\n"
+                f"🛍 {items_text}\n"
+                f"💰 {order['total']:,} ₽\n"
+                f"📅 {date}\n"
+                f"Статус: {status}",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [
+                        InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
+                        InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
+                    ],
+                    [
+                        InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
+                    ]
+                ])
+            )
+    else:
+        # ПОКУПАТЕЛЬ — показываем его заказы
+        orders = supabase.table("orders").select("*").eq("buyer_telegram_id", str(message.from_user.id)).order("created_at", desc=True).limit(10).execute()
+        
+        if not orders.data:
+            await message.answer("У вас пока нет заказов 📦\n\nОформите первый заказ через приложение!")
+            return
+        
+        for order in orders.data:
+            items = order.get("items", [])
+            items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
+            status = "✅ Принят" if order["status"] == "pending" else order["status"]
+            date = order["created_at"][:10] if order.get("created_at") else ""
+            await message.answer(
+                f"🛍 Заказ #{order['id']}\n\n"
+                f"🛒 {items_text}\n"
+                f"💰 {order['total']:,} ₽\n"
+                f"📅 {date}\n"
+                f"Статус: {status}"
+            )
 async def check_subscriptions():
     while True:
         try:
