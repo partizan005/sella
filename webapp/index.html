@@ -1813,27 +1813,50 @@ function updateTelegramBackButton(pageId) {
     currentProduct = null;
     renderOrderHistory();
     updatePage('profilePage');
-    await syncOrderStatuses();
+    await loadOrdersFromSupabase();
 }
 
-async function syncOrderStatuses() {
-    if (!orderHistory.length) return;
-    const ids = orderHistory.map(o => o.id);
+async function loadOrdersFromSupabase() {
     try {
-        const { data } = await db.from('orders').select('id, status').in('id', ids);
-        if (!data || !data.length) return;
-        let changed = false;
-        data.forEach(row => {
-            const local = orderHistory.find(o => o.id === row.id);
-            if (local && row.status && local.status !== row.status) {
-                local.status = row.status;
-                changed = true;
-            }
-        });
-        if (changed) {
-            saveOrderHistory();
-            renderOrderHistory();
+        const tgUser = tg.initDataUnsafe?.user;
+        let tgUserId = null;
+        if (tgUser?.id) {
+            tgUserId = String(tgUser.id);
+        } else if (tg.initData) {
+            const userParam = new URLSearchParams(tg.initData).get('user');
+            if (userParam) tgUserId = String(JSON.parse(userParam).id);
         }
+        if (!tgUserId) return;
+
+        const { data } = await db.from('orders')
+            .select('*')
+            .eq('buyer_telegram_id', tgUserId)
+            .order('created_at', { ascending: false })
+            .limit(20);
+
+        if (!data || !data.length) return;
+
+        const statusMap = {
+            'pending': 'Принят',
+            '📦 В сборке': '📦 В сборке',
+            '🚚 Отправлен': '🚚 Отправлен',
+            '✔️ Выполнен': '✔️ Выполнен'
+        };
+
+        orderHistory = data.map(order => ({
+            id: order.id,
+            createdAt: order.created_at,
+            items: order.items || [],
+            total: order.total,
+            name: order.buyer_name,
+            phone: order.buyer_phone,
+            address: order.buyer_address,
+            status: statusMap[order.status] || order.status || 'Принят',
+            summary: (order.items || []).map(i => `${i.name} × ${i.qty}`).join(', ')
+        }));
+
+        saveOrderHistory();
+        renderOrderHistory();
     } catch(e) {}
 }
 
