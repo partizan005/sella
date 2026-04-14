@@ -46,15 +46,28 @@ async def send_order(request):
 
             # Уведомление покупателю
             if buyer_telegram_id:
+                # Получаем telegram_id продавца для кнопки
+                seller_tg_id = None
+                if seller_ids:
+                    seller_info = supabase.table("sellers").select("telegram_id").eq("id", seller_ids[0]).execute()
+                    if seller_info.data:
+                        seller_tg_id = seller_info.data[0]["telegram_id"]
+
+                inline_keyboard = [[
+                    {"text": "📦 Мои заказы", "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
+                ]]
+                if seller_tg_id:
+                    inline_keyboard.append([
+                        {"text": "💬 Написать продавцу", "url": f"https://t.me/sella_market_bot?start=contact_{seller_tg_id}"}
+                    ])
+
                 await session.post(
                     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                     json={
                         "chat_id": buyer_telegram_id,
                         "text": "✅ Ваш заказ принят!\n\nПродавец свяжется с вами в ближайшее время.\nСледить за статусом можно в разделе 📦 Мои заказы.",
                         "reply_markup": {
-                            "inline_keyboard": [[
-                                {"text": "📦 Открыть Nevo", "web_app": {"url": "https://sella-chi.vercel.app"}}
-                            ]]
+                            "inline_keyboard": inline_keyboard
                         }
                     }
                 )
