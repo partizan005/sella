@@ -1933,15 +1933,26 @@ async function loadOrdersFromSupabase() {
         }
 
         function getSearchMatches(query) {
-            const normalizedQuery = normalizeSearchQuery(query);
-            if (!normalizedQuery) return [];
+    const normalizedQuery = normalizeSearchQuery(query);
+    if (!normalizedQuery) return [];
 
-            return (window._catalog || []).filter(item => {
-                const name = String(item.name || '').toLowerCase();
-                const category = String(item.category || '').toLowerCase();
-                return name.includes(normalizedQuery) || category.includes(normalizedQuery);
-            });
-        }
+    const categoryAliases = {
+        'обувь': 'shoes', 'обувью': 'shoes', 'обуви': 'shoes',
+        'одежда': 'clothes', 'одежду': 'clothes', 'одежди': 'clothes',
+        'косметика': 'beauty', 'косметику': 'beauty', 'косметики': 'beauty',
+        'shoes': 'shoes', 'clothes': 'clothes', 'beauty': 'beauty'
+    };
+
+    const mappedCategory = categoryAliases[normalizedQuery] || null;
+
+    return (window._catalog || []).filter(item => {
+        const name = String(item.name || '').toLowerCase();
+        const category = String(item.category || '').toLowerCase();
+        const description = String(item.description || '').toLowerCase();
+        if (mappedCategory) return category === mappedCategory;
+        return name.includes(normalizedQuery) || description.includes(normalizedQuery);
+    });
+}
 
 
         function runSearch(query) {
