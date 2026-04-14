@@ -245,7 +245,11 @@
         </div>
 
         <!-- СПИСОК ТОВАРОВ -->
-        <div class="section-title">Все товары</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div class="section-title" style="margin-bottom:0" id="productsTitle">Все товары</div>
+            <div id="productsCounter" style="font-size:13px;color:#B8ADA1;font-family:'Manrope',sans-serif;font-weight:600;"></div>
+        </div>
+        <input class="form-input" id="productsSearch" placeholder="🔍 Поиск по названию..." oninput="filterProducts(this.value)" style="margin-bottom:14px;">
         <div class="products-list" id="productsList">
             <div class="empty">Загрузка...</div>
         </div>
@@ -326,43 +330,64 @@ function formatCategoryLabel(value) {
     return 'Одежда';
 }
 
-        async function loadProducts() {
-    if (!currentSeller) await loadCurrentSeller();
-    if (!currentSeller) {
-        document.getElementById('productsList').innerHTML = '<div class="empty">Нет доступа</div>';
+let allProducts = [];
+
+async function loadProducts() {
+if (!currentSeller) await loadCurrentSeller();
+if (!currentSeller) {
+document.getElementById('productsList').innerHTML = '<div class="empty">Нет доступа</div>';
+return;
+}
+const { data, error } = await db.from('products').select('*').eq('seller_id', currentSeller.id).order('created_at', { ascending: false });
+allProducts = data || [];
+
+const plan = currentSeller?.plan || 'free';
+const limits = { free: 5, basic: 30, pro: Infinity, vip: Infinity };
+const limit = limits[plan] || 5;
+const count = allProducts.length;
+const counter = document.getElementById('productsCounter');
+if (counter) counter.textContent = limit === Infinity ? `${count} товаров` : `${count} / ${limit} товаров`;
+
+renderProducts(allProducts);
+}
+
+function renderProducts(items) {
+    const list = document.getElementById('productsList');
+    if (!items || items.length === 0) {
+        list.innerHTML = '<div class="empty">Товаров пока нет</div>';
         return;
     }
-    const { data, error } = await db.from('products').select('*').eq('seller_id', currentSeller.id).order('created_at', { ascending: false });
-            const list = document.getElementById('productsList');
-            if (error || !data || data.length === 0) {
-                list.innerHTML = '<div class="empty">Товаров пока нет</div>';
-                return;
-            }
-            list.innerHTML = data.map(item => {
-                const category = normalizeCategory(item.category);
-                return `
-                <div class="product-row">
-                    <div class="product-row-left">
-                        <div class="product-row-icon">
-    ${item.photo 
-        ? `<img src="${item.photo}" style="width:40px;height:40px;border-radius:8px;">` 
-        : item.icon || '🛍'
-    }
+    list.innerHTML = items.map(item => {
+        const category = normalizeCategory(item.category);
+        return `
+        <div class="product-row">
+            <div class="product-row-left">
+                <div class="product-row-icon">
+${item.photo 
+? `<img src="${item.photo}" style="width:40px;height:40px;border-radius:8px;">` 
+: item.icon || '🛍'
+}
 </div>
-                        <div>
-                            <div class="product-row-name">${item.name}</div>
-                            <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}${item.article ? ' · ' + item.article : ''}</div>
-                        </div>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:12px">
-                        <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
-                        <button class="btn-edit" onclick="editProduct('${item.id}', '${item.name}', ${item.price}, '${item.category}', \`${(item.description||'').replace(/`/g,'')}\`, '${item.sizes||''}')">✏️ Изменить</button>
-                        <button class="btn-delete" onclick="deleteProduct('${item.id}')">Удалить</button>
-                    </div>
+                <div>
+                    <div class="product-row-name">${item.name}</div>
+                    <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}</div>
                 </div>
-            `;
-            }).join('');
-        }
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+                <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
+                <button class="btn-edit" onclick="editProduct('${item.id}', '${item.name}', ${item.price}, '${item.category}', \`${(item.description||'').replace(/`/g,'')}\`, '${item.sizes||''}')">✏️</button>
+                <button class="btn-delete" onclick="deleteProduct('${item.id}')">🗑</button>
+            </div>
+        </div>
+    `;
+    }).join('');
+}
+
+function filterProducts(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) { renderProducts(allProducts); return; }
+    renderProducts(allProducts.filter(item => item.name.toLowerCase().includes(q)));
+}
 
         async function addProduct() {
     const name = document.getElementById('pName').value.trim();
