@@ -2271,7 +2271,7 @@ if (allPhotos.length > 0) {
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
-            // Название магазина
+            
             // Название магазина
             const shopNameEl = document.getElementById('productShopName');
             if (shopNameEl) {
@@ -2280,10 +2280,16 @@ if (allPhotos.length > 0) {
                 const sellerId = product?.seller_id;
                 shopNameEl.style.display = 'none';
                 if (sellerId) {
-                    db.from('sellers').select('shop_name').eq('id', sellerId).single().then(({ data }) => {
+                    db.from('sellers').select('shop_name, slug').eq('id', sellerId).single().then(({ data }) => {
                         if (data?.shop_name) {
                             shopNameEl.innerText = data.shop_name;
                             shopNameEl.style.display = 'block';
+                            shopNameEl.style.cursor = 'pointer';
+                            shopNameEl.onclick = () => {
+                                if (data.slug) {
+                                    tg.openTelegramLink(`https://t.me/sella_market_bot?start=shop_${data.slug}`);
+                                }
+                            };
                         }
                     });
                 }
