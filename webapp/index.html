@@ -2467,7 +2467,15 @@ const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue)
 
 // Сохраняем в Supabase
 const tgUser = tg.initDataUnsafe?.user || null;
-const tgUserId = tgUser?.id ? String(tgUser.id) : (tg.initData ? new URLSearchParams(tg.initData).get('user') ? JSON.parse(new URLSearchParams(tg.initData).get('user')).id : null : null);
+let tgUserId = null;
+try {
+    if (tgUser?.id) {
+        tgUserId = String(tgUser.id);
+    } else if (tg.initData) {
+        const userParam = new URLSearchParams(tg.initData).get('user');
+        if (userParam) tgUserId = String(JSON.parse(userParam).id);
+    }
+} catch(e) {}
 const sellerIdsForOrder = [...new Set(cart.map(item => {
     const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
     return product?.seller_id;

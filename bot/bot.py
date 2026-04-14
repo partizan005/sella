@@ -529,8 +529,8 @@ async def update_order_status(callback: CallbackQuery):
                     f"Статус изменён: {status_text}\n\n"
                     f"Спасибо что выбрали Nevo! 🙏"
                 )
-            except:
-                pass
+            except Exception as e:
+                print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.answer(f"Статус обновлён: {status_text}")
@@ -578,7 +578,7 @@ async def my_orders(message: Message):
                 ]
             ])
         )
-        
+
 async def check_subscriptions():
     while True:
         try:
