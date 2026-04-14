@@ -17,6 +17,8 @@ TOKEN = os.getenv("BOT_TOKEN", "...")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 1459174454
+import hashlib
+ADMIN_SECRET = hashlib.md5(f"nevo_admin_{ADMIN_CHAT_ID}".encode()).hexdigest()[:16]
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
@@ -52,7 +54,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
         [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
     ]
     if is_admin:
-        keyboard.append([KeyboardButton(text="👑 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}"))])
+        keyboard.append([KeyboardButton(text="👑 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}&token={ADMIN_SECRET}"))])
     return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
 
 # ===== СТАРТ =====

@@ -231,8 +231,10 @@
     const tgUser = tg.initDataUnsafe?.user;
     const userId = tgUser?.id ? String(tgUser.id) : null;
     const urlAdminId = new URLSearchParams(window.location.search).get('admin_id');
+    const urlToken = new URLSearchParams(window.location.search).get('token');
+    const ADMIN_SECRET = 'baac990b1d2adc50';
 
-    if (userId !== ADMIN_ID && urlAdminId !== ADMIN_ID) {
+    if (userId !== ADMIN_ID && !(urlAdminId === ADMIN_ID && urlToken === ADMIN_SECRET)) {
         document.getElementById('accessDenied').style.display = 'flex';
     } else {
         document.getElementById('mainContent').style.display = 'block';
