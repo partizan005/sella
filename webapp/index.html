@@ -1808,13 +1808,34 @@ function updateTelegramBackButton(pageId) {
             
         }
 
-        function openProfile() {
-            currentCategory = null;
-            currentProduct = null;
+        async function openProfile() {
+    currentCategory = null;
+    currentProduct = null;
+    renderOrderHistory();
+    updatePage('profilePage');
+    await syncOrderStatuses();
+}
+
+async function syncOrderStatuses() {
+    if (!orderHistory.length) return;
+    const ids = orderHistory.map(o => o.id);
+    try {
+        const { data } = await db.from('orders').select('id, status').in('id', ids);
+        if (!data || !data.length) return;
+        let changed = false;
+        data.forEach(row => {
+            const local = orderHistory.find(o => o.id === row.id);
+            if (local && row.status && local.status !== row.status) {
+                local.status = row.status;
+                changed = true;
+            }
+        });
+        if (changed) {
+            saveOrderHistory();
             renderOrderHistory();
-            updatePage('profilePage');
-            
         }
+    } catch(e) {}
+}
 
         function goBack() {
             if (currentProduct) {
