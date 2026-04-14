@@ -2272,18 +2272,20 @@ if (allPhotos.length > 0) {
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
             // Название магазина
+            // Название магазина
             const shopNameEl = document.getElementById('productShopName');
             if (shopNameEl) {
                 const catalog = window._catalog || [];
                 const product = catalog.find(p => p.name === name);
-                const shopName = product?.seller_username
-                    ? `🏪 ${product.seller_username}`
-                    : (window._currentShop?.shop_name ? `🏪 ${window._currentShop.shop_name}` : null);
-                if (shopName) {
-                    shopNameEl.innerText = shopName;
-                    shopNameEl.style.display = 'block';
-                } else {
-                    shopNameEl.style.display = 'none';
+                const sellerId = product?.seller_id;
+                shopNameEl.style.display = 'none';
+                if (sellerId) {
+                    db.from('sellers').select('shop_name').eq('id', sellerId).single().then(({ data }) => {
+                        if (data?.shop_name) {
+                            shopNameEl.innerText = data.shop_name;
+                            shopNameEl.style.display = 'block';
+                        }
+                    });
                 }
             }
 
