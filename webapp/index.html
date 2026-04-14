@@ -1486,6 +1486,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="product-detail-img" id="productImg"></div>
             <div class="product-detail-name" id="productName"></div>
             <div class="product-detail-price" id="productPrice"></div>
+            <div id="productShopName" style="display:none;font-size:12px;color:var(--text-secondary);margin-top:4px;margin-bottom:2px;font-family:'Manrope',sans-serif;font-weight:600;letter-spacing:0.5px;"></div>
             <div class="product-detail-desc" id="productDesc"></div>
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
@@ -2270,6 +2271,21 @@ if (allPhotos.length > 0) {
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
+            // Название магазина
+            const shopNameEl = document.getElementById('productShopName');
+            if (shopNameEl) {
+                const catalog = window._catalog || [];
+                const product = catalog.find(p => p.name === name);
+                const shopName = product?.seller_username
+                    ? `🏪 ${product.seller_username}`
+                    : (window._currentShop?.shop_name ? `🏪 ${window._currentShop.shop_name}` : null);
+                if (shopName) {
+                    shopNameEl.innerText = shopName;
+                    shopNameEl.style.display = 'block';
+                } else {
+                    shopNameEl.style.display = 'none';
+                }
+            }
 
             const sizesEl = document.getElementById('productSizes');
             const sizesTitle = document.getElementById('sizesTitle');
