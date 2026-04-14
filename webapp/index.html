@@ -2597,15 +2597,19 @@ try {
     }
 } catch(e) {}
 
+// Генерируем ID заранее
+const orderId = `NV-${Date.now().toString(36).toUpperCase()}`;
+
 const response = await fetch(`${API_URL}/send-order`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, seller_ids: sellerIds, buyer_telegram_id: tgUserId })
+    body: JSON.stringify({ text, seller_ids: sellerIds, buyer_telegram_id: tgUserId, order_id: orderId })
 });
 
 if (!response.ok) throw new Error('Failed to send order');
 
 const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+order.id = orderId; 
 
 // Сохраняем в Supabase
 const sellerIdsForOrder = [...new Set(cart.map(item => {
@@ -2614,7 +2618,7 @@ const sellerIdsForOrder = [...new Set(cart.map(item => {
 }).filter(Boolean))];
 
 await db.from('orders').insert([{
-    id: order.id,
+    id: orderId,
     buyer_telegram_id: tgUserId ? String(tgUserId) : null,
     buyer_name: nameValue,
     buyer_phone: normalizedPhone,

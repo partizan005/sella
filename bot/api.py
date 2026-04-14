@@ -34,14 +34,31 @@ async def send_order(request):
                 f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                 json={"chat_id": ADMIN_CHAT_ID, "text": text}
             )
+            order_id = data.get("order_id", None)
             for seller_id in seller_ids:
                 result = supabase.table("sellers").select("telegram_id").eq("id", seller_id).execute()
                 if result.data:
                     tg_id = result.data[0]["telegram_id"]
                     if tg_id != ADMIN_CHAT_ID:
+                        seller_keyboard = None
+                        if order_id:
+                            seller_keyboard = {
+                                "inline_keyboard": [
+                                    [
+                                        {"text": "📦 В сборке", "callback_data": f"order_status_{order_id}_assembly"},
+                                        {"text": "🚚 Отправлен", "callback_data": f"order_status_{order_id}_shipped"}
+                                    ],
+                                    [
+                                        {"text": "✔️ Выполнен", "callback_data": f"order_status_{order_id}_done"}
+                                    ]
+                                ]
+                            }
+                        msg = {"chat_id": tg_id, "text": text}
+                        if seller_keyboard:
+                            msg["reply_markup"] = seller_keyboard
                         await session.post(
                             f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                            json={"chat_id": tg_id, "text": text}
+                            json=msg
                         )
 
             # Уведомление покупателю
