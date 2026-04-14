@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Nevo — Супер Админ</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: #0A0A0A;
+            color: #F3EDE6;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: #111;
+            border-bottom: 1px solid #222;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-logo { font-size: 18px; font-weight: 900; letter-spacing: 4px; color: #F3EDE6; }
+        .header-logo span { color: #7A5C43; }
+        .header-badge { background: #7A5C43; color: white; font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 20px; letter-spacing: 1px; }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+        /* TABS */
+        .tabs { display: flex; gap: 6px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            padding: 10px 18px;
+            border: 1px solid #222;
+            border-radius: 10px;
+            background: #111;
+            color: #888;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { background: #7A5C43; color: white; border-color: #7A5C43; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* STAT CARDS */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+        @media(min-width: 600px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+        .stat-card {
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-value { font-size: 26px; font-weight: 900; color: #7A5C43; line-height: 1; }
+        .stat-label { font-size: 11px; color: #666; margin-top: 6px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+        /* CARDS */
+        .card {
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .card-title { font-weight: 700; font-size: 14px; }
+        .card-sub { font-size: 12px; color: #666; margin-top: 3px; }
+
+        .badge {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+        .badge-active { background: rgba(34,197,94,0.15); color: #22c55e; }
+        .badge-pending { background: rgba(234,179,8,0.15); color: #eab308; }
+        .badge-rejected { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .badge-free { background: rgba(255,255,255,0.08); color: #888; }
+        .badge-basic { background: rgba(122,92,67,0.2); color: #7A5C43; }
+        .badge-pro { background: rgba(168,85,247,0.15); color: #a855f7; }
+
+        .btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.85; }
+        .btn-approve { background: #22c55e; color: white; }
+        .btn-reject { background: #ef4444; color: white; }
+        .btn-msg { background: #333; color: #F3EDE6; }
+
+        .divider { height: 1px; background: #1A1A1A; margin: 10px 0; }
+
+        .row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 4px 0; }
+        .row-label { color: #666; }
+        .row-value { font-weight: 600; }
+
+        .section-title { font-size: 16px; font-weight: 800; margin-bottom: 14px; color: #F3EDE6; }
+
+        .empty { text-align: center; padding: 40px; color: #444; font-size: 14px; }
+
+        .toast {
+            display: none;
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #7A5C43;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 999;
+            font-family: 'Manrope', sans-serif;
+        }
+
+        .search-input {
+            width: 100%;
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 14px;
+            color: #F3EDE6;
+            font-family: 'Manrope', sans-serif;
+            outline: none;
+            margin-bottom: 14px;
+        }
+        .search-input:focus { border-color: #7A5C43; }
+        .search-input::placeholder { color: #444; }
+
+        .access-denied {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            gap: 12px;
+        }
+        .access-denied-icon { font-size: 48px; }
+        .access-denied-title { font-size: 20px; font-weight: 800; }
+        .access-denied-sub { font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-logo">NEVO <span>HQ</span></div>
+    <div class="header-badge">ADMIN</div>
+</div>
+
+<div class="container" id="mainContent" style="display:none;">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('overview')">📊 Обзор</button>
+        <button class="tab-btn" onclick="switchTab('sellers')">🏪 Продавцы</button>
+        <button class="tab-btn" onclick="switchTab('pending')">⏳ Заявки</button>
+        <button class="tab-btn" onclick="switchTab('orders')">📦 Заказы</button>
+    </div>
+
+    <!-- ОБЗОР -->
+    <div class="tab-content active" id="tab-overview">
+        <div class="stats-grid" id="overviewStats">
+            <div class="stat-card"><div class="stat-value" id="statSellers">—</div><div class="stat-label">Продавцов</div></div>
+            <div class="stat-card"><div class="stat-value" id="statOrders">—</div><div class="stat-label">Заказов</div></div>
+            <div class="stat-card"><div class="stat-value" id="statRevenue">—</div><div class="stat-label">Оборот ₽</div></div>
+            <div class="stat-card"><div class="stat-value" id="statPending">—</div><div class="stat-label">Заявок</div></div>
+        </div>
+        <div class="section-title">Топ продавцов по заказам</div>
+        <div id="topSellers"><div class="empty">Загрузка...</div></div>
+    </div>
+
+    <!-- ПРОДАВЦЫ -->
+    <div class="tab-content" id="tab-sellers">
+        <input class="search-input" id="sellersSearch" placeholder="🔍 Поиск по магазину или имени..." oninput="filterSellers(this.value)">
+        <div id="sellersList"><div class="empty">Загрузка...</div></div>
+    </div>
+
+    <!-- ЗАЯВКИ -->
+    <div class="tab-content" id="tab-pending">
+        <div id="pendingList"><div class="empty">Загрузка...</div></div>
+    </div>
+
+    <!-- ЗАКАЗЫ -->
+    <div class="tab-content" id="tab-orders">
+        <div id="allOrdersList"><div class="empty">Загрузка...</div></div>
+    </div>
+</div>
+
+<div id="accessDenied" style="display:none;">
+    <div class="access-denied">
+        <div class="access-denied-icon">🔒</div>
+        <div class="access-denied-title">Доступ запрещён</div>
+        <div class="access-denied-sub">Эта страница только для администратора</div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const ADMIN_ID = '1459174454';
+    const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
+    const { createClient } = window.supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const tg = window.Telegram.WebApp;
+
+    tg.expand();
+    const topInset = tg.safeAreaInset?.top || 0;
+    document.querySelector('.header').style.paddingTop = (16 + topInset) + 'px';
+
+    // Проверка доступа
+    const tgUser = tg.initDataUnsafe?.user;
+    const userId = tgUser?.id ? String(tgUser.id) : null;
+
+    if (userId !== ADMIN_ID) {
+        document.getElementById('accessDenied').style.display = 'flex';
+    } else {
+        document.getElementById('mainContent').style.display = 'block';
+        loadOverview();
+    }
+
+    let allSellers = [];
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+            btn.classList.toggle('active',
+                (i === 0 && tab === 'overview') ||
+                (i === 1 && tab === 'sellers') ||
+                (i === 2 && tab === 'pending') ||
+                (i === 3 && tab === 'orders')
+            );
+        });
+        ['overview','sellers','pending','orders'].forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+        });
+        if (tab === 'sellers') loadSellers();
+        if (tab === 'pending') loadPending();
+        if (tab === 'orders') loadAllOrders();
+    }
+
+    async function loadOverview() {
+        const [sellersRes, ordersRes] = await Promise.all([
+            db.from('sellers').select('*'),
+            db.from('orders').select('*')
+        ]);
+
+        const sellers = sellersRes.data || [];
+        const orders = ordersRes.data || [];
+
+        const activeSellers = sellers.filter(s => s.status === 'active').length;
+        const pendingCount = sellers.filter(s => s.status === 'pending').length;
+        const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+
+        document.getElementById('statSellers').innerText = activeSellers;
+        document.getElementById('statOrders').innerText = orders.length;
+        document.getElementById('statRevenue').innerText = totalRevenue >= 1000 ? `${Math.round(totalRevenue/1000)}K` : totalRevenue;
+        document.getElementById('statPending').innerText = pendingCount;
+
+        // Топ продавцов
+        const sellerOrderCounts = {};
+        orders.forEach(o => {
+            if (o.seller_id) sellerOrderCounts[o.seller_id] = (sellerOrderCounts[o.seller_id] || 0) + 1;
+        });
+
+        const top = sellers
+            .filter(s => s.status === 'active')
+            .map(s => ({ ...s, orderCount: sellerOrderCounts[s.id] || 0 }))
+            .sort((a, b) => b.orderCount - a.orderCount)
+            .slice(0, 5);
+
+        const topEl = document.getElementById('topSellers');
+        if (!top.length) { topEl.innerHTML = '<div class="empty">Нет данных</div>'; return; }
+        topEl.innerHTML = top.map((s, i) => `
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">${i+1}. ${s.shop_name}</div>
+                        <div class="card-sub">${s.name}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:20px;font-weight:900;color:#7A5C43;">${s.orderCount}</div>
+                        <div style="font-size:11px;color:#666;">заказов</div>
+                    </div>
+                </div>
+                <div class="row"><span class="row-label">Тариф</span><span class="row-value">${s.plan || 'free'}</span></div>
+            </div>
+        `).join('');
+    }
+
+    async function loadSellers() {
+        const { data } = await db.from('sellers').select('*').order('created_at', { ascending: false });
+        allSellers = data || [];
+        renderSellers(allSellers);
+    }
+
+    function renderSellers(sellers) {
+        const list = document.getElementById('sellersList');
+        if (!sellers.length) { list.innerHTML = '<div class="empty">Продавцов нет</div>'; return; }
+        list.innerHTML = sellers.map(s => {
+            const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : 'badge-rejected';
+            const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : 'Отклонён';
+            const planBadge = s.plan === 'pro' ? 'badge-pro' : s.plan === 'basic' ? 'badge-basic' : 'badge-free';
+            const planText = s.plan === 'pro' ? 'Pro' : s.plan === 'basic' ? 'Бизнес' : 'Free';
+            return `
+            <div class="card">
+                <div class="card-header">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        ${s.logo ? `<img src="${s.logo}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#7A5C43;">${s.shop_name.charAt(0)}</div>`}
+                        <div>
+                            <div class="card-title">${s.shop_name}</div>
+                            <div class="card-sub">${s.name} · @${s.username || '—'}</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+                        <span class="badge ${statusBadge}">${statusText}</span>
+                        <span class="badge ${planBadge}">${planText}</span>
+                    </div>
+                </div>
+                <div class="divider"></div>
+                <div class="row"><span class="row-label">Telegram ID</span><span class="row-value">${s.telegram_id}</span></div>
+                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
+                ${s.status === 'pending' ? `
+                <div style="display:flex;gap:8px;margin-top:10px;">
+                    <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')">✅ Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">❌ Отклонить</button>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+    }
+
+    function filterSellers(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) { renderSellers(allSellers); return; }
+        renderSellers(allSellers.filter(s =>
+            s.shop_name.toLowerCase().includes(q) ||
+            s.name.toLowerCase().includes(q) ||
+            (s.username || '').toLowerCase().includes(q)
+        ));
+    }
+
+    async function loadPending() {
+        const { data } = await db.from('sellers').select('*').eq('status', 'pending').order('created_at', { ascending: true });
+        const list = document.getElementById('pendingList');
+        if (!data || !data.length) { list.innerHTML = '<div class="empty">Новых заявок нет 🎉</div>'; return; }
+        list.innerHTML = data.map(s => `
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">${s.shop_name}</div>
+                        <div class="card-sub">${s.name} · @${s.username || '—'}</div>
+                    </div>
+                    <span class="badge badge-pending">Ожидает</span>
+                </div>
+                <div class="divider"></div>
+                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
+                <div class="row"><span class="row-label">ID</span><span class="row-value">${s.telegram_id}</span></div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                    <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')">✅ Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">❌ Отклонить</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadAllOrders() {
+        const { data } = await db.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
+        const list = document.getElementById('allOrdersList');
+        if (!data || !data.length) { list.innerHTML = '<div class="empty">Заказов нет</div>'; return; }
+        list.innerHTML = data.map(order => {
+            const items = (order.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
+            const date = order.created_at ? order.created_at.slice(0, 10) : '';
+            return `
+            <div class="card">
+                <div class="card-header">
+                    <span style="font-size:13px;font-weight:700;color:#7A5C43;">#${order.id}</span>
+                    <span style="font-size:12px;color:#666;">${date}</span>
+                </div>
+                <div class="row"><span class="row-label">Покупатель</span><span class="row-value">${order.buyer_name}</span></div>
+                <div class="row"><span class="row-label">Телефон</span><span class="row-value">${order.buyer_phone}</span></div>
+                <div class="row"><span class="row-label">Товары</span><span class="row-value" style="max-width:180px;text-align:right;font-size:12px;">${items}</span></div>
+                <div class="row"><span class="row-label">Сумма</span><span class="row-value" style="color:#7A5C43;">${Number(order.total).toLocaleString()} ₽</span></div>
+                <div class="row"><span class="row-label">Статус</span><span class="row-value">${order.status || 'pending'}</span></div>
+            </div>`;
+        }).join('');
+    }
+
+    async function approveSeller(telegramId, shopName) {
+        await db.from('sellers').update({ status: 'active' }).eq('telegram_id', telegramId);
+        showToast(`✅ ${shopName} одобрен!`);
+        loadPending();
+        loadOverview();
+    }
+
+    async function rejectSeller(telegramId) {
+        await db.from('sellers').update({ status: 'rejected' }).eq('telegram_id', telegramId);
+        showToast('❌ Отклонён');
+        loadPending();
+        loadOverview();
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 2500);
+    }
+</script>
+</body>
+</html>
