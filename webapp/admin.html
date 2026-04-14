@@ -399,7 +399,7 @@ function formatCategoryLabel(value) {
     // РЕЖИМ ДОБАВЛЕНИЯ
     if (!currentSeller) await loadCurrentSeller();
     const plan = currentSeller?.plan || 'free';
-    const limits = { free: 5, basic: 40, pro: 100, vip: Infinity };
+    const limits = { free: 5, basic: 30, pro: Infinity, vip: Infinity };
     const limit = limits[plan] || 5;
     const { count } = await db.from('products').select('*', { count: 'exact', head: true }).eq('seller_id', currentSeller.id);
     if (count >= limit) {
