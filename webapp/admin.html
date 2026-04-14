@@ -134,6 +134,57 @@
             z-index: 999;
         }
         .empty { text-align: center; padding: 40px; color: #B8ADA1; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #2C2622;
+            border-radius: 12px;
+            background: #1E1A17;
+            color: #B8ADA1;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active { background: #7A5C43; color: white; border-color: #7A5C43; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .order-card {
+            background: #1E1A17;
+            border: 1px solid #2C2622;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .order-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .order-id { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 13px; color: #7A5C43; }
+        .order-date { font-size: 12px; color: #B8ADA1; }
+        .order-buyer { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+        .order-details { font-size: 13px; color: #B8ADA1; margin-bottom: 8px; line-height: 1.5; }
+        .order-total { font-family: 'Manrope', sans-serif; font-weight: 700; color: #7A5C43; font-size: 15px; margin-bottom: 10px; }
+        .order-status-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-status {
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1px solid #2C2622;
+            background: none;
+            color: #B8ADA1;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-status:hover { border-color: #7A5C43; color: #7A5C43; }
+        .btn-status.active-status { background: #7A5C43; color: white; border-color: #7A5C43; }
+        .status-badge {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: #2C2622;
+            color: #B8ADA1;
+            font-family: 'Manrope', sans-serif;
+        }
     </style>
 </head>
 <body>
@@ -143,6 +194,15 @@
     </div>
 
     <div class="container">
+
+        <!-- ВКЛАДКИ -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('products')">🛍 Товары</button>
+            <button class="tab-btn" onclick="switchTab('orders')">📦 Заказы</button>
+        </div>
+
+        <!-- ВКЛАДКА ТОВАРЫ -->
+        <div class="tab-content active" id="tab-products">
 
         <!-- ФОРМА ДОБАВЛЕНИЯ -->
         <div class="section-title">Добавить товар</div>
@@ -188,6 +248,14 @@
         <div class="section-title">Все товары</div>
         <div class="products-list" id="productsList">
             <div class="empty">Загрузка...</div>
+        </div>
+
+        </div><!-- /tab-products -->
+
+        <!-- ВКЛАДКА ЗАКАЗЫ -->
+        <div class="tab-content" id="tab-orders">
+            <div class="section-title">Заказы</div>
+            <div id="ordersList"><div class="empty">Загрузка...</div></div>
         </div>
 
     </div>
@@ -410,6 +478,66 @@ async function uploadPhotos(files) {
 });
 function checkAuth() {
     // Защита через seller_id из Telegram — пароль не нужен
+}
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', (i === 0 && tab === 'products') || (i === 1 && tab === 'orders'));
+    });
+    document.getElementById('tab-products').classList.toggle('active', tab === 'products');
+    document.getElementById('tab-orders').classList.toggle('active', tab === 'orders');
+    if (tab === 'orders') loadOrders();
+}
+
+async function loadOrders() {
+    if (!currentSeller) await loadCurrentSeller();
+    const list = document.getElementById('ordersList');
+    if (!currentSeller) { list.innerHTML = '<div class="empty">Нет доступа</div>'; return; }
+
+    const { data, error } = await db.from('orders')
+        .select('*')
+        .eq('seller_id', currentSeller.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+    if (error || !data || data.length === 0) {
+        list.innerHTML = '<div class="empty">Заказов пока нет</div>';
+        return;
+    }
+
+    list.innerHTML = data.map(order => {
+        const items = (order.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
+        const date = order.created_at ? order.created_at.slice(0, 10) : '';
+        const status = order.status || 'pending';
+        return `
+        <div class="order-card">
+            <div class="order-card-header">
+                <span class="order-id">#${order.id}</span>
+                <span class="order-date">${date}</span>
+            </div>
+            <div class="order-buyer">👤 ${order.buyer_name}</div>
+            <div class="order-details">
+                📞 ${order.buyer_phone}<br>
+                📍 ${order.buyer_address}<br>
+                🛍 ${items}
+            </div>
+            <div class="order-total">💰 ${Number(order.total).toLocaleString()} ₽</div>
+            <div style="margin-bottom:8px"><span class="status-badge">${status}</span></div>
+            <div class="order-status-btns">
+                <button class="btn-status ${status === '📦 В сборке' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '📦 В сборке', this)">📦 В сборке</button>
+                <button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '🚚 Отправлен', this)">🚚 Отправлен</button>
+                <button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✔️ Выполнен', this)">✔️ Выполнен</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+async function updateOrderStatus(orderId, status, btn) {
+    await db.from('orders').update({ status }).eq('id', orderId);
+    const card = btn.closest('.order-card');
+    card.querySelector('.status-badge').textContent = status;
+    card.querySelectorAll('.btn-status').forEach(b => b.classList.remove('active-status'));
+    btn.classList.add('active-status');
+    showToast('Статус обновлён ✅');
 }
 let editingProductId = null;
 
