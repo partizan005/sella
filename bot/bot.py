@@ -163,7 +163,21 @@ async def process_description(message: Message, state: FSMContext):
 async def process_phone(message: Message, state: FSMContext):
     data = await state.get_data()
 
-    slug = re.sub(r'[^a-z0-9]', '-', data["shop_name"].lower())
+    def transliterate(text):
+        translit_map = {
+            'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
+            'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
+            'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
+            'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
+            'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+        }
+        result = ''
+        for char in text.lower():
+            result += translit_map.get(char, char)
+        return result
+
+    slug = transliterate(data["shop_name"])
+    slug = re.sub(r'[^a-z0-9]', '-', slug)
     slug = re.sub(r'-+', '-', slug).strip('-')
     if not slug:
         slug = f"shop-{message.from_user.id}"
