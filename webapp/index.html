@@ -2466,7 +2466,8 @@ if (!response.ok) throw new Error('Failed to send order');
 const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
 
 // Сохраняем в Supabase
-const tgUser = tg.initDataUnsafe?.user;
+const tgUser = tg.initDataUnsafe?.user || null;
+const tgUserId = tgUser?.id ? String(tgUser.id) : (tg.initData ? new URLSearchParams(tg.initData).get('user') ? JSON.parse(new URLSearchParams(tg.initData).get('user')).id : null : null);
 const sellerIdsForOrder = [...new Set(cart.map(item => {
     const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
     return product?.seller_id;
@@ -2474,7 +2475,7 @@ const sellerIdsForOrder = [...new Set(cart.map(item => {
 
 await db.from('orders').insert([{
     id: order.id,
-    buyer_telegram_id: tgUser?.id ? String(tgUser.id) : null,
+    buyer_telegram_id: tgUserId ? String(tgUserId) : null,
     buyer_name: nameValue,
     buyer_phone: normalizedPhone,
     buyer_address: addressValue,
