@@ -464,7 +464,8 @@ async def successful_payment(message: Message):
     supabase.table("sellers").update({
         "plan": plan,
         "plan_expires_at": expires_at,
-        "stars_paid": stars_paid
+        "stars_paid": stars_paid,
+        "active": True
     }).eq("telegram_id", str(message.from_user.id)).execute()
     await message.answer(
         f"🎉 Оплата прошла успешно!\n\n"
@@ -610,10 +611,14 @@ async def check_subscriptions():
         try:
             now = datetime.now()
             soon = (now + timedelta(days=3)).isoformat()
+            today = now.date().isoformat()
 
-            # Истекают в ближайшие 3 дня — предупреждаем
+            # Истекают в ближайшие 3 дня — предупреждаем (не чаще 1 раза в день)
             expiring = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
             for seller in expiring.data or []:
+                last = seller.get("subscription_expiring_notified_at", "")
+                if last and last[:10] == today:
+                    continue
                 expires = seller.get("plan_expires_at", "")[:10]
                 plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
                 try:
@@ -625,13 +630,19 @@ async def check_subscriptions():
                             [InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
                         ])
                     )
+                    supabase.table("sellers").update({
+                        "subscription_expiring_notified_at": now.isoformat()
+                    }).eq("id", seller["id"]).execute()
                 except:
                     pass
 
-            # Уже истекли — деактивируем и уведомляем
+            # Уже истекли — деактивируем и уведомляем (только один раз)
             expired = supabase.table("sellers").select("*").neq("plan", "free").eq("active", True).lt("plan_expires_at", now.isoformat()).execute()
             for seller in expired.data or []:
-                supabase.table("sellers").update({"active": False}).eq("id", seller["id"]).execute()
+                supabase.table("sellers").update({
+                    "active": False,
+                    "subscription_expired_notified_at": now.isoformat()
+                }).eq("id", seller["id"]).execute()
                 try:
                     await bot.send_message(
                         int(seller["telegram_id"]),
