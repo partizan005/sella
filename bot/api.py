@@ -41,6 +41,8 @@ async def send_order(request):
         if len(_rate_limit[ip]) >= 5:
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         _rate_limit[ip].append(now)
+
+        data = await request.json()
         # Проверка подписи Telegram initData
         init_data = data.get("init_data", "")
         if init_data:
@@ -55,7 +57,6 @@ async def send_order(request):
             except Exception:
                 pass  # Если initData не пришёл — не блокируем, просто пропускаем
 
-        data = await request.json()
         text = data.get("text", "")
         seller_ids = data.get("seller_ids", [])
         buyer_telegram_id = data.get("buyer_telegram_id", None)
