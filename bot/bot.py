@@ -18,7 +18,7 @@ SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 1459174454
 import hashlib
-ADMIN_SECRET = hashlib.md5(f"nevo_admin_{ADMIN_CHAT_ID}".encode()).hexdigest()[:16]
+ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
