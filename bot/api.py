@@ -24,6 +24,10 @@ async def cors_middleware(request, handler):
 
 from collections import defaultdict
 import time
+import hmac
+import hashlib
+import json
+import urllib.parse
 
 # Rate limiting
 _rate_limit = defaultdict(list)
@@ -37,6 +41,19 @@ async def send_order(request):
         if len(_rate_limit[ip]) >= 5:
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         _rate_limit[ip].append(now)
+        # Проверка подписи Telegram initData
+        init_data = data.get("init_data", "")
+        if init_data:
+            try:
+                parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
+                received_hash = parsed.pop("hash", "")
+                data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+                secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+                expected_hash = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
+                if received_hash != expected_hash:
+                    return web.json_response({"ok": False, "error": "Invalid Telegram signature"}, status=403)
+            except Exception:
+                pass  # Если initData не пришёл — не блокируем, просто пропускаем
 
         data = await request.json()
         text = data.get("text", "")

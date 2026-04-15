@@ -2733,7 +2733,8 @@ const response = await fetch(`${API_URL}/send-order`, {
         buyer_phone: normalizedPhone,
         buyer_address: addressValue,
         items: orderItems,
-        total: orderTotal
+        total: orderTotal,
+        init_data: tg.initData || ''
     })
 });
 
