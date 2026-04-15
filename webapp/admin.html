@@ -270,6 +270,10 @@
                     <div class="form-label">Размеры (через запятую, для косметики оставь пустым)</div>
                     <input class="form-input" id="pSizes" placeholder="XS,S,M,L,XL">
                 </div>
+                <div class="form-field full">
+                    <div class="form-label">Цвета (через запятую, оставь пустым если не нужно)</div>
+                    <input class="form-input" id="pColors" placeholder="Белый,Голубой,Чёрный">
+                </div>
             </div>
             <button class="btn-add" onclick="addProduct()">+ Добавить товар</button>
         </div>
@@ -411,7 +415,7 @@ ${item.photo
             </div>
             <div style="display:flex;align-items:center;gap:12px">
                 <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
-                <button class="btn-edit" onclick="editProduct('${item.id}', '${item.name}', ${item.price}, '${item.category}', \`${(item.description||'').replace(/`/g,'')}\`, '${item.sizes||''}')">✏️</button>
+                <button class="btn-edit" onclick="editProduct('${item.id}', '${item.name}', ${item.price}, '${item.category}', \`${(item.description||'').replace(/`/g,'')}\`, '${item.sizes||''}', '${item.colors||''}')">✏️</button>
                 <button class="btn-delete" onclick="deleteProduct('${item.id}')">🗑</button>
             </div>
         </div>
@@ -432,6 +436,7 @@ function filterProducts(query) {
     const icon = '🛍';
     const description = document.getElementById('pDesc').value.trim();
     const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
+    const colors = document.getElementById('pColors').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
 
     if (!name || !price) {
         showToast('Заполните название и цену!');
@@ -447,7 +452,7 @@ function filterProducts(query) {
 
     // РЕЖИМ РЕДАКТИРОВАНИЯ
     if (editingProductId) {
-        const updateData = { name, price, category, description, sizes };
+        const updateData = { name, price, category, description, sizes, colors };
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
         if (error) { showToast('Ошибка при сохранении'); return; }
@@ -468,7 +473,7 @@ function filterProducts(query) {
         return;
     }
     const { error } = await db.from('products').insert([{
-        name, price, category, icon, description, sizes,
+        name, price, category, icon, description, sizes, colors,
         photo, photos,
         seller_id: currentSeller.id,
         seller_telegram_id: currentSeller.telegram_id,
@@ -758,12 +763,13 @@ async function updateOrderStatus(orderId, status, btn) {
 }
 let editingProductId = null;
 
-function editProduct(id, name, price, category, description, sizes) {
+function editProduct(id, name, price, category, description, sizes, colors) {
     editingProductId = id;
     document.getElementById('pName').value = name;
     document.getElementById('pPrice').value = price;
     document.getElementById('pDesc').value = description;
     document.getElementById('pSizes').value = sizes;
+    document.getElementById('pColors').value = colors || '';
     const select = document.getElementById('pCategory');
     select.value = normalizeCategory(category);
     const btn = document.querySelector('.btn-add');
@@ -779,6 +785,7 @@ function cancelEdit() {
     document.getElementById('pPrice').value = '';
     document.getElementById('pDesc').value = '';
     document.getElementById('pSizes').value = '';
+    document.getElementById('pColors').value = '';
     document.getElementById('pPhotoPreview').innerHTML = '📷 Нажмите чтобы выбрать фото';
     document.getElementById('pPhotoFile').value = '';
     uploadedPhotos = [];

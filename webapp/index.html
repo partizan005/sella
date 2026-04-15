@@ -1522,6 +1522,8 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="product-detail-desc" id="productDesc"></div>
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
+            <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
+            <div class="sizes" id="productColors"></div>
         
         </div>
         <div class="product-action-bar" id="productActionBar" style="display:none;">
@@ -1675,6 +1677,7 @@ function updateTelegramBackButton(pageId) {
         let currentCategory = null;
         let currentProduct = null;
         let selectedSize = null;
+        let selectedColor = null;
         let orderHistory = [];
 
         function loadOrderHistory() {
@@ -2020,7 +2023,7 @@ function goBack() {
 
     const sizes = normalizeSizes(item.sizes);
     currentCategory = 'search';
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || [], item.colors || null);
 }
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
@@ -2290,13 +2293,13 @@ const { data, error } = await query;
     const item = (window._catalog || [])[index];
     if (!item) return;
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || [], item.colors || null);
 }
 
 function openProductById(category, index) {
     const item = window._products[category][index];
     const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || []);
+    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || [], item.colors || null);
 }
 
         function addToCartById(category, index) {
@@ -2305,9 +2308,10 @@ function openProductById(category, index) {
         }
 
         // ===== СТРАНИЦА ТОВАРА =====
-        function openProduct(icon, name, price, desc, sizes, sellerTelegramId, photo, photos) {
+        function openProduct(icon, name, price, desc, sizes, sellerTelegramId, photo, photos, colors) {
             currentProduct = { icon, name, price };
             selectedSize = null;
+            selectedColor = null;
             const productImgEl = document.getElementById('productImg');
 const allPhotos = Array.isArray(photos) && photos.length > 0 ? photos : (photo ? [photo] : []);
 currentPhotoIndex = 0;
@@ -2375,8 +2379,25 @@ if (allPhotos.length > 0) {
                 sizesTitle.style.display = 'none';
             }
 
+            // Цвета
+            const colorsEl = document.getElementById('productColors');
+            const colorsTitle = document.getElementById('colorsTitle');
+            const colorsList = colors ? String(colors).split(',').map(c => c.trim()).filter(Boolean) : [];
+            if (colorsList.length > 0) {
+                colorsEl.innerHTML = colorsList.map(c => `
+                    <button class="size-btn" onclick="selectColor(this, '${c}')">${c}</button>
+                `).join('');
+                colorsEl.style.display = 'flex';
+                colorsTitle.style.display = 'block';
+            } else {
+                colorsEl.style.display = 'none';
+                colorsTitle.style.display = 'none';
+            }
+
             document.getElementById('productAddBtn').onclick = () => {
-    const finalName = selectedSize ? name + ' (' + selectedSize + ')' : name;
+    let finalName = name;
+    if (selectedSize) finalName += ` (${selectedSize})`;
+    if (selectedColor) finalName += ` [${selectedColor}]`;
     addToCart(finalName, price);
 };
 
@@ -2400,6 +2421,12 @@ updatePage('productPage');
             document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             selectedSize = size;
+        }
+
+        function selectColor(btn, color) {
+            document.querySelectorAll('#productColors .size-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedColor = color;
         }
 
         // ===== КОРЗИНА =====
