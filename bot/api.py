@@ -162,9 +162,7 @@ async def send_order(request):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
-import hashlib
-
-ADMIN_SECRET = hashlib.md5(f"nevo_admin_{ADMIN_CHAT_ID}".encode()).hexdigest()[:16]
+ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
 async def verify_admin(request):
     try:
