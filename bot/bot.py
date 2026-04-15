@@ -459,6 +459,8 @@ async def successful_payment(message: Message):
     payload = message.successful_payment.invoice_payload
     parts = payload.split("_")
     plan = parts[1]
+    if plan not in ('basic', 'pro'):
+        return
     expires_at = (datetime.now() + timedelta(days=30)).isoformat()
     stars_paid = message.successful_payment.total_amount
     supabase.table("sellers").update({
