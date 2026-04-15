@@ -2782,34 +2782,34 @@ await db.from('orders').insert([{
 
 function initSwipe(el, total) {
     let startX = 0;
-    let currentX = 0;
     let isDragging = false;
 
     el.addEventListener('touchstart', e => {
         startX = e.touches[0].clientX;
         isDragging = true;
-    });
+    }, { passive: true });
 
     el.addEventListener('touchmove', e => {
         if (!isDragging) return;
-        currentX = e.touches[0].clientX;
-        const diff = startX - currentX;
+        const diff = startX - e.touches[0].clientX;
         const slider = document.getElementById('photoSlider');
         if (slider) slider.style.transform = `translateX(${-diff * 0.3}px)`;
-    });
+    }, { passive: true });
 
     el.addEventListener('touchend', e => {
+        if (!isDragging) return;
         isDragging = false;
         const slider = document.getElementById('photoSlider');
         if (slider) slider.style.transform = '';
         const diff = startX - e.changedTouches[0].clientX;
-        if (Math.abs(diff) > 50) {
+        if (Math.abs(diff) > 40) {
             if (diff > 0 && currentPhotoIndex < total - 1) {
                 goToPhoto(currentPhotoIndex + 1);
             } else if (diff < 0 && currentPhotoIndex > 0) {
                 goToPhoto(currentPhotoIndex - 1);
             }
         }
+        startX = 0;
     });
 }
 // ===== TOAST =====
