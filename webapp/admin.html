@@ -353,6 +353,19 @@ async function loadCurrentSeller() {
     }
 
     const { data } = await query.single();
+    if (!data) return null;
+
+    // Проверяем что Telegram пользователь — именно этот продавец
+    const tgUser = tg.initDataUnsafe?.user;
+    if (tgUser?.id) {
+        const tgId = String(tgUser.id);
+        if (data.telegram_id !== tgId) {
+            // Не совпадает — доступ запрещён
+            document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Доступ запрещён</div>';
+            return null;
+        }
+    }
+
     currentSeller = data;
     return data;
 }
