@@ -1997,13 +1997,13 @@ function goBack() {
             <div class="search-result-card" onclick="openSearchResult(${index})">
                 <div class="search-result-img">
     ${item.photo
-        ? `<img src="${item.photo}" alt="${item.name}">`
+        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
         : `<div style="font-size:44px;">${item.icon || '•'}</div>`
     }
 </div>
                 <div class="search-result-body">
                     <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : item.category === 'shoes' ? 'Shoes' : item.category === 'accessories' ? 'Аксессуары' : 'Clothes'}</div>
-                    <div class="search-result-name">${item.name}</div>
+                    <div class="search-result-name">${escHtml(item.name)}</div>
                     <div class="search-result-price">${Number(item.price).toLocaleString()} ₽</div>
                 </div>
             </div>
@@ -2304,14 +2304,14 @@ const { data, error } = await query;
                 <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
                     <div class="home-pick-media">
     ${item.photo 
-        ? `<img src="${item.photo}" alt="${item.name}">` 
+        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">` 
         : `<div style="font-size:44px;">${item.icon || '🛍'}</div>`
     }
 </div>
                     <div class="home-pick-body">
-                        <div class="home-pick-name">${item.name}</div>
+                        <div class="home-pick-name">${escHtml(item.name)}</div>
                         <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
-                        <button class="home-pick-btn" onclick="event.stopPropagation();addToCart('${item.name}', ${Number(item.price)})">В корзину</button>
+                        <button class="home-pick-btn" onclick="event.stopPropagation();addToCart('${escHtml(item.name)}', ${Number(item.price)})">В корзину</button>
                     </div>
                 </div>
             `).join('');
@@ -2525,13 +2525,13 @@ updatePage('productPage');
             container.innerHTML = cart.map(item => `
                 <div class="cart-item">
                     <div class="cart-item-info">
-                        <div class="cart-item-name">${item.name}</div>
+                        <div class="cart-item-name">${escHtml(item.name)}</div>
                         <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
                     </div>
                     <div class="cart-item-qty">
-                        <button onclick="changeQty('${item.name}', -1)">−</button>
+                        <button onclick="changeQty('${escHtml(item.name)}', -1)">−</button>
                         <span>${item.qty}</span>
-                        <button onclick="changeQty('${item.name}', 1)">+</button>
+                        <button onclick="changeQty('${escHtml(item.name)}', 1)">+</button>
                     </div>
                 </div>
             `).join('');
