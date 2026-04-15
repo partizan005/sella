@@ -230,7 +230,8 @@ async def activate_subscription(message: Message):
     expires_at = (datetime.now() + timedelta(days=30)).isoformat()
     supabase.table("sellers").update({
         "plan": plan,
-        "plan_expires_at": expires_at
+        "plan_expires_at": expires_at,
+        "active": True
     }).eq("telegram_id", telegram_id).execute()
     await bot.send_message(
         int(telegram_id),
@@ -333,7 +334,8 @@ async def yoomoney_check(callback: CallbackQuery):
         expires_at = (datetime.now() + timedelta(days=30)).isoformat()
         supabase.table("sellers").update({
             "plan": plan,
-            "plan_expires_at": expires_at
+            "plan_expires_at": expires_at,
+            "active": True
         }).eq("telegram_id", user_id).execute()
         await callback.message.answer(
             f"🎉 Оплата подтверждена!\n\n"
