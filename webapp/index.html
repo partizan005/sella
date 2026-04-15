@@ -2782,34 +2782,52 @@ await db.from('orders').insert([{
 
 function initSwipe(el, total) {
     let startX = 0;
+    let startY = 0;
     let isDragging = false;
+    let isHorizontal = null;
 
     el.addEventListener('touchstart', e => {
         startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
         isDragging = true;
+        isHorizontal = null;
     }, { passive: true });
 
     el.addEventListener('touchmove', e => {
         if (!isDragging) return;
-        const diff = startX - e.touches[0].clientX;
-        const slider = document.getElementById('photoSlider');
-        if (slider) slider.style.transform = `translateX(${-diff * 0.3}px)`;
-    }, { passive: true });
+        const diffX = startX - e.touches[0].clientX;
+        const diffY = startY - e.touches[0].clientY;
+
+        // Определяем направление при первом движении
+        if (isHorizontal === null) {
+            isHorizontal = Math.abs(diffX) > Math.abs(diffY);
+        }
+
+        if (isHorizontal) {
+            e.preventDefault(); // Блокируем вертикальный скролл
+            const slider = document.getElementById('photoSlider');
+            if (slider) slider.style.transform = `translateX(${-diffX * 0.3}px)`;
+        }
+    }, { passive: false });
 
     el.addEventListener('touchend', e => {
         if (!isDragging) return;
         isDragging = false;
         const slider = document.getElementById('photoSlider');
         if (slider) slider.style.transform = '';
-        const diff = startX - e.changedTouches[0].clientX;
-        if (Math.abs(diff) > 40) {
-            if (diff > 0 && currentPhotoIndex < total - 1) {
-                goToPhoto(currentPhotoIndex + 1);
-            } else if (diff < 0 && currentPhotoIndex > 0) {
-                goToPhoto(currentPhotoIndex - 1);
+        if (isHorizontal) {
+            const diff = startX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 40) {
+                if (diff > 0 && currentPhotoIndex < total - 1) {
+                    goToPhoto(currentPhotoIndex + 1);
+                } else if (diff < 0 && currentPhotoIndex > 0) {
+                    goToPhoto(currentPhotoIndex - 1);
+                }
             }
         }
         startX = 0;
+        startY = 0;
+        isHorizontal = null;
     });
 }
 // ===== TOAST =====
