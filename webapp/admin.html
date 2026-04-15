@@ -356,11 +356,12 @@ async function loadCurrentSeller() {
     if (!data) return null;
 
     // Проверяем что Telegram пользователь — именно этот продавец
+    // Исключение для владельца платформы
     const tgUser = tg.initDataUnsafe?.user;
     if (tgUser?.id) {
         const tgId = String(tgUser.id);
-        if (data.telegram_id !== tgId) {
-            // Не совпадает — доступ запрещён
+        const isOwner = tgId === '1459174454';
+        if (!isOwner && data.telegram_id !== tgId) {
             document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Доступ запрещён</div>';
             return null;
         }
