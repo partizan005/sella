@@ -1891,9 +1891,9 @@ function updateTelegramBackButton(pageId) {
         async function openProfile() {
     currentCategory = null;
     currentProduct = null;
-    renderOrderHistory();
     updatePage('profilePage');
     await loadOrdersFromSupabase();
+    renderOrderHistory();
 }
 
 async function loadOrdersFromSupabase() {

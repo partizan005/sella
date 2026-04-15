@@ -32,6 +32,8 @@ class SellerRegistration(StatesGroup):
     waiting_shop_name = State()
     waiting_description = State()
     waiting_phone = State()
+
+class ContactSeller(StatesGroup):
     waiting_message = State()
 
 # ===== МЕНЮ =====
@@ -499,10 +501,10 @@ async def msg_seller_start(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(
         "✍️ Напишите ваше сообщение продавцу:"
     )
-    await state.set_state(SellerRegistration.waiting_message)
+    await state.set_state(ContactSeller.waiting_message)
     await callback.answer()
 
-@dp.message(SellerRegistration.waiting_message)
+@dp.message(ContactSeller.waiting_message)
 async def forward_to_seller(message: Message, state: FSMContext):
     data = await state.get_data()
     seller_id = data.get("msg_seller_id")
