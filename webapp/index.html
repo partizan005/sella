@@ -2718,34 +2718,29 @@ try {
 // Генерируем ID заранее
 const orderId = `NV-${Date.now().toString(36).toUpperCase()}`;
 
+const orderItems = cart.map(item => ({ name: item.name, qty: item.qty, price: item.price }));
+const orderTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
 const response = await fetch(`${API_URL}/send-order`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, seller_ids: sellerIds, buyer_telegram_id: tgUserId, order_id: orderId })
+    body: JSON.stringify({
+        text,
+        seller_ids: sellerIds,
+        buyer_telegram_id: tgUserId,
+        order_id: orderId,
+        buyer_name: nameValue,
+        buyer_phone: normalizedPhone,
+        buyer_address: addressValue,
+        items: orderItems,
+        total: orderTotal
+    })
 });
 
 if (!response.ok) throw new Error('Failed to send order');
 
 const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
-order.id = orderId; 
-
-// Сохраняем в Supabase
-const sellerIdsForOrder = [...new Set(cart.map(item => {
-    const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
-    return product?.seller_id;
-}).filter(Boolean))];
-
-await db.from('orders').insert([{
-    id: orderId,
-    buyer_telegram_id: tgUserId ? String(tgUserId) : null,
-    buyer_name: nameValue,
-    buyer_phone: normalizedPhone,
-    buyer_address: addressValue,
-    items: cart.map(item => ({ name: item.name, qty: item.qty, price: item.price })),
-    total: cart.reduce((sum, item) => sum + item.price * item.qty, 0),
-    status: 'pending',
-    seller_id: sellerIdsForOrder[0] || null
-}]);
+order.id = orderId;
     cart = [];
     updateCartBadge();
     renderCart();
