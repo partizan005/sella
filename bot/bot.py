@@ -608,8 +608,10 @@ async def check_subscriptions():
         try:
             now = datetime.now()
             soon = (now + timedelta(days=3)).isoformat()
-            result = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
-            for seller in result.data or []:
+
+            # Истекают в ближайшие 3 дня — предупреждаем
+            expiring = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
+            for seller in expiring.data or []:
                 expires = seller.get("plan_expires_at", "")[:10]
                 plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
                 try:
@@ -623,6 +625,24 @@ async def check_subscriptions():
                     )
                 except:
                     pass
+
+            # Уже истекли — деактивируем и уведомляем
+            expired = supabase.table("sellers").select("*").neq("plan", "free").eq("active", True).lt("plan_expires_at", now.isoformat()).execute()
+            for seller in expired.data or []:
+                supabase.table("sellers").update({"active": False}).eq("id", seller["id"]).execute()
+                try:
+                    await bot.send_message(
+                        int(seller["telegram_id"]),
+                        f"❌ Ваша подписка истекла!\n\n"
+                        f"Товары магазина скрыты от покупателей.\n"
+                        f"Продлите подписку чтобы восстановить доступ 👇",
+                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                            [InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
+                        ])
+                    )
+                except:
+                    pass
+
         except Exception as e:
             print(f"Subscription check error: {e}")
         await asyncio.sleep(86400)
