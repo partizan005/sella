@@ -274,6 +274,10 @@
                     <div class="form-label">Цвета (через запятую, оставь пустым если не нужно)</div>
                     <input class="form-input" id="pColors" placeholder="Белый,Голубой,Чёрный">
                 </div>
+                <div class="form-field full">
+                    <div class="form-label">Характеристики (формат: Ключ:Значение через запятую)</div>
+                    <input class="form-input" id="pSpecs" placeholder="Материал:100% хлопок, Посадка:Oversize, Бренд:Nike">
+                </div>
             </div>
             <button class="btn-add" onclick="addProduct()">+ Добавить товар</button>
         </div>
@@ -437,6 +441,17 @@ function filterProducts(query) {
     const description = document.getElementById('pDesc').value.trim();
     const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
     const colors = document.getElementById('pColors').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
+    const specsRaw = document.getElementById('pSpecs').value.trim();
+    const specs = {};
+    if (specsRaw) {
+        specsRaw.split(',').forEach(pair => {
+            const parts = pair.split(':');
+            const k = parts[0]?.trim();
+            const v = parts.slice(1).join(':').trim();
+            if (k && v) specs[k] = v;
+        });
+    }
+    const specsData = Object.keys(specs).length ? specs : null;
 
     if (!name || !price) {
         showToast('Заполните название и цену!');
@@ -452,7 +467,7 @@ function filterProducts(query) {
 
     // РЕЖИМ РЕДАКТИРОВАНИЯ
     if (editingProductId) {
-        const updateData = { name, price, category, description, sizes, colors };
+        const updateData = { name, price, category, description, sizes, colors, specs: specsData };
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
         if (error) { showToast('Ошибка при сохранении'); return; }
@@ -473,7 +488,7 @@ function filterProducts(query) {
         return;
     }
     const { error } = await db.from('products').insert([{
-        name, price, category, icon, description, sizes, colors,
+        name, price, category, icon, description, sizes, colors, specs: specsData,
         photo, photos,
         seller_id: currentSeller.id,
         seller_telegram_id: currentSeller.telegram_id,
@@ -770,6 +785,10 @@ function editProduct(id, name, price, category, description, sizes, colors) {
     document.getElementById('pDesc').value = description;
     document.getElementById('pSizes').value = sizes;
     document.getElementById('pColors').value = colors || '';
+    // Загружаем specs из allProducts
+    const product = allProducts.find(p => p.id === id);
+    const specsStr = product?.specs ? Object.entries(product.specs).map(([k,v]) => `${k}:${v}`).join(', ') : '';
+    document.getElementById('pSpecs').value = specsStr;
     const select = document.getElementById('pCategory');
     select.value = normalizeCategory(category);
     const btn = document.querySelector('.btn-add');
@@ -786,6 +805,7 @@ function cancelEdit() {
     document.getElementById('pDesc').value = '';
     document.getElementById('pSizes').value = '';
     document.getElementById('pColors').value = '';
+    document.getElementById('pSpecs').value = '';
     document.getElementById('pPhotoPreview').innerHTML = '📷 Нажмите чтобы выбрать фото';
     document.getElementById('pPhotoFile').value = '';
     uploadedPhotos = [];

@@ -997,6 +997,34 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         .product-detail-name { font-family: 'Manrope', sans-serif; font-size: 23px; line-height: 1.12; font-weight: 800; letter-spacing: -0.35px; color: var(--text); margin-bottom: 8px; }
         .product-detail-price { font-family: 'Manrope', sans-serif; font-size: 24px; line-height: 1.08; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
         .product-detail-desc { font-size: 16px; color: color-mix(in srgb, var(--text-secondary) 90%, var(--text) 10%); line-height: 1.7; margin-bottom: 18px; max-width: 36ch; }
+        .product-specs {
+            display: none;
+            background: color-mix(in srgb, var(--surface) 80%, var(--bg) 20%);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+        .product-specs-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .product-specs-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 5px 0;
+            border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+            font-size: 14px;
+        }
+        .product-specs-row:last-child { border-bottom: none; }
+        .product-specs-label { color: var(--text-secondary); }
+        .product-specs-value { font-weight: 600; color: var(--text); text-align: right; max-width: 60%; }
         .sizes-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 10px; }
         .sizes { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
         .size-btn {
@@ -1520,6 +1548,10 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
             <div class="product-detail-price" id="productPrice"></div>
             <div class="product-detail-desc" id="productDesc"></div>
+            <div class="product-specs" id="productSpecs">
+                <div class="product-specs-title">Характеристики</div>
+                <div id="productSpecsRows"></div>
+            </div>
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
             <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
@@ -2341,6 +2373,24 @@ if (allPhotos.length > 0) {
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
+
+            // Характеристики
+            const specsEl = document.getElementById('productSpecs');
+            const specsRows = document.getElementById('productSpecsRows');
+            const catalogData = window._catalog || [];
+            const productData = catalogData.find(p => p.name === name);
+            const specs = productData?.specs;
+            if (specs && typeof specs === 'object' && Object.keys(specs).length > 0) {
+                specsRows.innerHTML = Object.entries(specs).map(([k, v]) => `
+                    <div class="product-specs-row">
+                        <span class="product-specs-label">${k}</span>
+                        <span class="product-specs-value">${v}</span>
+                    </div>
+                `).join('');
+                specsEl.style.display = 'block';
+            } else {
+                specsEl.style.display = 'none';
+            }
             
             // Название магазина
             const shopNameEl = document.getElementById('productShopName');
