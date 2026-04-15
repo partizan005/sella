@@ -2176,8 +2176,8 @@ loadCatalog().then(() => {
         async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
-let query = db.from('products').select('*');
-
+            let query = db.from('products').select('*, sellers(active, plan_expires_at)');
+    
 if (shopSlug) {
     const { data: sellerData } = await db
         .from('sellers')
@@ -2198,7 +2198,16 @@ const { data, error } = await query;
                 return [];
             }
 
-            const normalized = data.map(item => ({ ...item, category: normalizeCategory(item.category) }));
+            const now = new Date();
+            const normalized = data
+                .filter(item => {
+                    const s = item.sellers;
+                    if (!s) return true;
+                    if (s.active === false) return false;
+                    if (s.plan_expires_at && new Date(s.plan_expires_at) < now) return false;
+                    return true;
+                })
+                .map(item => ({ ...item, category: normalizeCategory(item.category) }));
             window._catalog = normalized;
             window._products = window._products || {};
             window._products.clothes = normalized.filter(item => item.category === 'clothes');
@@ -2529,9 +2538,9 @@ updatePage('productPage');
                         <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
                     </div>
                     <div class="cart-item-qty">
-                        <button onclick="changeQty('${escHtml(item.name)}', -1)">−</button>
+                        <button onclick="changeQty(${cart.indexOf(item)}, -1)">−</button>
                         <span>${item.qty}</span>
-                        <button onclick="changeQty('${escHtml(item.name)}', 1)">+</button>
+                        <button onclick="changeQty(${cart.indexOf(item)}, 1)">+</button>
                     </div>
                 </div>
             `).join('');
@@ -2543,11 +2552,11 @@ updatePage('productPage');
             if (openOrderBtn) openOrderBtn.disabled = false;
         }
 
-        function changeQty(name, delta) {
-            const item = cart.find(i => i.name === name);
+        function changeQty(index, delta) {
+            const item = cart[index];
             if (item) {
                 item.qty += delta;
-                if (item.qty <= 0) cart = cart.filter(i => i.name !== name);
+                if (item.qty <= 0) cart.splice(index, 1);
             }
             updateCartBadge();
             renderCart();

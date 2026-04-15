@@ -80,11 +80,20 @@ async def send_order(request):
             return web.json_response({"ok": False, "error": "Invalid order_id"}, status=400)
 
         # Проверяем что продавцы реально существуют в базе
+        from datetime import datetime, timezone
         valid_seller_id = None
         for sid in seller_ids:
-            check = supabase.table("sellers").select("id").eq("id", sid).execute()
+            check = supabase.table("sellers").select("id, active, plan_expires_at").eq("id", sid).execute()
             if not check.data:
                 return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
+            seller = check.data[0]
+            if not seller.get("active"):
+                return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
+            expires = seller.get("plan_expires_at")
+            if expires:
+                exp_dt = datetime.fromisoformat(expires.replace("Z", "+00:00"))
+                if exp_dt < datetime.now(timezone.utc):
+                    return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
             if valid_seller_id is None:
                 valid_seller_id = sid
 
