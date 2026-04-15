@@ -144,9 +144,26 @@ async def send_order(request):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
+import hashlib
+
+ADMIN_SECRET = hashlib.md5(f"nevo_admin_{ADMIN_CHAT_ID}".encode()).hexdigest()[:16]
+
+async def verify_admin(request):
+    try:
+        data = await request.json()
+        token = data.get("token", "")
+        admin_id = data.get("admin_id", "")
+        if token == ADMIN_SECRET and admin_id == ADMIN_CHAT_ID:
+            return web.json_response({"ok": True})
+        return web.json_response({"ok": False}, status=403)
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
+app.router.add_post("/verify-admin", verify_admin)
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
+app.router.add_route('OPTIONS', '/verify-admin', lambda r: web.Response())
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
