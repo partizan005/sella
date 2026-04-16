@@ -46,11 +46,12 @@ def get_main_menu():
         resize_keyboard=True
     )
 
-def get_owner_menu():
+def get_owner_menu(seller_id=None):
+    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/admin.html?seller_id={ADMIN_CHAT_ID}"))],
+            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
             [KeyboardButton(text="🛠 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}&token={ADMIN_SECRET}"))]
         ],
         resize_keyboard=True
@@ -58,7 +59,7 @@ def get_owner_menu():
 
 def get_seller_menu(seller_id=None, is_admin=False):
     if is_admin:
-        return get_owner_menu()
+        return get_owner_menu(seller_id=seller_id)
     admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
     return ReplyKeyboardMarkup(
         keyboard=[
