@@ -1868,6 +1868,7 @@ function updateTelegramBackButton(pageId) {
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
         const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
+        const CART_STORAGE_KEY = 'nevo_cart_v1';
 
         let cart = [];
         let currentCategory = null;
@@ -2045,9 +2046,9 @@ function updateTelegramBackButton(pageId) {
 
 
         function openCart() {
+            document.body.className = 'theme-neutral';
             updatePage('cartPage');
             renderCart();
-            
         }
 
         async function openProfile() {
@@ -2686,7 +2687,7 @@ updatePage('productPage');
         }
 
         // ===== КОРЗИНА =====
-        const CART_STORAGE_KEY = 'nevo_cart_v1';
+       
 
         function saveCart() {
             localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
