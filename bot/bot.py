@@ -226,7 +226,10 @@ async def activate_subscription(message: Message):
         return
     parts = message.text.split("_")
     plan = parts[1]
-    telegram_id = parts[2]
+    if plan not in ('basic', 'pro'):
+        await message.answer("❌ Неверный тариф.")
+        return
+    telegram_id = parts[2] 
     expires_at = (datetime.now() + timedelta(days=30)).isoformat()
     supabase.table("sellers").update({
         "plan": plan,
@@ -246,7 +249,7 @@ async def approve_seller(message: Message):
     if message.from_user.id != ADMIN_CHAT_ID:
         return
     telegram_id = message.text.split("_")[1]
-    supabase.table("sellers").update({"status": "active"}).eq("telegram_id", telegram_id).execute()
+    supabase.table("sellers").update({"status": "active", "active": True}).eq("telegram_id", telegram_id).execute()
     result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
     seller = result.data[0] if result.data else None
     shop_url = f"https://sella-chi.vercel.app?shop={seller['slug']}" if seller and seller.get('slug') else "https://sella-chi.vercel.app"
@@ -517,6 +520,9 @@ async def forward_to_seller(message: Message, state: FSMContext):
     data = await state.get_data()
     seller_id = data.get("msg_seller_id")
     if not seller_id:
+        return
+    if not message.text:
+        await message.answer("Отправьте текстовое сообщение.")
         return
     
     await bot.send_message(
