@@ -1294,19 +1294,62 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         .order-summary-total { display: flex; justify-content: space-between; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
         .order-form-note { font-size: 13px; line-height: 1.45; color: var(--text-secondary); margin-bottom: 14px; }
         #toast {
-            display: none;
-            position: fixed;
-            bottom: 80px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: var(--button);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 20px;
-            font-size: 13px;
-            z-index: 999;
-            white-space: nowrap;
-        }
+    display: none;
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2E2A27;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 999;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+#toast.visible {
+    opacity: 1;
+}
+#cart-toast {
+    display: none;
+    position: fixed;
+    bottom: 90px;
+    left: 16px;
+    right: 16px;
+    background: #2E2A27;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 13px;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    transform: translateY(8px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+}
+#cart-toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+#cart-toast-btn {
+    background: var(--button);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+}
         .nav-item {
     appearance: none;
     -webkit-appearance: none;
@@ -1725,6 +1768,10 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         </div>
 
         <div id="toast"></div>
+        <div id="cart-toast" style="display:none;">
+            <span id="cart-toast-msg">Товар добавлен в корзину</span>
+            <button id="cart-toast-btn" onclick="openCart(); hideCartToast();">Перейти →</button>
+        </div>
 
         <div class="bottom-nav" id="bottomNav">
             <button class="nav-item active" data-nav="home" onclick="goHome()">
@@ -1897,6 +1944,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         loadOrderHistory();
+        loadCart();
 
         // ===== НАВИГАЦИЯ =====
         const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage']);
@@ -2638,6 +2686,23 @@ updatePage('productPage');
         }
 
         // ===== КОРЗИНА =====
+        const CART_STORAGE_KEY = 'nevo_cart_v1';
+
+        function saveCart() {
+            localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+        }
+
+        function loadCart() {
+            try {
+                const stored = localStorage.getItem(CART_STORAGE_KEY);
+                cart = stored ? JSON.parse(stored) : [];
+                if (!Array.isArray(cart)) cart = [];
+            } catch(e) {
+                cart = [];
+            }
+            updateCartBadge();
+        }
+
         function addToCart(name, price) {
             const existing = cart.find(item => item.name === name);
             if (existing) {
@@ -2646,7 +2711,8 @@ updatePage('productPage');
                 cart.push({ name, price: Number(price), qty: 1 });
             }
             updateCartBadge();
-            showToast(name + ' добавлен в корзину');
+            saveCart();
+            showCartToast();
         }
 
         function updateCartBadge() {
@@ -2705,6 +2771,7 @@ updatePage('productPage');
                 if (item.qty <= 0) cart.splice(index, 1);
             }
             updateCartBadge();
+            saveCart();
             renderCart();
         }
 
@@ -2993,11 +3060,31 @@ function escHtml(str) {
                 .replace(/'/g, '&#39;');
         }
 // ===== TOAST =====
+let _toastTimer = null;
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.innerText = msg;
             toast.style.display = 'block';
-            setTimeout(() => toast.style.display = 'none', 2000);
+            requestAnimationFrame(() => toast.classList.add('visible'));
+            clearTimeout(_toastTimer);
+            _toastTimer = setTimeout(() => {
+                toast.classList.remove('visible');
+                setTimeout(() => toast.style.display = 'none', 220);
+            }, 2000);
+        }
+
+        let _cartToastTimer = null;
+        function showCartToast() {
+            const toast = document.getElementById('cart-toast');
+            toast.style.display = 'flex';
+            requestAnimationFrame(() => toast.classList.add('visible'));
+            clearTimeout(_cartToastTimer);
+            _cartToastTimer = setTimeout(() => hideCartToast(), 3500);
+        }
+        function hideCartToast() {
+            const toast = document.getElementById('cart-toast');
+            toast.classList.remove('visible');
+            setTimeout(() => toast.style.display = 'none', 220);
         }
     </script>
 
