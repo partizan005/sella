@@ -1665,7 +1665,6 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="sizes" id="productColors"></div>
         </div>
         <div class="product-action-bar" id="productActionBar" style="display:none;">
-            <div style="text-align:center;font-size:11px;color:var(--text-secondary);margin-bottom:6px;letter-spacing:0.3px;opacity:0.7;">Безопасная оплата · Nevo</div>
             <div class="product-action-bar-inner">
                 <button class="product-action-btn product-action-btn-secondary" id="productContactBtn" style="display:none;">
                     Написать продавцу
@@ -2514,9 +2513,9 @@ if (allPhotos.length > 0) {
             const cityDelivery = deliveryRows.city ?? true;
             const russiaDelivery = deliveryRows.russia ?? true;
             deliveryBody.innerHTML = `
-                ${pickup ? `<div class="product-delivery-row"><span class="product-delivery-icon">🏠</span><div><div class="product-delivery-label">Самовывоз</div>Уточните адрес у продавца</div></div>` : ''}
-                ${cityDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">🚗</span><div><div class="product-delivery-label">Доставка по городу</div>Сроки и стоимость уточняйте у продавца</div></div>` : ''}
-                ${russiaDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">📦</span><div><div class="product-delivery-label">Доставка по России</div>СДЭК, Почта России — по тарифам перевозчика</div></div>` : ''}
+                ${pickup ? `<div class="product-delivery-row"><span class="product-delivery-icon">•</span><div><div class="product-delivery-label">Самовывоз</div>Уточните адрес у продавца</div></div>` : ''}
+                ${cityDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">•</span><div><div class="product-delivery-label">Доставка по городу</div>Сроки и стоимость уточняйте у продавца</div></div>` : ''}
+                ${russiaDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">•</span><div><div class="product-delivery-label">Доставка по России</div>СДЭК, Почта России — по тарифам перевозчика</div></div>` : ''}
             `;
             document.getElementById('productDelivery').classList.remove('open');
 
