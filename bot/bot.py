@@ -17,7 +17,6 @@ TOKEN = os.getenv("BOT_TOKEN", "...")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 1459174454
-import hashlib
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
@@ -322,6 +321,9 @@ async def my_subscription(message: Message):
 async def yoomoney_check(callback: CallbackQuery):
     parts = callback.data.split("_")
     plan = parts[2]
+    if plan not in ('basic', 'pro'):
+        await callback.answer()
+        return
     user_id = str(callback.from_user.id)
     label = f"{plan}_{user_id}"
     async with aiohttp.ClientSession() as session:
@@ -436,7 +438,7 @@ async def sbp_paid(callback: CallbackQuery):
     )
     await callback.answer()
 
-@dp.callback_query(lambda c: c.data.startswith("subscribe_"))
+@dp.callback_query(lambda c: c.data in ("subscribe_basic", "subscribe_pro"))
 async def process_subscription(callback: CallbackQuery):
     plan = callback.data.split("_")[1]
     if plan == "basic":
@@ -524,6 +526,9 @@ async def forward_to_seller(message: Message, state: FSMContext):
     if not message.text:
         await message.answer("Отправьте текстовое сообщение.")
         return
+    if len(message.text) > 1000:
+        await message.answer("Сообщение слишком длинное. Максимум 500 символов.")
+        return
     
     await bot.send_message(
         int(seller_id),
@@ -586,7 +591,7 @@ async def support(message: Message):
 async def my_orders(message: Message):
     seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     
-    if seller_result.data and seller_result.data[0]["status"] == "active":
+    if seller_result.data and seller_result.data[0]["status"] == "active" and seller_result.data[0].get("active") == True:
         # ПРОДАВЕЦ — показываем входящие заказы
         seller = seller_result.data[0]
         orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=False).limit(20).execute()
