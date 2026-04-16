@@ -1092,19 +1092,26 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     content: '›';
     font-size: 18px;
     color: var(--accent);
-    transition: transform 0.2s;
+    transition: transform 0.26s ease;
     line-height: 1;
+    display: inline-block;
 }
 .product-delivery.open .product-delivery-header::after {
     transform: rotate(90deg);
 }
 .product-delivery-body {
-    display: none;
-    padding: 0 14px 14px;
-    border-top: 1px solid var(--border);
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    padding: 0 14px;
+    border-top: 0px solid var(--border);
+    transition: max-height 0.26s ease, opacity 0.22s ease, padding 0.26s ease, border-top-width 0.26s ease;
 }
 .product-delivery.open .product-delivery-body {
-    display: block;
+    max-height: 400px;
+    opacity: 1;
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--border);
 }
 .product-delivery-row {
     display: flex;
