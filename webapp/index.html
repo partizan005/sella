@@ -2305,7 +2305,7 @@ const { data, error } = await query;
 
             const list = (items || []).slice(0, 6);
             if (list.length === 0) {
-                picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:left;">Товары не найдены</div>';
+                picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:center;">Товары не найдены</div>';
                 return;
             }
 
