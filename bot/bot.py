@@ -319,7 +319,7 @@ async def my_subscription(message: Message):
 async def yoomoney_check(callback: CallbackQuery):
     parts = callback.data.split("_")
     plan = parts[2]
-    user_id = parts[3]
+    user_id = str(callback.from_user.id)
     label = f"{plan}_{user_id}"
     async with aiohttp.ClientSession() as session:
         async with session.get(
@@ -410,7 +410,10 @@ async def subscribe_sbp(callback: CallbackQuery):
 async def sbp_paid(callback: CallbackQuery):
     parts = callback.data.split("_")
     plan = parts[2]
-    user_id = parts[3]
+    user_id = str(callback.from_user.id)
+    if plan not in ('basic', 'pro'):
+        await callback.answer()
+        return
     result = supabase.table("sellers").select("*").eq("telegram_id", user_id).execute()
     seller = result.data[0] if result.data else None
     shop_name = seller['shop_name'] if seller else "Неизвестный"
@@ -531,6 +534,17 @@ async def update_order_status(callback: CallbackQuery):
     parts = callback.data.split("_")
     order_id = parts[2]
     status = parts[3]
+
+    # Проверяем что продавец владеет этим заказом
+    seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(callback.from_user.id)).execute()
+    if not seller_check.data:
+        await callback.answer("⛔ Доступ запрещён")
+        return
+    seller_id = seller_check.data[0]["id"]
+    order_check = supabase.table("orders").select("id").eq("id", order_id).eq("seller_id", seller_id).execute()
+    if not order_check.data:
+        await callback.answer("⛔ Это не ваш заказ")
+        return
 
     status_map = {
         "assembly": "📦 В сборке",
