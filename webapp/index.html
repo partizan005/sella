@@ -1762,12 +1762,12 @@ function updateTelegramBackButton(pageId) {
                 <div class="order-history-card">
                     <div class="order-history-card-head">
                         <div>
-                            <div class="order-history-id">Заказ #${order.id}</div>
+                            <div class="order-history-id">Заказ #${escHtml(order.id)}</div>
                             <div class="order-history-date">${formatOrderHistoryDate(order.createdAt)}</div>
                         </div>
-                        <div class="order-history-status">${order.status}</div>
+                        <div class="order-history-status">${escHtml(order.status)}</div>
                     </div>
-                    <div class="order-history-summary">${order.summary}</div>
+                    <div class="order-history-summary">${escHtml(order.summary)}</div>
                     <div class="order-history-total">
                         <div class="order-history-total-label">Итого</div>
                         <div class="order-history-total-value">${Number(order.total).toLocaleString()} ₽</div>
