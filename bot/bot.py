@@ -46,18 +46,29 @@ def get_main_menu():
         resize_keyboard=True
     )
 
-def get_seller_menu(seller_id=None, is_admin=False):
-    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
-    keyboard = [
-        [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-        [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
-        [KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="💎 Моя подписка")],
-        [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
-    ]
-    if is_admin:
-        keyboard.append([KeyboardButton(text="👑 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}&token={ADMIN_SECRET}"))])
-    return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
+def get_owner_menu():
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/admin.html?seller_id={ADMIN_CHAT_ID}"))],
+            [KeyboardButton(text="🛠 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}&token={ADMIN_SECRET}"))]
+        ],
+        resize_keyboard=True
+    )
 
+def get_seller_menu(seller_id=None, is_admin=False):
+    if is_admin:
+        return get_owner_menu()
+    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
+            [KeyboardButton(text="📄 Моя подписка"), KeyboardButton(text="📦 Мои заказы")],
+            [KeyboardButton(text="💬 Поддержка")]
+        ],
+        resize_keyboard=True
+    )
 # ===== СТАРТ =====
 
 @dp.message(Command("start"))
@@ -276,7 +287,7 @@ async def reject_seller(message: Message):
     await message.answer(f"❌ Продавец {telegram_id} отклонён!")
 
 # ===== ПОДПИСКА =====
-@dp.message(F.text == "💎 Моя подписка")
+@dp.message(F.text == "📄 Моя подписка")
 async def my_subscription(message: Message):
     result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     if not result.data:
