@@ -1029,6 +1029,105 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         .product-specs-label { color: var(--text-secondary); }
         .product-specs-value { font-weight: 600; color: var(--text); text-align: right; max-width: 60%; }
         .sizes-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 10px; }
+        .product-stock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+.product-stock.in-stock {
+    background: rgba(74, 160, 100, 0.10);
+    border: 1px solid rgba(74, 160, 100, 0.20);
+    color: #3a8f5a;
+}
+.product-stock.low-stock {
+    background: rgba(220, 150, 40, 0.10);
+    border: 1px solid rgba(220, 150, 40, 0.22);
+    color: #b87a1a;
+}
+.product-stock.last-size {
+    background: rgba(185, 146, 114, 0.10);
+    border: 1px solid rgba(185, 146, 114, 0.22);
+    color: var(--accent);
+}
+.product-stock.last-item {
+    background: rgba(200, 70, 70, 0.08);
+    border: 1px solid rgba(200, 70, 70, 0.18);
+    color: #b84444;
+}
+.product-stock::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+.product-delivery {
+    margin: 14px 0 4px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
+}
+.product-delivery-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    cursor: pointer;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.2px;
+}
+.product-delivery-header::after {
+    content: '›';
+    font-size: 18px;
+    color: var(--accent);
+    transition: transform 0.2s;
+    line-height: 1;
+}
+.product-delivery.open .product-delivery-header::after {
+    transform: rotate(90deg);
+}
+.product-delivery-body {
+    display: none;
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--border);
+}
+.product-delivery.open .product-delivery-body {
+    display: block;
+}
+.product-delivery-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+.product-delivery-row:last-child { border-bottom: none; }
+.product-delivery-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+.product-delivery-label {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+}
         .sizes { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
         .size-btn {
             background: var(--surface);
@@ -1550,19 +1649,25 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div id="productShopName" style="display:none;font-size:13px;color:#7A5C43;margin-top:4px;margin-bottom:12px;font-family:'Manrope',sans-serif;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;cursor:pointer;"></div>
             <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
             <div class="product-detail-price" id="productPrice"></div>
+            <div id="productStock" class="product-stock" style="display:none;"></div>
             <div class="product-detail-desc" id="productDesc"></div>
             <div class="product-specs" id="productSpecs">
                 <div class="product-specs-title">Характеристики</div>
                 <div id="productSpecsRows"></div>
             </div>
-            <div class="sizes-title" id="sizesTitle">Размер</div>
+        </div>
+        <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
+            <div class="product-delivery-header">Доставка и получение</div>
+            <div class="product-delivery-body" id="productDeliveryBody"></div>
+        </div>
+        <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
             <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
             <div class="sizes" id="productColors"></div>
         
         </div>
         <div class="product-action-bar" id="productActionBar" style="display:none;">
-            <div style="text-align:center;font-size:11px;color:var(--text-secondary);margin-bottom:6px;letter-spacing:0.3px;">Доставка по России · Возврат 14 дней</div>
+            <div style="text-align:center;font-size:11px;color:var(--text-secondary);margin-bottom:6px;letter-spacing:0.3px;opacity:0.7;">Безопасная оплата · Nevo</div>
             <div class="product-action-bar-inner">
                 <button class="product-action-btn product-action-btn-secondary" id="productContactBtn" style="display:none;">
                     Написать продавцу
@@ -2385,6 +2490,35 @@ if (allPhotos.length > 0) {
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
+            // Наличие
+            const stockEl = document.getElementById('productStock');
+            const stockStatus = productData?.stock_status || 'in_stock';
+            const stockMap = {
+                'in_stock':   { cls: 'in-stock',   label: 'В наличии' },
+                'low_stock':  { cls: 'low-stock',  label: 'Осталось мало' },
+                'last_size':  { cls: 'last-size',  label: 'Последний размер' },
+                'last_item':  { cls: 'last-item',  label: 'Последний экземпляр' },
+                'out_stock':  { cls: 'last-item',  label: 'Нет в наличии' }
+            };
+            const stockInfo = stockMap[stockStatus] || stockMap['in_stock'];
+            stockEl.className = `product-stock ${stockInfo.cls}`;
+            stockEl.textContent = stockInfo.label;
+            stockEl.style.display = 'inline-flex';
+
+            // Доставка
+            const deliveryBody = document.getElementById('productDeliveryBody');
+            const deliveryRows = productData?.delivery
+                ? JSON.parse(typeof productData.delivery === 'string' ? productData.delivery : '{}')
+                : {};
+            const pickup = deliveryRows.pickup ?? true;
+            const cityDelivery = deliveryRows.city ?? true;
+            const russiaDelivery = deliveryRows.russia ?? true;
+            deliveryBody.innerHTML = `
+                ${pickup ? `<div class="product-delivery-row"><span class="product-delivery-icon">🏠</span><div><div class="product-delivery-label">Самовывоз</div>Уточните адрес у продавца</div></div>` : ''}
+                ${cityDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">🚗</span><div><div class="product-delivery-label">Доставка по городу</div>Сроки и стоимость уточняйте у продавца</div></div>` : ''}
+                ${russiaDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">📦</span><div><div class="product-delivery-label">Доставка по России</div>СДЭК, Почта России — по тарифам перевозчика</div></div>` : ''}
+            `;
+            document.getElementById('productDelivery').classList.remove('open');
 
             // Характеристики
             const specsEl = document.getElementById('productSpecs');
@@ -2489,6 +2623,9 @@ updatePage('productPage');
             document.querySelectorAll('#productColors .size-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             selectedColor = color;
+        }
+        function toggleDelivery() {
+            document.getElementById('productDelivery').classList.toggle('open');
         }
 
         // ===== КОРЗИНА =====
