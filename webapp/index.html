@@ -2488,6 +2488,8 @@ if (allPhotos.length > 0) {
             document.getElementById('productName').innerText = name;
             document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
             document.getElementById('productDesc').innerText = desc;
+            const catalogData = window._catalog || [];
+            const productData = catalogData.find(p => p.name === name);
             // Наличие
             const stockEl = document.getElementById('productStock');
             const stockStatus = productData?.stock_status || 'in_stock';
@@ -2521,8 +2523,6 @@ if (allPhotos.length > 0) {
             // Характеристики
             const specsEl = document.getElementById('productSpecs');
             const specsRows = document.getElementById('productSpecsRows');
-            const catalogData = window._catalog || [];
-            const productData = catalogData.find(p => p.name === name);
             const specs = productData?.specs;
             if (specs && typeof specs === 'object' && Object.keys(specs).length > 0) {
                 specsRows.innerHTML = Object.entries(specs).map(([k, v]) => `
