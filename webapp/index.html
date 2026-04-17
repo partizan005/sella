@@ -2884,6 +2884,13 @@ fullscreenStage.addEventListener('touchend', (e) => {
         fullscreenIsDragging = false;
     }
 });
+fullscreenStage.addEventListener('touchcancel', () => {
+    fullscreenLastTouchDistance = 0;
+    fullscreenIsDragging = false;
+});
+window.addEventListener('mouseleave', () => {
+    fullscreenMouseDown = false;
+});
 
 let fullscreenMouseDown = false;
 
