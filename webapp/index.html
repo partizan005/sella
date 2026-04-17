@@ -2341,7 +2341,7 @@ loadCatalog().then(() => {
         async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
-            let query = db.from('products').select('*, sellers(active, plan_expires_at)');
+            let query = db.from('products').select('id, name, price, description, category, icon, sizes, colors, specs, photo, photos, brand, stock_status, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
     
 if (shopSlug) {
     const { data: sellerData } = await db
