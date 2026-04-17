@@ -2577,7 +2577,11 @@ function addToCartById(category, index) {
             currentProduct = { icon, name, price };
             selectedSize = null;
             selectedColor = null;
-            const productImgEl = document.getElementById('productImg');
+            let productImgElOld = document.getElementById('productImg');
+const cleanProductImgEl = productImgElOld.cloneNode(false);
+productImgElOld.parentNode.replaceChild(cleanProductImgEl, productImgElOld);
+
+const productImgEl = document.getElementById('productImg');
 const allPhotos = Array.isArray(photos) && photos.length > 0 ? photos : (photo ? [photo] : []);
 currentPhotoIndex = 0;
 
@@ -2767,7 +2771,23 @@ updatePage('productPage');
 
 function applyFullscreenTransform() {
     const img = document.getElementById('photoFullscreenImg');
-    if (!img) return;
+    const stage = document.getElementById('photoFullscreenStage');
+    if (!img || !stage) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const imgRect = img.getBoundingClientRect();
+
+    const baseWidth = imgRect.width / fullscreenScale;
+    const baseHeight = imgRect.height / fullscreenScale;
+
+    const scaledWidth = baseWidth * fullscreenScale;
+    const scaledHeight = baseHeight * fullscreenScale;
+
+    const maxTranslateX = Math.max(0, (scaledWidth - stageRect.width) / 2);
+    const maxTranslateY = Math.max(0, (scaledHeight - stageRect.height) / 2);
+
+    fullscreenTranslateX = Math.max(-maxTranslateX, Math.min(maxTranslateX, fullscreenTranslateX));
+    fullscreenTranslateY = Math.max(-maxTranslateY, Math.min(maxTranslateY, fullscreenTranslateY));
 
     img.style.transform = `translate(${fullscreenTranslateX}px, ${fullscreenTranslateY}px) scale(${fullscreenScale})`;
 }
@@ -2869,9 +2889,13 @@ fullscreenStage.addEventListener('touchmove', (e) => {
     if (e.touches.length === 1 && fullscreenIsDragging && fullscreenScale > 1) {
         e.preventDefault();
 
-        fullscreenTranslateX = e.touches[0].clientX - fullscreenStartX;
-        fullscreenTranslateY = e.touches[0].clientY - fullscreenStartY;
-        applyFullscreenTransform();
+        const nextX = e.touches[0].clientX - fullscreenStartX;
+const nextY = e.touches[0].clientY - fullscreenStartY;
+
+fullscreenTranslateX += (nextX - fullscreenTranslateX) * 0.35;
+fullscreenTranslateY += (nextY - fullscreenTranslateY) * 0.35;
+
+applyFullscreenTransform();
     }
 }, { passive: false });
 
@@ -2906,9 +2930,13 @@ fullscreenStage.addEventListener('mousedown', (e) => {
 window.addEventListener('mousemove', (e) => {
     if (!fullscreenMouseDown || fullscreenScale <= 1) return;
 
-    fullscreenTranslateX = e.clientX - fullscreenStartX;
-    fullscreenTranslateY = e.clientY - fullscreenStartY;
-    applyFullscreenTransform();
+    const nextX = e.clientX - fullscreenStartX;
+const nextY = e.clientY - fullscreenStartY;
+
+fullscreenTranslateX += (nextX - fullscreenTranslateX) * 0.35;
+fullscreenTranslateY += (nextY - fullscreenTranslateY) * 0.35;
+
+applyFullscreenTransform();
 });
 
 window.addEventListener('mouseup', () => {
