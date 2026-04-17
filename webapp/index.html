@@ -2552,34 +2552,15 @@ document.getElementById('productName').innerText = name;
             document.getElementById('productDesc').innerText = desc;
             const catalogData = window._catalog || [];
             let productData = catalogData.find(p => p.name === name);
-            // Обновляем данные товара из базы если есть seller_id
+           const brandEl = document.getElementById('productBrand');
+            brandEl.style.display = 'none';
             if (productData?.id) {
-                db.from('products').select('*').eq('id', productData.id).single().then(({ data }) => {
-                    if (data) {
-                        // Обновляем в каталоге
-                        const idx = (window._catalog || []).findIndex(p => p.id === data.id);
-                        if (idx !== -1) window._catalog[idx] = { ...window._catalog[idx], ...data };
-                        // Обновляем бренд на странице
-                        const brand = data.brand;
-                        const brandEl = document.getElementById('productBrand');
-                        if (brandEl) {
-                            if (brand) {
-                                brandEl.innerText = brand;
-                                brandEl.style.display = 'block';
-                            } else {
-                                brandEl.style.display = 'none';
-                            }
-                        }
+                db.from('products').select('brand').eq('id', productData.id).single().then(({ data }) => {
+                    if (data?.brand) {
+                        brandEl.innerText = data.brand;
+                        brandEl.style.display = 'block';
                     }
                 });
-            }
-            const brand = productData?.brand;
-            const brandEl = document.getElementById('productBrand');
-            if (brand) {
-                brandEl.innerText = brand;
-                brandEl.style.display = 'block';
-            } else {
-                brandEl.style.display = 'none';
             }
             // Наличие
             const stockEl = document.getElementById('productStock');
