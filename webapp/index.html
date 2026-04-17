@@ -548,15 +548,29 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.92);
+    background: rgba(0,0,0,0.94);
     z-index: 9999;
     align-items: center;
     justify-content: center;
-    cursor: zoom-out;
+    overflow: hidden;
+    touch-action: none;
 }
+
 .photo-fullscreen-overlay.active {
     display: flex;
 }
+
+.photo-fullscreen-stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+}
+
 .photo-fullscreen-overlay img {
     width: auto;
     height: auto;
@@ -565,6 +579,12 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     object-fit: contain;
     border-radius: 12px;
     background: #111;
+    user-select: none;
+    -webkit-user-drag: none;
+    touch-action: none;
+    transform-origin: center center;
+    transition: transform 0.08s linear;
+    will-change: transform;
 }
 
 .product-img img,
@@ -1790,9 +1810,12 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
 
         </div>
-        <div id="photoFullscreen" class="photo-fullscreen-overlay" onclick="closeFullscreen()">
-            <button id="photoFullscreenClose" type="button" onclick="event.stopPropagation(); closeFullscreen()" style="position:absolute;top:18px;right:18px;width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;">×</button>
-            <img id="photoFullscreenImg" src="" alt="">
+        <div id="photoFullscreen" class="photo-fullscreen-overlay" onclick="handleFullscreenBackdrop(event)">
+            <button id="photoFullscreenClose" type="button" onclick="event.stopPropagation(); closeFullscreen()" style="position:absolute;top:18px;right:18px;width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">×</button>
+        
+            <div id="photoFullscreenStage" class="photo-fullscreen-stage">
+                <img id="photoFullscreenImg" src="" alt="">
+            </div>
         </div>
         <div id="toast"></div>
         <div id="cart-toast" style="display:none;">
@@ -2731,19 +2754,159 @@ updatePage('productPage');
         function toggleDelivery() {
             document.getElementById('productDelivery').classList.toggle('open');
         }
-        function openFullscreen(src) {
+        function resetFullscreenZoom() {
+    fullscreenScale = 1;
+    fullscreenTranslateX = 0;
+    fullscreenTranslateY = 0;
+    fullscreenStartX = 0;
+    fullscreenStartY = 0;
+    fullscreenLastTouchDistance = 0;
+    fullscreenIsDragging = false;
+    applyFullscreenTransform();
+}
+
+function applyFullscreenTransform() {
+    const img = document.getElementById('photoFullscreenImg');
+    if (!img) return;
+
+    img.style.transform = `translate(${fullscreenTranslateX}px, ${fullscreenTranslateY}px) scale(${fullscreenScale})`;
+}
+
+function openFullscreen(src) {
     const overlay = document.getElementById('photoFullscreen');
     const img = document.getElementById('photoFullscreenImg');
+
     img.src = src;
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
+    resetFullscreenZoom();
 }
 
 function closeFullscreen() {
     const overlay = document.getElementById('photoFullscreen');
     overlay.classList.remove('active');
     document.body.style.overflow = '';
+    resetFullscreenZoom();
 }
+
+function handleFullscreenBackdrop(event) {
+    if (event.target.id === 'photoFullscreen') {
+        closeFullscreen();
+    }
+}
+function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+function clampFullscreenScale(scale) {
+    return Math.min(4, Math.max(1, scale));
+}
+
+const fullscreenStage = document.getElementById('photoFullscreenStage');
+
+fullscreenStage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+
+    const delta = e.deltaY > 0 ? -0.2 : 0.2;
+    fullscreenScale = clampFullscreenScale(fullscreenScale + delta);
+
+    if (fullscreenScale === 1) {
+        fullscreenTranslateX = 0;
+        fullscreenTranslateY = 0;
+    }
+
+    applyFullscreenTransform();
+}, { passive: false });
+
+fullscreenStage.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+
+    if (fullscreenScale > 1) {
+        resetFullscreenZoom();
+    } else {
+        fullscreenScale = 2;
+        applyFullscreenTransform();
+    }
+});
+
+fullscreenStage.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+        fullscreenLastTouchDistance = getTouchDistance(e.touches);
+        fullscreenIsDragging = false;
+        return;
+    }
+
+    if (e.touches.length === 1 && fullscreenScale > 1) {
+        fullscreenIsDragging = true;
+        fullscreenStartX = e.touches[0].clientX - fullscreenTranslateX;
+        fullscreenStartY = e.touches[0].clientY - fullscreenTranslateY;
+    }
+}, { passive: false });
+
+fullscreenStage.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2) {
+        e.preventDefault();
+
+        const newDistance = getTouchDistance(e.touches);
+        if (fullscreenLastTouchDistance) {
+            const ratio = newDistance / fullscreenLastTouchDistance;
+            fullscreenScale = clampFullscreenScale(fullscreenScale * ratio);
+
+            if (fullscreenScale === 1) {
+                fullscreenTranslateX = 0;
+                fullscreenTranslateY = 0;
+            }
+
+            applyFullscreenTransform();
+        }
+
+        fullscreenLastTouchDistance = newDistance;
+        return;
+    }
+
+    if (e.touches.length === 1 && fullscreenIsDragging && fullscreenScale > 1) {
+        e.preventDefault();
+
+        fullscreenTranslateX = e.touches[0].clientX - fullscreenStartX;
+        fullscreenTranslateY = e.touches[0].clientY - fullscreenStartY;
+        applyFullscreenTransform();
+    }
+}, { passive: false });
+
+fullscreenStage.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+        fullscreenLastTouchDistance = 0;
+    }
+
+    if (e.touches.length === 0) {
+        fullscreenIsDragging = false;
+    }
+});
+
+let fullscreenMouseDown = false;
+
+fullscreenStage.addEventListener('mousedown', (e) => {
+    if (fullscreenScale <= 1) return;
+
+    e.preventDefault();
+    fullscreenMouseDown = true;
+    fullscreenStartX = e.clientX - fullscreenTranslateX;
+    fullscreenStartY = e.clientY - fullscreenTranslateY;
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (!fullscreenMouseDown || fullscreenScale <= 1) return;
+
+    fullscreenTranslateX = e.clientX - fullscreenStartX;
+    fullscreenTranslateY = e.clientY - fullscreenStartY;
+    applyFullscreenTransform();
+});
+
+window.addEventListener('mouseup', () => {
+    fullscreenMouseDown = false;
+});
         // ===== КОРЗИНА =====
        
 
