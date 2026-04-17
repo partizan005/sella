@@ -544,6 +544,25 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     justify-content: center;
     overflow: hidden;
 }
+.photo-fullscreen-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+}
+.photo-fullscreen-overlay.active {
+    display: flex;
+}
+.photo-fullscreen-overlay img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    padding: 16px;
+}
 
 .product-img img,
 .home-pick-media img,
@@ -1768,7 +1787,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
 
         </div>
-
+        <div id="photoFullscreen" class="photo-fullscreen-overlay" onclick="closeFullscreen()">
+            <img id="photoFullscreenImg" src="" alt="">
+        </div>
         <div id="toast"></div>
         <div id="cart-toast" style="display:none;">
             <span id="cart-toast-msg">Товар добавлен в корзину</span>
@@ -2049,6 +2070,7 @@ function updateTelegramBackButton(pageId) {
 
         function openCart() {
             document.body.className = 'theme-neutral';
+            hideCartToast();
             updatePage('cartPage');
             renderCart();
         }
@@ -2530,7 +2552,7 @@ if (allPhotos.length > 0) {
         <div class="photo-slider" id="photoSlider">
             ${allPhotos.map((p, i) => `
                 <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
-                    <img src="${p}" alt="${name}">
+                    <img src="${p}" alt="${name}" onclick="openFullscreen('${p}')" style="cursor:zoom-in;">
                 </div>
             `).join('')}
         </div>
@@ -2692,7 +2714,13 @@ updatePage('productPage');
         function toggleDelivery() {
             document.getElementById('productDelivery').classList.toggle('open');
         }
-
+        function openFullscreen(src) {
+            document.getElementById('photoFullscreenImg').src = src;
+            document.getElementById('photoFullscreen').classList.add('active');
+        }
+        function closeFullscreen() {
+            document.getElementById('photoFullscreen').classList.remove('active');
+        }
         // ===== КОРЗИНА =====
        
 
