@@ -500,15 +500,17 @@ function filterProducts(query) {
     if (editingProductId) {
         const existingProduct = allProducts.find(p => p.id === editingProductId);
         const updateData = { 
-            name, 
+            name,
             brand: brand !== null ? brand : (existingProduct?.brand || null),
             price, 
             category, 
-            description, 
-            sizes: sizes || null, 
-            colors: colors || null, 
-            specs: specsData 
-        };        if (photo) { updateData.photo = photo; updateData.photos = photos; }
+            description: description || existingProduct?.description || null,
+            sizes: sizes || existingProduct?.sizes || null,
+            colors: colors || existingProduct?.colors || null,
+            specs: specsData || existingProduct?.specs || null
+        };       
+        
+        if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
         if (error) { showToast('Ошибка при сохранении'); return; }
         showToast('Товар обновлён! ✅');
