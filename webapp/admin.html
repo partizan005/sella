@@ -262,6 +262,7 @@
                 <div class="form-field full">
                     <div class="form-label">Фото товара (до 5 штук)</div>
                     <input type="file" id="pPhotoFile" accept="image/*" multiple style="display:none" onchange="previewPhotos(this)">
+                    <button type="button" onclick="document.getElementById('pPhotoFile').click()" style="margin-top:6px;background:transparent;border:1px solid #2C2622;color:#B8ADA1;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;">+ Добавить ещё фото</button>
                     <div id="pPhotoPreview" onclick="document.getElementById('pPhotoFile').click()" style="width:100%;height:120px;border:2px dashed #2C2622;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#B8ADA1;font-size:13px;background:#121212;overflow:hidden;gap:8px;flex-wrap:wrap;">
                         📷 Нажмите чтобы выбрать фото
                     </div>
@@ -482,6 +483,13 @@ function filterProducts(query) {
     if (uploadedPhotos.length > 0) {
         photos = await uploadPhotos(uploadedPhotos);
         if (photos.length > 0) photo = photos[0];
+    } else if (editingProductId) {
+        const preview = document.getElementById('pPhotoPreview');
+        const existing = preview._existingPhotos || [];
+        if (existing.length > 0) {
+            photos = existing;
+            photo = existing[0];
+        }
     }
 
     // РЕЖИМ РЕДАКТИРОВАНИЯ
@@ -530,11 +538,16 @@ function filterProducts(query) {
         }
         let uploadedPhotos = [];
 
-function previewPhotos(input) {
-    const files = Array.from(input.files).slice(0, 5);
+        function previewPhotos(input) {
+    const newFiles = Array.from(input.files);
     const preview = document.getElementById('pPhotoPreview');
-    preview.innerHTML = '';
-    uploadedPhotos = [];
+    const remaining = 5 - uploadedPhotos.length;
+    const filesToAdd = newFiles.slice(0, remaining);
+    if (filesToAdd.length === 0) {
+        showToast('Максимум 5 фото');
+        return;
+    }
+    uploadedPhotos = [...uploadedPhotos, ...filesToAdd];
     files.forEach(file => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -809,6 +822,19 @@ function editProduct(id, name, price, category, description, sizes, colors) {
     // Загружаем specs из allProducts
     const specsStr = product?.specs ? Object.entries(product.specs).map(([k,v]) => `${k}:${v}`).join(', ') : '';
     document.getElementById('pSpecs').value = specsStr;
+    // Показываем существующие фото
+    const preview = document.getElementById('pPhotoPreview');
+    const existingPhotos = product?.photos?.length ? product.photos : (product?.photo ? [product.photo] : []);
+    if (existingPhotos.length > 0) {
+        preview.innerHTML = existingPhotos.map(url =>
+            `<img src="${url}" style="width:80px;height:80px;object-fit:contain;object-position:center;border-radius:8px;background:#1a1a1a;padding:4px;">`
+        ).join('');
+        uploadedPhotos = [];
+        preview._existingPhotos = existingPhotos;
+    } else {
+        preview.innerHTML = '📷 Нажмите чтобы выбрать фото';
+        preview._existingPhotos = [];
+    }
     const select = document.getElementById('pCategory');
     select.value = normalizeCategory(category);
     const btn = document.querySelector('.btn-add');
@@ -827,7 +853,9 @@ function cancelEdit() {
     document.getElementById('pSizes').value = '';
     document.getElementById('pColors').value = '';
     document.getElementById('pSpecs').value = '';
-    document.getElementById('pPhotoPreview').innerHTML = '📷 Нажмите чтобы выбрать фото';
+    const previewEl = document.getElementById('pPhotoPreview');
+    previewEl.innerHTML = '📷 Нажмите чтобы выбрать фото';
+    previewEl._existingPhotos = [];
     document.getElementById('pPhotoFile').value = '';
     uploadedPhotos = [];
     document.querySelector('.btn-add').textContent = '+ Добавить товар';
