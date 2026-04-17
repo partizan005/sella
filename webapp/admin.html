@@ -494,7 +494,7 @@ function filterProducts(query) {
 
     // РЕЖИМ РЕДАКТИРОВАНИЯ
     if (editingProductId) {
-        const updateData = { name, brand, price, category, description, sizes, colors, specs: specsData };
+        const updateData = { name, brand: brand || null, price, category, description, sizes: sizes || null, colors: colors || null, specs: specsData };
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
         if (error) { showToast('Ошибка при сохранении'); return; }
