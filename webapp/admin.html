@@ -442,7 +442,7 @@ ${item.photo
             </div>
             <div style="display:flex;align-items:center;gap:12px">
                 <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
-                <button class="btn-edit" onclick="editProduct('${item.id}', '${item.name}', ${item.price}, '${item.category}', \`${(item.description||'').replace(/`/g,'')}\`, '${item.sizes||''}', '${item.colors||''}')">✏️</button>
+                <button class="btn-edit" onclick="editProduct('${item.id}')">✏️</button>
                 <button class="btn-delete" onclick="deleteProduct('${item.id}')">🗑</button>
             </div>
         </div>
@@ -501,15 +501,15 @@ function filterProducts(query) {
     if (editingProductId) {
         const existingProduct = allProducts.find(p => p.id === editingProductId);
         const updateData = { 
-            name,
-            brand: brand !== null ? brand : (existingProduct?.brand || null),
-            price, 
-            category, 
-            description: description || existingProduct?.description || null,
-            sizes: sizes || existingProduct?.sizes || null,
-            colors: colors || existingProduct?.colors || null,
-            specs: specsData || existingProduct?.specs || null
-        };       
+    name,
+    brand,
+    price,
+    category,
+    description: description || null,
+    sizes: sizes || null,
+    colors: colors || null,
+    specs: specsData
+};      
         
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
@@ -826,36 +826,49 @@ async function updateOrderStatus(orderId, status, btn) {
 }
 let editingProductId = null;
 
-function editProduct(id, name, price, category, description, sizes, colors) {
+function editProduct(id) {
     editingProductId = id;
+
     const product = allProducts.find(p => p.id === id);
-    document.getElementById('pBrand').value = product?.brand || '';
-    document.getElementById('pName').value = name;
-    document.getElementById('pPrice').value = price;
-    document.getElementById('pDesc').value = description;
-    document.getElementById('pSizes').value = sizes;
-    document.getElementById('pColors').value = colors || '';
-    // Загружаем specs из allProducts
-    const specsStr = product?.specs ? Object.entries(product.specs).map(([k,v]) => `${k}:${v}`).join(', ') : '';
+    if (!product) {
+        showToast('Товар не найден');
+        return;
+    }
+
+    document.getElementById('pBrand').value = product.brand || '';
+    document.getElementById('pName').value = product.name || '';
+    document.getElementById('pPrice').value = product.price || '';
+    document.getElementById('pDesc').value = product.description || '';
+    document.getElementById('pSizes').value = product.sizes || '';
+    document.getElementById('pColors').value = product.colors || '';
+    document.getElementById('pCategory').value = normalizeCategory(product.category || 'clothes');
+
+    const specsStr = product.specs
+        ? Object.entries(product.specs).map(([k, v]) => `${k}:${v}`).join(', ')
+        : '';
     document.getElementById('pSpecs').value = specsStr;
-    // Показываем существующие фото
+
     const preview = document.getElementById('pPhotoPreview');
-    const existingPhotos = product?.photos?.length ? product.photos : (product?.photo ? [product.photo] : []);
+    const existingPhotos = product.photos?.length
+        ? product.photos
+        : (product.photo ? [product.photo] : []);
+
     if (existingPhotos.length > 0) {
         preview.innerHTML = existingPhotos.map(url =>
             `<img src="${url}" style="width:80px;height:80px;object-fit:contain;object-position:center;border-radius:8px;background:#1a1a1a;padding:4px;">`
         ).join('');
-        uploadedPhotos = [];
         preview._existingPhotos = existingPhotos;
     } else {
         preview.innerHTML = '📷 Нажмите чтобы выбрать фото';
         preview._existingPhotos = [];
     }
-    const select = document.getElementById('pCategory');
-    select.value = normalizeCategory(category);
-    const btn = document.querySelector('.btn-add');
-    btn.textContent = '💾 Сохранить изменения';
+
+    uploadedPhotos = [];
+    document.getElementById('pPhotoFile').value = '';
+
+    document.querySelector('.btn-add').textContent = '💾 Сохранить изменения';
     document.querySelector('.section-title').textContent = '✏️ Редактировать товар';
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('Измените нужные поля и нажмите Сохранить');
 }
