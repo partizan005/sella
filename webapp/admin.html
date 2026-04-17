@@ -476,6 +476,7 @@ function filterProducts(query) {
         });
     }
     const specsData = Object.keys(specs).length ? specs : null;
+    console.log('specsRaw:', specsRaw, 'specsData:', specsData);
 
     if (!name || !price) {
         showToast('Заполните название и цену!');
