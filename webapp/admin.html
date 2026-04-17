@@ -239,7 +239,8 @@
             <div class="form-grid">
                 <div class="form-field">
                     <div class="form-label">Бренд (необязательно)</div>
-                    <input class="form-input" id="pBrand" placeholder="Напишите Бренд">
+                    <input class="form-input" id="pBrand" placeholder="Напишите или выберите бренд" list="brandsList" autocomplete="off">
+                    <datalist id="brandsList"></datalist>
                 </div>
                 <div class="form-field">
                     <div class="form-label">Название</div>
@@ -412,6 +413,9 @@ const counter = document.getElementById('productsCounter');
 if (counter) counter.textContent = limit === Infinity ? `${count} товаров` : `${count} / ${limit} товаров`;
 
 renderProducts(allProducts);
+const brands = [...new Set(allProducts.map(p => p.brand).filter(Boolean))];
+    const datalist = document.getElementById('brandsList');
+    if (datalist) datalist.innerHTML = brands.map(b => `<option value="${b}">`).join('');
 }
 
 function renderProducts(items) {
