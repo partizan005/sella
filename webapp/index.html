@@ -2773,7 +2773,17 @@ if (contactBtn) {
     }
 }
 
-updatePage('productPage'); 
+updatePage('productPage');
+
+requestAnimationFrame(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+
+    const pageContent = document.querySelector('.page-content');
+    if (pageContent) pageContent.scrollTop = 0;
+
+    const productPage = document.getElementById('productPage');
+    if (productPage) productPage.scrollTop = 0;
+});
         }
 
         function selectSize(btn, size) {
