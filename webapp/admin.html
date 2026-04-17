@@ -476,7 +476,7 @@ function filterProducts(query) {
         });
     }
     const specsData = Object.keys(specs).length ? specs : null;
-    console.log('specsRaw:', specsRaw, 'specsData:', specsData);
+    
 
     if (!name || !price) {
         showToast('Заполните название и цену!');
@@ -831,7 +831,6 @@ function editProduct(id) {
 
     const product = allProducts.find(p => String(p.id) === String(id));
     if (!product) {
-        console.log('editProduct: товар не найден', { id, allProducts });
         showToast('Товар не найден');
         return;
     }
