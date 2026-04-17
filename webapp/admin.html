@@ -827,10 +827,11 @@ async function updateOrderStatus(orderId, status, btn) {
 let editingProductId = null;
 
 function editProduct(id) {
-    editingProductId = id;
+    editingProductId = String(id);
 
-    const product = allProducts.find(p => p.id === id);
+    const product = allProducts.find(p => String(p.id) === String(id));
     if (!product) {
+        console.log('editProduct: товар не найден', { id, allProducts });
         showToast('Товар не найден');
         return;
     }
