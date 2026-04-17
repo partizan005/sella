@@ -239,11 +239,11 @@
             <div class="form-grid">
                 <div class="form-field">
                     <div class="form-label">Бренд (необязательно)</div>
-                    <input class="form-input" id="pBrand" placeholder="PEPERMOON">
+                    <input class="form-input" id="pBrand" placeholder="Напишите Бренд">
                 </div>
                 <div class="form-field">
                     <div class="form-label">Название</div>
-                    <input class="form-input" id="pName" placeholder="Рубашка oversize">
+                    <input class="form-input" id="pName" placeholder="Рубашка-oversize">
                 </div>
                 <div class="form-field">
                     <div class="form-label">Цена (₽)</div>
@@ -494,8 +494,17 @@ function filterProducts(query) {
 
     // РЕЖИМ РЕДАКТИРОВАНИЯ
     if (editingProductId) {
-        const updateData = { name, brand: brand || null, price, category, description, sizes: sizes || null, colors: colors || null, specs: specsData };
-        if (photo) { updateData.photo = photo; updateData.photos = photos; }
+        const existingProduct = allProducts.find(p => p.id === editingProductId);
+        const updateData = { 
+            name, 
+            brand: brand !== null ? brand : (existingProduct?.brand || null),
+            price, 
+            category, 
+            description, 
+            sizes: sizes || null, 
+            colors: colors || null, 
+            specs: specsData 
+        };        if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
         if (error) { showToast('Ошибка при сохранении'); return; }
         showToast('Товар обновлён! ✅');
