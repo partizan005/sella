@@ -238,8 +238,12 @@
         <div class="form-card">
             <div class="form-grid">
                 <div class="form-field">
+                    <div class="form-label">Бренд (необязательно)</div>
+                    <input class="form-input" id="pBrand" placeholder="PEPERMOON">
+                </div>
+                <div class="form-field">
                     <div class="form-label">Название</div>
-                    <input class="form-input" id="pName" placeholder="Платье летнее">
+                    <input class="form-input" id="pName" placeholder="Рубашка oversize">
                 </div>
                 <div class="form-field">
                     <div class="form-label">Цена (₽)</div>
@@ -452,6 +456,7 @@ function filterProducts(query) {
     const price = parseInt(document.getElementById('pPrice').value);
     const category = normalizeCategory(document.getElementById('pCategory').value);
     const icon = '🛍';
+    const brand = document.getElementById('pBrand').value.trim() || null;
     const description = document.getElementById('pDesc').value.trim();
     const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
     const colors = document.getElementById('pColors').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
@@ -481,7 +486,7 @@ function filterProducts(query) {
 
     // РЕЖИМ РЕДАКТИРОВАНИЯ
     if (editingProductId) {
-        const updateData = { name, price, category, description, sizes, colors, specs: specsData };
+        const updateData = { name, brand, price, category, description, sizes, colors, specs: specsData };
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
         if (error) { showToast('Ошибка при сохранении'); return; }
@@ -502,7 +507,7 @@ function filterProducts(query) {
         return;
     }
     const { error } = await db.from('products').insert([{
-        name, price, category, icon, description, sizes, colors, specs: specsData,
+        name, brand, price, category, icon, description, sizes, colors, specs: specsData,
         photo, photos,
         seller_id: currentSeller.id,
         seller_telegram_id: currentSeller.telegram_id,
@@ -794,13 +799,14 @@ let editingProductId = null;
 
 function editProduct(id, name, price, category, description, sizes, colors) {
     editingProductId = id;
+    const product = allProducts.find(p => p.id === id);
+    document.getElementById('pBrand').value = product?.brand || '';
     document.getElementById('pName').value = name;
     document.getElementById('pPrice').value = price;
     document.getElementById('pDesc').value = description;
     document.getElementById('pSizes').value = sizes;
     document.getElementById('pColors').value = colors || '';
     // Загружаем specs из allProducts
-    const product = allProducts.find(p => p.id === id);
     const specsStr = product?.specs ? Object.entries(product.specs).map(([k,v]) => `${k}:${v}`).join(', ') : '';
     document.getElementById('pSpecs').value = specsStr;
     const select = document.getElementById('pCategory');
@@ -814,6 +820,7 @@ function editProduct(id, name, price, category, description, sizes, colors) {
 
 function cancelEdit() {
     editingProductId = null;
+    document.getElementById('pBrand').value = '';
     document.getElementById('pName').value = '';
     document.getElementById('pPrice').value = '';
     document.getElementById('pDesc').value = '';
