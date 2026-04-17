@@ -2547,7 +2547,12 @@ if (allPhotos.length > 0) {
 } else {
     productImgEl.innerHTML = `<div style="font-size:80px;">${icon || '🛍'}</div>`;
 }
-const brand = productData?.brand;
+document.getElementById('productName').innerText = name;
+            document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
+            document.getElementById('productDesc').innerText = desc;
+            const catalogData = window._catalog || [];
+            const productData = catalogData.find(p => p.name === name);
+            const brand = productData?.brand;
             const brandEl = document.getElementById('productBrand');
             if (brand) {
                 brandEl.innerText = brand;
@@ -2555,11 +2560,6 @@ const brand = productData?.brand;
             } else {
                 brandEl.style.display = 'none';
             }
-            document.getElementById('productName').innerText = name;
-            document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
-            document.getElementById('productDesc').innerText = desc;
-            const catalogData = window._catalog || [];
-            const productData = catalogData.find(p => p.name === name);
             // Наличие
             const stockEl = document.getElementById('productStock');
             const stockStatus = productData?.stock_status || 'in_stock';
