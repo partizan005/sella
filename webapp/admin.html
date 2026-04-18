@@ -512,7 +512,11 @@ function filterProducts(query) {
 };      
         
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
-        const { error } = await db.from('products').update(updateData).eq('id', editingProductId);
+        const { error } = await db
+    .from('products')
+    .update(updateData)
+    .eq('id', editingProductId)
+    .eq('seller_id', currentSeller.id);
         if (error) { showToast('Ошибка при сохранении'); return; }
         showToast('Товар обновлён! ✅');
         cancelEdit();
@@ -544,7 +548,11 @@ function filterProducts(query) {
         }
 
         async function deleteProduct(id) {
-        const { error } = await db.from('products').delete().eq('id', id);
+            const { error } = await db
+    .from('products')
+    .delete()
+    .eq('id', id)
+    .eq('seller_id', currentSeller.id);
             if (error) {
                 showToast('Ошибка при удалении');
                 return;
@@ -817,11 +825,29 @@ async function loadOrders(page = 0) {
 }
 
 async function updateOrderStatus(orderId, status, btn) {
-    await db.from('orders').update({ status }).eq('id', orderId);
+    const { error } = await db
+        .from('orders')
+        .update({ status })
+        .eq('id', orderId)
+        .eq('seller_id', currentSeller.id);
+
+    if (error) {
+        showToast('Ошибка обновления статуса');
+        return;
+    }
+
     const card = btn.closest('.order-card');
-    card.querySelector('.status-badge').textContent = status;
+    if (!card) {
+        showToast('Карточка заказа не найдена');
+        return;
+    }
+
+    const badge = card.querySelector('.status-badge');
+    if (badge) badge.textContent = status;
+
     card.querySelectorAll('.btn-status').forEach(b => b.classList.remove('active-status'));
     btn.classList.add('active-status');
+
     showToast('Статус обновлён ✅');
 }
 let editingProductId = null;
