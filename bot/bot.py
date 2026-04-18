@@ -54,7 +54,7 @@ def get_owner_menu(seller_id=None):
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
             [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
-            [KeyboardButton(text="🛠 Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
+            [KeyboardButton(text="🛠 Супер Админ")]
         ],
         resize_keyboard=True
     )
@@ -497,7 +497,16 @@ async def successful_payment(message: Message):
         f"📅 Действует 30 дней\n\n"
         f"Спасибо за доверие! 🙏"
     )
-
+@dp.message(F.text == "🛠 Супер Админ")
+async def super_admin(message: Message):
+    if message.from_user.id != ADMIN_CHAT_ID:
+        return
+    await message.answer(
+        "👑 Супер Админ панель",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
+        ])
+    )
 # ===== ДРУГИЕ =====
 @dp.message(F.text == "🔗 Моя ссылка")
 async def my_link(message: Message):
