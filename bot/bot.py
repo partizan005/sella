@@ -10,7 +10,7 @@ import re
 import hashlib
 import hmac
 import aiohttp
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from supabase import create_client
 
 TOKEN = os.getenv("BOT_TOKEN", "...")
@@ -241,7 +241,7 @@ async def activate_subscription(message: Message):
         await message.answer("❌ Неверный тариф.")
         return
     telegram_id = parts[2] 
-    expires_at = (datetime.now() + timedelta(days=30)).isoformat()
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
     supabase.table("sellers").update({
         "plan": plan,
         "plan_expires_at": expires_at,
@@ -348,7 +348,7 @@ async def yoomoney_check(callback: CallbackQuery):
     operations = data.get("operations", [])
     paid = any(op.get("status") == "success" for op in operations)
     if paid:
-        expires_at = (datetime.now() + timedelta(days=30)).isoformat()
+        expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
         supabase.table("sellers").update({
             "plan": plan,
             "plan_expires_at": expires_at,
@@ -481,7 +481,7 @@ async def successful_payment(message: Message):
     plan = parts[1]
     if plan not in ('basic', 'pro'):
         return
-    expires_at = (datetime.now() + timedelta(days=30)).isoformat()
+    expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
     stars_paid = message.successful_payment.total_amount
     supabase.table("sellers").update({
         "plan": plan,
@@ -648,7 +648,7 @@ async def my_orders(message: Message):
 async def check_subscriptions():
     while True:
         try:
-            now = datetime.now()
+            now = datetime.now(timezone.utc)
             soon = (now + timedelta(days=3)).isoformat()
             today = now.date().isoformat()
 
