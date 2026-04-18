@@ -539,7 +539,7 @@ async def forward_to_seller(message: Message, state: FSMContext):
         await message.answer("Отправьте текстовое сообщение.")
         return
     if len(message.text) > 1000:
-        await message.answer("Сообщение слишком длинное. Максимум 500 символов.")
+        await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
         return
     
     await bot.send_message(

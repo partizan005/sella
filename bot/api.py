@@ -184,10 +184,33 @@ async def verify_admin(request):
         return web.json_response({"ok": False}, status=403)
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
-
+async def verify_seller(request):
+    try:
+        data = await request.json()
+        init_data = data.get("init_data", "")
+        if not init_data:
+            return web.json_response({"ok": False, "error": "Missing init_data"}, status=403)
+        parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
+        received_hash = parsed.pop("hash", "")
+        data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        expected_hash = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
+        if received_hash != expected_hash:
+            return web.json_response({"ok": False, "error": "Invalid signature"}, status=403)
+        user_param = parsed.get("user", "{}")
+        user = json.loads(user_param)
+        telegram_id = str(user.get("id", ""))
+        if not telegram_id:
+            return web.json_response({"ok": False, "error": "No user id"}, status=403)
+        return web.json_response({"ok": True, "telegram_id": telegram_id})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+        
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
+app.router.add_post("/verify-seller", verify_seller)
+app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/verify-admin', lambda r: web.Response())
 

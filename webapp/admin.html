@@ -326,55 +326,49 @@
 // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
 
-function getSellerId() {
-    // Telegram добавляет свои параметры в hash — ищем seller_id там
-    const hash = window.location.hash.replace('#', '');
-    const hashParams = new URLSearchParams(hash);
-    const fromHash = hashParams.get('seller_id');
-    if (fromHash) return { type: 'id', value: fromHash };
 
-    // Из URL параметров
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromUrl = urlParams.get('seller_id');
-    if (fromUrl) return { type: 'id', value: fromUrl };
-
-    // Из Telegram initDataUnsafe
-    const tgUser = tg.initDataUnsafe?.user;
-    if (tgUser?.id) return { type: 'telegram_id', value: String(tgUser.id) };
-
-    return null;
-}
 
 let currentSeller = null;
 
 async function loadCurrentSeller() {
-    const sellerId = getSellerId();
-    if (!sellerId) return null;
-
-    let query = db.from('sellers').select('*');
-    if (sellerId.type === 'id') {
-        query = query.eq('id', sellerId.value);
-    } else {
-        query = query.eq('telegram_id', sellerId.value);
+    if (!tg.initData) {
+        document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Откройте админку через Telegram-бота</div>';
+        return null;
     }
 
-    const { data } = await query.single();
-    if (!data) return null;
+    try {
+        const res = await fetch('https://sella-production.up.railway.app/verify-seller', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData })
+        });
 
-    // Проверяем что Telegram пользователь — именно этот продавец
-    // Исключение для владельца платформы
-    const tgUser = tg.initDataUnsafe?.user;
-    if (tgUser?.id) {
-        const tgId = String(tgUser.id);
-        const isOwner = tgId === '1459174454';
-        if (!isOwner && data.telegram_id !== tgId) {
+        const result = await res.json();
+
+        if (!res.ok || !result.ok || !result.telegram_id) {
             document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Доступ запрещён</div>';
             return null;
         }
-    }
 
-    currentSeller = data;
-    return data;
+        const { data, error } = await db
+            .from('sellers')
+            .select('*')
+            .eq('telegram_id', String(result.telegram_id))
+            .single();
+
+        if (error || !data) {
+            document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Продавец не найден</div>';
+            return null;
+        }
+
+        currentSeller = data;
+        return data;
+
+    } catch (e) {
+        console.error('loadCurrentSeller verify error:', e);
+        document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Ошибка проверки доступа</div>';
+        return null;
+    }
 }
 function normalizeCategory(value) {
     const raw = String(value || '').trim().toLowerCase();
