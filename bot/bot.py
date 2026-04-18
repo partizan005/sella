@@ -53,7 +53,7 @@ def get_owner_menu(seller_id=None):
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
+            [KeyboardButton(text="⚙️ Моя админка")],
             [KeyboardButton(text="🛠 Супер Админ")]
         ],
         resize_keyboard=True
@@ -66,7 +66,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
+            [KeyboardButton(text="⚙️ Моя админка")]
             [KeyboardButton(text="📄 Моя подписка"), KeyboardButton(text="📦 Мои заказы")],
             [KeyboardButton(text="💬 Поддержка")]
         ],
@@ -497,6 +497,21 @@ async def successful_payment(message: Message):
         f"📅 Действует 30 дней\n\n"
         f"Спасибо за доверие! 🙏"
     )
+@dp.message(F.text == "⚙️ Моя админка")
+async def my_admin(message: Message):
+    result = supabase.table("sellers").select("id, status").eq("telegram_id", str(message.from_user.id)).execute()
+    if not result.data or result.data[0]["status"] != "active":
+        await message.answer("У вас нет доступа к админке.")
+        return
+    seller_id = result.data[0]["id"]
+    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
+    await message.answer(
+        "⚙️ Ваша админка",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⚙️ Открыть админку", web_app=WebAppInfo(url=admin_url))]
+        ])
+    )
+
 @dp.message(F.text == "🛠 Супер Админ")
 async def super_admin(message: Message):
     if message.from_user.id != ADMIN_CHAT_ID:
