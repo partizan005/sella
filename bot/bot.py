@@ -13,7 +13,9 @@ import aiohttp
 from datetime import datetime, timedelta, timezone
 from supabase import create_client
 
-TOKEN = os.getenv("BOT_TOKEN", "...")
+TOKEN = os.getenv("BOT_TOKEN")
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN environment variable is not set")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 1459174454
