@@ -621,14 +621,16 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     flex-direction: column;
     flex: 1;
     padding: 13px 13px 15px;
-    min-height: 190px;
+    min-height: 210px;
 }
-        .product-badges {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
-        }
+.product-badges {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    min-height: 28px;
+    align-items: flex-start;
+}
         .product-badge {
     display: inline-flex;
     align-items: center;
@@ -653,7 +655,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     font-weight: 800;
     color: var(--text);
     letter-spacing: -0.2px;
-    min-height: 36px;
+    min-height: 58px;
 }
         .product-price {
     font-size: 18px;
