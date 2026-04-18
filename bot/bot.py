@@ -52,7 +52,7 @@ def get_owner_menu(seller_id=None):
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
             [KeyboardButton(text="⚙️ Моя админка", web_app=WebAppInfo(url=admin_url))],
-            [KeyboardButton(text="🛠 Супер Админ", web_app=WebAppInfo(url=f"https://sella-chi.vercel.app/superadmin.html?admin_id={ADMIN_CHAT_ID}&token={ADMIN_SECRET}"))]
+            [KeyboardButton(text="🛠 Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
         ],
         resize_keyboard=True
     )

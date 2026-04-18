@@ -230,34 +230,34 @@
     // Проверка доступа
     const tgUser = tg.initDataUnsafe?.user;
     const userId = tgUser?.id ? String(tgUser.id) : null;
-    const urlAdminId = new URLSearchParams(window.location.search).get('admin_id');
-    const urlToken = new URLSearchParams(window.location.search).get('token');
+    
 
     async function checkAccess() {
-        // Сначала проверяем через Telegram ID
-        if (userId === ADMIN_ID) {
+    if (!tg.initData) {
+        document.getElementById('accessDenied').style.display = 'flex';
+        return;
+    }
+
+    try {
+        const res = await fetch('https://sella-production.up.railway.app/verify-seller', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData })
+        });
+
+        const result = await res.json();
+
+        if (res.ok && result.ok && String(result.telegram_id) === String(ADMIN_ID)) {
             document.getElementById('mainContent').style.display = 'block';
             loadOverview();
             return;
         }
-        // Потом проверяем через сервер
-        if (urlAdminId && urlToken) {
-            try {
-                const res = await fetch('https://sella-production.up.railway.app/verify-admin', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ token: urlToken, admin_id: urlAdminId })
-                });
-                const data = await res.json();
-                if (data.ok) {
-                    document.getElementById('mainContent').style.display = 'block';
-                    loadOverview();
-                    return;
-                }
-            } catch(e) {}
-        }
-        document.getElementById('accessDenied').style.display = 'flex';
+    } catch (e) {
+        console.error('superadmin verify failed:', e);
     }
+
+    document.getElementById('accessDenied').style.display = 'flex';
+}
 
     checkAccess();
 
