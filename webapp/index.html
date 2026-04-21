@@ -3251,12 +3251,14 @@ function addToCart(product, options = {}) {
     );
 
     if (existing) {
-        existing.qty += 1;
-        existing.seller_id = product.seller_id || existing.seller_id || null;
-        existing.name = product.name;
-        existing.price = Number(product.price);
-        existing.photo = product.photo || null;
-    } else {
+    existing.qty += 1;
+    existing.product_id = product.id;
+    existing.seller_id = product.seller_id || existing.seller_id || null;
+    existing.name = product.name;
+    existing.price = Number(product.price);
+    existing.photo = product.photo || null;
+}
+    else {
         cart.push({
             product_id: product.id,
             seller_id: product.seller_id || null,
@@ -3542,11 +3544,8 @@ function openCartProduct(index) {
             const text = `🛍 Новый заказ Nevo!\n\n👤 ${nameValue}\n📞 ${normalizedPhone}\n📍 ${addressValue}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
             try {
-                const sellerIds = [...new Set(cart.map(item => {
-    const cleanName = item.name.split(' (')[0].split(' [')[0];
-    const product = (window._catalog || []).find(p => p.name === cleanName);
-    return product?.seller_id;
-}).filter(Boolean))];
+                syncCartWithCatalog();
+                const sellerIds = [...new Set(cart.map(item => item.seller_id).filter(Boolean))];
 
 if (sellerIds.length === 0) {
     showToast('Не удалось определить продавца. Обновите страницу.');
