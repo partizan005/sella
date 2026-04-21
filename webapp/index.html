@@ -325,9 +325,18 @@ letter-spacing: -0.1px;
 .categories { display: flex; flex-direction: column; gap: 12px; }
 .cat-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(6, 1fr);
     gap: 12px;
     margin-bottom: 16px;
+}
+
+.cat-grid .cat-card {
+    grid-column: span 2;
+}
+
+.cat-grid .cat-card:nth-child(4),
+.cat-grid .cat-card:nth-child(5) {
+    grid-column: span 3;
 }
 .cat-card {
     position: relative;
@@ -341,7 +350,7 @@ letter-spacing: -0.1px;
     cursor: pointer;
     transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     text-align: left;
-    min-height: 218px;
+    min-height: 232px;
 }
         .cat-card:active { transform: scale(0.97); border-color: var(--accent); }
         .cat-card-img {
