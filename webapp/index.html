@@ -3604,7 +3604,8 @@ order.id = orderId;
     setTimeout(() => openProfile(), 1800);
 
 } catch (e) {
-    showToast('Ошибка. Попробуйте снова.');
+    showToast('Ошибка: ' + (e?.message || String(e)));
+    console.error('order error:', e);
 } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
