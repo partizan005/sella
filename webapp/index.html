@@ -325,8 +325,17 @@ letter-spacing: -0.1px;
 .categories { display: flex; flex-direction: column; gap: 12px; }
 .cat-grid {
             display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .cat-card-wide {
+            grid-column: span 1;
+        }
+        .cat-row-2 {
+            display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            gap: 8px;
             margin-bottom: 16px;
         }
         .cat-card {
@@ -1775,25 +1784,25 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
             <div class="hero-slider" id="heroSlider">
                 <div class="hero-slide active">
-                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=600&q=80');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
-                        <div class="hero-slide-kicker">Nevo · Новинки</div>
+                        <div class="hero-slide-kicker">Nevo · Одежда</div>
                         <div class="hero-slide-title">Вещи с характером</div>
-                        <div class="hero-slide-sub">Одежда и обувь для собранного образа</div>
+                        <div class="hero-slide-sub">Повседневное и акцентное</div>
                     </div>
                 </div>
                 <div class="hero-slide">
-                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1512436991641-6745cdb1723f?w=600&q=80');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&q=80');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
-                        <div class="hero-slide-kicker">Nevo · Beauty</div>
-                        <div class="hero-slide-title">Уход и косметика</div>
+                        <div class="hero-slide-kicker">Nevo · Косметика</div>
+                        <div class="hero-slide-title">Уход и beauty</div>
                         <div class="hero-slide-sub">Средства которым хочется возвращаться</div>
                     </div>
                 </div>
                 <div class="hero-slide">
-                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=600&q=80');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1541643600914-78b084683702?w=600&q=80');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
                         <div class="hero-slide-kicker">Nevo · Парфюм</div>
@@ -1815,7 +1824,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Одежда</div>
-                        <div class="cat-card-sub">Повседневное и акцентное</div>
+                        <div class="cat-card-sub">Повседневное</div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -1825,7 +1834,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Обувь</div>
-                        <div class="cat-card-sub">На каждый день и образ</div>
+                        <div class="cat-card-sub">На каждый день</div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -1839,6 +1848,8 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
+            </div>
+            <div class="cat-row-2">
                 <button class="cat-card" type="button" id="categoryBtnAccessories" onclick="openCategory('accessories')">
                     <div class="cat-card-img">
                         <img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=300&q=80" alt="Аксессуары">
@@ -1849,13 +1860,13 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
-                <button class="cat-card" type="button" id="categoryBtnPerfume" onclick="openCategory('perfume')" style="grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px;">
-                    <div class="cat-card-img" style="width: 90px; height: 90px; flex-shrink: 0; border-radius: 14px; aspect-ratio: unset;">
-                        <img src="https://images.unsplash.com/photo-1541643600914-78b084683702?w=200&q=80" alt="Парфюм">
+                <button class="cat-card" type="button" id="categoryBtnPerfume" onclick="openCategory('perfume')">
+                    <div class="cat-card-img">
+                        <img src="https://images.unsplash.com/photo-1541643600914-78b084683702?w=300&q=80" alt="Парфюм">
                     </div>
-                    <div class="cat-card-body" style="padding: 0;">
+                    <div class="cat-card-body">
                         <div class="cat-card-name">Парфюм</div>
-                        <div class="cat-card-sub">Ароматы и парфюмерия</div>
+                        <div class="cat-card-sub">Ароматы и нюансы</div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
