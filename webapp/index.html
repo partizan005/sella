@@ -322,7 +322,68 @@ letter-spacing: -0.1px;
     margin-bottom: 18px;
     text-align: center;
 }
-        .categories { display: flex; flex-direction: column; gap: 12px; }
+.categories { display: flex; flex-direction: column; gap: 12px; }
+        .cat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .cat-card {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+            cursor: pointer;
+            transition: transform 0.22s ease, border-color 0.22s ease;
+            text-align: left;
+        }
+        .cat-card:active { transform: scale(0.97); border-color: var(--accent); }
+        .cat-card-icon {
+            width: 44px;
+            height: 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(185,146,114,0.14), rgba(185,146,114,0.07));
+            border: 1px solid rgba(185,146,114,0.16);
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+        .cat-card-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .cat-card-name {
+            font-family: 'Manrope', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.2;
+        }
+        .cat-card-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.35;
+            margin-top: 2px;
+        }
+        .cat-card-arrow {
+            margin-top: auto;
+            font-size: 14px;
+            color: var(--accent);
+            opacity: 0.8;
+        }
+        .cat-card-last {
+            grid-column: 1 / -1;
+            flex-direction: row;
+            align-items: center;
+            padding: 14px 16px;
+        }
+        .cat-card-last .cat-card-body { flex: 1; }
+        .cat-card-last .cat-card-arrow { margin-top: 0; margin-left: auto; }
         .category-card {
     position: relative;
     overflow: hidden;
@@ -1640,60 +1701,56 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div class="home-hero-subtitle" id="shopSubtitle">Одежда, обувь, косметика и аксессуары — собранные c вкусом и смыслом.</div>
                 <div class="home-hero-chip">Новые поступления</div>
             </div>
-            <div class="home-actions">
-                <button class="home-action" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
-                    <div class="home-action-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 7l4-3h3l2 3 2-3h3l4 3-2.5 3H16v8H8v-8H5.5L3 7z"/>
-                        </svg>
+            <div class="cat-grid">
+                <button class="cat-card" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
+                    <div class="cat-card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M3 7l4-3h3l2 3 2-3h3l4 3-2.5 3H16v8H8v-8H5.5L3 7z"/></svg>
                     </div>
-                    <div class="home-action-body">
-                        <div class="home-action-title">Одежда</div>
-                        <div class="home-action-desc">Повседневные и акцентные вещи для собранного образа.</div>
+                    <div>
+                        <div class="cat-card-name">Одежда</div>
+                        <div class="cat-card-sub">Повседневное и акцентное</div>
                     </div>
-                    <div class="home-action-arrow">→</div>
+                    <div class="cat-card-arrow">→</div>
                 </button>
-                <button class="home-action" type="button" id="categoryBtnBeauty" onclick="openCategory('beauty')">
-                    <div class="home-action-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="9" width="6" height="11" rx="1"/>
-                            <path d="M9 12h6"/>
-                            <path d="M11 9V6a1 1 0 0 1 2 0v3"/>
-                            <path d="M10 20h4"/>
-                        </svg>
+                <button class="cat-card" type="button" id="categoryBtnShoes" onclick="openCategory('shoes')">
+                    <div class="cat-card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M2 16h13c1 0 2-.4 2.8-1.2l2.7-2.6a1 1 0 0 0-.5-1.7l-2.5-.4-2.2-3.8A2 2 0 0 0 13.5 5H10a2 2 0 0 0-1.8 1.2L6.5 10H5a3 3 0 0 0-3 3v3z"/><path d="M2 16v1.5A1.5 1.5 0 0 0 3.5 19h17a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
                     </div>
-                    <div class="home-action-body">
-                        <div class="home-action-title">Косметика</div>
-                        <div class="home-action-desc">Уход и beauty-товары, к которым хочется возвращаться.</div>
+                    <div>
+                        <div class="cat-card-name">Обувь</div>
+                        <div class="cat-card-sub">На каждый день и образ</div>
                     </div>
-                    <div class="home-action-arrow">→</div>
+                    <div class="cat-card-arrow">→</div>
                 </button>
-                <button class="home-action" type="button" id="categoryBtnShoes" onclick="openCategory('shoes')">
-                    <div class="home-action-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 16h13c1 0 2-.4 2.8-1.2l2.7-2.6a1 1 0 0 0-.5-1.7l-2.5-.4-2.2-3.8A2 2 0 0 0 13.5 5H10a2 2 0 0 0-1.8 1.2L6.5 10H5a3 3 0 0 0-3 3v3z"/>
-                            <path d="M2 16v1.5A1.5 1.5 0 0 0 3.5 19h17a1.5 1.5 0 0 0 1.5-1.5V16"/>
-                        </svg>
+                <button class="cat-card" type="button" id="categoryBtnBeauty" onclick="openCategory('beauty')">
+                    <div class="cat-card-icon">
+                        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="6" height="11" rx="1"/><path d="M9 12h6"/><path d="M11 9V6a1 1 0 0 1 2 0v3"/><path d="M10 20h4"/></svg>
                     </div>
-                    <div class="home-action-body">
-                        <div class="home-action-title">Обувь</div>
-                        <div class="home-action-desc">Модели на каждый день и под образ.</div>
+                    <div>
+                        <div class="cat-card-name">Косметика</div>
+                        <div class="cat-card-sub">Уход и beauty</div>
                     </div>
-                    <div class="home-action-arrow">→</div>
+                    <div class="cat-card-arrow">→</div>
                 </button>
-                <button class="home-action" type="button" id="categoryBtnAccessories" onclick="openCategory('accessories')">
-                    <div class="home-action-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-                            <line x1="3" y1="6" x2="21" y2="6"/>
-                            <path d="M16 10a4 4 0 0 1-8 0"/>
-                        </svg>
+                <button class="cat-card" type="button" id="categoryBtnAccessories" onclick="openCategory('accessories')">
+                    <div class="cat-card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
                     </div>
-                    <div class="home-action-body">
-                        <div class="home-action-title">Аксессуары</div>
-                        <div class="home-action-desc">Сумки, очки и детали, которые держат стиль.</div>
+                    <div>
+                        <div class="cat-card-name">Аксессуары</div>
+                        <div class="cat-card-sub">Сумки, очки, детали</div>
                     </div>
-                    <div class="home-action-arrow">→</div>
+                    <div class="cat-card-arrow">→</div>
+                </button>
+                <button class="cat-card cat-card-last" type="button" id="categoryBtnPerfume" onclick="openCategory('perfume')">
+                    <div class="cat-card-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 2c0 0-1 1-1 3h2c0-2-1-3-1-3z"/><rect x="8" y="5" width="8" height="3" rx="1"/><path d="M6 8h12l1 12H5L6 8z"/><path d="M10 12c0 1.1.9 2 2 2s2-.9 2-2"/></svg>
+                    </div>
+                    <div class="cat-card-body">
+                        <div class="cat-card-name">Парфюм</div>
+                        <div class="cat-card-sub">Ароматы и парфюмерия</div>
+                    </div>
+                    <div class="cat-card-arrow">→</div>
                 </button>
             </div>
             <div class="home-section">
@@ -1771,7 +1828,17 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         <div class="loading">Загрузка...</div>
     </div>
 </div>
-
+<div class="category-page" id="perfumePage">
+    <div class="category-hero">
+        <div class="category-hero-kicker">Категория</div>
+        <div class="category-hero-title">Парфюм</div>
+        <div class="category-hero-subtitle">Ароматы и парфюмерия — для себя и в подарок.</div>
+        <div class="category-hero-chip">Новые поступления</div>
+    </div>
+    <div class="products-grid" id="perfumeGrid">
+        <div class="loading">Загрузка...</div>
+    </div>
+</div>
         <!-- ПОИСК -->
         <div class="search-page" id="searchPage">
             <div class="search-panel">
@@ -2075,7 +2142,7 @@ function updateTelegramBackButton(pageId) {
         }
 
         function updatePage(pageId) {
-    ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
@@ -2376,6 +2443,10 @@ function goBack() {
         document.body.className = 'theme-dark-premium';
         updatePage('accessoriesPage');
         loadProducts('accessories');
+    } else if (type === 'perfume') {
+        document.body.className = 'theme-soft-beauty';
+        updatePage('perfumePage');
+        loadProducts('perfume');
     }
 }
 
@@ -2426,6 +2497,7 @@ loadCatalog().then(() => {
     if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
     if (['shoes', 'обувь', 'footwear'].includes(raw)) return 'shoes';
     if (['accessories', 'аксессуары', 'accessory'].includes(raw)) return 'accessories';
+    if (['perfume', 'парфюм', 'fragrance'].includes(raw)) return 'perfume';
     return 'clothes';
 }
 
@@ -2526,7 +2598,7 @@ const { data, error } = await query;
         }
 
         async function loadProducts(category) {
-            const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : 'accessoriesGrid';
+            const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : category === 'perfume' ? 'perfumeGrid' : 'accessoriesGrid';
             const grid = document.getElementById(gridId);
             grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
 
