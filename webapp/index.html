@@ -3592,20 +3592,30 @@ const response = await fetch(`${API_URL}/send-order`, {
     })
 });
 
-if (!response.ok) throw new Error('Failed to send order');
+let result = null;
+try {
+    result = await response.json();
+} catch (_) {
+    result = null;
+}
+
+if (!response.ok || !result?.ok) {
+    throw new Error(result?.error || `HTTP ${response.status}`);
+}
 
 const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
 order.id = orderId;
-    cart = [];
-    updateCartBadge();
-    renderCart();
-    renderOrderHistory();
-    showToast('Заказ принят! Мы свяжемся с вами 🎉');
-    setTimeout(() => openProfile(), 1800);
+cart = [];
+saveCart();
+updateCartBadge();
+renderCart();
+renderOrderHistory();
+showToast('Заказ принят! Мы свяжемся с вами 🎉');
+setTimeout(() => openProfile(), 1800);
 
 } catch (e) {
-    showToast('Ошибка: ' + (e?.message || String(e)));
     console.error('order error:', e);
+    showToast('Ошибка: ' + (e?.message || String(e)));
 } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
