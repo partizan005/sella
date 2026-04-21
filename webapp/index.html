@@ -3225,12 +3225,10 @@ window.addEventListener('mouseup', () => {
         .map(item => {
             const product = catalog.find(p => String(p.id) === String(item.product_id));
             if (!product) return item;
-
             return {
                 ...item,
                 product_id: product.id,
                 seller_id: product.seller_id || item.seller_id || null,
-                seller_telegram_id: product.telegram_id || item.seller_telegram_id || null,
                 name: product.name,
                 price: Number(product.price),
                 photo: product.photo || null
@@ -3254,9 +3252,7 @@ function addToCart(product, options = {}) {
 
     if (existing) {
         existing.qty += 1;
-        existing.product_id = product.id;
         existing.seller_id = product.seller_id || existing.seller_id || null;
-        existing.seller_telegram_id = product.telegram_id || existing.seller_telegram_id || null;
         existing.name = product.name;
         existing.price = Number(product.price);
         existing.photo = product.photo || null;
@@ -3264,7 +3260,6 @@ function addToCart(product, options = {}) {
         cart.push({
             product_id: product.id,
             seller_id: product.seller_id || null,
-            seller_telegram_id: product.telegram_id || null,
             name: product.name,
             price: Number(product.price),
             photo: product.photo || null,
@@ -3547,88 +3542,20 @@ function openCartProduct(index) {
             const text = `🛍 Новый заказ Nevo!\n\n👤 ${nameValue}\n📞 ${normalizedPhone}\n📍 ${addressValue}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
 
             try {
-    syncCartWithCatalog();
+                const sellerIds = [...new Set(cart.map(item => {
+    const cleanName = item.name.split(' (')[0].split(' [')[0];
+    const product = (window._catalog || []).find(p => p.name === cleanName);
+    return product?.seller_id;
+}).filter(Boolean))];
 
-    const sellerIds = [...new Set(
-        cart.map(item => item.seller_id).filter(Boolean)
-    )];
-
-    if (sellerIds.length === 0) {
-        showToast('Не удалось определить продавца. Добавьте товар заново.');
-        return;
-    }
-
-    const tgUser = tg.initDataUnsafe?.user || null;
-    let tgUserId = null;
-
-    try {
-        if (tgUser?.id) {
-            tgUserId = String(tgUser.id);
-        } else if (tg.initData) {
-            const userParam = new URLSearchParams(tg.initData).get('user');
-            if (userParam) tgUserId = String(JSON.parse(userParam).id);
-        }
-    } catch (e) {
-        console.error('tg user parse error:', e);
-    }
-
-    const orderId = `NV-${Date.now().toString(36).toUpperCase()}`;
-
-    const orderItems = cart.map(item => ({
-        product_id: item.product_id || null,
-        seller_id: item.seller_id || null,
-        name: item.name,
-        qty: item.qty,
-        price: Number(item.price),
-        size: item.size || null,
-        color: item.color || null
-    }));
-
-    const orderTotal = cart.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);
-
-    const response = await fetch(`${API_URL}/send-order`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            text,
-            seller_ids: sellerIds,
-            buyer_telegram_id: tgUserId,
-            order_id: orderId,
-            buyer_name: nameValue,
-            buyer_phone: normalizedPhone,
-            buyer_address: addressValue,
-            items: orderItems,
-            total: orderTotal,
-            init_data: tg.initData || ''
-        })
-    });
-
-    const result = await response.json().catch(() => null);
-
-    if (!response.ok || !result?.ok) {
-        throw new Error(result?.error || 'Failed to send order');
-    }
-
-    const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
-    order.id = orderId;
-
-    cart = [];
-    saveCart();
-    updateCartBadge();
-    renderCart();
-    renderOrderHistory();
-    showToast('Заказ принят! Мы свяжемся с вами 🎉');
-    setTimeout(() => openProfile(), 1800);
-
-} catch (e) {
-    console.error('confirm order error:', e);
-    showToast(`Ошибка: ${e.message || 'Попробуйте снова'}`);
-} finally {
+if (sellerIds.length === 0) {
+    showToast('Не удалось определить продавца. Обновите страницу.');
     if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.classList.remove('is-loading');
         submitBtn.textContent = 'Подтвердить заказ';
     }
+    return;
 }
 
 // Получаем tgUserId заранее
