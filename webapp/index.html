@@ -323,7 +323,7 @@ letter-spacing: -0.1px;
     text-align: center;
 }
 .categories { display: flex; flex-direction: column; gap: 12px; }
-        .cat-grid {
+.cat-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
@@ -335,28 +335,35 @@ letter-spacing: -0.1px;
             background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
             border: 1px solid var(--border);
             border-radius: 20px;
-            padding: 16px 14px 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
             box-shadow: 0 8px 20px rgba(0,0,0,0.04);
             cursor: pointer;
             transition: transform 0.22s ease, border-color 0.22s ease;
             text-align: left;
         }
         .cat-card:active { transform: scale(0.97); border-color: var(--accent); }
-        .cat-card-icon {
-            width: 44px;
-            height: 44px;
-            display: grid;
-            place-items: center;
-            border-radius: 14px;
-            background: linear-gradient(180deg, rgba(185,146,114,0.14), rgba(185,146,114,0.07));
-            border: 1px solid rgba(185,146,114,0.16);
-            color: var(--accent);
-            flex-shrink: 0;
+        .cat-card-img {
+            width: 100%;
+            aspect-ratio: 4/3;
+            overflow: hidden;
+            border-radius: 16px 16px 0 0;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 80%, white 20%), var(--bg));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
         }
-        .cat-card-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .cat-card-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+        .cat-card-body {
+            padding: 10px 12px 12px;
+        }
         .cat-card-name {
             font-family: 'Manrope', sans-serif;
             font-size: 14px;
@@ -368,22 +375,93 @@ letter-spacing: -0.1px;
             font-size: 11px;
             color: var(--text-secondary);
             line-height: 1.35;
-            margin-top: 2px;
+            margin-top: 3px;
         }
         .cat-card-arrow {
-            margin-top: auto;
-            font-size: 14px;
+            font-size: 13px;
             color: var(--accent);
             opacity: 0.8;
+            margin-top: 6px;
+            display: block;
         }
-        .cat-card-last {
-            grid-column: 1 / -1;
-            flex-direction: row;
-            align-items: center;
-            padding: 14px 16px;
+        /* hero slider */
+        .hero-slider {
+            position: relative;
+            border-radius: 22px;
+            overflow: hidden;
+            margin-bottom: 14px;
+            height: 180px;
         }
-        .cat-card-last .cat-card-body { flex: 1; }
-        .cat-card-last .cat-card-arrow { margin-top: 0; margin-left: auto; }
+        .hero-slide {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 18px 18px 16px;
+        }
+        .hero-slide.active { opacity: 1; }
+        .hero-slide-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            z-index: 0;
+        }
+        .hero-slide-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(20,15,10,0.08) 0%, rgba(20,15,10,0.62) 100%);
+            z-index: 1;
+        }
+        .hero-slide-content {
+            position: relative;
+            z-index: 2;
+        }
+        .hero-slide-kicker {
+            font-size: 10px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.72);
+            margin-bottom: 4px;
+            font-family: 'Manrope', sans-serif;
+            font-weight: 700;
+        }
+        .hero-slide-title {
+            font-family: 'Manrope', sans-serif;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.15;
+            letter-spacing: -0.3px;
+        }
+        .hero-slide-sub {
+            font-size: 12px;
+            color: rgba(255,255,255,0.72);
+            margin-top: 3px;
+            line-height: 1.35;
+        }
+        .hero-dots {
+            position: absolute;
+            bottom: 10px;
+            right: 14px;
+            display: flex;
+            gap: 5px;
+            z-index: 3;
+        }
+        .hero-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.4);
+            transition: all 0.3s ease;
+        }
+        .hero-dot.active {
+            width: 14px;
+            background: #fff;
+        }
         .category-card {
     position: relative;
     overflow: hidden;
@@ -1695,11 +1773,92 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div id="shopBannerDesc" style="font-size:13px;color:var(--text-secondary);line-height:1.5;"></div>
             </div>
 
-            <div class="home-hero" id="homeHero">
-                <div class="home-hero-kicker" id="shopKicker">NEVO collection</div>
-                <div class="home-hero-title" id="shopTitle">Вещи, которые не теряются в потоке.</div>
-                <div class="home-hero-subtitle" id="shopSubtitle">Одежда, обувь, косметика и аксессуары — собранные c вкусом и смыслом.</div>
-                <div class="home-hero-chip">Новые поступления</div>
+            <div class="hero-slider" id="heroSlider">
+                <div class="hero-slide active">
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="hero-slide-content">
+                        <div class="hero-slide-kicker">Nevo · Новинки</div>
+                        <div class="hero-slide-title">Вещи с характером</div>
+                        <div class="hero-slide-sub">Одежда и обувь для собранного образа</div>
+                    </div>
+                </div>
+                <div class="hero-slide">
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1512436991641-6745cdb1723f?w=600&q=80');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="hero-slide-content">
+                        <div class="hero-slide-kicker">Nevo · Beauty</div>
+                        <div class="hero-slide-title">Уход и косметика</div>
+                        <div class="hero-slide-sub">Средства которым хочется возвращаться</div>
+                    </div>
+                </div>
+                <div class="hero-slide">
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1523293182086-7651a899d37f?w=600&q=80');"></div>
+                    <div class="hero-slide-overlay"></div>
+                    <div class="hero-slide-content">
+                        <div class="hero-slide-kicker">Nevo · Парфюм</div>
+                        <div class="hero-slide-title">Ароматы с историей</div>
+                        <div class="hero-slide-sub">Парфюмерия и нишевые ароматы</div>
+                    </div>
+                </div>
+                <div class="hero-dots" id="heroDots">
+                    <div class="hero-dot active"></div>
+                    <div class="hero-dot"></div>
+                    <div class="hero-dot"></div>
+                </div>
+            </div>
+
+            <div class="cat-grid">
+                <button class="cat-card" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
+                    <div class="cat-card-img">
+                        <img src="https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=300&q=80" alt="Одежда">
+                    </div>
+                    <div class="cat-card-body">
+                        <div class="cat-card-name">Одежда</div>
+                        <div class="cat-card-sub">Повседневное и акцентное</div>
+                        <span class="cat-card-arrow">→</span>
+                    </div>
+                </button>
+                <button class="cat-card" type="button" id="categoryBtnShoes" onclick="openCategory('shoes')">
+                    <div class="cat-card-img">
+                        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300&q=80" alt="Обувь">
+                    </div>
+                    <div class="cat-card-body">
+                        <div class="cat-card-name">Обувь</div>
+                        <div class="cat-card-sub">На каждый день и образ</div>
+                        <span class="cat-card-arrow">→</span>
+                    </div>
+                </button>
+                <button class="cat-card" type="button" id="categoryBtnBeauty" onclick="openCategory('beauty')">
+                    <div class="cat-card-img">
+                        <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=300&q=80" alt="Косметика">
+                    </div>
+                    <div class="cat-card-body">
+                        <div class="cat-card-name">Косметика</div>
+                        <div class="cat-card-sub">Уход и beauty</div>
+                        <span class="cat-card-arrow">→</span>
+                    </div>
+                </button>
+                <button class="cat-card" type="button" id="categoryBtnAccessories" onclick="openCategory('accessories')">
+                    <div class="cat-card-img">
+                        <img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=300&q=80" alt="Аксессуары">
+                    </div>
+                    <div class="cat-card-body">
+                        <div class="cat-card-name">Аксессуары</div>
+                        <div class="cat-card-sub">Сумки, очки, детали</div>
+                        <span class="cat-card-arrow">→</span>
+                    </div>
+                </button>
+                <button class="cat-card" type="button" id="categoryBtnPerfume" onclick="openCategory('perfume')" style="grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px;">
+                    <div class="cat-card-img" style="width: 90px; height: 90px; flex-shrink: 0; border-radius: 14px; aspect-ratio: unset;">
+                        <img src="https://images.unsplash.com/photo-1541643600914-78b084683702?w=200&q=80" alt="Парфюм">
+                    </div>
+                    <div class="cat-card-body" style="padding: 0;">
+                        <div class="cat-card-name">Парфюм</div>
+                        <div class="cat-card-sub">Ароматы и парфюмерия</div>
+                        <span class="cat-card-arrow">→</span>
+                    </div>
+                </button>
             </div>
             <div class="cat-grid">
                 <button class="cat-card" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
@@ -3578,6 +3737,37 @@ let _toastTimer = null;
             toast.classList.remove('visible');
             setTimeout(() => toast.style.display = 'none', 220);
         }
+        // Hero slider
+        (function() {
+            const slides = document.querySelectorAll('.hero-slide');
+            const dots = document.querySelectorAll('.hero-dot');
+            if (!slides.length) return;
+            let current = 0;
+            let timer = null;
+
+            function goTo(idx) {
+                slides[current].classList.remove('active');
+                dots[current].classList.remove('active');
+                current = idx;
+                slides[current].classList.add('active');
+                dots[current].classList.add('active');
+            }
+
+            function next() { goTo((current + 1) % slides.length); }
+
+            timer = setInterval(next, 3800);
+
+            const slider = document.getElementById('heroSlider');
+            if (slider) {
+                let sx = 0;
+                slider.addEventListener('touchstart', e => { sx = e.touches[0].clientX; clearInterval(timer); }, { passive: true });
+                slider.addEventListener('touchend', e => {
+                    const diff = sx - e.changedTouches[0].clientX;
+                    if (Math.abs(diff) > 40) goTo(diff > 0 ? (current + 1) % slides.length : (current - 1 + slides.length) % slides.length);
+                    timer = setInterval(next, 3800);
+                });
+            }
+        })();
     </script>
 
 </body>
