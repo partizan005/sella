@@ -3539,9 +3539,20 @@ function openCartProduct(index) {
 
             try {
                 const sellerIds = [...new Set(cart.map(item => {
-    const product = (window._catalog || []).find(p => p.name === item.name.split(' (')[0]);
+    const cleanName = item.name.split(' (')[0].split(' [')[0];
+    const product = (window._catalog || []).find(p => p.name === cleanName);
     return product?.seller_id;
 }).filter(Boolean))];
+
+if (sellerIds.length === 0) {
+    showToast('Не удалось определить продавца. Обновите страницу.');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('is-loading');
+        submitBtn.textContent = 'Подтвердить заказ';
+    }
+    return;
+}
 
 // Получаем tgUserId заранее
 const tgUser = tg.initDataUnsafe?.user || null;
