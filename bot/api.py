@@ -82,21 +82,28 @@ async def send_order(request):
 
         # Проверяем что продавцы реально существуют в базе
         from datetime import datetime, timezone
-        valid_seller_id = None
-        for sid in seller_ids:
-            check = supabase.table("sellers").select("id, active, plan_expires_at").eq("id", sid).execute()
-            if not check.data:
-                return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
-            seller = check.data[0]
-            if not seller.get("active"):
-                return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
-            expires = seller.get("plan_expires_at")
-            if expires:
-                exp_dt = datetime.fromisoformat(expires.replace("Z", "+00:00"))
-                if exp_dt < datetime.now(timezone.utc):
-                    return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
-            if valid_seller_id is None:
-                valid_seller_id = sid
+valid_seller_id = None
+for sid in seller_ids:
+    check = supabase.table("sellers").select("id, active, plan_expires_at").eq("id", sid).execute()
+    if not check.data:
+        return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
+
+    seller = check.data[0]
+
+    if not seller.get("active"):
+        return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
+
+    expires = seller.get("plan_expires_at")
+    if expires:
+        exp_dt = datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
+        if exp_dt.tzinfo is None:
+            exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+
+        if exp_dt < datetime.now(timezone.utc):
+            return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
+
+    if valid_seller_id is None:
+        valid_seller_id = sid
 
         # Сохраняем заказ в Supabase на бэкенде
         supabase.table("orders").insert({
