@@ -324,45 +324,33 @@ letter-spacing: -0.1px;
 }
 .categories { display: flex; flex-direction: column; gap: 12px; }
 .cat-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        .cat-card-wide {
-            grid-column: span 1;
-        }
-        .cat-row-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-        .cat-card {
-            position: relative;
-            overflow: hidden;
-            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface));
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
-            cursor: pointer;
-            transition: transform 0.22s ease, border-color 0.22s ease;
-            text-align: left;
-        }
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.cat-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    text-align: left;
+    min-height: 218px;
+}
         .cat-card:active { transform: scale(0.97); border-color: var(--accent); }
         .cat-card-img {
-            width: 100%;
-            aspect-ratio: 4/3;
-            overflow: hidden;
-            border-radius: 16px 16px 0 0;
-            background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 80%, white 20%), var(--bg));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 48px;
-        }
+    width: 100%;
+    aspect-ratio: 1.18 / 1;
+    overflow: hidden;
+    border-radius: 18px 18px 0 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 84%, white 16%), var(--bg));
+}
         .cat-card-img img {
             width: 100%;
             height: 100%;
@@ -371,36 +359,44 @@ letter-spacing: -0.1px;
             display: block;
         }
         .cat-card-body {
-            padding: 10px 12px 12px;
-        }
-        .cat-card-name {
-            font-family: 'Manrope', sans-serif;
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--text);
-            line-height: 1.2;
-        }
-        .cat-card-sub {
-            font-size: 11px;
-            color: var(--text-secondary);
-            line-height: 1.35;
-            margin-top: 3px;
-        }
-        .cat-card-arrow {
-            font-size: 13px;
-            color: var(--accent);
-            opacity: 0.8;
-            margin-top: 6px;
-            display: block;
-        }
+    padding: 12px 13px 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+.cat-card-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.15;
+    letter-spacing: -0.2px;
+}
+.cat-card-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.35;
+    margin-top: 5px;
+    font-family: var(--font-ui);
+}
+.cat-card-arrow {
+    font-size: 20px;
+    color: var(--accent);
+    opacity: 0.9;
+    margin-top: auto;
+    padding-top: 10px;
+    display: block;
+    line-height: 1;
+}
         /* hero slider */
         .hero-slider {
-            position: relative;
-            border-radius: 22px;
-            overflow: hidden;
-            margin-bottom: 14px;
-            height: 180px;
-        }
+    position: relative;
+    border-radius: 26px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    height: 196px;
+    box-shadow: 0 16px 34px rgba(0,0,0,0.10);
+}
         .hero-slide {
             position: absolute;
             inset: 0;
@@ -439,19 +435,20 @@ letter-spacing: -0.1px;
             font-weight: 700;
         }
         .hero-slide-title {
-            font-family: 'Manrope', sans-serif;
-            font-size: 19px;
-            font-weight: 800;
-            color: #fff;
-            line-height: 1.15;
-            letter-spacing: -0.3px;
-        }
-        .hero-slide-sub {
-            font-size: 12px;
-            color: rgba(255,255,255,0.72);
-            margin-top: 3px;
-            line-height: 1.35;
-        }
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.08;
+    letter-spacing: -0.4px;
+}
+.hero-slide-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.78);
+    margin-top: 5px;
+    line-height: 1.4;
+    font-family: var(--font-ui);
+}
         .hero-dots {
             position: absolute;
             bottom: 10px;
@@ -1802,7 +1799,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                 </div>
                 <div class="hero-slide">
-                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1541643600914-78b084683702?w=600&q=80');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('https://images.unsplash.com/photo-1541643600914-78b084683601?w=1200&q=80&auto=format&fit=crop');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
                         <div class="hero-slide-kicker">Nevo · Парфюм</div>
@@ -1820,27 +1817,29 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="cat-grid">
                 <button class="cat-card" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
                     <div class="cat-card-img">
-                        <img src="https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=300&q=80" alt="Одежда">
+                        <img src="https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=600&q=80&auto=format&fit=crop" alt="Одежда">
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Одежда</div>
-                        <div class="cat-card-sub">Повседневное</div>
+                        <div class="cat-card-sub">Повседневное и акцентное</div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
+            
                 <button class="cat-card" type="button" id="categoryBtnShoes" onclick="openCategory('shoes')">
                     <div class="cat-card-img">
-                        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300&q=80" alt="Обувь">
+                        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80&auto=format&fit=crop" alt="Обувь">
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Обувь</div>
-                        <div class="cat-card-sub">На каждый день</div>
+                        <div class="cat-card-sub">На каждый день и образ</div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
+            
                 <button class="cat-card" type="button" id="categoryBtnBeauty" onclick="openCategory('beauty')">
                     <div class="cat-card-img">
-                        <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=300&q=80" alt="Косметика">
+                        <img src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&q=80&auto=format&fit=crop" alt="Косметика">
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Косметика</div>
@@ -1848,11 +1847,10 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
-            </div>
-            <div class="cat-row-2">
+            
                 <button class="cat-card" type="button" id="categoryBtnAccessories" onclick="openCategory('accessories')">
                     <div class="cat-card-img">
-                        <img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=300&q=80" alt="Аксессуары">
+                        <img src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=600&q=80&auto=format&fit=crop" alt="Аксессуары">
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Аксессуары</div>
@@ -1860,13 +1858,14 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
+            
                 <button class="cat-card" type="button" id="categoryBtnPerfume" onclick="openCategory('perfume')">
                     <div class="cat-card-img">
-                        <img src="https://images.unsplash.com/photo-1541643600914-78b084683702?w=300&q=80" alt="Парфюм">
+                        <img src="https://images.unsplash.com/photo-1541643600914-78b084683601?w=600&q=80&auto=format&fit=crop" alt="Парфюм">
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Парфюм</div>
-                        <div class="cat-card-sub">Ароматы и нюансы</div>
+                        <div class="cat-card-sub">Ароматы и парфюмерия</div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
