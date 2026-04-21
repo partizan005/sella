@@ -3,11 +3,19 @@ from aiohttp.web_middlewares import middleware
 import os
 import aiohttp
 from supabase import create_client
+from collections import defaultdict
+from datetime import datetime, timezone
+import time
+import hmac
+import hashlib
+import json
+import urllib.parse
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "1459174454"
+ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
@@ -22,19 +30,10 @@ async def cors_middleware(request, handler):
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
     return response
 
-from collections import defaultdict
-import time
-import hmac
-import hashlib
-import json
-import urllib.parse
-
-# Rate limiting
 _rate_limit = defaultdict(list)
 
 async def send_order(request):
     try:
-        # Rate limiting — не более 5 запросов в минуту с одного IP
         ip = request.remote
         now = time.time()
         _rate_limit[ip] = [t for t in _rate_limit[ip] if now - t < 60]
@@ -43,7 +42,7 @@ async def send_order(request):
         _rate_limit[ip].append(now)
 
         data = await request.json()
-        # Проверка подписи Telegram initData
+
         init_data = data.get("init_data", "")
         if not init_data:
             return web.json_response({"ok": False, "error": "Missing Telegram signature"}, status=403)
@@ -68,7 +67,6 @@ async def send_order(request):
         items = data.get("items", [])
         total = data.get("total", 0)
 
-        # Валидация
         if not text or not isinstance(text, str) or len(text) > 4000:
             return web.json_response({"ok": False, "error": "Invalid text"}, status=400)
         if not seller_ids or not isinstance(seller_ids, list):
@@ -80,32 +78,24 @@ async def send_order(request):
         if not order_id or not isinstance(order_id, str):
             return web.json_response({"ok": False, "error": "Invalid order_id"}, status=400)
 
-        # Проверяем что продавцы реально существуют в базе
-        from datetime import datetime, timezone
-valid_seller_id = None
-for sid in seller_ids:
-    check = supabase.table("sellers").select("id, active, plan_expires_at").eq("id", sid).execute()
-    if not check.data:
-        return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
+        valid_seller_id = None
+        for sid in seller_ids:
+            check = supabase.table("sellers").select("id, active, plan_expires_at").eq("id", sid).execute()
+            if not check.data:
+                return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
+            seller = check.data[0]
+            if not seller.get("active"):
+                return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
+            expires = seller.get("plan_expires_at")
+            if expires:
+                exp_dt = datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
+                if exp_dt.tzinfo is None:
+                    exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+                if exp_dt < datetime.now(timezone.utc):
+                    return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
+            if valid_seller_id is None:
+                valid_seller_id = sid
 
-    seller = check.data[0]
-
-    if not seller.get("active"):
-        return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
-
-    expires = seller.get("plan_expires_at")
-    if expires:
-        exp_dt = datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
-        if exp_dt.tzinfo is None:
-            exp_dt = exp_dt.replace(tzinfo=timezone.utc)
-
-        if exp_dt < datetime.now(timezone.utc):
-            return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
-
-    if valid_seller_id is None:
-        valid_seller_id = sid
-
-        # Сохраняем заказ в Supabase на бэкенде
         supabase.table("orders").insert({
             "id": order_id,
             "buyer_telegram_id": str(buyer_telegram_id) if buyer_telegram_id else None,
@@ -148,7 +138,6 @@ for sid in seller_ids:
                         json=msg
                     )
 
-            # Уведомление покупателю
             if buyer_telegram_id:
                 seller_tg_id = None
                 shop_name = "Продавец"
@@ -179,7 +168,6 @@ for sid in seller_ids:
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
-ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
 async def verify_admin(request):
     try:
@@ -191,6 +179,8 @@ async def verify_admin(request):
         return web.json_response({"ok": False}, status=403)
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+
 async def verify_seller(request):
     try:
         data = await request.json()
@@ -212,14 +202,15 @@ async def verify_seller(request):
         return web.json_response({"ok": True, "telegram_id": telegram_id})
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
-        
+
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
 app.router.add_post("/verify-seller", verify_seller)
-app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/verify-admin', lambda r: web.Response())
+app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
