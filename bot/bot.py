@@ -203,7 +203,7 @@ async def process_phone(message: Message, state: FSMContext):
     "name": message.from_user.full_name,
     "shop_name": data["shop_name"],
     "description": data["description"],
-    "phone": message.text,
+    
     "telegram_id": str(message.from_user.id),
     "username": message.from_user.username or "",
     "plan": "free",
