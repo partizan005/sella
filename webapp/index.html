@@ -323,11 +323,12 @@ letter-spacing: -0.1px;
     text-align: center;
 }
 .categories { display: flex; flex-direction: column; gap: 12px; }
+
 .cat-grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 14px;
 }
 
 .cat-grid .cat-card {
@@ -347,7 +348,7 @@ letter-spacing: -0.1px;
     display: flex;
     flex-direction: column;
     text-align: left;
-    min-height: 188px;
+    min-height: 208px;
     box-shadow: 0 2px 8px rgba(38, 24, 16, 0.035);
     cursor: pointer;
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
@@ -363,37 +364,31 @@ letter-spacing: -0.1px;
 .cat-card-img {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 0.78;
+    aspect-ratio: 1 / 0.86;
     overflow: hidden;
-    border-radius: 16px 16px 0 0;
-    background: #fbf6f1;
-    padding: 14px 14px 2px;
+    border-radius: 0;
+    background: #fdf9f5;
+    padding: 18px 16px 6px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
+
 .cat-card-img::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(255,255,255,0.02) 0%,
-        rgba(0,0,0,0.03) 100%
-    );
-    pointer-events: none;
+    content: none;
 }
 
 .cat-card-img img {
-    width: 88%;
-    height: 88%;
+    width: 96%;
+    height: 96%;
     object-fit: contain;
     object-position: center;
     display: block;
-    filter: saturate(0.9) contrast(0.98) brightness(1.01);
+    filter: none;
 }
+
 .cat-card-body {
-    padding: 8px 12px 12px;
+    padding: 10px 12px 12px;
     display: flex;
     flex-direction: column;
     flex: 1;
