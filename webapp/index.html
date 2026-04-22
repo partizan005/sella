@@ -343,15 +343,16 @@ letter-spacing: -0.1px;
     overflow: hidden;
     background: #fdf9f5;
     border: 1px solid #eadfd4;
-    border-radius: 20px;
+    border-radius: 18px;
     display: flex;
     flex-direction: column;
     text-align: left;
-    min-height: 212px;
-    box-shadow: 0 4px 12px rgba(38, 24, 16, 0.04);
+    min-height: 188px;
+    box-shadow: 0 2px 8px rgba(38, 24, 16, 0.035);
     cursor: pointer;
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
+
 .cat-card:active {
     transform: scale(0.985);
     border-color: #d8c4b2;
@@ -359,14 +360,14 @@ letter-spacing: -0.1px;
 }
         
         
-        .cat-card-img {
+.cat-card-img {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 1 / 0.78;
     overflow: hidden;
-    border-radius: 18px 18px 0 0;
+    border-radius: 16px 16px 0 0;
     background: #fbf6f1;
-    padding: 16px 16px 8px;
+    padding: 14px 14px 2px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -384,48 +385,49 @@ letter-spacing: -0.1px;
 }
 
 .cat-card-img img {
-    width: 100%;
-    height: 100%;
+    width: 88%;
+    height: 88%;
     object-fit: contain;
     object-position: center;
     display: block;
-    filter: saturate(0.88) contrast(0.96) brightness(1.02);
+    filter: saturate(0.9) contrast(0.98) brightness(1.01);
 }
 .cat-card-body {
-    padding: 10px 14px 14px;
+    padding: 8px 12px 12px;
     display: flex;
     flex-direction: column;
     flex: 1;
 }
 .cat-card-name {
     font-family: var(--font-ui);
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
     color: #2f2a26;
     line-height: 1.2;
-    letter-spacing: -0.2px;
+    letter-spacing: -0.15px;
 }
 .cat-card-sub {
-    font-size: 12px;
-    color: #8c8177;
-    line-height: 1.35;
+    font-size: 11px;
+    color: #9a9086;
+    line-height: 1.25;
     margin-top: 4px;
     font-family: var(--font-ui);
+    font-weight: 400;
 }
 .cat-card-arrow {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     margin-top: auto;
     margin-left: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: #c9a787;
+    background: #c7a383;
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1;
-    box-shadow: 0 2px 6px rgba(185, 146, 114, 0.18);
+    box-shadow: 0 1px 4px rgba(185, 146, 114, 0.14);
 }
         /* hero slider */
         .hero-slider {
