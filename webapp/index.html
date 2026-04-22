@@ -1862,7 +1862,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Одежда</div>
-                        <div class="cat-card-sub">Повседневное и акцентное</div>
+                        <div class="cat-card-sub" id="catCountClothes"></div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -1873,7 +1873,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Обувь</div>
-                        <div class="cat-card-sub">На каждый день и образ</div>
+                        <div class="cat-card-sub" id="catCountShoes"></div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -1884,7 +1884,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Косметика</div>
-                        <div class="cat-card-sub">Уход и beauty</div>
+                        <div class="cat-card-sub" id="catCountBeauty"></div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -1895,7 +1895,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Аксессуары</div>
-                        <div class="cat-card-sub">Сумки, очки, детали</div>
+                        <div class="cat-card-sub" id="catCountAccessories"></div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -1906,7 +1906,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     </div>
                     <div class="cat-card-body">
                         <div class="cat-card-name">Парфюм</div>
-                        <div class="cat-card-sub">Ароматы и парфюмерия</div>
+                        <div class="cat-card-sub" id="catCountPerfume"></div>
                         <span class="cat-card-arrow">→</span>
                     </div>
                 </button>
@@ -2665,8 +2665,36 @@ loadCatalog().then(() => {
                 .map(s => s.trim())
                 .filter(Boolean);
         }
+        function getCategoryCount(categoryKey) {
+    const catalog = window._catalog || [];
+    return catalog.filter(item => item.category === categoryKey).length;
+}
 
-        async function loadCatalog() {
+function formatProductCount(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+
+    if (mod100 >= 11 && mod100 <= 14) return `${count} товаров`;
+    if (mod10 === 1) return `${count} товар`;
+    if (mod10 >= 2 && mod10 <= 4) return `${count} товара`;
+    return `${count} товаров`;
+}
+
+function renderCategoryCounts() {
+    const clothesEl = document.getElementById('catCountClothes');
+    const shoesEl = document.getElementById('catCountShoes');
+    const beautyEl = document.getElementById('catCountBeauty');
+    const accessoriesEl = document.getElementById('catCountAccessories');
+    const perfumeEl = document.getElementById('catCountPerfume');
+
+    if (clothesEl) clothesEl.textContent = formatProductCount(getCategoryCount('clothes'));
+    if (shoesEl) shoesEl.textContent = formatProductCount(getCategoryCount('shoes'));
+    if (beautyEl) beautyEl.textContent = formatProductCount(getCategoryCount('beauty'));
+    if (accessoriesEl) accessoriesEl.textContent = formatProductCount(getCategoryCount('accessories'));
+    if (perfumeEl) perfumeEl.textContent = formatProductCount(getCategoryCount('perfume'));
+}
+        
+async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
             let query = db.from('products').select('id, name, price, description, category, icon, sizes, colors, specs, photo, photos, brand, stock_status, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
@@ -2701,14 +2729,17 @@ const { data, error } = await query;
                     return true;
                 })
                 .map(item => ({ ...item, category: normalizeCategory(item.category) }));
-            window._catalog = normalized;
-            syncCartWithCatalog();
-            window._products = window._products || {};
-            window._products.clothes = normalized.filter(item => item.category === 'clothes');
-            window._products.beauty = normalized.filter(item => item.category === 'beauty');
-            window._products.shoes = normalized.filter(item => item.category === 'shoes');
-            window._products.accessories = normalized.filter(item => item.category === 'accessories');
-            renderHomePicks(normalized);
+                window._catalog = normalized;
+                syncCartWithCatalog();
+                window._products = window._products || {};
+                window._products.clothes = normalized.filter(item => item.category === 'clothes');
+                window._products.beauty = normalized.filter(item => item.category === 'beauty');
+                window._products.shoes = normalized.filter(item => item.category === 'shoes');
+                window._products.accessories = normalized.filter(item => item.category === 'accessories');
+                window._products.perfume = normalized.filter(item => item.category === 'perfume');
+
+                renderCategoryCounts();
+                renderHomePicks(normalized);
             // Скрываем категории без товаров если открыт конкретный магазин
             if (window._shopSlug) {
                 const hasClothes = normalized.some(i => i.category === 'clothes');
