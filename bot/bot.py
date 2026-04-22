@@ -178,7 +178,6 @@ async def process_description(message: Message, state: FSMContext):
 
 @dp.message(SellerRegistration.waiting_phone)
 async def process_phone(message: Message, state: FSMContext):
-    print(f"DEBUG seller_data keys will be: name, shop_name, description, telegram_id, username, plan, status, slug")
     data = await state.get_data()
 
     def transliterate(text):
