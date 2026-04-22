@@ -66,7 +66,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка")]
+            [KeyboardButton(text="⚙️ Моя админка")],
             [KeyboardButton(text="📄 Моя подписка"), KeyboardButton(text="📦 Мои заказы")],
             [KeyboardButton(text="💬 Поддержка")]
         ],
@@ -203,6 +203,7 @@ async def process_phone(message: Message, state: FSMContext):
     "name": message.from_user.full_name,
     "shop_name": data["shop_name"],
     "description": data["description"],
+    "phone": message.text,
     "telegram_id": str(message.from_user.id),
     "username": message.from_user.username or "",
     "plan": "free",
@@ -210,7 +211,16 @@ async def process_phone(message: Message, state: FSMContext):
     "slug": slug
 }
 
-    supabase.table("sellers").insert(seller_data).execute()
+    try:
+        result = supabase.table("sellers").insert(seller_data).execute()
+        if not result.data:
+            await message.answer("❌ Ошибка при создании магазина. Попробуйте ещё раз или обратитесь в поддержку.")
+            await state.clear()
+            return
+    except Exception as e:
+        await message.answer(f"❌ Ошибка: {str(e)}\n\nПопробуйте ещё раз.")
+        await state.clear()
+        return
 
     await bot.send_message(
         ADMIN_CHAT_ID,
