@@ -436,33 +436,49 @@
     }
 
     async function changePlan(telegramId, plan, selectEl) {
-        if (!plan) return;
-        const updateData = { plan };
-        if (plan === 'pro' || plan === 'vip') {
-            // Вечный тариф — ставим дату через 100 лет
-            updateData.plan_expires_at = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
-        } else {
-            updateData.plan_expires_at = null;
-        }
-        await db.from('sellers').update(updateData).eq('telegram_id', telegramId);
-        showToast(`✅ Тариф изменён на ${plan}`);
-        selectEl.selectedIndex = 0;
-        loadSellers();
+    if (!plan) return;
+
+    const updateData = { plan, active: plan !== 'free' };
+
+    if (plan === 'pro' || plan === 'vip') {
+        updateData.plan_expires_at = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
+    } else {
+        updateData.plan_expires_at = null;
     }
+
+    await db.from('sellers').update(updateData).eq('telegram_id', telegramId);
+
+    showToast(`✅ Тариф изменён на ${plan}`);
+    selectEl.selectedIndex = 0;
+    loadSellers();
+    loadOverview();
+}
 
     async function approveSeller(telegramId, shopName) {
-        await db.from('sellers').update({ status: 'active' }).eq('telegram_id', telegramId);
-        showToast(`✅ ${shopName} одобрен!`);
-        loadPending();
-        loadOverview();
-    }
+    await db
+        .from('sellers')
+        .update({ status: 'active', active: true })
+        .eq('telegram_id', telegramId);
 
-    async function rejectSeller(telegramId) {
-        await db.from('sellers').update({ status: 'rejected' }).eq('telegram_id', telegramId);
-        showToast('❌ Отклонён');
-        loadPending();
-        loadOverview();
-    }
+    showToast(`✅ ${shopName} одобрен!`);
+    loadPending();
+    loadOverview();
+    loadSellers();
+}
+
+async function rejectSeller(telegramId) {
+    if (!confirm('Отклонить продавца?')) return;
+
+    await db
+        .from('sellers')
+        .update({ status: 'rejected', active: false })
+        .eq('telegram_id', telegramId);
+
+    showToast('❌ Отклонён');
+    loadPending();
+    loadOverview();
+    loadSellers();
+}
 
     function showToast(msg) {
         const toast = document.getElementById('toast');
