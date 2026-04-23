@@ -32,6 +32,31 @@ async def cors_middleware(request, handler):
 
 _rate_limit = defaultdict(list)
 
+def parse_and_verify_init_data(init_data: str):
+    if not init_data:
+        return None, "Missing init_data"
+
+    try:
+        parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
+        received_hash = parsed.pop("hash", "")
+        data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        expected_hash = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
+
+        if received_hash != expected_hash:
+            return None, "Invalid signature"
+
+        user_param = parsed.get("user", "{}")
+        user = json.loads(user_param)
+        telegram_id = str(user.get("id", ""))
+
+        if not telegram_id:
+            return None, "No user id"
+
+        return telegram_id, None
+    except Exception as e:
+        return None, str(e)
+
 async def send_order(request):
     try:
         ip = request.remote
@@ -189,24 +214,103 @@ async def verify_seller(request):
     try:
         data = await request.json()
         init_data = data.get("init_data", "")
-        if not init_data:
-            return web.json_response({"ok": False, "error": "Missing init_data"}, status=403)
-        parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
-        received_hash = parsed.pop("hash", "")
-        data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
-        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
-        expected_hash = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
-        if received_hash != expected_hash:
-            return web.json_response({"ok": False, "error": "Invalid signature"}, status=403)
-        user_param = parsed.get("user", "{}")
-        user = json.loads(user_param)
-        telegram_id = str(user.get("id", ""))
-        if not telegram_id:
-            return web.json_response({"ok": False, "error": "No user id"}, status=403)
+
+        telegram_id, error = parse_and_verify_init_data(init_data)
+        if error:
+            return web.json_response({"ok": False, "error": error}, status=403)
+
         return web.json_response({"ok": True, "telegram_id": telegram_id})
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
+async def notify_seller(request):
+    try:
+        data = await request.json()
+        init_data = data.get("init_data", "")
+        target_telegram_id = str(data.get("telegram_id", ""))
+        notify_type = data.get("type", "")
+
+        caller_telegram_id, error = parse_and_verify_init_data(init_data)
+        if error:
+            return web.json_response({"ok": False, "error": error}, status=403)
+
+        if str(caller_telegram_id) != str(ADMIN_CHAT_ID):
+            return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+        if not target_telegram_id or not notify_type:
+            return web.json_response({"ok": False, "error": "Missing params"}, status=400)
+
+        if notify_type == "approved":
+            result = supabase.table("sellers").select("slug, shop_name").eq("telegram_id", target_telegram_id).execute()
+            seller = result.data[0] if result.data else None
+            shop_url = f"https://sella-chi.vercel.app?shop={seller['slug']}" if seller and seller.get("slug") else "https://sella-chi.vercel.app"
+            text = (
+                f"🎉 Ваш магазин одобрен!\n\n"
+                f"Теперь вы можете добавлять товары через админку.\n\n"
+                f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
+                f"Поделитесь этой ссылкой с покупателями!\n"
+                f"Нажмите /start чтобы начать."
+            )
+        elif notify_type == "rejected":
+            text = (
+                "❌ К сожалению, ваша заявка отклонена.\n"
+                "Свяжитесь с поддержкой для уточнения причин."
+            )
+        else:
+            return web.json_response({"ok": False, "error": "Unknown type"}, status=400)
+
+        async with aiohttp.ClientSession() as session:
+            await session.post(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                json={"chat_id": target_telegram_id, "text": text}
+            )
+
+        return web.json_response({"ok": True})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
+
+        async def update_order_status(request):
+    try:
+        data = await request.json()
+        init_data = data.get("init_data", "")
+        order_id = data.get("order_id", "")
+        status = data.get("status", "")
+
+        caller_telegram_id, error = parse_and_verify_init_data(init_data)
+        if error:
+            return web.json_response({"ok": False, "error": error}, status=403)
+
+        if not order_id or not status:
+            return web.json_response({"ok": False, "error": "Missing order_id or status"}, status=400)
+
+        seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(caller_telegram_id)).execute()
+        if not seller_check.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+
+        seller_id = seller_check.data[0]["id"]
+
+        order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
+        if not order_check.data:
+            return web.json_response({"ok": False, "error": "Order not found or not yours"}, status=403)
+
+        supabase.table("orders").update({"status": status}).eq("id", order_id).eq("seller_id", seller_id).execute()
+
+        order = order_check.data[0]
+        buyer_id = order.get("buyer_telegram_id")
+
+        if buyer_id:
+            async with aiohttp.ClientSession() as session:
+                await session.post(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                    json={
+                        "chat_id": buyer_id,
+                        "text": f"🛍 Обновление заказа #{order_id}\n\nСтатус изменён: {status}\n\nСпасибо что выбрали Nevo! 🙏"
+                    }
+                )
+
+        return web.json_response({"ok": True})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=500)
 
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
@@ -215,6 +319,11 @@ app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/verify-admin', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
+app.router.add_post("/notify-seller", notify_seller)
+app.router.add_route('OPTIONS', '/notify-seller', lambda r: web.Response())
+
+app.router.add_post("/update-order-status", update_order_status)
+app.router.add_route('OPTIONS', '/update-order-status', lambda r: web.Response())
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
