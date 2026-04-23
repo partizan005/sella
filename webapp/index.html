@@ -2772,17 +2772,20 @@ const { data, error } = await query;
             // Скрываем категории без товаров если открыт конкретный магазин
             if (window._shopSlug) {
                 const hasClothes = normalized.some(i => i.category === 'clothes');
-                const hasBeauty = normalized.some(i => i.category === 'beauty');
-                const hasShoes = normalized.some(i => i.category === 'shoes');
-                const hasAccessories = normalized.some(i => i.category === 'accessories');
-                const btnClothes = document.getElementById('categoryBtnClothes');
-                const btnBeauty = document.getElementById('categoryBtnBeauty');
-                const btnShoes = document.getElementById('categoryBtnShoes');
-                const btnAccessories = document.getElementById('categoryBtnAccessories');
-                if (btnClothes) btnClothes.style.display = hasClothes ? '' : 'none';
-                if (btnBeauty) btnBeauty.style.display = hasBeauty ? '' : 'none';
-                if (btnShoes) btnShoes.style.display = hasShoes ? '' : 'none';
-                if (btnAccessories) btnAccessories.style.display = hasAccessories ? '' : 'none';
+const hasBeauty = normalized.some(i => i.category === 'beauty');
+const hasShoes = normalized.some(i => i.category === 'shoes');
+const hasAccessories = normalized.some(i => i.category === 'accessories');
+const hasPerfume = normalized.some(i => i.category === 'perfume');
+const btnClothes = document.getElementById('categoryBtnClothes');
+const btnBeauty = document.getElementById('categoryBtnBeauty');
+const btnShoes = document.getElementById('categoryBtnShoes');
+const btnAccessories = document.getElementById('categoryBtnAccessories');
+const btnPerfume = document.getElementById('categoryBtnPerfume');
+if (btnClothes) btnClothes.style.display = hasClothes ? '' : 'none';
+if (btnBeauty) btnBeauty.style.display = hasBeauty ? '' : 'none';
+if (btnShoes) btnShoes.style.display = hasShoes ? '' : 'none';
+if (btnAccessories) btnAccessories.style.display = hasAccessories ? '' : 'none';
+if (btnPerfume) btnPerfume.style.display = hasPerfume ? '' : 'none';
             }
             if (document.getElementById('searchPage')?.style.display === 'block') {
                 renderSearchResults(getSearchMatches(searchQuery), searchQuery);
