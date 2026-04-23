@@ -150,6 +150,9 @@ async def become_seller(message: Message, state: FSMContext):
         seller = result.data[0]
         if seller["status"] == "rejected":
             supabase.table("sellers").delete().eq("telegram_id", str(message.from_user.id)).execute()
+        elif seller["status"] == "pending":
+            await message.answer("⏳ Ваша заявка уже на рассмотрении.\n\nМы проверим данные и активируем магазин в течение 24 часов.")
+            return
         else:
             await message.answer("Вы уже зарегистрированы как продавец! 😊")
             return
@@ -162,9 +165,16 @@ async def become_seller(message: Message, state: FSMContext):
 
 @dp.message(SellerRegistration.waiting_shop_name)
 async def process_shop_name(message: Message, state: FSMContext):
-    await state.update_data(shop_name=message.text)
+    shop_name = (message.text or "").strip()
+    if len(shop_name) < 3:
+        await message.answer("❌ Название слишком короткое. Минимум 3 символа.\n\nПопробуйте ещё раз:")
+        return
+    if len(shop_name) > 50:
+        await message.answer("❌ Название слишком длинное. Максимум 50 символов.\n\nПопробуйте ещё раз:")
+        return
+    await state.update_data(shop_name=shop_name)
     await message.answer(
-        f"Отлично! Название: {message.text}\n\n"
+        f"Отлично! Название: {shop_name}\n\n"
         "Теперь напишите короткое описание вашего магазина\n"
         "(что продаёте, для кого, чем отличаетесь):"
     )
@@ -172,7 +182,14 @@ async def process_shop_name(message: Message, state: FSMContext):
 
 @dp.message(SellerRegistration.waiting_description)
 async def process_description(message: Message, state: FSMContext):
-    await state.update_data(description=message.text)
+    description = (message.text or "").strip()
+    if len(description) < 10:
+        await message.answer("❌ Описание слишком короткое. Минимум 10 символов.\n\nПопробуйте ещё раз:")
+        return
+    if len(description) > 500:
+        await message.answer("❌ Описание слишком длинное. Максимум 500 символов.\n\nПопробуйте ещё раз:")
+        return
+    await state.update_data(description=description)
     await message.answer(
         "Хорошо! Последний шаг.\n\n"
         "Введите ваш номер телефона для связи:\n"
@@ -182,6 +199,21 @@ async def process_description(message: Message, state: FSMContext):
 
 @dp.message(SellerRegistration.waiting_phone)
 async def process_phone(message: Message, state: FSMContext):
+    # Нормализация телефона
+    raw_phone = (message.text or "").strip()
+    phone = re.sub(r"[^\d+]", "", raw_phone)
+    if phone.startswith("8") and len(phone) == 11:
+        phone = "+7" + phone[1:]
+    elif phone.startswith("7") and len(phone) == 11:
+        phone = "+" + phone
+    if not re.fullmatch(r"\+7\d{10}", phone):
+        await message.answer(
+            "❌ Неверный формат номера.\n\n"
+            "Введите номер в формате: +79991234567\n"
+            "или: 89991234567"
+        )
+        return
+
     data = await state.get_data()
 
     def transliterate(text):
@@ -203,17 +235,22 @@ async def process_phone(message: Message, state: FSMContext):
     if not slug:
         slug = f"shop-{message.from_user.id}"
 
+    # Проверка уникальности slug до insert
+    slug_check = supabase.table("sellers").select("id").eq("slug", slug).execute()
+    if slug_check.data:
+        slug = f"{slug}-{message.from_user.id}"
+
     seller_data = {
-    "name": message.from_user.full_name,
-    "shop_name": data["shop_name"],
-    "description": data["description"],
-    
-    "telegram_id": str(message.from_user.id),
-    "username": message.from_user.username or "",
-    "plan": "free",
-    "status": "pending",
-    "slug": slug
-}
+        "name": message.from_user.full_name,
+        "shop_name": data["shop_name"],
+        "description": data["description"],
+        "phone": phone,
+        "telegram_id": str(message.from_user.id),
+        "username": message.from_user.username or "",
+        "plan": "free",
+        "status": "pending",
+        "slug": slug
+    }
 
     try:
         result = supabase.table("sellers").insert(seller_data).execute()
@@ -232,7 +269,7 @@ async def process_phone(message: Message, state: FSMContext):
         f"👤 Имя: {message.from_user.full_name}\n"
         f"🏪 Магазин: {data['shop_name']}\n"
         f"📝 Описание: {data['description']}\n"
-        f"📞 Телефон: {message.text}\n"
+        f"📞 Телефон: {phone}\n"
         f"🆔 Telegram ID: {message.from_user.id}\n\n"
         f"Для одобрения: /approve_{message.from_user.id}\n"
         f"Для отказа: /reject_{message.from_user.id}"
@@ -598,13 +635,20 @@ async def update_order_status(callback: CallbackQuery):
     order_id = parts[2]
     status = parts[3]
 
-    # Проверяем что продавец владеет этим заказом
+    print(f"[order_status] order_id={order_id!r} status={status!r} from_user={callback.from_user.id}")
+
     seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(callback.from_user.id)).execute()
     if not seller_check.data:
+        print("[order_status] seller not found")
         await callback.answer("⛔ Доступ запрещён")
         return
+
     seller_id = seller_check.data[0]["id"]
+    print(f"[order_status] seller_id={seller_id!r}")
+
     order_check = supabase.table("orders").select("id").eq("id", order_id).eq("seller_id", seller_id).execute()
+    print(f"[order_status] order_check.data={order_check.data!r}")
+
     if not order_check.data:
         await callback.answer("⛔ Это не ваш заказ")
         return
@@ -619,8 +663,12 @@ async def update_order_status(callback: CallbackQuery):
     supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
 
     order = supabase.table("orders").select("*").eq("id", order_id).execute()
+    print(f"[order_status] order.data={order.data!r}")
+
     if order.data:
         buyer_id = order.data[0].get("buyer_telegram_id")
+        print(f"[order_status] buyer_id={buyer_id!r}")
+
         if buyer_id:
             try:
                 await bot.send_message(
@@ -629,8 +677,9 @@ async def update_order_status(callback: CallbackQuery):
                     f"Статус изменён: {status_text}\n\n"
                     f"Спасибо что выбрали Nevo! 🙏"
                 )
+                print(f"[order_status] notification sent to buyer {buyer_id}")
             except Exception as e:
-                print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
+                print(f"[order_status] failed to notify buyer {buyer_id}: {e}")
 
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.answer(f"Статус обновлён: {status_text}")
@@ -643,7 +692,7 @@ async def support(message: Message):
 async def my_orders(message: Message):
     seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     
-    if seller_result.data and seller_result.data[0]["status"] == "active" and seller_result.data[0].get("active") == True:
+    if seller_result.data and seller_result.data[0]["status"] == "active":
         # ПРОДАВЕЦ — показываем входящие заказы
         seller = seller_result.data[0]
         orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=False).limit(20).execute()
