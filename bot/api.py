@@ -59,7 +59,11 @@ async def send_order(request):
 
         text = data.get("text", "")
         seller_ids = data.get("seller_ids", [])
-        buyer_telegram_id = data.get("buyer_telegram_id", None)
+        buyer_telegram_id = data.get("buyer_telegram_id")
+        if buyer_telegram_id in ("", "null", "undefined"):
+            buyer_telegram_id = None
+        elif buyer_telegram_id is not None:
+            buyer_telegram_id = str(buyer_telegram_id)
         order_id = data.get("order_id", None)
         buyer_name = data.get("buyer_name", "")
         buyer_phone = data.get("buyer_phone", "")
@@ -98,7 +102,7 @@ async def send_order(request):
 
         supabase.table("orders").insert({
             "id": order_id,
-            "buyer_telegram_id": str(buyer_telegram_id) if buyer_telegram_id else None,
+            "buyer_telegram_id": buyer_telegram_id,
             "buyer_name": buyer_name,
             "buyer_phone": buyer_phone,
             "buyer_address": buyer_address,

@@ -635,20 +635,13 @@ async def update_order_status(callback: CallbackQuery):
     order_id = parts[2]
     status = parts[3]
 
-    print(f"[order_status] order_id={order_id!r} status={status!r} from_user={callback.from_user.id}")
-
     seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(callback.from_user.id)).execute()
     if not seller_check.data:
-        print("[order_status] seller not found")
         await callback.answer("⛔ Доступ запрещён")
         return
 
     seller_id = seller_check.data[0]["id"]
-    print(f"[order_status] seller_id={seller_id!r}")
-
     order_check = supabase.table("orders").select("id").eq("id", order_id).eq("seller_id", seller_id).execute()
-    print(f"[order_status] order_check.data={order_check.data!r}")
-
     if not order_check.data:
         await callback.answer("⛔ Это не ваш заказ")
         return
@@ -663,12 +656,8 @@ async def update_order_status(callback: CallbackQuery):
     supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
 
     order = supabase.table("orders").select("*").eq("id", order_id).execute()
-    print(f"[order_status] order.data={order.data!r}")
-
     if order.data:
         buyer_id = order.data[0].get("buyer_telegram_id")
-        print(f"[order_status] buyer_id={buyer_id!r}")
-
         if buyer_id:
             try:
                 await bot.send_message(
@@ -677,9 +666,8 @@ async def update_order_status(callback: CallbackQuery):
                     f"Статус изменён: {status_text}\n\n"
                     f"Спасибо что выбрали Nevo! 🙏"
                 )
-                print(f"[order_status] notification sent to buyer {buyer_id}")
             except Exception as e:
-                print(f"[order_status] failed to notify buyer {buyer_id}: {e}")
+                print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.answer(f"Статус обновлён: {status_text}")
