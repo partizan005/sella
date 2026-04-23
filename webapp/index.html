@@ -432,6 +432,7 @@ letter-spacing: -0.1px;
     margin-bottom: 16px;
     height: 196px;
     box-shadow: 0 16px 34px rgba(0,0,0,0.10);
+    touch-action: pan-y;
 }
 .hero-slide {
     position: absolute;
@@ -3833,36 +3834,109 @@ let _toastTimer = null;
             setTimeout(() => toast.style.display = 'none', 220);
         }
         // Hero slider
-        (function() {
-            const slides = document.querySelectorAll('.hero-slide');
-            const dots = document.querySelectorAll('.hero-dot');
-            if (!slides.length) return;
-            let current = 0;
-            let timer = null;
+        // Hero slider
+// Hero slider
+(function() {
+    const slider = document.getElementById('heroSlider');
+    const slides = document.querySelectorAll('.hero-slide');
+    const dots = document.querySelectorAll('.hero-dot');
 
-            function goTo(idx) {
-                slides[current].classList.remove('active');
-                dots[current].classList.remove('active');
-                current = idx;
-                slides[current].classList.add('active');
-                dots[current].classList.add('active');
+    if (!slider || !slides.length || !dots.length) return;
+
+    let current = 0;
+    let timer = null;
+
+    let startX = 0;
+    let startY = 0;
+    let isDragging = false;
+    let isHorizontal = null;
+    let didSwipe = false;
+
+    function goTo(idx) {
+        slides[current].classList.remove('active');
+        dots[current].classList.remove('active');
+
+        current = idx;
+
+        slides[current].classList.add('active');
+        dots[current].classList.add('active');
+    }
+
+    function next() {
+        goTo((current + 1) % slides.length);
+    }
+
+    function restartTimer() {
+        clearInterval(timer);
+        timer = setInterval(next, 3800);
+    }
+
+    restartTimer();
+
+    slider.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        isDragging = true;
+        isHorizontal = null;
+        didSwipe = false;
+        clearInterval(timer);
+    }, { passive: true });
+
+    slider.addEventListener('touchmove', e => {
+        if (!isDragging) return;
+
+        const diffX = startX - e.touches[0].clientX;
+        const diffY = startY - e.touches[0].clientY;
+
+        if (isHorizontal === null) {
+            isHorizontal = Math.abs(diffX) > Math.abs(diffY);
+        }
+
+        if (isHorizontal) {
+            if (Math.abs(diffX) > 8) didSwipe = true;
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    slider.addEventListener('touchend', e => {
+        if (!isDragging) return;
+
+        isDragging = false;
+
+        if (isHorizontal) {
+            const diff = startX - e.changedTouches[0].clientX;
+
+            if (Math.abs(diff) > 40) {
+                if (diff > 0) {
+                    goTo((current + 1) % slides.length);
+                } else {
+                    goTo((current - 1 + slides.length) % slides.length);
+                }
             }
+        }
 
-            function next() { goTo((current + 1) % slides.length); }
+        startX = 0;
+        startY = 0;
+        isHorizontal = null;
 
-            timer = setInterval(next, 3800);
+        restartTimer();
+    });
 
-            const slider = document.getElementById('heroSlider');
-            if (slider) {
-                let sx = 0;
-                slider.addEventListener('touchstart', e => { sx = e.touches[0].clientX; clearInterval(timer); }, { passive: true });
-                slider.addEventListener('touchend', e => {
-                    const diff = sx - e.changedTouches[0].clientX;
-                    if (Math.abs(diff) > 40) goTo(diff > 0 ? (current + 1) % slides.length : (current - 1 + slides.length) % slides.length);
-                    timer = setInterval(next, 3800);
-                });
-            }
-        })();
+    slider.addEventListener('click', e => {
+        if (didSwipe) {
+            e.preventDefault();
+            e.stopPropagation();
+            didSwipe = false;
+        }
+    }, true);
+
+    dots.forEach((dot, idx) => {
+        dot.addEventListener('click', () => {
+            goTo(idx);
+            restartTimer();
+        });
+    });
+})();
     </script>
 
 </body>
