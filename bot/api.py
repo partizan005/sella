@@ -269,7 +269,7 @@ async def notify_seller(request):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
-        async def update_order_status(request):
+async def update_order_status(request):
     try:
         data = await request.json()
         init_data = data.get("init_data", "")
