@@ -2645,6 +2645,11 @@ bindSearchInput();
 const _shopParam = new URLSearchParams(window.location.search).get('shop');
 if (_shopParam) {
     window._shopSlug = _shopParam;
+
+    const heroSlider = document.getElementById('heroSlider');
+    if (heroSlider) {
+        heroSlider.style.display = 'none';
+    }
 }
 
 loadCatalog().then(() => {
