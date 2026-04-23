@@ -147,8 +147,12 @@ async def start(message: Message, state: FSMContext):
 async def become_seller(message: Message, state: FSMContext):
     result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
     if result.data:
-        await message.answer("Вы уже зарегистрированы как продавец! 😊")
-        return
+        seller = result.data[0]
+        if seller["status"] == "rejected":
+            supabase.table("sellers").delete().eq("telegram_id", str(message.from_user.id)).execute()
+        else:
+            await message.answer("Вы уже зарегистрированы как продавец! 😊")
+            return
     await message.answer(
         "🏪 Регистрация магазина в Nevo\n\n"
         "Давайте создадим ваш магазин!\n\n"
@@ -291,7 +295,7 @@ async def reject_seller(message: Message):
     if message.from_user.id != ADMIN_CHAT_ID:
         return
     telegram_id = message.text.split("_")[1]
-    supabase.table("sellers").update({"status": "rejected"}).eq("telegram_id", telegram_id).execute()
+    supabase.table("sellers").delete().eq("telegram_id", telegram_id).execute()
     await bot.send_message(
         int(telegram_id),
         "❌ К сожалению, ваша заявка отклонена.\n"
