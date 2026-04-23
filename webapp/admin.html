@@ -332,9 +332,10 @@ let currentSeller = null;
 
 async function loadCurrentSeller() {
     if (!tg.initData) {
-        document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Откройте админку через Telegram-бота</div>';
+        document.getElementById('productsList').innerHTML = `<div class="empty">⛔ Откройте админку через Telegram-бота<br><small style="color:#888;font-size:10px;">initData: пустой</small></div>`;
         return null;
     }
+    document.getElementById('productsList').innerHTML = `<div class="empty" style="color:green;">initData есть, верифицируем...</div>`;
 
     try {
         const res = await fetch('https://sella-production.up.railway.app/verify-seller', {
