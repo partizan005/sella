@@ -823,13 +823,19 @@ async function loadOrders(page = 0) {
 }
 
 async function updateOrderStatus(orderId, status, btn) {
-    const { error } = await db
-        .from('orders')
-        .update({ status })
-        .eq('id', orderId)
-        .eq('seller_id', currentSeller.id);
+    const res = await fetch('https://sella-production.up.railway.app/update-order-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            init_data: tg.initData,
+            order_id: orderId,
+            status
+        })
+    });
 
-    if (error) {
+    const result = await res.json();
+
+    if (!res.ok || !result.ok) {
         showToast('Ошибка обновления статуса');
         return;
     }
@@ -848,6 +854,7 @@ async function updateOrderStatus(orderId, status, btn) {
 
     showToast('Статус обновлён ✅');
 }
+
 let editingProductId = null;
 
 function editProduct(id) {

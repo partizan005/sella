@@ -454,11 +454,21 @@
     loadOverview();
 }
 
-    async function approveSeller(telegramId, shopName) {
+async function approveSeller(telegramId, shopName) {
     await db
         .from('sellers')
         .update({ status: 'active', active: true })
         .eq('telegram_id', telegramId);
+
+    await fetch('https://sella-production.up.railway.app/notify-seller', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            init_data: tg.initData,
+            telegram_id: telegramId,
+            type: 'approved'
+        })
+    });
 
     showToast(`✅ ${shopName} одобрен!`);
     loadPending();
@@ -473,6 +483,16 @@ async function rejectSeller(telegramId) {
         .from('sellers')
         .update({ status: 'rejected', active: false })
         .eq('telegram_id', telegramId);
+
+    await fetch('https://sella-production.up.railway.app/notify-seller', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            init_data: tg.initData,
+            telegram_id: telegramId,
+            type: 'rejected'
+        })
+    });
 
     showToast('❌ Отклонён');
     loadPending();
