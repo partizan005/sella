@@ -2792,9 +2792,12 @@ if (btnPerfume) btnPerfume.style.display = hasPerfume ? '' : 'none';
             }
             if (window._currentShop) {
     const shop = window._currentShop;
-    document.getElementById('shopKicker').innerText = shop.shop_name;
-    document.getElementById('shopTitle').innerText = shop.shop_name;
-    document.getElementById('shopSubtitle').innerText = shop.description || '';
+    const shopKicker = document.getElementById('shopKicker');
+const shopTitle = document.getElementById('shopTitle');
+const shopSubtitle = document.getElementById('shopSubtitle');
+if (shopKicker) shopKicker.innerText = shop.shop_name;
+if (shopTitle) shopTitle.innerText = shop.shop_name;
+if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
     document.getElementById('allShopsBtn').style.display = 'block';
 
     // Показываем красивую шапку магазина
