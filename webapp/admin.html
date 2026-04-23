@@ -257,6 +257,7 @@
                         <option value="beauty">💄 Косметика</option>
                         <option value="shoes">👟 Обувь</option>
                         <option value="accessories">👜 Аксессуары</option>
+                        <option value="perfume">🌸 Парфюм</option>
                     </select>
                 </div>
                 
@@ -377,7 +378,8 @@ function normalizeCategory(value) {
     if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw)) return 'beauty';
     if (['shoes', 'обувь', 'footwear'].includes(raw)) return 'shoes';
     if (['accessories', 'аксессуары', 'accessory'].includes(raw)) return 'accessories';
-    return 'clothes';
+    if (['perfume', 'парфюм', 'fragrance'].includes(raw)) return 'perfume';
+return 'clothes';
 }
 
 function formatCategoryLabel(value) {
@@ -386,6 +388,7 @@ function formatCategoryLabel(value) {
     if (cat === 'beauty') return 'Косметика';
     if (cat === 'shoes') return 'Обувь';
     if (cat === 'accessories') return 'Аксессуары';
+    if (cat === 'perfume') return 'Парфюм';
     return 'Одежда';
 }
 
