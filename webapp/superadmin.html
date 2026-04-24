@@ -234,10 +234,30 @@
     
 
     async function checkAccess() {
-    document.getElementById('mainContent').style.display = 'block';
-    document.getElementById('accessDenied').style.display = 'none';
-    initOnlinePresenceMonitor();
-    loadOverview();
+    if (!tg.initData) {
+        document.getElementById('accessDenied').style.display = 'flex';
+        return;
+    }
+
+    try {
+        const res = await fetch('https://sella-production.up.railway.app/verify-seller', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData })
+        });
+
+        const result = await res.json();
+
+        if (res.ok && result.ok && String(result.telegram_id) === String(ADMIN_ID)) {
+            document.getElementById('mainContent').style.display = 'block';
+                loadOverview();
+            return;
+        }
+    } catch (e) {
+        console.error('superadmin verify failed:', e);
+    }
+
+    document.getElementById('accessDenied').style.display = 'flex';
 }
 
     checkAccess();
@@ -250,47 +270,21 @@
     }, 0);
 }
 
-function updateOnlineCount() {
-    if (!window._onlineChannel) return;
-
-    const state = window._onlineChannel.presenceState();
-    const count = countPresenceUsers(state);
-    const el = document.getElementById('statOnline');
-
-    if (el) el.innerText = count;
-    console.log('[superadmin presence] state=', state, 'count=', count);
+const loadOnlineCount = async () => {
+    try {
+        const cutoff = new Date(Date.now() - 40000).toISOString();
+        const { count } = await db
+            .from('online_users')
+            .select('*', { count: 'exact', head: true })
+            .gte('last_seen', cutoff);
+        const el = document.getElementById('statOnline');
+        if (el) el.innerText = count || 0;
+    } catch (e) { console.warn('[online]', e); }
+};
+loadOnlineCount();
+if (!window._onlineInterval) {
+    window._onlineInterval = setInterval(loadOnlineCount, 15000);
 }
-
-function initOnlinePresenceMonitor() {
-    if (window._onlineChannelSubscribed) return;
-    window._onlineChannelSubscribed = true;
-
-    const onlineChannel = db.channel('store-online');
-    window._onlineChannel = onlineChannel;
-
-    onlineChannel
-        .on('presence', { event: 'sync' }, () => {
-            console.log('[superadmin presence] sync');
-            updateOnlineCount();
-        })
-        .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-            console.log('[superadmin presence] join', key, newPresences);
-            updateOnlineCount();
-        })
-        .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
-            console.log('[superadmin presence] leave', key, leftPresences);
-            updateOnlineCount();
-        })
-        .subscribe((status) => {
-            console.log('[superadmin presence] subscribe status:', status);
-
-            if (status === 'SUBSCRIBED') {
-                setTimeout(() => updateOnlineCount(), 300);
-                setTimeout(() => updateOnlineCount(), 1000);
-            }
-        });
-}
-
     function switchTab(tab) {
         document.querySelectorAll('.tab-btn').forEach((btn, i) => {
             btn.classList.toggle('active',
