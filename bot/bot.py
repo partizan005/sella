@@ -36,6 +36,7 @@ class SellerRegistration(StatesGroup):
 
 class ContactSeller(StatesGroup):
     waiting_message = State()
+    waiting_reply_message = State()
 
 # ===== МЕНЮ =====
 def get_main_menu():
@@ -609,23 +610,88 @@ async def msg_seller_start(callback: CallbackQuery, state: FSMContext):
 async def forward_to_seller(message: Message, state: FSMContext):
     data = await state.get_data()
     seller_id = data.get("msg_seller_id")
+
     if not seller_id:
+        await message.answer("❌ Продавец не найден.")
+        await state.clear()
         return
+
     if not message.text:
         await message.answer("Отправьте текстовое сообщение.")
         return
+
     if len(message.text) > 1000:
         await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
         return
-    
+
+    buyer_username = f"@{message.from_user.username}" if message.from_user.username else f"id:{message.from_user.id}"
+
     await bot.send_message(
         int(seller_id),
         f"💬 Новое сообщение от покупателя!\n\n"
         f"👤 {message.from_user.full_name}\n"
-        f"🆔 @{message.from_user.username or message.from_user.id}\n\n"
-        f"📝 {message.text}"
+        f"🆔 {buyer_username}\n\n"
+        f"📝 {message.text}",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(
+                text="↩️ Ответить покупателю",
+                callback_data=f"reply_buyer_{message.from_user.id}"
+            )]
+        ])
     )
+
     await message.answer("✅ Сообщение отправлено продавцу!")
+    await state.clear()
+
+    @dp.callback_query(lambda c: c.data.startswith("reply_buyer_"))
+async def reply_buyer_start(callback: CallbackQuery, state: FSMContext):
+    seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
+    if not seller_result.data or seller_result.data[0]["status"] != "active":
+        await callback.answer("⛔ Только продавец может отвечать покупателю", show_alert=True)
+        return
+
+    buyer_id = callback.data.split("reply_buyer_")[1]
+    await state.update_data(reply_buyer_id=buyer_id)
+
+    await callback.message.answer("✍️ Напишите ответ покупателю:")
+    await state.set_state(ContactSeller.waiting_reply_message)
+    await callback.answer()
+
+    @dp.message(ContactSeller.waiting_reply_message)
+async def forward_to_buyer(message: Message, state: FSMContext):
+    data = await state.get_data()
+    buyer_id = data.get("reply_buyer_id")
+
+    if not buyer_id:
+        await message.answer("❌ Покупатель не найден.")
+        await state.clear()
+        return
+
+    if not message.text:
+        await message.answer("Отправьте текстовое сообщение.")
+        return
+
+    if len(message.text) > 1000:
+        await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
+        return
+
+    seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+    seller = seller_result.data[0] if seller_result.data else None
+    shop_name = seller["shop_name"] if seller else "Продавец"
+
+    await bot.send_message(
+        int(buyer_id),
+        f"💬 Ответ от продавца {shop_name}\n\n"
+        f"📝 {message.text}",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(
+                text="✍️ Ответить продавцу",
+                callback_data=f"msg_seller_{message.from_user.id}"
+            )]
+        ])
+    )
+
+    await message.answer("✅ Ответ отправлен покупателю!")
     await state.clear()
 
 @dp.callback_query(lambda c: c.data.startswith("order_status_"))

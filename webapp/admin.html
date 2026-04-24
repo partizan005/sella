@@ -565,12 +565,19 @@ function filterProducts(query) {
     const preview = document.getElementById('pPhotoPreview');
     const remaining = 5 - uploadedPhotos.length;
     const filesToAdd = newFiles.slice(0, remaining);
+
     if (filesToAdd.length === 0) {
         showToast('Максимум 5 фото');
         return;
     }
+
+    if (uploadedPhotos.length === 0 && (!preview._existingPhotos || preview._existingPhotos.length === 0)) {
+        preview.innerHTML = '';
+    }
+
     uploadedPhotos = [...uploadedPhotos, ...filesToAdd];
-    files.forEach(file => {
+
+    filesToAdd.forEach(file => {
         const reader = new FileReader();
         reader.onload = (e) => {
             const img = document.createElement('img');
@@ -579,10 +586,10 @@ function filterProducts(query) {
             preview.appendChild(img);
         };
         reader.readAsDataURL(file);
-        uploadedPhotos.push(file);
     });
-}
 
+    input.value = '';
+}
 async function uploadPhotos(files) {
     const urls = [];
     for (const file of files) {
