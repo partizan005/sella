@@ -657,7 +657,7 @@ async def reply_buyer_start(callback: CallbackQuery, state: FSMContext):
     await state.set_state(ContactSeller.waiting_reply_message)
     await callback.answer()
 
-    @dp.message(ContactSeller.waiting_reply_message)
+@dp.message(ContactSeller.waiting_reply_message)
 async def forward_to_buyer(message: Message, state: FSMContext):
     data = await state.get_data()
     buyer_id = data.get("reply_buyer_id")
