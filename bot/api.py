@@ -293,10 +293,19 @@ async def update_order_status(request):
         if not order_check.data:
             return web.json_response({"ok": False, "error": "Order not found or not yours"}, status=403)
 
-        supabase.table("orders").update({"status": status}).eq("id", order_id).eq("seller_id", seller_id).execute()
+order = order_check.data[0]
+old_status = order.get("status")
 
-        order = order_check.data[0]
-        buyer_id = order.get("buyer_telegram_id")
+if old_status == status:
+    return web.json_response({
+        "ok": True,
+        "unchanged": True,
+        "message": "Status already set"
+    })
+
+supabase.table("orders").update({"status": status}).eq("id", order_id).eq("seller_id", seller_id).execute()
+
+buyer_id = order.get("buyer_telegram_id")
 
         if buyer_id:
             async with aiohttp.ClientSession() as session:
