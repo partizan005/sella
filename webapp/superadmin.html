@@ -271,6 +271,17 @@
     }, 0);
 }
 
+function updateOnlineCount() {
+    if (!window._onlineChannel) return;
+
+    const state = window._onlineChannel.presenceState();
+    const count = countPresenceUsers(state);
+    const el = document.getElementById('statOnline');
+
+    if (el) el.innerText = count;
+    console.log('[superadmin presence] state=', state, 'count=', count);
+}
+
 function initOnlinePresenceMonitor() {
     if (window._onlineChannelSubscribed) return;
     window._onlineChannelSubscribed = true;
@@ -280,20 +291,24 @@ function initOnlinePresenceMonitor() {
 
     onlineChannel
         .on('presence', { event: 'sync' }, () => {
-            const state = onlineChannel.presenceState();
-            const count = countPresenceUsers(state);
-            const el = document.getElementById('statOnline');
-            if (el) el.innerText = count;
-            console.log('[superadmin presence] sync', state, 'count=', count);
+            console.log('[superadmin presence] sync');
+            updateOnlineCount();
         })
         .on('presence', { event: 'join' }, ({ key, newPresences }) => {
             console.log('[superadmin presence] join', key, newPresences);
+            updateOnlineCount();
         })
         .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
             console.log('[superadmin presence] leave', key, leftPresences);
+            updateOnlineCount();
         })
         .subscribe((status) => {
             console.log('[superadmin presence] subscribe status:', status);
+
+            if (status === 'SUBSCRIBED') {
+                setTimeout(() => updateOnlineCount(), 300);
+                setTimeout(() => updateOnlineCount(), 1000);
+            }
         });
 }
 
