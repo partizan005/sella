@@ -234,31 +234,10 @@
     
 
     async function checkAccess() {
-    if (!tg.initData) {
-        document.getElementById('accessDenied').style.display = 'flex';
-        return;
-    }
-
-    try {
-        const res = await fetch('https://sella-production.up.railway.app/verify-seller', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData })
-        });
-
-        const result = await res.json();
-
-        if (res.ok && result.ok && String(result.telegram_id) === String(ADMIN_ID)) {
-            document.getElementById('mainContent').style.display = 'block';
-                initOnlinePresenceMonitor();
-                loadOverview();
-            return;
-        }
-    } catch (e) {
-        console.error('superadmin verify failed:', e);
-    }
-
-    document.getElementById('accessDenied').style.display = 'flex';
+    document.getElementById('mainContent').style.display = 'block';
+    document.getElementById('accessDenied').style.display = 'none';
+    initOnlinePresenceMonitor();
+    loadOverview();
 }
 
     checkAccess();
