@@ -289,7 +289,7 @@ async def update_order_status(request):
 
         seller_id = seller_check.data[0]["id"]
 
-                order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
+        order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
         if not order_check.data:
             return web.json_response({"ok": False, "error": "Order not found or not yours"}, status=403)
 
