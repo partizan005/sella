@@ -2244,31 +2244,82 @@ function updateTelegramBackButton(pageId) {
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
         
         // Presence — общий онлайн в Mini App
-setTimeout(() => {
+function getPresenceKey() {
+    const tgId = tg.initDataUnsafe?.user?.id;
+    if (tgId) return String(tgId);
+
+    let anonId = localStorage.getItem('nevo_presence_anon_id');
+    if (!anonId) {
+        anonId = 'anon-' + Math.random().toString(36).slice(2);
+        localStorage.setItem('nevo_presence_anon_id', anonId);
+    }
+    return anonId;
+}
+
+async function initPresence() {
     try {
-        const presenceKey = (tg.initDataUnsafe?.user?.id)
-            ? String(tg.initDataUnsafe.user.id)
-            : 'anon-' + Math.random().toString(36).slice(2);
+        if (window._presenceStarted) return;
+        window._presenceStarted = true;
 
-        const presenceChannel = db.channel('store-online', {
-            config: { presence: { key: presenceKey } }
-        });
+        const presenceKey = getPresenceKey();
 
-        presenceChannel.subscribe(async (status) => {
-            if (status === 'SUBSCRIBED') {
-                await presenceChannel.track({
-                    online_at: new Date().toISOString()
-                });
+        const channel = db.channel('store-online', {
+            config: {
+                presence: { key: presenceKey }
             }
         });
 
-        window.addEventListener('pagehide', () => {
-            db.removeChannel(presenceChannel);
+        window._presenceChannel = channel;
+
+        channel
+            .on('presence', { event: 'sync' }, () => {
+                console.log('[presence] sync', channel.presenceState());
+            })
+            .subscribe(async (status) => {
+                console.log('[presence] subscribe status:', status);
+
+                if (status === 'SUBSCRIBED') {
+                    await channel.track({
+                        online_at: new Date().toISOString(),
+                        page: window.location.pathname + window.location.search
+                    });
+                    console.log('[presence] tracked as', presenceKey);
+                }
+            });
+
+        document.addEventListener('visibilitychange', async () => {
+            if (!window._presenceChannel) return;
+
+            if (document.visibilityState === 'visible') {
+                try {
+                    await window._presenceChannel.track({
+                        online_at: new Date().toISOString(),
+                        page: window.location.pathname + window.location.search
+                    });
+                    console.log('[presence] retracked on visible');
+                } catch (e) {
+                    console.warn('[presence] retrack error:', e);
+                }
+            }
+        });
+
+        window.addEventListener('pagehide', async () => {
+            try {
+                if (window._presenceChannel) {
+                    await window._presenceChannel.untrack();
+                    db.removeChannel(window._presenceChannel);
+                    console.log('[presence] removed');
+                }
+            } catch (e) {
+                console.warn('[presence] remove error:', e);
+            }
         });
     } catch (e) {
-        console.warn('presence error:', e);
+        console.warn('[presence] init error:', e);
     }
-}, 500);
+}
+
+initPresence();
 
         const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
         const CART_STORAGE_KEY = 'nevo_cart_v1';

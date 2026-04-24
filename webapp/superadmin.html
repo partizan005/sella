@@ -250,7 +250,8 @@
 
         if (res.ok && result.ok && String(result.telegram_id) === String(ADMIN_ID)) {
             document.getElementById('mainContent').style.display = 'block';
-            loadOverview();
+                initOnlinePresenceMonitor();
+                loadOverview();
             return;
         }
     } catch (e) {
@@ -263,6 +264,38 @@
     checkAccess();
 
     let allSellers = [];
+
+    function countPresenceUsers(state) {
+    return Object.values(state).reduce((sum, entries) => {
+        return sum + (Array.isArray(entries) ? entries.length : 0);
+    }, 0);
+}
+
+function initOnlinePresenceMonitor() {
+    if (window._onlineChannelSubscribed) return;
+    window._onlineChannelSubscribed = true;
+
+    const onlineChannel = db.channel('store-online');
+    window._onlineChannel = onlineChannel;
+
+    onlineChannel
+        .on('presence', { event: 'sync' }, () => {
+            const state = onlineChannel.presenceState();
+            const count = countPresenceUsers(state);
+            const el = document.getElementById('statOnline');
+            if (el) el.innerText = count;
+            console.log('[superadmin presence] sync', state, 'count=', count);
+        })
+        .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+            console.log('[superadmin presence] join', key, newPresences);
+        })
+        .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
+            console.log('[superadmin presence] leave', key, leftPresences);
+        })
+        .subscribe((status) => {
+            console.log('[superadmin presence] subscribe status:', status);
+        });
+}
 
     function switchTab(tab) {
         document.querySelectorAll('.tab-btn').forEach((btn, i) => {
@@ -296,20 +329,6 @@
 
         document.getElementById('statSellers').innerText = activeSellers;
         document.getElementById('statOrders').innerText = orders.length;
-        // Realtime — общий онлайн в Mini App
-if (!window._onlineChannelSubscribed) {
-    window._onlineChannelSubscribed = true;
-
-    const onlineChannel = db.channel('store-online');
-
-    onlineChannel
-        .on('presence', { event: 'sync' }, () => {
-            const state = onlineChannel.presenceState();
-            const el = document.getElementById('statOnline');
-            if (el) el.innerText = Object.keys(state).length;
-        })
-        .subscribe();
-}
         document.getElementById('statRevenue').innerText = totalRevenue >= 1000 ? `${Math.round(totalRevenue/1000)}K` : totalRevenue;
         document.getElementById('statPending').innerText = pendingCount;
 
