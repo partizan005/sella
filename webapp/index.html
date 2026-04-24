@@ -2242,6 +2242,33 @@ function updateTelegramBackButton(pageId) {
 
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+        
+        // Presence — общий онлайн в Mini App
+setTimeout(() => {
+    try {
+        const presenceKey = (tg.initDataUnsafe?.user?.id)
+            ? String(tg.initDataUnsafe.user.id)
+            : 'anon-' + Math.random().toString(36).slice(2);
+
+        const presenceChannel = db.channel('store-online', {
+            config: { presence: { key: presenceKey } }
+        });
+
+        presenceChannel.subscribe(async (status) => {
+            if (status === 'SUBSCRIBED') {
+                await presenceChannel.track({
+                    online_at: new Date().toISOString()
+                });
+            }
+        });
+
+        window.addEventListener('pagehide', () => {
+            db.removeChannel(presenceChannel);
+        });
+    } catch (e) {
+        console.warn('presence error:', e);
+    }
+}, 500);
 
         const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
         const CART_STORAGE_KEY = 'nevo_cart_v1';

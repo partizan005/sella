@@ -183,6 +183,7 @@
             <div class="stat-card"><div class="stat-value" id="statOrders">—</div><div class="stat-label">Заказов</div></div>
             <div class="stat-card"><div class="stat-value" id="statRevenue">—</div><div class="stat-label">Оборот ₽</div></div>
             <div class="stat-card"><div class="stat-value" id="statPending">—</div><div class="stat-label">Заявок</div></div>
+            <div class="stat-card"><div class="stat-value" id="statOnline">0</div><div class="stat-label">🟢 Онлайн сейчас</div></div>
         </div>
         <div class="section-title">Топ продавцов по заказам</div>
         <div id="topSellers"><div class="empty">Загрузка...</div></div>
@@ -295,6 +296,20 @@
 
         document.getElementById('statSellers').innerText = activeSellers;
         document.getElementById('statOrders').innerText = orders.length;
+        // Realtime — общий онлайн в Mini App
+if (!window._onlineChannelSubscribed) {
+    window._onlineChannelSubscribed = true;
+
+    const onlineChannel = db.channel('store-online');
+
+    onlineChannel
+        .on('presence', { event: 'sync' }, () => {
+            const state = onlineChannel.presenceState();
+            const el = document.getElementById('statOnline');
+            if (el) el.innerText = Object.keys(state).length;
+        })
+        .subscribe();
+}
         document.getElementById('statRevenue').innerText = totalRevenue >= 1000 ? `${Math.round(totalRevenue/1000)}K` : totalRevenue;
         document.getElementById('statPending').innerText = pendingCount;
 
