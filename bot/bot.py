@@ -643,7 +643,7 @@ async def forward_to_seller(message: Message, state: FSMContext):
     await message.answer("✅ Сообщение отправлено продавцу!")
     await state.clear()
 
-    @dp.callback_query(lambda c: c.data.startswith("reply_buyer_"))
+@dp.callback_query(lambda c: c.data.startswith("reply_buyer_"))
 async def reply_buyer_start(callback: CallbackQuery, state: FSMContext):
     seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
     if not seller_result.data or seller_result.data[0]["status"] != "active":
