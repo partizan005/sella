@@ -336,6 +336,7 @@ async function loadCurrentSeller() {
         document.getElementById('productsList').innerHTML = `<div class="empty">⛔ Откройте админку через Telegram-бота<br><small style="color:#888;font-size:10px;">initData: пустой</small></div>`;
         return null;
     }
+
     document.getElementById('productsList').innerHTML = `<div class="empty" style="color:green;">initData есть, верифицируем...</div>`;
 
     try {
@@ -352,11 +353,21 @@ async function loadCurrentSeller() {
             return null;
         }
 
-        const { data, error } = await db
-            .from('sellers')
-            .select('*')
-            .eq('telegram_id', String(result.telegram_id))
-            .single();
+        const ADMIN_ID = '1459174454';
+        const verifiedTelegramId = String(result.telegram_id);
+        const urlSellerId = new URLSearchParams(window.location.search).get('seller_id');
+
+        let query = db.from('sellers').select('*');
+
+        // Если это ты и в ссылке есть seller_id — открываем админку выбранного продавца
+        if (verifiedTelegramId === ADMIN_ID && urlSellerId) {
+            query = query.eq('id', urlSellerId);
+        } else {
+            // Все остальные видят только свою админку
+            query = query.eq('telegram_id', verifiedTelegramId);
+        }
+
+        const { data, error } = await query.single();
 
         if (error || !data) {
             document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Продавец не найден</div>';
