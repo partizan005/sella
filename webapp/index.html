@@ -716,14 +716,14 @@ letter-spacing: -0.1px;
         }
         .product-brand {
     margin-top: 0;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     font-size: 10px;
     line-height: 1.15;
     font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: 1px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--text-secondary) 88%, var(--accent) 12%);
+    color: color-mix(in srgb, var(--accent) 78%, var(--text) 22%);
 }
         .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
         .product-card {
@@ -2614,17 +2614,19 @@ function goBack() {
         function openSearchResult(index) {
     const matches = getSearchMatches(searchQuery);
     const item = matches[index];
+
     if (!item) return;
 
     const input = document.getElementById('searchInput');
     if (input) input.blur();
 
     document.body.classList.remove('search-mode');
-    document.getElementById('searchPage').style.display = 'none';
 
-    const sizes = normalizeSizes(item.sizes);
+    const searchPage = document.getElementById('searchPage');
+    if (searchPage) searchPage.style.display = 'none';
+
     currentCategory = 'search';
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || [], item.colors || null);
+    openProductDetail(item);
 }
         function bindSearchInput() {
             const input = document.getElementById('searchInput');
@@ -2904,8 +2906,8 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
                             ${index === 0 ? '<div class="product-badge">New</div>' : ''}
                             ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
                         </div>
-                        <div class="product-name">${escHtml(item.name)}</div>
                         ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                        <div class="product-name">${escHtml(item.name)}</div>
                         <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
                         <div class="product-desc">${escHtml(item.description) || 'Стильный товар для вашего каталога'}</div>
                         <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
@@ -2933,6 +2935,7 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
     }
 </div>
                     <div class="home-pick-body">
+                        ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
                         <div class="home-pick-name">${escHtml(item.name)}</div>
                         <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
                         <button class="home-pick-btn" onclick="event.stopPropagation();addToCartByCatalogIndex(${index})">В корзину</button>
@@ -2947,212 +2950,348 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
     addToCart(item);
 }
 
-        function updateProductActionBar(show) {
+function updateProductActionBar(show) {
     const bar = document.getElementById('productActionBar');
     if (!bar) return;
-
     bar.style.display = show ? 'block' : 'none';
 }
 
-        function openProductByCatalogIndex(index) {
+function openProductByCatalogIndex(index) {
     const item = (window._catalog || [])[index];
     if (!item) return;
-    const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || [], item.colors || null);
+    openProductDetail(item);
 }
 
 function openProductById(category, index) {
-    const item = window._products[category][index];
-    const sizes = normalizeSizes(item.sizes);
-    openProduct(item.icon, item.name, item.price, item.description || '', sizes, item.seller_telegram_id || null, item.photo || null, item.photos || [], item.colors || null);
+    const item = window._products?.[category]?.[index];
+    if (!item) return;
+    openProductDetail(item);
 }
 
 function addToCartById(category, index) {
-    const item = window._products[category][index];
+    const item = window._products?.[category]?.[index];
+    if (!item) return;
     addToCart(item);
 }
 
-        // ===== СТРАНИЦА ТОВАРА =====
-        function openProduct(icon, name, price, desc, sizes, sellerTelegramId, photo, photos, colors) {
-            currentProduct = { icon, name, price };
-            selectedSize = null;
-            selectedColor = null;
-            let productImgElOld = document.getElementById('productImg');
-const cleanProductImgEl = productImgElOld.cloneNode(false);
-productImgElOld.parentNode.replaceChild(cleanProductImgEl, productImgElOld);
+// ===== СТРАНИЦА ТОВАРА =====
+function openProductDetail(product) {
+    if (!product) return;
 
-const productImgEl = document.getElementById('productImg');
-const allPhotos = Array.isArray(photos) && photos.length > 0 ? photos : (photo ? [photo] : []);
-currentPhotoIndex = 0;
+    currentProduct = product;
+    selectedSize = null;
+    selectedColor = null;
 
-if (allPhotos.length > 0) {
-    productImgEl.innerHTML = `
-        <div class="photo-slider" id="photoSlider">
-            ${allPhotos.map((p, i) => `
-                <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
-                    <img src="${p}" alt="${name}" onclick="openFullscreen('${p}')" style="cursor:zoom-in;">
-                </div>
-            `).join('')}
-        </div>
-        ${allPhotos.length > 1 ? `
-            <div class="photo-dots">
-                ${allPhotos.map((_, i) => `
-                    <button class="photo-dot ${i === 0 ? 'active' : ''}" type="button" onclick="goToPhoto(${i})"></button>
+    const oldImgEl = document.getElementById('productImg');
+    const cleanImgEl = oldImgEl.cloneNode(false);
+    oldImgEl.parentNode.replaceChild(cleanImgEl, oldImgEl);
+
+    const productImgEl = document.getElementById('productImg');
+
+    const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
+        ? product.photos
+        : (product.photo ? [product.photo] : []);
+
+    currentPhotoIndex = 0;
+
+    if (allPhotos.length > 0) {
+        productImgEl.innerHTML = `
+            <div class="photo-slider" id="photoSlider">
+                ${allPhotos.map((photoUrl, i) => `
+                    <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
+                        <img
+                            src="${escHtml(photoUrl)}"
+                            alt="${escHtml(product.name)}"
+                            onclick="openFullscreen('${String(photoUrl).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')"
+                            style="cursor:zoom-in;"
+                        >
+                    </div>
                 `).join('')}
             </div>
-        ` : ''}
-    `;
-    productImgEl.style.position = 'relative';
-    if (allPhotos.length > 1) initSwipe(productImgEl, allPhotos.length);
-} else {
-    productImgEl.innerHTML = `<div style="font-size:80px;">${icon || '🛍'}</div>`;
-}
-document.getElementById('productName').innerText = name;
-            document.getElementById('productPrice').innerText = Number(price).toLocaleString() + ' ₽';
-            document.getElementById('productDesc').innerText = desc;
-            const catalogData = window._catalog || [];
-            let productData = catalogData.find(p => p.name === name);
-            
-            const brandEl = document.getElementById('productBrand');
-            if (productData?.brand) {
-                brandEl.innerText = productData.brand;
-                brandEl.style.display = 'block';
-            } else {
-                brandEl.style.display = 'none';
-            }
-            // Наличие
-            const stockEl = document.getElementById('productStock');
-            const stockStatus = productData?.stock_status || 'in_stock';
-            const stockMap = {
-                'in_stock':   { cls: 'in-stock',   label: 'В наличии' },
-                'low_stock':  { cls: 'low-stock',  label: 'Осталось мало' },
-                'last_size':  { cls: 'last-size',  label: 'Последний размер' },
-                'last_item':  { cls: 'last-item',  label: 'Последний экземпляр' },
-                'out_stock':  { cls: 'last-item',  label: 'Нет в наличии' }
-            };
-            const stockInfo = stockMap[stockStatus] || stockMap['in_stock'];
-            stockEl.className = `product-stock ${stockInfo.cls}`;
-            stockEl.textContent = stockInfo.label;
-            stockEl.style.display = 'inline-flex';
 
-            // Доставка
-            const deliveryBody = document.getElementById('productDeliveryBody');
-            const deliveryRows = productData?.delivery
-                ? JSON.parse(typeof productData.delivery === 'string' ? productData.delivery : '{}')
-                : {};
-            const pickup = deliveryRows.pickup ?? true;
-            const cityDelivery = deliveryRows.city ?? true;
-            const russiaDelivery = deliveryRows.russia ?? true;
-            deliveryBody.innerHTML = `
-                ${pickup ? `<div class="product-delivery-row"><span class="product-delivery-icon">•</span><div><div class="product-delivery-label">Самовывоз</div>Уточните адрес у продавца</div></div>` : ''}
-                ${cityDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">•</span><div><div class="product-delivery-label">Доставка по городу</div>Сроки и стоимость уточняйте у продавца</div></div>` : ''}
-                ${russiaDelivery ? `<div class="product-delivery-row"><span class="product-delivery-icon">•</span><div><div class="product-delivery-label">Доставка по России</div>СДЭК, Почта России — по тарифам перевозчика</div></div>` : ''}
-            `;
-            document.getElementById('productDelivery').classList.remove('open');
+            ${allPhotos.length > 1 ? `
+                <div class="photo-dots">
+                    ${allPhotos.map((_, i) => `
+                        <button
+                            class="photo-dot ${i === 0 ? 'active' : ''}"
+                            type="button"
+                            onclick="goToPhoto(${i})">
+                        </button>
+                    `).join('')}
+                </div>
+            ` : ''}
+        `;
 
-            // Характеристики
-            const specsEl = document.getElementById('productSpecs');
-            const specsRows = document.getElementById('productSpecsRows');
-            const specs = productData?.specs;
-            if (specs && typeof specs === 'object' && Object.keys(specs).length > 0) {
-                specsRows.innerHTML = Object.entries(specs).map(([k, v]) => `
-                    <div class="product-specs-row">
-                        <span class="product-specs-label">${k}</span>
-                        <span class="product-specs-value">${v}</span>
-                    </div>
-                `).join('');
-                specsEl.style.display = 'block';
-            } else {
-                specsEl.style.display = 'none';
-            }
-            
-            // Название магазина
-            const shopNameEl = document.getElementById('productShopName');
-            if (shopNameEl) {
-                shopNameEl.style.display = 'none';
-                const sellerId = productData?.seller_id;
-                if (sellerId) {
-                    db.from('sellers').select('shop_name, slug').eq('id', sellerId).single().then(({ data }) => {
-                        if (data?.shop_name) {
-                            shopNameEl.innerText = `Магазин: ${data.shop_name}`;
-                            shopNameEl.style.display = 'block';
-                            shopNameEl.onclick = () => {
-                                if (data.slug) {
-                                    window.location.href = `https://sella-chi.vercel.app?shop=${data.slug}`;
-                                }
-                            };
-                        }
-                    });
-                }
-            }
+        productImgEl.style.position = 'relative';
 
-            const sizesEl = document.getElementById('productSizes');
-            const sizesTitle = document.getElementById('sizesTitle');
-
-            if (sizes && sizes.length > 0) {
-                sizesEl.innerHTML = sizes.map(s => `
-                    <button class="size-btn" onclick="selectSize(this, '${s}')">${s}</button>
-                `).join('');
-                sizesEl.style.display = 'flex';
-                sizesTitle.style.display = 'block';
-            } else {
-                sizesEl.style.display = 'none';
-                sizesTitle.style.display = 'none';
-            }
-
-            // Цвета
-            const colorsEl = document.getElementById('productColors');
-            const colorsTitle = document.getElementById('colorsTitle');
-            const colorsList = colors ? String(colors).split(',').map(c => c.trim()).filter(Boolean) : [];
-            if (colorsList.length > 0) {
-                colorsEl.innerHTML = colorsList.map(c => `
-                    <button class="size-btn" onclick="selectColor(this, '${c}')">${c}</button>
-                `).join('');
-                colorsEl.style.display = 'flex';
-                colorsTitle.style.display = 'block';
-            } else {
-                colorsEl.style.display = 'none';
-                colorsTitle.style.display = 'none';
-            }
-
-            document.getElementById('productAddBtn').onclick = () => {
-    const productData = (window._catalog || []).find(p => p.name === name && Number(p.price) === Number(price));
-    if (!productData) {
-        showToast('Товар не найден');
-        return;
-    }
-
-    addToCart(productData, {
-        size: selectedSize || null,
-        color: selectedColor || null
-    });
-};
-
-// Кнопка написать продавцу
-const contactBtn = document.getElementById('productContactBtn');
-if (contactBtn) {
-    if (sellerTelegramId) {
-        contactBtn.style.display = 'block';
-        contactBtn.onclick = () => {
-    tg.openTelegramLink(`https://t.me/sella_market_bot?start=contact_${sellerTelegramId}`);
-};
-    } else {
-        contactBtn.style.display = 'none';
-    }
-}
-
-updatePage('productPage');
-
-requestAnimationFrame(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-
-    const pageContent = document.querySelector('.page-content');
-    if (pageContent) pageContent.scrollTop = 0;
-
-    const productPage = document.getElementById('productPage');
-    if (productPage) productPage.scrollTop = 0;
-});
+        if (allPhotos.length > 1) {
+            initSwipe(productImgEl, allPhotos.length);
         }
+    } else {
+        productImgEl.innerHTML = `<div style="font-size:80px;">${product.icon || '🛍'}</div>`;
+    }
+
+    const brandEl = document.getElementById('productBrand');
+    if (brandEl) {
+        if (product.brand) {
+            brandEl.innerText = product.brand;
+            brandEl.style.display = 'block';
+        } else {
+            brandEl.innerText = '';
+            brandEl.style.display = 'none';
+        }
+    }
+
+    const nameEl = document.getElementById('productName');
+    if (nameEl) {
+        nameEl.innerText = product.name || '';
+    }
+
+    const priceEl = document.getElementById('productPrice');
+    if (priceEl) {
+        priceEl.innerText = `${Number(product.price || 0).toLocaleString()} ₽`;
+    }
+
+    const descEl = document.getElementById('productDesc');
+    if (descEl) {
+        descEl.innerText = product.description || 'Описание товара скоро появится.';
+    }
+
+    const stockEl = document.getElementById('productStock');
+    if (stockEl) {
+        const stockStatus = product.stock_status || 'in_stock';
+
+        const stockMap = {
+            in_stock: {
+                cls: 'in-stock',
+                label: 'В наличии'
+            },
+            low_stock: {
+                cls: 'low-stock',
+                label: 'Осталось мало'
+            },
+            last_size: {
+                cls: 'last-size',
+                label: 'Последний размер'
+            },
+            last_item: {
+                cls: 'last-item',
+                label: 'Последний экземпляр'
+            },
+            out_stock: {
+                cls: 'last-item',
+                label: 'Нет в наличии'
+            }
+        };
+
+        const stockInfo = stockMap[stockStatus] || stockMap.in_stock;
+
+        stockEl.className = `product-stock ${stockInfo.cls}`;
+        stockEl.textContent = stockInfo.label;
+        stockEl.style.display = 'inline-flex';
+    }
+
+    const sizesEl = document.getElementById('productSizes');
+    const sizesTitle = document.getElementById('sizesTitle');
+    const sizes = normalizeSizes(product.sizes);
+
+    if (sizesEl && sizesTitle) {
+        if (sizes.length > 0) {
+            sizesEl.innerHTML = sizes.map(size => `
+                <button class="size-btn" onclick="selectSize(this, '${escHtml(size)}')">
+                    ${escHtml(size)}
+                </button>
+            `).join('');
+
+            sizesEl.style.display = 'flex';
+            sizesTitle.style.display = 'block';
+        } else {
+            sizesEl.innerHTML = '';
+            sizesEl.style.display = 'none';
+            sizesTitle.style.display = 'none';
+        }
+    }
+
+    const colorsEl = document.getElementById('productColors');
+    const colorsTitle = document.getElementById('colorsTitle');
+
+    const colors = String(product.colors || '')
+        .split(',')
+        .map(color => color.trim())
+        .filter(Boolean);
+
+    if (colorsEl && colorsTitle) {
+        if (colors.length > 0) {
+            colorsEl.innerHTML = colors.map(color => `
+                <button class="size-btn" onclick="selectColor(this, '${escHtml(color)}')">
+                    ${escHtml(color)}
+                </button>
+            `).join('');
+
+            colorsEl.style.display = 'flex';
+            colorsTitle.style.display = 'block';
+        } else {
+            colorsEl.innerHTML = '';
+            colorsEl.style.display = 'none';
+            colorsTitle.style.display = 'none';
+        }
+    }
+
+    const specsEl = document.getElementById('productSpecs');
+    const specsRows = document.getElementById('productSpecsRows');
+
+    if (specsEl && specsRows) {
+        let specs = product.specs;
+
+        if (typeof specs === 'string') {
+            try {
+                specs = JSON.parse(specs);
+            } catch (e) {
+                specs = null;
+            }
+        }
+
+        if (specs && typeof specs === 'object' && Object.keys(specs).length > 0) {
+            specsRows.innerHTML = Object.entries(specs).map(([key, value]) => `
+                <div class="product-specs-row">
+                    <span class="product-specs-label">${escHtml(key)}</span>
+                    <span class="product-specs-value">${escHtml(value)}</span>
+                </div>
+            `).join('');
+
+            specsEl.style.display = 'block';
+        } else {
+            specsRows.innerHTML = '';
+            specsEl.style.display = 'none';
+        }
+    }
+
+    const deliveryBlock = document.getElementById('productDelivery');
+    const deliveryBody = document.getElementById('productDeliveryBody');
+
+    if (deliveryBlock && deliveryBody) {
+        let delivery = product.delivery;
+
+        if (typeof delivery === 'string') {
+            try {
+                delivery = JSON.parse(delivery);
+            } catch (e) {
+                delivery = {};
+            }
+        }
+
+        delivery = delivery || {};
+
+        const pickup = delivery.pickup ?? true;
+        const cityDelivery = delivery.city ?? true;
+        const russiaDelivery = delivery.russia ?? true;
+
+        deliveryBody.innerHTML = `
+            ${pickup ? `
+                <div class="product-delivery-row">
+                    <span class="product-delivery-icon">•</span>
+                    <div>
+                        <div class="product-delivery-label">Самовывоз</div>
+                        Уточните адрес у продавца
+                    </div>
+                </div>
+            ` : ''}
+
+            ${cityDelivery ? `
+                <div class="product-delivery-row">
+                    <span class="product-delivery-icon">•</span>
+                    <div>
+                        <div class="product-delivery-label">Доставка по городу</div>
+                        Сроки и стоимость уточняйте у продавца
+                    </div>
+                </div>
+            ` : ''}
+
+            ${russiaDelivery ? `
+                <div class="product-delivery-row">
+                    <span class="product-delivery-icon">•</span>
+                    <div>
+                        <div class="product-delivery-label">Доставка по России</div>
+                        СДЭК, Почта России — по тарифам перевозчика
+                    </div>
+                </div>
+            ` : ''}
+        `;
+
+        deliveryBlock.classList.remove('open');
+    }
+
+    const shopNameEl = document.getElementById('productShopName');
+
+    if (shopNameEl) {
+        shopNameEl.style.display = 'none';
+        shopNameEl.onclick = null;
+
+        if (product.seller_id) {
+            db.from('sellers')
+                .select('shop_name, slug')
+                .eq('id', product.seller_id)
+                .single()
+                .then(({ data }) => {
+                    if (data?.shop_name) {
+                        shopNameEl.innerText = `Магазин: ${data.shop_name}`;
+                        shopNameEl.style.display = 'block';
+
+                        shopNameEl.onclick = () => {
+                            if (data.slug) {
+                                window.location.href = `https://sella-chi.vercel.app?shop=${data.slug}`;
+                            }
+                        };
+                    }
+                });
+        }
+    }
+
+    const addBtn = document.getElementById('productAddBtn');
+
+    if (addBtn) {
+        if (product.stock_status === 'out_stock') {
+            addBtn.disabled = true;
+            addBtn.innerText = 'Нет в наличии';
+        } else {
+            addBtn.disabled = false;
+            addBtn.innerText = 'В корзину';
+
+            addBtn.onclick = () => {
+                addToCart(product, {
+                    size: selectedSize || null,
+                    color: selectedColor || null
+                });
+            };
+        }
+    }
+
+    const contactBtn = document.getElementById('productContactBtn');
+
+    if (contactBtn) {
+        if (product.seller_telegram_id) {
+            contactBtn.style.display = 'flex';
+            contactBtn.onclick = () => {
+                tg.openTelegramLink(`https://t.me/sella_market_bot?start=contact_${product.seller_telegram_id}`);
+            };
+        } else {
+            contactBtn.style.display = 'none';
+            contactBtn.onclick = null;
+        }
+    }
+
+    updatePage('productPage');
+
+    requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+
+        const pageContent = document.querySelector('.page-content');
+        if (pageContent) pageContent.scrollTop = 0;
+
+        const productPage = document.getElementById('productPage');
+        if (productPage) productPage.scrollTop = 0;
+    });
+}
 
         function selectSize(btn, size) {
             document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
@@ -3505,17 +3644,7 @@ function openCartProduct(index) {
 
     currentCategory = product.category || null;
 
-    openProduct(
-        product.icon || '🛍',
-        product.name,
-        product.price,
-        product.description || '',
-        normalizeSizes(product.sizes),
-        product.seller_telegram_id || null,
-        product.photo || null,
-        product.photos || [],
-        product.colors || null
-    );
+    openProductDetail(product);
 
     if (cartItem.size) {
         requestAnimationFrame(() => {
@@ -3539,7 +3668,6 @@ function openCartProduct(index) {
         });
     }
 }
-
         function changeQty(index, delta) {
             const item = cart[index];
             if (item) {
