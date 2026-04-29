@@ -850,13 +850,14 @@ async def main():
     site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
     await site.start()
     print(f"API запущен на порту {os.getenv('PORT', 8080)}")
+
     asyncio.create_task(check_subscriptions())
 
-await bot.delete_webhook(drop_pending_updates=True)
-await dp.start_polling(
-    bot,
-    allowed_updates=dp.resolve_used_update_types()
-)
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(
+        bot,
+        allowed_updates=dp.resolve_used_update_types()
+    )
 
 if __name__ == "__main__":
     asyncio.run(main())
