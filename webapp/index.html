@@ -231,16 +231,17 @@ letter-spacing: -0.1px;
     padding: 10px 12px 12px;
 }
 .home-pick-name {
-    font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1.22;
-    color: var(--text);
-    min-height: calc(1.22em * 2);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    min-height: calc(1.3em * 2);
     display: -webkit-box;
     -line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    margin-bottom: 7px;
 }
 .home-pick-price {
     margin-top: 6px;
@@ -716,14 +717,14 @@ letter-spacing: -0.1px;
         }
         .product-brand {
     margin-top: 0;
-    margin-bottom: 5px;
-    font-size: 10px;
-    line-height: 1.15;
+    margin-bottom: 4px;
+    font-size: 15px;
+    line-height: 1.18;
     font-family: var(--font-display);
     font-weight: 800;
-    letter-spacing: 1.2px;
+    letter-spacing: -0.2px;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--accent) 78%, var(--text) 22%);
+    color: var(--text);
 }
         .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
         .product-card {
@@ -854,7 +855,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     flex-direction: column;
     flex: 1;
     padding: 10px 12px 12px;
-    min-height: 176px;
+    min-height: 132px;
 }
 .product-badges {
     display: flex;
@@ -882,19 +883,19 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         
         .product-desc { flex: 1; }
         .product-name {
-    font-size: 15px;
-    line-height: 1.18;
-    font-family: var(--font-display);
-    font-weight: 800;
-    color: var(--text);
-    letter-spacing: -0.2px;
-    min-height: calc(1.18em * 2);
-    max-height: calc(1.18em * 2);
+    font-size: 12px;
+    line-height: 1.3;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: -0.1px;
+    min-height: calc(1.3em * 2);
+    max-height: calc(1.3em * 2);
     overflow: hidden;
     display: -webkit-box;
     -line-clamp: 2;
     -webkit-box-orient: vertical;
-    margin-bottom: 2px;
+    margin-bottom: 7px;
 }
 .product-price {
     font-size: 18px;
@@ -2079,9 +2080,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="sizes" id="productSizes"></div>
             <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
             <div class="sizes" id="productColors"></div>
-            <div class="product-specs" id="productSpecs">
-                <div class="product-specs-title">Характеристики</div>
-                <div id="productSpecsRows"></div>
+            <div class="product-delivery" id="productSpecs" onclick="toggleDetails()" style="display:none;">
+                <div class="product-delivery-header">Детали</div>
+                <div class="product-delivery-body" id="productSpecsRows"></div>
             </div>
             <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
                 <div class="product-delivery-header">Доставка и получение</div>
@@ -2569,6 +2570,7 @@ function goBack() {
 </div>
                 <div class="search-result-body">
                     <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : item.category === 'shoes' ? 'Shoes' : item.category === 'accessories' ? 'Аксессуары' : 'Clothes'}</div>
+                    ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
                     <div class="search-result-name">${escHtml(item.name)}</div>
                     <div class="search-result-price">${Number(item.price).toLocaleString()} ₽</div>
                 </div>
@@ -2587,10 +2589,11 @@ function goBack() {
     if (!normalizedQuery) return [];
 
     const categoryKeywords = [
-        { keys: ['обув', 'shoes'], cat: 'shoes' },
-        { keys: ['одежд', 'clothes', 'wear'], cat: 'clothes' },
-        { keys: ['косметик', 'beauty', 'makeup'], cat: 'beauty' },
-        { keys: ['аксессуар', 'accessories'], cat: 'accessories' },
+        { keys: ['обув', 'shoes', 'кросс', 'туфл', 'ботин'], cat: 'shoes' },
+        { keys: ['одежд', 'clothes', 'wear', 'fashion', 'куртк', 'брюк', 'футбол', 'рубаш'], cat: 'clothes' },
+        { keys: ['косметик', 'beauty', 'makeup', 'уход', 'крем'], cat: 'beauty' },
+        { keys: ['аксессуар', 'accessories', 'сумк', 'барсет', 'ремень'], cat: 'accessories' },
+        { keys: ['парфюм', 'perfume', 'fragrance', 'духи', 'аромат'], cat: 'perfume' }
     ];
 
     const matchedCategory = categoryKeywords.find(c =>
@@ -2599,10 +2602,19 @@ function goBack() {
 
     return (window._catalog || []).filter(item => {
         const name = String(item.name || '').toLowerCase();
+        const brand = String(item.brand || '').toLowerCase();
         const category = String(item.category || '').toLowerCase();
         const description = String(item.description || '').toLowerCase();
+        const article = String(item.article || '').toLowerCase();
+
         if (matchedCategory) return category === matchedCategory.cat;
-        return name.includes(normalizedQuery) || description.includes(normalizedQuery);
+
+        return (
+            name.includes(normalizedQuery) ||
+            brand.includes(normalizedQuery) ||
+            description.includes(normalizedQuery) ||
+            article.includes(normalizedQuery)
+        );
     });
 }
 
@@ -2909,7 +2921,6 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
                         ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
                         <div class="product-name">${escHtml(item.name)}</div>
                         <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
-                        <div class="product-desc">${escHtml(item.description) || 'Стильный товар для вашего каталога'}</div>
                         <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})">В корзину</button>
                     </div>
                 </div>
@@ -3152,18 +3163,20 @@ function openProductDetail(product) {
         }
 
         if (specs && typeof specs === 'object' && Object.keys(specs).length > 0) {
-            specsRows.innerHTML = Object.entries(specs).map(([key, value]) => `
-                <div class="product-specs-row">
-                    <span class="product-specs-label">${escHtml(key)}</span>
-                    <span class="product-specs-value">${escHtml(value)}</span>
-                </div>
-            `).join('');
+    specsRows.innerHTML = Object.entries(specs).map(([key, value]) => `
+        <div class="product-specs-row">
+            <span class="product-specs-label">${escHtml(key)}</span>
+            <span class="product-specs-value">${escHtml(value)}</span>
+        </div>
+    `).join('');
 
-            specsEl.style.display = 'block';
-        } else {
-            specsRows.innerHTML = '';
-            specsEl.style.display = 'none';
-        }
+    specsEl.style.display = 'block';
+    specsEl.classList.remove('open');
+} else {
+    specsRows.innerHTML = '';
+    specsEl.style.display = 'none';
+    specsEl.classList.remove('open');
+}
     }
 
     const deliveryBlock = document.getElementById('productDelivery');
@@ -3307,6 +3320,9 @@ function openProductDetail(product) {
         function toggleDelivery() {
             document.getElementById('productDelivery').classList.toggle('open');
         }
+        function toggleDetails() {
+    document.getElementById('productSpecs').classList.toggle('open');
+}
         function resetFullscreenZoom() {
     fullscreenScale = 1;
     fullscreenTranslateX = 0;
