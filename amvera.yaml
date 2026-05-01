@@ -5,6 +5,6 @@ build:
   pip:
     requirementsPath: bot/requirements.txt
 run:
-  command: cd bot && python bot.py & cd bot && python api.py
+  command: python bot/bot.py & python bot/api.py
   containerPort: 8080
   persistenceMount: /data
