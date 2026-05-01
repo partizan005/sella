@@ -4,10 +4,10 @@ meta:
     name: pip
     version: "3.11"
 build:
-  requirementsPath: bot/requirements.txt
+  requirementsPath: requirements.txt
   useCache: true
 run:
   persistenceMount: /data
   command: python bot/bot.py & python bot/api.py
-  containerPort: 8080
+  containerPort: 80
   servicePort: 80
