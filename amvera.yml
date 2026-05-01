@@ -1,0 +1,10 @@
+meta:
+  environment: python
+  toolVersion: 3.11
+build:
+  pip:
+    requirementsPath: bot/requirements.txt
+run:
+  command: cd bot && python bot.py & cd bot && python api.py
+  containerPort: 8080
+  persistenceMount: /data
