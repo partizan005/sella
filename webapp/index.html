@@ -2075,7 +2075,6 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div class="product-detail-shop" id="productShopName">Магазин: </div>
             <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>            <div class="product-detail-price" id="productPrice"></div>
             <div id="productStock" class="product-stock" style="display:none;"></div>
-            <div class="product-detail-desc" id="productDesc"></div>
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
             <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
@@ -3063,10 +3062,7 @@ function openProductDetail(product) {
         priceEl.innerText = `${Number(product.price || 0).toLocaleString()} ₽`;
     }
 
-    const descEl = document.getElementById('productDesc');
-    if (descEl) {
-        descEl.innerText = product.description || 'Описание товара скоро появится.';
-    }
+    
 
     const stockEl = document.getElementById('productStock');
     if (stockEl) {
