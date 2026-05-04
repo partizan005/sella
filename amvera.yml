@@ -3,11 +3,13 @@ meta:
   toolchain:
     name: pip
     version: "3.11"
+
 build:
   requirementsPath: requirements.txt
   useCache: true
+
 run:
   persistenceMount: /data
-  command: python bot/bot.py & python bot/api.py
+  command: sh -c "python bot/bot.py & python bot/api.py"
   containerPort: 80
   servicePort: 80
