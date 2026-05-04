@@ -335,5 +335,4 @@ app.router.add_post("/update-order-status", update_order_status)
 app.router.add_route('OPTIONS', '/update-order-status', lambda r: web.Response())
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 8080))
-    web.run_app(app, port=port)
+    web.run_app(app, host="0.0.0.0", port=80)
