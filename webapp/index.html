@@ -2138,7 +2138,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         </div>
         <div id="photoFullscreen" class="photo-fullscreen-overlay" onclick="handleFullscreenBackdrop(event)">
             <button id="photoFullscreenClose" type="button" onclick="event.stopPropagation(); closeFullscreen()" style="position:absolute;top:18px;right:18px;width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">×</button>
-        
+            <button id="photoFullscreenPrev" type="button" onclick="event.stopPropagation(); fullscreenPrev()" style="display:none;position:absolute;left:14px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">‹</button>
+            <button id="photoFullscreenNext" type="button" onclick="event.stopPropagation(); fullscreenNext()" style="display:none;position:absolute;right:62px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">›</button>
+            <div id="photoFullscreenCounter" style="display:none;position:absolute;top:22px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,0.7);font-size:13px;z-index:10001;"></div>
             <div id="photoFullscreenStage" class="photo-fullscreen-stage">
                 <img id="photoFullscreenImg" src="" alt="">
             </div>
@@ -3021,7 +3023,7 @@ function openProductDetail(product) {
                         <img
                             src="${escHtml(photoUrl)}"
                             alt="${escHtml(product.name)}"
-                            onclick="openFullscreen('${String(photoUrl).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')"
+                            onclick="openFullscreen(${i})"
                             style="cursor:zoom-in;"
                         >
                     </div>
@@ -3328,7 +3330,10 @@ function openProductDetail(product) {
         function toggleDetails() {
     document.getElementById('productSpecs').classList.toggle('open');
 }
-        function resetFullscreenZoom() {
+let fullscreenPhotos = [];
+let fullscreenIndex = 0;
+
+function resetFullscreenZoom() {
     fullscreenScale = 1;
     fullscreenTranslateX = 0;
     fullscreenTranslateY = 0;
@@ -3339,37 +3344,52 @@ function openProductDetail(product) {
     applyFullscreenTransform();
 }
 
-function applyFullscreenTransform() {
+function updateFullscreenUI() {
     const img = document.getElementById('photoFullscreenImg');
-    const stage = document.getElementById('photoFullscreenStage');
-    if (!img || !stage) return;
-
-    const stageRect = stage.getBoundingClientRect();
-    const imgRect = img.getBoundingClientRect();
-
-    const baseWidth = imgRect.width / fullscreenScale;
-    const baseHeight = imgRect.height / fullscreenScale;
-
-    const scaledWidth = baseWidth * fullscreenScale;
-    const scaledHeight = baseHeight * fullscreenScale;
-
-    const maxTranslateX = Math.max(0, (scaledWidth - stageRect.width) / 2);
-    const maxTranslateY = Math.max(0, (scaledHeight - stageRect.height) / 2);
-
-    fullscreenTranslateX = Math.max(-maxTranslateX, Math.min(maxTranslateX, fullscreenTranslateX));
-    fullscreenTranslateY = Math.max(-maxTranslateY, Math.min(maxTranslateY, fullscreenTranslateY));
-
-    img.style.transform = `translate(${fullscreenTranslateX}px, ${fullscreenTranslateY}px) scale(${fullscreenScale})`;
+    const counter = document.getElementById('photoFullscreenCounter');
+    const prev = document.getElementById('photoFullscreenPrev');
+    const next = document.getElementById('photoFullscreenNext');
+    if (!img) return;
+    img.src = fullscreenPhotos[fullscreenIndex];
+    if (fullscreenPhotos.length > 1) {
+        counter.textContent = `${fullscreenIndex + 1} / ${fullscreenPhotos.length}`;
+        counter.style.display = 'block';
+        prev.style.display = fullscreenIndex > 0 ? 'block' : 'none';
+        next.style.display = fullscreenIndex < fullscreenPhotos.length - 1 ? 'block' : 'none';
+    } else {
+        counter.style.display = 'none';
+        prev.style.display = 'none';
+        next.style.display = 'none';
+    }
+    resetFullscreenZoom();
 }
 
-function openFullscreen(src) {
-    const overlay = document.getElementById('photoFullscreen');
-    const img = document.getElementById('photoFullscreenImg');
+function fullscreenPrev() {
+    if (fullscreenIndex > 0) {
+        fullscreenIndex--;
+        updateFullscreenUI();
+    }
+}
 
-    img.src = src;
+function fullscreenNext() {
+    if (fullscreenIndex < fullscreenPhotos.length - 1) {
+        fullscreenIndex++;
+        updateFullscreenUI();
+    }
+}
+
+function openFullscreen(index) {
+    const product = window._openProduct;
+    if (!product) return;
+    const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
+        ? product.photos
+        : (product.photo ? [product.photo] : []);
+    fullscreenPhotos = allPhotos;
+    fullscreenIndex = index;
+    const overlay = document.getElementById('photoFullscreen');
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
-    resetFullscreenZoom();
+    updateFullscreenUI();
 }
 
 function closeFullscreen() {
@@ -3469,13 +3489,30 @@ applyFullscreenTransform();
     }
 }, { passive: false });
 
+let fullscreenSwipeStartX = 0;
+let fullscreenSwipeActive = false;
+
+fullscreenStage.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1 && fullscreenScale === 1) {
+        fullscreenSwipeStartX = e.touches[0].clientX;
+        fullscreenSwipeActive = true;
+    }
+}, { passive: true });
+
 fullscreenStage.addEventListener('touchend', (e) => {
     if (e.touches.length < 2) {
         fullscreenLastTouchDistance = 0;
     }
-
     if (e.touches.length === 0) {
         fullscreenIsDragging = false;
+        if (fullscreenSwipeActive && fullscreenScale === 1) {
+            const diff = fullscreenSwipeStartX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) fullscreenNext();
+                else fullscreenPrev();
+            }
+        }
+        fullscreenSwipeActive = false;
     }
 });
 fullscreenStage.addEventListener('touchcancel', () => {
