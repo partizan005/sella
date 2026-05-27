@@ -38,6 +38,10 @@ class ContactSeller(StatesGroup):
     waiting_message = State()
     waiting_reply_message = State()
 
+class SupportState(StatesGroup):
+    waiting_message = State()
+    waiting_reply = State()
+
 # ===== МЕНЮ =====
 def get_main_menu():
     return ReplyKeyboardMarkup(
@@ -738,8 +742,106 @@ async def update_order_status(callback: CallbackQuery):
     await callback.answer(f"Статус обновлён: {status_text}")
 
 @dp.message(F.text == "💬 Поддержка")
-async def support(message: Message):
-    await message.answer("Для связи с поддержкой: @nevo_support")
+async def support(message: Message, state: FSMContext):
+    await state.clear()
+    await message.answer(
+        "💬 Поддержка Nevo\n\n"
+        "Опишите вашу проблему или вопрос — мы ответим в ближайшее время 👇",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="❌ Отмена", callback_data="support_cancel")]
+        ])
+    )
+    await state.set_state(SupportState.waiting_message)
+
+@dp.callback_query(lambda c: c.data == "support_cancel")
+async def support_cancel(callback: CallbackQuery, state: FSMContext):
+    await state.clear()
+    await callback.message.edit_reply_markup(reply_markup=None)
+    await callback.answer("Отменено")
+
+@dp.message(SupportState.waiting_message)
+async def support_message_received(message: Message, state: FSMContext):
+    if not message.text:
+        await message.answer("Пожалуйста, отправьте текстовое сообщение.")
+        return
+    if len(message.text) > 2000:
+        await message.answer("Сообщение слишком длинное. Максимум 2000 символов.")
+        return
+
+    user = message.from_user
+    username = f"@{user.username}" if user.username else f"id:{user.id}"
+
+    # Определяем — продавец или покупатель
+    seller_result = supabase.table("sellers").select("shop_name, plan").eq("telegram_id", str(user.id)).execute()
+    if seller_result.data:
+        seller = seller_result.data[0]
+        role = f"🏪 Продавец — {seller['shop_name']} ({seller.get('plan', 'free')})"
+    else:
+        role = "🛒 Покупатель"
+
+    await bot.send_message(
+        ADMIN_CHAT_ID,
+        f"🆘 Обращение в поддержку\n\n"
+        f"👤 {user.full_name}\n"
+        f"🔗 {username}\n"
+        f"🆔 {user.id}\n"
+        f"{role}\n\n"
+        f"📝 {message.text}",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(
+                text="↩️ Ответить",
+                callback_data=f"support_reply_{user.id}"
+            )]
+        ])
+    )
+
+    await message.answer(
+        "✅ Сообщение отправлено!\n\n"
+        "Мы ответим вам в ближайшее время. Обычно — в течение нескольких часов."
+    )
+    await state.clear()
+
+@dp.callback_query(lambda c: c.data.startswith("support_reply_"))
+async def support_reply_start(callback: CallbackQuery, state: FSMContext):
+    if callback.from_user.id != ADMIN_CHAT_ID:
+        await callback.answer("⛔ Нет доступа", show_alert=True)
+        return
+    user_id = callback.data.split("support_reply_")[1]
+    await state.update_data(support_user_id=user_id)
+    await callback.message.answer(
+        f"✍️ Напишите ответ пользователю {user_id}:"
+    )
+    await state.set_state(SupportState.waiting_reply)
+    await callback.answer()
+
+@dp.message(SupportState.waiting_reply)
+async def support_reply_send(message: Message, state: FSMContext):
+    if message.from_user.id != ADMIN_CHAT_ID:
+        await state.clear()
+        return
+    if not message.text:
+        await message.answer("Отправьте текстовое сообщение.")
+        return
+
+    data = await state.get_data()
+    user_id = data.get("support_user_id")
+    if not user_id:
+        await message.answer("❌ Пользователь не найден.")
+        await state.clear()
+        return
+
+    try:
+        await bot.send_message(
+            int(user_id),
+            f"💬 Ответ от поддержки Nevo\n\n"
+            f"{message.text}\n\n"
+            f"Если остались вопросы — нажмите 💬 Поддержка"
+        )
+        await message.answer(f"✅ Ответ отправлен пользователю {user_id}!")
+    except Exception as e:
+        await message.answer(f"❌ Не удалось отправить: {e}")
+
+    await state.clear()
 
 @dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
