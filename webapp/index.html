@@ -3331,8 +3331,37 @@ function openProductDetail(product) {
         function toggleDetails() {
     document.getElementById('productSpecs').classList.toggle('open');
 }
+// ===== FULLSCREEN VIEWER =====
 let fullscreenPhotos = [];
 let fullscreenIndex = 0;
+let fullscreenScale = 1;
+let fullscreenTranslateX = 0;
+let fullscreenTranslateY = 0;
+let fullscreenStartX = 0;
+let fullscreenStartY = 0;
+let fullscreenLastTouchDistance = 0;
+let fullscreenIsDragging = false;
+let fullscreenMouseDown = false;
+let fsSwipeStartX = 0;
+let fsSwipeCurrentX = 0;
+let fsSwipeActive = false;
+
+const fullscreenStage = document.getElementById('photoFullscreenStage');
+const fullscreenImg = document.getElementById('photoFullscreenImg');
+
+function clampFullscreenScale(s) { return Math.min(4, Math.max(1, s)); }
+
+function applyFullscreenTransform() {
+    if (!fullscreenImg || !fullscreenStage) return;
+    const stageRect = fullscreenStage.getBoundingClientRect();
+    const scaledW = fullscreenImg.offsetWidth * fullscreenScale;
+    const scaledH = fullscreenImg.offsetHeight * fullscreenScale;
+    const maxX = Math.max(0, (scaledW - stageRect.width) / 2);
+    const maxY = Math.max(0, (scaledH - stageRect.height) / 2);
+    fullscreenTranslateX = Math.max(-maxX, Math.min(maxX, fullscreenTranslateX));
+    fullscreenTranslateY = Math.max(-maxY, Math.min(maxY, fullscreenTranslateY));
+    fullscreenImg.style.transform = `translate(${fullscreenTranslateX}px, ${fullscreenTranslateY}px) scale(${fullscreenScale})`;
+}
 
 function resetFullscreenZoom() {
     fullscreenScale = 1;
@@ -3342,16 +3371,23 @@ function resetFullscreenZoom() {
     fullscreenStartY = 0;
     fullscreenLastTouchDistance = 0;
     fullscreenIsDragging = false;
-    applyFullscreenTransform();
+    if (fullscreenImg) {
+        fullscreenImg.style.transition = '';
+        fullscreenImg.style.transform = '';
+    }
 }
 
 function updateFullscreenUI() {
-    const img = document.getElementById('photoFullscreenImg');
     const counter = document.getElementById('photoFullscreenCounter');
     const prev = document.getElementById('photoFullscreenPrev');
     const next = document.getElementById('photoFullscreenNext');
-    if (!img) return;
-    img.src = fullscreenPhotos[fullscreenIndex];
+    if (!fullscreenImg) return;
+    fullscreenImg.style.transition = 'opacity 0.22s ease';
+    fullscreenImg.style.opacity = '0';
+    setTimeout(() => {
+        fullscreenImg.src = fullscreenPhotos[fullscreenIndex];
+        fullscreenImg.style.opacity = '1';
+    }, 200);
     if (fullscreenPhotos.length > 1) {
         counter.textContent = `${fullscreenIndex + 1} / ${fullscreenPhotos.length}`;
         counter.style.display = 'block';
@@ -3366,17 +3402,11 @@ function updateFullscreenUI() {
 }
 
 function fullscreenPrev() {
-    if (fullscreenIndex > 0) {
-        fullscreenIndex--;
-        updateFullscreenUI();
-    }
+    if (fullscreenIndex > 0) { fullscreenIndex--; updateFullscreenUI(); }
 }
 
 function fullscreenNext() {
-    if (fullscreenIndex < fullscreenPhotos.length - 1) {
-        fullscreenIndex++;
-        updateFullscreenUI();
-    }
+    if (fullscreenIndex < fullscreenPhotos.length - 1) { fullscreenIndex++; updateFullscreenUI(); }
 }
 
 function openFullscreen(index) {
@@ -3385,150 +3415,136 @@ function openFullscreen(index) {
     const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
         ? product.photos
         : (product.photo ? [product.photo] : []);
+    if (!allPhotos.length) return;
     fullscreenPhotos = allPhotos;
     fullscreenIndex = index;
     const overlay = document.getElementById('photoFullscreen');
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
-    updateFullscreenUI();
+    fullscreenImg.style.transition = '';
+    fullscreenImg.style.opacity = '1';
+    fullscreenImg.src = fullscreenPhotos[fullscreenIndex];
+    const counter = document.getElementById('photoFullscreenCounter');
+    const prev = document.getElementById('photoFullscreenPrev');
+    const next = document.getElementById('photoFullscreenNext');
+    if (fullscreenPhotos.length > 1) {
+        counter.textContent = `${fullscreenIndex + 1} / ${fullscreenPhotos.length}`;
+        counter.style.display = 'block';
+        prev.style.display = fullscreenIndex > 0 ? 'block' : 'none';
+        next.style.display = fullscreenIndex < fullscreenPhotos.length - 1 ? 'block' : 'none';
+    } else {
+        counter.style.display = 'none';
+        prev.style.display = 'none';
+        next.style.display = 'none';
+    }
+    resetFullscreenZoom();
 }
 
 function closeFullscreen() {
-    const overlay = document.getElementById('photoFullscreen');
-    overlay.classList.remove('active');
+    document.getElementById('photoFullscreen').classList.remove('active');
     document.body.style.overflow = '';
     resetFullscreenZoom();
 }
 
 function handleFullscreenBackdrop(event) {
-    if (event.target.id === 'photoFullscreen') {
-        closeFullscreen();
-    }
+    if (event.target.id === 'photoFullscreen') closeFullscreen();
 }
+
 function getTouchDistance(touches) {
     const dx = touches[0].clientX - touches[1].clientX;
     const dy = touches[0].clientY - touches[1].clientY;
     return Math.sqrt(dx * dx + dy * dy);
 }
 
-function clampFullscreenScale(scale) {
-    return Math.min(4, Math.max(1, scale));
-}
-
-const fullscreenStage = document.getElementById('photoFullscreenStage');
-
 fullscreenStage.addEventListener('wheel', (e) => {
     e.preventDefault();
-
-    const delta = e.deltaY > 0 ? -0.2 : 0.2;
-    fullscreenScale = clampFullscreenScale(fullscreenScale + delta);
-
-    if (fullscreenScale === 1) {
-        fullscreenTranslateX = 0;
-        fullscreenTranslateY = 0;
-    }
-
+    fullscreenScale = clampFullscreenScale(fullscreenScale + (e.deltaY > 0 ? -0.2 : 0.2));
+    if (fullscreenScale === 1) { fullscreenTranslateX = 0; fullscreenTranslateY = 0; }
     applyFullscreenTransform();
 }, { passive: false });
 
 fullscreenStage.addEventListener('dblclick', (e) => {
     e.preventDefault();
-
-    if (fullscreenScale > 1) {
-        resetFullscreenZoom();
-    } else {
-        fullscreenScale = 2;
-        applyFullscreenTransform();
-    }
+    if (fullscreenScale > 1) { resetFullscreenZoom(); }
+    else { fullscreenScale = 2; applyFullscreenTransform(); }
 });
 
 fullscreenStage.addEventListener('touchstart', (e) => {
     if (e.touches.length === 2) {
         fullscreenLastTouchDistance = getTouchDistance(e.touches);
         fullscreenIsDragging = false;
+        fsSwipeActive = false;
         return;
     }
-
-    if (e.touches.length === 1 && fullscreenScale > 1) {
-        fullscreenIsDragging = true;
-        fullscreenStartX = e.touches[0].clientX - fullscreenTranslateX;
-        fullscreenStartY = e.touches[0].clientY - fullscreenTranslateY;
+    if (e.touches.length === 1) {
+        fsSwipeStartX = e.touches[0].clientX;
+        fsSwipeCurrentX = fsSwipeStartX;
+        if (fullscreenScale > 1) {
+            fullscreenIsDragging = true;
+            fsSwipeActive = false;
+            fullscreenStartX = e.touches[0].clientX - fullscreenTranslateX;
+            fullscreenStartY = e.touches[0].clientY - fullscreenTranslateY;
+        } else {
+            fsSwipeActive = true;
+            fullscreenIsDragging = false;
+            fullscreenImg.style.transition = 'none';
+        }
     }
-}, { passive: false });
+}, { passive: true });
 
 fullscreenStage.addEventListener('touchmove', (e) => {
     if (e.touches.length === 2) {
         e.preventDefault();
-
-        const newDistance = getTouchDistance(e.touches);
+        const newDist = getTouchDistance(e.touches);
         if (fullscreenLastTouchDistance) {
-            const ratio = newDistance / fullscreenLastTouchDistance;
-            fullscreenScale = clampFullscreenScale(fullscreenScale * ratio);
-
-            if (fullscreenScale === 1) {
-                fullscreenTranslateX = 0;
-                fullscreenTranslateY = 0;
-            }
-
+            fullscreenScale = clampFullscreenScale(fullscreenScale * (newDist / fullscreenLastTouchDistance));
+            if (fullscreenScale === 1) { fullscreenTranslateX = 0; fullscreenTranslateY = 0; }
             applyFullscreenTransform();
         }
-
-        fullscreenLastTouchDistance = newDistance;
+        fullscreenLastTouchDistance = newDist;
         return;
     }
-
-    if (e.touches.length === 1 && fullscreenIsDragging && fullscreenScale > 1) {
-        e.preventDefault();
-
-        const nextX = e.touches[0].clientX - fullscreenStartX;
-const nextY = e.touches[0].clientY - fullscreenStartY;
-
-fullscreenTranslateX += (nextX - fullscreenTranslateX) * 0.35;
-fullscreenTranslateY += (nextY - fullscreenTranslateY) * 0.35;
-
-applyFullscreenTransform();
+    if (e.touches.length === 1) {
+        fsSwipeCurrentX = e.touches[0].clientX;
+        if (fullscreenIsDragging && fullscreenScale > 1) {
+            e.preventDefault();
+            fullscreenTranslateX = e.touches[0].clientX - fullscreenStartX;
+            fullscreenTranslateY = e.touches[0].clientY - fullscreenStartY;
+            applyFullscreenTransform();
+        } else if (fsSwipeActive) {
+            e.preventDefault();
+            const diff = fsSwipeCurrentX - fsSwipeStartX;
+            fullscreenImg.style.transform = `translateX(${diff * 0.45}px)`;
+        }
     }
 }, { passive: false });
 
-let fullscreenSwipeStartX = 0;
-let fullscreenSwipeActive = false;
-
-fullscreenStage.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1 && fullscreenScale === 1) {
-        fullscreenSwipeStartX = e.touches[0].clientX;
-        fullscreenSwipeActive = true;
-    }
-}, { passive: true });
-
 fullscreenStage.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2) {
-        fullscreenLastTouchDistance = 0;
-    }
+    if (e.touches.length < 2) fullscreenLastTouchDistance = 0;
     if (e.touches.length === 0) {
         fullscreenIsDragging = false;
-        if (fullscreenSwipeActive && fullscreenScale === 1) {
-            const diff = fullscreenSwipeStartX - e.changedTouches[0].clientX;
-            if (Math.abs(diff) > 50) {
+        if (fsSwipeActive) {
+            const diff = fsSwipeStartX - e.changedTouches[0].clientX;
+            fullscreenImg.style.transition = 'transform 0.22s ease';
+            fullscreenImg.style.transform = '';
+            if (Math.abs(diff) > 60) {
                 if (diff > 0) fullscreenNext();
                 else fullscreenPrev();
             }
+            fsSwipeActive = false;
         }
-        fullscreenSwipeActive = false;
     }
 });
+
 fullscreenStage.addEventListener('touchcancel', () => {
     fullscreenLastTouchDistance = 0;
     fullscreenIsDragging = false;
+    fsSwipeActive = false;
+    if (fullscreenImg) { fullscreenImg.style.transition = ''; fullscreenImg.style.transform = ''; }
 });
-document.addEventListener('mouseleave', () => {
-    fullscreenMouseDown = false;
-});
-
-let fullscreenMouseDown = false;
 
 fullscreenStage.addEventListener('mousedown', (e) => {
     if (fullscreenScale <= 1) return;
-
     e.preventDefault();
     fullscreenMouseDown = true;
     fullscreenStartX = e.clientX - fullscreenTranslateX;
@@ -3537,19 +3553,13 @@ fullscreenStage.addEventListener('mousedown', (e) => {
 
 window.addEventListener('mousemove', (e) => {
     if (!fullscreenMouseDown || fullscreenScale <= 1) return;
-
-    const nextX = e.clientX - fullscreenStartX;
-const nextY = e.clientY - fullscreenStartY;
-
-fullscreenTranslateX += (nextX - fullscreenTranslateX) * 0.35;
-fullscreenTranslateY += (nextY - fullscreenTranslateY) * 0.35;
-
-applyFullscreenTransform();
+    fullscreenTranslateX = e.clientX - fullscreenStartX;
+    fullscreenTranslateY = e.clientY - fullscreenStartY;
+    applyFullscreenTransform();
 });
 
-window.addEventListener('mouseup', () => {
-    fullscreenMouseDown = false;
-});
+window.addEventListener('mouseup', () => { fullscreenMouseDown = false; });
+document.addEventListener('mouseleave', () => { fullscreenMouseDown = false; });
         // ===== КОРЗИНА =====
        
 
