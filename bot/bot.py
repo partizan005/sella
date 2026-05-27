@@ -7,7 +7,6 @@ from aiogram.fsm.storage.memory import MemoryStorage
 import asyncio
 import os
 import re
-import hashlib
 import hmac
 import aiohttp
 from datetime import datetime, timedelta, timezone

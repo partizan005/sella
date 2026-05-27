@@ -226,6 +226,10 @@
             <div class="form-label">Описание</div>
             <input class="form-input" id="editShopDesc" placeholder="Описание магазина">
         </div>
+        <div class="form-field">
+            <div class="form-label">Instagram</div>
+            <input class="form-input" id="editShopInstagram" placeholder="https://instagram.com/yourshop">
+        </div>
     </div>
     <div style="display:flex;gap:8px;margin-top:12px;">
         <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;">💾 Сохранить логотип</button>
@@ -628,12 +632,13 @@ async function uploadPhotos(files) {
         return;
     }
     loadProducts();
-    // Заполняем профиль магазина
+    
     // Заполняем профиль магазина
     document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
     document.getElementById('shopDescDisplay').innerText = currentSeller.description || '';
     document.getElementById('editShopName').value = currentSeller.shop_name || '';
     document.getElementById('editShopDesc').value = currentSeller.description || '';
+    document.getElementById('editShopInstagram').value = currentSeller.instagram || '';
     
     if (currentSeller.logo) {
         const preview = document.getElementById('logoPreview');
@@ -674,6 +679,7 @@ async function saveLogo() {
 async function saveShopProfile() {
     const newName = document.getElementById('editShopName').value.trim();
     const newDesc = document.getElementById('editShopDesc').value.trim();
+    const newInstagram = document.getElementById('editShopInstagram').value.trim();
     if (!newName) { showToast('Введите название магазина'); return; }
 
     // Генерируем новый slug из названия
@@ -692,13 +698,15 @@ async function saveShopProfile() {
     const { error } = await db.from('sellers').update({
         shop_name: newName,
         description: newDesc,
-        slug: slug
+        slug: slug,
+        instagram: newInstagram || null
     }).eq('id', currentSeller.id);
 
     if (error) { showToast('Ошибка при сохранении'); return; }
     currentSeller.shop_name = newName;
     currentSeller.description = newDesc;
     currentSeller.slug = slug;
+    currentSeller.instagram = newInstagram || null;
     document.getElementById('shopNameDisplay').innerText = newName;
     document.getElementById('shopDescDisplay').innerText = newDesc;
     showToast('Профиль обновлён! ✅');

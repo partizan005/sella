@@ -1862,6 +1862,12 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div id="shopBannerAvatar" style="width:72px;height:72px;border-radius:50%;background:#7A5C43;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;overflow:hidden;flex-shrink:0;"></div>
                 <div id="shopBannerName" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin-bottom:6px;"></div>
                 <div id="shopBannerDesc" style="font-size:13px;color:var(--text-secondary);line-height:1.5;"></div>
+                <div id="shopBannerInstagram" style="display:none;margin-top:10px;">
+                    <a id="shopBannerInstagramLink" href="#" target="_blank" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#C13584;text-decoration:none;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                        Instagram
+                    </a>
+                </div>
             </div>
 
             <div class="hero-slider" id="heroSlider">
@@ -2874,6 +2880,14 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
         }
         document.getElementById('shopBannerName').innerText = shop.shop_name;
         document.getElementById('shopBannerDesc').innerText = shop.description || '';
+        const igBlock = document.getElementById('shopBannerInstagram');
+        const igLink = document.getElementById('shopBannerInstagramLink');
+        if (shop.instagram && igBlock && igLink) {
+            igLink.href = shop.instagram;
+            igBlock.style.display = 'block';
+        } else if (igBlock) {
+            igBlock.style.display = 'none';
+        }
         banner.style.display = 'block';
         // Скрываем стандартную шапку Nevo
         const hero = document.getElementById('homeHero');
