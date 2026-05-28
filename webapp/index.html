@@ -229,43 +229,49 @@ letter-spacing: -0.1px;
     flex-direction: column;
     flex: 1;
     padding: 10px 12px 12px;
-    align-items: center;
+    min-height: 132px;
     text-align: center;
+    align-items: center;
 }
 .home-pick-name {
-    font-family: var(--font-ui);
     font-size: 12px;
-    font-weight: 500;
     line-height: 1.3;
+    font-family: var(--font-ui);
+    font-weight: 500;
     color: var(--text-secondary);
-    min-height: calc(1.3em * 2);
+    letter-spacing: -0.1px;
+    max-height: calc(1.3em * 2);
+    overflow: hidden;
     display: -webkit-box;
     -line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow: hidden;
     margin-bottom: 7px;
 }
 .home-pick-price {
-    margin-top: 6px;
-    margin-bottom: 10px;
+    font-size: 16px;
     font-family: var(--font-display);
-    font-size: 17px;
-    font-weight: 800;
-    color: var(--accent);
+    font-weight: 900;
+    color: color-mix(in srgb, var(--accent) 78%, white 22%);
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+    line-height: 1.05;
 }
 .home-pick-btn {
     width: 100%;
     margin-top: auto;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
-    padding: 10px 12px;
+    padding: 10px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--button) 92%, white 8%), var(--button));
     color: #fff;
     font-family: var(--font-ui);
     font-size: 12px;
     font-weight: 700;
+    letter-spacing: 0.8px;
+    box-shadow: 0 8px 18px rgba(122, 92, 67, 0.18);
+    transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.home-pick-btn:active { opacity: 0.85; }
+.home-pick-btn:active { opacity: 0.8; transform: translateY(1px); }
 
 .home-action {
     position: relative;
