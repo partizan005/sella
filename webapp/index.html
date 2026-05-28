@@ -229,6 +229,8 @@ letter-spacing: -0.1px;
     flex-direction: column;
     flex: 1;
     padding: 10px 12px 12px;
+    align-items: center;
+    text-align: center;
 }
 .home-pick-name {
     font-family: var(--font-ui);
@@ -2956,9 +2958,9 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
     }
 </div>
                     <div class="home-pick-body">
-                        ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
-                        <div class="home-pick-name">${escHtml(item.name)}</div>
-                        <div class="home-pick-price">${Number(item.price).toLocaleString()} ₽</div>
+                        ${item.brand ? `<div class="product-brand" style="text-align:center;">${escHtml(item.brand)}</div>` : ''}
+                        <div class="home-pick-name" style="text-align:center;">${escHtml(item.name)}</div>
+                        <div class="home-pick-price" style="text-align:center;">${Number(item.price).toLocaleString()} ₽</div>
                         <button class="home-pick-btn" onclick="event.stopPropagation();addToCartByCatalogIndex(${index})">В корзину</button>
                     </div>
                 </div>
