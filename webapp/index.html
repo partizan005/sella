@@ -4344,11 +4344,9 @@ function addToCart(product, options = {}) {
 
         function renderCart() {
     const container = document.getElementById('cartItems');
-    alert('1. renderCart старт. container=' + (!!container) + ' cart.length=' + (Array.isArray(cart)?cart.length:'NOTARRAY'));
     if (!container) { console.error('[CART] cartItems container not found'); return; }
 
     if (!Array.isArray(cart) || cart.length === 0) {
-        alert('2. Ветка ПУСТО');
         container.innerHTML = `
             <div class="cart-empty">
                 <div class="cart-empty-title">Корзина пуста</div>
@@ -4363,7 +4361,6 @@ function addToCart(product, options = {}) {
         return;
     }
 
-    alert('3. Ветка С ТОВАРАМИ, начинаю рендер');
     try {
     const cartHtml = cart.map((item, index) => {
         const price = Number(item.price) || 0;
@@ -4399,10 +4396,15 @@ function addToCart(product, options = {}) {
     }).join('');
 
     container.innerHTML = cartHtml;
-
-    // ТЕСТ ДЕПЛОЯ: ярко-красная плашка с версией — если её не видно, значит грузится старый файл
     container.insertAdjacentHTML('afterbegin', '<div style="background:red;color:#fff;padding:10px;border-radius:8px;margin-bottom:10px;font-weight:bold;">КОРЗИНА v2 — товаров: ' + cart.length + '</div>');
-    alert('4. HTML вставлен! children=' + container.children.length + ' innerHTML.length=' + container.innerHTML.length);
+
+    const r = container.getBoundingClientRect();
+    const cp = document.getElementById('cartPage');
+    const cpr = cp ? cp.getBoundingClientRect() : null;
+    alert('ДИАГНОСТИКА:\nchildren=' + container.children.length
+        + '\ncartItems: ширина=' + Math.round(r.width) + ' высота=' + Math.round(r.height) + ' top=' + Math.round(r.top)
+        + '\ncartPage: display=' + (cp ? getComputedStyle(cp).display : 'нет') + ' высота=' + (cpr ? Math.round(cpr.height) : '?')
+        + '\ncartItems display=' + getComputedStyle(container).display + ' opacity=' + getComputedStyle(container).opacity + ' visibility=' + getComputedStyle(container).visibility);
 
     } catch(err) {
         console.error('[CART] render error:', err);
