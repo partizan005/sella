@@ -4362,12 +4362,12 @@ function addToCart(product, options = {}) {
     }
 
     try {
-    container.innerHTML = cart.map((item, index) => {
+    const cartHtml = cart.map((item, index) => {
         const price = Number(item.price) || 0;
         const qty = Number(item.qty) || 1;
         const photo = item.photo || (Array.isArray(item.photos) ? item.photos[0] : null);
         return `
-        <div class="cart-item" style="border:3px solid red !important;min-height:80px;background:yellow !important;">
+        <div class="cart-item">
             <div class="cart-item-info" onclick="openCartProduct(${index})" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
                 <div style="width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
                     ${photo
@@ -4376,24 +4376,30 @@ function addToCart(product, options = {}) {
                     }
                 </div>
                 <div style="min-width:0;">
-                    <div class="cart-item-name" style="color:black !important;">${escHtml(item.name || 'Товар')}</div>
+                    <div class="cart-item-name">${escHtml(item.name || 'Товар')}</div>
                     ${(item.size || item.color) ? `
-                        <div style="font-size:12px;color:#555;margin-top:3px;">
+                        <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">
                             ${item.size ? `Размер: ${escHtml(item.size)}` : ''}
                             ${item.size && item.color ? ' · ' : ''}
                             ${item.color ? `Цвет: ${escHtml(item.color)}` : ''}
                         </div>
                     ` : ''}
-                    <div class="cart-item-price" style="color:black !important;">${price.toLocaleString()} ₽</div>
+                    <div class="cart-item-price">${price.toLocaleString()} ₽</div>
                 </div>
             </div>
             <div class="cart-item-qty">
                 <button onclick="changeQty(${index}, -1)">−</button>
-                <span style="color:black !important;">${qty}</span>
+                <span>${qty}</span>
                 <button onclick="changeQty(${index}, 1)">+</button>
             </div>
         </div>`;
     }).join('');
+
+    container.innerHTML = cartHtml;
+
+    // ТЕСТ ДЕПЛОЯ: ярко-красная плашка с версией — если её не видно, значит грузится старый файл
+    container.insertAdjacentHTML('afterbegin', '<div style="background:red;color:#fff;padding:10px;border-radius:8px;margin-bottom:10px;font-weight:bold;">КОРЗИНА v2 — товаров: ' + cart.length + '</div>');
+
     } catch(err) {
         console.error('[CART] render error:', err);
         container.innerHTML = '<div style="padding:20px;color:red;">Ошибка отрисовки: ' + (err && err.message) + '</div>';
