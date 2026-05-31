@@ -361,8 +361,8 @@ letter-spacing: -0.1px;
 .cat-card {
     position: relative;
     overflow: hidden;
-    background: #fdf9f5;
-    border: 1px solid #eadfd4;
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 18px;
     display: flex;
     flex-direction: column;
@@ -375,7 +375,7 @@ letter-spacing: -0.1px;
 
 .cat-card:active {
     transform: scale(0.985);
-    border-color: #d8c4b2;
+    border-color: var(--accent);
     box-shadow: 0 6px 16px rgba(38, 24, 16, 0.06);
 }
         
@@ -386,7 +386,7 @@ letter-spacing: -0.1px;
     aspect-ratio: 1 / 0.86;
     overflow: hidden;
     border-radius: 0;
-    background: #fdf9f5;
+    background: var(--surface);
     padding: 18px 16px 6px;
     display: flex;
     align-items: center;
@@ -416,13 +416,13 @@ letter-spacing: -0.1px;
     font-family: var(--font-ui);
     font-size: 14px;
     font-weight: 600;
-    color: #2f2a26;
+    color: var(--text);
     line-height: 1.2;
     letter-spacing: -0.15px;
 }
 .cat-card-sub {
     font-size: 11px;
-    color: #9a9086;
+    color: var(--text-secondary);
     line-height: 1.25;
     margin-top: 4px;
     font-family: var(--font-ui);
@@ -437,7 +437,7 @@ letter-spacing: -0.1px;
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: #c7a383;
+    background: var(--accent);
     color: #fff;
     font-size: 13px;
     line-height: 1;
