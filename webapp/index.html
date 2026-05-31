@@ -1086,15 +1086,32 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             align-items: center;
             padding: 6px 10px;
             border-radius: 999px;
-            background: rgba(185, 146, 114, 0.10);
-            border: 1px solid rgba(185, 146, 114, 0.14);
-            color: var(--accent);
             font-size: 10px;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
             font-family: 'Manrope', sans-serif;
             font-weight: 700;
             white-space: nowrap;
+        }
+        .order-status-pending {
+            background: rgba(185, 146, 114, 0.10);
+            border: 1px solid rgba(185, 146, 114, 0.18);
+            color: var(--accent);
+        }
+        .order-status-assembly {
+            background: rgba(99, 102, 241, 0.10);
+            border: 1px solid rgba(99, 102, 241, 0.18);
+            color: #6366f1;
+        }
+        .order-status-shipped {
+            background: rgba(59, 130, 246, 0.10);
+            border: 1px solid rgba(59, 130, 246, 0.18);
+            color: #3b82f6;
+        }
+        .order-status-done {
+            background: rgba(34, 197, 94, 0.10);
+            border: 1px solid rgba(34, 197, 94, 0.18);
+            color: #16a34a;
         }
         .order-history-summary {
             font-size: 13px;
@@ -1902,24 +1919,58 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     transition: opacity 0.2s;
 }
 .profile-support-btn:active { opacity: 0.7; }
-.theme-option-btn {
-    flex: 1;
-    min-width: 80px;
-    padding: 9px 10px;
-    border-radius: 12px;
-    border: 1.5px solid var(--border);
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: var(--font-ui);
+.theme-toggle-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
-.theme-option-btn.active {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+.theme-toggle-label {
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text);
+}
+.theme-toggle {
+    position: relative;
+    width: 56px;
+    height: 30px;
+    flex-shrink: 0;
+}
+.theme-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+.theme-toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #e2d5c8;
+    transition: background 0.3s ease;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 7px;
+    font-size: 13px;
+}
+.theme-toggle input:checked ~ .theme-toggle-track {
+    background: #2C2622;
+}
+.theme-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    transition: transform 0.3s ease;
+    pointer-events: none;
+}
+.theme-toggle input:checked ~ .theme-toggle-thumb {
+    transform: translateX(26px);
 }
 .profile-seller-stat {
     display: flex;
@@ -2173,7 +2224,16 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             <div style="padding: 0 16px 8px;">
                 <div class="profile-section-title">Оформление</div>
                 <div class="profile-card">
-                    <div id="themePicker" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+                    <div class="theme-toggle-wrap">
+                        <span class="theme-toggle-label" id="themeToggleLabel">☀️ Светлая тема</span>
+                        <label class="theme-toggle">
+                            <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
+                            <div class="theme-toggle-track">
+                                <span>☀️</span><span>🌙</span>
+                            </div>
+                            <div class="theme-toggle-thumb"></div>
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -2435,6 +2495,15 @@ setTimeout(() => {
             return (items || []).map(item => `${item.name} × ${item.qty}`).join(', ');
         }
 
+        function getStatusClass(status) {
+            if (!status) return 'order-status-pending';
+            const s = status.toLowerCase();
+            if (s.includes('сборк')) return 'order-status-assembly';
+            if (s.includes('отправл')) return 'order-status-shipped';
+            if (s.includes('выполн') || s.includes('готов')) return 'order-status-done';
+            return 'order-status-pending';
+        }
+
         function renderOrderHistory() {
             const list = document.getElementById('orderHistoryList');
             if (!list) return;
@@ -2442,29 +2511,48 @@ setTimeout(() => {
             if (!orderHistory.length) {
                 list.innerHTML = `
                     <div class="order-history-empty">
-                        <div class="order-history-empty-title">Пока нет заказов</div>
-                        <div class="order-history-empty-text">Оформите первый заказ, и он появится здесь вместе с датой, составом и статусом.</div>
+                        <div class="order-history-empty-title">Заказов пока нет</div>
+                        <div class="order-history-empty-text">Здесь будет история ваших заказов — с составом, адресом и статусом.</div>
                     </div>
                 `;
                 return;
             }
 
-            list.innerHTML = orderHistory.map(order => `
+            list.innerHTML = orderHistory.map(order => {
+                const items = Array.isArray(order.items) && order.items.length
+                    ? order.items.map(i => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 6px 0; border-bottom: 1px solid var(--border);">
+                            <span style="font-size:13px; color:var(--text);">${escHtml(i.name)}</span>
+                            <span style="font-size:13px; color:var(--text-secondary); white-space:nowrap; margin-left:8px;">${i.qty} × ${Number(i.price).toLocaleString()} ₽</span>
+                        </div>`).join('')
+                    : `<div style="font-size:13px;color:var(--text-secondary);">${escHtml(order.summary || '—')}</div>`;
+
+                const address = order.address
+                    ? `<div style="display:flex; gap:6px; align-items:flex-start; margin-top:10px;">
+                        <span style="font-size:12px; color:var(--text-secondary); flex-shrink:0;">Адрес:</span>
+                        <span style="font-size:12px; color:var(--text);">${escHtml(order.address)}</span>
+                       </div>`
+                    : '';
+
+                const statusClass = getStatusClass(order.status);
+
+                return `
                 <div class="order-history-card">
                     <div class="order-history-card-head">
                         <div>
-                            <div class="order-history-id">Заказ #${escHtml(order.id)}</div>
+                            <div class="order-history-id">${escHtml(order.id)}</div>
                             <div class="order-history-date">${formatOrderHistoryDate(order.createdAt)}</div>
                         </div>
-                        <div class="order-history-status">${escHtml(order.status)}</div>
+                        <div class="order-history-status ${statusClass}">${escHtml(order.status || 'Принят')}</div>
                     </div>
-                    <div class="order-history-summary">${escHtml(order.summary)}</div>
+                    <div style="margin-bottom:4px;">${items}</div>
+                    ${address}
                     <div class="order-history-total">
                         <div class="order-history-total-label">Итого</div>
                         <div class="order-history-total-value">${Number(order.total).toLocaleString()} ₽</div>
                     </div>
-                </div>
-            `).join('');
+                </div>`;
+            }).join('');
         }
 
         function addOrderToHistory(order) {
@@ -2867,34 +2955,29 @@ function goBack() {
     }
 }
 // ===== ТЕМА =====
-const THEMES = ['theme-neutral', 'theme-dark-premium', 'theme-soft-beauty'];
-const THEME_LABELS = {
-    'theme-neutral': '☀️ Светлая',
-    'theme-dark-premium': '🌙 Тёмная',
-    'theme-soft-beauty': '🌸 Бьюти'
-};
-
 function applyTheme(theme) {
     const saved = theme || localStorage.getItem('nevo_theme') || 'theme-neutral';
     document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
     document.body.classList.add(saved);
     if (theme) localStorage.setItem('nevo_theme', saved);
-    document.querySelectorAll('.theme-option-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.theme === saved);
-    });
+    // Синхронизировать тумблер если он есть на экране
+    const input = document.getElementById('themeToggleInput');
+    const label = document.getElementById('themeToggleLabel');
+    if (input) input.checked = (saved === 'theme-dark-premium');
+    if (label) label.textContent = saved === 'theme-dark-premium' ? '🌙 Тёмная тема' : '☀️ Светлая тема';
+}
+
+function toggleTheme(isDark) {
+    applyTheme(isDark ? 'theme-dark-premium' : 'theme-neutral');
 }
 
 function renderThemePicker() {
-    const container = document.getElementById('themePicker');
-    if (!container) return;
-    const current = localStorage.getItem('nevo_theme') || 'theme-neutral';
-    container.innerHTML = THEMES.map(t => `
-        <button class="theme-option-btn ${current === t ? 'active' : ''}"
-            data-theme="${t}"
-            onclick="applyTheme('${t}')">
-            ${THEME_LABELS[t]}
-        </button>
-    `).join('');
+    // Синхронизировать состояние тумблера с текущей темой
+    const saved = localStorage.getItem('nevo_theme') || 'theme-neutral';
+    const input = document.getElementById('themeToggleInput');
+    const label = document.getElementById('themeToggleLabel');
+    if (input) input.checked = (saved === 'theme-dark-premium');
+    if (label) label.textContent = saved === 'theme-dark-premium' ? '🌙 Тёмная тема' : '☀️ Светлая тема';
 }
 
 syncBottomNavState('homePage');
