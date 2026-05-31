@@ -1856,6 +1856,94 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             font-weight: 700;
             box-shadow: 0 2px 6px rgba(0,0,0,0.16);
         }
+        .profile-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--button));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 auto 12px;
+    overflow: hidden;
+}
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.profile-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    opacity: 0.7;
+}
+.profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 4px;
+}
+.profile-support-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    transition: opacity 0.2s;
+}
+.profile-support-btn:active { opacity: 0.7; }
+.theme-option-btn {
+    flex: 1;
+    min-width: 80px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-ui);
+}
+.theme-option-btn.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--text);
+}
+.profile-seller-stat {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+}
+.profile-seller-stat-item {
+    flex: 1;
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+}
+.profile-seller-stat-num {
+    font-size: 20px;
+    font-weight: 800;
+    font-family: var(--font-display);
+    color: var(--accent);
+}
+.profile-seller-stat-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
     </style>
 </head>
 <body class="theme-neutral">
@@ -2068,10 +2156,38 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
         <!-- МОИ ЗАКАЗЫ -->
         <div class="order-history-page" id="profilePage">
-            <div class="order-history-hero">
-                <div class="order-history-kicker">Профиль</div>
-                <div class="order-history-title">Мои заказы</div>
-                <div class="order-history-subtitle">История ваших заказов.</div>
+            <!-- Шапка профиля -->
+            <div class="order-history-hero" id="profileHero">
+                <div class="profile-avatar" id="profileAvatar"></div>
+                <div class="order-history-title" id="profileName">Профиль</div>
+                <div class="order-history-subtitle" id="profileUsername"></div>
+            </div>
+
+            <!-- Блок продавца (скрыт по умолчанию) -->
+            <div id="profileSellerBlock" style="display:none; padding: 0 16px 8px;">
+                <div class="profile-section-title">Мой магазин</div>
+                <div class="profile-card" id="profileSellerCard"></div>
+            </div>
+
+            <!-- Выбор темы -->
+            <div style="padding: 0 16px 8px;">
+                <div class="profile-section-title">Оформление</div>
+                <div class="profile-card">
+                    <div id="themePicker" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+                </div>
+            </div>
+
+            <!-- Поддержка -->
+            <div style="padding: 0 16px 8px;">
+                <div class="profile-card profile-support-btn" onclick="document.querySelector('[data-page=homePage]')?.click(); setTimeout(() => { const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === '💬 Поддержка'); if(btn) btn.click(); }, 100);">
+                    <span>💬 Написать в поддержку</span>
+                    <span style="opacity:0.4;">›</span>
+                </div>
+            </div>
+
+            <!-- Заказы -->
+            <div style="padding: 0 16px 4px;">
+                <div class="profile-section-title">История заказов</div>
             </div>
             <div class="order-history-list" id="orderHistoryList"></div>
         </div>
@@ -2415,7 +2531,7 @@ setTimeout(() => {
         }
 
         function goHome() {
-            document.body.className = 'theme-neutral';
+            applyTheme();
             document.body.classList.remove('search-mode');
             document.getElementById('toast').style.display = 'none';
             currentCategory = null;
@@ -2427,7 +2543,7 @@ setTimeout(() => {
             window.location.href = 'https://sella-chi.vercel.app';
 }
         function openHomePage() {
-            document.body.className = 'theme-neutral';
+            applyTheme();
             document.body.classList.remove('search-mode');
             currentCategory = null;
             currentProduct = null;
@@ -2459,7 +2575,7 @@ setTimeout(() => {
 
 
         function openCart() {
-            document.body.className = 'theme-neutral';
+            applyTheme();
             hideCartToast();
             updatePage('cartPage');
             renderCart();
@@ -2469,6 +2585,47 @@ setTimeout(() => {
     currentCategory = null;
     currentProduct = null;
     updatePage('profilePage');
+
+    // Аватар и имя из Telegram
+    const tgU = tg.initDataUnsafe?.user;
+    if (tgU) {
+        const nameEl = document.getElementById('profileName');
+        const usernameEl = document.getElementById('profileUsername');
+        const avatarEl = document.getElementById('profileAvatar');
+        if (nameEl) nameEl.textContent = tgU.first_name + (tgU.last_name ? ' ' + tgU.last_name : '');
+        if (usernameEl) usernameEl.textContent = tgU.username ? '@' + tgU.username : '';
+        if (avatarEl) avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
+    }
+
+    // Проверка — продавец ли
+    const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString();
+    if (uid) {
+        try {
+            const { data: sellerData } = await db.from('sellers')
+                .select('shop_name, plan, slug')
+                .eq('telegram_id', uid)
+                .maybeSingle();
+            const block = document.getElementById('profileSellerBlock');
+            const card = document.getElementById('profileSellerCard');
+            if (sellerData && block && card) {
+                block.style.display = 'block';
+                const planLabel = { free: 'Старт', business: 'Бизнес', pro: 'Pro', vip: 'VIP' };
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:700; font-size:15px;">${escHtml(sellerData.shop_name)}</div>
+                            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">Тариф: ${planLabel[sellerData.plan] || sellerData.plan}</div>
+                        </div>
+                        <a href="https://sella-chi.vercel.app/shop/${escHtml(sellerData.slug)}" target="_blank"
+                           style="font-size:12px; color:var(--accent); font-weight:600; text-decoration:none;">
+                            Открыть магазин ›
+                        </a>
+                    </div>`;
+            }
+        } catch(e) {}
+    }
+
+    renderThemePicker();
     await loadOrdersFromSupabase();
     renderOrderHistory();
 }
@@ -2688,26 +2845,50 @@ function goBack() {
     currentCategory = type;
     currentProduct = null;
     if (type === 'clothes') {
-        document.body.className = 'theme-dark-premium';
         updatePage('clothesPage');
         loadProducts('clothes');
     } else if (type === 'beauty') {
-        document.body.className = 'theme-soft-beauty';
         updatePage('beautyPage');
         loadProducts('beauty');
     } else if (type === 'shoes') {
-        document.body.className = 'theme-dark-premium';
         updatePage('shoesPage');
         loadProducts('shoes');
     } else if (type === 'accessories') {
-        document.body.className = 'theme-dark-premium';
         updatePage('accessoriesPage');
         loadProducts('accessories');
     } else if (type === 'perfume') {
-        document.body.className = 'theme-soft-beauty';
         updatePage('perfumePage');
         loadProducts('perfume');
     }
+}
+// ===== ТЕМА =====
+const THEMES = ['theme-neutral', 'theme-dark-premium', 'theme-soft-beauty'];
+const THEME_LABELS = {
+    'theme-neutral': '☀️ Светлая',
+    'theme-dark-premium': '🌙 Тёмная',
+    'theme-soft-beauty': '🌸 Бьюти'
+};
+
+function applyTheme(theme) {
+    const saved = theme || localStorage.getItem('nevo_theme') || 'theme-neutral';
+    document.body.className = saved;
+    if (theme) localStorage.setItem('nevo_theme', theme);
+    // Обновить кнопки в профиле если открыт
+    document.querySelectorAll('.theme-option-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === saved);
+    });
+}
+
+function renderThemePicker() {
+    const container = document.getElementById('themePicker');
+    if (!container) return;
+    container.innerHTML = THEMES.map(t => `
+        <button class="theme-option-btn ${document.body.className === t ? 'active' : ''}"
+            data-theme="${t}"
+            onclick="applyTheme('${t}')">
+            ${THEME_LABELS[t]}
+        </button>
+    `).join('');
 }
 
 syncBottomNavState('homePage');
@@ -3925,7 +4106,7 @@ try {
         if (userParam) tgUserId = String(JSON.parse(userParam).id);
     }
 } catch(e) {}
-
+applyTheme();
 // Генерируем ID заранее
 const orderId = `NV-${Date.now().toString(36).toUpperCase()}`;
 
