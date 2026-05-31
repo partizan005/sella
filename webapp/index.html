@@ -431,6 +431,7 @@ letter-spacing: -0.1px;
     border-radius: 999px;
     background: var(--accent);
     font-size: 13px;
+    color:var(--surface);
     line-height: 1;
     box-shadow: 0 1px 4px rgba(185, 146, 114, 0.14);
 }
@@ -2302,13 +2303,17 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div class="product-delivery-body" id="productDeliveryBody"></div>
             </div>
             <!-- Отзывы -->
-            <div id="productReviewsBlock" style="margin-top:4px;">
-                <div class="product-delivery" style="cursor:default;">
-                    <div class="product-delivery-header" style="pointer-events:none;">
-                        Отзывы
-                        <span id="productReviewsCount" style="font-size:12px;font-weight:500;opacity:0.6;margin-left:6px;"></span>
+            <div id="productReviewsBlock" style="margin-top:12px;padding:0 16px;">
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                        <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text);">Отзывы</div>
+                        <button onclick="openReviewForCurrentProduct()" style="display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:6px 12px;font-family:var(--font-ui);font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            Оставить
+                        </button>
                     </div>
-                    <div id="productReviewsList" style="margin-top:8px;"></div>
+                    <div id="productReviewsSummary"></div>
+                    <div id="productReviewsList"></div>
                 </div>
             </div>
         <div class="product-action-bar" id="productActionBar" style="display:none;">
@@ -3840,7 +3845,6 @@ function openProductDetail(product) {
 
         async function loadProductReviews(productName) {
             const listEl = document.getElementById('productReviewsList');
-            const countEl = document.getElementById('productReviewsCount');
             if (!listEl) return;
 
             listEl.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);padding:4px 0;">Загрузка...</div>`;
@@ -3852,14 +3856,52 @@ function openProductDetail(product) {
                     .order('created_at', { ascending: false })
                     .limit(20);
 
+                const summaryEl = document.getElementById('productReviewsSummary');
+
                 if (error || !data || !data.length) {
-                    listEl.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);padding:4px 0 8px;">Отзывов пока нет. Будьте первым!</div>`;
-                    if (countEl) countEl.textContent = '';
+                    if (summaryEl) summaryEl.innerHTML = '';
+                    listEl.innerHTML = `
+                        <div style="text-align:center;padding:18px 8px 6px;">
+                            <div style="display:inline-flex;gap:3px;margin-bottom:10px;">
+                                ${Array.from({length:5},()=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--border)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('')}
+                            </div>
+                            <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">Здесь пока тихо</div>
+                            <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.4;max-width:240px;margin:0 auto;">Купите этот товар и поделитесь впечатлением — ваш отзыв увидят другие покупатели</div>
+                        </div>`;
                     return;
                 }
 
-                const avg = (data.reduce((s, r) => s + r.stars, 0) / data.length).toFixed(1);
-                if (countEl) countEl.textContent = `${avg} ★ · ${data.length} отз.`;
+                const avg = (data.reduce((s, r) => s + r.stars, 0) / data.length);
+                const avgStr = avg.toFixed(1);
+
+                // Распределение по звёздам
+                const dist = [0,0,0,0,0];
+                data.forEach(r => { if (r.stars >= 1 && r.stars <= 5) dist[r.stars-1]++; });
+
+                if (summaryEl) {
+                    const bigStars = Array.from({length:5}, (_, i) =>
+                        `<svg viewBox="0 0 24 24" width="16" height="16" fill="${i < Math.round(avg) ? '#F59E0B' : 'none'}" stroke="${i < Math.round(avg) ? '#F59E0B' : 'var(--border)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
+                    ).join('');
+                    const bars = [5,4,3,2,1].map(star => {
+                        const count = dist[star-1];
+                        const pct = data.length ? Math.round(count/data.length*100) : 0;
+                        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <span style="font-size:11px;color:var(--text-secondary);width:8px;">${star}</span>
+                            <div style="flex:1;height:5px;background:var(--border);border-radius:999px;overflow:hidden;">
+                                <div style="width:${pct}%;height:100%;background:#F59E0B;border-radius:999px;"></div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                    summaryEl.innerHTML = `
+                        <div style="display:flex;gap:18px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border);">
+                            <div style="text-align:center;flex-shrink:0;">
+                                <div style="font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--text);line-height:1;">${avgStr}</div>
+                                <div style="display:flex;gap:2px;margin:6px 0 4px;">${bigStars}</div>
+                                <div style="font-size:11px;color:var(--text-secondary);">${data.length} ${pluralReviews(data.length)}</div>
+                            </div>
+                            <div style="flex:1;">${bars}</div>
+                        </div>`;
+                }
 
                 listEl.innerHTML = data.map(r => {
                     const stars = Array.from({length: 5}, (_, i) =>
@@ -3869,16 +3911,97 @@ function openProductDetail(product) {
                     ).join('');
                     const date = new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
                     return `
-                        <div style="padding:10px 0;border-bottom:1px solid var(--border);">
-                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                                <div style="display:flex;gap:2px;">${stars}</div>
+                        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+                            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                                <div style="width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+                                </div>
+                                <div style="flex:1;min-width:0;">
+                                    <div style="display:flex;gap:2px;">${stars}</div>
+                                </div>
                                 <span style="font-size:11px;color:var(--text-secondary);">${date}</span>
                             </div>
-                            ${r.comment ? `<div style="font-size:13px;color:var(--text);line-height:1.45;">${escHtml(r.comment)}</div>` : ''}
+                            ${r.comment ? `<div style="font-size:13px;color:var(--text);line-height:1.5;padding-left:42px;">${escHtml(r.comment)}</div>` : ''}
                         </div>`;
                 }).join('');
             } catch(e) {
                 listEl.innerHTML = '';
+            }
+        }
+
+        function pluralReviews(n) {
+            const m10 = n % 10, m100 = n % 100;
+            if (m10 === 1 && m100 !== 11) return 'отзыв';
+            if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'отзыва';
+            return 'отзывов';
+        }
+
+        // Оставить отзыв для текущего открытого товара
+        function openReviewForCurrentProduct() {
+            const product = window._openProduct;
+            if (!product) return;
+            openSingleReviewModal(product.name, product.photo || (Array.isArray(product.photos) ? product.photos[0] : null));
+        }
+
+        // Универсальный модал отзыва на один товар
+        function openSingleReviewModal(productName, photo) {
+            document.getElementById('rateModal')?.remove();
+            window._ratingData = {};
+
+            const modal = document.createElement('div');
+            modal.id = 'rateModal';
+            modal.style.cssText = `position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);`;
+            modal.innerHTML = `
+                <div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;">
+                    <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
+                    <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:16px;">Ваш отзыв</div>
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+                        ${photo
+                            ? `<img src="${escHtml(photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
+                            : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>`
+                        }
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(productName)}</div>
+                            <div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">
+                                ${[1,2,3,4,5].map(s => `
+                                    <button onclick="setStarRating(0, ${s})" data-star="${s}" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
+                                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--border)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                    </button>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <textarea id="rateComment" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;"></textarea>
+                    </div>
+                    <button onclick="submitSingleReview('${escHtml(productName)}')" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">Отправить отзыв</button>
+                    <button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:8px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">Отмена</button>
+                </div>`;
+            modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+            document.body.appendChild(modal);
+        }
+
+        async function submitSingleReview(productName) {
+            const stars = (window._ratingData || {})[0];
+            if (!stars) { showToast('Поставьте оценку звёздами'); return; }
+            const comment = document.getElementById('rateComment')?.value?.trim() || '';
+            const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString() || null;
+            try {
+                await db.from('reviews').insert({
+                    product_name: productName,
+                    buyer_telegram_id: uid,
+                    stars: stars,
+                    comment: comment || null,
+                    created_at: new Date().toISOString()
+                });
+                document.getElementById('rateModal')?.remove();
+                window._ratingData = {};
+                showToast('Спасибо за отзыв! ⭐');
+                // Обновить список отзывов если открыт этот товар
+                if (window._openProduct && window._openProduct.name === productName) {
+                    loadProductReviews(productName);
+                }
+            } catch(e) {
+                showToast('Ошибка при отправке');
             }
         }
 
@@ -4219,8 +4342,9 @@ function addToCart(product, options = {}) {
 
         function renderCart() {
     const container = document.getElementById('cartItems');
+    if (!container) return;
 
-    if (cart.length === 0) {
+    if (!Array.isArray(cart) || cart.length === 0) {
         container.innerHTML = `
             <div class="cart-empty">
                 <div class="cart-empty-title">Корзина пуста</div>
@@ -4228,23 +4352,28 @@ function addToCart(product, options = {}) {
                 <button class="cart-empty-btn" onclick="goHome()">Вернуться к покупкам</button>
             </div>
         `;
-        document.getElementById('cartTotal').style.display = 'none';
+        const totalEl = document.getElementById('cartTotal');
+        if (totalEl) totalEl.style.display = 'none';
         const openOrderBtn = document.getElementById('openOrderBtn');
         if (openOrderBtn) openOrderBtn.disabled = true;
         return;
     }
 
-    container.innerHTML = cart.map((item, index) => `
+    container.innerHTML = cart.map((item, index) => {
+        const price = Number(item.price) || 0;
+        const qty = Number(item.qty) || 1;
+        const photo = item.photo || (Array.isArray(item.photos) ? item.photos[0] : null);
+        return `
         <div class="cart-item">
             <div class="cart-item-info" onclick="openCartProduct(${index})" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
                 <div style="width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                    ${item.photo
-                        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}" style="width:100%;height:100%;object-fit:contain;padding:6px;">`
+                    ${photo
+                        ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name || '')}" style="width:100%;height:100%;object-fit:contain;padding:6px;" onerror="this.style.display='none';this.parentNode.innerHTML='<div style=\\'font-size:24px\\'>🛍</div>'">`
                         : `<div style="font-size:24px;">🛍</div>`
                     }
                 </div>
                 <div style="min-width:0;">
-                    <div class="cart-item-name">${escHtml(item.name)}</div>
+                    <div class="cart-item-name">${escHtml(item.name || 'Товар')}</div>
                     ${(item.size || item.color) ? `
                         <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">
                             ${item.size ? `Размер: ${escHtml(item.size)}` : ''}
@@ -4252,20 +4381,22 @@ function addToCart(product, options = {}) {
                             ${item.color ? `Цвет: ${escHtml(item.color)}` : ''}
                         </div>
                     ` : ''}
-                    <div class="cart-item-price">${item.price.toLocaleString()} ₽</div>
+                    <div class="cart-item-price">${price.toLocaleString()} ₽</div>
                 </div>
             </div>
             <div class="cart-item-qty">
                 <button onclick="changeQty(${index}, -1)">−</button>
-                <span>${item.qty}</span>
+                <span>${qty}</span>
                 <button onclick="changeQty(${index}, 1)">+</button>
             </div>
-        </div>
-    `).join('');
+        </div>`;
+    }).join('');
 
-    const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-    document.getElementById('cartTotal').style.display = 'block';
-    document.getElementById('cartTotalPrice').innerText = total.toLocaleString() + ' ₽';
+    const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const totalEl = document.getElementById('cartTotal');
+    if (totalEl) totalEl.style.display = 'block';
+    const totalPriceEl = document.getElementById('cartTotalPrice');
+    if (totalPriceEl) totalPriceEl.innerText = total.toLocaleString() + ' ₽';
     const openOrderBtn = document.getElementById('openOrderBtn');
     if (openOrderBtn) openOrderBtn.disabled = false;
 }
