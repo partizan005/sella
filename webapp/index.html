@@ -557,15 +557,15 @@ letter-spacing: -0.1px;
         .category-card {
     position: relative;
     overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: linear-gradient(160deg, #1E1A17 0%, #141210 100%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 20px;
     padding: 22px 20px;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255,255,255,0.05);
 }
         .category-card::before {
     content: '';
@@ -624,21 +624,21 @@ letter-spacing: -0.1px;
     font-size: 17px;
     font-family: var(--font-display);
     font-weight: 700;
-    color: var(--text);
+    color: #F3EDE6;
 }
 
 .category-sub {
     font-size: 13px;
-    color: var(--text-secondary);
+    color: rgba(243, 237, 230, 0.55);
     margin-top: 4px;
     font-family: var(--font-ui);
-letter-spacing: -0.1px;
+    letter-spacing: -0.1px;
 }
 
 .category-arrow {
-    color: var(--accent);
+    color: rgba(243, 237, 230, 0.4);
     font-size: 22px;
-    opacity: 0.85;
+    opacity: 1;
 }
         .category-page { display: none; padding: 16px; }
         .category-hero {
