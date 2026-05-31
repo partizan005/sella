@@ -4272,20 +4272,20 @@ document.addEventListener('mouseleave', () => { fullscreenMouseDown = false; });
     const catalog = window._catalog || [];
     if (!Array.isArray(cart) || !catalog.length) return;
 
-    cart = cart
-        .map(item => {
-            const product = catalog.find(p => String(p.id) === String(item.product_id));
-            if (!product) return item;
-            return {
-                ...item,
-                product_id: product.id,
-                seller_id: product.seller_id || item.seller_id || null,
-                name: product.name,
-                price: Number(product.price),
-                photo: product.photo || null
-            };
-        })
-        .filter(item => item && item.product_id);
+    cart = cart.map(item => {
+        const product = catalog.find(p => String(p.id) === String(item.product_id));
+        if (!product) return item; // не трогаем если не нашли — НЕ удаляем
+        return {
+            ...item,
+            product_id: product.id,
+            seller_id: product.seller_id || item.seller_id || null,
+            name: product.name,
+            price: Number(product.price),
+            photo: product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || item.photo || null
+        };
+    });
+    // Фильтруем только полностью пустые записи, а не отсутствие product_id
+    cart = cart.filter(item => item && (item.name || item.product_id));
 
     saveCart();
     updateCartBadge();
@@ -4342,7 +4342,8 @@ function addToCart(product, options = {}) {
 
         function renderCart() {
     const container = document.getElementById('cartItems');
-    if (!container) return;
+    if (!container) { console.error('[CART] cartItems container not found'); return; }
+    console.log('[CART] renderCart called, cart =', JSON.stringify(cart));
 
     if (!Array.isArray(cart) || cart.length === 0) {
         container.innerHTML = `
