@@ -2874,6 +2874,8 @@ setTimeout(() => {
             applyTheme();
             hideCartToast();
             updatePage('cartPage');
+            const cp = document.getElementById('cartPage');
+            if (cp) cp.style.display = 'block';
             renderCart();
         }
 
@@ -4360,6 +4362,7 @@ function addToCart(product, options = {}) {
         return;
     }
 
+    try {
     container.innerHTML = cart.map((item, index) => {
         const price = Number(item.price) || 0;
         const qty = Number(item.qty) || 1;
@@ -4369,7 +4372,7 @@ function addToCart(product, options = {}) {
             <div class="cart-item-info" onclick="openCartProduct(${index})" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;">
                 <div style="width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
                     ${photo
-                        ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name || '')}" style="width:100%;height:100%;object-fit:contain;padding:6px;" onerror="this.style.display='none';this.parentNode.innerHTML='<div style=\\'font-size:24px\\'>🛍</div>'">`
+                        ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name || '')}" style="width:100%;height:100%;object-fit:contain;padding:6px;">`
                         : `<div style="font-size:24px;">🛍</div>`
                     }
                 </div>
@@ -4392,8 +4395,13 @@ function addToCart(product, options = {}) {
             </div>
         </div>`;
     }).join('');
+    } catch(err) {
+        console.error('[CART] render error:', err);
+        container.innerHTML = '<div style="padding:20px;color:red;">Ошибка отрисовки: ' + (err && err.message) + '</div>';
+    }
 
     const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    console.log('[CART] HTML inserted, container children:', container.children.length, 'innerHTML length:', container.innerHTML.length);
     const totalEl = document.getElementById('cartTotal');
     if (totalEl) totalEl.style.display = 'block';
     const totalPriceEl = document.getElementById('cartTotalPrice');
