@@ -1805,10 +1805,10 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         }
   
         .nav-item:not(.active) .nav-label {
-            color: #7A6F66;
+            color: var(--text-secondary);
 }
         .nav-item:not(.active) .nav-icon svg {
-            stroke: #7A6F66;
+            stroke: var(--text-secondary);
         }
         .nav-item:not(.active) .nav-icon {
             opacity: 0.82;
@@ -1817,7 +1817,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
         .nav-item:not(.active) {
-            color: rgba(60, 54, 49, 0.56)
+            color: var(--text-secondary);
         }
 
         .bottom-nav {
@@ -1833,8 +1833,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     box-sizing: border-box;
     border-radius: 999px;
     overflow: hidden;
-    background: rgba(248, 244, 238, 0.85);
-    backdrop-filter: blur(2px);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
     box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.10);
 }
         .nav-badge-wrap .nav-pill {
@@ -1925,15 +1926,30 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     justify-content: space-between;
 }
 .theme-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 14px;
     font-weight: 500;
     color: var(--text);
 }
+.theme-toggle-label svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
 .theme-toggle {
     position: relative;
-    width: 56px;
-    height: 30px;
+    width: 52px;
+    height: 28px;
     flex-shrink: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 .theme-toggle input {
     opacity: 0;
@@ -1945,32 +1961,40 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     position: absolute;
     inset: 0;
     border-radius: 999px;
-    background: #e2d5c8;
+    background: var(--border);
     transition: background 0.3s ease;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 7px;
-    font-size: 13px;
+    pointer-events: none;
 }
 .theme-toggle input:checked ~ .theme-toggle-track {
-    background: #2C2622;
+    background: var(--accent);
 }
 .theme-toggle-thumb {
     position: absolute;
     top: 3px;
     left: 3px;
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.22);
     transition: transform 0.3s ease;
     pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 .theme-toggle input:checked ~ .theme-toggle-thumb {
-    transform: translateX(26px);
+    transform: translateX(24px);
+}
+.theme-toggle-thumb svg {
+    width: 12px;
+    height: 12px;
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.2s;
 }
 .profile-seller-stat {
     display: flex;
@@ -2208,13 +2232,20 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         <!-- МОИ ЗАКАЗЫ -->
         <div class="order-history-page" id="profilePage">
             <!-- Шапка профиля -->
-            <div class="order-history-hero" id="profileHero">
+            <div class="order-history-hero" id="profileHero" style="position:relative;">
                 <div class="profile-avatar" id="profileAvatar"></div>
                 <div class="order-history-title" id="profileName">Профиль</div>
                 <div class="order-history-subtitle" id="profileUsername"></div>
+                <button onclick="tg.openTelegramLink('https://t.me/sella_market_bot')"
+                    style="position:absolute;top:0;right:0;width:40px;height:40px;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;opacity:0.55;"
+                    aria-label="Поддержка">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                </button>
             </div>
 
-            <!-- Блок продавца (скрыт по умолчанию) -->
+            <!-- Блок продавца -->
             <div id="profileSellerBlock" style="display:none; padding: 0 16px 8px;">
                 <div class="profile-section-title">Мой магазин</div>
                 <div class="profile-card" id="profileSellerCard"></div>
@@ -2225,31 +2256,44 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div class="profile-section-title">Оформление</div>
                 <div class="profile-card">
                     <div class="theme-toggle-wrap">
-                        <span class="theme-toggle-label" id="themeToggleLabel">☀️ Светлая тема</span>
+                        <span class="theme-toggle-label" id="themeToggleLabel">
+                            <svg id="themeToggleIcon" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="4"/>
+                                <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                            </svg>
+                            <span id="themeToggleText">Светлая тема</span>
+                        </span>
                         <label class="theme-toggle">
                             <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
-                            <div class="theme-toggle-track">
-                                <span>☀️</span><span>🌙</span>
+                            <div class="theme-toggle-track"></div>
+                            <div class="theme-toggle-thumb">
+                                <svg id="themeThumbIcon" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="4"/>
+                                    <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                                </svg>
                             </div>
-                            <div class="theme-toggle-thumb"></div>
                         </label>
                     </div>
                 </div>
             </div>
 
-            <!-- Поддержка -->
-            <div style="padding: 0 16px 8px;">
-                <div class="profile-card profile-support-btn" onclick="tg.openTelegramLink('https://t.me/sella_market_bot?start=support')">
-                    <span>Написать в поддержку</span>
-                    <span style="opacity:0.4;">›</span>
+            <!-- Покупки с табами -->
+            <div style="padding: 0 16px 24px;">
+                <div class="profile-section-title">Покупки</div>
+                <div class="profile-card" style="padding:0; overflow:hidden;">
+                    <div style="display:flex; border-bottom:1px solid var(--border);">
+                        <button id="tabActive" onclick="switchOrderTab('active')"
+                            style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--accent);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
+                            Актуальные
+                        </button>
+                        <button id="tabDone" onclick="switchOrderTab('done')"
+                            style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid transparent;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
+                            Завершённые
+                        </button>
+                    </div>
+                    <div id="orderTabContent" style="padding:12px;"></div>
                 </div>
             </div>
-
-            <!-- Заказы -->
-            <div style="padding: 0 16px 4px;">
-                <div class="profile-section-title">История заказов</div>
-            </div>
-            <div class="order-history-list" id="orderHistoryList"></div>
         </div>
 
         <!-- СТРАНИЦА ТОВАРА -->
@@ -2500,59 +2544,110 @@ setTimeout(() => {
             const s = status.toLowerCase();
             if (s.includes('сборк')) return 'order-status-assembly';
             if (s.includes('отправл')) return 'order-status-shipped';
-            if (s.includes('выполн') || s.includes('готов')) return 'order-status-done';
+            if (s.includes('выполн') || s.includes('готов') || s.includes('завершён') || s.includes('завершен')) return 'order-status-done';
             return 'order-status-pending';
         }
 
-        function renderOrderHistory() {
-            const list = document.getElementById('orderHistoryList');
-            if (!list) return;
+        let currentOrderTab = 'active';
 
-            if (!orderHistory.length) {
-                list.innerHTML = `
-                    <div class="order-history-empty">
-                        <div class="order-history-empty-title">Заказов пока нет</div>
-                        <div class="order-history-empty-text">Здесь будет история ваших заказов — с составом, адресом и статусом.</div>
-                    </div>
-                `;
+        function switchOrderTab(tab) {
+            currentOrderTab = tab;
+            const tabActive = document.getElementById('tabActive');
+            const tabDone = document.getElementById('tabDone');
+            if (tabActive && tabDone) {
+                tabActive.style.color = tab === 'active' ? 'var(--accent)' : 'var(--text-secondary)';
+                tabActive.style.fontWeight = tab === 'active' ? '700' : '600';
+                tabActive.style.borderBottom = tab === 'active' ? '2px solid var(--accent)' : '2px solid transparent';
+                tabDone.style.color = tab === 'done' ? 'var(--accent)' : 'var(--text-secondary)';
+                tabDone.style.fontWeight = tab === 'done' ? '700' : '600';
+                tabDone.style.borderBottom = tab === 'done' ? '2px solid var(--accent)' : '2px solid transparent';
+            }
+            renderOrderHistory();
+        }
+
+        function renderOrderHistory() {
+            const container = document.getElementById('orderTabContent');
+            if (!container) return;
+
+            const isDone = (status) => {
+                if (!status) return false;
+                const s = status.toLowerCase();
+                return s.includes('выполн') || s.includes('готов') || s.includes('завершён') || s.includes('завершен');
+            };
+
+            const filtered = orderHistory.filter(o =>
+                currentOrderTab === 'done' ? isDone(o.status) : !isDone(o.status)
+            );
+
+            if (!filtered.length) {
+                if (currentOrderTab === 'active') {
+                    container.innerHTML = `
+                        <div style="text-align:center; padding:24px 0;">
+                            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">Активных заказов нет</div>
+                            <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px);line-height:1.4;">Перейдите в каталог и оформите первый заказ</div>
+                            <button onclick="goHome()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:0.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(122,92,67,0.18);">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M4.5 11.2 12 5l7.5 6.2"/><path d="M6.8 10.8V19h4.2v-4.8h2V19h4.2v-8.2"/>
+                                </svg>
+                                В каталог
+                            </button>
+                        </div>`;
+                } else {
+                    container.innerHTML = `
+                        <div style="text-align:center; padding:24px 0;">
+                            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">Завершённых заказов нет</div>
+                            <div style="font-size:13px;color:var(--text-secondary);">Здесь появятся выполненные заказы</div>
+                        </div>`;
+                }
                 return;
             }
 
-            list.innerHTML = orderHistory.map(order => {
-                const items = Array.isArray(order.items) && order.items.length
+            container.innerHTML = filtered.map(order => {
+                const statusClass = getStatusClass(order.status);
+                const itemsHtml = Array.isArray(order.items) && order.items.length
                     ? order.items.map(i => `
-                        <div style="display:flex; justify-content:space-between; align-items:center; padding: 6px 0; border-bottom: 1px solid var(--border);">
-                            <span style="font-size:13px; color:var(--text);">${escHtml(i.name)}</span>
-                            <span style="font-size:13px; color:var(--text-secondary); white-space:nowrap; margin-left:8px;">${i.qty} × ${Number(i.price).toLocaleString()} ₽</span>
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+                            <span style="font-size:13px;color:var(--text);font-weight:500;">${escHtml(i.name)}</span>
+                            <span style="font-size:13px;color:var(--text-secondary);white-space:nowrap;margin-left:8px;">${i.qty} × ${Number(i.price).toLocaleString()} ₽</span>
                         </div>`).join('')
                     : `<div style="font-size:13px;color:var(--text-secondary);">${escHtml(order.summary || '—')}</div>`;
 
-                const address = order.address
-                    ? `<div style="display:flex; gap:6px; align-items:flex-start; margin-top:10px;">
-                        <span style="font-size:12px; color:var(--text-secondary); flex-shrink:0;">Адрес:</span>
-                        <span style="font-size:12px; color:var(--text);">${escHtml(order.address)}</span>
-                       </div>`
-                    : '';
+                const addressHtml = order.address
+                    ? `<div style="display:flex;gap:6px;align-items:flex-start;margin-top:8px;">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span style="font-size:12px;color:var(--text-secondary);line-height:1.4;">${escHtml(order.address)}</span>
+                       </div>` : '';
 
-                const statusClass = getStatusClass(order.status);
+                const rateBtn = currentOrderTab === 'done'
+                    ? `<button onclick="rateOrder('${escHtml(order.id)}')" style="width:100%;margin-top:12px;padding:10px;background:none;border:1.5px solid var(--border);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;">
+                            Оценить товар
+                       </button>` : '';
 
                 return `
-                <div class="order-history-card">
+                <div class="order-history-card" style="margin-bottom:10px;">
                     <div class="order-history-card-head">
                         <div>
-                            <div class="order-history-id">${escHtml(order.id)}</div>
+                            <div class="order-history-id" style="font-size:13px;">${escHtml(order.id)}</div>
                             <div class="order-history-date">${formatOrderHistoryDate(order.createdAt)}</div>
                         </div>
                         <div class="order-history-status ${statusClass}">${escHtml(order.status || 'Принят')}</div>
                     </div>
-                    <div style="margin-bottom:4px;">${items}</div>
-                    ${address}
+                    ${itemsHtml}
+                    ${addressHtml}
                     <div class="order-history-total">
                         <div class="order-history-total-label">Итого</div>
                         <div class="order-history-total-value">${Number(order.total).toLocaleString()} ₽</div>
                     </div>
+                    ${rateBtn}
                 </div>`;
             }).join('');
+        }
+
+        function rateOrder(orderId) {
+            // Заглушка — позже можно добавить реальную оценку
+            showToast('Спасибо за оценку! ⭐');
         }
 
         function addOrderToHistory(order) {
@@ -2955,16 +3050,26 @@ function goBack() {
     }
 }
 // ===== ТЕМА =====
+const SUN_ICON = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>`;
+const MOON_ICON = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
+
+function _updateThemeToggleUI(isDark) {
+    const input = document.getElementById('themeToggleInput');
+    const text = document.getElementById('themeToggleText');
+    const labelIcon = document.getElementById('themeToggleIcon');
+    const thumbIcon = document.getElementById('themeThumbIcon');
+    if (input) input.checked = isDark;
+    if (text) text.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
+    if (labelIcon) labelIcon.innerHTML = isDark ? MOON_ICON : SUN_ICON;
+    if (thumbIcon) thumbIcon.innerHTML = isDark ? MOON_ICON : SUN_ICON;
+}
+
 function applyTheme(theme) {
     const saved = theme || localStorage.getItem('nevo_theme') || 'theme-neutral';
     document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
     document.body.classList.add(saved);
     if (theme) localStorage.setItem('nevo_theme', saved);
-    // Синхронизировать тумблер если он есть на экране
-    const input = document.getElementById('themeToggleInput');
-    const label = document.getElementById('themeToggleLabel');
-    if (input) input.checked = (saved === 'theme-dark-premium');
-    if (label) label.textContent = saved === 'theme-dark-premium' ? '🌙 Тёмная тема' : '☀️ Светлая тема';
+    _updateThemeToggleUI(saved === 'theme-dark-premium');
 }
 
 function toggleTheme(isDark) {
@@ -2972,12 +3077,8 @@ function toggleTheme(isDark) {
 }
 
 function renderThemePicker() {
-    // Синхронизировать состояние тумблера с текущей темой
     const saved = localStorage.getItem('nevo_theme') || 'theme-neutral';
-    const input = document.getElementById('themeToggleInput');
-    const label = document.getElementById('themeToggleLabel');
-    if (input) input.checked = (saved === 'theme-dark-premium');
-    if (label) label.textContent = saved === 'theme-dark-premium' ? '🌙 Тёмная тема' : '☀️ Светлая тема';
+    _updateThemeToggleUI(saved === 'theme-dark-premium');
 }
 
 syncBottomNavState('homePage');
