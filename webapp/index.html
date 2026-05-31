@@ -2179,8 +2179,8 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 
             <!-- Поддержка -->
             <div style="padding: 0 16px 8px;">
-                <div class="profile-card profile-support-btn" onclick="document.querySelector('[data-page=homePage]')?.click(); setTimeout(() => { const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === '💬 Поддержка'); if(btn) btn.click(); }, 100);">
-                    <span>💬 Написать в поддержку</span>
+                <div class="profile-card profile-support-btn" onclick="tg.openTelegramLink('https://t.me/sella_market_bot?start=support')">
+                    <span>Написать в поддержку</span>
                     <span style="opacity:0.4;">›</span>
                 </div>
             </div>
@@ -2648,7 +2648,12 @@ async function loadOrdersFromSupabase() {
             .order('created_at', { ascending: false })
             .limit(20);
 
-        if (!data || !data.length) return;
+        if (!data || !data.length) {
+            orderHistory = [];
+            saveOrderHistory();
+            renderOrderHistory();
+            return;
+        }
 
         const statusMap = {
             'pending': 'Принят',
@@ -2871,9 +2876,9 @@ const THEME_LABELS = {
 
 function applyTheme(theme) {
     const saved = theme || localStorage.getItem('nevo_theme') || 'theme-neutral';
-    document.body.className = saved;
-    if (theme) localStorage.setItem('nevo_theme', theme);
-    // Обновить кнопки в профиле если открыт
+    document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
+    document.body.classList.add(saved);
+    if (theme) localStorage.setItem('nevo_theme', saved);
     document.querySelectorAll('.theme-option-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.theme === saved);
     });
@@ -2882,8 +2887,9 @@ function applyTheme(theme) {
 function renderThemePicker() {
     const container = document.getElementById('themePicker');
     if (!container) return;
+    const current = localStorage.getItem('nevo_theme') || 'theme-neutral';
     container.innerHTML = THEMES.map(t => `
-        <button class="theme-option-btn ${document.body.className === t ? 'active' : ''}"
+        <button class="theme-option-btn ${current === t ? 'active' : ''}"
             data-theme="${t}"
             onclick="applyTheme('${t}')">
             ${THEME_LABELS[t]}
