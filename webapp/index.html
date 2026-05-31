@@ -29,18 +29,10 @@
             --text: #F3EDE6;
             --text-secondary: #B8ADA1;
             --border: #2C2622;
-            --accent: #6B4F3A;
+            --accent: #b8ada1;
             --button: #7A5C43;
         }
-        body.theme-soft-beauty {
-            --bg: #F7F1EB;
-            --surface: #FFF8F3;
-            --text: #3A2E2A;
-            --text-secondary: #7A6A63;
-            --border: #E7D8CC;
-            --accent: #C7A98B;
-            --button: #B99272;
-        }
+
         html {
             min-height: 100%;
             background: var(--bg);
@@ -1694,7 +1686,6 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     font-family: 'Manrope', sans-serif;
     font-weight: 700;
     white-space: nowrap;
-    cursor: pointer;
     flex-shrink: 0;
 }
         .nav-item {
@@ -1703,14 +1694,13 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     border: none;
     background: transparent;
     margin: 0;
-    padding: 0;
-    flex: 1 1 0;
+    padding: 4px 6px;
     min-width: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     -webkit-tap-highlight-color: transparent;
-    cursor: pointer;
+    
 }
 
 .nav-pill {
@@ -1772,9 +1762,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     font-size: 11px;
     line-height: 1;
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: 400;
     font-family: var(--font-ui);
-    letter-spacing: -0.1px;
+    letter-spacing: 0.5px;
 }
 
 /* Активная иконка и подпись */
@@ -1782,7 +1772,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     color: var(--accent);
 }
 .nav-item.active .nav-label {
-    font-weight: 700;
+    font-weight: 400;
     color: var(--accent);
 }
 .nav-item.active .nav-icon svg {
@@ -1804,20 +1794,18 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 /* Сам контейнер — прозрачный с blur */
 .bottom-nav {
     position: fixed;
-    left: 10px;
-    right: 10px;
+    left: 20px;
+    right: 20px;
     bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 100;
     display: flex;
     align-items: center;
     justify-content: space-around;
-    padding: 6px 4px;
     box-sizing: border-box;
     border-radius: 999px;
     overflow: visible;
     background: color-mix(in srgb, var(--surface) 48%, transparent);
-    backdrop-filter: blur(32px) saturate(1.8);
-    -webkit-backdrop-filter: blur(32px) saturate(1.8);
+    backdrop-filter: blur(6px) saturate(1.8);
     border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
     box-shadow:
         inset 0 1px 0 rgba(255,255,255,0.12),
