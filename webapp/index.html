@@ -3060,17 +3060,15 @@ function goBack() {
     const normalizedQuery = normalizeSearchQuery(query);
     if (!normalizedQuery) return [];
 
-    const categoryKeywords = [
-        { keys: ['обув', 'shoes', 'кросс', 'туфл', 'ботин'], cat: 'shoes' },
-        { keys: ['одежд', 'clothes', 'wear', 'fashion', 'куртк', 'брюк', 'футбол', 'рубаш'], cat: 'clothes' },
-        { keys: ['косметик', 'beauty', 'makeup', 'уход', 'крем'], cat: 'beauty' },
-        { keys: ['аксессуар', 'accessories', 'сумк', 'барсет', 'ремень'], cat: 'accessories' },
-        { keys: ['парфюм', 'perfume', 'fragrance', 'духи', 'аромат'], cat: 'perfume' }
-    ];
-
-    const matchedCategory = categoryKeywords.find(c =>
-        c.keys.some(k => k.startsWith(normalizedQuery) || normalizedQuery.startsWith(k))
-    );
+    // Категория срабатывает только для общих запросов: "обувь", "одежда", "косметика", "аксессуары", "парфюм"
+    const categoryNames = {
+        'обувь': 'shoes', 'обув': 'shoes',
+        'одежда': 'clothes', 'одежд': 'clothes',
+        'косметика': 'beauty', 'косметик': 'beauty',
+        'аксессуары': 'accessories', 'аксессуар': 'accessories',
+        'парфюм': 'perfume', 'парфюмерия': 'perfume', 'духи': 'perfume'
+    };
+    const matchedCat = categoryNames[normalizedQuery] || null;
 
     return (window._catalog || []).filter(item => {
         const name = String(item.name || '').toLowerCase();
@@ -3079,14 +3077,15 @@ function goBack() {
         const description = String(item.description || '').toLowerCase();
         const article = String(item.article || '').toLowerCase();
 
-        if (matchedCategory) return category === matchedCategory.cat;
-
-        return (
+        const textMatch = (
             name.includes(normalizedQuery) ||
             brand.includes(normalizedQuery) ||
             description.includes(normalizedQuery) ||
             article.includes(normalizedQuery)
         );
+        if (textMatch) return true;
+        if (matchedCat) return category === matchedCat;
+        return false;
     });
 }
 
