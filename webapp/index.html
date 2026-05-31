@@ -557,7 +557,7 @@ letter-spacing: -0.1px;
         .category-card {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, white 8%), var(--surface));
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 20px;
     padding: 22px 20px;
@@ -1832,7 +1832,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     gap: 0;
     box-sizing: border-box;
     border-radius: 999px;
-    overflow: hidden;
+    overflow: visible;
     /* Liquid glass */
     background: color-mix(in srgb, var(--surface) 55%, transparent);
     backdrop-filter: blur(28px) saturate(1.6) brightness(1.04);
@@ -1843,6 +1843,14 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         0 -1px 0 inset color-mix(in srgb, var(--text) 6%, transparent),
         0 8px 32px rgba(0, 0, 0, 0.12),
         0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.bottom-nav::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: inherit;
+    z-index: -1;
 }
         .nav-badge-wrap .nav-pill {
             overflow: visible;
