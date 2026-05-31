@@ -617,9 +617,6 @@ letter-spacing: -0.1px;
     background: var(--accent);
     opacity: 0.8;
 }
-.bottom-nav.hidden {
-    display: none !important;
-}
 .category-name {
     font-size: 17px;
     font-family: var(--font-display);
@@ -1710,158 +1707,134 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     flex: 1 1 0;
     min-width: 0;
     display: flex;
-    align-items: stretch;
-    justify-content: stretch;
-    color: rgba(60, 54, 49, 0.58);
+    align-items: center;
+    justify-content: center;
     -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
 }
-    .nav-pill {
-        position: relative;
-        width: 100%;
-        margin: auto;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        min-width: 74px;
-        padding: 6px 2px 5px;
-        border-radius: 999px;
-        transition: background-color 0.22s ease, color 0.22s ease, opacity 0.22s;
+
+.nav-pill {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 9px 18px 8px;
+    border-radius: 999px;
+    transition: background 0.2s ease, transform 0.15s ease;
 }
+
+/* Активный пузырь */
 .nav-item.active .nav-pill {
-    background: rgba(185, 146, 114, 0.22);
+    background: color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,0.08));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.18),
+        0 2px 8px rgba(0,0,0,0.12);
 }
 
 .nav-item:not(.active) .nav-pill {
     background: transparent;
 }
-        .nav-item.active .nav-icon,
-        .nav-item.active .nav-label,
-        .nav-item:not(.active) .nav-icon,
-        .nav-item:not(.active) .nav-label {
-            transform: translateZ(0);
-        }
-        .nav-item.active .nav-icon {
-            margin-top: 0;
-        }
-        .nav-item.active .nav-label {
-            margin-top: 0;
-        }
-        .nav-item:not(.active) .nav-icon {
-            margin-top: 0;
-        }
-        .nav-item:not(.active) .nav-label {
-            margin-top: 0;
-        }
-       
-        
-       
-       
-        .nav-icon {
-    width: 32px;
-    height: 32px;
+
+.nav-item:not(.active):active .nav-pill {
+    background: rgba(255,255,255,0.06);
+    transform: scale(0.94);
+}
+
+.nav-item.active:active .nav-pill {
+    transform: scale(0.94);
+}
+
+.nav-icon {
+    width: 26px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    color: inherit;
 }
 
 .nav-icon svg {
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
     display: block;
     stroke: currentColor;
     fill: none;
-    stroke-width: 2.1;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .nav-label {
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1;
     white-space: nowrap;
     font-weight: 600;
-    color: inherit;
     font-family: var(--font-ui);
     letter-spacing: -0.1px;
 }
-        .nav-item.active {
-    color: #1f1b18;
+
+/* Активная иконка и подпись */
+.nav-item.active {
+    color: var(--accent);
+}
+.nav-item.active .nav-label {
+    font-weight: 700;
+    color: var(--accent);
+}
+.nav-item.active .nav-icon svg {
+    stroke: var(--accent);
 }
 
-        .nav-item.active .nav-label {
-            font-weight: 700;
-            color: #7A5C43;
+/* Неактивная */
+.nav-item:not(.active) {
+    color: var(--text-secondary);
 }
-        .nav-item.active .nav-icon {
-            opacity: 1;
-        }
-        .nav-item.active .nav-icon svg {
-            stroke: #7A5C43;
-        }
-  
-        .nav-item:not(.active) .nav-label {
-            color: var(--text-secondary);
+.nav-item:not(.active) .nav-label {
+    color: var(--text-secondary);
 }
-        .nav-item:not(.active) .nav-icon svg {
-            stroke: var(--text-secondary);
-        }
-        .nav-item:not(.active) .nav-icon {
-            opacity: 0.82;
-        }
-        .nav-item:not(.active) .nav-pill {
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-        }
-        .nav-item:not(.active) {
-            color: var(--text-secondary);
-        }
+.nav-item:not(.active) .nav-icon svg {
+    stroke: var(--text-secondary);
+    opacity: 0.75;
+}
 
-        .bottom-nav {
+/* Сам контейнер — прозрачный с blur */
+.bottom-nav {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 100;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0;
+    justify-content: space-around;
+    padding: 6px 4px;
     box-sizing: border-box;
     border-radius: 999px;
     overflow: visible;
-    /* Liquid glass */
-    background: color-mix(in srgb, var(--surface) 55%, transparent);
-    backdrop-filter: blur(28px) saturate(1.6) brightness(1.04);
-    -webkit-backdrop-filter: blur(28px) saturate(1.6) brightness(1.04);
-    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    background: color-mix(in srgb, var(--surface) 48%, transparent);
+    backdrop-filter: blur(32px) saturate(1.8);
+    -webkit-backdrop-filter: blur(32px) saturate(1.8);
+    border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
     box-shadow:
-        0 2px 0 inset color-mix(in srgb, white 14%, transparent),
-        0 -1px 0 inset color-mix(in srgb, var(--text) 6%, transparent),
-        0 8px 32px rgba(0, 0, 0, 0.12),
-        0 2px 8px rgba(0, 0, 0, 0.08);
+        inset 0 1px 0 rgba(255,255,255,0.12),
+        0 8px 32px rgba(0,0,0,0.14),
+        0 2px 8px rgba(0,0,0,0.08);
 }
-.bottom-nav::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: 999px;
-    background: inherit;
-    z-index: -1;
+
+.bottom-nav.hidden {
+    display: none !important;
 }
-        .nav-badge-wrap .nav-pill {
-            overflow: visible;
-        }
-        .bottom-nav .nav-item:not(.active):hover .nav-pill,
-        .bottom-nav .nav-item:not(.active):active .nav-pill {
-            background: transparent;
+
+.nav-badge-wrap .nav-pill {
+    overflow: visible;
 }
-        .nav-item:focus-visible { outline: none; }
-        .nav-item:hover { transform: none; }
-        .nav-item:active { transform: none; }
+
+.nav-item:focus-visible { outline: none; }
+.nav-item:hover { transform: none; }
         
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
         .page-content {
