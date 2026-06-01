@@ -385,7 +385,7 @@ if (!window._onlineInterval) {
                 <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
                 <div class="divider"></div>
                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${s.username}', '_blank')">💬 Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/sella_market_bot?start=contact_${s.telegram_id}', '_blank')">💬 Написать</button>`}
+    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${s.username}', '_blank')">💬 Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${s.telegram_id}', '_blank')">💬 Написать</button>`}
 
     <button class="btn btn-msg" onclick="openSellerAdmin('${s.id}')">🛠 Управлять товарами</button>
 
