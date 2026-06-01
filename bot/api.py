@@ -14,7 +14,7 @@ import urllib.parse
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
-ADMIN_CHAT_ID = "1459174454"
+ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
