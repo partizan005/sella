@@ -181,7 +181,7 @@ async def send_order(request):
                 ]]
                 if seller_tg_id:
                     inline_keyboard.append([
-                        {"text": "💬 Написать продавцу", "url": f"https://t.me/sella_market_bot?start=contact_{seller_tg_id}"}
+                        {"text": "💬 Написать продавцу", "url": f"https://t.me/nevo_app_bot?start=contact_{seller_tg_id}"}
                     ])
 
                 await session.post(
