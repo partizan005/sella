@@ -2257,7 +2257,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <div class="profile-avatar" id="profileAvatar"></div>
                 <div class="order-history-title" id="profileName">Профиль</div>
                 <div class="order-history-subtitle" id="profileUsername"></div>
-                <button onclick="tg.openTelegramLink('https://t.me/sella_market_bot')"
+                <button onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')"
                     style="position:absolute;top:0;right:0;width:40px;height:40px;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;opacity:0.55;"
                     aria-label="Поддержка">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -3934,7 +3934,7 @@ function openProductDetail(product) {
         if (product.seller_telegram_id) {
             contactBtn.style.display = 'flex';
             contactBtn.onclick = () => {
-                tg.openTelegramLink(`https://t.me/sella_market_bot?start=contact_${product.seller_telegram_id}`);
+                tg.openTelegramLink(`https://t.me/nevo_app_bot?start=contact_${product.seller_telegram_id}`);
             };
         } else {
             contactBtn.style.display = 'none';
