@@ -943,6 +943,7 @@ async def check_subscriptions():
 		await asyncio.sleep(86400)
 
 async def main():
+	async def main():
 	from aiohttp import web
 	import importlib.util, os
 	spec = importlib.util.spec_from_file_location("api", os.path.join(os.path.dirname(__file__), "api.py"))
