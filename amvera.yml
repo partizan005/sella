@@ -10,6 +10,6 @@ build:
 
 run:
   persistenceMount: /data
-  command: sh -c "python bot/bot.py & python bot/api.py"
+  command: python bot/bot.py
   containerPort: 80
   servicePort: 80
