@@ -217,6 +217,7 @@ async def verify_seller(request):
 
         telegram_id, error = parse_and_verify_init_data(init_data)
         if error:
+            print(f"[verify_seller] error: {error}, init_data[:50]: {init_data[:50]}", flush=True)
             return web.json_response({"ok": False, "error": error}, status=403)
 
         return web.json_response({"ok": True, "telegram_id": telegram_id})
