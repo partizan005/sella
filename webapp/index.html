@@ -2806,6 +2806,45 @@ setTimeout(() => {
             renderOrderHistory();
         }
 
+// ===== ИЗБРАННОЕ =====
+const FAV_STORAGE_KEY = 'nevo_favorites_v1';
+        let favorites = [];
+
+        function loadFavorites() {
+            try {
+                const stored = localStorage.getItem(FAV_STORAGE_KEY);
+                favorites = stored ? JSON.parse(stored) : [];
+                if (!Array.isArray(favorites)) favorites = [];
+            } catch(e) { favorites = []; }
+        }
+
+        function saveFavorites() {
+            localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites));
+        }
+
+        function isFavorite(productId) {
+            return favorites.some(f => String(f) === String(productId));
+        }
+
+        function toggleFavorite(productId, btn) {
+            productId = String(productId);
+            const idx = favorites.findIndex(f => String(f) === productId);
+            if (idx >= 0) {
+                favorites.splice(idx, 1);
+                if (btn) btn.classList.remove('active');
+            } else {
+                favorites.push(productId);
+                if (btn) btn.classList.add('active');
+            }
+            saveFavorites();
+        }
+
+        // Вызывается из карточки — событие не должно открывать товар
+        function onFavClick(event, productId) {
+            event.stopPropagation();
+            toggleFavorite(productId, event.currentTarget);
+        }
+
         loadOrderHistory();
         loadCart();
         loadFavorites();
@@ -3594,45 +3633,6 @@ function openProductById(category, index) {
     if (!item) return;
     openProductDetail(item);
 }
-
-// ===== ИЗБРАННОЕ =====
-const FAV_STORAGE_KEY = 'nevo_favorites_v1';
-        let favorites = [];
-
-        function loadFavorites() {
-            try {
-                const stored = localStorage.getItem(FAV_STORAGE_KEY);
-                favorites = stored ? JSON.parse(stored) : [];
-                if (!Array.isArray(favorites)) favorites = [];
-            } catch(e) { favorites = []; }
-        }
-
-        function saveFavorites() {
-            localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites));
-        }
-
-        function isFavorite(productId) {
-            return favorites.some(f => String(f) === String(productId));
-        }
-
-        function toggleFavorite(productId, btn) {
-            productId = String(productId);
-            const idx = favorites.findIndex(f => String(f) === productId);
-            if (idx >= 0) {
-                favorites.splice(idx, 1);
-                if (btn) btn.classList.remove('active');
-            } else {
-                favorites.push(productId);
-                if (btn) btn.classList.add('active');
-            }
-            saveFavorites();
-        }
-
-        // Вызывается из карточки — событие не должно открывать товар
-        function onFavClick(event, productId) {
-            event.stopPropagation();
-            toggleFavorite(productId, event.currentTarget);
-        }
 
 function addToCartById(category, index) {
     const item = window._products?.[category]?.[index];
