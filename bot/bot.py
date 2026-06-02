@@ -954,7 +954,7 @@ async def main():
 
     asyncio.create_task(check_subscriptions())
 
-try:
+    try:
         await bot.delete_webhook(drop_pending_updates=True)
     except Exception:
         pass
