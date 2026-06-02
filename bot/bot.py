@@ -943,16 +943,14 @@ async def check_subscriptions():
 		await asyncio.sleep(86400)
 
 async def main():
-	async def main():
+	import sys
+	import importlib.util
+	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 	from aiohttp import web
-	import importlib.util, os
-	spec = importlib.util.spec_from_file_location("api", os.path.join(os.path.dirname(__file__), "api.py"))
-	if spec is None:
-		raise RuntimeError("Failed to load API module")
-	api_module = importlib.util.module_from_spec(spec)
-	if api_module is None:
-		raise RuntimeError("Failed to create API module")
-	spec.loader.exec_module(api_module)
+	_api_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api.py")
+	_spec = importlib.util.spec_from_file_location("nevo_api", _api_path)
+	api_module = importlib.util.module_from_spec(_spec)
+	_spec.loader.exec_module(api_module)
 
 	runner = web.AppRunner(api_module.app)
 	await runner.setup()
