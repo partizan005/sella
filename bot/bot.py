@@ -954,11 +954,7 @@ async def main():
 
     asyncio.create_task(check_subscriptions())
 
-    try:
-        await bot.delete_webhook(drop_pending_updates=True)
-    except Exception:
-        pass
-    await asyncio.sleep(2)
+  await bot.delete_webhook(drop_pending_updates=True)
     await dp.start_polling(
         bot,
         allowed_updates=dp.resolve_used_update_types()
