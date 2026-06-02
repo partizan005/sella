@@ -944,9 +944,14 @@ async def check_subscriptions():
 
 async def main():
 	from aiohttp import web
-	import sys, os
-	sys.path.insert(0, os.path.dirname(__file__))
-	from api import app as api_module
+	import importlib.util, os
+	spec = importlib.util.spec_from_file_location("api", os.path.join(os.path.dirname(__file__), "api.py"))
+	if spec is None:
+		raise RuntimeError("Failed to load API module")
+	api_module = importlib.util.module_from_spec(spec)
+	if api_module is None:
+		raise RuntimeError("Failed to create API module")
+	spec.loader.exec_module(api_module)
 
 	runner = web.AppRunner(api_module.app)
 	await runner.setup()
