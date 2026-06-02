@@ -2416,7 +2416,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         </div>
 
         <div class="bottom-nav" id="bottomNav">
-            <button class="nav-item active" data-nav="home" onclick="goHome()">
+            <button class="nav-item" data-nav="home" onclick="goHome()">
                 <span class="nav-pill">
                     <span class="nav-icon">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -3284,7 +3284,11 @@ if (_shopParam) {
 
 loadCatalog().then(() => {
     const pageParam = new URLSearchParams(window.location.search).get('page');
-    if (pageParam === 'profile') openProfile();
+    if (pageParam === 'profile') {
+        openProfile();
+    } else {
+        syncBottomNavState('homePage');
+    }
 });
 
         function openMenu() {
