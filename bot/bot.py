@@ -944,7 +944,9 @@ async def check_subscriptions():
 
 async def main():
 	from aiohttp import web
-	import api as api_module
+	import sys, os
+	sys.path.insert(0, os.path.dirname(__file__))
+	from api import app as api_module
 
 	runner = web.AppRunner(api_module.app)
 	await runner.setup()
