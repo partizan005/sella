@@ -944,6 +944,7 @@ async def check_subscriptions():
 
 async def main():
 	import sys
+	import os
 	import importlib.util
 	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 	from aiohttp import web
