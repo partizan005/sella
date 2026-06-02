@@ -14,7 +14,7 @@ from supabase import create_client
 
 TOKEN = os.getenv("BOT_TOKEN")
 if not TOKEN:
-    raise RuntimeError("BOT_TOKEN environment variable is not set")
+	raise RuntimeError("BOT_TOKEN environment variable is not set")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = 8730894327
@@ -29,936 +29,936 @@ supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # ===== СОСТОЯНИЯ =====
 class SellerRegistration(StatesGroup):
-    waiting_shop_name = State()
-    waiting_description = State()
-    waiting_phone = State()
+	waiting_shop_name = State()
+	waiting_description = State()
+	waiting_phone = State()
 
 class ContactSeller(StatesGroup):
-    waiting_message = State()
-    waiting_reply_message = State()
+	waiting_message = State()
+	waiting_reply_message = State()
 
 class SupportState(StatesGroup):
-    waiting_message = State()
-    waiting_reply = State()
+	waiting_message = State()
+	waiting_reply = State()
 
 # ===== МЕНЮ =====
 def get_main_menu():
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="🏪 Стать продавцом")],
-            [KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
-        ],
-        resize_keyboard=True
-    )
+	return ReplyKeyboardMarkup(
+		keyboard=[
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[KeyboardButton(text="🏪 Стать продавцом")],
+			[KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
+		],
+		resize_keyboard=True
+	)
 
 def get_owner_menu(seller_id=None):
-    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка")],
-            [KeyboardButton(text="🛠 Супер Админ")]
-        ],
-        resize_keyboard=True
-    )
+	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
+	return ReplyKeyboardMarkup(
+		keyboard=[
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[KeyboardButton(text="⚙️ Моя админка")],
+			[KeyboardButton(text="🛠 Супер Админ")]
+		],
+		resize_keyboard=True
+	)
 
 def get_seller_menu(seller_id=None, is_admin=False):
-    if is_admin:
-        return get_owner_menu(seller_id=seller_id)
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
-            [KeyboardButton(text="⚙️ Моя админка")],
-            [KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="📦 Мои заказы")],
-            [KeyboardButton(text="💬 Поддержка")]
-        ],
-        resize_keyboard=True
-    )
+	if is_admin:
+		return get_owner_menu(seller_id=seller_id)
+	return ReplyKeyboardMarkup(
+		keyboard=[
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[KeyboardButton(text="⚙️ Моя админка")],
+			[KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="📦 Мои заказы")],
+			[KeyboardButton(text="💬 Поддержка")]
+		],
+		resize_keyboard=True
+	)
 # ===== СТАРТ =====
 
 @dp.message(Command("start"))
 async def start(message: Message, state: FSMContext):
-    await state.clear()
+	await state.clear()
 
-    if message.text and 'contact_' in message.text:
-        seller_telegram_id = message.text.split("contact_")[1]
-        result = supabase.table("sellers").select("*").eq("telegram_id", seller_telegram_id).execute()
-        seller = result.data[0] if result.data else None
-        shop_name = seller['shop_name'] if seller else "Продавец"
-        await message.answer(
-            f"💬 Написать продавцу {shop_name}\n\n"
-            f"Напишите ваше сообщение — мы передадим его продавцу:",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(
-                    text=f"✍️ Написать {shop_name}",
-                    callback_data=f"msg_seller_{seller_telegram_id}"
-                )],
-            ])
-        )
-        return
+	if message.text and 'contact_' in message.text:
+		seller_telegram_id = message.text.split("contact_")[1]
+		result = supabase.table("sellers").select("*").eq("telegram_id", seller_telegram_id).execute()
+		seller = result.data[0] if result.data else None
+		shop_name = seller['shop_name'] if seller else "Продавец"
+		await message.answer(
+			f"💬 Написать продавцу {shop_name}\n\n"
+			f"Напишите ваше сообщение — мы передадим его продавцу:",
+			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+				[InlineKeyboardButton(
+					text=f"✍️ Написать {shop_name}",
+					callback_data=f"msg_seller_{seller_telegram_id}"
+				)],
+			])
+		)
+		return
 
-    if message.text and 'shop_' in message.text:
-        slug = message.text.split("shop_")[1]
-        shop_url = f"https://sella-chi.vercel.app?shop={slug}"
-        result = supabase.table("sellers").select("*").eq("slug", slug).execute()
-        seller = result.data[0] if result.data else None
-        shop_name = seller['shop_name'] if seller else "Магазин"
-        shop_desc = seller['description'] if seller else ""
-        await message.answer(
-            f"🛍 {shop_name}\n\n"
-            f"{shop_desc}\n\n"
-            f"Нажмите кнопку чтобы открыть магазин 👇",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text=f"🛍 Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
-            ])
-        )
-        return
+	if message.text and 'shop_' in message.text:
+		slug = message.text.split("shop_")[1]
+		shop_url = f"https://sella-chi.vercel.app?shop={slug}"
+		result = supabase.table("sellers").select("*").eq("slug", slug).execute()
+		seller = result.data[0] if result.data else None
+		shop_name = seller['shop_name'] if seller else "Магазин"
+		shop_desc = seller['description'] if seller else ""
+		await message.answer(
+			f"🛍 {shop_name}\n\n"
+			f"{shop_desc}\n\n"
+			f"Нажмите кнопку чтобы открыть магазин 👇",
+			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+				[InlineKeyboardButton(text=f"🛍 Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
+			])
+		)
+		return
 
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    if result.data:
-        seller = result.data[0]
-        if seller["status"] == "active":
-            await message.answer(
-                f"👋 С возвращением, {seller['name']}!\n\n"
-                f"🏪 Ваш магазин: {seller['shop_name']}\n"
-                f"✅ Статус: Активен",
-                reply_markup=get_seller_menu(seller_id=result.data[0]['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
-            )
-        elif seller["status"] == "pending":
-            await message.answer(
-                "⏳ Ваша заявка на рассмотрении.\n\n"
-                "Мы проверим данные и активируем магазин в течение 24 часов.",
-                reply_markup=get_main_menu()
-            )
-        else:
-            await message.answer(
-                "❌ Ваш аккаунт заблокирован.\n"
-                "Свяжитесь с поддержкой.",
-                reply_markup=get_main_menu()
-            )
-    else:
-        await message.answer(
-            f"👋 Привет, {message.from_user.first_name}!\n\n"
-            "Добро пожаловать в Nevo 🛍\n"
-            "Маркетплейс одежды и косметики в Telegram\n\n"
-            "Нажмите кнопку ниже чтобы открыть магазин 👇",
-            reply_markup=get_main_menu()
-        )
+	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+	if result.data:
+		seller = result.data[0]
+		if seller["status"] == "active":
+			await message.answer(
+				f"👋 С возвращением, {seller['name']}!\n\n"
+				f"🏪 Ваш магазин: {seller['shop_name']}\n"
+				f"✅ Статус: Активен",
+				reply_markup=get_seller_menu(seller_id=result.data[0]['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
+			)
+		elif seller["status"] == "pending":
+			await message.answer(
+				"⏳ Ваша заявка на рассмотрении.\n\n"
+				"Мы проверим данные и активируем магазин в течение 24 часов.",
+				reply_markup=get_main_menu()
+			)
+		else:
+			await message.answer(
+				"❌ Ваш аккаунт заблокирован.\n"
+				"Свяжитесь с поддержкой.",
+				reply_markup=get_main_menu()
+			)
+	else:
+		await message.answer(
+			f"👋 Привет, {message.from_user.first_name}!\n\n"
+			"Добро пожаловать в Nevo 🛍\n"
+			"Маркетплейс одежды и косметики в Telegram\n\n"
+			"Нажмите кнопку ниже чтобы открыть магазин 👇",
+			reply_markup=get_main_menu()
+		)
 # ===== РЕГИСТРАЦИЯ ПРОДАВЦА =====
 @dp.message(F.text == "🏪 Стать продавцом")
 async def become_seller(message: Message, state: FSMContext):
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    if result.data:
-        seller = result.data[0]
-        if seller["status"] == "rejected":
-            supabase.table("sellers").delete().eq("telegram_id", str(message.from_user.id)).execute()
-        elif seller["status"] == "pending":
-            await message.answer("⏳ Ваша заявка уже на рассмотрении.\n\nМы проверим данные и активируем магазин в течение 24 часов.")
-            return
-        else:
-            await message.answer("Вы уже зарегистрированы как продавец! 😊")
-            return
-    await message.answer(
-        "🏪 Регистрация магазина в Nevo\n\n"
-        "Давайте создадим ваш магазин!\n\n"
-        "Введите название вашего магазина:"
-    )
-    await state.set_state(SellerRegistration.waiting_shop_name)
+	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+	if result.data:
+		seller = result.data[0]
+		if seller["status"] == "rejected":
+			supabase.table("sellers").delete().eq("telegram_id", str(message.from_user.id)).execute()
+		elif seller["status"] == "pending":
+			await message.answer("⏳ Ваша заявка уже на рассмотрении.\n\nМы проверим данные и активируем магазин в течение 24 часов.")
+			return
+		else:
+			await message.answer("Вы уже зарегистрированы как продавец! 😊")
+			return
+	await message.answer(
+		"🏪 Регистрация магазина в Nevo\n\n"
+		"Давайте создадим ваш магазин!\n\n"
+		"Введите название вашего магазина:"
+	)
+	await state.set_state(SellerRegistration.waiting_shop_name)
 
 @dp.message(SellerRegistration.waiting_shop_name)
 async def process_shop_name(message: Message, state: FSMContext):
-    shop_name = (message.text or "").strip()
-    if len(shop_name) < 3:
-        await message.answer("❌ Название слишком короткое. Минимум 3 символа.\n\nПопробуйте ещё раз:")
-        return
-    if len(shop_name) > 50:
-        await message.answer("❌ Название слишком длинное. Максимум 50 символов.\n\nПопробуйте ещё раз:")
-        return
-    await state.update_data(shop_name=shop_name)
-    await message.answer(
-        f"Отлично! Название: {shop_name}\n\n"
-        "Теперь напишите короткое описание вашего магазина\n"
-        "(что продаёте, для кого, чем отличаетесь):"
-    )
-    await state.set_state(SellerRegistration.waiting_description)
+	shop_name = (message.text or "").strip()
+	if len(shop_name) < 3:
+		await message.answer("❌ Название слишком короткое. Минимум 3 символа.\n\nПопробуйте ещё раз:")
+		return
+	if len(shop_name) > 50:
+		await message.answer("❌ Название слишком длинное. Максимум 50 символов.\n\nПопробуйте ещё раз:")
+		return
+	await state.update_data(shop_name=shop_name)
+	await message.answer(
+		f"Отлично! Название: {shop_name}\n\n"
+		"Теперь напишите короткое описание вашего магазина\n"
+		"(что продаёте, для кого, чем отличаетесь):"
+	)
+	await state.set_state(SellerRegistration.waiting_description)
 
 @dp.message(SellerRegistration.waiting_description)
 async def process_description(message: Message, state: FSMContext):
-    description = (message.text or "").strip()
-    if len(description) < 10:
-        await message.answer("❌ Описание слишком короткое. Минимум 10 символов.\n\nПопробуйте ещё раз:")
-        return
-    if len(description) > 500:
-        await message.answer("❌ Описание слишком длинное. Максимум 500 символов.\n\nПопробуйте ещё раз:")
-        return
-    await state.update_data(description=description)
-    await message.answer(
-        "Хорошо! Последний шаг.\n\n"
-        "Введите ваш номер телефона для связи:\n"
-        "(формат: +79991234567)"
-    )
-    await state.set_state(SellerRegistration.waiting_phone)
+	description = (message.text or "").strip()
+	if len(description) < 10:
+		await message.answer("❌ Описание слишком короткое. Минимум 10 символов.\n\nПопробуйте ещё раз:")
+		return
+	if len(description) > 500:
+		await message.answer("❌ Описание слишком длинное. Максимум 500 символов.\n\nПопробуйте ещё раз:")
+		return
+	await state.update_data(description=description)
+	await message.answer(
+		"Хорошо! Последний шаг.\n\n"
+		"Введите ваш номер телефона для связи:\n"
+		"(формат: +79991234567)"
+	)
+	await state.set_state(SellerRegistration.waiting_phone)
 
 @dp.message(SellerRegistration.waiting_phone)
 async def process_phone(message: Message, state: FSMContext):
-    # Нормализация телефона
-    raw_phone = (message.text or "").strip()
-    phone = re.sub(r"[^\d+]", "", raw_phone)
-    if phone.startswith("8") and len(phone) == 11:
-        phone = "+7" + phone[1:]
-    elif phone.startswith("7") and len(phone) == 11:
-        phone = "+" + phone
-    if not re.fullmatch(r"\+7\d{10}", phone):
-        await message.answer(
-            "❌ Неверный формат номера.\n\n"
-            "Введите номер в формате: +79991234567\n"
-            "или: 89991234567"
-        )
-        return
+	# Нормализация телефона
+	raw_phone = (message.text or "").strip()
+	phone = re.sub(r"[^\d+]", "", raw_phone)
+	if phone.startswith("8") and len(phone) == 11:
+		phone = "+7" + phone[1:]
+	elif phone.startswith("7") and len(phone) == 11:
+		phone = "+" + phone
+	if not re.fullmatch(r"\+7\d{10}", phone):
+		await message.answer(
+			"❌ Неверный формат номера.\n\n"
+			"Введите номер в формате: +79991234567\n"
+			"или: 89991234567"
+		)
+		return
 
-    data = await state.get_data()
+	data = await state.get_data()
 
-    def transliterate(text):
-        translit_map = {
-            'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
-            'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
-            'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
-            'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
-            'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
-        }
-        result = ''
-        for char in text.lower():
-            result += translit_map.get(char, char)
-        return result
+	def transliterate(text):
+		translit_map = {
+			'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
+			'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
+			'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
+			'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
+			'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+		}
+		result = ''
+		for char in text.lower():
+			result += translit_map.get(char, char)
+		return result
 
-    slug = transliterate(data["shop_name"])
-    slug = re.sub(r'[^a-z0-9]', '-', slug)
-    slug = re.sub(r'-+', '-', slug).strip('-')
-    if not slug:
-        slug = f"shop-{message.from_user.id}"
+	slug = transliterate(data["shop_name"])
+	slug = re.sub(r'[^a-z0-9]', '-', slug)
+	slug = re.sub(r'-+', '-', slug).strip('-')
+	if not slug:
+		slug = f"shop-{message.from_user.id}"
 
-    # Проверка уникальности slug до insert
-    slug_check = supabase.table("sellers").select("id").eq("slug", slug).execute()
-    if slug_check.data:
-        slug = f"{slug}-{message.from_user.id}"
+	# Проверка уникальности slug до insert
+	slug_check = supabase.table("sellers").select("id").eq("slug", slug).execute()
+	if slug_check.data:
+		slug = f"{slug}-{message.from_user.id}"
 
-    seller_data = {
-        "name": message.from_user.full_name,
-        "shop_name": data["shop_name"],
-        "description": data["description"],
-        "phone": phone,
-        "telegram_id": str(message.from_user.id),
-        "username": message.from_user.username or "",
-        "plan": "free",
-        "status": "pending",
-        "slug": slug
-    }
+	seller_data = {
+		"name": message.from_user.full_name,
+		"shop_name": data["shop_name"],
+		"description": data["description"],
+		"phone": phone,
+		"telegram_id": str(message.from_user.id),
+		"username": message.from_user.username or "",
+		"plan": "free",
+		"status": "pending",
+		"slug": slug
+	}
 
-    try:
-        result = supabase.table("sellers").insert(seller_data).execute()
-        if not result.data:
-            await message.answer("❌ Ошибка при создании магазина. Попробуйте ещё раз или обратитесь в поддержку.")
-            await state.clear()
-            return
-    except Exception as e:
-        await message.answer(f"❌ Ошибка: {str(e)}\n\nПопробуйте ещё раз.")
-        await state.clear()
-        return
+	try:
+		result = supabase.table("sellers").insert(seller_data).execute()
+		if not result.data:
+			await message.answer("❌ Ошибка при создании магазина. Попробуйте ещё раз или обратитесь в поддержку.")
+			await state.clear()
+			return
+	except Exception as e:
+		await message.answer(f"❌ Ошибка: {str(e)}\n\nПопробуйте ещё раз.")
+		await state.clear()
+		return
 
-    await bot.send_message(
-        ADMIN_CHAT_ID,
-        f"🆕 Новая заявка продавца!\n\n"
-        f"👤 Имя: {message.from_user.full_name}\n"
-        f"🏪 Магазин: {data['shop_name']}\n"
-        f"📝 Описание: {data['description']}\n"
-        f"📞 Телефон: {phone}\n"
-        f"🆔 Telegram ID: {message.from_user.id}\n\n"
-        f"Для одобрения: /approve_{message.from_user.id}\n"
-        f"Для отказа: /reject_{message.from_user.id}"
-    )
+	await bot.send_message(
+		ADMIN_CHAT_ID,
+		f"🆕 Новая заявка продавца!\n\n"
+		f"👤 Имя: {message.from_user.full_name}\n"
+		f"🏪 Магазин: {data['shop_name']}\n"
+		f"📝 Описание: {data['description']}\n"
+		f"📞 Телефон: {phone}\n"
+		f"🆔 Telegram ID: {message.from_user.id}\n\n"
+		f"Для одобрения: /approve_{message.from_user.id}\n"
+		f"Для отказа: /reject_{message.from_user.id}"
+	)
 
-    await message.answer(
-        "✅ Заявка отправлена!\n\n"
-        "Мы рассмотрим вашу заявку в течение 24 часов.\n"
-        "После одобрения вы получите доступ к своей админке.",
-        reply_markup=get_main_menu()
-    )
-    await state.clear()
+	await message.answer(
+		"✅ Заявка отправлена!\n\n"
+		"Мы рассмотрим вашу заявку в течение 24 часов.\n"
+		"После одобрения вы получите доступ к своей админке.",
+		reply_markup=get_main_menu()
+	)
+	await state.clear()
 
 # ===== ОДОБРЕНИЕ / ОТКЛОНЕНИЕ =====
 @dp.message(lambda m: m.text and m.text.startswith("/activate_"))
 async def activate_subscription(message: Message):
-    if message.from_user.id != ADMIN_CHAT_ID:
-        return
-    parts = message.text.split("_")
-    plan = parts[1]
-    if plan not in ('basic', 'pro'):
-        await message.answer("❌ Неверный тариф.")
-        return
-    telegram_id = parts[2] 
-    expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-    supabase.table("sellers").update({
-        "plan": plan,
-        "plan_expires_at": expires_at,
-        "active": True
-    }).eq("telegram_id", telegram_id).execute()
-    await bot.send_message(
-        int(telegram_id),
-        f"🎉 Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован!\n\n"
-        f"📅 Действует 30 дней\n"
-        f"Спасибо за оплату! 🙏"
-    )
-    await message.answer(f"✅ Тариф {plan} активирован для {telegram_id}!")
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	parts = message.text.split("_")
+	plan = parts[1]
+	if plan not in ('basic', 'pro'):
+		await message.answer("❌ Неверный тариф.")
+		return
+	telegram_id = parts[2] 
+	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+	supabase.table("sellers").update({
+		"plan": plan,
+		"plan_expires_at": expires_at,
+		"active": True
+	}).eq("telegram_id", telegram_id).execute()
+	await bot.send_message(
+		int(telegram_id),
+		f"🎉 Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован!\n\n"
+		f"📅 Действует 30 дней\n"
+		f"Спасибо за оплату! 🙏"
+	)
+	await message.answer(f"✅ Тариф {plan} активирован для {telegram_id}!")
 
 @dp.message(lambda m: m.text and m.text.startswith("/approve_"))
 async def approve_seller(message: Message):
-    if message.from_user.id != ADMIN_CHAT_ID:
-        return
-    telegram_id = message.text.split("_")[1]
-    supabase.table("sellers").update({"status": "active", "active": True}).eq("telegram_id", telegram_id).execute()
-    result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
-    seller = result.data[0] if result.data else None
-    shop_url = f"https://sella-chi.vercel.app?shop={seller['slug']}" if seller and seller.get('slug') else "https://sella-chi.vercel.app"
-    await bot.send_message(
-        int(telegram_id),
-        f"🎉 Ваш магазин одобрен!\n\n"
-        f"Теперь вы можете добавлять товары через админку.\n\n"
-        f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
-        f"Поделитесь этой ссылкой с покупателями!\n"
-        f"Нажмите /start чтобы начать."
-    )
-    await message.answer(f"✅ Продавец {telegram_id} одобрен!")
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	telegram_id = message.text.split("_")[1]
+	supabase.table("sellers").update({"status": "active", "active": True}).eq("telegram_id", telegram_id).execute()
+	result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
+	seller = result.data[0] if result.data else None
+	shop_url = f"https://sella-chi.vercel.app?shop={seller['slug']}" if seller and seller.get('slug') else "https://sella-chi.vercel.app"
+	await bot.send_message(
+		int(telegram_id),
+		f"🎉 Ваш магазин одобрен!\n\n"
+		f"Теперь вы можете добавлять товары через админку.\n\n"
+		f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
+		f"Поделитесь этой ссылкой с покупателями!\n"
+		f"Нажмите /start чтобы начать."
+	)
+	await message.answer(f"✅ Продавец {telegram_id} одобрен!")
 
 @dp.message(lambda m: m.text and m.text.startswith("/reject_"))
 async def reject_seller(message: Message):
-    if message.from_user.id != ADMIN_CHAT_ID:
-        return
-    telegram_id = message.text.split("_")[1]
-    supabase.table("sellers").delete().eq("telegram_id", telegram_id).execute()
-    await bot.send_message(
-        int(telegram_id),
-        "❌ К сожалению, ваша заявка отклонена.\n"
-        "Свяжитесь с поддержкой для уточнения причин."
-    )
-    await message.answer(f"❌ Продавец {telegram_id} отклонён!")
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	telegram_id = message.text.split("_")[1]
+	supabase.table("sellers").delete().eq("telegram_id", telegram_id).execute()
+	await bot.send_message(
+		int(telegram_id),
+		"❌ К сожалению, ваша заявка отклонена.\n"
+		"Свяжитесь с поддержкой для уточнения причин."
+	)
+	await message.answer(f"❌ Продавец {telegram_id} отклонён!")
 
 # ===== ПОДПИСКА =====
 @dp.message(F.text == "📄 Моя подписка")
 async def my_subscription(message: Message):
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    if not result.data:
-        await message.answer("Вы не зарегистрированы как продавец.")
-        return
-    
-    seller = result.data[0]
-    plan = seller.get("plan", "free")
-    expires = seller.get("plan_expires_at")
-    if plan == "free":
-        status_text = "🆓 Старт"
-        limits_text = "• До 5 товаров\n• Базовая витрина\n• Корзина и заказы\n• Чат с клиентом"
-    elif plan == "basic":
-        status_text = "📦 Бизнес"
-        limits_text = "• До 30 товаров\n• Реферальная ссылка\n• Приоритетный показ\n• Всё из Старт"
-    elif plan == "pro":
-        status_text = "🚀 Pro"
-        limits_text = "• Безлимит товаров\n• ИИ-витрина\n• Выделение товаров\n• Всё из Бизнес"
-    elif plan == "vip":
-        status_text = "👑 VIP"
-        limits_text = "• Настройка под ключ\n• Персональное сопровождение\n• Всё включено"
-    else:
-        status_text = "🆓 Старт"
-        limits_text = "• До 5 товаров"
-    expires_text = f"\n📅 Действует до: {expires[:10]}" if expires else ""
-    await message.answer(
-        f"💎 Ваша подписка\n\n"
-        f"Магазин: {seller['shop_name']}\n"
-        f"Тариф: {status_text}\n"
-        f"{limits_text}"
-        f"{expires_text}\n\n"
-        f"Выберите тариф для оплаты:",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📦 Бизнес — 470 Stars/мес", callback_data="subscribe_basic")],
-            [InlineKeyboardButton(text="🚀 Pro — 1186 Stars/мес", callback_data="subscribe_pro")],
-            [InlineKeyboardButton(text="💳 Бизнес — 990₽ (ЮMoney)", callback_data="ym_basic")],
-            [InlineKeyboardButton(text="💳 Pro — 2490₽ (ЮMoney)", callback_data="ym_pro")],
+	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+	if not result.data:
+		await message.answer("Вы не зарегистрированы как продавец.")
+		return
+	
+	seller = result.data[0]
+	plan = seller.get("plan", "free")
+	expires = seller.get("plan_expires_at")
+	if plan == "free":
+		status_text = "🆓 Старт"
+		limits_text = "• До 5 товаров\n• Базовая витрина\n• Корзина и заказы\n• Чат с клиентом"
+	elif plan == "basic":
+		status_text = "📦 Бизнес"
+		limits_text = "• До 30 товаров\n• Реферальная ссылка\n• Приоритетный показ\n• Всё из Старт"
+	elif plan == "pro":
+		status_text = "🚀 Pro"
+		limits_text = "• Безлимит товаров\n• ИИ-витрина\n• Выделение товаров\n• Всё из Бизнес"
+	elif plan == "vip":
+		status_text = "👑 VIP"
+		limits_text = "• Настройка под ключ\n• Персональное сопровождение\n• Всё включено"
+	else:
+		status_text = "🆓 Старт"
+		limits_text = "• До 5 товаров"
+	expires_text = f"\n📅 Действует до: {expires[:10]}" if expires else ""
+	await message.answer(
+		f"💎 Ваша подписка\n\n"
+		f"Магазин: {seller['shop_name']}\n"
+		f"Тариф: {status_text}\n"
+		f"{limits_text}"
+		f"{expires_text}\n\n"
+		f"Выберите тариф для оплаты:",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="📦 Бизнес — 470 Stars/мес", callback_data="subscribe_basic")],
+			[InlineKeyboardButton(text="🚀 Pro — 1186 Stars/мес", callback_data="subscribe_pro")],
+			[InlineKeyboardButton(text="💳 Бизнес — 990₽ (ЮMoney)", callback_data="ym_basic")],
+			[InlineKeyboardButton(text="💳 Pro — 2490₽ (ЮMoney)", callback_data="ym_pro")],
 ])
-    )
+	)
 
 @dp.callback_query(lambda c: c.data.startswith("ym_check_"))
 async def yoomoney_check(callback: CallbackQuery):
-    parts = callback.data.split("_")
-    plan = parts[2]
-    if plan not in ('basic', 'pro'):
-        await callback.answer()
-        return
-    user_id = str(callback.from_user.id)
-    label = f"{plan}_{user_id}"
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            "https://yoomoney.ru/api/operation-history",
-            headers={"Authorization": f"Bearer {YOOMONEY_SECRET}"},
-            params={"label": label, "records": 5}
-        ) as resp:
-            data = await resp.json()
-    operations = data.get("operations", [])
-    paid = any(op.get("status") == "success" for op in operations)
-    if paid:
-        expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-        supabase.table("sellers").update({
-            "plan": plan,
-            "plan_expires_at": expires_at,
-            "active": True
-        }).eq("telegram_id", user_id).execute()
-        await callback.message.answer(
-            f"🎉 Оплата подтверждена!\n\n"
-            f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
-            f"📅 Действует 30 дней\n\n"
-            f"Спасибо! 🙏"
-        )
-    else:
-        await callback.message.answer(
-            "⏳ Оплата ещё не поступила.\n\n"
-            "Подождите пару минут и нажмите проверить снова."
-        )
-    await callback.answer()
+	parts = callback.data.split("_")
+	plan = parts[2]
+	if plan not in ('basic', 'pro'):
+		await callback.answer()
+		return
+	user_id = str(callback.from_user.id)
+	label = f"{plan}_{user_id}"
+	async with aiohttp.ClientSession() as session:
+		async with session.get(
+			"https://yoomoney.ru/api/operation-history",
+			headers={"Authorization": f"Bearer {YOOMONEY_SECRET}"},
+			params={"label": label, "records": 5}
+		) as resp:
+			data = await resp.json()
+	operations = data.get("operations", [])
+	paid = any(op.get("status") == "success" for op in operations)
+	if paid:
+		expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+		supabase.table("sellers").update({
+			"plan": plan,
+			"plan_expires_at": expires_at,
+			"active": True
+		}).eq("telegram_id", user_id).execute()
+		await callback.message.answer(
+			f"🎉 Оплата подтверждена!\n\n"
+			f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
+			f"📅 Действует 30 дней\n\n"
+			f"Спасибо! 🙏"
+		)
+	else:
+		await callback.message.answer(
+			"⏳ Оплата ещё не поступила.\n\n"
+			"Подождите пару минут и нажмите проверить снова."
+		)
+	await callback.answer()
 
 @dp.callback_query(lambda c: c.data.startswith("ym_"))
 async def yoomoney_payment(callback: CallbackQuery):
-    plan = callback.data.split("_")[1]
-    if plan == "basic":
-        amount = 150
-        plan_name = "Базовый"
-    else:
-        amount = 390
-        plan_name = "Pro"
-    label = f"{plan}_{callback.from_user.id}"
-    pay_url = (
-        f"https://yoomoney.ru/quickpay/confirm.xml"
-        f"?receiver={YOOMONEY_WALLET}"
-        f"&quickpay-form=shop"
-        f"&targets=Nevo+{plan_name}"
-        f"&sum={amount}"
-        f"&label={label}"
-        f"&paymentType=AC"
-    )
-    await callback.message.answer(
-        f"💳 Оплата через ЮMoney\n\n"
-        f"Тариф: {plan_name}\n"
-        f"Сумма: {amount}₽\n\n"
-        f"Нажмите кнопку ниже для оплаты 👇\n"
-        f"После оплаты нажмите ✅ Проверить оплату",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="💳 Оплатить", url=pay_url)],
-            [InlineKeyboardButton(text="✅ Проверить оплату", callback_data=f"ym_check_{plan}_{callback.from_user.id}")],
-        ])
-    )
-    await callback.answer()
+	plan = callback.data.split("_")[1]
+	if plan == "basic":
+		amount = 150
+		plan_name = "Базовый"
+	else:
+		amount = 390
+		plan_name = "Pro"
+	label = f"{plan}_{callback.from_user.id}"
+	pay_url = (
+		f"https://yoomoney.ru/quickpay/confirm.xml"
+		f"?receiver={YOOMONEY_WALLET}"
+		f"&quickpay-form=shop"
+		f"&targets=Nevo+{plan_name}"
+		f"&sum={amount}"
+		f"&label={label}"
+		f"&paymentType=AC"
+	)
+	await callback.message.answer(
+		f"💳 Оплата через ЮMoney\n\n"
+		f"Тариф: {plan_name}\n"
+		f"Сумма: {amount}₽\n\n"
+		f"Нажмите кнопку ниже для оплаты 👇\n"
+		f"После оплаты нажмите ✅ Проверить оплату",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="💳 Оплатить", url=pay_url)],
+			[InlineKeyboardButton(text="✅ Проверить оплату", callback_data=f"ym_check_{plan}_{callback.from_user.id}")],
+		])
+	)
+	await callback.answer()
 
 @dp.callback_query(lambda c: c.data == "subscribe_sbp")
 async def subscribe_sbp(callback: CallbackQuery):
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
-    seller = result.data[0] if result.data else None
-    shop_name = seller['shop_name'] if seller else "Магазин"
-    await callback.message.answer(
-        f"📱 Оплата через СБП\n\n"
-        f"Переведите нужную сумму по СБП:\n"
-        f"📞 Номер: +7XXXXXXXXXX\n"
-        f"🏦 Банк: Сбербанк\n\n"
-        f"Тарифы:\n"
-        f"• Базовый — 150 ₽/мес\n"
-        f"• Pro — 390 ₽/мес\n\n"
-        f"В комментарии к переводу укажите:\n"
-        f"<code>{shop_name} {callback.from_user.id}</code>\n\n"
-        f"После оплаты нажмите кнопку ниже 👇",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="✅ Я оплатил — Базовый", callback_data=f"sbp_paid_basic_{callback.from_user.id}")],
-            [InlineKeyboardButton(text="✅ Я оплатил — Pro", callback_data=f"sbp_paid_pro_{callback.from_user.id}")],
-        ])
-    )
-    await callback.answer()
+	result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
+	seller = result.data[0] if result.data else None
+	shop_name = seller['shop_name'] if seller else "Магазин"
+	await callback.message.answer(
+		f"📱 Оплата через СБП\n\n"
+		f"Переведите нужную сумму по СБП:\n"
+		f"📞 Номер: +7XXXXXXXXXX\n"
+		f"🏦 Банк: Сбербанк\n\n"
+		f"Тарифы:\n"
+		f"• Базовый — 150 ₽/мес\n"
+		f"• Pro — 390 ₽/мес\n\n"
+		f"В комментарии к переводу укажите:\n"
+		f"<code>{shop_name} {callback.from_user.id}</code>\n\n"
+		f"После оплаты нажмите кнопку ниже 👇",
+		parse_mode="HTML",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="✅ Я оплатил — Базовый", callback_data=f"sbp_paid_basic_{callback.from_user.id}")],
+			[InlineKeyboardButton(text="✅ Я оплатил — Pro", callback_data=f"sbp_paid_pro_{callback.from_user.id}")],
+		])
+	)
+	await callback.answer()
 
 @dp.callback_query(lambda c: c.data.startswith("sbp_paid_"))
 async def sbp_paid(callback: CallbackQuery):
-    parts = callback.data.split("_")
-    plan = parts[2]
-    user_id = str(callback.from_user.id)
-    if plan not in ('basic', 'pro'):
-        await callback.answer()
-        return
-    result = supabase.table("sellers").select("*").eq("telegram_id", user_id).execute()
-    seller = result.data[0] if result.data else None
-    shop_name = seller['shop_name'] if seller else "Неизвестный"
-    await bot.send_message(
-        ADMIN_CHAT_ID,
-        f"💰 Запрос оплаты СБП!\n\n"
-        f"👤 {callback.from_user.full_name}\n"
-        f"🏪 Магазин: {shop_name}\n"
-        f"📋 Тариф: {'Базовый 150₽' if plan == 'basic' else 'Pro 390₽'}\n"
-        f"🆔 ID: {user_id}\n\n"
-        f"Для активации после проверки оплаты:\n"
-        f"/activate_{plan}_{user_id}"
-    )
-    await callback.message.answer(
-        "✅ Заявка отправлена!\n\n"
-        "Мы проверим оплату и активируем тариф в течение 1 часа."
-    )
-    await callback.answer()
+	parts = callback.data.split("_")
+	plan = parts[2]
+	user_id = str(callback.from_user.id)
+	if plan not in ('basic', 'pro'):
+		await callback.answer()
+		return
+	result = supabase.table("sellers").select("*").eq("telegram_id", user_id).execute()
+	seller = result.data[0] if result.data else None
+	shop_name = seller['shop_name'] if seller else "Неизвестный"
+	await bot.send_message(
+		ADMIN_CHAT_ID,
+		f"💰 Запрос оплаты СБП!\n\n"
+		f"👤 {callback.from_user.full_name}\n"
+		f"🏪 Магазин: {shop_name}\n"
+		f"📋 Тариф: {'Базовый 150₽' if plan == 'basic' else 'Pro 390₽'}\n"
+		f"🆔 ID: {user_id}\n\n"
+		f"Для активации после проверки оплаты:\n"
+		f"/activate_{plan}_{user_id}"
+	)
+	await callback.message.answer(
+		"✅ Заявка отправлена!\n\n"
+		"Мы проверим оплату и активируем тариф в течение 1 часа."
+	)
+	await callback.answer()
 
 @dp.callback_query(lambda c: c.data in ("subscribe_basic", "subscribe_pro"))
 async def process_subscription(callback: CallbackQuery):
-    plan = callback.data.split("_")[1]
-    if plan == "basic":
-        stars = 100
-        plan_name = "Базовый"
-        description = "Подписка Nevo Базовый на 1 месяц"
-    else:
-        stars = 250
-        plan_name = "Pro"
-        description = "Подписка Nevo Pro на 1 месяц"
-    await callback.message.answer_invoice(
-        title=f"Nevo {plan_name}",
-        description=description,
-        payload=f"sub_{plan}_{callback.from_user.id}",
-        currency="XTR",
-        prices=[{"label": f"Nevo {plan_name}", "amount": stars}]
-    )
-    await callback.answer()
+	plan = callback.data.split("_")[1]
+	if plan == "basic":
+		stars = 100
+		plan_name = "Базовый"
+		description = "Подписка Nevo Базовый на 1 месяц"
+	else:
+		stars = 250
+		plan_name = "Pro"
+		description = "Подписка Nevo Pro на 1 месяц"
+	await callback.message.answer_invoice(
+		title=f"Nevo {plan_name}",
+		description=description,
+		payload=f"sub_{plan}_{callback.from_user.id}",
+		currency="XTR",
+		prices=[{"label": f"Nevo {plan_name}", "amount": stars}]
+	)
+	await callback.answer()
 
 @dp.pre_checkout_query()
 async def pre_checkout(pre_checkout_query):
-    await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
+	await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
 
 @dp.message(F.successful_payment)
 async def successful_payment(message: Message):
-    payload = message.successful_payment.invoice_payload
-    parts = payload.split("_")
-    plan = parts[1]
-    if plan not in ('basic', 'pro'):
-        return
-    expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-    stars_paid = message.successful_payment.total_amount
-    supabase.table("sellers").update({
-        "plan": plan,
-        "plan_expires_at": expires_at,
-        "stars_paid": stars_paid,
-        "active": True
-    }).eq("telegram_id", str(message.from_user.id)).execute()
-    await message.answer(
-        f"🎉 Оплата прошла успешно!\n\n"
-        f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
-        f"📅 Действует 30 дней\n\n"
-        f"Спасибо за доверие! 🙏"
-    )
+	payload = message.successful_payment.invoice_payload
+	parts = payload.split("_")
+	plan = parts[1]
+	if plan not in ('basic', 'pro'):
+		return
+	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+	stars_paid = message.successful_payment.total_amount
+	supabase.table("sellers").update({
+		"plan": plan,
+		"plan_expires_at": expires_at,
+		"stars_paid": stars_paid,
+		"active": True
+	}).eq("telegram_id", str(message.from_user.id)).execute()
+	await message.answer(
+		f"🎉 Оплата прошла успешно!\n\n"
+		f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
+		f"📅 Действует 30 дней\n\n"
+		f"Спасибо за доверие! 🙏"
+	)
 @dp.message(F.text == "⚙️ Моя админка")
 async def my_admin(message: Message):
-    result = supabase.table("sellers").select("id, status").eq("telegram_id", str(message.from_user.id)).execute()
-    if not result.data or result.data[0]["status"] != "active":
-        await message.answer("У вас нет доступа к админке.")
-        return
-    seller_id = result.data[0]["id"]
-    admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
-    await message.answer(
-        "⚙️ Ваша админка",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⚙️ Открыть админку", web_app=WebAppInfo(url=admin_url))]
-        ])
-    )
+	result = supabase.table("sellers").select("id, status").eq("telegram_id", str(message.from_user.id)).execute()
+	if not result.data or result.data[0]["status"] != "active":
+		await message.answer("У вас нет доступа к админке.")
+		return
+	seller_id = result.data[0]["id"]
+	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
+	await message.answer(
+		"⚙️ Ваша админка",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="⚙️ Открыть админку", web_app=WebAppInfo(url=admin_url))]
+		])
+	)
 
 @dp.message(F.text == "🛠 Супер Админ")
 async def super_admin(message: Message):
-    if message.from_user.id != ADMIN_CHAT_ID:
-        return
-    await message.answer(
-        "👑 Супер Админ панель",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
-        ])
-    )
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	await message.answer(
+		"👑 Супер Админ панель",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
+		])
+	)
 # ===== ДРУГИЕ =====
 @dp.message(F.text == "🔗 Моя ссылка")
 async def my_link(message: Message):
-    result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    if not result.data:
-        await message.answer("Вы не зарегистрированы как продавец.")
-        return
-    seller = result.data[0]
-    slug = seller.get("slug")
-    if not slug:
-        await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")
-        return
-    shop_url = f"https://sella-chi.vercel.app?shop={slug}"
-    bot_info = await bot.get_me()
-    tg_url = f"https://t.me/{bot_info.username}?start=shop_{slug}"
-    await message.answer(
-        f"🔗 Ссылка на ваш магазин:\n\n"
-        f"{tg_url}\n\n"
-        f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=shop_url))],
-        ])
-    )
+	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+	if not result.data:
+		await message.answer("Вы не зарегистрированы как продавец.")
+		return
+	seller = result.data[0]
+	slug = seller.get("slug")
+	if not slug:
+		await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")
+		return
+	shop_url = f"https://sella-chi.vercel.app?shop={slug}"
+	bot_info = await bot.get_me()
+	tg_url = f"https://t.me/{bot_info.username}?start=shop_{slug}"
+	await message.answer(
+		f"🔗 Ссылка на ваш магазин:\n\n"
+		f"{tg_url}\n\n"
+		f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=shop_url))],
+		])
+	)
 @dp.callback_query(lambda c: c.data.startswith("msg_seller_"))
 async def msg_seller_start(callback: CallbackQuery, state: FSMContext):
-    seller_id = callback.data.split("msg_seller_")[1]
-    await state.update_data(msg_seller_id=seller_id)
-    await callback.message.answer(
-        "✍️ Напишите ваше сообщение продавцу:"
-    )
-    await state.set_state(ContactSeller.waiting_message)
-    await callback.answer()
+	seller_id = callback.data.split("msg_seller_")[1]
+	await state.update_data(msg_seller_id=seller_id)
+	await callback.message.answer(
+		"✍️ Напишите ваше сообщение продавцу:"
+	)
+	await state.set_state(ContactSeller.waiting_message)
+	await callback.answer()
 
 @dp.message(ContactSeller.waiting_message)
 async def forward_to_seller(message: Message, state: FSMContext):
-    data = await state.get_data()
-    seller_id = data.get("msg_seller_id")
+	data = await state.get_data()
+	seller_id = data.get("msg_seller_id")
 
-    if not seller_id:
-        await message.answer("❌ Продавец не найден.")
-        await state.clear()
-        return
+	if not seller_id:
+		await message.answer("❌ Продавец не найден.")
+		await state.clear()
+		return
 
-    if not message.text:
-        await message.answer("Отправьте текстовое сообщение.")
-        return
+	if not message.text:
+		await message.answer("Отправьте текстовое сообщение.")
+		return
 
-    if len(message.text) > 1000:
-        await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
-        return
+	if len(message.text) > 1000:
+		await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
+		return
 
-    buyer_username = f"@{message.from_user.username}" if message.from_user.username else f"id:{message.from_user.id}"
+	buyer_username = f"@{message.from_user.username}" if message.from_user.username else f"id:{message.from_user.id}"
 
-    await bot.send_message(
-        int(seller_id),
-        f"💬 Новое сообщение от покупателя!\n\n"
-        f"👤 {message.from_user.full_name}\n"
-        f"🆔 {buyer_username}\n\n"
-        f"📝 {message.text}",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text="↩️ Ответить покупателю",
-                callback_data=f"reply_buyer_{message.from_user.id}"
-            )]
-        ])
-    )
+	await bot.send_message(
+		int(seller_id),
+		f"💬 Новое сообщение от покупателя!\n\n"
+		f"👤 {message.from_user.full_name}\n"
+		f"🆔 {buyer_username}\n\n"
+		f"📝 {message.text}",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(
+				text="↩️ Ответить покупателю",
+				callback_data=f"reply_buyer_{message.from_user.id}"
+			)]
+		])
+	)
 
-    await message.answer("✅ Сообщение отправлено продавцу!")
-    await state.clear()
+	await message.answer("✅ Сообщение отправлено продавцу!")
+	await state.clear()
 
 @dp.callback_query(lambda c: c.data.startswith("reply_buyer_"))
 async def reply_buyer_start(callback: CallbackQuery, state: FSMContext):
-    seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
-    if not seller_result.data or seller_result.data[0]["status"] != "active":
-        await callback.answer("⛔ Только продавец может отвечать покупателю", show_alert=True)
-        return
+	seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(callback.from_user.id)).execute()
+	if not seller_result.data or seller_result.data[0]["status"] != "active":
+		await callback.answer("⛔ Только продавец может отвечать покупателю", show_alert=True)
+		return
 
-    buyer_id = callback.data.split("reply_buyer_")[1]
-    await state.update_data(reply_buyer_id=buyer_id)
+	buyer_id = callback.data.split("reply_buyer_")[1]
+	await state.update_data(reply_buyer_id=buyer_id)
 
-    await callback.message.answer("✍️ Напишите ответ покупателю:")
-    await state.set_state(ContactSeller.waiting_reply_message)
-    await callback.answer()
+	await callback.message.answer("✍️ Напишите ответ покупателю:")
+	await state.set_state(ContactSeller.waiting_reply_message)
+	await callback.answer()
 
 @dp.message(ContactSeller.waiting_reply_message)
 async def forward_to_buyer(message: Message, state: FSMContext):
-    data = await state.get_data()
-    buyer_id = data.get("reply_buyer_id")
+	data = await state.get_data()
+	buyer_id = data.get("reply_buyer_id")
 
-    if not buyer_id:
-        await message.answer("❌ Покупатель не найден.")
-        await state.clear()
-        return
+	if not buyer_id:
+		await message.answer("❌ Покупатель не найден.")
+		await state.clear()
+		return
 
-    if not message.text:
-        await message.answer("Отправьте текстовое сообщение.")
-        return
+	if not message.text:
+		await message.answer("Отправьте текстовое сообщение.")
+		return
 
-    if len(message.text) > 1000:
-        await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
-        return
+	if len(message.text) > 1000:
+		await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
+		return
 
-    seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    seller = seller_result.data[0] if seller_result.data else None
-    shop_name = seller["shop_name"] if seller else "Продавец"
+	seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+	seller = seller_result.data[0] if seller_result.data else None
+	shop_name = seller["shop_name"] if seller else "Продавец"
 
-    await bot.send_message(
-        int(buyer_id),
-        f"💬 Ответ от продавца {shop_name}\n\n"
-        f"📝 {message.text}",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text="✍️ Ответить продавцу",
-                callback_data=f"msg_seller_{message.from_user.id}"
-            )]
-        ])
-    )
+	await bot.send_message(
+		int(buyer_id),
+		f"💬 Ответ от продавца {shop_name}\n\n"
+		f"📝 {message.text}",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(
+				text="✍️ Ответить продавцу",
+				callback_data=f"msg_seller_{message.from_user.id}"
+			)]
+		])
+	)
 
-    await message.answer("✅ Ответ отправлен покупателю!")
-    await state.clear()
+	await message.answer("✅ Ответ отправлен покупателю!")
+	await state.clear()
 
 @dp.callback_query(lambda c: c.data.startswith("order_status_"))
 async def update_order_status(callback: CallbackQuery):
-    parts = callback.data.split("_")
-    order_id = parts[2]
-    status = parts[3]
+	parts = callback.data.split("_")
+	order_id = parts[2]
+	status = parts[3]
 
-    seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(callback.from_user.id)).execute()
-    if not seller_check.data:
-        await callback.answer("⛔ Доступ запрещён")
-        return
+	seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(callback.from_user.id)).execute()
+	if not seller_check.data:
+		await callback.answer("⛔ Доступ запрещён")
+		return
 
-    seller_id = seller_check.data[0]["id"]
-    order_check = supabase.table("orders").select("id").eq("id", order_id).eq("seller_id", seller_id).execute()
-    if not order_check.data:
-        await callback.answer("⛔ Это не ваш заказ")
-        return
+	seller_id = seller_check.data[0]["id"]
+	order_check = supabase.table("orders").select("id").eq("id", order_id).eq("seller_id", seller_id).execute()
+	if not order_check.data:
+		await callback.answer("⛔ Это не ваш заказ")
+		return
 
-    status_map = {
-        "assembly": "📦 В сборке",
-        "shipped": "🚚 Отправлен",
-        "done": "✔️ Выполнен"
-    }
-    status_text = status_map.get(status, status)
+	status_map = {
+		"assembly": "📦 В сборке",
+		"shipped": "🚚 Отправлен",
+		"done": "✔️ Выполнен"
+	}
+	status_text = status_map.get(status, status)
 
-    supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
+	supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
 
-    order = supabase.table("orders").select("*").eq("id", order_id).execute()
-    if order.data:
-        buyer_id = order.data[0].get("buyer_telegram_id")
-        if buyer_id:
-            try:
-                await bot.send_message(
-                    int(buyer_id),
-                    f"🛍 Обновление заказа #{order_id}\n\n"
-                    f"Статус изменён: {status_text}\n\n"
-                    f"Спасибо что выбрали Nevo! 🙏"
-                )
-            except Exception as e:
-                print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
+	order = supabase.table("orders").select("*").eq("id", order_id).execute()
+	if order.data:
+		buyer_id = order.data[0].get("buyer_telegram_id")
+		if buyer_id:
+			try:
+				await bot.send_message(
+					int(buyer_id),
+					f"🛍 Обновление заказа #{order_id}\n\n"
+					f"Статус изменён: {status_text}\n\n"
+					f"Спасибо что выбрали Nevo! 🙏"
+				)
+			except Exception as e:
+				print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
-    await callback.message.edit_reply_markup(reply_markup=None)
-    await callback.answer(f"Статус обновлён: {status_text}")
+	await callback.message.edit_reply_markup(reply_markup=None)
+	await callback.answer(f"Статус обновлён: {status_text}")
 
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message, state: FSMContext):
-    await state.clear()
-    await message.answer(
-        "💬 Поддержка Nevo\n\n"
-        "Опишите вашу проблему или вопрос — мы ответим в ближайшее время 👇",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="❌ Отмена", callback_data="support_cancel")]
-        ])
-    )
-    await state.set_state(SupportState.waiting_message)
+	await state.clear()
+	await message.answer(
+		"💬 Поддержка Nevo\n\n"
+		"Опишите вашу проблему или вопрос — мы ответим в ближайшее время 👇",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="❌ Отмена", callback_data="support_cancel")]
+		])
+	)
+	await state.set_state(SupportState.waiting_message)
 
 @dp.callback_query(lambda c: c.data == "support_cancel")
 async def support_cancel(callback: CallbackQuery, state: FSMContext):
-    await state.clear()
-    await callback.message.edit_reply_markup(reply_markup=None)
-    await callback.answer("Отменено")
+	await state.clear()
+	await callback.message.edit_reply_markup(reply_markup=None)
+	await callback.answer("Отменено")
 
 @dp.message(SupportState.waiting_message)
 async def support_message_received(message: Message, state: FSMContext):
-    if not message.text:
-        await message.answer("Пожалуйста, отправьте текстовое сообщение.")
-        return
-    if len(message.text) > 2000:
-        await message.answer("Сообщение слишком длинное. Максимум 2000 символов.")
-        return
+	if not message.text:
+		await message.answer("Пожалуйста, отправьте текстовое сообщение.")
+		return
+	if len(message.text) > 2000:
+		await message.answer("Сообщение слишком длинное. Максимум 2000 символов.")
+		return
 
-    user = message.from_user
-    username = f"@{user.username}" if user.username else f"id:{user.id}"
+	user = message.from_user
+	username = f"@{user.username}" if user.username else f"id:{user.id}"
 
-    # Определяем — продавец или покупатель
-    seller_result = supabase.table("sellers").select("shop_name, plan").eq("telegram_id", str(user.id)).execute()
-    if seller_result.data:
-        seller = seller_result.data[0]
-        role = f"🏪 Продавец — {seller['shop_name']} ({seller.get('plan', 'free')})"
-    else:
-        role = "🛒 Покупатель"
+	# Определяем — продавец или покупатель
+	seller_result = supabase.table("sellers").select("shop_name, plan").eq("telegram_id", str(user.id)).execute()
+	if seller_result.data:
+		seller = seller_result.data[0]
+		role = f"🏪 Продавец — {seller['shop_name']} ({seller.get('plan', 'free')})"
+	else:
+		role = "🛒 Покупатель"
 
-    await bot.send_message(
-        ADMIN_CHAT_ID,
-        f"🆘 Обращение в поддержку\n\n"
-        f"👤 {user.full_name}\n"
-        f"🔗 {username}\n"
-        f"🆔 {user.id}\n"
-        f"{role}\n\n"
-        f"📝 {message.text}",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(
-                text="↩️ Ответить",
-                callback_data=f"support_reply_{user.id}"
-            )]
-        ])
-    )
+	await bot.send_message(
+		ADMIN_CHAT_ID,
+		f"🆘 Обращение в поддержку\n\n"
+		f"👤 {user.full_name}\n"
+		f"🔗 {username}\n"
+		f"🆔 {user.id}\n"
+		f"{role}\n\n"
+		f"📝 {message.text}",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(
+				text="↩️ Ответить",
+				callback_data=f"support_reply_{user.id}"
+			)]
+		])
+	)
 
-    await message.answer(
-        "✅ Сообщение отправлено!\n\n"
-        "Мы ответим вам в ближайшее время. Обычно — в течение нескольких часов."
-    )
-    await state.clear()
+	await message.answer(
+		"✅ Сообщение отправлено!\n\n"
+		"Мы ответим вам в ближайшее время. Обычно — в течение нескольких часов."
+	)
+	await state.clear()
 
 @dp.callback_query(lambda c: c.data.startswith("support_reply_"))
 async def support_reply_start(callback: CallbackQuery, state: FSMContext):
-    if callback.from_user.id != ADMIN_CHAT_ID:
-        await callback.answer("⛔ Нет доступа", show_alert=True)
-        return
-    user_id = callback.data.split("support_reply_")[1]
-    await state.update_data(support_user_id=user_id)
-    await callback.message.answer(
-        f"✍️ Напишите ответ пользователю {user_id}:"
-    )
-    await state.set_state(SupportState.waiting_reply)
-    await callback.answer()
+	if callback.from_user.id != ADMIN_CHAT_ID:
+		await callback.answer("⛔ Нет доступа", show_alert=True)
+		return
+	user_id = callback.data.split("support_reply_")[1]
+	await state.update_data(support_user_id=user_id)
+	await callback.message.answer(
+		f"✍️ Напишите ответ пользователю {user_id}:"
+	)
+	await state.set_state(SupportState.waiting_reply)
+	await callback.answer()
 
 @dp.message(SupportState.waiting_reply)
 async def support_reply_send(message: Message, state: FSMContext):
-    if message.from_user.id != ADMIN_CHAT_ID:
-        await state.clear()
-        return
-    if not message.text:
-        await message.answer("Отправьте текстовое сообщение.")
-        return
+	if message.from_user.id != ADMIN_CHAT_ID:
+		await state.clear()
+		return
+	if not message.text:
+		await message.answer("Отправьте текстовое сообщение.")
+		return
 
-    data = await state.get_data()
-    user_id = data.get("support_user_id")
-    if not user_id:
-        await message.answer("❌ Пользователь не найден.")
-        await state.clear()
-        return
+	data = await state.get_data()
+	user_id = data.get("support_user_id")
+	if not user_id:
+		await message.answer("❌ Пользователь не найден.")
+		await state.clear()
+		return
 
-    try:
-        await bot.send_message(
-            int(user_id),
-            f"💬 Ответ от поддержки Nevo\n\n"
-            f"{message.text}\n\n"
-            f"Если остались вопросы — нажмите 💬 Поддержка"
-        )
-        await message.answer(f"✅ Ответ отправлен пользователю {user_id}!")
-    except Exception as e:
-        await message.answer(f"❌ Не удалось отправить: {e}")
+	try:
+		await bot.send_message(
+			int(user_id),
+			f"💬 Ответ от поддержки Nevo\n\n"
+			f"{message.text}\n\n"
+			f"Если остались вопросы — нажмите 💬 Поддержка"
+		)
+		await message.answer(f"✅ Ответ отправлен пользователю {user_id}!")
+	except Exception as e:
+		await message.answer(f"❌ Не удалось отправить: {e}")
 
-    await state.clear()
+	await state.clear()
 
 @dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
-    seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-    
-    if seller_result.data and seller_result.data[0]["status"] == "active":
-        # ПРОДАВЕЦ — показываем входящие заказы
-        seller = seller_result.data[0]
-        orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=False).limit(20).execute()
-        
-        if not orders.data:
-            await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
-            return
-        
-        for order in orders.data:
-            items = order.get("items", [])
-            items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
-            status = "✅ Принят" if order["status"] == "pending" else order["status"]
-            date = order["created_at"][:10] if order.get("created_at") else ""
-            await message.answer(
-                f"🆔 #{order['id']}\n"
-                f"👤 {order['buyer_name']}\n"
-                f"📞 {order['buyer_phone']}\n"
-                f"📍 {order['buyer_address']}\n"
-                f"🛍 {items_text}\n"
-                f"💰 {order['total']:,} ₽\n"
-                f"📅 {date}\n"
-                f"Статус: {status}",
-                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                    [
-                        InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-                        InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
-                    ],
-                    [
-                        InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
-                    ]
-                ])
-            )
-    else:
-        # ПОКУПАТЕЛЬ — отправляем в приложение
-        await message.answer(
-            "🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=profile"))]
-            ])
-        )
-               
+	seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
+	
+	if seller_result.data and seller_result.data[0]["status"] == "active":
+		# ПРОДАВЕЦ — показываем входящие заказы
+		seller = seller_result.data[0]
+		orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=False).limit(20).execute()
+		
+		if not orders.data:
+			await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
+			return
+		
+		for order in orders.data:
+			items = order.get("items", [])
+			items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
+			status = "✅ Принят" if order["status"] == "pending" else order["status"]
+			date = order["created_at"][:10] if order.get("created_at") else ""
+			await message.answer(
+				f"🆔 #{order['id']}\n"
+				f"👤 {order['buyer_name']}\n"
+				f"📞 {order['buyer_phone']}\n"
+				f"📍 {order['buyer_address']}\n"
+				f"🛍 {items_text}\n"
+				f"💰 {order['total']:,} ₽\n"
+				f"📅 {date}\n"
+				f"Статус: {status}",
+				reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+					[
+						InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
+						InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
+					],
+					[
+						InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
+					]
+				])
+			)
+	else:
+		# ПОКУПАТЕЛЬ — отправляем в приложение
+		await message.answer(
+			"🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
+			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=profile"))]
+			])
+		)
+			   
 async def check_subscriptions():
-    while True:
-        try:
-            now = datetime.now(timezone.utc)
-            soon = (now + timedelta(days=3)).isoformat()
-            today = now.date().isoformat()
+	while True:
+		try:
+			now = datetime.now(timezone.utc)
+			soon = (now + timedelta(days=3)).isoformat()
+			today = now.date().isoformat()
 
-            # Истекают в ближайшие 3 дня — предупреждаем (не чаще 1 раза в день)
-            expiring = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
-            for seller in expiring.data or []:
-                last = seller.get("subscription_expiring_notified_at", "")
-                if last and last[:10] == today:
-                    continue
-                expires = seller.get("plan_expires_at", "")[:10]
-                plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
-                try:
-                    await bot.send_message(
-                        int(seller["telegram_id"]),
-                        f"⚠️ Ваша подписка {plan_name} истекает {expires}!\n\n"
-                        f"Продлите подписку чтобы не потерять доступ к товарам 👇",
-                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                            [InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
-                        ])
-                    )
-                    supabase.table("sellers").update({
-                        "subscription_expiring_notified_at": now.isoformat()
-                    }).eq("id", seller["id"]).execute()
-                except:
-                    pass
+			# Истекают в ближайшие 3 дня — предупреждаем (не чаще 1 раза в день)
+			expiring = supabase.table("sellers").select("*").neq("plan", "free").lte("plan_expires_at", soon).gte("plan_expires_at", now.isoformat()).execute()
+			for seller in expiring.data or []:
+				last = seller.get("subscription_expiring_notified_at", "")
+				if last and last[:10] == today:
+					continue
+				expires = seller.get("plan_expires_at", "")[:10]
+				plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
+				try:
+					await bot.send_message(
+						int(seller["telegram_id"]),
+						f"⚠️ Ваша подписка {plan_name} истекает {expires}!\n\n"
+						f"Продлите подписку чтобы не потерять доступ к товарам 👇",
+						reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+							[InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
+						])
+					)
+					supabase.table("sellers").update({
+						"subscription_expiring_notified_at": now.isoformat()
+					}).eq("id", seller["id"]).execute()
+				except:
+					pass
 
-            # Уже истекли — деактивируем и уведомляем (только один раз)
-            expired = supabase.table("sellers").select("*").neq("plan", "free").eq("active", True).lt("plan_expires_at", now.isoformat()).execute()
-            for seller in expired.data or []:
-                supabase.table("sellers").update({
-                    "active": False,
-                    "subscription_expired_notified_at": now.isoformat()
-                }).eq("id", seller["id"]).execute()
-                try:
-                    await bot.send_message(
-                        int(seller["telegram_id"]),
-                        f"❌ Ваша подписка истекла!\n\n"
-                        f"Товары магазина скрыты от покупателей.\n"
-                        f"Продлите подписку чтобы восстановить доступ 👇",
-                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                            [InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
-                        ])
-                    )
-                except:
-                    pass
+			# Уже истекли — деактивируем и уведомляем (только один раз)
+			expired = supabase.table("sellers").select("*").neq("plan", "free").eq("active", True).lt("plan_expires_at", now.isoformat()).execute()
+			for seller in expired.data or []:
+				supabase.table("sellers").update({
+					"active": False,
+					"subscription_expired_notified_at": now.isoformat()
+				}).eq("id", seller["id"]).execute()
+				try:
+					await bot.send_message(
+						int(seller["telegram_id"]),
+						f"❌ Ваша подписка истекла!\n\n"
+						f"Товары магазина скрыты от покупателей.\n"
+						f"Продлите подписку чтобы восстановить доступ 👇",
+						reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+							[InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
+						])
+					)
+				except:
+					pass
 
-        except Exception as e:
-            print(f"Subscription check error: {e}")
-        await asyncio.sleep(86400)
+		except Exception as e:
+			print(f"Subscription check error: {e}")
+		await asyncio.sleep(86400)
 
 async def main():
-    from aiohttp import web
-    import api as api_module
+	from aiohttp import web
+	import api as api_module
 
-    runner = web.AppRunner(api_module.app)
-    await runner.setup()
-    site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
-    await site.start()
-    print(f"API запущен на порту {os.getenv('PORT', 8080)}")
+	runner = web.AppRunner(api_module.app)
+	await runner.setup()
+	site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
+	await site.start()
+	print(f"API запущен на порту {os.getenv('PORT', 8080)}")
 
-    asyncio.create_task(check_subscriptions())
+	asyncio.create_task(check_subscriptions())
 
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(
-        bot,
-        allowed_updates=dp.resolve_used_update_types()
-    )
+	await bot.delete_webhook(drop_pending_updates=True)
+	await dp.start_polling(
+		bot,
+		allowed_updates=dp.resolve_used_update_types()
+	)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+	asyncio.run(main())
