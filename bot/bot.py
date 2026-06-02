@@ -17,7 +17,7 @@ if not TOKEN:
     raise RuntimeError("BOT_TOKEN environment variable is not set")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
-ADMIN_CHAT_ID = 1459174454
+ADMIN_CHAT_ID = 8730894327
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
@@ -954,7 +954,11 @@ async def main():
 
     asyncio.create_task(check_subscriptions())
 
-    await bot.delete_webhook(drop_pending_updates=True)
+try:
+        await bot.delete_webhook(drop_pending_updates=True)
+    except Exception:
+        pass
+    await asyncio.sleep(2)
     await dp.start_polling(
         bot,
         allowed_updates=dp.resolve_used_update_types()
