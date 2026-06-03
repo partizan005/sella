@@ -955,7 +955,7 @@ async def main():
 
 	runner = web.AppRunner(api_module.app)
 	await runner.setup()
-	site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 8080)))
+	site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 80)))
 	await site.start()
 	print(f"API запущен на порту {os.getenv('PORT', 8080)}")
 
