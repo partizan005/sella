@@ -1303,8 +1303,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 }
 
 .product-action-bar-inner {
-    display: grid;
-    grid-template-columns: 0.92fr 1.08fr;
+    display: flex;
     gap: 10px;
     max-width: 720px;
     margin: 0 auto;
@@ -1366,6 +1365,31 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 .product-action-btn-secondary:active {
     transform: scale(0.985);
     background: rgba(185, 146, 114, 0.14);
+}
+.product-action-btn-fav {
+    flex: 0 0 52px;
+    width: 52px;
+    background: rgba(185, 146, 114, 0.10);
+    color: var(--text-secondary);
+    border: 1px solid rgba(185, 146, 114, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.18s ease, background 0.2s ease, color 0.2s ease;
+}
+.product-action-btn-fav:active {
+    transform: scale(0.9);
+}
+.product-action-btn-fav.active {
+    background: rgba(233, 91, 79, 0.12);
+    border-color: rgba(233, 91, 79, 0.30);
+    color: #e95b4f;
+}
+.product-action-btn-fav.active svg {
+    fill: #e95b4f;
+    stroke: #e95b4f;
+}
+
+.product-action-btn-primary {
+    flex: 1;
 }
 
 
@@ -2241,17 +2265,15 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     <div class="products-grid" id="perfumeGrid">
         <div class="loading">Загрузка...</div>
     </div>
-    <div class="category-page" id="favoritesPage" style="display:none;">
-        <div class="category-hero">
-            <div class="category-hero-kicker">Избранное</div>
-            <div class="category-hero-title">Мои товары</div>
-            <div class="category-hero-subtitle">
-                Сохранённые товары для быстрого доступа
-            </div>
-        </div>
-    
-        <div class="products-grid" id="favoritesGrid"></div>
+</div>
+
+<div class="category-page" id="favoritesPage" style="display:none;">
+    <div class="category-hero">
+        <div class="category-hero-kicker">Избранное</div>
+        <div class="category-hero-title">Мои товары</div>
+        <div class="category-hero-subtitle">Сохранённые товары для быстрого доступа</div>
     </div>
+    <div class="products-grid" id="favoritesGrid"></div>
 </div>
         <!-- ПОИСК -->
         <div class="search-page" id="searchPage">
@@ -2369,14 +2391,14 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 <button class="product-action-btn product-action-btn-secondary" id="productContactBtn" style="display:none;">
                     Написать продавцу
                 </button>
+                <button class="product-action-btn product-action-btn-fav" id="productFavBtn" onclick="onFavBtnClick()" aria-label="В избранное">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
+                    </svg>
+                </button>
                 <button class="product-action-btn product-action-btn-primary" id="productAddBtn">
                     В корзину
                 </button>
-                <button
-    id="productFavBtn"
-    class="product-action-btn product-action-btn-secondary">
-    ❤️ В избранное
-</button>
             </div>
         </div>
         <!-- КОРЗИНА -->
@@ -2443,7 +2465,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     <span class="nav-label">Главная</span>
                 </span>
             </button>
-
+        
             <button class="nav-item" data-nav="search" onclick="openSearch()">
                 <span class="nav-pill">
                     <span class="nav-icon">
@@ -2455,7 +2477,18 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     <span class="nav-label">Поиск</span>
                 </span>
             </button>
-
+        
+            <button class="nav-item" data-nav="favorites" onclick="openFavorites()">
+                <span class="nav-pill">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
+                        </svg>
+                    </span>
+                    <span class="nav-label">Избранное</span>
+                </span>
+            </button>
+        
             <button class="nav-item nav-badge-wrap" data-nav="cart" onclick="openCart()">
                 <span class="nav-pill">
                     <span class="nav-icon">
@@ -2470,7 +2503,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                     <span id="cartBadge">0</span>
                 </span>
             </button>
-
+        
             <button class="nav-item" data-nav="profile" onclick="openProfile()">
                 <span class="nav-pill">
                     <span class="nav-icon">
@@ -2506,6 +2539,7 @@ function updateTelegramBackButton(pageId) {
         pageId === 'shoesPage' ||
         pageId === 'accessoriesPage' ||
         pageId === 'perfumePage' ||
+        pageId === 'favoritesPage' ||
         pageId === 'productPage' ||
         pageId === 'orderPage' ||
         pageId === 'searchPage';
@@ -2552,10 +2586,75 @@ setTimeout(() => {
     } catch (e) { console.error('[heartbeat] init', e); }
 }, 500);
 
-        const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
-        const CART_STORAGE_KEY = 'nevo_cart_v1';
+const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
+const CART_STORAGE_KEY = 'nevo_cart_v1';
+const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
+
+function loadFavorites() {
+    try {
+        const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+        favorites = stored ? JSON.parse(stored) : [];
+        if (!Array.isArray(favorites)) favorites = [];
+    } catch(e) {
+        favorites = [];
+    }
+}
+
+function saveFavorites() {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+}
+
+function isFavorite(productId) {
+    return favorites.includes(String(productId));
+}
+
+function toggleFavorite(productId) {
+    const id = String(productId);
+    if (isFavorite(id)) {
+        favorites = favorites.filter(f => f !== id);
+        showToast('Удалено из избранного');
+    } else {
+        favorites.push(id);
+        showToast('Добавлено в избранное ❤️');
+    }
+    saveFavorites();
+}
+
+// Вызывается с карточки в каталоге
+function onFavClick(event, productId) {
+    event.stopPropagation();
+    toggleFavorite(productId);
+    // Обновляем кнопку на карточке
+    const btn = event.currentTarget;
+    btn.classList.toggle('active', isFavorite(productId));
+    // Если страница избранного открыта — перерисовываем
+    if (document.getElementById('favoritesPage')?.style.display === 'block') {
+        renderFavoritesPage();
+    }
+}
+
+// Вызывается с нижней панели на странице товара
+function onFavBtnClick() {
+    const product = window._openProduct;
+    if (!product) return;
+    toggleFavorite(product.id);
+    // Обновляем иконку в action bar
+    const btn = document.getElementById('productFavBtn');
+    if (btn) btn.classList.toggle('active', isFavorite(product.id));
+    // Обновляем кнопку на карточке в каталоге если видна
+    document.querySelectorAll('.fav-btn').forEach(b => {
+        if (String(b.dataset.id) === String(product.id)) {
+            b.classList.toggle('active', isFavorite(product.id));
+        }
+    });
+    // Если страница избранного открыта — перерисовываем
+    if (document.getElementById('favoritesPage')?.style.display === 'block') {
+        renderFavoritesPage();
+    }
+}
 
         let cart = [];
+        loadFavorites();
         let currentCategory = null;
         let currentProduct = null;
         let selectedSize = null;
@@ -2939,12 +3038,13 @@ if (favBtn) {
         loadFavorites();
 
         // ===== НАВИГАЦИЯ =====
-        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage']);
+        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage']);
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
             cartPage: 'cart',
             searchPage: 'search',
-            profilePage: 'profile'
+            profilePage: 'profile',
+            favoritesPage: 'favorites'
         };
 
         let searchQuery = '';
@@ -2967,7 +3067,7 @@ if (favBtn) {
         }
 
         function updatePage(pageId) {
-            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
@@ -3178,12 +3278,15 @@ async function loadOrdersFromSupabase() {
 }
 
 function goBack() {
-            if (currentProduct) {
-                currentProduct = null;
-                if (currentCategory === 'search') {
-        openSearch();
-} else if (currentCategory === 'clothes') {
-        updatePage('clothesPage');
+    if (currentProduct) {
+    currentProduct = null;
+    if (currentCategory === 'search') {
+    openSearch();
+} else if (currentCategory === 'favorites') {
+    updatePage('favoritesPage');
+    renderFavoritesPage();
+ } else if (currentCategory === 'clothes') {
+    updatePage('clothesPage');
 } else if (currentCategory === 'beauty') {
     updatePage('beautyPage');
 } else if (currentCategory === 'shoes') {
@@ -3342,7 +3445,70 @@ function goBack() {
             addOrderToHistory(order);
             return order;
         }
+        function openFavorites() {
+    currentCategory = 'favorites';
+    currentProduct = null;
+    updatePage('favoritesPage');
+    renderFavoritesPage();
+}
 
+function renderFavoritesPage() {
+    const grid = document.getElementById('favoritesGrid');
+    if (!grid) return;
+
+    const catalog = window._catalog || [];
+    const items = catalog.filter(item => isFavorite(item.id));
+
+    if (!items.length) {
+        grid.innerHTML = `
+            <div style="grid-column:1/-1;text-align:center;padding:40px 16px;">
+                <div style="font-size:32px;margin-bottom:12px;">🤍</div>
+                <div style="font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px;">Пока пусто</div>
+                <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:20px;">Нажмите ❤️ на товаре,<br>чтобы сохранить его здесь</div>
+                <button onclick="goHome()" style="
+                    display:inline-flex;align-items:center;gap:8px;
+                    padding:12px 24px;
+                    background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));
+                    color:#fff;border:none;border-radius:14px;
+                    font-family:var(--font-ui);font-size:13px;font-weight:700;
+                    letter-spacing:0.5px;cursor:pointer;
+                    box-shadow:0 6px 18px rgba(122,92,67,0.18);">
+                    В каталог
+                </button>
+            </div>`;
+        return;
+    }
+
+    grid.innerHTML = items.map((item, index) => `
+        <div class="product-card" onclick="openFavProduct('${escHtml(String(item.id))}')">
+            <button class="fav-btn active" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="Удалить из избранного">
+                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
+            <div class="product-img">
+                ${item.photo
+                    ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
+                    : `<div style="font-size:48px;">${item.icon || '🛍'}</div>`
+                }
+            </div>
+            <div class="product-info">
+                <div class="product-badges">
+                    ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
+                </div>
+                ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                <div class="product-name">${escHtml(item.name)}</div>
+                <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart(window._catalog.find(p=>String(p.id)==='${escHtml(String(item.id))}'))">В корзину</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function openFavProduct(productId) {
+    const product = (window._catalog || []).find(p => String(p.id) === String(productId));
+    if (!product) return;
+    currentCategory = 'favorites';
+    openProductDetail(product);
+}
         function openCategory(type) {
     currentCategory = type;
     currentProduct = null;
@@ -3614,7 +3780,7 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
 
             grid.innerHTML = normalized.map((item, index) => `
                 <div class="product-card" onclick="openProductById('${category}', ${index})">
-                    <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
+                    <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
                         <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
                     </button>
                     <div class="product-img">
