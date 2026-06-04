@@ -3258,6 +3258,7 @@ loadOrderHistory();
     renderThemePicker();
     await loadOrdersFromSupabase();
     renderOrderHistory();
+    await loadFavorites();
     updateProfileFavCount();
 }
 
@@ -3321,7 +3322,8 @@ function goBack() {
     if (prev === 'profile') {
         openProfile();
     } else {
-        openHomePage();
+        updatePage('favoritesPage');
+        renderFavoritesPage();
     }
 } else if (currentCategory === 'clothes') {
     updatePage('clothesPage');
@@ -3419,7 +3421,6 @@ function goBack() {
         const textMatch = (
             name.includes(normalizedQuery) ||
             brand.includes(normalizedQuery) ||
-            description.includes(normalizedQuery) ||
             article.includes(normalizedQuery)
         );
         if (textMatch) return true;
