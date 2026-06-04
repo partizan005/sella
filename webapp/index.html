@@ -2588,13 +2588,43 @@ const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
 const CART_STORAGE_KEY = 'nevo_cart_v1';
 const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
 
-function loadFavorites() {
+function getTgId() {
     try {
-        const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
-        favorites = stored ? JSON.parse(stored) : [];
-        if (!Array.isArray(favorites)) favorites = [];
+        if (tg.initDataUnsafe?.user?.id) return String(tg.initDataUnsafe.user.id);
+        if (tg.initData) {
+            const u = new URLSearchParams(tg.initData).get('user');
+            if (u) return String(JSON.parse(u).id);
+        }
+    } catch(e) {}
+    return null;
+}
+
+async function loadFavorites() {
+    const tgId = getTgId();
+    if (!tgId) {
+        // Гость — грузим из localStorage как fallback
+        try {
+            const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+            favorites = stored ? JSON.parse(stored) : [];
+            if (!Array.isArray(favorites)) favorites = [];
+        } catch(e) { favorites = []; }
+        return;
+    }
+    try {
+        const { data, error } = await db.from('favorites')
+            .select('product_id')
+            .eq('telegram_id', tgId);
+        if (error) throw error;
+        favorites = (data || []).map(r => String(r.product_id));
+        // Синхронизируем localStorage
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
     } catch(e) {
-        favorites = [];
+        // Fallback на localStorage если Supabase недоступен
+        try {
+            const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+            favorites = stored ? JSON.parse(stored) : [];
+            if (!Array.isArray(favorites)) favorites = [];
+        } catch(_) { favorites = []; }
     }
 }
 
@@ -2606,9 +2636,13 @@ function isFavorite(productId) {
     return favorites.includes(String(productId));
 }
 
-function toggleFavorite(productId) {
+async function toggleFavorite(productId) {
     const id = String(productId);
-    if (isFavorite(id)) {
+    const tgId = getTgId();
+    const wasFav = isFavorite(id);
+
+    // Обновляем локально сразу — UI реагирует мгновенно
+    if (wasFav) {
         favorites = favorites.filter(f => f !== id);
         showToast('Удалено из избранного');
     } else {
@@ -2616,6 +2650,22 @@ function toggleFavorite(productId) {
         showToast('Добавлено в избранное ❤️');
     }
     saveFavorites();
+
+    // Синхронизируем с Supabase в фоне
+    if (!tgId) return;
+    try {
+        if (wasFav) {
+            await db.from('favorites')
+                .delete()
+                .eq('telegram_id', tgId)
+                .eq('product_id', id);
+        } else {
+            await db.from('favorites')
+                .upsert({ telegram_id: tgId, product_id: id });
+        }
+    } catch(e) {
+        console.warn('[favorites] sync error:', e);
+    }
 }
 
 // Вызывается с карточки в каталоге
@@ -2652,7 +2702,6 @@ function onFavBtnClick() {
 }
 
         let cart = [];
-        loadFavorites();
         let currentCategory = null;
         let currentProduct = null;
         let selectedSize = null;
@@ -2943,9 +2992,15 @@ if (favBtn) {
 }
     }
 }
-        loadOrderHistory();
+loadOrderHistory();
         loadCart();
-        loadFavorites();
+        loadFavorites().then(() => {
+            document.querySelectorAll('.fav-btn').forEach(btn => {
+                if (btn.dataset.id) {
+                    btn.classList.toggle('active', isFavorite(btn.dataset.id));
+                }
+            });
+        });
 
         // ===== НАВИГАЦИЯ =====
         const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage']);
