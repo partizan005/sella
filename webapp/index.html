@@ -3258,6 +3258,7 @@ loadOrderHistory();
     renderThemePicker();
     await loadOrdersFromSupabase();
     renderOrderHistory();
+    updateProfileFavCount();
 }
 
 async function loadOrdersFromSupabase() {
@@ -3315,12 +3316,12 @@ function goBack() {
     if (currentCategory === 'search') {
     openSearch();
 } else if (currentCategory === 'favorites') {
-    if (_favPrevPage === 'profile') {
-        _favPrevPage = null;
+    const prev = _favPrevPage;
+    _favPrevPage = null;
+    if (prev === 'profile') {
         openProfile();
     } else {
-        updatePage('favoritesPage');
-        renderFavoritesPage();
+        openHomePage();
     }
 } else if (currentCategory === 'clothes') {
     updatePage('clothesPage');
@@ -4246,6 +4247,9 @@ function openProductDetail(product) {
     }
 
     updatePage('productPage');
+    // Обновляем состояние кнопки избранного
+    const favBtn = document.getElementById('productFavBtn');
+    if (favBtn) favBtn.classList.toggle('active', isFavorite(product.id));
 
     requestAnimationFrame(() => {
         window.scrollTo({ top: 0, behavior: 'auto' });
