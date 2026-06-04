@@ -2488,14 +2488,15 @@ stroke-width: 2.2;
                 </span>
             </button>
         
-            <button class="nav-item" data-nav="favorites" onclick="openFavorites()">
+            <button class="nav-item nav-badge-wrap" data-nav="favorites" onclick="openFavorites()">
                 <span class="nav-pill">
                     <span class="nav-icon nav-icon-fav">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="2.2">
                             <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
                         </svg>
                     </span>
                     <span class="nav-label">Избранное</span>
+                    <span id="favBadge" style="display:none;position:absolute;top:2px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e95b4f;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.16);"></span>
                 </span>
             </button>
         
@@ -2630,6 +2631,7 @@ async function loadFavorites() {
         favorites = (data || []).map(r => String(r.product_id));
         // Синхронизируем localStorage
         localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+        updateFavBadge();
     } catch(e) {
         // Fallback на localStorage если Supabase недоступен
         try {
@@ -2662,6 +2664,7 @@ async function toggleFavorite(productId) {
         showToast('Добавлено в избранное ❤️');
     }
     saveFavorites();
+    updateFavBadge();
 
     // Синхронизируем с Supabase в фоне
     if (!tgId) return;
@@ -4690,6 +4693,17 @@ function addToCart(product, options = {}) {
                 }
             }
         }
+        function updateFavBadge() {
+    const badge = document.getElementById('favBadge');
+    if (!badge) return;
+    const count = favorites.length;
+    if (count > 0) {
+        badge.style.display = 'block';
+        badge.innerText = count;
+    } else {
+        badge.style.display = 'none';
+    }
+}
 
         function renderCart() {
     const container = document.getElementById('cartItems');
