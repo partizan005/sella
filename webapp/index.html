@@ -3114,18 +3114,17 @@ loadOrderHistory();
         }
 
         function openSearch() {
-            currentCategory = null;
-            currentProduct = null;
-            document.body.classList.add('search-mode');
-            updatePage('searchPage');
-            const input = document.getElementById('searchInput');
-            if (input) {
-                input.value = searchQuery;
-                input.focus();
-            }
-            renderSearchResults(getSearchMatches(searchQuery), searchQuery);
-            
-        }
+    currentCategory = null;
+    currentProduct = null;
+    document.body.classList.add('search-mode');
+    updatePage('searchPage');
+    const input = document.getElementById('searchInput');
+    if (input) {
+        input.value = searchQuery;
+        setTimeout(() => input.focus(), 120);
+    }
+    renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+}
         
         
         function closeSearch() {
@@ -3397,18 +3396,22 @@ function goBack() {
 }
 
 
-        function runSearch(query) {
+function runSearch(query) {
             searchQuery = query;
             renderSearchResults(getSearchMatches(query), query);
         }
-        function openSearchResult(index) {
+function openSearchResult(index) {
     const matches = getSearchMatches(searchQuery);
     const item = matches[index];
 
     if (!item) return;
 
     const input = document.getElementById('searchInput');
-    if (input) input.blur();
+    if (input) {
+        input.blur();
+        input.readOnly = true;
+        setTimeout(() => { input.readOnly = false; }, 150);
+    }
 
     document.body.classList.remove('search-mode');
 
