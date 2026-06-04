@@ -69,8 +69,17 @@ async def send_order(request):
         data = await request.json()
 
         init_data = data.get("init_data", "")
-        if not init_data:
-            return web.json_response({"ok": False, "error": "Missing Telegram signature"}, status=403)
+if init_data:
+    try:
+        parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
+        received_hash = parsed.pop("hash", "")
+        data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+        secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
+        expected_hash = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
+        if received_hash != expected_hash:
+            return web.json_response({"ok": False, "error": "Invalid Telegram signature"}, status=403)
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid Telegram signature"}, status=403)
         try:
             parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
             received_hash = parsed.pop("hash", "")
