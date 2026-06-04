@@ -758,7 +758,14 @@ letter-spacing: -0.1px;
             fill: #e95b4f;
             stroke: #e95b4f;
         }
-
+        #productFavBtn.active svg {
+    fill: #e95b4f;
+    stroke: #e95b4f;
+}
+#productFavBtn:active,
+#productShareBtn:active {
+    transform: scale(0.85);
+}
         .product-card {
             position: relative;
             overflow: hidden;
@@ -2382,7 +2389,24 @@ stroke-width: 2.2;
 
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail" id="productPage">
-            <div class="product-detail-img" id="productImg"></div>
+            <div style="position:relative;">
+                <div class="product-detail-img" id="productImg"></div>
+                <div style="position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:8px;z-index:10;">
+                    <button id="productFavBtn" onclick="onFavBtnClick()" aria-label="В избранное"
+                        style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
+                        </svg>
+                    </button>
+                    <button id="productShareBtn" onclick="shareProduct()" aria-label="Поделиться"
+                        style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                            <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
             <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
             <div class="product-detail-name" id="productName"></div>
             <div class="product-detail-shop" id="productShopName">Магазин: </div>
@@ -2420,11 +2444,6 @@ stroke-width: 2.2;
             <div class="product-action-bar-inner">
                 <button class="product-action-btn product-action-btn-secondary" id="productContactBtn" style="display:none;">
                     Написать продавцу
-                </button>
-                <button class="product-action-btn product-action-btn-fav" id="productFavBtn" onclick="onFavBtnClick()" aria-label="В избранное">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
-                    </svg>
                 </button>
                 <button class="product-action-btn product-action-btn-primary" id="productAddBtn">
                     В корзину
@@ -2736,7 +2755,20 @@ function onFavBtnClick() {
         renderFavoritesPage();
     }
 }
-
+function shareProduct() {
+    const product = window._openProduct;
+    if (!product) return;
+    const seller = product.seller_username || null;
+    const botName = 'sella_market_bot';
+    const url = seller
+        ? `https://t.me/${botName}?start=product_${product.id}`
+        : `https://t.me/${botName}`;
+    if (tg.shareToStory) {
+        tg.shareToStory(url);
+    } else {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(product.name)}`);
+    }
+}
         let cart = [];
         let currentCategory = null;
         let currentProduct = null;
