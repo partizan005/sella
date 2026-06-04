@@ -1747,17 +1747,19 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     white-space: nowrap;
     flex-shrink: 0;
 }
-        .nav-item {
+.nav-item {
     appearance: none;
     -webkit-appearance: none;
     border: none;
     background: transparent;
     margin: 0;
+    padding: 4px 0;
     min-width: 0;
+    flex: 1;
+    display: flex;
     align-items: center;
     justify-content: center;
     -webkit-tap-highlight-color: transparent;
-    
 }
 
 .nav-pill {
@@ -1767,7 +1769,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 9px 18px 8px;
+    padding: 9px 12px 9px;
     border-radius: 999px;
     transition: background 0.2s ease, transform 0.15s ease;
 }
@@ -1815,8 +1817,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     stroke-linejoin: round;
 }
 .nav-icon-fav svg {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.2;
 }
 
 .nav-label {
