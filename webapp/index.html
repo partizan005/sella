@@ -1814,6 +1814,10 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+.nav-icon-fav svg {
+    width: 28px;
+    height: 28px;
+}
 
 .nav-label {
     font-size: 11px;
@@ -1886,40 +1890,6 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     margin-top: -22px;
     flex: 0 0 auto;
     -webkit-tap-highlight-color: transparent;
-}
-
-.nav-fav-bubble {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background: linear-gradient(180deg,
-        color-mix(in srgb, var(--button) 88%, white 12%),
-        var(--button)
-    );
-    box-shadow:
-        0 8px 24px rgba(122, 92, 67, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    color: #fff;
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
-    border: 3px solid var(--bg);
-}
-
-.nav-fav-center:active .nav-fav-bubble {
-    transform: scale(0.88);
-    box-shadow: 0 4px 12px rgba(122, 92, 67, 0.25);
-}
-
-.nav-fav-center.active .nav-fav-bubble {
-    background: linear-gradient(180deg,
-        color-mix(in srgb, #e95b4f 88%, white 12%),
-        #e95b4f
-    );
-    box-shadow:
-        0 8px 24px rgba(233, 91, 79, 0.40),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
         
         .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
@@ -2517,11 +2487,14 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
                 </span>
             </button>
         
-            <button class="nav-item nav-fav-center" data-nav="favorites" onclick="openFavorites()">
-                <span class="nav-fav-bubble">
-                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
-                    </svg>
+            <button class="nav-item" data-nav="favorites" onclick="openFavorites()">
+                <span class="nav-pill">
+                    <span class="nav-icon nav-icon-fav">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
+                        </svg>
+                    </span>
+                    <span class="nav-label">Избранное</span>
                 </span>
             </button>
         
