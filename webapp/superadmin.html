@@ -240,7 +240,7 @@
     }
 
     try {
-        const res = await fetch('https://nevo-nevo.amvera.io/verify-seller', {
+        const res = await fetch('https://partizan005-sella-40a6.twc1.net/verify-seller', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ init_data: tg.initData })
@@ -489,7 +489,7 @@ async function approveSeller(telegramId, shopName) {
         .update({ status: 'active', active: true })
         .eq('telegram_id', telegramId);
 
-    await fetch('https://nevo-nevo.amvera.io/notify-seller', {
+    await fetch('https://partizan005-sella-40a6.twc1.net/notify-seller', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -513,7 +513,7 @@ async function rejectSeller(telegramId) {
         .update({ status: 'rejected', active: false })
         .eq('telegram_id', telegramId);
 
-    await fetch('https://nevo-nevo.amvera.io/notify-seller', {
+    await fetch('https://partizan005-sella-40a6.twc1.net/notify-seller', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

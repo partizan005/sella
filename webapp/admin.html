@@ -344,7 +344,7 @@ async function loadCurrentSeller() {
     document.getElementById('productsList').innerHTML = `<div class="empty" style="color:green;">initData есть, верифицируем...</div>`;
 
     try {
-        const res = await fetch('https://nevo-nevo.amvera.io/verify-seller', {
+        const res = await fetch('https://partizan005-sella-40a6.twc1.net/verify-seller', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ init_data: tg.initData })
@@ -849,7 +849,7 @@ async function loadOrders(page = 0) {
 }
 
 async function updateOrderStatus(orderId, status, btn) {
-    const res = await fetch('https://nevo-nevo.amvera.io/update-order-status', {
+    const res = await fetch('https://partizan005-sella-40a6.twc1.net/update-order-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
