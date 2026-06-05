@@ -3608,14 +3608,9 @@ function openSearchResult(index) {
     else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html#add-product';
     else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html';
     if (url) {
-        if (type === 'shop') {
-            try { tg.openLink(url, { try_instant_view: false }); }
-            catch(e) { window.open(url, '_blank'); }
-        } else {
-            window.location.href = url;
-        }
+        if (url) {
+        window.location.href = url;
     }
-}
 
 function openFavorites(fromPage) {
     _favPrevPage = fromPage || null;
