@@ -2070,6 +2070,54 @@ stroke-width: 2.2;
     color: var(--text-secondary);
     margin-top: 2px;
 }
+.profile-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s ease;
+}
+.profile-row:active {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.profile-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.profile-row-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.profile-row-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+}
+.profile-row-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+.profile-row-arrow {
+    color: var(--accent);
+    font-size: 20px;
+    opacity: 0.7;
+}
+.profile-row-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 16px;
+}
     </style>
 <script>
     // Применяем тему ДО рендера — без белой вспышки
@@ -2300,92 +2348,139 @@ stroke-width: 2.2;
             <div class="search-results" id="searchResults"></div>
         </div>
 
-        <!-- МОИ ЗАКАЗЫ -->
-        <div class="order-history-page" id="profilePage">
-            <!-- Шапка профиля -->
-            <div class="order-history-hero" id="profileHero" style="position:relative;">
-                <div class="profile-avatar" id="profileAvatar"></div>
-                <div class="order-history-title" id="profileName">Профиль</div>
-                <div class="order-history-subtitle" id="profileUsername"></div>
-                <button onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')"
-                    style="position:absolute;top:0;right:0;width:40px;height:40px;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;opacity:0.55;"
-                    aria-label="Поддержка">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                    </svg>
-                </button>
-            </div>
+       <!-- ПРОФИЛЬ -->
+<div class="order-history-page" id="profilePage">
 
-            <!-- Блок продавца -->
-            <div id="profileSellerBlock" style="display:none; padding: 0 16px 8px;">
-                <div class="profile-section-title">Мой магазин</div>
-                <div class="profile-card" id="profileSellerCard"></div>
-            </div>
+    <!-- Шапка -->
+    <div class="order-history-hero" id="profileHero">
+        <div class="profile-avatar" id="profileAvatar"></div>
+        <div class="order-history-title" id="profileName">Профиль</div>
+        <div class="order-history-subtitle" id="profileUsername"></div>
+    </div>
 
-            <!-- Выбор темы -->
-            <div style="padding: 0 16px 8px;">
-                <div class="profile-section-title">Оформление</div>
-                <div class="profile-card">
-                    <div class="theme-toggle-wrap">
-                        <span class="theme-toggle-label" id="themeToggleLabel">
-                            <svg id="themeToggleIcon" viewBox="0 0 24 24">
-                                <circle cx="12" cy="12" r="4"/>
-                                <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                            </svg>
-                            <span id="themeToggleText">Светлая тема</span>
-                        </span>
-                        <label class="theme-toggle">
-                            <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
-                            <div class="theme-toggle-track"></div>
-                            <div class="theme-toggle-thumb">
-                                <svg id="themeThumbIcon" viewBox="0 0 24 24">
-                                    <circle cx="12" cy="12" r="4"/>
-                                    <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                                </svg>
-                            </div>
-                        </label>
+    <!-- Основные действия -->
+    <div style="padding: 0 16px 8px;">
+        <div class="profile-card" style="padding:0;overflow:hidden;">
+
+            <div class="profile-row" onclick="openFavorites('profile')">
+                <div class="profile-row-left">
+                    <div class="profile-row-icon" style="background:rgba(233,91,79,0.10);border-color:rgba(233,91,79,0.18);">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e95b4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="profile-row-title">Избранное</div>
+                        <div class="profile-row-sub" id="profileFavCount">0 товаров</div>
                     </div>
                 </div>
+                <div class="profile-row-arrow">›</div>
             </div>
 
-            <!-- Покупки с табами -->
-             <!-- Избранное в профиле -->
-<div style="padding: 0 16px 8px;">
-    <div class="profile-section-title">Избранное</div>
-    <div class="profile-card" style="cursor:pointer;" onclick="openFavorites('profile')">
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-            <div style="display:flex;align-items:center;gap:12px;">
-                <div style="width:38px;height:38px;border-radius:12px;background:rgba(233,91,79,0.10);border:1px solid rgba(233,91,79,0.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e95b4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
-                    </svg>
+            <div class="profile-row-divider"></div>
+
+            <div class="profile-row" onclick="scrollToOrders()">
+                <div class="profile-row-left">
+                    <div class="profile-row-icon">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="profile-row-title">Мои заказы</div>
+                        <div class="profile-row-sub" id="profileOrderCount">0 заказов</div>
+                    </div>
                 </div>
-                <div>
-                    <div style="font-size:15px;font-weight:600;color:var(--text);">Сохранённые товары</div>
-                    <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;" id="profileFavCount">0 товаров</div>
-                </div>
+                <div class="profile-row-arrow">›</div>
             </div>
-            <div style="color:var(--accent);font-size:20px;opacity:0.8;">›</div>
+
         </div>
     </div>
-</div>
-            <div style="padding: 0 16px 24px;">
-                <div class="profile-section-title">Покупки</div>
-                <div class="profile-card" style="padding:0; overflow:hidden;">
-                    <div style="display:flex; border-bottom:1px solid var(--border);">
-                        <button id="tabActive" onclick="switchOrderTab('active')"
-                            style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--accent);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
-                            Актуальные
-                        </button>
-                        <button id="tabDone" onclick="switchOrderTab('done')"
-                            style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid transparent;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
-                            Завершённые
-                        </button>
+
+    <!-- Блок продавца — только для продавцов -->
+    <div id="profileSellerBlock" style="display:none;padding: 0 16px 8px;">
+        <div class="profile-card" style="padding:0;overflow:hidden;" id="profileSellerCard"></div>
+    </div>
+
+    <!-- Суперадмин — только для тебя -->
+    <div id="profileSuperAdminBlock" style="display:none;padding: 0 16px 8px;">
+        <div class="profile-card" style="padding:0;overflow:hidden;">
+            <div class="profile-row" onclick="openSellerLink('superadmin')">
+                <div class="profile-row-left">
+                    <div class="profile-row-icon" style="background:rgba(127,119,221,0.10);border-color:rgba(127,119,221,0.20);">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
                     </div>
-                    <div id="orderTabContent" style="padding:12px;"></div>
+                    <div class="profile-row-title">Супер Админ</div>
                 </div>
+                <div class="profile-row-arrow">›</div>
             </div>
         </div>
+    </div>
+
+    <!-- Оформление и поддержка -->
+    <div style="padding: 0 16px 24px;">
+        <div class="profile-card" style="padding:0;overflow:hidden;">
+
+            <div class="profile-row">
+                <div class="profile-row-left">
+                    <div class="profile-row-icon">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="themeToggleIcon">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                        </svg>
+                    </div>
+                    <span class="profile-row-title" id="themeToggleText">Светлая тема</span>
+                </div>
+                <label class="theme-toggle">
+                    <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
+                    <div class="theme-toggle-track"></div>
+                    <div class="theme-toggle-thumb">
+                        <svg id="themeThumbIcon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                        </svg>
+                    </div>
+                </label>
+            </div>
+
+            <div class="profile-row-divider"></div>
+
+            <div class="profile-row" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
+                <div class="profile-row-left">
+                    <div class="profile-row-icon">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                    </div>
+                    <span class="profile-row-title">Поддержка</span>
+                </div>
+                <div class="profile-row-arrow">›</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Покупки с табами -->
+    <div style="padding: 0 16px 24px;" id="profileOrdersSection">
+        <div class="profile-section-title">Покупки</div>
+        <div class="profile-card" style="padding:0;overflow:hidden;">
+            <div style="display:flex;border-bottom:1px solid var(--border);">
+                <button id="tabActive" onclick="switchOrderTab('active')"
+                    style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--accent);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
+                    Актуальные
+                </button>
+                <button id="tabDone" onclick="switchOrderTab('done')"
+                    style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid transparent;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
+                    Завершённые
+                </button>
+            </div>
+            <div id="orderTabContent" style="padding:12px;"></div>
+        </div>
+    </div>
+
+</div>
 
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail" id="productPage">
@@ -3192,7 +3287,6 @@ loadOrderHistory();
     currentProduct = null;
     updatePage('profilePage');
 
-    // Аватар и имя из Telegram
     const tgU = tg.initDataUnsafe?.user;
     if (tgU) {
         const nameEl = document.getElementById('profileName');
@@ -3203,8 +3297,15 @@ loadOrderHistory();
         if (avatarEl) avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
     }
 
-    // Проверка — продавец ли
     const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString();
+
+    // Суперадмин
+    const superAdminBlock = document.getElementById('profileSuperAdminBlock');
+    if (superAdminBlock) {
+        superAdminBlock.style.display = uid === '8730894327' ? 'block' : 'none';
+    }
+
+    // Продавец
     if (uid) {
         try {
             const { data: sellerData } = await db.from('sellers')
@@ -3217,56 +3318,45 @@ loadOrderHistory();
                 window._currentSellerProfile = sellerData;
                 block.style.display = 'block';
                 const planLabel = { free: 'Старт', business: 'Бизнес', pro: 'Pro', vip: 'VIP' };
-
-                // Статистика: товары и заказы
-                let productCount = 0;
-                let orderCount = 0;
-                try {
-                    const { count: pc } = await db.from('products')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('seller_id', sellerData.id);
-                    productCount = pc || 0;
-                    const { count: oc } = await db.from('orders')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('seller_id', sellerData.id);
-                    orderCount = oc || 0;
-                } catch(e) {}
-
                 card.innerHTML = `
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                        <div>
-                            <div style="font-weight:700;font-size:16px;color:var(--text);">${escHtml(sellerData.shop_name)}</div>
-                            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">Тариф: ${planLabel[sellerData.plan] || sellerData.plan}</div>
+                    <div class="profile-row" onclick="openSellerLink('admin')">
+                        <div class="profile-row-left">
+                            <div class="profile-row-icon">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="profile-row-title">${escHtml(sellerData.shop_name)}</div>
+                                <div class="profile-row-sub">Управление · ${planLabel[sellerData.plan] || sellerData.plan}</div>
+                            </div>
                         </div>
-                        <div style="width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--accent) 15%,transparent);display:flex;align-items:center;justify-content:center;">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 13h6"/></svg>
-                        </div>
+                        <div class="profile-row-arrow">›</div>
                     </div>
-                    <div class="profile-seller-stat">
-                        <div class="profile-seller-stat-item">
-                            <div class="profile-seller-stat-num">${productCount}</div>
-                            <div class="profile-seller-stat-label">Товаров</div>
+                    <div class="profile-row-divider"></div>
+                    <div class="profile-row" onclick="openSellerLink('shop')">
+                        <div class="profile-row-left">
+                            <div class="profile-row-icon">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                                </svg>
+                            </div>
+                            <div class="profile-row-title">Мой магазин</div>
                         </div>
-                        <div class="profile-seller-stat-item">
-                            <div class="profile-seller-stat-num">${orderCount}</div>
-                            <div class="profile-seller-stat-label">Заказов</div>
+                        <div class="profile-row-arrow">›</div>
+                    </div>
+                    <div class="profile-row-divider"></div>
+                    <div class="profile-row" onclick="openSellerLink('add')">
+                        <div class="profile-row-left">
+                            <div class="profile-row-icon">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14M5 12h14"/>
+                                </svg>
+                            </div>
+                            <div class="profile-row-title">Добавить товар</div>
                         </div>
-                    </div>
-                    <div style="display:flex;gap:8px;margin-top:12px;">
-                        <button onclick="openSellerLink('admin')"
-                            style="flex:1;padding:11px;background:var(--button);color:#fff;border:none;border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                            Управление
-                        </button>
-                        <button onclick="openSellerLink('shop')"
-                            style="flex:1;padding:11px;background:none;border:1.5px solid var(--border);color:var(--text);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                            Мой магазин
-                        </button>
-                    </div>
-                    <button onclick="openSellerLink('add')"
-                        style="width:100%;margin-top:8px;padding:11px;background:none;border:1.5px solid rgba(185,146,114,0.35);color:var(--accent);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                        Добавить товар
-                    </button>`;
+                        <div class="profile-row-arrow">›</div>
+                    </div>`;
             }
         } catch(e) {}
     }
@@ -3276,6 +3366,7 @@ loadOrderHistory();
     renderOrderHistory();
     await loadFavorites();
     updateProfileFavCount();
+    updateProfileOrderCount();
 }
 
 async function loadOrdersFromSupabase() {
@@ -3511,17 +3602,14 @@ function openSearchResult(index) {
         let _favPrevPage = null;
         function openSellerLink(type) {
     const seller = window._currentSellerProfile;
-    if (!seller) return;
     let url = '';
     if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html';
-    else if (type === 'shop') url = 'https://sella-chi.vercel.app?shop=' + (seller.slug || '');
+    else if (type === 'shop') url = 'https://sella-chi.vercel.app?shop=' + (seller?.slug || '');
     else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html#add-product';
+    else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html';
     if (url) {
-        try {
-            tg.openLink(url, { try_instant_view: false });
-        } catch(e) {
-            window.open(url, '_blank');
-        }
+        try { tg.openLink(url, { try_instant_view: false }); }
+        catch(e) { window.open(url, '_blank'); }
     }
 }
 
@@ -4820,6 +4908,22 @@ function updateProfileFavCount() {
         else if (mod10 >= 2 && mod10 <= 4) word = 'товара';
     }
     el.innerText = `${count} ${word}`;
+}
+function updateProfileOrderCount() {
+    const el = document.getElementById('profileOrderCount');
+    if (!el) return;
+    const count = orderHistory.length;
+    const mod10 = count % 10, mod100 = count % 100;
+    let word = 'заказов';
+    if (mod100 < 11 || mod100 > 14) {
+        if (mod10 === 1) word = 'заказ';
+        else if (mod10 >= 2 && mod10 <= 4) word = 'заказа';
+    }
+    el.innerText = `${count} ${word}`;
+}
+function scrollToOrders() {
+    const el = document.getElementById('profileOrdersSection');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
         function renderCart() {
