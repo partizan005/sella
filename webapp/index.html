@@ -2573,6 +2573,16 @@ stroke-width: 2.2;
         tg.expand();
         tg.disableVerticalSwipes();
 
+        let tgUserId = null;
+        try {
+            if (tg.initDataUnsafe?.user?.id) {
+                tgUserId = String(tg.initDataUnsafe.user.id);
+            } else if (tg.initData) {
+                const userParam = new URLSearchParams(tg.initData).get('user');
+                if (userParam) tgUserId = String(JSON.parse(userParam).id);
+            }
+        } catch(e) {}
+
         if (tg.BackButton) tg.BackButton.hide();
         
         function resetBackButton() {
@@ -3270,7 +3280,7 @@ loadOrderHistory();
 async function loadOrdersFromSupabase() {
     try {
         const tgUser = tg.initDataUnsafe?.user;
-        let tgUserId = null;
+        tgUserId = null;
         if (tgUser?.id) {
             tgUserId = String(tgUser.id);
         } else if (tg.initData) {
@@ -5071,7 +5081,7 @@ if (sellerIds.length === 0) {
 
 // Получаем tgUserId заранее
 const tgUser = tg.initDataUnsafe?.user || null;
-let tgUserId = null;
+tgUserId = null;
 try {
     if (tgUser?.id) {
         tgUserId = String(tgUser.id);
