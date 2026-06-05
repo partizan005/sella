@@ -3214,6 +3214,7 @@ loadOrderHistory();
             const block = document.getElementById('profileSellerBlock');
             const card = document.getElementById('profileSellerCard');
             if (sellerData && block && card) {
+                window._currentSellerProfile = sellerData;
                 block.style.display = 'block';
                 const planLabel = { free: 'Старт', business: 'Бизнес', pro: 'Pro', vip: 'VIP' };
 
@@ -3252,16 +3253,16 @@ loadOrderHistory();
                         </div>
                     </div>
                     <div style="display:flex;gap:8px;margin-top:12px;">
-                        <button onclick="tg.openLink('https://sella-chi.vercel.app/admin.html')"
+                        <button onclick="openSellerLink('admin')"
                             style="flex:1;padding:11px;background:var(--button);color:#fff;border:none;border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
                             Управление
                         </button>
-                        <button onclick="tg.openLink('https://sella-chi.vercel.app/shop/${escHtml(sellerData.slug)}')"
+                        <button onclick="openSellerLink('shop')"
                             style="flex:1;padding:11px;background:none;border:1.5px solid var(--border);color:var(--text);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;">
                             Мой магазин
                         </button>
                     </div>
-                    <button onclick="tg.openLink('https://sella-chi.vercel.app/admin.html#add-product')"
+                    <button onclick="openSellerLink('add')"
                         style="width:100%;margin-top:8px;padding:11px;background:none;border:1.5px solid rgba(185,146,114,0.35);color:var(--accent);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;">
                         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                         Добавить товар
@@ -3508,6 +3509,15 @@ function openSearchResult(index) {
             return order;
         }
         let _favPrevPage = null;
+        function openSellerLink(type) {
+    const seller = window._currentSellerProfile;
+    if (!seller) return;
+    let url = '';
+    if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html';
+    else if (type === 'shop') url = 'https://sella-chi.vercel.app/shop/' + seller.slug;
+    else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html#add-product';
+    if (url) tg.openLink(url);
+}
 
 function openFavorites(fromPage) {
     _favPrevPage = fromPage || null;
