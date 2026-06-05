@@ -3514,9 +3514,15 @@ function openSearchResult(index) {
     if (!seller) return;
     let url = '';
     if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html';
-    else if (type === 'shop') url = 'https://sella-chi.vercel.app/shop/' + seller.slug;
+    else if (type === 'shop') url = 'https://sella-chi.vercel.app?shop=' + (seller.slug || '');
     else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html#add-product';
-    if (url) tg.openLink(url);
+    if (url) {
+        try {
+            tg.openLink(url, { try_instant_view: false });
+        } catch(e) {
+            window.open(url, '_blank');
+        }
+    }
 }
 
 function openFavorites(fromPage) {
