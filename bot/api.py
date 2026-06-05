@@ -68,7 +68,7 @@ async def send_order(request):
 
         data = await request.json()
 
-init_data = data.get("init_data", "")
+        init_data = data.get("init_data", "")
         if init_data:
             try:
                 parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
