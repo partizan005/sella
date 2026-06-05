@@ -2379,7 +2379,7 @@ stroke-width: 2.2;
 
             <div class="profile-row-divider"></div>
 
-            <div class="profile-row" onclick="scrollToOrders()">
+            <div class="profile-row" onclick="openOrders()">
                 <div class="profile-row-left">
                     <div class="profile-row-icon">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2463,8 +2463,15 @@ stroke-width: 2.2;
     </div>
 
     <!-- Покупки с табами -->
-    <div style="padding: 0 16px 24px;" id="profileOrdersSection">
-        <div class="profile-section-title">Покупки</div>
+</div>
+<!-- СТРАНИЦА ЗАКАЗОВ -->
+<div class="order-history-page" id="ordersPage" style="display:none;">
+    <div class="order-history-hero">
+        <div class="order-history-kicker">Покупки</div>
+        <div class="order-history-title">Мои заказы</div>
+        <div class="order-history-subtitle">История ваших заказов в Nevo</div>
+    </div>
+    <div style="padding: 0 16px 24px;">
         <div class="profile-card" style="padding:0;overflow:hidden;">
             <div style="display:flex;border-bottom:1px solid var(--border);">
                 <button id="tabActive" onclick="switchOrderTab('active')"
@@ -2479,9 +2486,7 @@ stroke-width: 2.2;
             <div id="orderTabContent" style="padding:12px;"></div>
         </div>
     </div>
-
 </div>
-
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail" id="productPage">
             <div style="position:relative;">
@@ -2695,6 +2700,7 @@ function updateTelegramBackButton(pageId) {
         pageId === 'accessoriesPage' ||
         pageId === 'perfumePage' ||
         pageId === 'favoritesPage' ||
+        pageId === 'ordersPage' ||
         pageId === 'productPage' ||
         pageId === 'orderPage' ||
         pageId === 'searchPage';
@@ -3176,7 +3182,7 @@ loadOrderHistory();
         });
 
         // ===== НАВИГАЦИЯ =====
-        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage']);
+        const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage']);
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
             cartPage: 'cart',
@@ -3205,7 +3211,7 @@ loadOrderHistory();
         }
 
         function updatePage(pageId) {
-            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
@@ -3444,8 +3450,7 @@ function goBack() {
     if (prev === 'profile') {
         openProfile();
     } else {
-        updatePage('favoritesPage');
-        renderFavoritesPage();
+        openHomePage();
     }
 } else if (currentCategory === 'clothes') {
     updatePage('clothesPage');
@@ -3461,9 +3466,11 @@ function goBack() {
             } else if (currentCategory === 'order') {
                 currentCategory = null;
                 openCart();
+            } else if (currentCategory === 'orders') {
+                currentCategory = null;
+                openProfile();
             } else {
                 openHomePage();
-                
             }
         }
 
@@ -4931,9 +4938,10 @@ function updateProfileOrderCount() {
     }
     el.innerText = `${count} ${word}`;
 }
-function scrollToOrders() {
-    const el = document.getElementById('profileOrdersSection');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function openOrders() {
+    updatePage('ordersPage');
+    currentCategory = 'orders';
+    loadOrdersFromSupabase().then(() => renderOrderHistory());
 }
 
         function renderCart() {
