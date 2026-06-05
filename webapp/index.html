@@ -3252,16 +3252,16 @@ loadOrderHistory();
                         </div>
                     </div>
                     <div style="display:flex;gap:8px;margin-top:12px;">
-                        <button onclick="window.open('https://sella-chi.vercel.app/admin.html', '_blank')"
+                        <button onclick="tg.openLink('https://sella-chi.vercel.app/admin.html')"
                             style="flex:1;padding:11px;background:var(--button);color:#fff;border:none;border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
                             Управление
                         </button>
-                        <button onclick="window.open('https://sella-chi.vercel.app/shop/${escHtml(sellerData.slug)}', '_blank')"
+                        <button onclick="tg.openLink('https://sella-chi.vercel.app/shop/${escHtml(sellerData.slug)}')"
                             style="flex:1;padding:11px;background:none;border:1.5px solid var(--border);color:var(--text);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;">
                             Мой магазин
                         </button>
                     </div>
-                    <button onclick="window.open('https://sella-chi.vercel.app/admin.html#add-product', '_blank')"
+                    <button onclick="tg.openLink('https://sella-chi.vercel.app/admin.html#add-product')"
                         style="width:100%;margin-top:8px;padding:11px;background:none;border:1.5px solid rgba(185,146,114,0.35);color:var(--accent);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;">
                         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
                         Добавить товар
