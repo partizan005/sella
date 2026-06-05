@@ -726,19 +726,23 @@ async def update_order_status(callback: CallbackQuery):
 	order = supabase.table("orders").select("*").eq("id", order_id).execute()
 	if order.data:
 		buyer_id = order.data[0].get("buyer_telegram_id")
+		buyer_name = order.data[0].get("buyer_name", "Покупатель")
 		if buyer_id:
 			try:
 				await bot.send_message(
 					int(buyer_id),
 					f"🛍 Обновление заказа #{order_id}\n\n"
 					f"Статус изменён: {status_text}\n\n"
-					f"Спасибо что выбрали Nevo! 🙏"
+					f"Спасибо что выбрали Nevo! 🙏",
+					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+						InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=profile"))
+					]])
 				)
 			except Exception as e:
 				print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
 	await callback.message.edit_reply_markup(reply_markup=None)
-	await callback.answer(f"Статус обновлён: {status_text}")
+	await callback.answer(f"Статус обновлён: {status_text}", show_alert=True)
 
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message, state: FSMContext):

@@ -123,6 +123,10 @@ async def send_order(request):
             if valid_seller_id is None:
                 valid_seller_id = sid
 
+        existing = supabase.table("orders").select("id").eq("id", order_id).execute()
+        if existing.data:
+            return web.json_response({"ok": True, "duplicate": True})
+
         supabase.table("orders").insert({
             "id": order_id,
             "buyer_telegram_id": buyer_telegram_id,
