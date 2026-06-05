@@ -3297,7 +3297,18 @@ loadOrderHistory();
         if (avatarEl) avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
     }
 
-    const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString();
+  // Даём время Telegram инициализировать initDataUnsafe
+  if (!tgUserId) {
+        try {
+            if (tg.initDataUnsafe?.user?.id) {
+                tgUserId = String(tg.initDataUnsafe.user.id);
+            } else if (tg.initData) {
+                const userParam = new URLSearchParams(tg.initData).get('user');
+                if (userParam) tgUserId = String(JSON.parse(userParam).id);
+            }
+        } catch(e) {}
+    }
+    const uid = tgUserId;
 
     // Суперадмин
     const superAdminBlock = document.getElementById('profileSuperAdminBlock');
