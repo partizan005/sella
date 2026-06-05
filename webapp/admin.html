@@ -645,7 +645,14 @@ async function uploadPhotos(files) {
         preview.innerHTML = `<img src="${currentSeller.logo}" style="width:100%;height:100%;object-fit:cover;">`;
     }
 });
-
+if (window.location.hash === '#add-product') {
+    setTimeout(() => {
+        const formTitle = document.querySelector('.section-title');
+        if (formTitle) {
+            formTitle.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, 1000);
+}
 function checkAuth() {
     // Защита через seller_id из Telegram — пароль не нужен
 }
