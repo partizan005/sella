@@ -110,9 +110,37 @@ async def start(message: Message, state: FSMContext):
 			f"{shop_desc}\n\n"
 			f"Нажмите кнопку чтобы открыть магазин 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(text=f"🛍 Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
+				[InlineKeyboardButton(text=f"Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
 			])
 		)
+		return
+
+	if message.text and 'product_' in message.text:
+		try:
+			product_id = message.text.split("product_")[1].strip()
+			result = supabase.table("products").select("*").eq("id", product_id).execute()
+			product = result.data[0] if result.data else None
+			if product:
+				product_url = f"https://sella-chi.vercel.app"
+				name = product.get('name', 'Товар')
+				price = product.get('price', 0)
+				brand = product.get('brand', '')
+				title = f"{brand} {name}".strip() if brand else name
+				await message.answer(
+					f"🛍 {title}\n\n"
+					f"💰 {int(price):,} ₽\n\n"
+					f"Нажмите кнопку чтобы открыть товар 👇",
+					reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+						[InlineKeyboardButton(text=f"Открыть в NEVO", web_app=WebAppInfo(url=product_url))],
+					])
+				)
+			else:
+				await message.answer(
+					"Товар не найден.",
+					reply_markup=get_main_menu()
+				)
+		except Exception as e:
+			await message.answer("Ошибка открытия товара.", reply_markup=get_main_menu())
 		return
 
 	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
