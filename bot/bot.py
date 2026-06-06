@@ -53,7 +53,6 @@ def get_main_menu():
 	)
 
 def get_owner_menu(seller_id=None):
-	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}" if seller_id else "https://sella-chi.vercel.app/admin.html"
 	return ReplyKeyboardMarkup(
 		keyboard=[
 			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
@@ -72,9 +71,8 @@ def get_seller_menu(seller_id=None, is_admin=False):
 			[KeyboardButton(text="⚙️ Моя админка")],
 			[KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="📦 Мои заказы")],
 			[KeyboardButton(text="💬 Поддержка")]
-		],
-		resize_keyboard=True
-	)
+		], resize_keyboard=True)
+
 # ===== СТАРТ =====
 
 @dp.message(Command("start"))
@@ -174,6 +172,7 @@ async def start(message: Message, state: FSMContext):
 			reply_markup=get_main_menu()
 		)
 # ===== РЕГИСТРАЦИЯ ПРОДАВЦА =====
+
 @dp.message(F.text == "🏪 Стать продавцом")
 async def become_seller(message: Message, state: FSMContext):
 	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
@@ -347,11 +346,11 @@ async def approve_seller(message: Message):
 	supabase.table("sellers").update({"status": "active", "active": True}).eq("telegram_id", telegram_id).execute()
 	result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
 	seller = result.data[0] if result.data else None
-	shop_url = f"https://sella-chi.vercel.app?shop={seller['slug']}" if seller and seller.get('slug') else "https://sella-chi.vercel.app"
+	shop_url = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{seller['slug']}" if seller and seller.get('slug') else "https://t.me/nevo_app_bot/nevo"
 	await bot.send_message(
 		int(telegram_id),
 		f"🎉 Ваш магазин одобрен!\n\n"
-		f"Теперь вы можете добавлять товары через админку.\n\n"
+		f"Теперь вы можете добавлять товары через кнопку Моя админка.\n\n"
 		f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
 		f"Поделитесь этой ссылкой с покупателями!\n"
 		f"Нажмите /start чтобы начать."
@@ -579,20 +578,6 @@ async def successful_payment(message: Message):
 		f"📅 Действует 30 дней\n\n"
 		f"Спасибо за доверие! 🙏"
 	)
-@dp.message(F.text == "⚙️ Моя админка")
-async def my_admin(message: Message):
-	result = supabase.table("sellers").select("id, status").eq("telegram_id", str(message.from_user.id)).execute()
-	if not result.data or result.data[0]["status"] != "active":
-		await message.answer("У вас нет доступа к админке.")
-		return
-	seller_id = result.data[0]["id"]
-	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
-	await message.answer(
-		"⚙️ Ваша админка",
-		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="⚙️ Открыть админку", web_app=WebAppInfo(url=admin_url))]
-		])
-	)
 
 @dp.message(F.text == "🛠 Супер Админ")
 async def super_admin(message: Message):
@@ -602,6 +587,19 @@ async def super_admin(message: Message):
 		"👑 Супер Админ панель",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 			[InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
+		])
+	)
+
+@dp.message(F.text == "⚙️ Моя админка")
+async def my_admin(message: Message):
+	result = supabase.table("sellers").select("id, shop_name, status").eq("telegram_id", str(message.from_user.id)).execute()
+	if not result.data or result.data[0]["status"] != "active":
+		await message.answer("У вас нет доступа к админке.")
+		return
+	await message.answer(
+		f"🏪 {result.data[0]['shop_name']}\n\nОткройте панель управления:",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[InlineKeyboardButton(text="⚙️ Открыть управление", web_app=WebAppInfo(url="https://sella-chi.vercel.app/admin.html"))]
 		])
 	)
 # ===== ДРУГИЕ =====
@@ -616,15 +614,13 @@ async def my_link(message: Message):
 	if not slug:
 		await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")
 		return
-	shop_url = f"https://sella-chi.vercel.app?shop={slug}"
-	bot_info = await bot.get_me()
-	tg_url = f"https://t.me/{bot_info.username}?start=shop_{slug}"
+	tg_url = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{slug}"
 	await message.answer(
 		f"🔗 Ссылка на ваш магазин:\n\n"
 		f"{tg_url}\n\n"
 		f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=shop_url))],
+			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
 		])
 	)
 @dp.callback_query(lambda c: c.data.startswith("msg_seller_"))
@@ -763,7 +759,7 @@ async def update_order_status(callback: CallbackQuery):
 					f"Статус изменён: {status_text}\n\n"
 					f"Спасибо что выбрали Nevo! 🙏",
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-						InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=profile"))
+						InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))
 					]])
 				)
 			except Exception as e:
@@ -916,7 +912,7 @@ async def my_orders(message: Message):
 		await message.answer(
 			"🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=profile"))]
+				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
 			])
 		)
 			   
