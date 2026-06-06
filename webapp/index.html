@@ -3011,13 +3011,9 @@ function onFavBtnClick() {
 function shareProduct() {
     const product = window._openProduct;
     if (!product) return;
-    const url = `https://t.me/nevo_app_bot?startapp=product_${product.id}`;
+    const url = `https://sella-chi.vercel.app?product=${product.id}`;
     const text = `${product.name} — ${Number(product.price).toLocaleString()} ₽`;
-    if (navigator.share) {
-        navigator.share({ title: product.name, text: text, url: url }).catch(() => {});
-    } else {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-    }
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
 }
         let cart = [];
         let currentCategory = null;
@@ -3770,7 +3766,7 @@ function openSearchResult(index) {
 }
 function copyShopLink(slug) {
     if (!slug) return;
-    const url = `https://t.me/nevo_app_bot?startapp=shop_${slug}`;
+    const url = `https://sella-chi.vercel.app?shop=${slug}`;
     if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
     } else {
