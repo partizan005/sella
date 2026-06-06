@@ -3922,12 +3922,46 @@ if (_shopParam) {
 }
 
 loadCatalog().then(() => {
-    const pageParam = new URLSearchParams(window.location.search).get('page');
-    if (pageParam === 'profile') {
-        openProfile();
-    } else {
-        syncBottomNavState('homePage');
+
+const pageParam = new URLSearchParams(window.location.search).get('page');
+
+if (pageParam === 'profile') {
+    openProfile();
+    return;
+}
+
+const startParam =
+    tg?.initDataUnsafe?.start_param ||
+    null;
+
+if (startParam) {
+
+    console.log('STARTAPP:', startParam);
+
+    // product_21
+    if (startParam.startsWith('product_')) {
+
+        const productId = startParam.replace('product_', '');
+
+        const product = (window._catalog || []).find(
+            p => String(p.id) === String(productId)
+        );
+
+        if (product) {
+            openProductDetail(product);
+            return;
+        }
     }
+
+    // shop_nike
+    if (startParam.startsWith('shop_')) {
+
+        const shopSlug = startParam.replace('shop_', '');
+
+        window.location.href = `/?shop=${shopSlug}`;
+        return;
+    }
+}
 });
 
         function openMenu() {
