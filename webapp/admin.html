@@ -309,6 +309,95 @@
             transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s ease;
         }
         #logoPreview:active { transform: scale(0.92); border-color: #B8ADA1 !important; }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        @keyframes popIn {
+            0%   { opacity: 0; transform: scale(0.88); }
+            65%  { transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .header  { animation: slideDown 0.38s ease both; }
+        .tabs    { animation: fadeInUp 0.38s ease 0.08s both; }
+        .form-card { animation: fadeInUp 0.38s ease 0.12s both; }
+        .section-title { animation: fadeIn 0.3s ease 0.1s both; }
+
+        .product-row {
+            animation: fadeInUp 0.3s ease both;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .product-row:active {
+            transform: scale(0.985);
+            border-color: #7A5C43;
+            box-shadow: 0 4px 18px rgba(122,92,67,0.18);
+        }
+        .product-row:nth-child(1)  { animation-delay: 0.04s; }
+        .product-row:nth-child(2)  { animation-delay: 0.08s; }
+        .product-row:nth-child(3)  { animation-delay: 0.12s; }
+        .product-row:nth-child(4)  { animation-delay: 0.16s; }
+        .product-row:nth-child(5)  { animation-delay: 0.20s; }
+        .product-row:nth-child(6)  { animation-delay: 0.24s; }
+        .product-row:nth-child(n+7){ animation-delay: 0.28s; }
+
+        .order-card {
+            animation: fadeInUp 0.3s ease both;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .order-card:active { transform: scale(0.985); box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+        .order-card:nth-child(1) { animation-delay: 0.04s; }
+        .order-card:nth-child(2) { animation-delay: 0.08s; }
+        .order-card:nth-child(3) { animation-delay: 0.12s; }
+        .order-card:nth-child(4) { animation-delay: 0.16s; }
+        .order-card:nth-child(5) { animation-delay: 0.20s; }
+
+        .btn-add {
+            transition: transform 0.16s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease !important;
+        }
+        .btn-add:active { transform: scale(0.95); }
+
+        .btn-edit, .btn-delete, .btn-status {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), all 0.18s ease;
+        }
+        .btn-edit:active   { transform: scale(0.87); }
+        .btn-delete:active { transform: scale(0.87); }
+        .btn-status:active { transform: scale(0.91); }
+
+        .tab-btn {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), all 0.2s ease !important;
+        }
+        .tab-btn:active { transform: scale(0.93); }
+        .tab-btn.active { animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+
+        .toast { animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+
+        #statsList .form-card { animation: popIn 0.32s cubic-bezier(0.34,1.56,0.64,1) both; }
+        #statsList .form-card:nth-child(1) { animation-delay: 0.04s; }
+        #statsList .form-card:nth-child(2) { animation-delay: 0.08s; }
+        #statsList .form-card:nth-child(3) { animation-delay: 0.12s; }
+        #statsList .form-card:nth-child(4) { animation-delay: 0.16s; }
+
+        #logoPreview {
+            transition: transform 0.16s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s ease;
+        }
+        #logoPreview:active { transform: scale(0.91); }
+
+        .empty { animation: fadeIn 0.35s ease both; }
     </style>
 </head>
 <body>
@@ -322,13 +411,13 @@
         <!-- ВКЛАДКИ -->
         <div class="tabs">
             <button class="tab-btn active" onclick="switchTab('products')">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Товары
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Товары
             </button>
             <button class="tab-btn" onclick="switchTab('orders')">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="16.5 9.4 7.55 4.24"/><line x1="3.29" y1="7" x2="12" y2="12"/><line x1="12" y1="22" x2="12" y2="12"/><circle cx="18.5" cy="15.5" r="2.5"/><path d="M20.27 17.27L22 19"/></svg>Заказы
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="16.5 9.4 7.55 4.24"/><line x1="3.29" y1="7" x2="12" y2="12"/><line x1="12" y1="22" x2="12" y2="12"/><circle cx="18.5" cy="15.5" r="2.5"/><path d="M20.27 17.27L22 19"/></svg>Заказы
             </button>
             <button class="tab-btn" onclick="switchTab('stats')">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Статистика
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#3a8f5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Статистика
             </button>
         </div>
 
@@ -339,7 +428,7 @@
 <div class="form-card" style="margin-bottom:24px;">
     <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
     <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-        <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#7A5C43" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+        <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#7A5C43" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
         <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="previewLogo(this)">
         <div style="flex:1;">
             <div style="font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;" id="shopNameDisplay">Загрузка...</div>
@@ -362,11 +451,11 @@
     </div>
     <div style="display:flex;gap:8px;margin-top:12px;">
         <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             Сохранить логотип
         </button>
         <button onclick="saveShopProfile()" style="background:#2C2622;color:#F3EDE6;border:1px solid #7A5C43;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             Сохранить профиль
         </button>
     </div>
@@ -405,7 +494,7 @@
                     <input type="file" id="pPhotoFile" accept="image/*" multiple style="display:none" onchange="previewPhotos(this)">
                     <button type="button" onclick="document.getElementById('pPhotoFile').click()" style="margin-top:6px;background:transparent;border:1px solid #2C2622;color:#B8ADA1;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;">+ Добавить ещё фото</button>
                     <div id="pPhotoPreview" onclick="document.getElementById('pPhotoFile').click()" style="width:100%;height:120px;border:2px dashed #2C2622;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#B8ADA1;font-size:13px;background:#121212;overflow:hidden;gap:8px;flex-wrap:wrap;">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото
+                        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото
                     </div>
                 </div>
                  <div class="form-field full">
@@ -591,19 +680,19 @@ ${item.photo
                     <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}</div>
                     <div style="display:flex;gap:10px;margin-top:5px;flex-wrap:wrap;align-items:center;">
                         <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#888;">
-                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             ${stats.view}
                         </span>
                         <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#e95b4f;">
-                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
                             ${stats.favorite}
                         </span>
                         <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#7A5C43;">
-                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>
                             ${stats.cart}
                         </span>
                         <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#3a8f5a;">
-                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
                             ${stats.order}
                         </span>
                     </div>
@@ -612,10 +701,10 @@ ${item.photo
             <div style="display:flex;align-items:center;gap:12px">
                 <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
                 <button class="btn-edit" onclick="editProduct('${item.id}')" title="Редактировать">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
 </button>
 <button class="btn-delete" onclick="deleteProduct('${item.id}')" title="Удалить">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#e74c3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
 </button>
             </div>
         </div>
@@ -905,6 +994,9 @@ async function saveShopProfile() {
     showToast('Профиль обновлён! ✅');
 }
 
+let _ordersLoaded = false;
+let _statsLoaded = false;
+
 function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach((btn, i) => {
         btn.classList.toggle('active',
@@ -916,8 +1008,8 @@ function switchTab(tab) {
     document.getElementById('tab-products').classList.toggle('active', tab === 'products');
     document.getElementById('tab-orders').classList.toggle('active', tab === 'orders');
     document.getElementById('tab-stats').classList.toggle('active', tab === 'stats');
-    if (tab === 'orders') loadOrders();
-    if (tab === 'stats') loadStats();
+    if (tab === 'orders' && !_ordersLoaded) { _ordersLoaded = true; loadOrders(); }
+    if (tab === 'stats' && !_statsLoaded) { _statsLoaded = true; loadStats(); }
 }
 
 async function loadStats() {
@@ -964,16 +1056,16 @@ async function loadStats() {
             <div style="display:flex;flex-direction:column;gap:8px;">
                 <div style="display:flex;justify-content:space-between;font-size:14px;">
                     <span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Новые
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Новые
 </span>
 <span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
 </span>
 <span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="30" height="26"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
 </span>
 <span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#3a8f5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#3a8f5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
 </span>
                 </div>
             </div>
@@ -1017,37 +1109,37 @@ async function loadOrders(page = 0) {
                 <span class="order-date">${date}</span>
             </div>
             <div class="order-buyer" style="display:flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-user"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-user"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     ${order.buyer_name}
 </div>
 <div class="order-details">
     <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-phone"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-phone"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
         ${order.buyer_phone}
     </div>
     <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         ${order.buyer_address}
     </div>
     <div style="display:flex;align-items:center;gap:5px;">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
         ${items}
     </div>
 </div>
 <div class="order-total" style="display:flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
     ${Number(order.total).toLocaleString()} ₽
 </div>
             <div style="margin-bottom:8px"><span class="status-badge">${status}</span></div>
             <div class="order-status-btns">
                 <button class="btn-status ${status === '📦 В сборке' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '📦 В сборке', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
 </button>
 <button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '🚚 Отправлен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="30" height="26"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
 </button>
 <button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✔️ Выполнен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
 </button>
             </div>
         </div>`;
@@ -1132,7 +1224,7 @@ function editProduct(id) {
         ).join('');
         preview._existingPhotos = existingPhotos;
     } else {
-        preview.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
+        preview.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
         preview._existingPhotos = [];
     }
 
@@ -1156,7 +1248,7 @@ function cancelEdit() {
     document.getElementById('pColors').value = '';
     document.getElementById('pSpecs').value = '';
     const previewEl = document.getElementById('pPhotoPreview');
-    preview.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
+    preview.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
     previewEl._existingPhotos = [];
     document.getElementById('pPhotoFile').value = '';
     uploadedPhotos = [];

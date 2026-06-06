@@ -159,6 +159,69 @@
         .access-denied-icon { font-size: 48px; }
         .access-denied-title { font-size: 20px; font-weight: 800; }
         .access-denied-sub { font-size: 14px; color: #666; }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        @keyframes popIn {
+            0%   { opacity: 0; transform: scale(0.88); }
+            65%  { transform: scale(1.05); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .header  { animation: slideDown 0.38s ease both; }
+        .tabs    { animation: fadeInUp 0.38s ease 0.08s both; }
+
+        .stat-card {
+            animation: popIn 0.32s cubic-bezier(0.34,1.56,0.64,1) both;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .stat-card:active { transform: scale(0.96); }
+        .stat-card:nth-child(1) { animation-delay: 0.04s; }
+        .stat-card:nth-child(2) { animation-delay: 0.08s; }
+        .stat-card:nth-child(3) { animation-delay: 0.12s; }
+        .stat-card:nth-child(4) { animation-delay: 0.16s; }
+        .stat-card:nth-child(5) { animation-delay: 0.20s; }
+
+        .card {
+            animation: fadeInUp 0.3s ease both;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .card:active { transform: scale(0.985); box-shadow: 0 4px 16px rgba(0,0,0,0.22); }
+        .card:nth-child(1) { animation-delay: 0.04s; }
+        .card:nth-child(2) { animation-delay: 0.08s; }
+        .card:nth-child(3) { animation-delay: 0.12s; }
+        .card:nth-child(4) { animation-delay: 0.16s; }
+        .card:nth-child(5) { animation-delay: 0.20s; }
+        .card:nth-child(n+6) { animation-delay: 0.24s; }
+
+        .tab-btn {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), all 0.2s ease !important;
+        }
+        .tab-btn:active { transform: scale(0.93); }
+        .tab-btn.active { animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+
+        .btn {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease !important;
+        }
+        .btn:active { transform: scale(0.88) !important; }
+
+        .toast { animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+        .empty { animation: fadeIn 0.35s ease both; }
     </style>
 </head>
 <body>
@@ -171,14 +234,14 @@
 <div class="container" id="mainContent" style="display:none;">
     <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('overview')">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Обзор
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#3a8f5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Обзор
         </button>
         <button class="tab-btn" onclick="switchTab('sellers')">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Продавцы
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Продавцы
         </button>
-        <button class="tab-btn" onclick="switchTab('pending')">⏳ Заявки</button>
+        <button class="tab-btn" onclick="switchTab('pending')"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Заявки</button>
         <button class="tab-btn" onclick="switchTab('orders')">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px;"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>Заказы
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px;margin-right:5px;"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>Заказы
         </button>
     </div>
 
@@ -189,7 +252,7 @@
             <div class="stat-card"><div class="stat-value" id="statOrders">—</div><div class="stat-label">Заказов</div></div>
             <div class="stat-card"><div class="stat-value" id="statRevenue">—</div><div class="stat-label">Оборот ₽</div></div>
             <div class="stat-card"><div class="stat-value" id="statPending">—</div><div class="stat-label">Заявок</div></div>
-            <div class="stat-card"><div class="stat-value" id="statOnline">0</div><div class="stat-label">🟢 Онлайн сейчас</div></div>
+            <div class="stat-card"><div class="stat-value" id="statOnline">0</div><div class="stat-label">Онлайн сейчас</div></div>
         </div>
         <div class="section-title">Топ продавцов по заказам</div>
         <div id="topSellers"><div class="empty">Загрузка...</div></div>
@@ -197,7 +260,7 @@
 
     <!-- ПРОДАВЦЫ -->
     <div class="tab-content" id="tab-sellers">
-        <input class="search-input" id="sellersSearch" placeholder="🔍 Поиск по магазину или имени..." oninput="filterSellers(this.value)">
+        <input class="search-input" id="sellersSearch" placeholder="Поиск по магазину или имени..." oninput="filterSellers(this.value)">
         <div id="sellersList"><div class="empty">Загрузка...</div></div>
     </div>
 
@@ -291,6 +354,10 @@ loadOnlineCount();
 if (!window._onlineInterval) {
     window._onlineInterval = setInterval(loadOnlineCount, 15000);
 }
+    let _sellersLoaded = false;
+    let _pendingLoaded = false;
+    let _allOrdersLoaded = false;
+
     function switchTab(tab) {
         document.querySelectorAll('.tab-btn').forEach((btn, i) => {
             btn.classList.toggle('active',
@@ -303,9 +370,9 @@ if (!window._onlineInterval) {
         ['overview','sellers','pending','orders'].forEach(t => {
             document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
         });
-        if (tab === 'sellers') loadSellers();
-        if (tab === 'pending') loadPending();
-        if (tab === 'orders') loadAllOrders();
+        if (tab === 'sellers' && !_sellersLoaded) { _sellersLoaded = true; loadSellers(); }
+        if (tab === 'pending' && !_pendingLoaded) { _pendingLoaded = true; loadPending(); }
+        if (tab === 'orders' && !_allOrdersLoaded) { _allOrdersLoaded = true; loadAllOrders(); }
     }
 
     async function loadOverview() {
@@ -391,23 +458,23 @@ if (!window._onlineInterval) {
                 <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
                 <div class="divider"></div>
                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${s.username}', '_blank')">💬 Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${s.telegram_id}', '_blank')">💬 Написать</button>`}
+    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${s.username}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${s.telegram_id}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Написать</button>`}
 
-    <button class="btn btn-msg" onclick="openSellerAdmin('${s.id}')">🛠 Управлять товарами</button>
+    <button class="btn btn-msg" onclick="openSellerAdmin('${s.id}')" style="display:inline-flex;align-items:center;gap:5px;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>Управлять товарами</button>
 
     <select onchange="changePlan('${s.telegram_id}', this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
-                        <option value="" disabled selected>🎯 Сменить тариф</option>
-                        <option value="free">🆓 Free</option>
-                        <option value="basic">📦 Бизнес</option>
-                        <option value="pro">🚀 Pro (вечный)</option>
-                        <option value="vip">👑 VIP</option>
+                        <option value="" disabled selected>Сменить тариф</option>
+                        <option value="free">Free</option>
+                        <option value="basic">Бизнес</option>
+                        <option value="pro">Pro (вечный)</option>
+                        <option value="vip">VIP</option>
                     </select>
                     ${s.status === 'pending' ? `
                     <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Одобрить
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Одобрить
 </button>
 <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Отклонить
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Отклонить
 </button>` : ''}
                 </div>
             </div>`;
@@ -431,7 +498,7 @@ if (!window._onlineInterval) {
     async function loadPending() {
         const { data } = await db.from('sellers').select('*').eq('status', 'pending').order('created_at', { ascending: true });
         const list = document.getElementById('pendingList');
-        if (!data || !data.length) { list.innerHTML = '<div class="empty">Новых заявок нет 🎉</div>'; return; }
+        if (!data || !data.length) { list.innerHTML = '<div class="empty">Новых заявок нет</div>'; return; }
         list.innerHTML = data.map(s => `
             <div class="card">
                 <div class="card-header">
@@ -445,8 +512,8 @@ if (!window._onlineInterval) {
                 <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
                 <div class="row"><span class="row-label">ID</span><span class="row-value">${s.telegram_id}</span></div>
                 <div style="display:flex;gap:8px;margin-top:12px;">
-                    <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')">✅ Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">❌ Отклонить</button>
+                    <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')">Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">Отклонить</button>
                 </div>
             </div>
         `).join('');
@@ -487,7 +554,7 @@ if (!window._onlineInterval) {
 
     await db.from('sellers').update(updateData).eq('telegram_id', telegramId);
 
-    showToast(`✅ Тариф изменён на ${plan}`);
+    showToast(`Тариф изменён на ${plan}`);
     selectEl.selectedIndex = 0;
     loadSellers();
     loadOverview();
@@ -509,7 +576,7 @@ async function approveSeller(telegramId, shopName) {
         })
     });
 
-    showToast(`✅ ${shopName} одобрен!`);
+    showToast(`${shopName} одобрен`);
     loadPending();
     loadOverview();
     loadSellers();
@@ -533,7 +600,7 @@ async function rejectSeller(telegramId) {
         })
     });
 
-    showToast('❌ Отклонён');
+    showToast('Отклонён');
     loadPending();
     loadOverview();
     loadSellers();
