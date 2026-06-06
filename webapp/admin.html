@@ -8,8 +8,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        body { background: #121212; color: #F3EDE6; min-height: 100vh; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; touch-action: manipulation; }
+        body { background: #121212; color: #F3EDE6; min-height: 100vh; -webkit-text-size-adjust: 100%; }
         .header {
             background: #1E1A17;
             border-bottom: 1px solid #2C2622;
@@ -164,7 +164,7 @@
         .order-date { font-size: 12px; color: #B8ADA1; }
         .order-buyer { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
         .order-details { font-size: 13px; color: #B8ADA1; margin-bottom: 8px; line-height: 1.5; }
-        .order-total { font-family: 'Manrope', sans-serif; font-weight: 700; color: #fb923c; font-size: 16px; margin-bottom: 12px; }
+        .order-total { font-family: 'Manrope', sans-serif; font-weight: 800; color: #7A5C43; font-size: 17px; margin-bottom: 12px; letter-spacing: -0.3px; }
         .order-status-btns { display: flex; gap: 8px; flex-wrap: wrap; }
         .btn-status {
             padding: 7px 12px;
@@ -1054,20 +1054,30 @@ async function loadStats() {
         </div>
         <div class="form-card">
             <div style="font-family:'Manrope',sans-serif;font-weight:700;margin-bottom:12px;">Статусы заказов</div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-                <div style="display:flex;justify-content:space-between;font-size:14px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Новые
-</span>
-<span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
-</span>
-<span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="30" height="26"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
-</span>
-<span style="display:inline-flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#3a8f5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
-</span>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                    <span style="display:inline-flex;align-items:center;gap:6px;color:#B8ADA1;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Новые
+                    </span>
+                    <span style="font-weight:700;color:#F3EDE6;">${pending}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                    <span style="display:inline-flex;align-items:center;gap:6px;color:#7A5C43;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
+                    </span>
+                    <span style="font-weight:700;color:#F3EDE6;">${data.filter(o => o.status === '📦 В сборке').length}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                    <span style="display:inline-flex;align-items:center;gap:6px;color:#3b82f6;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
+                    </span>
+                    <span style="font-weight:700;color:#F3EDE6;">${data.filter(o => o.status === '🚚 Отправлен').length}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                    <span style="display:inline-flex;align-items:center;gap:6px;color:#22c55e;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
+                    </span>
+                    <span style="font-weight:700;color:#F3EDE6;">${done}</span>
                 </div>
             </div>
         </div>
@@ -1110,36 +1120,43 @@ async function loadOrders(page = 0) {
                 <span class="order-date">${date}</span>
             </div>
             <div class="order-buyer" style="display:flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-user"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     ${order.buyer_name}
 </div>
 <div class="order-details" style="margin-bottom:10px;">
     <div style="display:flex;align-items:center;gap:5px;margin-bottom:8px;">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-phone"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
         ${order.buyer_phone}
     </div>
     <div style="display:flex;align-items:center;gap:5px;margin-bottom:8px;">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         ${order.buyer_address}
     </div>
     <div style="display:flex;align-items:center;gap:5px;">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#B8ADA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
         ${items}
     </div>
 </div>
-<div class="order-total" style="color:#fb923c;margin-bottom:12px;font-size:16px;">
+<div class="order-total" style="margin-bottom:12px;">
     ${Number(order.total).toLocaleString()} ₽
 </div>
-            <div style="margin-bottom:8px"><span class="status-badge">${status}</span></div>
+            <div style="margin-bottom:10px;margin-top:4px;">
+                <span class="status-badge" style="
+                    background: ${status === '✔️ Выполнен' ? 'rgba(34,197,94,0.12)' : status === '🚚 Отправлен' ? 'rgba(59,130,246,0.12)' : status === '📦 В сборке' ? 'rgba(122,92,67,0.12)' : 'rgba(184,173,161,0.12)'};
+                    color: ${status === '✔️ Выполнен' ? '#22c55e' : status === '🚚 Отправлен' ? '#3b82f6' : status === '📦 В сборке' ? '#7A5C43' : '#B8ADA1'};
+                    border: 1px solid ${status === '✔️ Выполнен' ? 'rgba(34,197,94,0.25)' : status === '🚚 Отправлен' ? 'rgba(59,130,246,0.25)' : status === '📦 В сборке' ? 'rgba(122,92,67,0.25)' : 'rgba(184,173,161,0.2)'};
+                ">${status}</span>
+            </div>
+            <div style="height:1px;background:#2C2622;margin-bottom:10px;"></div>
             <div class="order-status-btns">
                 <button class="btn-status ${status === '📦 В сборке' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '📦 В сборке', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
 </button>
 <button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '🚚 Отправлен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="30" height="26"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="30" height="26"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
 </button>
 <button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✔️ Выполнен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
 </button>
             </div>
         </div>`;
