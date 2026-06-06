@@ -2812,7 +2812,9 @@ async function toggleFavorite(productId) {
         showToast('Удалено из избранного');
     } else {
         favorites.push(id);
+        trackEvent(id, 'favorite');
         showToast('Добавлено в избранное ❤️');
+        
     }
     saveFavorites();
     updateFavBadge();
@@ -4388,6 +4390,7 @@ function openProductDetail(product) {
     }
 
     updatePage('productPage');
+    trackEvent(product.id, 'view');
     // Обновляем состояние кнопки избранного
     const favBtn = document.getElementById('productFavBtn');
     if (favBtn) favBtn.classList.toggle('active', isFavorite(product.id));
@@ -4884,7 +4887,8 @@ function addToCart(product, options = {}) {
             color
         });
     }
-
+    
+    trackEvent(product.id, 'cart');
     updateCartBadge();
     saveCart();
     showCartToast();
@@ -5353,6 +5357,16 @@ function initSwipe(el, total) {
         startY = 0;
         isHorizontal = null;
     });
+}
+async function trackEvent(productId, eventType) {
+    try {
+        if (!productId) return;
+        await db.from('product_events').insert({
+            product_id: productId,
+            event_type: eventType,
+            telegram_id: tgUserId || null
+        });
+    } catch(e) {}
 }
 function escHtml(str) {
             return String(str || '')
