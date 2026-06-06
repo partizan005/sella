@@ -3012,18 +3012,9 @@ function shareProduct() {
     const product = window._openProduct;
     if (!product) return;
     const url = `https://t.me/nevo_app_bot/nevo?startapp=product_${product.id}`;
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
-    } else {
-        const el = document.createElement('textarea');
-        el.value = url;
-        document.body.appendChild(el);
-        el.select();
-        document.execCommand('copy');
-        document.body.removeChild(el);
-        showToast('Ссылка скопирована');
-    }
-}
+    const text = `${product.name} — ${Number(product.price).toLocaleString()} ₽`;
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+}  
         let cart = [];
         let currentCategory = null;
         let currentProduct = null;
@@ -3482,11 +3473,11 @@ loadOrderHistory();
                 card.innerHTML = `
                     <div class="profile-row" onclick="openSellerLink('admin')">
                         <div class="profile-row-left">
-                            <div class="profile-row-icon">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-                                </svg>
-                            </div>
+                            <div class="profile-row-icon" style="background:rgba(122,92,67,0.15);border-color:rgba(122,92,67,0.3);">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+    </svg>
+</div>
                             <div>
                                 <div class="profile-row-title">${escHtml(sellerData.shop_name)}</div>
                                 <div class="profile-row-sub">Управление · ${planLabel[sellerData.plan] || sellerData.plan}</div>
