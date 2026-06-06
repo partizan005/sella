@@ -3766,7 +3766,13 @@ function openSearchResult(index) {
     const seller = window._currentSellerProfile;
     let url = '';
     if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html';
-    else if (type === 'shop') url = 'https://sella-chi.vercel.app?shop=' + (seller?.slug || '');
+    else if (type === 'shop') {
+    window._shopSlug = seller?.slug || '';
+    const heroSlider = document.getElementById('heroSlider');
+    if (heroSlider) heroSlider.style.display = 'none';
+    loadCatalog().then(() => updatePage('homePage'));
+    return;
+}
     else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html#add-product';
     else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html';
     if (url) {
@@ -3910,59 +3916,48 @@ syncBottomNavState('homePage');
 renderOrderHistory();
 bindSearchInput();
 
-// Читаем shop из URL
+// Читаем shop из URL (для обратной совместимости)
 const _shopParam = new URLSearchParams(window.location.search).get('shop');
 if (_shopParam) {
     window._shopSlug = _shopParam;
-
     const heroSlider = document.getElementById('heroSlider');
-    if (heroSlider) {
-        heroSlider.style.display = 'none';
-    }
+    if (heroSlider) heroSlider.style.display = 'none';
+}
+
+// Читаем startapp параметр ДО loadCatalog
+const startParam = tg?.initDataUnsafe?.start_param || null;
+if (startParam?.startsWith('shop_')) {
+    window._shopSlug = startParam.replace('shop_', '');
+    const heroSlider = document.getElementById('heroSlider');
+    if (heroSlider) heroSlider.style.display = 'none';
 }
 
 loadCatalog().then(() => {
 
-const pageParam = new URLSearchParams(window.location.search).get('page');
-
-if (pageParam === 'profile') {
-    openProfile();
-    return;
-}
-
-const startParam =
-    tg?.initDataUnsafe?.start_param ||
-    null;
-
-if (startParam) {
-
-    console.log('STARTAPP:', startParam);
-
-    // product_21
-    if (startParam.startsWith('product_')) {
-
-        const productId = startParam.replace('product_', '');
-
-        const product = (window._catalog || []).find(
-            p => String(p.id) === String(productId)
-        );
-
-        if (product) {
-            openProductDetail(product);
-            return;
-        }
-    }
-
-    // shop_nike
-    if (startParam.startsWith('shop_')) {
-
-        const shopSlug = startParam.replace('shop_', '');
-
-        window.location.href = `/?shop=${shopSlug}`;
+    const pageParam = new URLSearchParams(window.location.search).get('page');
+    if (pageParam === 'profile') {
+        openProfile();
         return;
     }
-}
+
+    if (startParam) {
+        console.log('STARTAPP:', startParam);
+
+        if (startParam.startsWith('product_')) {
+            const productId = startParam.replace('product_', '');
+            const product = (window._catalog || []).find(
+                p => String(p.id) === String(productId)
+            );
+            if (product) {
+                openProductDetail(product);
+                return;
+            }
+        }
+
+        // shop_ уже обработан до loadCatalog — просто остаёмся на главной
+    }
 });
+
 
         function openMenu() {
             const visiblePage = ['homePage','clothesPage','beautyPage','productPage','cartPage','orderPage']
