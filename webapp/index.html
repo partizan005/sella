@@ -3011,15 +3011,12 @@ function onFavBtnClick() {
 function shareProduct() {
     const product = window._openProduct;
     if (!product) return;
-    const seller = product.seller_username || null;
-    const botName = 'sella_market_bot';
-    const url = seller
-        ? `https://t.me/${botName}?start=product_${product.id}`
-        : `https://t.me/${botName}`;
-    if (tg.shareToStory) {
-        tg.shareToStory(url);
+    const url = `https://t.me/nevo_app_bot?startapp=product_${product.id}`;
+    const text = `${product.name} — ${Number(product.price).toLocaleString()} ₽`;
+    if (navigator.share) {
+        navigator.share({ title: product.name, text: text, url: url }).catch(() => {});
     } else {
-        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(product.name)}`);
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
     }
 }
         let cart = [];
@@ -3504,15 +3501,15 @@ loadOrderHistory();
                         </div>
                         <div class="profile-row-arrow">›</div>
                     </div>
-                    <div class="profile-row-divider"></div>
-                    <div class="profile-row" onclick="openSellerLink('add')">
+                     <div class="profile-row-divider"></div>
+                    <div class="profile-row" onclick="copyShopLink('${escHtml(sellerData.slug || '')}')">
                         <div class="profile-row-left">
                             <div class="profile-row-icon">
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 5v14M5 12h14"/>
+                                    <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                                 </svg>
                             </div>
-                            <div class="profile-row-title">Добавить товар</div>
+                            <div class="profile-row-title">Скопировать ссылку магазина</div>
                         </div>
                         <div class="profile-row-arrow">›</div>
                     </div>`;
@@ -3769,6 +3766,21 @@ function openSearchResult(index) {
     else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html';
     if (url) {
         window.location.href = url;
+    }
+}
+function copyShopLink(slug) {
+    if (!slug) return;
+    const url = `https://t.me/nevo_app_bot?startapp=shop_${slug}`;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
+    } else {
+        const el = document.createElement('textarea');
+        el.value = url;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        showToast('Ссылка скопирована');
     }
 }
 
