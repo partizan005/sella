@@ -185,6 +185,130 @@
             color: #B8ADA1;
             font-family: 'Manrope', sans-serif;
         }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        @keyframes popIn {
+            0%   { opacity: 0; transform: scale(0.88); }
+            70%  { transform: scale(1.04); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.5; }
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* Page load animations */
+        .header  { animation: slideDown 0.4s ease both; }
+        .tabs    { animation: fadeInUp 0.4s ease 0.1s both; }
+        .form-card { animation: fadeInUp 0.4s ease 0.15s both; }
+        .section-title { animation: fadeIn 0.35s ease 0.1s both; }
+
+        /* Product rows animate in */
+        .product-row {
+            animation: fadeInUp 0.3s ease both;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .product-row:active {
+            transform: scale(0.985);
+            border-color: #7A5C43;
+            box-shadow: 0 4px 16px rgba(122,92,67,0.18);
+        }
+
+        /* Order cards */
+        .order-card {
+            animation: fadeInUp 0.3s ease both;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .order-card:active {
+            transform: scale(0.985);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+        }
+
+        /* Stagger product rows */
+        .product-row:nth-child(1)  { animation-delay: 0.05s; }
+        .product-row:nth-child(2)  { animation-delay: 0.10s; }
+        .product-row:nth-child(3)  { animation-delay: 0.15s; }
+        .product-row:nth-child(4)  { animation-delay: 0.20s; }
+        .product-row:nth-child(5)  { animation-delay: 0.25s; }
+        .product-row:nth-child(6)  { animation-delay: 0.30s; }
+        .product-row:nth-child(n+7){ animation-delay: 0.35s; }
+
+        /* Buttons spring on press */
+        .btn-add {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease !important;
+        }
+        .btn-add:active { transform: scale(0.95); }
+
+        .btn-edit, .btn-delete, .btn-status {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), all 0.2s ease;
+        }
+        .btn-edit:active   { transform: scale(0.88); }
+        .btn-delete:active { transform: scale(0.88); }
+        .btn-status:active { transform: scale(0.92); }
+
+        /* Tab buttons spring */
+        .tab-btn {
+            transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1), all 0.2s ease !important;
+        }
+        .tab-btn:active { transform: scale(0.94); }
+        .tab-btn.active {
+            animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+
+        /* Toast animate in */
+        .toast {
+            animation: toastIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+
+        /* Stats cards pop in */
+        #statsList .form-card {
+            animation: popIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+        #statsList .form-card:nth-child(1) { animation-delay: 0.05s; }
+        #statsList .form-card:nth-child(2) { animation-delay: 0.10s; }
+        #statsList .form-card:nth-child(3) { animation-delay: 0.15s; }
+        #statsList .form-card:nth-child(4) { animation-delay: 0.20s; }
+
+        /* Colorful SVG icons */
+        .icon-bag    { color: #7A5C43; }
+        .icon-box    { color: #6366f1; }
+        .icon-chart  { color: #3a8f5a; }
+        .icon-save   { color: #3b82f6; }
+        .icon-edit   { color: #7A5C43; }
+        .icon-delete { color: #e74c3c; }
+        .icon-camera { color: #B8ADA1; }
+        .icon-user   { color: #a78bfa; }
+        .icon-phone  { color: #34d399; }
+        .icon-pin    { color: #fb923c; }
+        .icon-money  { color: #fbbf24; }
+        .icon-check  { color: #3a8f5a; }
+        .icon-truck  { color: #3b82f6; }
+        .icon-clock  { color: #B8ADA1; }
+
+        /* Loading pulse for empty states */
+        .empty { animation: fadeIn 0.4s ease both; }
+
+        /* Logo preview pop */
+        #logoPreview {
+            transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s ease;
+        }
+        #logoPreview:active { transform: scale(0.92); border-color: #B8ADA1 !important; }
     </style>
 </head>
 <body>
@@ -893,16 +1017,16 @@ async function loadOrders(page = 0) {
                 <span class="order-date">${date}</span>
             </div>
             <div class="order-buyer" style="display:flex;align-items:center;gap:6px;">
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-user"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     ${order.buyer_name}
 </div>
 <div class="order-details">
     <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-phone"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.18 6.18l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
         ${order.buyer_phone}
     </div>
     <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-pin"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         ${order.buyer_address}
     </div>
     <div style="display:flex;align-items:center;gap:5px;">
