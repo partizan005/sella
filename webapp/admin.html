@@ -426,6 +426,8 @@ const counter = document.getElementById('productsCounter');
 if (counter) counter.textContent = limit === Infinity ? `${count} товаров` : `${count} / ${limit} товаров`;
 
 renderProducts(allProducts);
+// Загружаем аналитику
+loadProductStats(data.map(p => p.id));
 const brands = [...new Set(allProducts.map(p => p.brand).filter(Boolean))];
     const datalist = document.getElementById('brandsList');
     if (datalist) datalist.innerHTML = brands.map(b => `<option value="${b}">`).join('');
@@ -439,6 +441,7 @@ function renderProducts(items) {
     }
     list.innerHTML = items.map(item => {
         const category = normalizeCategory(item.category);
+        const stats = window._productStats?.[item.id] || { view: 0, favorite: 0, cart: 0, order: 0 };
         return `
         <div class="product-row">
             <div class="product-row-left">
@@ -451,6 +454,12 @@ ${item.photo
                 <div>
                     <div class="product-row-name">${item.name}</div>
                     <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}</div>
+                    <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;">
+                        <span style="font-size:11px;color:#888;">👁 ${stats.view}</span>
+                        <span style="font-size:11px;color:#e95b4f;">❤️ ${stats.favorite}</span>
+                        <span style="font-size:11px;color:#7A5C43;">🛒 ${stats.cart}</span>
+                        <span style="font-size:11px;color:#3a8f5a;">✅ ${stats.order}</span>
+                    </div>
                 </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
@@ -461,6 +470,32 @@ ${item.photo
         </div>
     `;
     }).join('');
+}
+async function loadProductStats(productIds) {
+    if (!productIds || !productIds.length) return;
+    try {
+        const { data } = await db.from('product_events')
+            .select('product_id, event_type')
+            .in('product_id', productIds);
+
+        if (!data) return;
+
+        const stats = {};
+        productIds.forEach(id => {
+            stats[id] = { view: 0, favorite: 0, cart: 0, order: 0 };
+        });
+
+        data.forEach(e => {
+            if (stats[e.product_id]) {
+                stats[e.product_id][e.event_type] = (stats[e.product_id][e.event_type] || 0) + 1;
+            }
+        });
+
+        window._productStats = stats;
+        renderProducts(allProducts);
+    } catch(e) {
+        console.warn('stats error:', e);
+    }
 }
 
 function filterProducts(query) {
