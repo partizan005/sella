@@ -915,6 +915,48 @@ async def my_orders(message: Message):
 				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
 			])
 		)
+async def check_new_products():
+	while True:
+		try:
+			# Берём товары добавленные за последние 24 часа
+			from datetime import datetime, timedelta, timezone
+			since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+			new_products = supabase.table("products").select("id, name, price, seller_id, photo").gte("created_at", since).execute()
+			
+			for product in new_products.data or []:
+				seller_id = product.get("seller_id")
+				if not seller_id:
+					continue
+				# Ищем подписчиков магазина
+				subs = supabase.table("shop_subscriptions").select("telegram_id").eq("seller_id", seller_id).execute()
+				if not subs.data:
+					continue
+				# Берём название магазина
+				seller = supabase.table("sellers").select("shop_name").eq("id", seller_id).execute()
+				shop_name = seller.data[0]["shop_name"] if seller.data else "Магазин"
+				
+				for sub in subs.data or []:
+					try:
+						await bot.send_message(
+							int(sub["telegram_id"]),
+							f"🆕 Новый товар в магазине {shop_name}!\n\n"
+							f"*{product['name']}*\n"
+							f"{int(float(product['price'])):,} ₽\n\n"
+							f"Откройте магазин чтобы посмотреть 👇",
+							parse_mode="Markdown",
+							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+								[InlineKeyboardButton(
+									text="🛍 Открыть магазин",
+									web_app=WebAppInfo(url="https://sella-chi.vercel.app")
+								)]
+							])
+						)
+					except Exception as e:
+						print(f"Не удалось отправить уведомление {sub['telegram_id']}: {e}")
+		except Exception as e:
+			print(f"New products check error: {e}")
+		await asyncio.sleep(86400)  # Проверяем раз в сутки
+
 			   async def check_price_drops():
 	while True:
 		try:
@@ -953,7 +995,7 @@ async def my_orders(message: Message):
 		except Exception as e:
 			print(f"Price drop check error: {e}")
 		await asyncio.sleep(3600)  # Проверяем каждый час	
-		
+
 async def check_subscriptions():
 	while True:
 		try:
@@ -1027,6 +1069,7 @@ async def main():
 
 	asyncio.create_task(check_subscriptions())
 	asyncio.create_task(check_price_drops())
+	asyncio.create_task(check_new_products())
 
 	await bot.delete_webhook(drop_pending_updates=True)
 	await dp.start_polling(
