@@ -915,7 +915,45 @@ async def my_orders(message: Message):
 				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
 			])
 		)
-			   
+			   async def check_price_drops():
+	while True:
+		try:
+			# Берём товары у которых цена снизилась
+			products = supabase.table("products").select("id, name, price, previous_price, seller_id, photo").execute()
+			for product in products.data or []:
+				price = product.get("price")
+				prev = product.get("previous_price")
+				if not price or not prev:
+					continue
+				if float(price) >= float(prev):
+					continue
+				# Цена снизилась — ищем кто добавил в избранное
+				favs = supabase.table("favorites").select("telegram_id").eq("product_id", product["id"]).execute()
+				for fav in favs.data or []:
+					try:
+						await bot.send_message(
+							int(fav["telegram_id"]),
+							f"🔥 Цена снижена на товар из избранного!\n\n"
+							f"*{product['name']}*\n\n"
+							f"Было: {int(float(prev)):,} ₽\n"
+							f"Стало: {int(float(price)):,} ₽\n\n"
+							f"Успейте заказать 👇",
+							parse_mode="Markdown",
+							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+								[InlineKeyboardButton(
+									text="🛍 Открыть товар",
+									web_app=WebAppInfo(url="https://sella-chi.vercel.app")
+								)]
+							])
+						)
+					except Exception as e:
+						print(f"Не удалось отправить уведомление {fav['telegram_id']}: {e}")
+				# Сбрасываем previous_price после отправки уведомлений
+				supabase.table("products").update({"previous_price": None}).eq("id", product["id"]).execute()
+		except Exception as e:
+			print(f"Price drop check error: {e}")
+		await asyncio.sleep(3600)  # Проверяем каждый час	
+		
 async def check_subscriptions():
 	while True:
 		try:
@@ -988,6 +1026,7 @@ async def main():
 	print(f"API запущен на порту {os.getenv('PORT', 8080)}")
 
 	asyncio.create_task(check_subscriptions())
+	asyncio.create_task(check_price_drops())
 
 	await bot.delete_webhook(drop_pending_updates=True)
 	await dp.start_polling(
