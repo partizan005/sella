@@ -2289,6 +2289,16 @@ button, a, [onclick] { touch-action: manipulation; }
                         Instagram
                     </a>
                 </div>
+
+                <!-- Кнопка подписки -->
+                <div id="shopSubscribeBlock" style="margin-top:12px;display:none;">
+                    <button id="shopSubscribeBtn" onclick="toggleShopSubscription()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                        <svg id="shopSubscribeIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                        <span id="shopSubscribeText">Подписаться на магазин</span>
+                    </button>
+                </div>
             
                 <!-- Рейтинг, доставка, возврат -->
                 <div id="shopBannerInfo" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;text-align:left;">
@@ -2624,17 +2634,33 @@ button, a, [onclick] { touch-action: manipulation; }
 
             <div class="profile-row-divider"></div>
 
-            <div class="profile-row" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
-                <div class="profile-row-left">
-                    <div class="profile-row-icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                        </svg>
-                    </div>
-                    <span class="profile-row-title">Поддержка</span>
-                </div>
-                <div class="profile-row-arrow">›</div>
-            </div>
+            <div class="profile-row-divider"></div>
+
+<div class="profile-row" id="addToHomeRow" onclick="addToHomeScreen()" style="display:none;">
+    <div class="profile-row-left">
+        <div class="profile-row-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+        </div>
+        <span class="profile-row-title">Добавить на экран телефона</span>
+    </div>
+    <div class="profile-row-arrow">›</div>
+</div>
+
+<div class="profile-row-divider"></div>
+
+<div class="profile-row" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
+    <div class="profile-row-left">
+        <div class="profile-row-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+        </div>
+        <span class="profile-row-title">Поддержка</span>
+    </div>
+    <div class="profile-row-arrow">›</div>
+</div>
 
         </div>
     </div>
@@ -2703,9 +2729,36 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div class="product-delivery-header">Детали</div>
                 <div class="product-delivery-body" id="productSpecsRows"></div>
             </div>
+            <div class="product-delivery" id="productSizeGuide" style="display:none;" onclick="this.classList.toggle('open')">
+                <div class="product-delivery-header">Таблица размеров</div>
+                <div class="product-delivery-body" id="productSizeGuideBody">
+                    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+                        <table style="width:100%;border-collapse:collapse;font-size:12px;min-width:280px;">
+                            <thead>
+                                <tr style="background:var(--surface);">
+                                    <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
+                                    <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
+                                    <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
+                                    <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sizeGuideRows"></tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top:10px;font-size:11px;color:var(--text-secondary);line-height:1.5;">
+                        Все размеры указаны в сантиметрах. При сомнении выбирайте больший размер.
+                    </div>
+                </div>
+            </div>
             <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
                 <div class="product-delivery-header">Доставка и получение</div>
                 <div class="product-delivery-body" id="productDeliveryBody"></div>
+            </div>
+            <div class="product-delivery" id="productReturnPolicy" style="display:none;" onclick="this.classList.toggle('open')">
+                <div class="product-delivery-header">Обмен и возврат</div>
+                <div class="product-delivery-body">
+                    <div id="productReturnText" style="font-size:13px;color:var(--text-secondary);line-height:1.6;padding:4px 0;"></div>
+                </div>
             </div>
             <!-- Отзывы -->
             <div id="productReviewsBlock" style="margin-top:12px;padding:0 16px;">
@@ -3830,6 +3883,81 @@ function openSearchResult(index) {
         window.location.href = url;
     }
 }
+function addToHomeScreen() {
+    if (tg.addToHomeScreen) {
+        tg.addToHomeScreen();
+    } else {
+        showToast('Обновите Telegram для использования этой функции');
+    }
+}
+
+// Показываем кнопку только если функция поддерживается
+(function() {
+    const row = document.getElementById('addToHomeRow');
+    if (row && tg.addToHomeScreen) {
+        row.style.display = 'flex';
+    }
+})();
+
+let _shopSubscribed = false;
+let _shopSellerId = null;
+
+async function loadShopSubscription(sellerId) {
+    _shopSellerId = sellerId;
+    const uid = tgUserId;
+    if (!uid || !sellerId) return;
+    const block = document.getElementById('shopSubscribeBlock');
+    if (block) block.style.display = 'block';
+    try {
+        const { data } = await db.from('shop_subscriptions')
+            .select('id')
+            .eq('telegram_id', uid)
+            .eq('seller_id', sellerId)
+            .maybeSingle();
+        _shopSubscribed = !!data;
+        updateSubscribeBtn();
+    } catch(e) {}
+}
+
+function updateSubscribeBtn() {
+    const btn = document.getElementById('shopSubscribeBtn');
+    const text = document.getElementById('shopSubscribeText');
+    const icon = document.getElementById('shopSubscribeIcon');
+    if (!btn || !text || !icon) return;
+    if (_shopSubscribed) {
+        btn.style.background = 'color-mix(in srgb, var(--accent) 12%, transparent)';
+        text.innerText = 'Вы подписаны';
+        icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+    } else {
+        btn.style.background = 'none';
+        text.innerText = 'Подписаться на магазин';
+        icon.innerHTML = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>';
+    }
+}
+
+async function toggleShopSubscription() {
+    const uid = tgUserId;
+    if (!uid || !_shopSellerId) return;
+    try {
+        if (_shopSubscribed) {
+            await db.from('shop_subscriptions')
+                .delete()
+                .eq('telegram_id', uid)
+                .eq('seller_id', _shopSellerId);
+            _shopSubscribed = false;
+            showToast('Вы отписались от магазина');
+        } else {
+            await db.from('shop_subscriptions')
+                .upsert({ telegram_id: uid, seller_id: _shopSellerId });
+            _shopSubscribed = true;
+            showToast('Вы подписались на магазин ✓');
+        }
+        updateSubscribeBtn();
+    } catch(e) {
+        showToast('Ошибка, попробуйте ещё раз');
+    }
+}
+
 function copyShopLink(slug) {
     if (!slug) return;
     const url = `https://t.me/nevo_app_bot/nevo?startapp=shop_${slug}`;
@@ -4207,7 +4335,7 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
             ratingBlock.style.display = 'block';
         }
         if (infoBlock) infoBlock.style.display = 'block';
-        
+        loadShopSubscription(shop.id);
         banner.style.display = 'block';
         // Скрываем стандартную шапку Nevo
         const hero = document.getElementById('homeHero');
@@ -4662,7 +4790,88 @@ function openProductDetail(product) {
             contactBtn.onclick = null;
         }
     }
-
+    // Блок возврата из данных магазина
+    const returnBlock = document.getElementById('productReturnPolicy');
+    const returnText = document.getElementById('productReturnText');
+    if (returnBlock && returnText && product.seller_id) {
+        db.from('sellers')
+            .select('return_policy, delivery_info')
+            .eq('id', product.seller_id)
+            .maybeSingle()
+            .then(({ data }) => {
+                if (data) {
+                    returnText.innerText = data.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ.';
+                    returnBlock.style.display = 'block';
+                    returnBlock.classList.remove('open');
+                    // Также обновляем строку доставки если есть
+                    if (data.delivery_info) {
+                        const deliveryRows = document.getElementById('productDeliveryRows');
+                        if (deliveryRows && deliveryRows.children.length === 0) {
+                            deliveryRows.innerHTML = `<div class="product-delivery-row"><div class="product-delivery-label" style="color:var(--text-secondary);">${data.delivery_info}</div></div>`;
+                        }
+                    }
+                }
+            }).catch(() => {});
+    }
+// Таблица размеров
+const sizeGuide = document.getElementById('productSizeGuide');
+    const sizeRows = document.getElementById('sizeGuideRows');
+    const sizeGuideCategories = ['clothes', 'shoes'];
+    if (sizeGuide && sizeRows && sizeGuideCategories.includes(product.category)) {
+        const tables = {
+            clothes: [
+                { size: 'XS', chest: '80-84', waist: '60-64', hips: '86-90' },
+                { size: 'S',  chest: '84-88', waist: '64-68', hips: '90-94' },
+                { size: 'M',  chest: '88-92', waist: '68-72', hips: '94-98' },
+                { size: 'L',  chest: '92-96', waist: '72-76', hips: '98-102' },
+                { size: 'XL', chest: '96-100', waist: '76-80', hips: '102-106' },
+                { size: 'XXL',chest: '100-104', waist: '80-84', hips: '106-110' },
+            ],
+            shoes: [
+                { size: '36', chest: '22.5', waist: '23', hips: '23.5' },
+                { size: '37', chest: '23.5', waist: '24', hips: '24.5' },
+                { size: '38', chest: '24.5', waist: '25', hips: '25.5' },
+                { size: '39', chest: '25.5', waist: '26', hips: '26.5' },
+                { size: '40', chest: '26',   waist: '26.5', hips: '27' },
+                { size: '41', chest: '26.5', waist: '27', hips: '27.5' },
+                { size: '42', chest: '27',   waist: '27.5', hips: '28' },
+            ]
+        };
+        const headers = {
+            clothes: ['Размер', 'Грудь', 'Талия', 'Бёдра'],
+            shoes: ['Размер', 'Длина стопы (см)', '', '']
+        };
+        const rows = tables[product.category] || tables.clothes;
+        if (product.category === 'shoes') {
+            document.querySelector('#productSizeGuide thead tr').innerHTML = `
+                <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">RU/EU</th>
+                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);" colspan="3">Длина стопы (см)</th>
+            `;
+            sizeRows.innerHTML = rows.map(r => `
+                <tr>
+                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
+                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);" colspan="3">${r.chest}</td>
+                </tr>`).join('');
+        } else {
+            document.querySelector('#productSizeGuide thead tr').innerHTML = `
+                <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
+                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
+                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
+                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>
+            `;
+            sizeRows.innerHTML = rows.map(r => `
+                <tr>
+                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
+                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.chest}</td>
+                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.waist}</td>
+                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.hips}</td>
+                </tr>`).join('');
+        }
+        sizeGuide.style.display = 'block';
+        sizeGuide.classList.remove('open');
+    } else if (sizeGuide) {
+        sizeGuide.style.display = 'none';
+    }
     updatePage('productPage');
     trackEvent(product.id, 'view');
     // Обновляем состояние кнопки избранного
