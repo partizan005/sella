@@ -4777,11 +4777,36 @@ function openProductDetail(product) {
         }
 
         // Оставить отзыв для текущего открытого товара
-        function openReviewForCurrentProduct() {
-            const product = window._openProduct;
-            if (!product) return;
-            openSingleReviewModal(product.name, product.photo || (Array.isArray(product.photos) ? product.photos[0] : null));
+        async function openReviewForCurrentProduct() {
+    const product = window._openProduct;
+    if (!product) return;
+    const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString() || null;
+    if (!uid) {
+        showToast('Войдите через Telegram чтобы оставить отзыв');
+        return;
+    }
+    // Проверяем есть ли завершённый заказ с этим товаром
+    try {
+        const { data } = await db.from('orders')
+            .select('id, items, status')
+            .eq('buyer_telegram_id', uid)
+            .in('status', ['✔️ Выполнен', 'done', 'Выполнен']);
+        const hasBought = (data || []).some(order => {
+            const items = Array.isArray(order.items) ? order.items : [];
+            return items.some(item =>
+                String(item.id) === String(product.id) ||
+                item.name === product.name
+            );
+        });
+        if (!hasBought) {
+            showToast('Отзыв можно оставить только после получения товара');
+            return;
         }
+    } catch(e) {
+        // Если ошибка проверки — разрешаем оставить отзыв
+    }
+    openSingleReviewModal(product.name, product.photo || (Array.isArray(product.photos) ? product.photos[0] : null));
+}
 
         // Универсальный модал отзыва на один товар
         function openSingleReviewModal(productName, photo) {
