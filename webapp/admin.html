@@ -790,15 +790,21 @@ function filterProducts(query) {
     if (editingProductId) {
         const existingProduct = allProducts.find(p => p.id === editingProductId);
         const updateData = { 
-    name,
-    brand,
-    price,
-    category,
-    description: description || null,
-    sizes: sizes || null,
-    colors: colors || null,
-    specs: specsData
-};      
+            name,
+            brand,
+            price,
+            category,
+            description: description || null,
+            sizes: sizes || null,
+            colors: colors || null,
+            specs: specsData
+        };
+        // Если цена снизилась — сохраняем старую цену для уведомлений
+        if (existingProduct && existingProduct.price && price < existingProduct.price) {
+            updateData.previous_price = existingProduct.price;
+        } else {
+            updateData.previous_price = null;
+        }
         
         if (photo) { updateData.photo = photo; updateData.photos = photos; }
         const { error } = await db
