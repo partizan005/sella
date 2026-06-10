@@ -2719,7 +2719,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
             <div class="product-detail-name" id="productName"></div>
             <div class="product-detail-shop" id="productShopName">Магазин: </div>
-            <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>            <div class="product-detail-price" id="productPrice"></div>
+            <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div><div id="productStarsRow" style="display:none;padding:0 16px;"></div><div class="product-detail-price" id="productPrice"></div>
             <div id="productStock" class="product-stock" style="display:none;"></div>
             <div class="sizes-title" id="sizesTitle">Размер</div>
             <div class="sizes" id="productSizes"></div>
@@ -2761,17 +2761,10 @@ button, a, [onclick] { touch-action: manipulation; }
                 </div>
             </div>
             <!-- Отзывы -->
-            <div id="productReviewsBlock" style="margin-top:12px;padding:0 16px;">
-                <div style="background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-                        <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text);">Отзывы</div>
-                        <button onclick="openReviewForCurrentProduct()" style="display:inline-flex;align-items:center;gap:5px;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:6px 12px;font-family:var(--font-ui);font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                            Оставить
-                        </button>
-                    </div>
-                    <div id="productReviewsSummary"></div>
-                    <div id="productReviewsList"></div>
+            <div id="productReviewsBlock" style="margin-top:0;padding:0 16px;">
+                <div id="productReviewsSummary"></div>
+                <div id="productReviewsList"></div>
+            </div>
                 </div>
             </div>
         </div>
@@ -4555,6 +4548,17 @@ function openProductDetail(product) {
     const priceEl = document.getElementById('productPrice');
     if (priceEl) {
         priceEl.innerText = `${Number(product.price || 0).toLocaleString()} ₽`;
+        // Звёзды рейтинга в карточке
+    const starsEl = document.getElementById('productStarsRow');
+    if (starsEl) {
+        if (product._avgStars) {
+            const stars = Array.from({length:5},(_,i)=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="${i<Math.round(product._avgStars)?'#F59E0B':'none'}" stroke="${i<Math.round(product._avgStars)?'#F59E0B':'var(--border)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('');
+            starsEl.innerHTML = `<div style="display:flex;align-items:center;gap:3px;margin-bottom:6px;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">${product._avgStars}</span></div>`;
+            starsEl.style.display = 'block';
+        } else {
+            starsEl.style.display = 'none';
+        }
+    }
     }
 
     
