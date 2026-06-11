@@ -1560,7 +1560,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
             transition: all 0.2s ease;
         }
         .size-btn.active { background: var(--button); border-color: var(--button); color: white; }
-        .cart-page { display: none; padding: 16px; }
+        .cart-page { display: none; padding: 16px; padding-bottom: 100px; }
         .cart-empty {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -2618,7 +2618,7 @@ button, a, [onclick] { touch-action: manipulation; }
         </div>
 
        <!-- ПРОФИЛЬ -->
-<div class="order-history-page" id="profilePage">
+       <div class="order-history-page" id="profilePage" style="padding-bottom:100px;">
 
     <!-- Шапка -->
     <div class="order-history-hero" id="profileHero">
@@ -5600,23 +5600,28 @@ function openOrders() {
                 }
             </div>
             <div class="cart-body">
-                ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : '<div class="cart-brand">NEVO</div>'}
+                <div class="cart-item-price">${price.toLocaleString()} ₽</div>
+                ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
                 <div class="cart-item-name" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</div>
                 <div class="cart-item-meta">
                     ${item.size ? `Размер: ${escHtml(item.size)}` : ''}
                     ${item.size && item.color ? ' · ' : ''}
                     ${item.color ? `Цвет: ${escHtml(item.color)}` : ''}
                 </div>
-                <div class="cart-item-price">${price.toLocaleString()} ₽</div>
                 <div class="cart-bottom">
                     <div class="cart-item-qty">
                         <button onclick="changeQty(${index}, -1)">−</button>
                         <span>${qty}</span>
                         <button onclick="changeQty(${index}, 1)">+</button>
                     </div>
-                    <button class="cart-remove" onclick="changeQty(${index}, -999)">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                    </button>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cart-remove" onclick="event.stopPropagation();toggleFavorite(item.product_id || item.id);this.querySelector('svg').style.fill=isFavorite(item.product_id||item.id)?'#e95b4f':'none';this.querySelector('svg').style.stroke=isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor';" style="border-color:rgba(233,91,79,0.2);color:#e95b4f;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="${isFavorite(item.product_id||item.id)?'#e95b4f':'none'}" stroke="${isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                        </button>
+                        <button class="cart-remove" onclick="changeQty(${index}, -999)">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>`;
