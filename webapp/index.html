@@ -1610,12 +1610,12 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 }
 
 .cart-photo {
-    width: 88px;
-    height: 88px;
+    width: 120px;
+    height: 120px;
     border-radius: 16px;
     overflow: hidden;
     flex-shrink: 0;
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--border);
 }
 
@@ -1623,6 +1623,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center top;
 }
 
 .cart-body {
@@ -1640,11 +1641,11 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 }
 
 .cart-item-name {
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--text);
-    line-height: 1.25;
-    margin-bottom: 6px;
+    line-height: 1.3;
+    margin-bottom: 4px;
 }
 
 .cart-item-meta {
@@ -1654,10 +1655,11 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
 }
 
 .cart-item-price {
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 900;
     color: var(--accent);
-    margin-bottom: 12px;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
 }
 
 .cart-bottom {
