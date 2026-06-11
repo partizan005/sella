@@ -4337,32 +4337,37 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
         if (hero) hero.style.display = 'none';
     }
 }
+            // Предзагрузка рейтингов для всех товаров
+            try {
+                const allNames = normalized.map(p => p.name);
+                if (allNames.length) {
+                    const { data: reviewData } = await db.from('reviews')
+                        .select('product_name, stars')
+                        .in('product_name', allNames);
+                    if (reviewData && reviewData.length) {
+                        const ratingMap = {};
+                        reviewData.forEach(r => {
+                            if (!ratingMap[r.product_name]) ratingMap[r.product_name] = [];
+                            ratingMap[r.product_name].push(r.stars);
+                        });
+                        normalized.forEach(p => {
+                            const arr = ratingMap[p.name];
+                            if (arr) {
+                                p._avgStars = (arr.reduce((s,v)=>s+v,0)/arr.length).toFixed(1);
+                                p._reviewCount = arr.length;
+                            }
+                        });
+                        window._catalog = normalized;
+                        Object.keys(window._products || {}).forEach(cat => {
+                            window._products[cat] = normalized.filter(i => i.category === cat);
+                        });
+                    }
+                }
+            } catch(e) {}
+
             return normalized;
         }
-// Предзагружаем рейтинги для всех категорий
-try {
-    const allProducts = Object.values(window._products || {}).flat();
-    const names = allProducts.map(p => p.name);
-    if (names.length) {
-        const { data } = await db.from('reviews')
-            .select('product_name, stars')
-            .in('product_name', names);
-        if (data && data.length) {
-            const ratingMap = {};
-            data.forEach(r => {
-                if (!ratingMap[r.product_name]) ratingMap[r.product_name] = [];
-                ratingMap[r.product_name].push(r.stars);
-            });
-            allProducts.forEach(p => {
-                const arr = ratingMap[p.name];
-                if (arr) {
-                    p._avgStars = (arr.reduce((s,v)=>s+v,0)/arr.length).toFixed(1);
-                    p._reviewCount = arr.length;
-                }
-            });
-        }
-    }
-} catch(e) {}
+
 
         async function loadProducts(category) {
             const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : category === 'perfume' ? 'perfumeGrid' : 'accessoriesGrid';
