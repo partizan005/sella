@@ -1597,20 +1597,19 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         }
         .cart-item {
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 14px;
-    margin-bottom: 12px;
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 16px;
+    margin-block-start: 16px;
     display: flex;
-    gap: 14px;
     align-items: flex-start;
-    box-shadow: 0 4px 12px rgba(0,0,0,.04);
+    
 }
 
 .cart-photo {
-    width: 120px;
-    height: 120px;
-    border-radius: 16px;
+    aspect-ratio: 0.8;
+    inline-size: 133px;
+    border-radius: 10px;
+    margin-inline-end: 12px;
     overflow: hidden;
     flex-shrink: 0;
     background: var(--surface);
@@ -1624,6 +1623,14 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     object-position: center top;
 }
 
+img {
+    user-drag: none;
+    -moz-user-select: none;
+    -webkit-user-drag: none;
+    border: 0;
+    block-size: auto;
+    max-inline-size: 100%;
+}
 .cart-body {
     flex: 1;
     min-width: 0;
@@ -1692,7 +1699,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     font-size: 13px;
 }
 
-.cart-remove {
+.cart-remove,cart-favorite {
     width: 34px;
     height: 34px;
     border-radius: 10px;
@@ -5615,7 +5622,7 @@ function openOrders() {
                         <button onclick="changeQty(${index}, 1)">+</button>
                     </div>
                     <div style="display:flex;gap:8px;">
-                        <button class="cart-remove" onclick="event.stopPropagation();toggleFavorite(item.product_id || item.id);this.querySelector('svg').style.fill=isFavorite(item.product_id||item.id)?'#e95b4f':'none';this.querySelector('svg').style.stroke=isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor';" style="border-color:rgba(233,91,79,0.2);color:#e95b4f;">
+                        <button class="cart-favorite" onclick="event.stopPropagation();toggleFavorite(item.product_id || item.id);this.querySelector('svg').style.fill=isFavorite(item.product_id||item.id)?'#e95b4f':'none';this.querySelector('svg').style.stroke=isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor';">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="${isFavorite(item.product_id||item.id)?'#e95b4f':'none'}" stroke="${isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
                         </button>
                         <button class="cart-remove" onclick="changeQty(${index}, -999)">
