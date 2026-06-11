@@ -1597,23 +1597,20 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
         }
         .cart-item {
     background: var(--surface);
-    border-block-start: 1px solid var(--border);
-    padding-block-start: 16px;
-    margin-block-start: 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 10px;
     display: flex;
-    align-items: flex-start;
-    
+    overflow: hidden;
 }
 
 .cart-photo {
-    aspect-ratio: 0.8;
-    inline-size: 133px;
-    border-radius: 10px;
-    margin-inline-end: 12px;
-    overflow: hidden;
+    width: 110px;
+    min-height: 130px;
     flex-shrink: 0;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    position: relative;
 }
 
 .cart-photo img {
@@ -1621,6 +1618,9 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     height: 100%;
     object-fit: cover;
     object-position: center top;
+    display: block;
+    position: absolute;
+    inset: 0;
 }
 
 img {
@@ -1634,23 +1634,27 @@ img {
 .cart-body {
     flex: 1;
     min-width: 0;
+    padding: 12px 12px 10px;
+    display: flex;
+    flex-direction: column;
 }
 
 .cart-brand {
-    font-size: 11px;
+    font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 1px;
     color: var(--text-secondary);
-    margin-bottom: 4px;
-    font-weight: 700;
+    margin-bottom: 3px;
+    font-weight: 600;
 }
 
 .cart-item-name {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--text);
-    line-height: 1.3;
+    line-height: 1.35;
     margin-bottom: 4px;
+    cursor: pointer;
 }
 
 .cart-item-meta {
@@ -1660,54 +1664,70 @@ img {
 }
 
 .cart-item-price {
-    font-size: 18px;
-    font-weight: 900;
-    color: var(--accent);
-    margin-bottom: 6px;
-    letter-spacing: -0.5px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #7A5C43;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
 }
 
 .cart-bottom {
     display: flex;
     justify-content: space-between;
     align-items: center;
-}
+    margin-top: auto;
+}   
 
 .cart-item-qty {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: var(--bg);
-    padding: 3px;
-    border-radius: 5px;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
 }
 
 .cart-item-qty button {
-    width: 25px;
-    height: 25px;
+    width: 32px;
+    height: 32px;
     border: none;
-    background: var(--bg);
-    font-size: 18px;
+    background: transparent;
+    font-size: 16px;
     font-weight: 700;
-    color: var(--text-secondary);
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
+.cart-item-qty button:active { background: var(--border); }
 
 .cart-item-qty span {
-    min-width: 24px;
+    min-width: 28px;
     text-align: center;
-    font-weight: 700;
+    font-weight: 600;
     font-size: 13px;
+    color: var(--text);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    height: 32px;
+    line-height: 32px;
 }
 
-.cart-remove,cart-favorite {
-    width: 34px;
-    height: 34px;
+.cart-action-btn {
+    width: 32px;
+    height: 32px;
     border-radius: 10px;
-    border: none;
+    border: 1px solid var(--border);
     background: var(--bg);
-    color: var(--text-secondary);
-    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s cubic-bezier(0.34,1.56,0.64,1);
 }
+.cart-action-btn:active { transform: scale(0.88); }
+.cart-action-btn.fav.active svg { stroke: #e95b4f !important; fill: #e95b4f !important; }
+.cart-action-btn.remove svg { stroke: #d65c5c; }
         
         .cart-total {
             background: var(--surface);
@@ -3782,6 +3802,10 @@ function goBack() {
     } else {
         openHomePage();
     }
+} else if (window._cartReturnToCart) {
+    window._cartReturnToCart = false;
+    currentCategory = null;
+    openCart();
 } else if (currentCategory === 'clothes') {
     updatePage('clothesPage');
 } else if (currentCategory === 'beauty') {
@@ -5598,35 +5622,33 @@ function openOrders() {
         const price = Number(item.price) || 0;
         const qty = Number(item.qty) || 1;
         const photo = item.photo || (Array.isArray(item.photos) ? item.photos[0] : null);
+        const favId = String(item.product_id || item.id || '');
+        const isFav = isFavorite(favId);
         return `
         <div class="cart-item">
             <div class="cart-photo" onclick="openCartProduct(${index})">
                 ${photo
                     ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name || '')}">`
-                    : `<div style="font-size:32px;display:flex;align-items:center;justify-content:center;height:100%;">🛍</div>`
+                    : `<div style="font-size:32px;display:flex;align-items:center;justify-content:center;min-height:130px;">🛍</div>`
                 }
             </div>
             <div class="cart-body">
                 <div class="cart-item-price">${price.toLocaleString()} ₽</div>
                 ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
                 <div class="cart-item-name" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</div>
-                <div class="cart-item-meta">
-                    ${item.size ? `Размер: ${escHtml(item.size)}` : ''}
-                    ${item.size && item.color ? ' · ' : ''}
-                    ${item.color ? `Цвет: ${escHtml(item.color)}` : ''}
-                </div>
+                <div class="cart-item-meta">${[item.size ? 'Размер: '+escHtml(item.size) : '', item.color ? 'Цвет: '+escHtml(item.color) : ''].filter(Boolean).join(' · ')}</div>
                 <div class="cart-bottom">
                     <div class="cart-item-qty">
-                        <button onclick="changeQty(${index}, -1)">−</button>
+                        <button onclick="event.stopPropagation();changeQty(${index}, -1)">−</button>
                         <span>${qty}</span>
-                        <button onclick="changeQty(${index}, 1)">+</button>
+                        <button onclick="event.stopPropagation();changeQty(${index}, 1)">+</button>
                     </div>
-                    <div style="display:flex;gap:8px;">
-                        <button class="cart-favorite" onclick="event.stopPropagation();toggleFavorite(item.product_id || item.id);this.querySelector('svg').style.fill=isFavorite(item.product_id||item.id)?'#e95b4f':'none';this.querySelector('svg').style.stroke=isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor';">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="${isFavorite(item.product_id||item.id)?'#e95b4f':'none'}" stroke="${isFavorite(item.product_id||item.id)?'#e95b4f':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                    <div style="display:flex;gap:6px;">
+                        <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${favId}');renderCart();">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="${isFav ? '#e95b4f' : 'none'}" stroke="${isFav ? '#e95b4f' : 'var(--text-secondary)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
                         </button>
-                        <button class="cart-remove" onclick="changeQty(${index}, -999)">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        <button class="cart-action-btn remove" onclick="event.stopPropagation();changeQty(${index}, -999)">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#d65c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                         </button>
                     </div>
                 </div>
@@ -5660,6 +5682,7 @@ function openCartProduct(index) {
     }
 
     currentCategory = product.category || null;
+    window._cartReturnToCart = true;
 
     openProductDetail(product);
 
@@ -5685,15 +5708,23 @@ function openCartProduct(index) {
         });
     }
 }
-        function changeQty(index, delta) {
+function changeQty(index, delta) {
             const item = cart[index];
             if (item) {
                 item.qty += delta;
-                if (item.qty <= 0) cart.splice(index, 1);
+                if (item.qty <= 0) {
+                    cart.splice(index, 1);
+                    renderCart();
+                } else {
+                    const spans = document.querySelectorAll('.cart-item-qty span');
+                    if (spans[index]) spans[index].textContent = item.qty;
+                }
             }
             updateCartBadge();
             saveCart();
-            renderCart();
+            const total = cart.reduce((s, i) => s + (Number(i.price)||0)*(Number(i.qty)||1), 0);
+            const el = document.getElementById('cartTotalPrice');
+            if (el) el.innerText = total.toLocaleString() + ' ₽';
         }
 
         // ===== ЗАКАЗ =====
