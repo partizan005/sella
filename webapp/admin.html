@@ -863,9 +863,57 @@ function filterProducts(query) {
             showToast('Товар удалён');
             loadProducts();
         }
-        let uploadedPhotos = [];
+        // uploadedPhotos хранит { blob, dataUrl } после кропа
+let uploadedPhotos = [];
 
-        function previewPhotos(input) {
+// Кропает File до соотношения 3:4, возвращает Promise<{ blob, dataUrl }>
+function cropTo3x4(file) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const TARGET_W = 900;
+                const TARGET_H = 1200; // 3:4
+
+                const srcW = img.naturalWidth;
+                const srcH = img.naturalHeight;
+                const srcRatio = srcW / srcH;
+                const tgtRatio = TARGET_W / TARGET_H;
+
+                let cropX, cropY, cropW, cropH;
+
+                if (srcRatio > tgtRatio) {
+                    // Фото шире — обрезаем по бокам
+                    cropH = srcH;
+                    cropW = srcH * tgtRatio;
+                    cropX = (srcW - cropW) / 2;
+                    cropY = 0;
+                } else {
+                    // Фото выше — обрезаем снизу, сохраняем верх
+                    cropW = srcW;
+                    cropH = srcW / tgtRatio;
+                    cropX = 0;
+                    cropY = 0;
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width  = TARGET_W;
+                canvas.height = TARGET_H;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, TARGET_W, TARGET_H);
+
+                canvas.toBlob((blob) => {
+                    resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.92) });
+                }, 'image/jpeg', 0.92);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+async function previewPhotos(input) {
     const newFiles = Array.from(input.files);
     const preview = document.getElementById('pPhotoPreview');
     const remaining = 5 - uploadedPhotos.length;
@@ -878,30 +926,70 @@ function filterProducts(query) {
 
     if (uploadedPhotos.length === 0 && (!preview._existingPhotos || preview._existingPhotos.length === 0)) {
         preview.innerHTML = '';
+        preview.style.height = 'auto';
+        preview.style.minHeight = '100px';
+        preview.style.flexWrap = 'wrap';
+        preview.style.gap = '8px';
+        preview.style.padding = '8px';
+        preview.style.alignItems = 'flex-start';
+        preview.style.justifyContent = 'flex-start';
     }
 
-    uploadedPhotos = [...uploadedPhotos, ...filesToAdd];
+    for (const file of filesToAdd) {
+        const placeholder = document.createElement('div');
+        placeholder.style = 'width:80px;height:107px;border-radius:8px;background:#1E1A17;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
+        placeholder.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.08-5.96"/></svg>';
+        preview.appendChild(placeholder);
 
-    filesToAdd.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = document.createElement('img');
-            img.src = e.target.result;
-            img.style = 'width:80px;height:80px;object-fit:contain;object-position:center;border-radius:8px;background:#121212;padding:4px;';
-            preview.appendChild(img);
+        const { blob, dataUrl } = await cropTo3x4(file);
+        uploadedPhotos.push({ blob, dataUrl });
+
+        const wrapper = document.createElement('div');
+        wrapper.style = 'position:relative;flex-shrink:0;';
+
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.style = 'width:80px;height:107px;object-fit:cover;object-position:center top;border-radius:8px;display:block;';
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.style = 'position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;';
+        del.innerHTML = '✕';
+        del.onclick = (ev) => {
+            ev.stopPropagation();
+            const idx = Array.from(preview.querySelectorAll('.photo-item')).indexOf(wrapper);
+            if (idx !== -1) uploadedPhotos.splice(idx, 1);
+            wrapper.remove();
+            if (preview.querySelectorAll('.photo-item').length === 0 && (!preview._existingPhotos || preview._existingPhotos.length === 0)) {
+                preview.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
+                preview.style.height = '120px';
+                preview.style.alignItems = 'center';
+                preview.style.justifyContent = 'center';
+            }
         };
-        reader.readAsDataURL(file);
-    });
+
+        const badge = document.createElement('div');
+        badge.style = 'position:absolute;bottom:3px;left:3px;background:rgba(34,197,94,0.85);color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-family:Manrope,sans-serif;font-weight:700;pointer-events:none;';
+        badge.textContent = '3:4';
+
+        wrapper.className = 'photo-item';
+        wrapper.appendChild(img);
+        wrapper.appendChild(del);
+        wrapper.appendChild(badge);
+        placeholder.replaceWith(wrapper);
+    }
 
     input.value = '';
 }
-async function uploadPhotos(files) {
+
+async function uploadPhotos(items) {
     const urls = [];
-    for (const file of files) {
-        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`;
+    for (const item of items) {
+        const blob = item.blob || item;
+        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
         const { data, error } = await db.storage
             .from('products')
-            .upload(fileName, file, { contentType: file.type });
+            .upload(fileName, blob, { contentType: 'image/jpeg' });
         if (!error) {
             const { data: urlData } = db.storage.from('products').getPublicUrl(fileName);
             urls.push(urlData.publicUrl);
