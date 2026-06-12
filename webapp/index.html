@@ -793,9 +793,8 @@ letter-spacing: -0.1px;
 .search-result-img,
 .product-detail-img {
     width: 100%;
-background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%), var(--bg));
     display: flex;
-    align-items: center;
     justify-content: center;
     position: relative;
     overflow: hidden;
@@ -813,6 +812,7 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     border-radius: 18px 18px 0 0;
 }
 
+/* СТАЛО */
 .product-detail-img {
     width: 100%;
     aspect-ratio: 4 / 5;
@@ -820,10 +820,8 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     border: 1px solid var(--border);
     border-radius: 20px;
     margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
+    position: relative;
 }
 .photo-fullscreen-overlay {
     display: none;
@@ -879,14 +877,15 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     background: transparent;
     padding: 0;
 }
+/* СТАЛО */
 .product-detail-img img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: center;
+    object-fit: cover;
+    object-position: center top;
     display: block;
     background: transparent;
-    padding: 10px;
+    padding: 0;
 }
 .product-img::after {
     content: '';
@@ -1000,11 +999,12 @@ background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 86%, white 14%)
     pointer-events: auto;
 }
 
+
 .photo-slide img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    object-position: center;
+    object-fit: cover;
+    object-position: center top;
     display: block;
 }
 
