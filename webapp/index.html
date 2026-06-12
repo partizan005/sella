@@ -817,7 +817,7 @@ letter-spacing: -0.1px;
     width: 100%;
     aspect-ratio: 4 / 5;
     max-height: 78vh;
-    margin-bottom: 16px;
+    margin-bottom: -1px;
     overflow: hidden;
     position: relative;
 }
@@ -1397,12 +1397,27 @@ letter-spacing: -0.1px;
     flex: 1;
 }
 
-
+.product-detail-info {
+    padding: 16px 16px 0;
+}
  
 .product-detail-brand { font-family: var(--font-display); font-size: 26px; line-height: 1.08; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text); margin-bottom: 4px; }
         .product-detail-name { font-family: var(--font-display); font-size: 16px; line-height: 1.35; font-weight: 500; letter-spacing: 0; color: var(--text-secondary); margin-bottom: 6px; }
         .product-detail-shop { font-size: 12px; color: var(--accent); font-family: 'Manrope', sans-serif; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 14px; cursor: pointer; display: none; }
-        .product-detail-price { font-family: var(--font-display); font-size: 24px; line-height: 1.08; font-weight: 800; color: var(--accent); margin-bottom: 14px; letter-spacing: -0.2px; }
+        .product-detail-price { 
+            font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.08;
+    padding-inline: 16px;
+    background: var(--text);
+    border-radius: 0 0 20px 20px;
+    padding-block: 16px;
+    font-weight: 800;
+    color: var(--accent);
+    position: relative;
+    margin-block-end: 4px;
+    letter-spacing: -0.2px;
+        }
         .product-detail-desc { font-size: 15px; color: color-mix(in srgb, var(--text-secondary) 90%, var(--text) 10%); line-height: 1.7; margin-bottom: 18px; max-width: 36ch; font-family: var(--font-ui); letter-spacing: -0.1px;}
         .product-specs {
             display: none;
@@ -2820,55 +2835,59 @@ button, a, [onclick] { touch-action: manipulation; }
     </svg>
 </button>
                 </div>
+                <div class="product-detail-price" id="productPrice"></div>
+                
             </div>
-            <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
-            <div class="product-detail-name" id="productName"></div>
-            <div class="product-detail-shop" id="productShopName">Магазин: </div>
-            <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div><div id="productStarsRow" style="display:none;padding:0 16px;"></div><div class="product-detail-price" id="productPrice"></div>
-            <div id="productStock" class="product-stock" style="display:none;"></div>
-            <div class="sizes-title" id="sizesTitle">Размер</div>
-            <div class="sizes" id="productSizes"></div>
-            <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
-            <div class="sizes" id="productColors"></div>
-            <div class="product-delivery" id="productSpecs" onclick="toggleDetails()" style="display:none;">
-                <div class="product-delivery-header">Детали</div>
-                <div class="product-delivery-body" id="productSpecsRows"></div>
-            </div>
-            <div class="product-delivery" id="productSizeGuide" style="display:none;" onclick="this.classList.toggle('open')">
-                <div class="product-delivery-header">Таблица размеров</div>
-                <div class="product-delivery-body" id="productSizeGuideBody">
-                    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-                        <table style="width:100%;border-collapse:collapse;font-size:12px;min-width:280px;">
-                            <thead>
-                                <tr style="background:var(--surface);">
-                                    <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
-                                    <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
-                                    <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
-                                    <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>
-                                </tr>
-                            </thead>
-                            <tbody id="sizeGuideRows"></tbody>
-                        </table>
-                    </div>
-                    <div style="margin-top:10px;font-size:11px;color:var(--text-secondary);line-height:1.5;">
-                        Все размеры указаны в сантиметрах. При сомнении выбирайте больший размер.
+            <div class="product-detail-info">
+                <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
+                <div class="product-detail-name" id="productName"></div>
+                <div class="product-detail-shop" id="productShopName">Магазин: </div>
+                <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
+                <div id="productStarsRow" style="display:none;"></div>
+                <div id="productStock" class="product-stock" style="display:none;"></div>
+                <div class="sizes-title" id="sizesTitle">Размер</div>
+                <div class="sizes" id="productSizes"></div>
+                <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
+                <div class="sizes" id="productColors"></div>
+                <div class="product-delivery" id="productSpecs" onclick="toggleDetails()" style="display:none;">
+                    <div class="product-delivery-header">Детали</div>
+                    <div class="product-delivery-body" id="productSpecsRows"></div>
+                </div>
+                <div class="product-delivery" id="productSizeGuide" style="display:none;" onclick="this.classList.toggle('open')">
+                    <div class="product-delivery-header">Таблица размеров</div>
+                    <div class="product-delivery-body" id="productSizeGuideBody">
+                        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+                            <table style="width:100%;border-collapse:collapse;font-size:12px;min-width:280px;">
+                                <thead>
+                                    <tr style="background:var(--surface);">
+                                        <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
+                                        <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
+                                        <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
+                                        <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sizeGuideRows"></tbody>
+                            </table>
+                        </div>
+                        <div style="margin-top:10px;font-size:11px;color:var(--text-secondary);line-height:1.5;">
+                            Все размеры указаны в сантиметрах. При сомнении выбирайте больший размер.
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
-                <div class="product-delivery-header">Доставка и получение</div>
-                <div class="product-delivery-body" id="productDeliveryBody"></div>
-            </div>
-            <div class="product-delivery" id="productReturnPolicy" style="display:none;" onclick="this.classList.toggle('open')">
-                <div class="product-delivery-header">Обмен и возврат</div>
-                <div class="product-delivery-body">
-                    <div id="productReturnText" style="font-size:13px;color:var(--text-secondary);line-height:1.6;padding:4px 0;"></div>
+                <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
+                    <div class="product-delivery-header">Доставка и получение</div>
+                    <div class="product-delivery-body" id="productDeliveryBody"></div>
                 </div>
-            </div>
-            <!-- Отзывы -->
-            <div id="productReviewsBlock" style="margin-top:0;padding:0 16px;">
-                <div id="productReviewsSummary"></div>
-                <div id="productReviewsList"></div>
+                <div class="product-delivery" id="productReturnPolicy" style="display:none;" onclick="this.classList.toggle('open')">
+                    <div class="product-delivery-header">Обмен и возврат</div>
+                    <div class="product-delivery-body">
+                        <div id="productReturnText" style="font-size:13px;color:var(--text-secondary);line-height:1.6;padding:4px 0;"></div>
+                    </div>
+                </div>
+                <div id="productReviewsBlock" style="margin-top:0;">
+                    <div id="productReviewsSummary"></div>
+                    <div id="productReviewsList"></div>
+                </div>
             </div>
                 </div>
             </div>
