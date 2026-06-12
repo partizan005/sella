@@ -449,6 +449,14 @@
             <div class="form-label">Instagram</div>
             <input class="form-input" id="editShopInstagram" placeholder="https://instagram.com/yourshop">
         </div>
+        <div class="form-field">
+            <div class="form-label">Доставка</div>
+            <input class="form-input" id="editShopDelivery" placeholder="Например: СДЭК по всей России, 3-7 дней">
+        </div>
+        <div class="form-field">
+            <div class="form-label">Обмен и возврат</div>
+            <input class="form-input" id="editShopReturn" placeholder="Например: Обмен в течение 14 дней при наличии брака">
+        </div>
     </div>
     <div style="display:flex;gap:8px;margin-top:12px;">
         <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
@@ -921,6 +929,8 @@ async function uploadPhotos(files) {
     document.getElementById('editShopName').value = currentSeller.shop_name || '';
     document.getElementById('editShopDesc').value = currentSeller.description || '';
     document.getElementById('editShopInstagram').value = currentSeller.instagram || '';
+    document.getElementById('editShopDelivery').value = currentSeller.delivery_info || '';
+    document.getElementById('editShopReturn').value = currentSeller.return_policy || '';
     
     if (currentSeller.logo) {
         const preview = document.getElementById('logoPreview');
@@ -969,6 +979,8 @@ async function saveShopProfile() {
     const newName = document.getElementById('editShopName').value.trim();
     const newDesc = document.getElementById('editShopDesc').value.trim();
     const newInstagram = document.getElementById('editShopInstagram').value.trim();
+    const newDelivery = document.getElementById('editShopDelivery')?.value.trim() || null;
+    const newReturn = document.getElementById('editShopReturn')?.value.trim() || null;
     if (!newName) { showToast('Введите название магазина'); return; }
 
     // Генерируем новый slug из названия
@@ -987,8 +999,9 @@ async function saveShopProfile() {
     const { error } = await db.from('sellers').update({
         shop_name: newName,
         description: newDesc,
-        slug: slug,
-        instagram: newInstagram || null
+        instagram: newInstagram || null,
+        delivery_info: newDelivery,
+        return_policy: newReturn
     }).eq('id', currentSeller.id);
 
     if (error) { showToast('Ошибка при сохранении'); return; }
