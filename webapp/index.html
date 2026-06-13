@@ -724,6 +724,91 @@ letter-spacing: -0.1px;
 }
         .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 8px; }
 
+/* === БЕЙДЖИ И НОВЫЕ ЭЛЕМЕНТЫ КАРТОЧКИ === */
+.discount-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 5;
+    background: #DC143C;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(220,20,60,0.3);
+    letter-spacing: 0.3px;
+}
+.stock-warning {
+    font-size: 10px;
+    color: #DC143C;
+    font-weight: 600;
+    margin-top: 2px;
+}
+.out-of-stock-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    z-index: 4;
+    border-radius: 20px 20px 0 0;
+}
+.card-meta {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+.card-meta-badge {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.card-meta-badge.pickup {
+    background: rgba(122, 92, 67, 0.12);
+    color: var(--accent, #7A5C43);
+}
+.card-meta-badge.halal {
+    background: rgba(39, 174, 96, 0.15);
+    color: #1E8449;
+}
+.color-swatches {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 4px;
+    align-items: center;
+}
+.color-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid var(--surface, #fff);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.08);
+}
+.color-more {
+    font-size: 9px;
+    color: var(--text-secondary, #888);
+    margin-left: 2px;
+}
+.old-price {
+    text-decoration: line-through;
+    color: var(--text-secondary, #888);
+    font-weight: 400;
+    font-size: 11px;
+    margin-left: 6px;
+}
+
         .fav-btn {
             position: absolute;
             top: 10px;
@@ -4345,10 +4430,45 @@ function renderCategoryCounts() {
     if (perfumeEl) perfumeEl.textContent = formatProductCount(getCategoryCount('perfume'));
 }
         
+const COLOR_HEX = {
+    'Белый':'#FFFFFF','Чёрный':'#0a0a0a','Серый':'#888888','Бежевый':'#E8DCC4',
+    'Коричневый':'#6F4E37','Красный':'#C0392B','Бордовый':'#722F37','Розовый':'#F5A0B7',
+    'Оранжевый':'#E67E22','Жёлтый':'#F4D03F','Зелёный':'#27AE60','Хаки':'#7C7A4F',
+    'Голубой':'#85C1E9','Синий':'#2874A6','Тёмно-синий':'#1B2631','Фиолетовый':'#7D3C98',
+    'Золотой':'#D4AF37','Серебряный':'#C0C0C0'
+};
+
+function renderColorSwatches(colorsStr) {
+    if (!colorsStr) return '';
+    const arr = String(colorsStr).split(',').map(c => c.trim()).filter(Boolean);
+    if (!arr.length) return '';
+    const visible = arr.slice(0, 4);
+    const more = arr.length - visible.length;
+    return `<div class="color-swatches">
+        ${visible.map(c => `<span class="color-swatch" style="background:${COLOR_HEX[c] || '#bbb'};" title="${escHtml(c)}"></span>`).join('')}
+        ${more > 0 ? `<span class="color-more">+${more}</span>` : ''}
+    </div>`;
+}
+
+function computeDiscount(price, prev) {
+    const p = parseFloat(price), o = parseFloat(prev);
+    if (!o || !p || o <= p) return 0;
+    return Math.round((1 - p / o) * 100);
+}
+
+function totalStock(item) {
+    // Если есть size_stock — суммируем; иначе берём stock
+    if (item.size_stock && typeof item.size_stock === 'object') {
+        const sum = Object.values(item.size_stock).reduce((a, b) => a + (parseInt(b) || 0), 0);
+        if (sum > 0) return sum;
+    }
+    return parseInt(item.stock) || 0;
+}
+
 async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
-            let query = db.from('products').select('id, name, price, description, category, icon, sizes, colors, specs, photo, photos, brand, stock_status, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
+            let query = db.from('products').select('id, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, pickup_city, pickup_address, video_url, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
     
 if (shopSlug) {
     const { data: sellerData } = await db
@@ -4515,29 +4635,47 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
             window._products = window._products || {};
             window._products[category] = normalized;
 
-            grid.innerHTML = normalized.map((item, index) => `
-                <div class="product-card" onclick="openProductById('${category}', ${index})">
-                    <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
-                        <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-                    </button>
-                    <div class="product-img">
-    ${item.photo 
-        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
-        : `<div style="font-size:48px;">🛍</div>`
-    }
-</div>
-                    <div class="product-info">
-                        <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
-                        ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
-                        <div class="product-name">${escHtml(item.name)}</div>
-                        ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
-                            <svg viewBox="0 0 24 24" width="10" height="10" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                            <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
-                        </div>` : ''}
-                        <button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-1px;"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>В корзину</button>
-                    </div>
-                </div>
-            `).join('');
+            grid.innerHTML = normalized.map((item, index) => {
+    const discount = computeDiscount(item.price, item.previous_price);
+    const stk = totalStock(item);
+    const hasStock = stk > 0 || (!item.stock && !item.size_stock); // если оба поля пустые — считаем "в наличии" (старые товары)
+    const lowStock = stk > 0 && stk <= 3;
+    return `
+    <div class="product-card" onclick="openProductById('${category}', ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
+        <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
+            <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        </button>
+        ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
+        <div class="product-img" style="position:relative;">
+            ${item.photo
+                ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
+                : `<div style="font-size:48px;">🛍</div>`}
+            ${!hasStock && (item.stock !== null || item.size_stock) ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
+        </div>
+        <div class="product-info">
+            <div class="card-meta">
+                ${item.pickup_city ? `<span class="card-meta-badge pickup">📍 ${escHtml(item.pickup_city)}</span>` : ''}
+                ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
+            </div>
+            <div class="product-price">
+                ${Number(item.price).toLocaleString()} ₽
+                ${item.previous_price && Number(item.previous_price) > Number(item.price)
+                    ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+            </div>
+            ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+            <div class="product-name">${escHtml(item.name)}</div>
+            ${renderColorSwatches(item.colors)}
+            ${lowStock ? `<div class="stock-warning">Осталось ${stk} шт</div>` : ''}
+            ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
+                <svg viewBox="0 0 24 24" width="10" height="10" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
+            </div>` : ''}
+            ${hasStock
+                ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-1px;"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>В корзину</button>`
+                : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
+        </div>
+    </div>`;
+}).join('');
 
             // Подгружаем рейтинги и обновляем карточки
             fetchAndApplyRatings(normalized, category);
