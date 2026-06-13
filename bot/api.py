@@ -440,6 +440,176 @@ async def update_order_status(request):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
+async def add_product(request):
+    try:
+        data = await request.json()
+        tid, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        seller_res = supabase.table("sellers").select("*").eq("telegram_id", str(tid)).execute()
+        if not seller_res.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+        seller = seller_res.data[0]
+        if seller.get("status") != "active":
+            return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+
+        # Лимиты по плану — на сервере
+        limits = {"free": 5, "basic": 30, "pro": 999999, "vip": 999999}
+        limit = limits.get(seller.get("plan", "free"), 5)
+        count_res = supabase.table("products") \
+            .select("id", count="exact") \
+            .eq("seller_id", seller["id"]) \
+            .execute()
+        if (count_res.count or 0) >= limit:
+            return web.json_response({"ok": False, "error": f"Plan limit reached: {limit}"}, status=403)
+
+        # Валидация полей
+        name = (data.get("name") or "").strip()[:200]
+        price = data.get("price")
+        category = (data.get("category") or "clothes").strip()[:50]
+        brand = (data.get("brand") or None)
+        description = (data.get("description") or None)
+        sizes = (data.get("sizes") or None)
+        colors = (data.get("colors") or None)
+        specs = data.get("specs") or None
+        photo = (data.get("photo") or None)
+        photos = data.get("photos") or []
+
+        if not name:
+            return web.json_response({"ok": False, "error": "Name required"}, status=400)
+        try:
+            price = int(price)
+            assert 1 <= price <= 10_000_000
+        except:
+            return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
+
+        # Фото — только с нашего Supabase Storage
+        import re
+        def safe_url(url):
+            if not url: return None
+            if re.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/', str(url)):
+                return url
+            return None
+
+        photo = safe_url(photo)
+        photos = [u for u in (photos or []) if safe_url(u)]
+
+        result = supabase.table("products").insert({
+            "name": name,
+            "price": price,
+            "category": category,
+            "brand": brand,
+            "description": description,
+            "sizes": sizes,
+            "colors": colors,
+            "specs": specs,
+            "photo": photo,
+            "photos": photos,
+            "icon": "🛍",
+            "seller_id": seller["id"],
+            "seller_telegram_id": seller["telegram_id"],
+            "seller_username": seller.get("username", ""),
+        }).execute()
+
+        return web.json_response({"ok": True, "id": result.data[0]["id"] if result.data else None})
+
+    except Exception as e:
+        print(f"[add_product] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def update_product(request):
+    try:
+        data = await request.json()
+        tid, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(tid)).execute()
+        if not seller_res.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+        seller_id = seller_res.data[0]["id"]
+
+        product_id = data.get("id")
+        if not product_id:
+            return web.json_response({"ok": False, "error": "Missing id"}, status=400)
+
+        # Проверяем владельца
+        check = supabase.table("products").select("id, price").eq("id", product_id).eq("seller_id", seller_id).execute()
+        if not check.data:
+            return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
+
+        old_price = check.data[0].get("price")
+
+        import re
+        def safe_url(url):
+            if not url: return None
+            if re.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/', str(url)):
+                return url
+            return None
+
+        name = (data.get("name") or "").strip()[:200]
+        price = data.get("price")
+        try:
+            price = int(price)
+            assert 1 <= price <= 10_000_000
+        except:
+            return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
+
+        photo = safe_url(data.get("photo"))
+        photos = [u for u in (data.get("photos") or []) if safe_url(u)]
+
+        update_data = {
+            "name": name,
+            "price": price,
+            "category": (data.get("category") or "clothes").strip()[:50],
+            "brand": data.get("brand") or None,
+            "description": data.get("description") or None,
+            "sizes": data.get("sizes") or None,
+            "colors": data.get("colors") or None,
+            "specs": data.get("specs") or None,
+            "previous_price": old_price if price < int(old_price or 0) else None,
+        }
+        if photo:
+            update_data["photo"] = photo
+            update_data["photos"] = photos
+
+        supabase.table("products").update(update_data).eq("id", product_id).eq("seller_id", seller_id).execute()
+        return web.json_response({"ok": True})
+
+    except Exception as e:
+        print(f"[update_product] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def delete_product(request):
+    try:
+        data = await request.json()
+        tid, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(tid)).execute()
+        if not seller_res.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+        seller_id = seller_res.data[0]["id"]
+
+        product_id = data.get("id")
+        if not product_id:
+            return web.json_response({"ok": False, "error": "Missing id"}, status=400)
+
+        check = supabase.table("products").select("id").eq("id", product_id).eq("seller_id", seller_id).execute()
+        if not check.data:
+            return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
+
+        supabase.table("products").delete().eq("id", product_id).eq("seller_id", seller_id).execute()
+        return web.json_response({"ok": True})
+
+    except Exception as e:
+        print(f"[delete_product] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -452,3 +622,9 @@ app.router.add_route('OPTIONS', '/notify-seller', lambda r: web.Response())
 
 app.router.add_post("/update-order-status", update_order_status)
 app.router.add_route('OPTIONS', '/update-order-status', lambda r: web.Response())
+app.router.add_post("/add-product", add_product)
+app.router.add_route('OPTIONS', '/add-product', lambda r: web.Response())
+app.router.add_post("/update-product", update_product)
+app.router.add_route('OPTIONS', '/update-product', lambda r: web.Response())
+app.router.add_post("/delete-product", delete_product)
+app.router.add_route('OPTIONS', '/delete-product', lambda r: web.Response())
