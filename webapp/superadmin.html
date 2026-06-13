@@ -435,8 +435,8 @@ if (!window._onlineInterval) {
         const list = document.getElementById('sellersList');
         if (!sellers.length) { list.innerHTML = '<div class="empty">Продавцов нет</div>'; return; }
         list.innerHTML = sellers.map(s => {
-            const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : 'badge-rejected';
-            const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : 'Отклонён';
+            const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : s.status === 'blocked' ? 'badge-rejected' : 'badge-rejected';
+const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : s.status === 'blocked' ? 'Заблокирован' : 'Отклонён';
             const planBadge = s.plan === 'pro' ? 'badge-pro' : s.plan === 'basic' ? 'badge-basic' : 'badge-free';
             const planText = s.plan === 'pro' ? 'Pro' : s.plan === 'basic' ? 'Бизнес' : s.plan === 'vip' ? 'VIP' : 'Free';
             return `
@@ -476,7 +476,17 @@ if (!window._onlineInterval) {
 </button>
 <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')" style="display:inline-flex;align-items:center;gap:5px;">
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Отклонить
+</button>` : ''}${s.status === 'active' ? `
+<button class="btn btn-reject" onclick="blockSeller('${s.telegram_id}', '${s.shop_name.replace(/'/g, "\\'")}')" style="display:inline-flex;align-items:center;gap:5px;">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Заблокировать
 </button>` : ''}
+${s.status === 'blocked' ? `
+<button class="btn btn-approve" onclick="unblockSeller('${s.telegram_id}', '${s.shop_name.replace(/'/g, "\\'")}')" style="display:inline-flex;align-items:center;gap:5px;">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Разблокировать
+</button>` : ''}
+<button class="btn btn-reject" onclick="deleteSeller('${s.telegram_id}', '${s.shop_name.replace(/'/g, "\\'")}')" style="display:inline-flex;align-items:center;gap:5px;">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Удалить
+</button>
                 </div>
             </div>`;
         }).join('');
