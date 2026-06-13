@@ -496,9 +496,8 @@ async def subscribe_sbp(callback: CallbackQuery):
 		f"• Базовый — 150 ₽/мес\n"
 		f"• Pro — 390 ₽/мес\n\n"
 		f"В комментарии к переводу укажите:\n"
-		f"<code>{shop_name} {callback.from_user.id}</code>\n\n"
+		f"{shop_name} {callback.from_user.id}\n\n"
 		f"После оплаты нажмите кнопку ниже 👇",
-		parse_mode="HTML",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 			[InlineKeyboardButton(text="✅ Я оплатил — Базовый", callback_data=f"sbp_paid_basic_{callback.from_user.id}")],
 			[InlineKeyboardButton(text="✅ Я оплатил — Pro", callback_data=f"sbp_paid_pro_{callback.from_user.id}")],
@@ -940,10 +939,9 @@ async def check_new_products():
 						await bot.send_message(
 							int(sub["telegram_id"]),
 							f"🆕 Новый товар в магазине {shop_name}!\n\n"
-							f"*{product['name']}*\n"
+							f"{product['name']}\n"
 							f"{int(float(product['price'])):,} ₽\n\n"
 							f"Откройте магазин чтобы посмотреть 👇",
-							parse_mode="Markdown",
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
 									text="🛍 Открыть магазин",
@@ -974,13 +972,12 @@ async def check_price_drops():
 				for fav in favs.data or []:
 					try:
 						await bot.send_message(
-							int(fav["telegram_id"]),
-							f"🔥 Цена снижена на товар из избранного!\n\n"
-							f"*{product['name']}*\n\n"
-							f"Было: {int(float(prev)):,} ₽\n"
-							f"Стало: {int(float(price)):,} ₽\n\n"
-							f"Успейте заказать 👇",
-							parse_mode="Markdown",
+								int(fav["telegram_id"]),
+								f"🔥 Цена снижена на товар из избранного!\n\n"
+								f"{product['name']}\n\n"
+								f"Было: {int(float(prev)):,} ₽\n"
+								f"Стало: {int(float(price)):,} ₽\n\n"
+								f"Успейте заказать 👇",
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
 									text="🛍 Открыть товар",
