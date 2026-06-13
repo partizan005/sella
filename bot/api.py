@@ -20,18 +20,35 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+ALLOWED_ORIGINS = {
+    "https://sella-chi.vercel.app",
+    "https://web.telegram.org",
+    "null",  # Telegram Desktop открывает с null origin
+}
+
 @middleware
 async def cors_middleware(request, handler):
+    origin = request.headers.get('Origin', '')
     if request.method == 'OPTIONS':
         response = web.Response()
     else:
         response = await handler(request)
-    response.headers['Access-Control-Allow-Origin'] = '*'
+    allowed = origin if origin in ALLOWED_ORIGINS else 'https://sella-chi.vercel.app'
+    response.headers['Access-Control-Allow-Origin'] = allowed
     response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
     return response
 
 _rate_limit = defaultdict(list)
+
+def check_rate_limit(key: str, max_calls: int = 10, window: int = 60) -> bool:
+    """Возвращает True если лимит превышен."""
+    now = time.time()
+    _rate_limit[key] = [t for t in _rate_limit[key] if now - t < window]
+    if len(_rate_limit[key]) >= max_calls:
+        return True
+    _rate_limit[key].append(now)
+    return False
 
 def parse_and_verify_init_data(init_data: str):
     if not init_data:
@@ -60,13 +77,9 @@ def parse_and_verify_init_data(init_data: str):
 
 async def send_order(request):
     try:
-        # ===== RATE LIMIT (по IP — временно, потом перевести на telegram_id) =====
-        ip = request.remote
-        now = time.time()
-        _rate_limit[ip] = [t for t in _rate_limit[ip] if now - t < 60]
-        if len(_rate_limit[ip]) >= 5:
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
-        _rate_limit[ip].append(now)
+       # ===== RATE LIMIT по IP =====
+        if check_rate_limit(f"ip:{request.remote}", max_calls=5, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)  
 
         data = await request.json()
 
@@ -331,6 +344,8 @@ async def verify_admin(request):
 async def verify_seller(request):
     try:
         data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         init_data = data.get("init_data", "")
 
         telegram_id, error = parse_and_verify_init_data(init_data)
@@ -345,6 +360,8 @@ async def verify_seller(request):
 async def notify_seller(request):
     try:
         data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=10, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         init_data = data.get("init_data", "")
         target_telegram_id = str(data.get("telegram_id", ""))
         notify_type = data.get("type", "")
@@ -443,6 +460,8 @@ async def update_order_status(request):
 async def add_product(request):
     try:
         data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -522,6 +541,8 @@ async def add_product(request):
 async def update_product(request):
     try:
         data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -586,6 +607,8 @@ async def update_product(request):
 async def delete_product(request):
     try:
         data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -613,6 +636,8 @@ async def delete_product(request):
 async def submit_review(request):
     try:
         data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -669,6 +694,45 @@ async def submit_review(request):
         print(f"[submit_review] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def heartbeat(request):
+    try:
+        if check_rate_limit(f"hb:{request.remote}", max_calls=5, window=30):
+            return web.json_response({"ok": True})  # тихо игнорируем
+
+        data = await request.json()
+        user_id = (data.get("user_id") or "").strip()[:64]
+        if not user_id:
+            return web.json_response({"ok": False}, status=400)
+
+        supabase.table("online_users").upsert({
+            "user_id": user_id,
+            "last_seen": datetime.now(timezone.utc).isoformat()
+        }).execute()
+
+        return web.json_response({"ok": True})
+    except Exception as e:
+        return web.json_response({"ok": False}, status=500)
+
+async def my_orders(request):
+    try:
+        data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+        buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        orders = supabase.table("orders").select("*") \
+            .eq("buyer_telegram_id", str(buyer_telegram_id)) \
+            .order("created_at", desc=True) \
+            .limit(50) \
+            .execute()
+
+        return web.json_response({"ok": True, "orders": orders.data or []})
+    except Exception as e:
+        print(f"[my_orders] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -689,3 +753,7 @@ app.router.add_post("/delete-product", delete_product)
 app.router.add_route('OPTIONS', '/delete-product', lambda r: web.Response())
 app.router.add_post("/submit-review", submit_review)
 app.router.add_route('OPTIONS', '/submit-review', lambda r: web.Response())
+app.router.add_post("/heartbeat", heartbeat)
+app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
+app.router.add_post("/my-orders", my_orders)
+app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
