@@ -473,7 +473,7 @@ async def add_product(request):
         if seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
 
-        # Лимиты по плану — на сервере
+        # Лимиты по плану
         limits = {"free": 5, "basic": 30, "pro": 999999, "vip": 999999}
         limit = limits.get(seller.get("plan", "free"), 5)
         count_res = supabase.table("products") \
@@ -483,10 +483,12 @@ async def add_product(request):
         if (count_res.count or 0) >= limit:
             return web.json_response({"ok": False, "error": f"Plan limit reached: {limit}"}, status=403)
 
-        # Валидация полей
+        # Базовые поля
         name = (data.get("name") or "").strip()[:200]
         price = data.get("price")
         category = (data.get("category") or "clothes").strip()[:50]
+        subcategory = (data.get("subcategory") or None)
+        if subcategory: subcategory = str(subcategory).strip()[:50] or None
         brand = (data.get("brand") or None)
         description = (data.get("description") or None)
         sizes = (data.get("sizes") or None)
@@ -495,6 +497,18 @@ async def add_product(request):
         photo = (data.get("photo") or None)
         photos = data.get("photos") or []
 
+        # Новые поля
+        previous_price = data.get("previous_price")
+        stock = data.get("stock") or 0
+        size_stock = data.get("size_stock") or None
+        extra_fields = data.get("extra_fields") or None
+        is_halal = bool(data.get("is_halal", False))
+        pickup_city = (data.get("pickup_city") or None)
+        pickup_address = (data.get("pickup_address") or None)
+        if pickup_city: pickup_city = str(pickup_city).strip()[:50] or None
+        if pickup_address: pickup_address = str(pickup_address).strip()[:200] or None
+
+        # Валидация
         if not name:
             return web.json_response({"ok": False, "error": "Name required"}, status=400)
         try:
@@ -502,6 +516,31 @@ async def add_product(request):
             assert 1 <= price <= 10_000_000
         except:
             return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
+
+        # previous_price опционально, но если есть — должен быть > price
+        if previous_price is not None and previous_price != "":
+            try:
+                previous_price = float(previous_price)
+                if previous_price <= price or previous_price > 10_000_000:
+                    previous_price = None
+            except:
+                previous_price = None
+        else:
+            previous_price = None
+
+        # stock — целое неотрицательное
+        try:
+            stock = max(0, int(stock))
+        except:
+            stock = 0
+
+        # JSON-поля — только dict
+        if size_stock is not None and not isinstance(size_stock, dict):
+            size_stock = None
+        if extra_fields is not None and not isinstance(extra_fields, dict):
+            extra_fields = None
+        if specs is not None and not isinstance(specs, dict):
+            specs = None
 
         # Фото — только с нашего Supabase Storage
         import re
@@ -517,12 +556,20 @@ async def add_product(request):
         result = supabase.table("products").insert({
             "name": name,
             "price": price,
+            "previous_price": previous_price,
             "category": category,
+            "subcategory": subcategory,
             "brand": brand,
             "description": description,
             "sizes": sizes,
             "colors": colors,
             "specs": specs,
+            "size_stock": size_stock,
+            "extra_fields": extra_fields,
+            "stock": stock,
+            "is_halal": is_halal,
+            "pickup_city": pickup_city,
+            "pickup_address": pickup_address,
             "photo": photo,
             "photos": photos,
             "icon": "🛍",
@@ -556,12 +603,12 @@ async def update_product(request):
         if not product_id:
             return web.json_response({"ok": False, "error": "Missing id"}, status=400)
 
-        # Проверяем владельца
-        check = supabase.table("products").select("id, price").eq("id", product_id).eq("seller_id", seller_id).execute()
+        check = supabase.table("products").select("id, price, previous_price").eq("id", product_id).eq("seller_id", seller_id).execute()
         if not check.data:
             return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
 
         old_price = check.data[0].get("price")
+        existing_prev = check.data[0].get("previous_price")
 
         import re
         def safe_url(url):
@@ -578,19 +625,67 @@ async def update_product(request):
         except:
             return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
 
+        # previous_price: если пришло от пользователя — берём его, иначе авто (если цена снизилась — сохраняем старую)
+        previous_price = data.get("previous_price")
+        if previous_price is not None and previous_price != "":
+            try:
+                previous_price = float(previous_price)
+                if previous_price <= price or previous_price > 10_000_000:
+                    previous_price = None
+            except:
+                previous_price = None
+        else:
+            # авто-режим: если цена упала и юзер ничего не указал — сохраняем старую как previous_price
+            try:
+                previous_price = float(old_price) if old_price and price < float(old_price) else existing_prev
+            except:
+                previous_price = existing_prev
+
+        # stock
+        stock = data.get("stock")
+        try:
+            stock = max(0, int(stock)) if stock is not None else 0
+        except:
+            stock = 0
+
+        # JSON-поля
+        size_stock = data.get("size_stock")
+        if size_stock is not None and not isinstance(size_stock, dict):
+            size_stock = None
+        extra_fields = data.get("extra_fields")
+        if extra_fields is not None and not isinstance(extra_fields, dict):
+            extra_fields = None
+        specs = data.get("specs")
+        if specs is not None and not isinstance(specs, dict):
+            specs = None
+
         photo = safe_url(data.get("photo"))
         photos = [u for u in (data.get("photos") or []) if safe_url(u)]
+
+        subcategory = data.get("subcategory") or None
+        if subcategory: subcategory = str(subcategory).strip()[:50] or None
+        pickup_city = data.get("pickup_city") or None
+        pickup_address = data.get("pickup_address") or None
+        if pickup_city: pickup_city = str(pickup_city).strip()[:50] or None
+        if pickup_address: pickup_address = str(pickup_address).strip()[:200] or None
 
         update_data = {
             "name": name,
             "price": price,
+            "previous_price": previous_price,
             "category": (data.get("category") or "clothes").strip()[:50],
+            "subcategory": subcategory,
             "brand": data.get("brand") or None,
             "description": data.get("description") or None,
             "sizes": data.get("sizes") or None,
             "colors": data.get("colors") or None,
-            "specs": data.get("specs") or None,
-            "previous_price": old_price if price < int(old_price or 0) else None,
+            "specs": specs,
+            "size_stock": size_stock,
+            "extra_fields": extra_fields,
+            "stock": stock,
+            "is_halal": bool(data.get("is_halal", False)),
+            "pickup_city": pickup_city,
+            "pickup_address": pickup_address,
         }
         if photo:
             update_data["photo"] = photo
