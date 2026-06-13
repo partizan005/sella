@@ -5882,84 +5882,81 @@ function changeQty(index, delta) {
                 submitBtn.textContent = 'Подтверждаем...';
             }
 
-            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-            const items = cart.map(item => `${item.name} x${item.qty} — ${(item.price * item.qty).toLocaleString()} ₽`).join('\n');
-            const text = `🛍 Новый заказ Nevo!\n\n👤 ${nameValue}\n📞 ${normalizedPhone}\n📍 ${addressValue}\n\n${items}\n\n💰 Итого: ${total.toLocaleString()} ₽`;
-
             try {
                 syncCartWithCatalog();
-                const sellerIds = [...new Set(cart.map(item => item.seller_id).filter(Boolean))];
 
-if (sellerIds.length === 0) {
-    showToast('Не удалось определить продавца. Обновите страницу.');
-    if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('is-loading');
-        submitBtn.textContent = 'Подтвердить заказ';
-    }
-    return;
-}
+                // Получаем tgUserId
+                const tgUser2 = tg.initDataUnsafe?.user || null;
+                tgUserId = null;
+                try {
+                    if (tgUser2?.id) {
+                        tgUserId = String(tgUser2.id);
+                    } else if (tg.initData) {
+                        const userParam = new URLSearchParams(tg.initData).get('user');
+                        if (userParam) tgUserId = String(JSON.parse(userParam).id);
+                    }
+                } catch(e) {}
+                applyTheme();
 
-// Получаем tgUserId заранее
-const tgUser = tg.initDataUnsafe?.user || null;
-tgUserId = null;
-try {
-    if (tgUser?.id) {
-        tgUserId = String(tgUser.id);
-    } else if (tg.initData) {
-        const userParam = new URLSearchParams(tg.initData).get('user');
-        if (userParam) tgUserId = String(JSON.parse(userParam).id);
-    }
-} catch(e) {}
-applyTheme();
-// Генерируем ID заранее
-const orderId = `NV-${Date.now().toString(36).toUpperCase()}`;
+                if (!tg.initData) {
+                    showToast('Откройте магазин через Telegram чтобы оформить заказ');
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.classList.remove('is-loading');
+                        submitBtn.textContent = 'Подтвердить заказ';
+                    }
+                    return;
+                }
 
-const orderItems = cart.map(item => ({ name: item.name, qty: item.qty, price: item.price }));
-const orderTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+                // Только id + qty + size + color — цена берётся с бэка
+                const orderItems = cart.map(item => ({
+                    id:    item.product_id || item.id,
+                    qty:   item.qty,
+                    size:  item.size  || null,
+                    color: item.color || null,
+                }));
 
-const response = await fetch(`${API_URL}/send-order`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-        text,
-        seller_ids: sellerIds,
-        buyer_telegram_id: tgUserId,
-        order_id: orderId,
-        buyer_name: nameValue,
-        buyer_phone: normalizedPhone,
-        buyer_address: addressValue,
-        items: orderItems,
-        total: orderTotal,
-        init_data: tg.initData || ''
-    })
-});
+                const response = await fetch(`${API_URL}/send-order`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        init_data:     tg.initData,
+                        buyer_name:    nameValue,
+                        buyer_phone:   normalizedPhone,
+                        buyer_address: addressValue,
+                        items:         orderItems,
+                    })
+                });
 
-let result = null;
-try {
-    result = await response.json();
-} catch (_) {
-    result = null;
-}
+                let result = null;
+                try {
+                    result = await response.json();
+                } catch (_) {
+                    result = null;
+                }
 
-if (!response.ok || !result?.ok) {
-    throw new Error(result?.error || `HTTP ${response.status}`);
-}
+                if (!response.ok || !result?.ok) {
+                    throw new Error(result?.error || `HTTP ${response.status}`);
+                }
 
-const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
-order.id = orderId;
-cart = [];
-saveCart();
-updateCartBadge();
-renderCart();
-renderOrderHistory();
-showToast('Заказ принят! Мы свяжемся с вами 🎉');
-setTimeout(() => openProfile(), 1800);
+                // Order ID и total теперь приходят с бэка
+                const orderId = result.order_id;
+                const orderTotal = result.total;
+                const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+                order.id = orderId;
+                order.total = orderTotal;
+                cart = [];
+                saveCart();
+                updateCartBadge();
+                renderCart();
+                renderOrderHistory();
+                showToast('Заказ принят! Мы свяжемся с вами 🎉');
+                setTimeout(() => openProfile(), 1800);
 
-} catch (e) {
-    console.error('order error:', e);
-    showToast('Ошибка: ' + (e?.message || String(e)));
-} finally {
+            } catch (e) {
+                console.error('order error:', e);
+                showToast('Ошибка: ' + (e?.message || String(e)));
+            } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
                     submitBtn.classList.remove('is-loading');
