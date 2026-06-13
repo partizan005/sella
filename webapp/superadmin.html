@@ -542,32 +542,32 @@ if (!window._onlineInterval) {
         }).join('');
     }
 
-    async function changePlan(telegramId, plan, selectEl) {
-    if (!plan) return;
+    const API_URL = 'https://partizan005-sella-40a6.twc1.net';
 
-    const updateData = { plan, active: plan !== 'free' };
-
-    if (plan === 'pro' || plan === 'vip') {
-        updateData.plan_expires_at = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000).toISOString();
-    } else {
-        updateData.plan_expires_at = null;
-    }
-
-    await db.from('sellers').update(updateData).eq('telegram_id', telegramId);
-
-    showToast(`Тариф изменён на ${plan}`);
-    selectEl.selectedIndex = 0;
-    loadSellers();
-    loadOverview();
+async function callSellerAction(action, telegramId, extra = {}) {
+    const res = await fetch(`${API_URL}/seller-action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            init_data: tg.initData,
+            action,
+            telegram_id: telegramId,
+            ...extra
+        })
+    });
+    return res.json();
 }
 
 async function approveSeller(telegramId, shopName) {
-    await db
-        .from('sellers')
-        .update({ status: 'active', active: true })
-        .eq('telegram_id', telegramId);
+    if (!confirm(`Одобрить магазин "${shopName}"?\nПродавец получит уведомление и сможет добавлять товары.`)) return;
 
-    await fetch('https://partizan005-sella-40a6.twc1.net/notify-seller', {
+    const result = await callSellerAction('approve', telegramId);
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
+        return;
+    }
+
+    await fetch(`${API_URL}/notify-seller`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -584,14 +584,15 @@ async function approveSeller(telegramId, shopName) {
 }
 
 async function rejectSeller(telegramId) {
-    if (!confirm('Отклонить продавца?')) return;
+    if (!confirm('Отклонить заявку?\nПродавец не сможет добавлять товары.')) return;
 
-    await db
-        .from('sellers')
-        .update({ status: 'rejected', active: false })
-        .eq('telegram_id', telegramId);
+    const result = await callSellerAction('reject', telegramId);
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
+        return;
+    }
 
-    await fetch('https://partizan005-sella-40a6.twc1.net/notify-seller', {
+    await fetch(`${API_URL}/notify-seller`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -605,6 +606,71 @@ async function rejectSeller(telegramId) {
     loadPending();
     loadOverview();
     loadSellers();
+}
+
+async function blockSeller(telegramId, shopName) {
+    if (!confirm(`Заблокировать магазин "${shopName}"?\nТовары исчезнут с витрины, но не удалятся.`)) return;
+
+    const result = await callSellerAction('block', telegramId);
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
+        return;
+    }
+    showToast(`${shopName} заблокирован`);
+    loadSellers();
+    loadOverview();
+}
+
+async function unblockSeller(telegramId, shopName) {
+    if (!confirm(`Разблокировать магазин "${shopName}"?`)) return;
+
+    const result = await callSellerAction('unblock', telegramId);
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
+        return;
+    }
+    showToast(`${shopName} активирован`);
+    loadSellers();
+    loadOverview();
+}
+
+async function deleteSeller(telegramId, shopName) {
+    const confirm1 = confirm(`УДАЛИТЬ магазин "${shopName}"?\n\nЭто навсегда. Все товары будут удалены.`);
+    if (!confirm1) return;
+
+    const typed = prompt(`Чтобы подтвердить удаление, введите название магазина:\n"${shopName}"`);
+    if (typed !== shopName) {
+        showToast('Название не совпало, удаление отменено');
+        return;
+    }
+
+    const result = await callSellerAction('delete', telegramId);
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
+        return;
+    }
+    showToast(`${shopName} удалён`);
+    loadSellers();
+    loadOverview();
+    loadPending();
+}
+
+async function changePlan(telegramId, plan, selectEl) {
+    if (!plan) return;
+    if (!confirm(`Изменить тариф на ${plan}?`)) {
+        selectEl.selectedIndex = 0;
+        return;
+    }
+
+    const result = await callSellerAction('change_plan', telegramId, { plan });
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
+        return;
+    }
+    showToast(`Тариф изменён на ${plan}`);
+    selectEl.selectedIndex = 0;
+    loadSellers();
+    loadOverview();
 }
 
     function showToast(msg) {
