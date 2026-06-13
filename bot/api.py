@@ -610,6 +610,65 @@ async def delete_product(request):
         print(f"[delete_product] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def submit_review(request):
+    try:
+        data = await request.json()
+        buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+        buyer_telegram_id = str(buyer_telegram_id)
+
+        product_name = (data.get("product_name") or "").strip()[:300]
+        stars = data.get("stars")
+        comment = (data.get("comment") or "").strip()[:2000] or None
+        order_id = (data.get("order_id") or None)
+
+        if not product_name:
+            return web.json_response({"ok": False, "error": "Missing product_name"}, status=400)
+        try:
+            stars = int(stars)
+            assert 1 <= stars <= 5
+        except:
+            return web.json_response({"ok": False, "error": "Invalid stars"}, status=400)
+
+        # Проверяем что покупатель реально купил этот товар
+        orders = supabase.table("orders").select("id, items, status") \
+            .eq("buyer_telegram_id", buyer_telegram_id) \
+            .in_("status", ["✔️ Выполнен", "done", "Выполнен"]) \
+            .execute()
+
+        has_bought = False
+        for order in (orders.data or []):
+            for item in (order.get("items") or []):
+                if item.get("name") == product_name:
+                    has_bought = True
+                    break
+
+        if not has_bought:
+            return web.json_response({"ok": False, "error": "Purchase required"}, status=403)
+
+        # Проверяем нет ли уже отзыва от этого покупателя на этот товар
+        existing = supabase.table("reviews").select("id") \
+            .eq("buyer_telegram_id", buyer_telegram_id) \
+            .eq("product_name", product_name) \
+            .execute()
+        if existing.data:
+            return web.json_response({"ok": False, "error": "Already reviewed"}, status=409)
+
+        supabase.table("reviews").insert({
+            "product_name": product_name,
+            "buyer_telegram_id": buyer_telegram_id,
+            "stars": stars,
+            "comment": comment,
+            "order_id": order_id,
+        }).execute()
+
+        return web.json_response({"ok": True})
+
+    except Exception as e:
+        print(f"[submit_review] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -628,3 +687,5 @@ app.router.add_post("/update-product", update_product)
 app.router.add_route('OPTIONS', '/update-product', lambda r: web.Response())
 app.router.add_post("/delete-product", delete_product)
 app.router.add_route('OPTIONS', '/delete-product', lambda r: web.Response())
+app.router.add_post("/submit-review", submit_review)
+app.router.add_route('OPTIONS', '/submit-review', lambda r: web.Response())
