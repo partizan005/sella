@@ -3751,55 +3751,48 @@ loadOrderHistory();
 
 async function loadOrdersFromSupabase() {
     try {
-        const tgUser = tg.initDataUnsafe?.user;
-        tgUserId = null;
-        if (tgUser?.id) {
-            tgUserId = String(tgUser.id);
-        } else if (tg.initData) {
-            const userParam = new URLSearchParams(tg.initData).get('user');
-            if (userParam) tgUserId = String(JSON.parse(userParam).id);
-        }
-        if (!tgUserId) return;
+        if (!tg.initData) return;
 
-        const { data } = await db.from('orders')
-            .select('*')
-            .eq('buyer_telegram_id', tgUserId)
-            .order('created_at', { ascending: false })
-            .limit(20);
+        const res = await fetch(`${API_URL}/my-orders`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData })
+        });
 
-        if (!data || !data.length) {
-            orderHistory = [];
-            saveOrderHistory();
-            renderOrderHistory();
-            return;
-        }
+        if (!res.ok) return;
+
+        const result = await res.json();
+        if (!result.ok || !result.orders) return;
 
         const statusMap = {
-            'pending': 'Принят',
-            'Принят': 'Принят',
-            'assembly': '📦 В сборке',
-            '📦 В сборке': '📦 В сборке',
-            'shipped': '🚚 Отправлен',
-            '🚚 Отправлен': '🚚 Отправлен',
-            'done': '✔️ Выполнен',
-            '✔️ Выполнен': '✔️ Выполнен'
+            'pending':       'Принят',
+            'Принят':        'Принят',
+            'assembly':      '📦 В сборке',
+            '📦 В сборке':   '📦 В сборке',
+            'shipped':       '🚚 Отправлен',
+            '🚚 Отправлен':  '🚚 Отправлен',
+            'done':          '✔️ Выполнен',
+            '✔️ Выполнен':   '✔️ Выполнен'
         };
 
-        orderHistory = data.map(order => ({
-            id: order.id,
+        orderHistory = result.orders.map(order => ({
+            id:        order.id,
             createdAt: order.created_at,
-            items: order.items || [],
-            total: order.total,
-            name: order.buyer_name,
-            phone: order.buyer_phone,
-            address: order.buyer_address,
-            status: statusMap[order.status] || order.status || 'Принят',
-            summary: (order.items || []).map(i => `${i.name} × ${i.qty}`).join(', ')
+            items:     order.items || [],
+            total:     order.total,
+            name:      order.buyer_name,
+            phone:     order.buyer_phone,
+            address:   order.buyer_address,
+            status:    statusMap[order.status] || order.status || 'Принят',
+            summary:   (order.items || []).map(i => `${i.name} × ${i.qty}`).join(', ')
         }));
 
         saveOrderHistory();
         renderOrderHistory();
-    } catch(e) {}
+        updateProfileOrderCount();
+    } catch(e) {
+        console.warn('[loadOrdersFromSupabase]', e);
+    }
 }
 
 function goBack() {
@@ -4516,8 +4509,8 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
                     </button>
                     <div class="product-img">
     ${item.photo 
-        ? `<img src="${item.photo}" alt="${item.name}">`
-        : `<div style="font-size:48px;">${item.icon || '🛍'}</div>`
+        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
+        : `<div style="font-size:48px;">🛍</div>`
     }
 </div>
                     <div class="product-info">
@@ -4677,7 +4670,7 @@ function openProductDetail(product) {
             initSwipe(productImgEl, allPhotos.length);
         }
     } else {
-        productImgEl.innerHTML = `<div style="font-size:80px;">${product.icon || '🛍'}</div>`;
+        productImgEl.innerHTML = `<div style="font-size:80px;">🛍</div>`;
     }
 
     const brandEl = document.getElementById('productBrand');
@@ -5758,7 +5751,7 @@ function changeQty(index, delta) {
                 <div class="order-summary-title">Ваш заказ</div>
                 ${cart.map(item => `
                     <div class="order-summary-item">
-                        <span>${item.name} x${item.qty}</span>
+                        <span>${escHtml(item.name)} x${item.qty}</span>
                         <span>${(item.price * item.qty).toLocaleString()} ₽</span>
                     </div>
                 `).join('')}
