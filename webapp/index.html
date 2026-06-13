@@ -3087,9 +3087,10 @@ setTimeout(() => {
         }
         const heartbeat = async () => {
             try {
-                await db.from('online_users').upsert({
-                    user_id: userId,
-                    last_seen: new Date().toISOString()
+                await fetch(`${API_URL}/heartbeat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
                 });
             } catch (e) { console.warn('[heartbeat]', e); }
         };
