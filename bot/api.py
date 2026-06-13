@@ -733,6 +733,77 @@ async def my_orders(request):
         print(f"[my_orders] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def seller_action(request):
+    try:
+        data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        admin_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error or str(admin_id) != ADMIN_CHAT_ID:
+            return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+        action = data.get("action")
+        telegram_id = str(data.get("telegram_id", "")).strip()
+        if not telegram_id:
+            return web.json_response({"ok": False, "error": "Missing telegram_id"}, status=400)
+
+        # Проверяем что продавец существует
+        check = supabase.table("sellers").select("id, shop_name, status").eq("telegram_id", telegram_id).execute()
+        if not check.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+        seller = check.data[0]
+
+        if action == "approve":
+            supabase.table("sellers").update({
+                "status": "active",
+                "active": True
+            }).eq("telegram_id", telegram_id).execute()
+
+        elif action == "reject":
+            supabase.table("sellers").update({
+                "status": "rejected",
+                "active": False
+            }).eq("telegram_id", telegram_id).execute()
+
+        elif action == "block":
+            supabase.table("sellers").update({
+                "status": "blocked",
+                "active": False
+            }).eq("telegram_id", telegram_id).execute()
+
+        elif action == "unblock":
+            supabase.table("sellers").update({
+                "status": "active",
+                "active": True
+            }).eq("telegram_id", telegram_id).execute()
+
+        elif action == "delete":
+            # Сначала удаляем товары продавца
+            supabase.table("products").delete().eq("seller_id", seller["id"]).execute()
+            # Затем самого продавца
+            supabase.table("sellers").delete().eq("telegram_id", telegram_id).execute()
+
+        elif action == "change_plan":
+            plan = data.get("plan")
+            if plan not in ("free", "basic", "pro", "vip"):
+                return web.json_response({"ok": False, "error": "Invalid plan"}, status=400)
+            update_data = {"plan": plan, "active": plan != "free"}
+            if plan in ("basic", "pro", "vip"):
+                update_data["plan_expires_at"] = (datetime.now(timezone.utc).replace(year=datetime.now().year + 1)).isoformat()
+            else:
+                update_data["plan_expires_at"] = None
+            supabase.table("sellers").update(update_data).eq("telegram_id", telegram_id).execute()
+
+        else:
+            return web.json_response({"ok": False, "error": "Unknown action"}, status=400)
+
+        return web.json_response({"ok": True})
+
+    except Exception as e:
+        print(f"[seller_action] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -757,3 +828,5 @@ app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
 app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
+app.router.add_post("/seller-action", seller_action)
+app.router.add_route('OPTIONS', '/seller-action', lambda r: web.Response())
