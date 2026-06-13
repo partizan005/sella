@@ -4348,7 +4348,7 @@ function renderFavoritesPage() {
     }
 
     grid.innerHTML = items.map((item, index) => `
-        <div class="product-card" onclick="openFavProduct('${escHtml(String(item.id))}')">
+        <div class="product-card" onclick="openFavProduct('${escHtml(String(item.id))}')">${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
             <button class="fav-btn active" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="Удалить из избранного">
                 <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
             </button>
@@ -4364,7 +4364,11 @@ function renderFavoritesPage() {
                 </div>
                 ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
                 <div class="product-name">${escHtml(item.name)}</div>
-                <div class="product-price">${Number(item.price).toLocaleString()} ₽</div>
+                <div class="product-price">
+    ${Number(item.price).toLocaleString()} ₽
+    ${item.previous_price && Number(item.previous_price) > Number(item.price)
+        ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+</div>
                 <button class="product-btn" onclick="event.stopPropagation();addToCart(window._catalog.find(p=>String(p.id)==='${escHtml(String(item.id))}'))">В корзину</button>
             </div>
         </div>
@@ -4971,7 +4975,8 @@ async function loadProducts(category) {
 
             picks.innerHTML = list.map((item, index) => `
                 <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
-                    <div class="home-pick-media">
+                    <div class="home-pick-media" style="position:relative;">
+    ${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
     ${item.photo 
         ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">` 
         : `<div style="font-size:44px;">${item.icon || '🛍'}</div>`
@@ -4980,7 +4985,11 @@ async function loadProducts(category) {
                     <div class="home-pick-body">
                         ${item.brand ? `<div class="product-brand" style="text-align:center;">${escHtml(item.brand)}</div>` : ''}
                         <div class="home-pick-name" style="text-align:center;">${escHtml(item.name)}</div>
-                        <div class="home-pick-price" style="text-align:center;">${Number(item.price).toLocaleString()} ₽</div>
+                        <div class="home-pick-price" style="text-align:center;">
+    ${Number(item.price).toLocaleString()} ₽
+    ${item.previous_price && Number(item.previous_price) > Number(item.price)
+        ? `<span style="text-decoration:line-through;color:var(--text-secondary);font-weight:400;font-size:11px;margin-left:5px;">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+</div>
                         <button class="home-pick-btn" onclick="event.stopPropagation();addToCartByCatalogIndex(${index})">В корзину</button>
                     </div>
                 </div>
