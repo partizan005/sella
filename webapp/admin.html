@@ -38,6 +38,84 @@
     .container { padding: 16px; }
     .form-card { padding: 16px; }
 }
+/* === FIX АДАПТИВА ФОРМЫ ТОВАРА === */
+.form-card, .form-grid { min-width: 0; }
+.form-grid > * { min-width: 0; }
+.form-input { max-width: 100%; box-sizing: border-box; }
+textarea.form-input { box-sizing: border-box; width: 100%; }
+
+/* Парные характеристики */
+#specsList > div {
+    grid-template-columns: 1fr 1fr auto !important;
+}
+@media (max-width: 480px) {
+    #specsList > div {
+        grid-template-columns: 1fr auto !important;
+        grid-template-areas: "k k" "v del" !important;
+    }
+    #specsList > div > input:nth-child(1) { grid-area: k; }
+    #specsList > div > input:nth-child(2) { grid-area: v; }
+    #specsList > div > button { grid-area: del; }
+}
+
+/* Категорийные доп-поля */
+#extraFieldsGrid {
+    grid-template-columns: 1fr !important;
+}
+@media (min-width: 480px) {
+    #extraFieldsGrid {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+    }
+}
+
+/* Остатки по размерам */
+#sizeStockGrid {
+    grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)) !important;
+}
+
+/* Самовывоз — стек на мобиле */
+:has(> #pPickupCity) {
+    display: grid !important;
+    grid-template-columns: 1fr 2fr !important;
+    gap: 8px !important;
+}
+@media (max-width: 480px) {
+    :has(> #pPickupCity) {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Быстрые размеры — горизонтальный скролл если не влезают */
+#sizeQuickAdd {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    flex-wrap: nowrap !important;
+}
+#sizeQuickAdd::-webkit-scrollbar { display: none; }
+#sizeQuickAdd > button { flex-shrink: 0; white-space: nowrap; }
+
+/* Палитра цветов — компактнее на узком */
+#colorPalette { gap: 6px; }
+#colorPalette > button { flex-shrink: 0; }
+
+/* Чипсы */
+#sizesChips, #colorsChips {
+    width: 100%;
+    box-sizing: border-box;
+    word-break: break-word;
+}
+
+/* Видео превью */
+#pVideoPreview video { max-width: 100% !important; }
+
+/* Прогресс */
+#formProgressHint { word-wrap: break-word; }
+
+/* Inputs внутри grid не растягивают сетку */
+.form-field input,
+.form-field select,
+.form-field textarea { min-width: 0; width: 100%; box-sizing: border-box; }
         .form-field { display: flex; flex-direction: column; gap: 6px; }
         .form-field.full { grid-column: 1 / -1; }
         .form-label {
