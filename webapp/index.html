@@ -3475,27 +3475,39 @@ function copyProductLink() {
             const comment = document.getElementById('rateComment')?.value?.trim() || '';
             const order = orderHistory.find(o => o.id === orderId);
             if (!order) return;
-
-            const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString() || null;
             const ratings = window._ratingData || {};
-
-            // Записываем отзыв по каждому товару из заказа
             const items = order.items || [];
+
+            if (!tg.initData) {
+                showToast('Войдите через Telegram');
+                return;
+            }
+
             const promises = items.map((item, idx) => {
                 const stars = ratings[idx];
                 if (!stars) return null;
-                return db.from('reviews').insert({
-                    product_name: item.name,
-                    buyer_telegram_id: uid,
-                    stars: stars,
-                    comment: comment || null,
-                    order_id: orderId,
-                    created_at: new Date().toISOString()
-                });
+                return fetch(`${API_URL}/submit-review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        init_data: tg.initData,
+                        product_name: item.name,
+                        stars,
+                        comment: comment || null,
+                        order_id: orderId,
+                    })
+                }).then(r => r.json());
             }).filter(Boolean);
 
             try {
-                await Promise.all(promises);
+                const results = await Promise.all(promises);
+                const failed = results.find(r => !r.ok);
+                if (failed) {
+                    if (failed.error === 'Purchase required') showToast('Отзыв только после получения товара');
+                    else if (failed.error === 'Already reviewed') showToast('Вы уже оставили отзыв на этот товар');
+                    else showToast('Ошибка: ' + (failed.error || ''));
+                    return;
+                }
                 document.getElementById('rateModal')?.remove();
                 window._ratingData = {};
                 showToast('Спасибо за отзыв! ⭐');
@@ -5206,19 +5218,33 @@ const sizeGuide = document.getElementById('productSizeGuide');
             const stars = (window._ratingData || {})[0];
             if (!stars) { showToast('Поставьте оценку звёздами'); return; }
             const comment = document.getElementById('rateComment')?.value?.trim() || '';
-            const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString() || null;
+
+            if (!tg.initData) {
+                showToast('Войдите через Telegram');
+                return;
+            }
+
             try {
-                await db.from('reviews').insert({
-                    product_name: productName,
-                    buyer_telegram_id: uid,
-                    stars: stars,
-                    comment: comment || null,
-                    created_at: new Date().toISOString()
+                const res = await fetch(`${API_URL}/submit-review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        init_data: tg.initData,
+                        product_name: productName,
+                        stars,
+                        comment: comment || null,
+                    })
                 });
+                const result = await res.json();
+                if (!result.ok) {
+                    if (result.error === 'Purchase required') showToast('Отзыв только после получения товара');
+                    else if (result.error === 'Already reviewed') showToast('Вы уже оставили отзыв');
+                    else showToast('Ошибка: ' + (result.error || ''));
+                    return;
+                }
                 document.getElementById('rateModal')?.remove();
                 window._ratingData = {};
                 showToast('Спасибо за отзыв! ⭐');
-                // Обновить список отзывов если открыт этот товар
                 if (window._openProduct && window._openProduct.name === productName) {
                     loadProductReviews(productName);
                 }
