@@ -1902,19 +1902,56 @@ function editProduct(id) {
         return;
     }
 
+    // Базовые поля
     document.getElementById('pBrand').value = product.brand || '';
     document.getElementById('pName').value = product.name || '';
     document.getElementById('pPrice').value = product.price || '';
+    document.getElementById('pPrevPrice').value = product.previous_price || '';
     document.getElementById('pDesc').value = product.description || '';
-    document.getElementById('pSizes').value = product.sizes || '';
-    document.getElementById('pColors').value = product.colors || '';
+    document.getElementById('pStock').value = product.stock || '';
     document.getElementById('pCategory').value = normalizeCategory(product.category || 'clothes');
 
-    const specsStr = product.specs
-        ? Object.entries(product.specs).map(([k, v]) => `${k}:${v}`).join(', ')
-        : '';
-    document.getElementById('pSpecs').value = specsStr;
+    // Подкатегории, доп.поля, халяль зависят от категории — сначала onCategoryChange
+    onCategoryChange();
+    if (product.subcategory) document.getElementById('pSubcategory').value = product.subcategory;
 
+    // Размеры из строки → чипсы
+    selectedSizes = product.sizes ? product.sizes.split(',').map(s => s.trim()).filter(Boolean) : [];
+    // Цвета из строки → чипсы
+    selectedColors = product.colors ? product.colors.split(',').map(s => s.trim()).filter(Boolean) : [];
+    // Характеристики из объекта → парные поля
+    specsRows = product.specs && typeof product.specs === 'object'
+        ? Object.entries(product.specs).map(([k, v]) => ({ key: k, val: String(v) }))
+        : [];
+
+    // Халяль + самовывоз
+    document.getElementById('pIsHalal').checked = !!product.is_halal;
+    document.getElementById('pPickupCity').value = product.pickup_city || '';
+    document.getElementById('pPickupAddress').value = product.pickup_address || '';
+
+    // Перерендер всего
+    renderSizes();
+    renderSelectedColors();
+    renderSpecsList();
+    updateDiscountPreview();
+
+    // Категорийные доп-поля — заполнить из extra_fields
+    setTimeout(() => {
+        const extras = product.extra_fields || {};
+        Object.entries(extras).forEach(([k, v]) => {
+            const el = document.getElementById('extra_' + k);
+            if (el) el.value = v;
+        });
+        // Остатки по размерам
+        const sizeStock = product.size_stock || {};
+        Object.entries(sizeStock).forEach(([k, v]) => {
+            const el = document.querySelector(`#sizeStockGrid input[data-size="${k}"]`);
+            if (el) el.value = v;
+        });
+        updateFormProgress();
+    }, 100);
+
+    // Фото
     const preview = document.getElementById('pPhotoPreview');
     const existingPhotos = product.photos?.length
         ? product.photos
@@ -1942,18 +1979,40 @@ function editProduct(id) {
 
 function cancelEdit() {
     editingProductId = null;
+
+    // Базовые поля
     document.getElementById('pBrand').value = '';
     document.getElementById('pName').value = '';
     document.getElementById('pPrice').value = '';
+    document.getElementById('pPrevPrice').value = '';
+    document.getElementById('pStock').value = '';
     document.getElementById('pDesc').value = '';
-    document.getElementById('pSizes').value = '';
-    document.getElementById('pColors').value = '';
-    document.getElementById('pSpecs').value = '';
+    document.getElementById('pCategory').value = 'clothes';
+    document.getElementById('pIsHalal').checked = false;
+    document.getElementById('pPickupCity').value = '';
+    document.getElementById('pPickupAddress').value = '';
+
+    // Состояния
+    selectedSizes = [];
+    selectedColors = [];
+    specsRows = [];
+    uploadedPhotos = [];
+    videoFile = null;
+
+    // Фото-превью
     const previewEl = document.getElementById('pPhotoPreview');
-    preview.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
+    previewEl.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
     previewEl._existingPhotos = [];
     document.getElementById('pPhotoFile').value = '';
-    uploadedPhotos = [];
+
+    // Перерендер
+    onCategoryChange();
+    renderSizes();
+    renderSelectedColors();
+    renderSpecsList();
+    updateDiscountPreview();
+    updateFormProgress();
+
     document.querySelector('.btn-add').textContent = '+ Добавить товар';
     document.querySelector('.section-title').textContent = 'Добавить товар';
 }
