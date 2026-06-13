@@ -10,6 +10,7 @@ import hmac
 import hashlib
 import json
 import urllib.parse
+import uuid
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
@@ -59,6 +60,7 @@ def parse_and_verify_init_data(init_data: str):
 
 async def send_order(request):
     try:
+        # ===== RATE LIMIT (по IP — временно, потом перевести на telegram_id) =====
         ip = request.remote
         now = time.time()
         _rate_limit[ip] = [t for t in _rate_limit[ip] if now - t < 60]
@@ -68,49 +70,102 @@ async def send_order(request):
 
         data = await request.json()
 
+        # ===== INIT_DATA ОБЯЗАТЕЛЬНЫЙ =====
         init_data = data.get("init_data", "")
-        if init_data:
+        buyer_telegram_id, auth_error = parse_and_verify_init_data(init_data)
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+        buyer_telegram_id = str(buyer_telegram_id)
+
+        # ===== ВАЛИДАЦИЯ ВХОДЯЩИХ ПОЛЕЙ (всё кроме items/total/text) =====
+        buyer_name    = (data.get("buyer_name", "") or "").strip()
+        buyer_phone   = (data.get("buyer_phone", "") or "").strip()
+        buyer_address = (data.get("buyer_address", "") or "").strip()
+        items_input   = data.get("items", [])
+
+        if not buyer_name or len(buyer_name) > 100:
+            return web.json_response({"ok": False, "error": "Invalid name"}, status=400)
+        if not buyer_phone or len(buyer_phone) > 30:
+            return web.json_response({"ok": False, "error": "Invalid phone"}, status=400)
+        if not buyer_address or len(buyer_address) > 300:
+            return web.json_response({"ok": False, "error": "Invalid address"}, status=400)
+        if not isinstance(items_input, list) or not items_input or len(items_input) > 50:
+            return web.json_response({"ok": False, "error": "Invalid items"}, status=400)
+
+        # ===== ПРОВЕРКА ТОВАРОВ И ПОДСЧЁТ ИТОГА НА СЕРВЕРЕ =====
+        # Собираем id товаров, запрашиваем одним запросом
+        product_ids = []
+        for it in items_input:
+            pid = it.get("id")
+            if not pid:
+                return web.json_response({"ok": False, "error": "Item missing id"}, status=400)
+            product_ids.append(str(pid))
+
+        products_res = supabase.table("products").select(
+            "id, name, price, seller_id"
+        ).in_("id", product_ids).execute()
+
+        if not products_res.data or len(products_res.data) != len(set(product_ids)):
+            return web.json_response({"ok": False, "error": "Product not found"}, status=400)
+
+        products_by_id = {str(p["id"]): p for p in products_res.data}
+
+        verified_items = []
+        total_calculated = 0
+        seller_ids_set = set()
+
+        for it in items_input:
+            pid = str(it.get("id"))
             try:
-                parsed = dict(urllib.parse.parse_qsl(init_data, strict_parsing=True))
-                received_hash = parsed.pop("hash", "")
-                data_check = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
-                secret_key = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
-                expected_hash = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
-                if received_hash != expected_hash:
-                    return web.json_response({"ok": False, "error": "Invalid Telegram signature"}, status=403)
-            except Exception:
-                pass
-        text = data.get("text", "")
-        seller_ids = data.get("seller_ids", [])
-        buyer_telegram_id = data.get("buyer_telegram_id")
-        if buyer_telegram_id in ("", "null", "undefined"):
-            buyer_telegram_id = None
-        elif buyer_telegram_id is not None:
-            buyer_telegram_id = str(buyer_telegram_id)
-        order_id = data.get("order_id", None)
-        buyer_name = data.get("buyer_name", "")
-        buyer_phone = data.get("buyer_phone", "")
-        buyer_address = data.get("buyer_address", "")
-        items = data.get("items", [])
-        total = data.get("total", 0)
+                qty = int(it.get("qty", 0))
+            except (TypeError, ValueError):
+                return web.json_response({"ok": False, "error": "Invalid qty"}, status=400)
+            if qty < 1 or qty > 100:
+                return web.json_response({"ok": False, "error": "Bad qty"}, status=400)
 
-        if not text or not isinstance(text, str) or len(text) > 4000:
-            return web.json_response({"ok": False, "error": "Invalid text"}, status=400)
-        if not seller_ids or not isinstance(seller_ids, list):
-            return web.json_response({"ok": False, "error": "Invalid seller_ids"}, status=400)
-        if len(seller_ids) > 10:
-            return web.json_response({"ok": False, "error": "Too many sellers"}, status=400)
-        if not buyer_name or not buyer_phone or not buyer_address:
-            return web.json_response({"ok": False, "error": "Missing buyer info"}, status=400)
-        if not order_id or not isinstance(order_id, str):
-            return web.json_response({"ok": False, "error": "Invalid order_id"}, status=400)
+            p = products_by_id.get(pid)
+            if not p:
+                return web.json_response({"ok": False, "error": "Product not found"}, status=400)
 
-        valid_seller_id = None
-        for sid in seller_ids:
-            check = supabase.table("sellers").select("id, active, plan_expires_at").eq("id", sid).execute()
-            if not check.data:
-                return web.json_response({"ok": False, "error": "Invalid seller"}, status=400)
-            seller = check.data[0]
+            try:
+                price_int = int(p["price"])
+            except (TypeError, ValueError):
+                return web.json_response({"ok": False, "error": "Bad product price"}, status=500)
+            if price_int < 0 or price_int > 10_000_000:
+                return web.json_response({"ok": False, "error": "Suspicious price"}, status=400)
+
+            size  = (it.get("size")  or "")[:30]
+            color = (it.get("color") or "")[:30]
+
+            line_total = price_int * qty
+            total_calculated += line_total
+
+            verified_items.append({
+                "id":    p["id"],
+                "name":  p["name"],
+                "qty":   qty,
+                "price": price_int,
+                "size":  size or None,
+                "color": color or None,
+                "seller_id": p["seller_id"],
+            })
+            if p.get("seller_id"):
+                seller_ids_set.add(p["seller_id"])
+
+        if not seller_ids_set:
+            return web.json_response({"ok": False, "error": "No valid sellers"}, status=400)
+
+        seller_ids = list(seller_ids_set)
+
+        # ===== ПРОВЕРКА КАЖДОГО ПРОДАВЦА (active + plan_expires_at) =====
+        sellers_res = supabase.table("sellers").select(
+            "id, telegram_id, shop_name, active, plan_expires_at"
+        ).in_("id", seller_ids).execute()
+
+        if not sellers_res.data or len(sellers_res.data) != len(seller_ids):
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=400)
+
+        for seller in sellers_res.data:
             if not seller.get("active"):
                 return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
             expires = seller.get("plan_expires_at")
@@ -120,84 +175,145 @@ async def send_order(request):
                     exp_dt = exp_dt.replace(tzinfo=timezone.utc)
                 if exp_dt < datetime.now(timezone.utc):
                     return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
-            if valid_seller_id is None:
-                valid_seller_id = sid
 
-        existing = supabase.table("orders").select("id").eq("id", order_id).execute()
-        if existing.data:
-            return web.json_response({"ok": True, "duplicate": True})
+        sellers_by_id = {s["id"]: s for s in sellers_res.data}
 
-        supabase.table("orders").insert({
-            "id": order_id,
-            "buyer_telegram_id": buyer_telegram_id,
-            "buyer_name": buyer_name,
-            "buyer_phone": buyer_phone,
-            "buyer_address": buyer_address,
-            "items": items,
-            "total": int(total),
-            "status": "pending",
-            "seller_id": valid_seller_id
-        }).execute()
+        # ===== ORDER ID НА СЕРВЕРЕ =====
+        order_id = f"NV-{uuid.uuid4().hex[:10].upper()}"
+        primary_seller_id = seller_ids[0]
 
+        # ===== СОХРАНЯЕМ ЗАКАЗ — ТОЛЬКО ПРОВЕРЕННЫЕ ДАННЫЕ =====
+        # Чистим verified_items от seller_id перед записью в items (он есть в отдельном поле)
+        items_for_db = [
+            {k: v for k, v in vi.items() if k != "seller_id"}
+            for vi in verified_items
+        ]
+
+        try:
+            supabase.table("orders").insert({
+                "id": order_id,
+                "buyer_telegram_id": buyer_telegram_id,
+                "buyer_name": buyer_name,
+                "buyer_phone": buyer_phone,
+                "buyer_address": buyer_address,
+                "items": items_for_db,
+                "total": total_calculated,
+                "status": "pending",
+                "seller_id": primary_seller_id,
+            }).execute()
+        except Exception as e:
+            print(f"[send_order] insert error: {e}", flush=True)
+            return web.json_response({"ok": False, "error": "Could not save order"}, status=500)
+
+        # ===== ФОРМИРУЕМ ТЕКСТ НА СЕРВЕРЕ =====
+        items_lines = "\n".join(
+            f"• {vi['name']}"
+            + (f" [{vi['size']}]" if vi['size'] else "")
+            + (f" [{vi['color']}]" if vi['color'] else "")
+            + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
+            for vi in verified_items
+        )
+        text = (
+            f"🛍 Новый заказ Nevo!\n\n"
+            f"🆔 #{order_id}\n"
+            f"👤 {buyer_name}\n"
+            f"📞 {buyer_phone}\n"
+            f"📍 {buyer_address}\n\n"
+            f"{items_lines}\n\n"
+            f"💰 Итого: {total_calculated:,} ₽"
+        )
+
+        # ===== РАССЫЛКА УВЕДОМЛЕНИЙ =====
         async with aiohttp.ClientSession() as session:
-            await session.post(
-                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                json={"chat_id": ADMIN_CHAT_ID, "text": text}
-            )
-            for seller_id in seller_ids:
-                result = supabase.table("sellers").select("telegram_id").eq("id", seller_id).execute()
-                if result.data:
-                    tg_id = result.data[0]["telegram_id"]
-                    seller_keyboard = None
-                    if order_id:
-                        seller_keyboard = {
-                            "inline_keyboard": [
-                                [
-                                    {"text": "📦 В сборке", "callback_data": f"order_status_{order_id}_assembly"},
-                                    {"text": "🚚 Отправлен", "callback_data": f"order_status_{order_id}_shipped"}
-                                ],
-                                [
-                                    {"text": "✔️ Выполнен", "callback_data": f"order_status_{order_id}_done"}
-                                ]
-                            ]
-                        }
-                    msg = {"chat_id": tg_id, "text": text}
-                    if seller_keyboard:
-                        msg["reply_markup"] = seller_keyboard
+            # Админу
+            try:
+                await session.post(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                    json={"chat_id": ADMIN_CHAT_ID, "text": text}
+                )
+            except Exception as e:
+                print(f"[send_order] admin notify failed: {e}", flush=True)
+
+            # Каждому продавцу — его строки заказа
+            for sid in seller_ids:
+                seller = sellers_by_id.get(sid)
+                if not seller:
+                    continue
+                seller_items = [vi for vi in verified_items if vi["seller_id"] == sid]
+                seller_total = sum(vi["price"] * vi["qty"] for vi in seller_items)
+                seller_lines = "\n".join(
+                    f"• {vi['name']}"
+                    + (f" [{vi['size']}]" if vi['size'] else "")
+                    + (f" [{vi['color']}]" if vi['color'] else "")
+                    + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
+                    for vi in seller_items
+                )
+                seller_text = (
+                    f"🛍 Новый заказ Nevo!\n\n"
+                    f"🆔 #{order_id}\n"
+                    f"👤 {buyer_name}\n"
+                    f"📞 {buyer_phone}\n"
+                    f"📍 {buyer_address}\n\n"
+                    f"{seller_lines}\n\n"
+                    f"💰 Итого: {seller_total:,} ₽"
+                )
+                keyboard = {
+                    "inline_keyboard": [
+                        [
+                            {"text": "📦 В сборке",  "callback_data": f"order_status_{order_id}_assembly"},
+                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{order_id}_shipped"},
+                        ],
+                        [{"text": "✔️ Выполнен", "callback_data": f"order_status_{order_id}_done"}],
+                    ]
+                }
+                try:
                     await session.post(
                         f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                        json=msg
+                        json={
+                            "chat_id": seller["telegram_id"],
+                            "text": seller_text,
+                            "reply_markup": keyboard,
+                        }
                     )
+                except Exception as e:
+                    print(f"[send_order] seller notify failed: {e}", flush=True)
 
-            if buyer_telegram_id:
-                seller_tg_id = None
-                shop_name = "Продавец"
-                if seller_ids:
-                    seller_info = supabase.table("sellers").select("telegram_id", "shop_name").eq("id", seller_ids[0]).execute()
-                    if seller_info.data:
-                        seller_tg_id = seller_info.data[0]["telegram_id"]
-                        shop_name = seller_info.data[0]["shop_name"]
+            # Покупателю
+            primary_seller = sellers_by_id.get(primary_seller_id)
+            shop_name = (primary_seller or {}).get("shop_name", "Продавец")
+            seller_tg_id = (primary_seller or {}).get("telegram_id")
 
-                inline_keyboard = [[
-                    {"text": "📦 Мои заказы", "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
-                ]]
-                if seller_tg_id:
-                    inline_keyboard.append([
-                        {"text": "💬 Написать продавцу", "url": f"https://t.me/nevo_app_bot?start=contact_{seller_tg_id}"}
-                    ])
+            inline_keyboard = [[
+                {"text": "📦 Мои заказы",
+                 "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
+            ]]
+            if seller_tg_id:
+                inline_keyboard.append([
+                    {"text": "💬 Написать продавцу",
+                     "url": f"https://t.me/nevo_app_bot?start=contact_{seller_tg_id}"}
+                ])
 
+            try:
                 await session.post(
                     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                     json={
                         "chat_id": buyer_telegram_id,
-                        "text": f"✅ Ваш заказ в магазине {shop_name} принят!\n\nПродавец свяжется с вами в ближайшее время.\nСледить за статусом можно в разделе 📦 Мои заказы.",
+                        "text": (
+                            f"✅ Ваш заказ в магазине {shop_name} принят!\n\n"
+                            f"Продавец свяжется с вами в ближайшее время.\n"
+                            f"Следить за статусом можно в разделе 📦 Мои заказы."
+                        ),
                         "reply_markup": {"inline_keyboard": inline_keyboard}
                     }
                 )
+            except Exception as e:
+                print(f"[send_order] buyer notify failed: {e}", flush=True)
 
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "order_id": order_id, "total": total_calculated})
+
     except Exception as e:
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
+        print(f"[send_order] fatal: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
 async def verify_admin(request):

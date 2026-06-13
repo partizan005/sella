@@ -957,7 +957,7 @@ async def check_new_products():
 			print(f"New products check error: {e}")
 		await asyncio.sleep(86400)  # Проверяем раз в сутки
 
-			   async def check_price_drops():
+async def check_price_drops():
 	while True:
 		try:
 			# Берём товары у которых цена снизилась
