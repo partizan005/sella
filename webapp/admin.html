@@ -1320,30 +1320,56 @@ function filterProducts(query) {
 }
 
 async function addProduct() {
+    // Базовые поля
     const name = document.getElementById('pName').value.trim();
     const price = parseInt(document.getElementById('pPrice').value);
     const category = normalizeCategory(document.getElementById('pCategory').value);
+    const subcategory = document.getElementById('pSubcategory').value || null;
     const brand = document.getElementById('pBrand').value.trim() || null;
     const description = document.getElementById('pDesc').value.trim() || null;
-    const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '') || null;
-    const colors = document.getElementById('pColors').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '') || null;
-    const specsRaw = document.getElementById('pSpecs').value.trim();
+    const previous_price = parseFloat(document.getElementById('pPrevPrice').value) || null;
+    const stock = parseInt(document.getElementById('pStock').value) || 0;
+
+    // Размеры и цвета из чипсов
+    const sizes = selectedSizes.length ? selectedSizes.join(',') : null;
+    const colors = selectedColors.length ? selectedColors.join(',') : null;
+
+    // Остатки по размерам
+    const size_stock = {};
+    document.querySelectorAll('#sizeStockGrid input').forEach(el => {
+        if (el.value) size_stock[el.dataset.size] = parseInt(el.value);
+    });
+    const sizeStockData = Object.keys(size_stock).length ? size_stock : null;
+
+    // Характеристики из парных полей
     const specs = {};
-    if (specsRaw) {
-        specsRaw.split(',').forEach(pair => {
-            const parts = pair.split(':');
-            const k = parts[0]?.trim();
-            const v = parts.slice(1).join(':').trim();
-            if (k && v) specs[k] = v;
-        });
-    }
+    specsRows.forEach(r => {
+        const k = (r.key || '').trim();
+        const v = (r.val || '').trim();
+        if (k && v) specs[k] = v;
+    });
     const specsData = Object.keys(specs).length ? specs : null;
 
-    if (!name || !price) {
-        showToast('Заполните название и цену!');
-        return;
-    }
+    // Категорийные доп-поля
+    const extra_fields = {};
+    document.querySelectorAll('[id^="extra_"]').forEach(el => {
+        if (el.value) extra_fields[el.id.replace('extra_', '')] = el.value;
+    });
+    const extraFieldsData = Object.keys(extra_fields).length ? extra_fields : null;
 
+    // Халяль + самовывоз
+    const is_halal = document.getElementById('pIsHalal').checked || false;
+    const pickup_city = document.getElementById('pPickupCity').value || null;
+    const pickup_address = document.getElementById('pPickupAddress').value.trim() || null;
+
+    // ВАЛИДАЦИЯ
+    if (!name) { showToast('Введите название товара'); return; }
+    if (!price || price <= 0) { showToast('Укажите цену'); return; }
+    if (previous_price && previous_price <= price) { showToast('Старая цена должна быть больше текущей'); return; }
+    if (!description) { showToast('Добавьте описание'); return; }
+    if (uploadedPhotos.length === 0 && !editingProductId) { showToast('Добавьте хотя бы 1 фото'); return; }
+
+    // Загрузка фото
     let photo = null;
     let photos = [];
     if (uploadedPhotos.length > 0) {
@@ -1358,51 +1384,45 @@ async function addProduct() {
         }
     }
 
+    // Общий пейлоад
+    const payload = {
+        init_data: tg.initData,
+        name, brand, price, category, subcategory,
+        previous_price, stock,
+        description, sizes, colors,
+        size_stock: sizeStockData,
+        specs: specsData,
+        extra_fields: extraFieldsData,
+        is_halal, pickup_city, pickup_address,
+        photo: photo || null,
+        photos: photos || []
+    };
+
     if (editingProductId) {
-        // РЕЖИМ РЕДАКТИРОВАНИЯ — через бэкенд
+        payload.id = editingProductId;
         const res = await fetch(`${API_URL}/update-product`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                init_data: tg.initData,
-                id: editingProductId,
-                name, brand, price, category,
-                description, sizes, colors,
-                specs: specsData,
-                photo: photo || null,
-                photos: photos || [],
-            })
+            body: JSON.stringify(payload)
         });
         const result = await res.json();
-        if (!result.ok) {
-            showToast('Ошибка при сохранении: ' + (result.error || ''));
-            return;
-        }
-        showToast('Товар обновлён! ✅');
+        if (!result.ok) { showToast('Ошибка при сохранении: ' + (result.error || '')); return; }
+        showToast('Товар обновлён ✅');
+        clearDraft(false);
         cancelEdit();
         loadProducts();
         return;
     }
 
-    // РЕЖИМ ДОБАВЛЕНИЯ — через бэкенд (лимиты проверяются на сервере)
     const res = await fetch(`${API_URL}/add-product`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            init_data: tg.initData,
-            name, brand, price, category,
-            description, sizes, colors,
-            specs: specsData,
-            photo: photo || null,
-            photos: photos || [],
-        })
+        body: JSON.stringify(payload)
     });
     const result = await res.json();
-    if (!result.ok) {
-        showToast('Ошибка: ' + (result.error || ''));
-        return;
-    }
-    showToast('Товар добавлен! ✅');
+    if (!result.ok) { showToast('Ошибка: ' + (result.error || '')); return; }
+    showToast('Товар добавлен ✅');
+    clearDraft(false);
     cancelEdit();
     loadProducts();
 }
