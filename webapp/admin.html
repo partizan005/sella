@@ -561,6 +561,7 @@
         const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+        const API_URL = 'https://partizan005-sella-40a6.twc1.net';
 // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
 
@@ -753,15 +754,14 @@ function filterProducts(query) {
     renderProducts(allProducts.filter(item => item.name.toLowerCase().includes(q)));
 }
 
-        async function addProduct() {
+async function addProduct() {
     const name = document.getElementById('pName').value.trim();
     const price = parseInt(document.getElementById('pPrice').value);
     const category = normalizeCategory(document.getElementById('pCategory').value);
-    const icon = '🛍';
     const brand = document.getElementById('pBrand').value.trim() || null;
-    const description = document.getElementById('pDesc').value.trim();
-    const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
-    const colors = document.getElementById('pColors').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '');
+    const description = document.getElementById('pDesc').value.trim() || null;
+    const sizes = document.getElementById('pSizes').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '') || null;
+    const colors = document.getElementById('pColors').value.trim().replace(/\s*,\s*/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '') || null;
     const specsRaw = document.getElementById('pSpecs').value.trim();
     const specs = {};
     if (specsRaw) {
@@ -773,7 +773,6 @@ function filterProducts(query) {
         });
     }
     const specsData = Object.keys(specs).length ? specs : null;
-    
 
     if (!name || !price) {
         showToast('Заполните название и цену!');
@@ -794,75 +793,69 @@ function filterProducts(query) {
         }
     }
 
-    // РЕЖИМ РЕДАКТИРОВАНИЯ
     if (editingProductId) {
-        const existingProduct = allProducts.find(p => p.id === editingProductId);
-        const updateData = { 
-            name,
-            brand,
-            price,
-            category,
-            description: description || null,
-            sizes: sizes || null,
-            colors: colors || null,
-            specs: specsData
-        };
-        // Если цена снизилась — сохраняем старую цену для уведомлений
-        if (existingProduct && existingProduct.price && price < existingProduct.price) {
-            updateData.previous_price = existingProduct.price;
-        } else {
-            updateData.previous_price = null;
+        // РЕЖИМ РЕДАКТИРОВАНИЯ — через бэкенд
+        const res = await fetch(`${API_URL}/update-product`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                init_data: tg.initData,
+                id: editingProductId,
+                name, brand, price, category,
+                description, sizes, colors,
+                specs: specsData,
+                photo: photo || null,
+                photos: photos || [],
+            })
+        });
+        const result = await res.json();
+        if (!result.ok) {
+            showToast('Ошибка при сохранении: ' + (result.error || ''));
+            return;
         }
-        
-        if (photo) { updateData.photo = photo; updateData.photos = photos; }
-        const { error } = await db
-    .from('products')
-    .update(updateData)
-    .eq('id', editingProductId)
-    .eq('seller_id', currentSeller.id);
-        if (error) { showToast('Ошибка при сохранении'); return; }
         showToast('Товар обновлён! ✅');
         cancelEdit();
         loadProducts();
         return;
     }
 
-    // РЕЖИМ ДОБАВЛЕНИЯ
-    if (!currentSeller) await loadCurrentSeller();
-    const plan = currentSeller?.plan || 'free';
-    const limits = { free: 5, basic: 30, pro: Infinity, vip: Infinity };
-    const limit = limits[plan] || 5;
-    const { count } = await db.from('products').select('*', { count: 'exact', head: true }).eq('seller_id', currentSeller.id);
-    if (count >= limit) {
-        showToast(`Лимит товаров для тарифа ${plan === 'free' ? 'Free' : plan === 'basic' ? 'Базовый' : 'Pro'} — ${limit === Infinity ? '∞' : limit} товаров. Обновите тариф!`);
+    // РЕЖИМ ДОБАВЛЕНИЯ — через бэкенд (лимиты проверяются на сервере)
+    const res = await fetch(`${API_URL}/add-product`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            init_data: tg.initData,
+            name, brand, price, category,
+            description, sizes, colors,
+            specs: specsData,
+            photo: photo || null,
+            photos: photos || [],
+        })
+    });
+    const result = await res.json();
+    if (!result.ok) {
+        showToast('Ошибка: ' + (result.error || ''));
         return;
     }
-    const { error } = await db.from('products').insert([{
-        name, brand, price, category, icon, description, sizes, colors, specs: specsData,
-        photo, photos,
-        seller_id: currentSeller.id,
-        seller_telegram_id: currentSeller.telegram_id,
-        seller_username: currentSeller.username
-    }]);
-    if (error) { showToast('Ошибка при добавлении'); return; }
     showToast('Товар добавлен! ✅');
     cancelEdit();
     loadProducts();
-        }
+}
 
-        async function deleteProduct(id) {
-            const { error } = await db
-    .from('products')
-    .delete()
-    .eq('id', id)
-    .eq('seller_id', currentSeller.id);
-            if (error) {
-                showToast('Ошибка при удалении');
-                return;
-            }
-            showToast('Товар удалён');
-            loadProducts();
-        }
+async function deleteProduct(id) {
+    const res = await fetch(`${API_URL}/delete-product`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ init_data: tg.initData, id })
+    });
+    const result = await res.json();
+    if (!result.ok) {
+        showToast('Ошибка при удалении: ' + (result.error || ''));
+        return;
+    }
+    showToast('Товар удалён');
+    loadProducts();
+}
         // uploadedPhotos хранит { blob, dataUrl } после кропа
 let uploadedPhotos = [];
 
