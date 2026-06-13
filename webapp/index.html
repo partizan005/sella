@@ -854,6 +854,89 @@ letter-spacing: -0.1px;
     font-family: inherit;
     padding: 0;
 }
+/* === ФИЛЬТРЫ КАТАЛОГА === */
+.category-filters {
+    margin: 0 0 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.filter-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.filter-chip {
+    flex-shrink: 0;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e5dfd7);
+    color: var(--text-primary, #2b2620);
+    border-radius: 16px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+.filter-chip.active {
+    background: var(--accent, #7A5C43);
+    border-color: var(--accent, #7A5C43);
+    color: #fff;
+}
+.filter-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-sort, .filter-toggle {
+    flex-shrink: 0;
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e5dfd7);
+    color: var(--text-primary, #2b2620);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+}
+.filter-toggle.active {
+    background: rgba(122, 92, 67, 0.15);
+    border-color: var(--accent, #7A5C43);
+    color: var(--accent, #7A5C43);
+}
+.filter-sort:focus { outline: none; border-color: var(--accent, #7A5C43); }
+.filter-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-secondary, #888);
+    padding: 0 2px;
+}
+.filter-reset {
+    background: transparent;
+    border: none;
+    color: #DC143C;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: underline;
+}
+
         .fav-btn {
             position: absolute;
             top: 10px;
@@ -4294,9 +4377,22 @@ function openFavProduct(productId) {
     currentCategory = 'favorites';
     openProductDetail(product);
 }
-        function openCategory(type) {
+function openCategory(type) {
+    const switching = currentCategory !== type;
     currentCategory = type;
     currentProduct = null;
+    if (switching && typeof activeFilters !== 'undefined') {
+        activeFilters.subcategory = '';
+        activeFilters.halalOnly = false;
+        activeFilters.pickupCity = '';
+    }
+    if (currentCategory !== type || activeFilters?.subcategory) {
+        if (typeof activeFilters !== 'undefined') {
+            activeFilters.subcategory = '';
+            activeFilters.halalOnly = false;
+            activeFilters.pickupCity = '';
+        }
+    }
     if (type === 'clothes') {
         updatePage('clothesPage');
         loadProducts('clothes');
@@ -4513,7 +4609,7 @@ function totalStock(item) {
 async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
-            let query = db.from('products').select('id, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, pickup_city, pickup_address, video_url, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
+            let query = db.from('products').select('id, created_at, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, pickup_city, pickup_address, video_url, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
     
 if (shopSlug) {
     const { data: sellerData } = await db
@@ -4662,69 +4758,179 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
 
             return normalized;
         }
+// === ФИЛЬТРЫ КАТАЛОГА ===
+const FILTERS_KEY = 'nevo_catalog_filters_v1';
+let activeFilters = (() => {
+    try {
+        const s = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
+        return { subcategory:'', sortBy: s.sortBy || 'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false };
+    } catch { return { subcategory:'', sortBy:'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false }; }
+})();
 
+function countActiveFilters() {
+    let n = 0;
+    if (activeFilters.subcategory) n++;
+    if (activeFilters.halalOnly) n++;
+    if (activeFilters.pickupCity) n++;
+    if (activeFilters.onlyDiscount) n++;
+    if (activeFilters.inStock) n++;
+    if (activeFilters.sortBy !== 'newest') n++;
+    return n;
+}
 
-        async function loadProducts(category) {
-            const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : category === 'perfume' ? 'perfumeGrid' : 'accessoriesGrid';
-            const grid = document.getElementById(gridId);
-            grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Загрузка...</div>';
+function resetFilters() {
+    activeFilters = { subcategory:'', sortBy:'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false };
+    try { localStorage.setItem(FILTERS_KEY, JSON.stringify({sortBy:'newest'})); } catch {}
+}
 
-            const catalog = window._catalog || await loadCatalog();
-            const normalized = (catalog || []).filter(item => item.category === category);
+function setFilter(key, value) {
+    activeFilters[key] = value;
+    if (key === 'sortBy') {
+        try { localStorage.setItem(FILTERS_KEY, JSON.stringify({sortBy: value})); } catch {}
+    }
+    if (currentCategory && ['clothes','beauty','shoes','accessories','perfume'].includes(currentCategory)) {
+        loadProducts(currentCategory);
+    }
+}
 
-            if (normalized.length === 0) {
-                grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
-                return;
-            }
+function applyCategoryFilters(items) {
+    let result = [...items];
+    if (activeFilters.subcategory) result = result.filter(i => i.subcategory === activeFilters.subcategory);
+    if (activeFilters.halalOnly) result = result.filter(i => i.is_halal);
+    if (activeFilters.pickupCity) result = result.filter(i => i.pickup_city === activeFilters.pickupCity);
+    if (activeFilters.onlyDiscount) result = result.filter(i => i.previous_price && Number(i.previous_price) > Number(i.price));
+    if (activeFilters.inStock) result = result.filter(i => {
+        const stk = totalStock(i);
+        return stk > 0 || (i.stock === null && !i.size_stock) || (i.stock === undefined && !i.size_stock);
+    });
+    switch (activeFilters.sortBy) {
+        case 'price_asc': result.sort((a,b) => (a.price||0) - (b.price||0)); break;
+        case 'price_desc': result.sort((a,b) => (b.price||0) - (a.price||0)); break;
+        case 'discount': result.sort((a,b) => computeDiscount(b.price, b.previous_price) - computeDiscount(a.price, a.previous_price)); break;
+        case 'newest':
+        default: result.sort((a,b) => String(b.created_at||'').localeCompare(String(a.created_at||''))); break;
+    }
+    return result;
+}
 
-            window._products = window._products || {};
-            window._products[category] = normalized;
+function renderCategoryFilters(category, allItems, filteredCount) {
+    const pageEl = document.getElementById(category + 'Page');
+    if (!pageEl) return;
+    let bar = document.getElementById(category + 'Filters');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = category + 'Filters';
+        bar.className = 'category-filters';
+        const grid = document.getElementById(category + 'Grid');
+        grid.parentNode.insertBefore(bar, grid);
+    }
 
-            grid.innerHTML = normalized.map((item, index) => {
-    const discount = computeDiscount(item.price, item.previous_price);
-    const stk = totalStock(item);
-    const hasStock = stk > 0 || (!item.stock && !item.size_stock); // если оба поля пустые — считаем "в наличии" (старые товары)
-    const lowStock = stk > 0 && stk <= 3;
-    return `
-    <div class="product-card" onclick="openProductById('${category}', ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
-        <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
-            <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-        </button>
-        ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
-        <div class="product-img" style="position:relative;">
-            ${item.photo
-                ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
-                : `<div style="font-size:48px;">🛍</div>`}
-            ${!hasStock && (item.stock !== null || item.size_stock) ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
+    const subs = [...new Set(allItems.map(i => i.subcategory).filter(Boolean))].sort();
+    const cities = [...new Set(allItems.map(i => i.pickup_city).filter(Boolean))].sort();
+    const isBeautyOrPerfume = category === 'beauty' || category === 'perfume';
+    const activeCount = countActiveFilters();
+
+    const subChips = subs.length > 0
+        ? `<div class="filter-chips">
+            <button class="filter-chip ${!activeFilters.subcategory ? 'active' : ''}" onclick="setFilter('subcategory','')">Все</button>
+            ${subs.map(s => `<button class="filter-chip ${activeFilters.subcategory === s ? 'active' : ''}" onclick="setFilter('subcategory','${String(s).replace(/'/g, "\\'")}')">${escHtml(s)}</button>`).join('')}
+        </div>` : '';
+
+    bar.innerHTML = `
+        ${subChips}
+        <div class="filter-row">
+            <select class="filter-sort" onchange="setFilter('sortBy', this.value)">
+                <option value="newest" ${activeFilters.sortBy==='newest'?'selected':''}>Сначала новые</option>
+                <option value="price_asc" ${activeFilters.sortBy==='price_asc'?'selected':''}>Цена ↑</option>
+                <option value="price_desc" ${activeFilters.sortBy==='price_desc'?'selected':''}>Цена ↓</option>
+                <option value="discount" ${activeFilters.sortBy==='discount'?'selected':''}>Скидка ↓</option>
+            </select>
+            <button class="filter-toggle ${activeFilters.onlyDiscount ? 'active' : ''}" onclick="setFilter('onlyDiscount', ${!activeFilters.onlyDiscount})">% Скидки</button>
+            <button class="filter-toggle ${activeFilters.inStock ? 'active' : ''}" onclick="setFilter('inStock', ${!activeFilters.inStock})">В наличии</button>
+            ${isBeautyOrPerfume ? `<button class="filter-toggle ${activeFilters.halalOnly ? 'active' : ''}" onclick="setFilter('halalOnly', ${!activeFilters.halalOnly})">☪ Халяль</button>` : ''}
+            ${cities.length ? `<select class="filter-sort" onchange="setFilter('pickupCity', this.value)">
+                <option value="" ${!activeFilters.pickupCity?'selected':''}>📍 Любой город</option>
+                ${cities.map(c => `<option value="${escHtml(c)}" ${activeFilters.pickupCity===c?'selected':''}>📍 ${escHtml(c)}</option>`).join('')}
+            </select>` : ''}
         </div>
-        <div class="product-info">
-            <div class="card-meta">
-                ${item.pickup_city ? `<span class="card-meta-badge pickup">📍 ${escHtml(item.pickup_city)}</span>` : ''}
-                ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
-            </div>
-            <div class="product-price">
-                ${Number(item.price).toLocaleString()} ₽
-                ${item.previous_price && Number(item.previous_price) > Number(item.price)
-                    ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
-            </div>
-            ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
-            <div class="product-name">${escHtml(item.name)}</div>
-            ${renderColorSwatches(item.colors)}
-            ${lowStock ? `<div class="stock-warning">Осталось ${stk} шт</div>` : ''}
-            ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
-                <svg viewBox="0 0 24 24" width="10" height="10" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
-            </div>` : ''}
-            ${hasStock
-                ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-1px;"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>В корзину</button>`
-                : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
+        <div class="filter-meta">
+            <span>Найдено: ${filteredCount}</span>
+            ${activeCount > 0 ? `<button class="filter-reset" onclick="resetFilters();loadProducts('${category}');">Сбросить фильтры (${activeCount})</button>` : ''}
         </div>
-    </div>`;
-}).join('');
+    `;
+}
 
-            // Подгружаем рейтинги и обновляем карточки
-            fetchAndApplyRatings(normalized, category);
-        }
+function renderProductsGrid(grid, items, category) {
+    if (!items || items.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Под фильтр ничего не подошло</div>';
+        return;
+    }
+    grid.innerHTML = items.map((item, index) => {
+        const discount = computeDiscount(item.price, item.previous_price);
+        const stk = totalStock(item);
+        const hasStock = stk > 0 || (!item.stock && !item.size_stock);
+        const lowStock = stk > 0 && stk <= 3;
+        return `
+        <div class="product-card" onclick="openProductById('${category}', ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
+            <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
+                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
+            ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
+            <div class="product-img" style="position:relative;">
+                ${item.photo
+                    ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
+                    : `<div style="font-size:48px;">🛍</div>`}
+                ${!hasStock && (item.stock !== null || item.size_stock) ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
+            </div>
+            <div class="product-info">
+                <div class="card-meta">
+                    ${item.pickup_city ? `<span class="card-meta-badge pickup">📍 ${escHtml(item.pickup_city)}</span>` : ''}
+                    ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
+                </div>
+                <div class="product-price">
+                    ${Number(item.price).toLocaleString()} ₽
+                    ${item.previous_price && Number(item.previous_price) > Number(item.price)
+                        ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+                </div>
+                ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                <div class="product-name">${escHtml(item.name)}</div>
+                ${renderColorSwatches(item.colors)}
+                ${lowStock ? `<div class="stock-warning">Осталось ${stk} шт</div>` : ''}
+                ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
+                </div>` : ''}
+                ${hasStock
+                    ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-1px;"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>В корзину</button>`
+                    : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
+            </div>
+        </div>`;
+    }).join('');
+    fetchAndApplyRatings(items, category);
+}
+
+async function loadProducts(category) {
+    const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : category === 'perfume' ? 'perfumeGrid' : 'accessoriesGrid';
+    const grid = document.getElementById(gridId);
+    if (!grid) return;
+
+    const catalog = window._catalog || await loadCatalog();
+    const allInCat = (catalog || []).filter(item => item.category === category);
+
+    if (allInCat.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+        const bar = document.getElementById(category + 'Filters');
+        if (bar) bar.innerHTML = '';
+        return;
+    }
+
+    const filtered = applyCategoryFilters(allInCat);
+    window._products = window._products || {};
+    window._products[category] = filtered;
+
+    renderCategoryFilters(category, allInCat, filtered.length);
+    renderProductsGrid(grid, filtered, category);
+}
 
         async function fetchAndApplyRatings(products, category) {
             try {
