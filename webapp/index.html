@@ -808,7 +808,52 @@ letter-spacing: -0.1px;
     font-size: 11px;
     margin-left: 6px;
 }
-
+    /* === ДЕТАЛЬНАЯ СТРАНИЦА === */
+.size-btn.sold-out {
+    opacity: 0.4;
+    text-decoration: line-through;
+    cursor: not-allowed !important;
+    pointer-events: none;
+}
+.size-btn .size-stock-sup {
+    font-size: 8px;
+    color: #DC143C;
+    margin-left: 2px;
+    font-weight: 700;
+    vertical-align: super;
+}
+.detail-meta-badge {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.detail-meta-badge.subcategory {
+    background: rgba(122, 92, 67, 0.12);
+    color: var(--accent, #7A5C43);
+}
+.detail-meta-badge.halal {
+    background: rgba(39, 174, 96, 0.15);
+    color: #1E8449;
+}
+.detail-meta-badge.pickup {
+    background: rgba(220, 20, 60, 0.10);
+    color: #DC143C;
+}
+.copy-address-btn {
+    background: transparent;
+    border: none;
+    color: var(--accent, #7A5C43);
+    font-size: 11px;
+    cursor: pointer;
+    margin-left: 6px;
+    text-decoration: underline;
+    font-family: inherit;
+    padding: 0;
+}
         .fav-btn {
             position: absolute;
             top: 10px;
@@ -4836,13 +4881,36 @@ function openProductDetail(product) {
     }
 
     const nameEl = document.getElementById('productName');
-    if (nameEl) {
-        nameEl.innerText = product.name || '';
+if (nameEl) {
+    nameEl.innerText = product.name || '';
+
+    // Удалить старые бейджи (от прошлого товара)
+    const oldMeta = document.getElementById('productMetaBadges');
+    if (oldMeta) oldMeta.remove();
+
+    const badges = [];
+    if (product.subcategory) badges.push(`<span class="detail-meta-badge subcategory">${escHtml(product.subcategory)}</span>`);
+    if (product.is_halal) badges.push(`<span class="detail-meta-badge halal">☪ Халяль</span>`);
+    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup">📍 Самовывоз в ${escHtml(product.pickup_city)}</span>`);
+
+    if (badges.length) {
+        const meta = document.createElement('div');
+        meta.id = 'productMetaBadges';
+        meta.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;';
+        meta.innerHTML = badges.join('');
+        nameEl.parentNode.insertBefore(meta, nameEl.nextSibling);
     }
+}
 
     const priceEl = document.getElementById('productPrice');
     if (priceEl) {
-        priceEl.innerText = `${Number(product.price || 0).toLocaleString()} ₽`;
+        const _discount = computeDiscount(product.price, product.previous_price);
+priceEl.innerHTML = `
+    <span>${Number(product.price || 0).toLocaleString()} ₽</span>
+    ${product.previous_price && Number(product.previous_price) > Number(product.price)
+        ? `<span style="text-decoration:line-through;color:var(--text-secondary);font-size:0.65em;font-weight:400;margin-left:8px;">${Number(product.previous_price).toLocaleString()} ₽</span>` : ''}
+    ${_discount > 0 ? `<span style="background:#DC143C;color:#fff;font-size:0.5em;font-weight:700;padding:3px 7px;border-radius:6px;margin-left:8px;vertical-align:middle;letter-spacing:0.3px;">−${_discount}%</span>` : ''}
+`;
         // Звёзды рейтинга в карточке
     const starsEl = document.getElementById('productStarsRow');
     if (starsEl) {
@@ -4859,38 +4927,32 @@ function openProductDetail(product) {
     
 
     const stockEl = document.getElementById('productStock');
-    if (stockEl) {
+if (stockEl) {
+    const _stk = totalStock(product);
+    const _hasField = (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
+
+    let cls, label;
+    if (_hasField && _stk === 0) {
+        cls = 'last-item'; label = 'Нет в наличии';
+    } else if (_hasField && _stk > 0 && _stk <= 3) {
+        cls = 'low-stock'; label = `Осталось ${_stk} шт`;
+    } else {
         const stockStatus = product.stock_status || 'in_stock';
-
         const stockMap = {
-            in_stock: {
-                cls: 'in-stock',
-                label: 'В наличии'
-            },
-            low_stock: {
-                cls: 'low-stock',
-                label: 'Осталось мало'
-            },
-            last_size: {
-                cls: 'last-size',
-                label: 'Последний размер'
-            },
-            last_item: {
-                cls: 'last-item',
-                label: 'Последний экземпляр'
-            },
-            out_stock: {
-                cls: 'last-item',
-                label: 'Нет в наличии'
-            }
+            in_stock: { cls: 'in-stock', label: 'В наличии' },
+            low_stock: { cls: 'low-stock', label: 'Осталось мало' },
+            last_size: { cls: 'last-size', label: 'Последний размер' },
+            last_item: { cls: 'last-item', label: 'Последний экземпляр' },
+            out_stock: { cls: 'last-item', label: 'Нет в наличии' }
         };
-
-        const stockInfo = stockMap[stockStatus] || stockMap.in_stock;
-
-        stockEl.className = `product-stock ${stockInfo.cls}`;
-        stockEl.textContent = stockInfo.label;
-        stockEl.style.display = 'inline-flex';
+        const info = stockMap[stockStatus] || stockMap.in_stock;
+        cls = info.cls; label = info.label;
     }
+
+    stockEl.className = `product-stock ${cls}`;
+    stockEl.textContent = label;
+    stockEl.style.display = 'inline-flex';
+}
 
     const sizesEl = document.getElementById('productSizes');
     const sizesTitle = document.getElementById('sizesTitle');
@@ -4898,11 +4960,17 @@ function openProductDetail(product) {
 
     if (sizesEl && sizesTitle) {
         if (sizes.length > 0) {
-            sizesEl.innerHTML = sizes.map(size => `
-                <button class="size-btn" onclick="selectSize(this, '${escHtml(size)}')">
-                    ${escHtml(size)}
-                </button>
-            `).join('');
+            const _sizeStock = product.size_stock && typeof product.size_stock === 'object' ? product.size_stock : null;
+sizesEl.innerHTML = sizes.map(size => {
+    const st = _sizeStock ? _sizeStock[size] : undefined;
+    const isOut = st === 0;
+    const isLow = st > 0 && st <= 2;
+    return `
+        <button class="size-btn ${isOut ? 'sold-out' : ''}" ${isOut ? 'disabled' : ''} onclick="${isOut ? '' : `selectSize(this, '${escHtml(size)}')`}" title="${st !== undefined ? (isOut ? 'Нет в наличии' : `Осталось: ${st}`) : ''}">
+            ${escHtml(size)}${isLow ? `<sup class="size-stock-sup">${st}</sup>` : ''}
+        </button>
+    `;
+}).join('');
 
             sizesEl.style.display = 'flex';
             sizesTitle.style.display = 'block';
@@ -4924,10 +4992,11 @@ function openProductDetail(product) {
     if (colorsEl && colorsTitle) {
         if (colors.length > 0) {
             colorsEl.innerHTML = colors.map(color => `
-                <button class="size-btn" onclick="selectColor(this, '${escHtml(color)}')">
-                    ${escHtml(color)}
-                </button>
-            `).join('');
+    <button class="size-btn" onclick="selectColor(this, '${escHtml(color)}')" style="display:inline-flex;align-items:center;gap:6px;">
+        <span style="width:14px;height:14px;border-radius:50%;background:${COLOR_HEX[color] || '#bbb'};border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,0.12);flex-shrink:0;"></span>
+        ${escHtml(color)}
+    </button>
+`).join('');
 
             colorsEl.style.display = 'flex';
             colorsTitle.style.display = 'block';
@@ -4952,14 +5021,23 @@ function openProductDetail(product) {
             }
         }
 
-        if (specs && typeof specs === 'object' && Object.keys(specs).length > 0) {
-    specsRows.innerHTML = Object.entries(specs).map(([key, value]) => `
+const _extras = product.extra_fields && typeof product.extra_fields === 'object' ? product.extra_fields : {};
+const _extraLabels = {
+    volume_ml: 'Объём (мл)', concentration: 'Концентрация',
+    season: 'Сезон', fit: 'Посадка',
+    insole_cm: 'Стелька (см)', expiry_months: 'Срок годности (мес)'
+};
+const _allRows = [];
+if (specs && typeof specs === 'object') Object.entries(specs).forEach(([k, v]) => _allRows.push([k, v]));
+Object.entries(_extras).forEach(([k, v]) => { if (v) _allRows.push([_extraLabels[k] || k, v]); });
+
+if (_allRows.length > 0) {
+    specsRows.innerHTML = _allRows.map(([key, value]) => `
         <div class="product-specs-row">
             <span class="product-specs-label">${escHtml(key)}</span>
             <span class="product-specs-value">${escHtml(value)}</span>
         </div>
     `).join('');
-
     specsEl.style.display = 'block';
     specsEl.classList.remove('open');
 } else {
@@ -4991,14 +5069,16 @@ function openProductDetail(product) {
 
         deliveryBody.innerHTML = `
             ${pickup ? `
-                <div class="product-delivery-row">
-                    <span class="product-delivery-icon">•</span>
-                    <div>
-                        <div class="product-delivery-label">Самовывоз</div>
-                        Уточните адрес у продавца
-                    </div>
-                </div>
-            ` : ''}
+    <div class="product-delivery-row">
+        <span class="product-delivery-icon">•</span>
+        <div>
+            <div class="product-delivery-label">Самовывоз${product.pickup_city ? ` — ${escHtml(product.pickup_city)}` : ''}</div>
+            ${product.pickup_address
+                ? `${escHtml(product.pickup_address)}<button class="copy-address-btn" onclick="event.stopPropagation();navigator.clipboard.writeText('${escHtml(product.pickup_address).replace(/'/g, "\\'")}');showToast('Адрес скопирован');">копировать</button>`
+                : 'Уточните адрес у продавца'}
+        </div>
+    </div>
+` : ''}
 
             ${cityDelivery ? `
                 <div class="product-delivery-row">
@@ -5060,10 +5140,14 @@ function openProductDetail(product) {
     const addBtn = document.getElementById('productAddBtn');
 
     if (addBtn) {
-        if (product.stock_status === 'out_stock') {
-            addBtn.disabled = true;
-            addBtn.innerText = 'Нет в наличии';
-        } else {
+const _stkBtn = totalStock(product);
+const _hasFieldBtn = (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
+const _outOfStock = product.stock_status === 'out_stock' || (_hasFieldBtn && _stkBtn === 0);
+
+if (_outOfStock) {
+    addBtn.disabled = true;
+    addBtn.innerText = 'Нет в наличии';
+}else {
             addBtn.disabled = false;
             addBtn.innerText = 'В корзину';
 
