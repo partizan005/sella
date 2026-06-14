@@ -631,7 +631,7 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
         <div class="form-field full">
             <div class="form-label">Описание <span style="color:#DC143C;">*</span></div>
             <textarea class="form-input" id="pDesc" placeholder="Расскажите о товаре: материал, особенности, кому подойдёт..." rows="4" style="resize:vertical;min-height:90px;font-family:'Manrope',sans-serif;" oninput="updateFormProgress();saveDraft();"></textarea>
-            <button type="button" id="aiDescBtn" onclick="generateAIDescription()" style="margin-top:6px;background:transparent;border:1px solid #7A5C43;color:#7A5C43;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;display:none;">✨ Сгенерировать описание по фото (Pro)</button>
+            <button type="button" id="aiDescBtn" onclick="generateAIDescription()" style="margin-top:6px;background:transparent;border:1px solid #7A5C43;color:#7A5C43;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;">✨ Сгенерировать описание по фото (Pro)</button>
         </div>
 
         <!-- Размеры — чипсы -->
@@ -1148,8 +1148,63 @@ function clearDraft(confirmFirst) {
 }
 
 // ============ ЗАГЛУШКА AI ============
-function generateAIDescription() {
-    showToast('AI-описание появится в Pro-тарифе');
+async function generateAIDescription() {
+    // Берём первое фото — приоритет: только что загруженное, либо существующее (при редактировании)
+    let photoUrl = null;
+    if (uploadedPhotos.length > 0) {
+        // Только что выбрано фото — нужно сначала загрузить в Storage
+        showToast('Загружаем фото для анализа...');
+        const urls = await uploadPhotos([uploadedPhotos[0]]);
+        if (urls.length === 0) { showToast('Ошибка загрузки фото'); return; }
+        photoUrl = urls[0];
+        // Заменяем blob на URL чтобы при сабмите товара повторно не грузить
+        uploadedPhotos[0] = { blob: uploadedPhotos[0].blob, dataUrl: uploadedPhotos[0].dataUrl, uploadedUrl: urls[0] };
+    } else {
+        const preview = document.getElementById('pPhotoPreview');
+        const existing = preview._existingPhotos || [];
+        if (existing.length > 0) photoUrl = existing[0];
+    }
+
+    if (!photoUrl) { showToast('Сначала добавьте фото'); return; }
+
+    const btn = document.getElementById('aiDescBtn');
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Генерируем...';
+
+    try {
+        const res = await fetch(`${API_URL}/generate-description`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                init_data: tg.initData,
+                photo_url: photoUrl,
+                category: document.getElementById('pCategory').value,
+                brand: document.getElementById('pBrand').value,
+                name: document.getElementById('pName').value
+            })
+        });
+        const result = await res.json();
+        if (!result.ok) {
+            showToast('Ошибка: ' + (result.error || 'не удалось сгенерировать'));
+        } else {
+            const ta = document.getElementById('pDesc');
+            const existing = ta.value.trim();
+            if (existing && !confirm('Заменить текущее описание сгенерированным?')) {
+                // оставляем
+            } else {
+                ta.value = result.description;
+                updateFormProgress();
+                saveDraft();
+                showToast('Описание сгенерировано ✨');
+            }
+        }
+    } catch (e) {
+        showToast('Сетевая ошибка');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+    }
 }
 
 async function loadCurrentSeller() {
