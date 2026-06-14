@@ -955,6 +955,17 @@ function renderSpecsList() {
 }
 
 // ============ ВИДЕО ПРЕВЬЮ ============
+async function uploadVideo(file) {
+    const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.mp4`;
+    const { error } = await db.storage.from('product-videos').upload(fileName, file, { contentType: file.type || 'video/mp4' });
+    if (error) {
+        console.error('Video upload error:', error);
+        return null;
+    }
+    const { data } = db.storage.from('product-videos').getPublicUrl(fileName);
+    return data.publicUrl;
+}
+
 function previewVideo(input) {
     const f = input.files[0];
     if (!f) return;
@@ -968,6 +979,13 @@ function previewVideo(input) {
             <button type="button" onclick="removeVideo()" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;cursor:pointer;">×</button>
         </div>`;
     saveDraft();
+}
+
+function removeExistingVideo() {
+    const previewEl = document.getElementById('pPhotoPreview');
+    previewEl._existingVideoUrl = null;
+    document.getElementById('pVideoPreview').style.display = 'none';
+    document.getElementById('pVideoPreview').innerHTML = '';
 }
 
 function removeVideo() {
@@ -1383,6 +1401,16 @@ async function addProduct() {
             photo = existing[0];
         }
     }
+    // Видео
+    let video_url = null;
+    if (videoFile) {
+        showToast('Загружаем видео...');
+        video_url = await uploadVideo(videoFile);
+        if (!video_url) { showToast('Ошибка загрузки видео'); return; }
+    } else if (editingProductId) {
+        const preview = document.getElementById('pPhotoPreview');
+        video_url = preview._existingVideoUrl || null;
+    }
 
     // Общий пейлоад
     const payload = {
@@ -1395,7 +1423,8 @@ async function addProduct() {
         extra_fields: extraFieldsData,
         is_halal, pickup_city, pickup_address,
         photo: photo || null,
-        photos: photos || []
+        photos: photos || [],
+        video_url
     };
 
     if (editingProductId) {
@@ -1965,6 +1994,24 @@ function editProduct(id) {
     } else {
         preview.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#B8ADA1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Нажмите чтобы выбрать фото';
         preview._existingPhotos = [];
+    }
+
+    // Видео (если есть)
+    const previewVideoEl = document.getElementById('pPhotoPreview');
+    previewVideoEl._existingVideoUrl = product.video_url || null;
+    videoFile = null;
+    document.getElementById('pVideoFile').value = '';
+    const vidPrev = document.getElementById('pVideoPreview');
+    if (product.video_url) {
+        vidPrev.style.display = 'block';
+        vidPrev.innerHTML = `
+            <div style="position:relative;display:inline-block;">
+                <video src="${product.video_url}" controls style="max-width:200px;max-height:280px;border-radius:10px;"></video>
+                <button type="button" onclick="removeExistingVideo()" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;cursor:pointer;">×</button>
+            </div>`;
+    } else {
+        vidPrev.style.display = 'none';
+        vidPrev.innerHTML = '';
     }
 
     uploadedPhotos = [];
