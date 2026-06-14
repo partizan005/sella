@@ -280,29 +280,37 @@ async def send_order(request):
 
             # Каждому продавцу — отдельное сообщение
             for o in created_orders:
-                seller_lines = "\n".join(
-                    f"• {vi['name']}"
-                    + (f" [{vi['size']}]" if vi['size'] else "")
-                    + (f" [{vi['color']}]" if vi['color'] else "")
-                    + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
+                seller_lines = "\n\n".join(
+                    f"📦 *{vi['name']}*"
+                    + (f"\n   {', '.join(filter(None, [('Размер: '+vi['size']) if vi['size'] else None, ('Цвет: '+vi['color']) if vi['color'] else None]))}" if (vi['size'] or vi['color']) else "")
+                    + f"\n   × {vi['qty']} шт   —   {vi['price'] * vi['qty']:,} ₽"
                     for vi in o["items"]
                 )
+                short_id = o['order_id'][-7:]
                 seller_text = (
-                    f"🛍 Новый заказ Nevo!\n\n"
-                    f"🆔 #{o['order_id']}\n"
+                    f"🛍 *Новый заказ*\n\n"
+                    f"🆔 #{short_id}\n\n"
                     f"👤 {buyer_name}\n"
                     f"📞 {buyer_phone}\n"
                     f"📍 {buyer_address}\n\n"
+                    f"━━━━━━━━━━━━\n\n"
                     f"{seller_lines}\n\n"
-                    f"💰 Итого: {o['total']:,} ₽"
+                    f"━━━━━━━━━━━━\n\n"
+                    f"💵 *К получению: {o['total']:,} ₽*"
                 )
+                tel_clean = ''.join(c for c in buyer_phone if c.isdigit() or c == '+')
+                if tel_clean and not tel_clean.startswith('+'):
+                    tel_clean = '+' + tel_clean
                 keyboard = {
                     "inline_keyboard": [
                         [
-                            {"text": "📦 В сборке",  "callback_data": f"order_status_{o['order_id']}_assembly"},
-                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
+                            {"text": "✅ Принять",  "callback_data": f"order_status_{o['order_id']}_accepted"},
+                            {"text": "📞 Позвонить", "url": f"tel:{tel_clean}"} if tel_clean else {"text": "📞 Позвонить", "callback_data": "noop"},
                         ],
-                        [{"text": "✔️ Выполнен", "callback_data": f"order_status_{o['order_id']}_done"}],
+                        [
+                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
+                            {"text": "❌ Отменить",  "callback_data": f"order_status_{o['order_id']}_cancelled"},
+                        ],
                     ]
                 }
                 if o.get("telegram_id"):
@@ -312,6 +320,7 @@ async def send_order(request):
                             json={
                                 "chat_id": o["telegram_id"],
                                 "text": seller_text,
+                                "parse_mode": "Markdown",
                                 "reply_markup": keyboard,
                             }
                         )
@@ -321,6 +330,7 @@ async def send_order(request):
             # Покупателю — одно сводное (или простое если один магазин)
             if len(created_orders) == 1:
                 only = created_orders[0]
+                only_short = only['order_id'][-7:]
                 inline_keyboard = [[
                     {"text": "📦 Мои заказы",
                      "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
@@ -331,24 +341,27 @@ async def send_order(request):
                          "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
                     ])
                 buyer_text = (
-                    f"✅ Ваш заказ в магазине {only['shop_name']} принят!\n\n"
-                    f"🆔 #{only['order_id']}\n"
-                    f"💰 Сумма: {only['total']:,} ₽\n\n"
-                    f"Продавец свяжется с вами в ближайшее время.\n"
-                    f"Следить за статусом можно в разделе 📦 Мои заказы."
+                    f"✅ *Заказ принят*\n\n"
+                    f"🏪 {only['shop_name']}\n"
+                    f"🆔 #{only_short}\n\n"
+                    f"━━━━━━━━━━━━\n\n"
+                    f"💵 *Сумма: {only['total']:,} ₽*\n\n"
+                    f"📞 Продавец свяжется с вами в ближайшее время.\n\n"
+                    f"📦 Отслеживайте статус в разделе «Мои заказы»."
                 )
             else:
-                breakdown = "\n".join(
-                    f"🏪 {o['shop_name']} — #{o['order_id']} — {o['total']:,} ₽"
+                breakdown_lines = "\n\n".join(
+                    f"🏪 *{o['shop_name']}*\n🆔 #{o['order_id'][-7:]}\n💰 {o['total']:,} ₽"
                     for o in created_orders
                 )
                 buyer_text = (
-                    f"✅ Ваш заказ принят и разделён на {len(created_orders)} магазинов:\n\n"
-                    f"{breakdown}\n\n"
-                    f"━━━━━━━━━━━━━\n"
-                    f"💰 Итого: {total_calculated:,} ₽\n\n"
-                    f"Каждый продавец свяжется с вами отдельно.\n"
-                    f"Статус заказов — в разделе 📦 Мои заказы."
+                    f"✅ *Заказ принят*\n\n"
+                    f"Ваш заказ разделён на {len(created_orders)} магазина.\n\n"
+                    f"{breakdown_lines}\n\n"
+                    f"━━━━━━━━━━━━\n\n"
+                    f"💵 *Общая сумма: {total_calculated:,} ₽*\n\n"
+                    f"📞 Каждый продавец свяжется с вами отдельно.\n\n"
+                    f"📦 Отслеживайте статус в разделе «Мои заказы»."
                 )
                 inline_keyboard = [[
                     {"text": "📦 Мои заказы",
@@ -361,6 +374,7 @@ async def send_order(request):
                     json={
                         "chat_id": buyer_telegram_id,
                         "text": buyer_text,
+                        "parse_mode": "Markdown",
                         "reply_markup": {"inline_keyboard": inline_keyboard}
                     }
                 )
