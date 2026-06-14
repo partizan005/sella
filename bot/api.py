@@ -566,6 +566,11 @@ async def add_product(request):
                 return url
             return None
 
+        video_url = data.get("video_url") or None
+        if video_url:
+            import re as _re
+            if not _re.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/v1/object/public/product-videos/', str(video_url)):
+                video_url = None
         photo = safe_url(photo)
         photos = [u for u in (photos or []) if safe_url(u)]
 
@@ -587,7 +592,7 @@ async def add_product(request):
             "pickup_city": pickup_city,
             "pickup_address": pickup_address,
             "photo": photo,
-            "photos": photos,
+            "photos": photos,"video_url": video_url,
             "icon": "🛍",
             "seller_id": seller["id"],
             "seller_telegram_id": seller["telegram_id"],
@@ -675,6 +680,11 @@ async def update_product(request):
         if specs is not None and not isinstance(specs, dict):
             specs = None
 
+        video_url = data.get("video_url") or None
+        if video_url:
+            import re as _re2
+            if not _re2.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/v1/object/public/product-videos/', str(video_url)):
+                video_url = None
         photo = safe_url(data.get("photo"))
         photos = [u for u in (data.get("photos") or []) if safe_url(u)]
 
@@ -702,6 +712,7 @@ async def update_product(request):
             "is_halal": bool(data.get("is_halal", False)),
             "pickup_city": pickup_city,
             "pickup_address": pickup_address,
+            "video_url": video_url,
         }
         if photo:
             update_data["photo"] = photo
