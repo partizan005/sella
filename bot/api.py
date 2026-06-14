@@ -926,7 +926,7 @@ async def seller_action(request):
         print(f"[seller_action] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
-        async def generate_description(request):
+async def generate_description(request):
     try:
         if check_rate_limit(f"ip:{request.remote}", max_calls=15, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
