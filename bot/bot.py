@@ -808,12 +808,27 @@ async def update_order_status(callback: CallbackQuery):
 			except Exception as e:
 				print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
-	# Скрываем кнопки только для финальных статусов
-	if status in ("done", "cancelled"):
-		try:
+	# Меняем клавиатуру в зависимости от нового статуса
+	next_buttons_map = {
+		"accepted": [
+			[InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order_id}_shipped"),
+			 InlineKeyboardButton(text="❌ Отменить",  callback_data=f"order_status_{order_id}_cancelled")],
+		],
+		"shipped": [
+			[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order_id}_done"),
+			 InlineKeyboardButton(text="❌ Отменить",  callback_data=f"order_status_{order_id}_cancelled")],
+		],
+	}
+
+	try:
+		if status in ("done", "cancelled"):
 			await callback.message.edit_reply_markup(reply_markup=None)
-		except Exception:
-			pass
+		elif status in next_buttons_map:
+			await callback.message.edit_reply_markup(
+				reply_markup=InlineKeyboardMarkup(inline_keyboard=next_buttons_map[status])
+			)
+	except Exception as e:
+		print(f"❌ edit_reply_markup failed: {e}")
 
 	await callback.answer(f"Статус: {status_text}", show_alert=True)
 
