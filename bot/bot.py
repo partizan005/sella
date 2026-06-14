@@ -738,25 +738,69 @@ async def update_order_status(callback: CallbackQuery):
 		return
 
 	status_map = {
+		"accepted": "✅ Принят",
 		"assembly": "📦 В сборке",
 		"shipped": "🚚 Отправлен",
-		"done": "✔️ Выполнен"
+		"done": "✔️ Выполнен",
+		"cancelled": "❌ Отменён",
 	}
 	status_text = status_map.get(status, status)
 
 	supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
 
-	order = supabase.table("orders").select("*").eq("id", order_id).execute()
-	if order.data:
-		buyer_id = order.data[0].get("buyer_telegram_id")
-		buyer_name = order.data[0].get("buyer_name", "Покупатель")
+	# Получаем заказ и shop_name
+	order_res = supabase.table("orders").select("*").eq("id", order_id).execute()
+	if order_res.data:
+		order_data = order_res.data[0]
+		buyer_id = order_data.get("buyer_telegram_id")
+		shop_name = "Магазин"
+		seller_res = supabase.table("sellers").select("shop_name").eq("id", order_data.get("seller_id")).execute()
+		if seller_res.data:
+			shop_name = seller_res.data[0].get("shop_name") or "Магазин"
+		short_id = order_id[-7:]
+
+		buyer_messages = {
+			"accepted": (
+				f"✅ Заказ принят!\n\n"
+				f"🏪 {shop_name}\n"
+				f"🆔 #{short_id}\n\n"
+				f"Продавец скоро свяжется с вами для уточнения деталей."
+			),
+			"assembly": (
+				f"📦 Заказ собирается\n\n"
+				f"🏪 {shop_name}\n"
+				f"🆔 #{short_id}\n\n"
+				f"Продавец готовит товары к отправке."
+			),
+			"shipped": (
+				f"🚚 Заказ отправлен!\n\n"
+				f"🏪 {shop_name}\n"
+				f"🆔 #{short_id}\n\n"
+				f"Ждите доставку в ближайшее время."
+			),
+			"done": (
+				f"✔️ Заказ выполнен\n\n"
+				f"🏪 {shop_name}\n"
+				f"🆔 #{short_id}\n\n"
+				f"Спасибо что выбрали Nevo! 🙏\n\n"
+				f"Будем рады отзыву в карточке товара."
+			),
+			"cancelled": (
+				f"❌ Заказ отменён\n\n"
+				f"🏪 {shop_name}\n"
+				f"🆔 #{short_id}\n\n"
+				f"К сожалению, продавец отменил ваш заказ. "
+				f"Свяжитесь с продавцом для уточнения причины."
+			),
+		}
+
+		buyer_text = buyer_messages.get(status, f"🛍 Заказ #{short_id} — {status_text}")
+
 		if buyer_id:
 			try:
 				await bot.send_message(
 					int(buyer_id),
-					f"🛍 Обновление заказа #{order_id}\n\n"
-					f"Статус изменён: {status_text}\n\n"
-					f"Спасибо что выбрали Nevo! 🙏",
+					buyer_text,
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
 						InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))
 					]])
@@ -764,8 +808,14 @@ async def update_order_status(callback: CallbackQuery):
 			except Exception as e:
 				print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
-	await callback.message.edit_reply_markup(reply_markup=None)
-	await callback.answer(f"Статус обновлён: {status_text}", show_alert=True)
+	# Скрываем кнопки только для финальных статусов
+	if status in ("done", "cancelled"):
+		try:
+			await callback.message.edit_reply_markup(reply_markup=None)
+		except Exception:
+			pass
+
+	await callback.answer(f"Статус: {status_text}", show_alert=True)
 
 @dp.message(F.text == "💬 Поддержка")
 async def support(message: Message, state: FSMContext):
@@ -994,7 +1044,7 @@ async def check_price_drops():
 		except Exception as e:
 			print(f"Price drop check error: {e}")
 		await asyncio.sleep(3600)
-				
+
 async def check_subscriptions():
 	while True:
 		try:
