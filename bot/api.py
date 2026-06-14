@@ -926,6 +926,102 @@ async def seller_action(request):
         print(f"[seller_action] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+        async def generate_description(request):
+    try:
+        if check_rate_limit(f"ip:{request.remote}", max_calls=15, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        data = await request.json()
+        tid, err = parse_and_verify_init_data(data.get("init_data", ""))
+        if err:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        # Проверка что продавец активен
+        seller_res = supabase.table("sellers").select("status").eq("telegram_id", str(tid)).execute()
+        if not seller_res.data or seller_res.data[0].get("status") != "active":
+            return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+
+        photo_url = data.get("photo_url")
+        category = (data.get("category") or "").strip()
+        brand = (data.get("brand") or "").strip()
+        product_name = (data.get("name") or "").strip()
+
+        if not photo_url or not photo_url.startswith("https://afuqlhopqxuxiyrmckwo.supabase.co/storage/"):
+            return web.json_response({"ok": False, "error": "Invalid photo"}, status=400)
+
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            return web.json_response({"ok": False, "error": "AI not configured"}, status=500)
+
+        # Скачиваем фото и кодируем в base64
+        import base64
+        async with aiohttp.ClientSession() as session:
+            async with session.get(photo_url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status != 200:
+                    return web.json_response({"ok": False, "error": "Cannot fetch photo"}, status=400)
+                img_bytes = await resp.read()
+        img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+
+        category_hint = {
+            "clothes": "одежда",
+            "shoes": "обувь",
+            "accessories": "аксессуар",
+            "beauty": "косметика",
+            "perfume": "парфюм"
+        }.get(category, "товар")
+
+        prompt = f"""Ты копирайтер магазина одежды в Дагестане. Напиши короткое продающее описание товара на русском.
+
+Категория: {category_hint}
+{f'Название: {product_name}' if product_name else ''}
+{f'Бренд: {brand}' if brand else ''}
+
+По фото опиши:
+- Что это (силуэт/тип)
+- Из чего сделано (материал на вид)
+- Какому стилю подойдёт (повседневный/праздничный/спортивный)
+- Что выделяет (особенности кроя, фурнитуры, дизайна)
+
+Требования к тексту:
+- 2-4 коротких предложения
+- Без воды, без банальных фраз вроде "качественный товар"
+- Без эмодзи
+- Без вступления типа "Это" — сразу к делу
+- Не упоминай цену, размеры или скидки
+- Тон: уверенный, без пафоса"""
+
+        gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": img_b64}}
+                ]
+            }],
+            "generationConfig": {
+                "temperature": 0.7,
+                "maxOutputTokens": 300
+            }
+        }
+
+        async with aiohttp.ClientSession() as session:
+            async with session.post(gemini_url, json=payload, timeout=aiohttp.ClientTimeout(total=30)) as resp:
+                result = await resp.json()
+                if resp.status != 200:
+                    print(f"[generate_description] Gemini error: {result}", flush=True)
+                    return web.json_response({"ok": False, "error": "AI service error"}, status=502)
+
+        try:
+            text = result["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except (KeyError, IndexError):
+            return web.json_response({"ok": False, "error": "Empty AI response"}, status=502)
+
+        return web.json_response({"ok": True, "description": text})
+
+    except Exception as e:
+        print(f"[generate_description] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -938,6 +1034,7 @@ app.router.add_route('OPTIONS', '/notify-seller', lambda r: web.Response())
 
 app.router.add_post("/update-order-status", update_order_status)
 app.router.add_route('OPTIONS', '/update-order-status', lambda r: web.Response())
+
 app.router.add_post("/add-product", add_product)
 app.router.add_route('OPTIONS', '/add-product', lambda r: web.Response())
 app.router.add_post("/update-product", update_product)
@@ -952,3 +1049,5 @@ app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
 app.router.add_post("/seller-action", seller_action)
 app.router.add_route('OPTIONS', '/seller-action', lambda r: web.Response())
+app.router.add_post("/generate-description", generate_description)
+app.router.add_route('OPTIONS', '/generate-description', lambda r: web.Response())
