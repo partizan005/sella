@@ -1872,6 +1872,33 @@ letter-spacing: -0.1px;
     font-size: 11px;
     margin-left: 6px;
 }
+.cart-variant-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+}
+.cart-variant-select {
+    background: var(--surface-2, #f5f0e8);
+    border: 1px solid var(--border, #ddd);
+    color: var(--text, #2b2620);
+    border-radius: 8px;
+    padding: 3px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    min-width: 0;
+    max-width: 100%;
+}
+.cart-variant-select:focus { border-color: var(--accent, #7A5C43); }
+.cart-variant-select option { background: var(--surface, #fff); color: var(--text, #2b2620); }
+.cart-variant-static {
+    font-size: 11px;
+    color: var(--text-secondary, #888);
+    padding: 3px 6px;
+}
 .cart-total-saving {
     font-size: 13px;
     color: #1E8449;
@@ -6234,7 +6261,37 @@ function renderCart() {
                     <div class="cart-item-price">${price.toLocaleString()} ₽${oldPrice}</div>
                     ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
                     <div class="cart-item-name" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</div>
-                    <div class="cart-item-meta">${[item.size ? 'Размер: '+escHtml(item.size) : '', item.color ? 'Цвет: '+escHtml(item.color) : ''].filter(Boolean).join(' · ')}</div>
+                    ${(() => {
+                        const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+                        const availableSizes = fresh && fresh.sizes ? String(fresh.sizes).split(',').map(s => s.trim()).filter(Boolean) : [];
+                        const availableColors = fresh && fresh.colors ? String(fresh.colors).split(',').map(s => s.trim()).filter(Boolean) : [];
+                        const sizeStock = fresh && fresh.size_stock && typeof fresh.size_stock === 'object' ? fresh.size_stock : null;
+
+                        let row = '';
+                        if (availableSizes.length > 1) {
+                            row += `<select class="cart-variant-select" onchange="changeCartVariant(${index}, 'size', this.value)" onclick="event.stopPropagation()">
+                                <option value="">Без размера</option>
+                                ${availableSizes.map(s => {
+                                    const st = sizeStock ? sizeStock[s] : undefined;
+                                    const isOut = st === 0;
+                                    return `<option value="${escHtml(s)}" ${item.size === s ? 'selected' : ''} ${isOut ? 'disabled' : ''}>Размер: ${escHtml(s)}${isOut ? ' (нет)' : ''}</option>`;
+                                }).join('')}
+                            </select>`;
+                        } else if (item.size) {
+                            row += `<span class="cart-variant-static">Размер: ${escHtml(item.size)}</span>`;
+                        }
+
+                        if (availableColors.length > 1) {
+                            row += `<select class="cart-variant-select" onchange="changeCartVariant(${index}, 'color', this.value)" onclick="event.stopPropagation()">
+                                <option value="">Без цвета</option>
+                                ${availableColors.map(c => `<option value="${escHtml(c)}" ${item.color === c ? 'selected' : ''}>Цвет: ${escHtml(c)}</option>`).join('')}
+                            </select>`;
+                        } else if (item.color) {
+                            row += `<span class="cart-variant-static">Цвет: ${escHtml(item.color)}</span>`;
+                        }
+
+                        return row ? `<div class="cart-variant-row">${row}</div>` : '';
+                    })()}
                 </div>
             </div>
             <div class="cart-bottom">
@@ -6310,6 +6367,31 @@ function renderCart() {
         }
     }
 }
+
+function changeCartVariant(index, field, newValue) {
+    if (!cart[index]) return;
+    const item = cart[index];
+    if ((item[field] || null) === (newValue || null)) return;
+
+    // Если уже есть такой же товар с этой комбинацией — мержим qty
+    const target = cart.findIndex((it, i) =>
+        i !== index &&
+        String(it.product_id) === String(item.product_id) &&
+        (it.size || null) === (field === 'size' ? newValue : (item.size || null)) &&
+        (it.color || null) === (field === 'color' ? newValue : (item.color || null))
+    );
+
+    if (target !== -1) {
+        cart[target].qty += item.qty;
+        cart.splice(index, 1);
+    } else {
+        item[field] = newValue || null;
+    }
+
+    saveCart();
+    renderCart();
+}
+
 function openCartProduct(index) {
     const cartItem = cart[index];
     if (!cartItem) return;
