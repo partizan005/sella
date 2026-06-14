@@ -281,14 +281,14 @@ async def send_order(request):
             # Каждому продавцу — отдельное сообщение
             for o in created_orders:
                 seller_lines = "\n\n".join(
-                    f"📦 *{vi['name']}*"
+                    f"📦 {vi['name']}"
                     + (f"\n   {', '.join(filter(None, [('Размер: '+vi['size']) if vi['size'] else None, ('Цвет: '+vi['color']) if vi['color'] else None]))}" if (vi['size'] or vi['color']) else "")
                     + f"\n   × {vi['qty']} шт   —   {vi['price'] * vi['qty']:,} ₽"
                     for vi in o["items"]
                 )
                 short_id = o['order_id'][-7:]
                 seller_text = (
-                    f"🛍 *Новый заказ*\n\n"
+                    f"🛍 Новый заказ\n\n"
                     f"🆔 #{short_id}\n\n"
                     f"👤 {buyer_name}\n"
                     f"📞 {buyer_phone}\n"
@@ -296,19 +296,15 @@ async def send_order(request):
                     f"━━━━━━━━━━━━\n\n"
                     f"{seller_lines}\n\n"
                     f"━━━━━━━━━━━━\n\n"
-                    f"💵 *К получению: {o['total']:,} ₽*"
+                    f"💵 К получению: {o['total']:,} ₽"
                 )
-                tel_clean = ''.join(c for c in buyer_phone if c.isdigit() or c == '+')
-                if tel_clean and not tel_clean.startswith('+'):
-                    tel_clean = '+' + tel_clean
                 keyboard = {
                     "inline_keyboard": [
                         [
                             {"text": "✅ Принять",  "callback_data": f"order_status_{o['order_id']}_accepted"},
-                            {"text": "📞 Позвонить", "url": f"tel:{tel_clean}"} if tel_clean else {"text": "📞 Позвонить", "callback_data": "noop"},
+                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
                         ],
                         [
-                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
                             {"text": "❌ Отменить",  "callback_data": f"order_status_{o['order_id']}_cancelled"},
                         ],
                     ]
@@ -320,7 +316,6 @@ async def send_order(request):
                             json={
                                 "chat_id": o["telegram_id"],
                                 "text": seller_text,
-                                "parse_mode": "Markdown",
                                 "reply_markup": keyboard,
                             }
                         )
@@ -374,7 +369,6 @@ async def send_order(request):
                     json={
                         "chat_id": buyer_telegram_id,
                         "text": buyer_text,
-                        "parse_mode": "Markdown",
                         "reply_markup": {"inline_keyboard": inline_keyboard}
                     }
                 )
