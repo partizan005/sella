@@ -199,139 +199,183 @@ async def send_order(request):
 
         sellers_by_id = {s["id"]: s for s in sellers_res.data}
 
-        # ===== ORDER ID НА СЕРВЕРЕ =====
-        order_id = f"NV-{uuid.uuid4().hex[:10].upper()}"
-        primary_seller_id = seller_ids[0]
+       # ===== ГРУППИРУЕМ ITEMS ПО ПРОДАВЦАМ =====
+        items_by_seller = {}
+        for vi in verified_items:
+            sid = vi["seller_id"]
+            items_by_seller.setdefault(sid, []).append(vi)
 
-        # ===== СОХРАНЯЕМ ЗАКАЗ — ТОЛЬКО ПРОВЕРЕННЫЕ ДАННЫЕ =====
-        # Чистим verified_items от seller_id перед записью в items (он есть в отдельном поле)
-        items_for_db = [
-            {k: v for k, v in vi.items() if k != "seller_id"}
-            for vi in verified_items
-        ]
+        created_orders = []
+        for sid in seller_ids:
+            seller = sellers_by_id.get(sid)
+            seller_items = items_by_seller.get(sid, [])
+            if not seller or not seller_items:
+                continue
 
-        try:
-            supabase.table("orders").insert({
-                "id": order_id,
-                "buyer_telegram_id": buyer_telegram_id,
-                "buyer_name": buyer_name,
-                "buyer_phone": buyer_phone,
-                "buyer_address": buyer_address,
-                "items": items_for_db,
-                "total": total_calculated,
-                "status": "pending",
-                "seller_id": primary_seller_id,
-            }).execute()
-        except Exception as e:
-            print(f"[send_order] insert error: {e}", flush=True)
-            return web.json_response({"ok": False, "error": "Could not save order"}, status=500)
+            seller_total = sum(vi["price"] * vi["qty"] for vi in seller_items)
+            seller_order_id = f"NV-{uuid.uuid4().hex[:10].upper()}"
 
-        # ===== ФОРМИРУЕМ ТЕКСТ НА СЕРВЕРЕ =====
-        items_lines = "\n".join(
-            f"• {vi['name']}"
-            + (f" [{vi['size']}]" if vi['size'] else "")
-            + (f" [{vi['color']}]" if vi['color'] else "")
-            + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
-            for vi in verified_items
-        )
-        text = (
-            f"🛍 Новый заказ Nevo!\n\n"
-            f"🆔 #{order_id}\n"
-            f"👤 {buyer_name}\n"
-            f"📞 {buyer_phone}\n"
-            f"📍 {buyer_address}\n\n"
-            f"{items_lines}\n\n"
-            f"💰 Итого: {total_calculated:,} ₽"
-        )
+            items_for_db = [
+                {k: v for k, v in vi.items() if k != "seller_id"}
+                for vi in seller_items
+            ]
 
-        # ===== РАССЫЛКА УВЕДОМЛЕНИЙ =====
+            try:
+                supabase.table("orders").insert({
+                    "id": seller_order_id,
+                    "buyer_telegram_id": buyer_telegram_id,
+                    "buyer_name": buyer_name,
+                    "buyer_phone": buyer_phone,
+                    "buyer_address": buyer_address,
+                    "items": items_for_db,
+                    "total": seller_total,
+                    "status": "pending",
+                    "seller_id": sid,
+                }).execute()
+            except Exception as e:
+                print(f"[send_order] insert error for seller {sid}: {e}", flush=True)
+                continue
+
+            created_orders.append({
+                "order_id": seller_order_id,
+                "seller_id": sid,
+                "shop_name": seller.get("shop_name", "Магазин"),
+                "telegram_id": seller.get("telegram_id"),
+                "total": seller_total,
+                "items": seller_items,
+            })
+
+        if not created_orders:
+            return web.json_response({"ok": False, "error": "Could not save orders"}, status=500)
+
+        # ===== РАССЫЛКА =====
         async with aiohttp.ClientSession() as session:
-            # Админу
+            # Админу — сводное
+            admin_blocks = []
+            for o in created_orders:
+                lines = "\n".join(
+                    f"  • {vi['name']}"
+                    + (f" [{vi['size']}]" if vi['size'] else "")
+                    + (f" [{vi['color']}]" if vi['color'] else "")
+                    + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
+                    for vi in o["items"]
+                )
+                admin_blocks.append(f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n{lines}")
+
+            admin_text = (
+                f"🛍 Новый заказ Nevo!\n\n"
+                f"👤 {buyer_name}\n"
+                f"📞 {buyer_phone}\n"
+                f"📍 {buyer_address}\n\n"
+                + "\n\n".join(admin_blocks)
+                + f"\n\n💰 Итого: {total_calculated:,} ₽"
+            )
             try:
                 await session.post(
                     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                    json={"chat_id": ADMIN_CHAT_ID, "text": text}
+                    json={"chat_id": ADMIN_CHAT_ID, "text": admin_text}
                 )
             except Exception as e:
                 print(f"[send_order] admin notify failed: {e}", flush=True)
 
-            # Каждому продавцу — его строки заказа
-            for sid in seller_ids:
-                seller = sellers_by_id.get(sid)
-                if not seller:
-                    continue
-                seller_items = [vi for vi in verified_items if vi["seller_id"] == sid]
-                seller_total = sum(vi["price"] * vi["qty"] for vi in seller_items)
+            # Каждому продавцу — отдельное сообщение
+            for o in created_orders:
                 seller_lines = "\n".join(
                     f"• {vi['name']}"
                     + (f" [{vi['size']}]" if vi['size'] else "")
                     + (f" [{vi['color']}]" if vi['color'] else "")
                     + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
-                    for vi in seller_items
+                    for vi in o["items"]
                 )
                 seller_text = (
                     f"🛍 Новый заказ Nevo!\n\n"
-                    f"🆔 #{order_id}\n"
+                    f"🆔 #{o['order_id']}\n"
                     f"👤 {buyer_name}\n"
                     f"📞 {buyer_phone}\n"
                     f"📍 {buyer_address}\n\n"
                     f"{seller_lines}\n\n"
-                    f"💰 Итого: {seller_total:,} ₽"
+                    f"💰 Итого: {o['total']:,} ₽"
                 )
                 keyboard = {
                     "inline_keyboard": [
                         [
-                            {"text": "📦 В сборке",  "callback_data": f"order_status_{order_id}_assembly"},
-                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{order_id}_shipped"},
+                            {"text": "📦 В сборке",  "callback_data": f"order_status_{o['order_id']}_assembly"},
+                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
                         ],
-                        [{"text": "✔️ Выполнен", "callback_data": f"order_status_{order_id}_done"}],
+                        [{"text": "✔️ Выполнен", "callback_data": f"order_status_{o['order_id']}_done"}],
                     ]
                 }
-                try:
-                    await session.post(
-                        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                        json={
-                            "chat_id": seller["telegram_id"],
-                            "text": seller_text,
-                            "reply_markup": keyboard,
-                        }
-                    )
-                except Exception as e:
-                    print(f"[send_order] seller notify failed: {e}", flush=True)
+                if o.get("telegram_id"):
+                    try:
+                        await session.post(
+                            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                            json={
+                                "chat_id": o["telegram_id"],
+                                "text": seller_text,
+                                "reply_markup": keyboard,
+                            }
+                        )
+                    except Exception as e:
+                        print(f"[send_order] seller notify failed: {e}", flush=True)
 
-            # Покупателю
-            primary_seller = sellers_by_id.get(primary_seller_id)
-            shop_name = (primary_seller or {}).get("shop_name", "Продавец")
-            seller_tg_id = (primary_seller or {}).get("telegram_id")
-
-            inline_keyboard = [[
-                {"text": "📦 Мои заказы",
-                 "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
-            ]]
-            if seller_tg_id:
-                inline_keyboard.append([
-                    {"text": "💬 Написать продавцу",
-                     "url": f"https://t.me/nevo_app_bot?start=contact_{seller_tg_id}"}
-                ])
+            # Покупателю — одно сводное (или простое если один магазин)
+            if len(created_orders) == 1:
+                only = created_orders[0]
+                inline_keyboard = [[
+                    {"text": "📦 Мои заказы",
+                     "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
+                ]]
+                if only.get("telegram_id"):
+                    inline_keyboard.append([
+                        {"text": "💬 Написать продавцу",
+                         "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
+                    ])
+                buyer_text = (
+                    f"✅ Ваш заказ в магазине {only['shop_name']} принят!\n\n"
+                    f"🆔 #{only['order_id']}\n"
+                    f"💰 Сумма: {only['total']:,} ₽\n\n"
+                    f"Продавец свяжется с вами в ближайшее время.\n"
+                    f"Следить за статусом можно в разделе 📦 Мои заказы."
+                )
+            else:
+                breakdown = "\n".join(
+                    f"🏪 {o['shop_name']} — #{o['order_id']} — {o['total']:,} ₽"
+                    for o in created_orders
+                )
+                buyer_text = (
+                    f"✅ Ваш заказ принят и разделён на {len(created_orders)} магазинов:\n\n"
+                    f"{breakdown}\n\n"
+                    f"━━━━━━━━━━━━━\n"
+                    f"💰 Итого: {total_calculated:,} ₽\n\n"
+                    f"Каждый продавец свяжется с вами отдельно.\n"
+                    f"Статус заказов — в разделе 📦 Мои заказы."
+                )
+                inline_keyboard = [[
+                    {"text": "📦 Мои заказы",
+                     "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
+                ]]
 
             try:
                 await session.post(
                     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                     json={
                         "chat_id": buyer_telegram_id,
-                        "text": (
-                            f"✅ Ваш заказ в магазине {shop_name} принят!\n\n"
-                            f"Продавец свяжется с вами в ближайшее время.\n"
-                            f"Следить за статусом можно в разделе 📦 Мои заказы."
-                        ),
+                        "text": buyer_text,
                         "reply_markup": {"inline_keyboard": inline_keyboard}
                     }
                 )
             except Exception as e:
                 print(f"[send_order] buyer notify failed: {e}", flush=True)
 
-        return web.json_response({"ok": True, "order_id": order_id, "total": total_calculated})
-
+        return web.json_response({
+            "ok": True,
+            "orders": [
+                {"order_id": o["order_id"], "seller_id": o["seller_id"], "shop_name": o["shop_name"], "total": o["total"]}
+                for o in created_orders
+            ],
+            "total": total_calculated,
+            "order_id": created_orders[0]["order_id"]  # для обратной совместимости с фронтом
+        })
     except Exception as e:
         print(f"[send_order] fatal: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
