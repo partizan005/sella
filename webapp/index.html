@@ -1818,6 +1818,77 @@ letter-spacing: -0.1px;
             cursor: pointer;
             letter-spacing: 1px;
         }
+
+        .cart-shop-group {
+    background: var(--surface, #fff);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border, #eee);
+    animation: fadeInUp 0.35s ease both;
+}
+.cart-shop-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 4px 12px;
+    border-bottom: 1px solid var(--border, #eee);
+    margin-bottom: 12px;
+    cursor: pointer;
+}
+.cart-shop-name {
+    font-family: var(--font-display, 'Manrope', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text, #2b2620);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.cart-shop-name::before {
+    content: '🏪';
+    font-size: 16px;
+}
+.cart-shop-total {
+    font-family: var(--font-display, 'Manrope', sans-serif);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent, #7A5C43);
+}
+.cart-shop-saving {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(39, 174, 96, 0.10);
+    color: #1E8449;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    text-align: center;
+}
+.cart-item-old-price {
+    text-decoration: line-through;
+    color: var(--text-secondary, #888);
+    font-weight: 400;
+    font-size: 11px;
+    margin-left: 6px;
+}
+.cart-total-saving {
+    font-size: 13px;
+    color: #1E8449;
+    font-weight: 600;
+    margin-bottom: 8px;
+    text-align: right;
+}
+.cart-shop-group .cart-item {
+    margin-bottom: 8px;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+.cart-shop-group .cart-item:last-child {
+    margin-bottom: 0;
+}
+
         .cart-item {
     border-top: 1px solid var(--border);
     display: flex;
@@ -4613,7 +4684,7 @@ function totalStock(item) {
 async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
-            let query = db.from('products').select('id, created_at, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, pickup_city, pickup_address, video_url, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at)');
+            let query = db.from('products').select('id, created_at, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, pickup_city, pickup_address, video_url, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at, shop_name, slug)');
     
 if (shopSlug) {
     const { data: sellerData } = await db
@@ -5993,6 +6064,9 @@ function addToCart(product, options = {}) {
     const size = options.size || null;
     const color = options.color || null;
 
+    const shopName = product.sellers?.shop_name || product.seller_username || 'Магазин';
+    const shopSlug = product.sellers?.slug || null;
+
     const existing = cart.find(item =>
         String(item.product_id) === String(product.id) &&
         (item.size || null) === size &&
@@ -6000,19 +6074,28 @@ function addToCart(product, options = {}) {
     );
 
     if (existing) {
-    existing.qty += 1;
-    existing.product_id = product.id;
-    existing.seller_id = product.seller_id || existing.seller_id || null;
-    existing.name = product.name;
-    existing.price = Number(product.price);
-    existing.photo = product.photo || null;
-}
-    else {
+        existing.qty += 1;
+        existing.product_id = product.id;
+        existing.seller_id = product.seller_id || existing.seller_id || null;
+        existing.seller_username = product.seller_username || existing.seller_username || null;
+        existing.shop_name = shopName;
+        existing.shop_slug = shopSlug;
+        existing.name = product.name;
+        existing.brand = product.brand || existing.brand || null;
+        existing.price = Number(product.price);
+        existing.previous_price = product.previous_price ? Number(product.previous_price) : null;
+        existing.photo = product.photo || null;
+    } else {
         cart.push({
             product_id: product.id,
             seller_id: product.seller_id || null,
+            seller_username: product.seller_username || null,
+            shop_name: shopName,
+            shop_slug: shopSlug,
             name: product.name,
+            brand: product.brand || null,
             price: Number(product.price),
+            previous_price: product.previous_price ? Number(product.previous_price) : null,
             photo: product.photo || null,
             qty: 1,
             size,
@@ -6025,7 +6108,6 @@ function addToCart(product, options = {}) {
     saveCart();
     showCartToast();
 }
-
         function updateCartBadge() {
             const total = cart.reduce((sum, item) => sum + item.qty, 0);
             const badge = document.getElementById('cartBadge');
@@ -6080,7 +6162,7 @@ function openOrders() {
     loadOrdersFromSupabase().then(() => renderOrderHistory());
 }
 
-        function renderCart() {
+function renderCart() {
     const container = document.getElementById('cartItems');
     if (!container) { console.error('[CART] cartItems container not found'); return; }
 
@@ -6099,13 +6181,46 @@ function openOrders() {
         return;
     }
 
-    try {
-        const cartHtml = cart.map((item, index) => {
+    // Fallback: если у элемента нет shop_name (старая корзина) — подтянем из каталога
+    cart.forEach(item => {
+        if (!item.shop_name) {
+            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+            if (fresh) {
+                item.shop_name = fresh.sellers?.shop_name || fresh.seller_username || 'Магазин';
+                item.shop_slug = fresh.sellers?.slug || null;
+                item.seller_id = item.seller_id || fresh.seller_id;
+                if (fresh.previous_price && !item.previous_price) item.previous_price = Number(fresh.previous_price);
+            } else {
+                item.shop_name = item.shop_name || 'Магазин';
+            }
+        }
+    });
+
+    // Группировка по магазинам
+    const groups = {};
+    cart.forEach((item, idx) => {
+        const key = item.seller_id || `noshop_${item.shop_name}`;
+        if (!groups[key]) {
+            groups[key] = {
+                shop_name: item.shop_name || 'Магазин',
+                shop_slug: item.shop_slug || null,
+                items: [],
+                indices: []
+            };
+        }
+        groups[key].items.push(item);
+        groups[key].indices.push(idx);
+    });
+
+    const itemHtml = (item, index) => {
         const price = Number(item.price) || 0;
         const qty = Number(item.qty) || 1;
         const photo = item.photo || (Array.isArray(item.photos) ? item.photos[0] : null);
         const favId = String(item.product_id || item.id || '');
         const isFav = isFavorite(favId);
+        const oldPrice = item.previous_price && Number(item.previous_price) > price
+            ? `<span class="cart-item-old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : '';
+
         return `
         <div class="cart-item">
             <div class="cart-body">
@@ -6116,7 +6231,7 @@ function openOrders() {
                     }
                 </div>
                 <div style="flex:1;min-width:0;">
-                    <div class="cart-item-price">${price.toLocaleString()} ₽</div>
+                    <div class="cart-item-price">${price.toLocaleString()} ₽${oldPrice}</div>
                     ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
                     <div class="cart-item-name" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</div>
                     <div class="cart-item-meta">${[item.size ? 'Размер: '+escHtml(item.size) : '', item.color ? 'Цвет: '+escHtml(item.color) : ''].filter(Boolean).join(' · ')}</div>
@@ -6138,22 +6253,62 @@ function openOrders() {
                 </div>
             </div>
         </div>`;
-    }).join('');
+    };
 
-    container.innerHTML = cartHtml;
+    try {
+        const groupsHtml = Object.values(groups).map(group => {
+            const groupTotal = group.items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+            const groupOldTotal = group.items.reduce((s, it) => s + (Number(it.previous_price) || Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+            const groupSaving = Math.max(0, groupOldTotal - groupTotal);
+            const itemsHtml = group.items.map((item, i) => itemHtml(item, group.indices[i])).join('');
 
+            return `
+            <div class="cart-shop-group">
+                <div class="cart-shop-header">
+                    <div class="cart-shop-name">${escHtml(group.shop_name)}</div>
+                    <div class="cart-shop-total">${groupTotal.toLocaleString()} ₽</div>
+                </div>
+                ${itemsHtml}
+                ${groupSaving > 0 ? `<div class="cart-shop-saving">Сэкономили ${groupSaving.toLocaleString()} ₽</div>` : ''}
+            </div>`;
+        }).join('');
+
+        container.innerHTML = groupsHtml;
     } catch(err) {
         console.error('[CART] render error:', err);
         container.innerHTML = '<div style="padding:20px;color:red;">Ошибка отрисовки: ' + (err && err.message) + '</div>';
     }
 
     const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const oldTotal = cart.reduce((sum, item) => sum + (Number(item.previous_price) || Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const totalSaving = Math.max(0, oldTotal - total);
+    const shopCount = Object.keys(groups).length;
+
     const totalEl = document.getElementById('cartTotal');
     if (totalEl) totalEl.style.display = 'block';
     const totalPriceEl = document.getElementById('cartTotalPrice');
     if (totalPriceEl) totalPriceEl.innerText = total.toLocaleString() + ' ₽';
     const openOrderBtn = document.getElementById('openOrderBtn');
-    if (openOrderBtn) openOrderBtn.disabled = false;
+    if (openOrderBtn) {
+        openOrderBtn.disabled = false;
+        openOrderBtn.textContent = shopCount > 1 ? `Оформить заказы (${shopCount} магазина)` : 'Оформить заказ';
+    }
+
+    // Добавляем строку экономии над "Итого"
+    if (totalEl) {
+        let savingEl = document.getElementById('cartTotalSaving');
+        if (totalSaving > 0) {
+            if (!savingEl) {
+                savingEl = document.createElement('div');
+                savingEl.id = 'cartTotalSaving';
+                savingEl.className = 'cart-total-saving';
+                totalEl.insertBefore(savingEl, totalEl.firstChild);
+            }
+            savingEl.textContent = `Вы экономите ${totalSaving.toLocaleString()} ₽`;
+        } else if (savingEl) {
+            savingEl.remove();
+        }
+    }
 }
 function openCartProduct(index) {
     const cartItem = cart[index];
