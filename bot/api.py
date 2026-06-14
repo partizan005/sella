@@ -672,7 +672,7 @@ async def update_product(request):
         update_data = {
             "name": name,
             "price": price,
-            "previous_price": previous_price,
+            "previous_price": previous_price,"price_drop_sent": False,
             "category": (data.get("category") or "clothes").strip()[:50],
             "subcategory": subcategory,
             "brand": data.get("brand") or None,

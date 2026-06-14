@@ -958,8 +958,7 @@ async def check_new_products():
 async def check_price_drops():
 	while True:
 		try:
-			# Берём товары у которых цена снизилась
-			products = supabase.table("products").select("id, name, price, previous_price, seller_id, photo").execute()
+			products = supabase.table("products").select("id, name, price, previous_price, seller_id, photo, price_drop_sent").execute()
 			for product in products.data or []:
 				price = product.get("price")
 				prev = product.get("previous_price")
@@ -967,17 +966,20 @@ async def check_price_drops():
 					continue
 				if float(price) >= float(prev):
 					continue
-				# Цена снизилась — ищем кто добавил в избранное
+				# Уже уведомили об этом снижении — пропускаем
+				if product.get("price_drop_sent"):
+					continue
+				# Цена снизилась и уведомление ещё не отправлялось
 				favs = supabase.table("favorites").select("telegram_id").eq("product_id", product["id"]).execute()
 				for fav in favs.data or []:
 					try:
 						await bot.send_message(
-								int(fav["telegram_id"]),
-								f"🔥 Цена снижена на товар из избранного!\n\n"
-								f"{product['name']}\n\n"
-								f"Было: {int(float(prev)):,} ₽\n"
-								f"Стало: {int(float(price)):,} ₽\n\n"
-								f"Успейте заказать 👇",
+							int(fav["telegram_id"]),
+							f"🔥 Цена снижена на товар из избранного!\n\n"
+							f"{product['name']}\n\n"
+							f"Было: {int(float(prev)):,} ₽\n"
+							f"Стало: {int(float(price)):,} ₽\n\n"
+							f"Успейте заказать 👇",
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
 									text="🛍 Открыть товар",
@@ -987,12 +989,12 @@ async def check_price_drops():
 						)
 					except Exception as e:
 						print(f"Не удалось отправить уведомление {fav['telegram_id']}: {e}")
-				# Сбрасываем previous_price после отправки уведомлений
-				supabase.table("products").update({"previous_price": None}).eq("id", product["id"]).execute()
+				# Помечаем что уведомление отправлено — но previous_price НЕ трогаем
+				supabase.table("products").update({"price_drop_sent": True}).eq("id", product["id"]).execute()
 		except Exception as e:
 			print(f"Price drop check error: {e}")
-		await asyncio.sleep(3600)  # Проверяем каждый час	
-
+		await asyncio.sleep(3600)
+				
 async def check_subscriptions():
 	while True:
 		try:
