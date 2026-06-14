@@ -75,6 +75,14 @@ def parse_and_verify_init_data(init_data: str):
     except Exception as e:
         return None, str(e)
 
+def extract_username_from_init_data(init_data: str) -> str:
+    try:
+        parsed = dict(urllib.parse.parse_qsl(init_data))
+        user = json.loads(parsed.get("user", "{}"))
+        return str(user.get("username") or "").strip()
+    except Exception:
+        return ""
+
 async def send_order(request):
     try:
        # ===== RATE LIMIT по IP =====
@@ -472,6 +480,14 @@ async def add_product(request):
         seller = seller_res.data[0]
         if seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+            # Подтянем актуальный username из initData
+        actual_username = extract_username_from_init_data(data.get("init_data", ""))
+        if actual_username and actual_username != seller.get("username"):
+            try:
+                supabase.table("sellers").update({"username": actual_username}).eq("id", seller["id"]).execute()
+                seller["username"] = actual_username
+            except Exception:
+                pass
 
         # Лимиты по плану
         limits = {"free": 5, "basic": 30, "pro": 999999, "vip": 999999}
