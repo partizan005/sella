@@ -98,18 +98,25 @@ async def send_order(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
         buyer_telegram_id = str(buyer_telegram_id)
 
-        # ===== ВАЛИДАЦИЯ ВХОДЯЩИХ ПОЛЕЙ (всё кроме items/total/text) =====
-        buyer_name    = (data.get("buyer_name", "") or "").strip()
-        buyer_phone   = (data.get("buyer_phone", "") or "").strip()
-        buyer_address = (data.get("buyer_address", "") or "").strip()
-        items_input   = data.get("items", [])
+        # ===== ВАЛИДАЦИЯ ВХОДЯЩИХ ПОЛЕЙ =====
+        buyer_name       = (data.get("buyer_name", "") or "").strip()
+        buyer_phone      = (data.get("buyer_phone", "") or "").strip()
+        delivery_method  = (data.get("delivery_method", "") or "").strip()
+        payment_method   = (data.get("payment_method", "") or "").strip()
+        delivery_address = (data.get("delivery_address", "") or "").strip()  # только для cdek
+        items_input      = data.get("items", [])
 
         if not buyer_name or len(buyer_name) > 100:
             return web.json_response({"ok": False, "error": "Invalid name"}, status=400)
         if not buyer_phone or len(buyer_phone) > 30:
             return web.json_response({"ok": False, "error": "Invalid phone"}, status=400)
-        if not buyer_address or len(buyer_address) > 300:
-            return web.json_response({"ok": False, "error": "Invalid address"}, status=400)
+        if delivery_method not in ("pickup", "cdek"):
+            return web.json_response({"ok": False, "error": "Invalid delivery method"}, status=400)
+        if payment_method not in ("online", "on_delivery", "ask_seller"):
+            return web.json_response({"ok": False, "error": "Invalid payment method"}, status=400)
+        if delivery_method == "cdek":
+            if not delivery_address or len(delivery_address) > 300:
+                return web.json_response({"ok": False, "error": "Invalid delivery address"}, status=400)
         if not isinstance(items_input, list) or not items_input or len(items_input) > 50:
             return web.json_response({"ok": False, "error": "Invalid items"}, status=400)
 
@@ -180,7 +187,7 @@ async def send_order(request):
 
         # ===== ПРОВЕРКА КАЖДОГО ПРОДАВЦА (active + plan_expires_at) =====
         sellers_res = supabase.table("sellers").select(
-            "id, telegram_id, shop_name, active, plan_expires_at"
+            "id, telegram_id, shop_name, active, plan_expires_at, pickup_city, pickup_address"
         ).in_("id", seller_ids).execute()
 
         if not sellers_res.data or len(sellers_res.data) != len(seller_ids):
@@ -198,6 +205,18 @@ async def send_order(request):
                     return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
 
         sellers_by_id = {s["id"]: s for s in sellers_res.data}
+        # Если самовывоз — у каждого магазина в корзине должен быть pickup_address
+        if delivery_method == "pickup":
+            missing_shops = [
+                s.get("shop_name", "Магазин")
+                for s in sellers_res.data
+                if not (s.get("pickup_address") or "").strip()
+            ]
+            if missing_shops:
+                return web.json_response({
+                    "ok": False,
+                    "error": f"Самовывоз недоступен для: {', '.join(missing_shops)}"
+                }, status=400)
 
        # ===== ГРУППИРУЕМ ITEMS ПО ПРОДАВЦАМ =====
         items_by_seller = {}
@@ -220,13 +239,23 @@ async def send_order(request):
                 for vi in seller_items
             ]
 
+            # Адрес: для самовывоза — snapshot магазина, для cdek — то что ввёл покупатель
+            if delivery_method == "pickup":
+                city_part = (seller.get("pickup_city") or "").strip()
+                addr_part = (seller.get("pickup_address") or "").strip()
+                order_buyer_address = f"{city_part}, {addr_part}" if city_part else addr_part
+            else:
+                order_buyer_address = delivery_address
+
             try:
                 supabase.table("orders").insert({
                     "id": seller_order_id,
                     "buyer_telegram_id": buyer_telegram_id,
                     "buyer_name": buyer_name,
                     "buyer_phone": buyer_phone,
-                    "buyer_address": buyer_address,
+                    "buyer_address": order_buyer_address,
+                    "delivery_method": delivery_method,
+                    "payment_method": payment_method,
                     "items": items_for_db,
                     "total": seller_total,
                     "status": "pending",
@@ -249,8 +278,31 @@ async def send_order(request):
             return web.json_response({"ok": False, "error": "Could not save orders"}, status=500)
 
         # ===== РАССЫЛКА =====
+        # ===== РАССЫЛКА =====
+        DELIVERY_LABELS = {
+            "pickup": "🏪 Самовывоз",
+            "cdek":   "📦 Доставка СДЭК по РФ",
+        }
+        PAYMENT_LABELS = {
+            "online":      "💳 Оплата онлайн",
+            "on_delivery": "💵 Оплата при получении",
+            "ask_seller":  "❓ Оплата — уточнить у продавца",
+        }
+        delivery_label = DELIVERY_LABELS.get(delivery_method, "—")
+        payment_label  = PAYMENT_LABELS.get(payment_method, "—")
+
+        def _shop_pickup_line(seller_obj, prefix="📍 Забрать:"):
+            if not seller_obj:
+                return ""
+            city = (seller_obj.get("pickup_city") or "").strip()
+            addr = (seller_obj.get("pickup_address") or "").strip()
+            if not addr:
+                return ""
+            full = f"{city}, {addr}" if city else addr
+            return f"{prefix} {full}\n"
+
         async with aiohttp.ClientSession() as session:
-            # Админу — сводное
+            # --- Админу — сводное ---
             admin_blocks = []
             for o in created_orders:
                 lines = "\n".join(
@@ -260,13 +312,23 @@ async def send_order(request):
                     + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
                     for vi in o["items"]
                 )
-                admin_blocks.append(f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n{lines}")
+                pickup_line = ""
+                if delivery_method == "pickup":
+                    pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]))
+                admin_blocks.append(
+                    f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n"
+                    f"{pickup_line}{lines}"
+                )
+
+            cdek_top_line = f"📍 Доставка СДЭК: {delivery_address}\n" if delivery_method == "cdek" else ""
 
             admin_text = (
                 f"🛍 Новый заказ Nevo!\n\n"
                 f"👤 {buyer_name}\n"
                 f"📞 {buyer_phone}\n"
-                f"📍 {buyer_address}\n\n"
+                f"{delivery_label}\n"
+                f"{payment_label}\n"
+                f"{cdek_top_line}\n"
                 + "\n\n".join(admin_blocks)
                 + f"\n\n💰 Итого: {total_calculated:,} ₽"
             )
@@ -278,7 +340,7 @@ async def send_order(request):
             except Exception as e:
                 print(f"[send_order] admin notify failed: {e}", flush=True)
 
-            # Каждому продавцу — отдельное сообщение
+            # --- Каждому продавцу — отдельное сообщение ---
             for o in created_orders:
                 seller_lines = "\n\n".join(
                     f"📦 {vi['name']}"
@@ -287,12 +349,20 @@ async def send_order(request):
                     for vi in o["items"]
                 )
                 short_id = o['order_id'][-7:]
+
+                if delivery_method == "pickup":
+                    addr_block = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍 Самовывоз:")
+                else:
+                    addr_block = f"📍 Доставка СДЭК: {delivery_address}\n"
+
                 seller_text = (
                     f"🛍 Новый заказ\n\n"
                     f"🆔 #{short_id}\n\n"
                     f"👤 {buyer_name}\n"
                     f"📞 {buyer_phone}\n"
-                    f"📍 {buyer_address}\n\n"
+                    f"{delivery_label}\n"
+                    f"{payment_label}\n"
+                    f"{addr_block}\n"
                     f"━━━━━━━━━━━━\n\n"
                     f"{seller_lines}\n\n"
                     f"━━━━━━━━━━━━\n\n"
@@ -322,10 +392,15 @@ async def send_order(request):
                     except Exception as e:
                         print(f"[send_order] seller notify failed: {e}", flush=True)
 
-            # Покупателю — одно сводное (или простое если один магазин)
+            # --- Покупателю ---
             if len(created_orders) == 1:
                 only = created_orders[0]
                 only_short = only['order_id'][-7:]
+                if delivery_method == "pickup":
+                    buyer_addr_block = _shop_pickup_line(sellers_by_id.get(only["seller_id"]), prefix="📍 Забрать:")
+                else:
+                    buyer_addr_block = f"📍 Доставка СДЭК: {delivery_address}\n"
+
                 inline_keyboard = [[
                     {"text": "📦 Мои заказы",
                      "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
@@ -336,25 +411,38 @@ async def send_order(request):
                          "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
                     ])
                 buyer_text = (
-                    f"✅ *Заказ принят*\n\n"
+                    f"✅ Заказ принят\n\n"
                     f"🏪 {only['shop_name']}\n"
                     f"🆔 #{only_short}\n\n"
+                    f"{delivery_label}\n"
+                    f"{payment_label}\n"
+                    f"{buyer_addr_block}\n"
                     f"━━━━━━━━━━━━\n\n"
-                    f"💵 *Сумма: {only['total']:,} ₽*\n\n"
+                    f"💵 Сумма: {only['total']:,} ₽\n\n"
                     f"📞 Продавец свяжется с вами в ближайшее время.\n\n"
                     f"📦 Отслеживайте статус в разделе «Мои заказы»."
                 )
             else:
-                breakdown_lines = "\n\n".join(
-                    f"🏪 *{o['shop_name']}*\n🆔 #{o['order_id'][-7:]}\n💰 {o['total']:,} ₽"
-                    for o in created_orders
-                )
+                breakdown_parts = []
+                for o in created_orders:
+                    pickup_line = ""
+                    if delivery_method == "pickup":
+                        pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍")
+                    breakdown_parts.append(
+                        f"🏪 {o['shop_name']}\n🆔 #{o['order_id'][-7:]}\n💰 {o['total']:,} ₽\n{pickup_line}".rstrip()
+                    )
+
+                cdek_top = f"📍 Доставка СДЭК: {delivery_address}\n\n" if delivery_method == "cdek" else ""
+
                 buyer_text = (
-                    f"✅ *Заказ принят*\n\n"
+                    f"✅ Заказ принят\n\n"
                     f"Ваш заказ разделён на {len(created_orders)} магазина.\n\n"
-                    f"{breakdown_lines}\n\n"
-                    f"━━━━━━━━━━━━\n\n"
-                    f"💵 *Общая сумма: {total_calculated:,} ₽*\n\n"
+                    f"{delivery_label}\n"
+                    f"{payment_label}\n\n"
+                    f"{cdek_top}"
+                    + "\n\n".join(breakdown_parts)
+                    + f"\n\n━━━━━━━━━━━━\n\n"
+                    f"💵 Общая сумма: {total_calculated:,} ₽\n\n"
                     f"📞 Каждый продавец свяжется с вами отдельно.\n\n"
                     f"📦 Отслеживайте статус в разделе «Мои заказы»."
                 )
