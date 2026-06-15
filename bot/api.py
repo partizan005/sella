@@ -1074,6 +1074,95 @@ async def generate_description(request):
         print(f"[generate_description] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def share_product(request):
+    from html import escape as _esc
+    product_id = request.match_info.get('id')
+    if not product_id:
+        return web.Response(text="Not found", status=404)
+
+    try:
+        result = supabase.table("products").select(
+            "id, name, price, previous_price, photo, description, brand, sellers(shop_name)"
+        ).eq("id", product_id).execute()
+        if not result.data:
+            return web.Response(text="Product not found", status=404)
+        product = result.data[0]
+    except Exception as e:
+        print(f"[share_product] error: {e}", flush=True)
+        return web.Response(text="Error", status=500)
+
+    name = product.get("name") or "Товар"
+    price = product.get("price")
+    photo = product.get("photo") or ""
+    brand = product.get("brand") or ""
+    desc = (product.get("description") or "")[:160]
+    shop_name = ""
+    if isinstance(product.get("sellers"), dict):
+        shop_name = product["sellers"].get("shop_name") or ""
+
+    title = f"{brand} — {name}" if brand else name
+    parts = []
+    if price:
+        parts.append(f"{int(price):,} ₽".replace(",", " "))
+    if shop_name:
+        parts.append(shop_name)
+    summary = " · ".join(parts)
+    description_text = summary + (f"\n{desc}" if desc else "")
+
+    deep_link = f"https://t.me/nevo_app_bot/nevo?startapp=product_{product_id}"
+    canonical = f"https://partizan005-sella-40a6.twc1.net/share/product/{product_id}"
+
+    html = f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{_esc(title)} — NEVO</title>
+
+<meta property="og:type" content="product">
+<meta property="og:title" content="{_esc(title)}">
+<meta property="og:description" content="{_esc(description_text)}">
+<meta property="og:image" content="{_esc(photo)}">
+<meta property="og:url" content="{canonical}">
+<meta property="og:site_name" content="NEVO">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{_esc(title)}">
+<meta name="twitter:description" content="{_esc(description_text)}">
+<meta name="twitter:image" content="{_esc(photo)}">
+
+<style>
+body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#121212; color:#F3EDE6; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }}
+.card {{ max-width:400px; width:100%; background:#1E1A17; border-radius:20px; padding:24px; text-align:center; border:1px solid #2C2622; box-shadow:0 12px 40px rgba(0,0,0,0.4); }}
+img {{ max-width:100%; height:auto; border-radius:12px; margin-bottom:16px; max-height:400px; object-fit:contain; }}
+.brand {{ color:#B8ADA1; font-size:13px; margin-bottom:8px; text-transform:uppercase; letter-spacing:1px; }}
+h1 {{ font-size:22px; margin:0 0 12px; font-weight:700; }}
+.price {{ font-size:28px; font-weight:800; color:#7A5C43; margin-bottom:6px; }}
+.old-price {{ font-size:14px; color:#888; text-decoration:line-through; margin-left:8px; font-weight:400; }}
+.shop {{ font-size:13px; color:#B8ADA1; margin-bottom:20px; }}
+.btn {{ display:block; background:#7A5C43; color:#fff; padding:14px 24px; border-radius:12px; text-decoration:none; font-weight:700; transition:opacity 0.2s; }}
+.btn:hover {{ opacity:0.9; }}
+.logo {{ font-size:12px; color:#7A5C43; letter-spacing:4px; margin-top:16px; font-weight:700; }}
+</style>
+</head>
+<body>
+<div class="card">
+    {f'<img src="{_esc(photo)}" alt="{_esc(name)}">' if photo else ''}
+    {f'<div class="brand">{_esc(brand)}</div>' if brand else ''}
+    <h1>{_esc(name)}</h1>
+    {f'<div class="price">{int(price):,} ₽'.replace(",", " ") + (f'<span class="old-price">{int(product.get("previous_price")):,} ₽</span>'.replace(",", " ") if product.get("previous_price") and float(product.get("previous_price")) > float(price) else '') + '</div>' if price else ''}
+    {f'<div class="shop">от {_esc(shop_name)}</div>' if shop_name else ''}
+    <a class="btn" href="{deep_link}">Открыть в NEVO</a>
+    <div class="logo">NEVO</div>
+</div>
+<script>
+setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
+</script>
+</body>
+</html>"""
+
+    return web.Response(text=html, content_type='text/html', charset='utf-8')
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -1103,3 +1192,4 @@ app.router.add_post("/seller-action", seller_action)
 app.router.add_route('OPTIONS', '/seller-action', lambda r: web.Response())
 app.router.add_post("/generate-description", generate_description)
 app.router.add_route('OPTIONS', '/generate-description', lambda r: web.Response())
+app.router.add_get("/share/product/{id}", share_product)
