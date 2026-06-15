@@ -1635,7 +1635,7 @@ letter-spacing: -0.1px;
     border-radius: 0 0 20px 20px;
     padding-block: 16px;
     font-weight: 800;
-    color: var(--accent);
+    color: var(--bg);
     position: relative;
     margin-block-end: 4px;
     letter-spacing: -0.2px;
@@ -3545,15 +3545,18 @@ function onFavBtnClick() {
 function shareProduct() {
     const product = window._openProduct;
     if (!product) return;
-    const url = `https://t.me/nevo_app_bot/nevo?startapp=product_${product.id}`;
+    // Шерим ссылку на наш share-endpoint — он отдаёт OG-теги для rich preview в Telegram
+    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${product.id}`;
     const text = `${product.name} — ${Number(product.price).toLocaleString()} ₽`;
+    try { trackEvent(product.id, 'share'); } catch {}
     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
 }
 
 function copyProductLink() {
     const product = window._openProduct;
     if (!product) return;
-    const url = `https://t.me/nevo_app_bot/nevo?startapp=product_${product.id}`;
+    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${product.id}`;
+    try { trackEvent(product.id, 'share'); } catch {}
     if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
     } else {
@@ -3565,7 +3568,7 @@ function copyProductLink() {
         document.body.removeChild(el);
         showToast('Ссылка скопирована');
     }
-} 
+}
         let cart = [];
         let currentCategory = null;
         let currentProduct = null;
