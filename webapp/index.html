@@ -2151,6 +2151,95 @@ img {
         .order-summary-item { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); margin-bottom: 8px; }
         .order-summary-total { display: flex; justify-content: space-between; font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
         .order-form-note { font-size: 13px; line-height: 1.45; color: var(--text-secondary); margin-bottom: 14px; }
+
+/* === Tabs способа доставки === */
+.delivery-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            background: var(--bg-soft, rgba(255,255,255,0.05));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 18px;
+        }
+        .delivery-tab {
+            flex: 1;
+            padding: 10px 12px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+            font-family: inherit;
+        }
+        .delivery-tab.active {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            font-weight: 600;
+        }
+
+        /* === Карточки магазинов на табе самовывоза === */
+        .pickup-shop-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .pickup-shop-card.unavailable {
+            border-color: rgba(214, 92, 92, 0.4);
+            background: rgba(214, 92, 92, 0.06);
+        }
+        .pickup-shop-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+        .pickup-shop-addr {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .pickup-shop-warn {
+            font-size: 13px;
+            color: #d65c5c;
+        }
+
+        /* === СДЭК блок === */
+        .cdek-find-link {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--accent);
+            text-decoration: none;
+        }
+        .cdek-find-link:hover { text-decoration: underline; }
+        .delivery-note {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            padding: 10px 12px;
+            background: var(--bg-soft, rgba(255,255,255,0.04));
+            border-radius: 10px;
+            margin-bottom: 18px;
+        }
+
+        /* === Селект "Тип оплаты" === */
+        .order-select {
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%23999' d='M2 4l4 4 4-4z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+
         #toast {
     display: none;
     position: fixed;
@@ -3249,11 +3338,33 @@ button, a, [onclick] { touch-action: manipulation; }
 
         <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
         <div class="order-page" id="orderPage">
-            <div class="order-title">Оформление заказа</div>
-            <div class="order-form-note">Проверьте заказ и оставьте данные для связи и доставки.</div>
-            <div class="order-summary" id="orderSummary"></div>
+            <div class="order-title">Оформление</div>
+
+            <!-- Табы способа доставки -->
+            <div class="delivery-tabs" id="deliveryTabs">
+                <button type="button" class="delivery-tab active" data-method="pickup" onclick="selectDeliveryMethod('pickup')">Самовывоз</button>
+                <button type="button" class="delivery-tab" data-method="cdek" onclick="selectDeliveryMethod('cdek')">Доставка по России</button>
+            </div>
+
+            <!-- Контент: самовывоз -->
+            <div class="delivery-content" id="pickupContent">
+                <div id="pickupShopsList"></div>
+            </div>
+
+            <!-- Контент: доставка СДЭК -->
+            <div class="delivery-content" id="cdekContent" style="display:none;">
+                <div class="order-field">
+                    <div class="order-label">Адрес ПВЗ СДЭК</div>
+                    <input class="order-input" id="orderDeliveryAddress" type="text" placeholder="Город, ПВЗ или адрес выдачи" autocomplete="street-address">
+                    <a class="cdek-find-link" href="https://www.cdek.ru/ru/offices" target="_blank" rel="noopener">🔗 Найти ПВЗ на сайте СДЭК</a>
+                    <div class="field-error" id="orderDeliveryAddressError"></div>
+                </div>
+                <div class="delivery-note">ℹ️ Отправим в любую точку России. Доставка оплачивается при получении по тарифам СДЭК.</div>
+            </div>
+
+            <!-- Общие поля -->
             <div class="order-field">
-                <div class="order-label">Имя</div>
+                <div class="order-label">ФИО</div>
                 <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
                 <div class="field-error" id="orderNameError"></div>
             </div>
@@ -3263,10 +3374,16 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div class="field-error" id="orderPhoneError"></div>
             </div>
             <div class="order-field">
-                <div class="order-label">Адрес доставки</div>
-                <input class="order-input" id="orderAddress" type="text" placeholder="Город, улица, дом, квартира" autocomplete="street-address">
-                <div class="field-error" id="orderAddressError"></div>
+                <div class="order-label">Тип оплаты</div>
+                <select class="order-input order-select" id="orderPayment">
+                    <option value="ask_seller" selected>Уточнить у продавца</option>
+                    <option value="online">Онлайн</option>
+                    <option value="on_delivery">При получении</option>
+                </select>
             </div>
+
+            <div class="order-summary" id="orderSummary"></div>
+
             <button class="checkout-btn order-submit" onclick="confirmOrder()">Подтвердить заказ</button>
         </div>
 
@@ -6476,6 +6593,96 @@ function changeQty(index, delta) {
         }
 
         // ===== ЗАКАЗ =====
+// Текущий выбранный способ доставки
+let selectedDeliveryMethod = 'pickup';
+        let pickupShopsCache = []; // [{seller_id, shop_name, pickup_city, pickup_address, available}]
+
+        function selectDeliveryMethod(method) {
+            selectedDeliveryMethod = method;
+            document.querySelectorAll('.delivery-tab').forEach(t => {
+                t.classList.toggle('active', t.dataset.method === method);
+            });
+            const pickupEl = document.getElementById('pickupContent');
+            const cdekEl   = document.getElementById('cdekContent');
+            if (pickupEl) pickupEl.style.display = method === 'pickup' ? 'block' : 'none';
+            if (cdekEl)   cdekEl.style.display   = method === 'cdek'   ? 'block' : 'none';
+            updateSubmitButtonState();
+        }
+
+        async function populatePickupShops() {
+            const container = document.getElementById('pickupShopsList');
+            if (!container) return;
+            container.innerHTML = '<div style="padding:14px;color:var(--text-secondary);font-size:13px;">Загрузка точек самовывоза...</div>';
+            pickupShopsCache = [];
+
+            try {
+                const productIds = cart.map(i => i.product_id || i.id).filter(Boolean);
+                if (!productIds.length) { container.innerHTML = ''; return; }
+
+                const { data, error } = await db.from('products')
+                    .select('id, seller_id, sellers(id, shop_name, pickup_city, pickup_address)')
+                    .in('id', productIds);
+                if (error) throw error;
+
+                const seen = new Set();
+                const shops = [];
+                (data || []).forEach(p => {
+                    const s = p.sellers;
+                    if (!s || seen.has(s.id)) return;
+                    seen.add(s.id);
+                    const addr = (s.pickup_address || '').trim();
+                    shops.push({
+                        seller_id: s.id,
+                        shop_name: s.shop_name || 'Магазин',
+                        pickup_city: s.pickup_city || '',
+                        pickup_address: addr,
+                        available: !!addr,
+                    });
+                });
+                pickupShopsCache = shops;
+
+                if (!shops.length) {
+                    container.innerHTML = '<div style="padding:14px;color:var(--text-secondary);font-size:13px;">Не удалось загрузить точки самовывоза.</div>';
+                    return;
+                }
+
+                container.innerHTML = shops.map(s => {
+                    if (s.available) {
+                        const cityPart = s.pickup_city ? escHtml(s.pickup_city) + ', ' : '';
+                        return `
+                            <div class="pickup-shop-card">
+                                <div class="pickup-shop-name">🏪 ${escHtml(s.shop_name)}</div>
+                                <div class="pickup-shop-addr">📍 ${cityPart}${escHtml(s.pickup_address)}</div>
+                            </div>`;
+                    } else {
+                        return `
+                            <div class="pickup-shop-card unavailable">
+                                <div class="pickup-shop-name">🏪 ${escHtml(s.shop_name)}</div>
+                                <div class="pickup-shop-warn">⚠️ Самовывоз недоступен — выберите «Доставка по России»</div>
+                            </div>`;
+                    }
+                }).join('');
+
+                updateSubmitButtonState();
+            } catch (e) {
+                console.error('populatePickupShops error:', e);
+                container.innerHTML = '<div style="padding:14px;color:#d65c5c;font-size:13px;">Ошибка загрузки. Обновите страницу.</div>';
+            }
+        }
+
+        function updateSubmitButtonState() {
+            const btn = document.querySelector('.order-submit');
+            if (!btn) return;
+            if (selectedDeliveryMethod === 'pickup') {
+                const ok = pickupShopsCache.length > 0 && pickupShopsCache.every(s => s.available);
+                btn.disabled = !ok;
+                btn.textContent = ok ? 'Подтвердить заказ' : 'Самовывоз недоступен';
+            } else {
+                btn.disabled = false;
+                btn.textContent = 'Подтвердить заказ';
+            }
+        }
+
         function openOrder() {
             if (cart.length === 0) {
                 showToast('Корзина пуста');
@@ -6502,6 +6709,10 @@ function changeQty(index, delta) {
             `;
 
             updatePage('orderPage');
+
+            // Сброс на самовывоз + загрузка адресов магазинов
+            selectDeliveryMethod('pickup');
+            populatePickupShops();
         }
 
         function getOrderInputs() {
@@ -6579,15 +6790,24 @@ function changeQty(index, delta) {
 
         async function confirmOrder() {
             const submitBtn = document.querySelector('.order-submit');
-            const { name, phone, address, nameError, phoneError, addressError } = getOrderInputs();
-            const nameValue = name.value.trim();
-            const phoneValue = phone.value.trim();
-            const addressValue = address.value.trim();
-            const normalizedPhone = validateRussianPhone(phoneValue);
+            const name           = document.getElementById('orderName');
+            const phone          = document.getElementById('orderPhone');
+            const deliveryAddr   = document.getElementById('orderDeliveryAddress');
+            const payment        = document.getElementById('orderPayment');
+            const nameError      = document.getElementById('orderNameError');
+            const phoneError     = document.getElementById('orderPhoneError');
+            const addrError      = document.getElementById('orderDeliveryAddressError');
+
+            const nameValue              = name.value.trim();
+            const phoneValue             = phone.value.trim();
+            const normalizedPhone        = validateRussianPhone(phoneValue);
+            const deliveryAddressValue   = (deliveryAddr?.value || '').trim();
+            const paymentValue           = payment.value;
+            const methodValue            = selectedDeliveryMethod;
 
             clearOrderError(name, nameError);
             clearOrderError(phone, phoneError);
-            clearOrderError(address, addressError);
+            clearOrderError(deliveryAddr, addrError);
 
             let hasError = false;
             if (!nameValue) {
@@ -6598,9 +6818,16 @@ function changeQty(index, delta) {
                 setOrderError(phone, phoneError, 'Введите корректный российский номер');
                 hasError = true;
             }
-            if (!addressValue) {
-                setOrderError(address, addressError, 'Укажите адрес доставки');
-                hasError = true;
+            if (methodValue === 'cdek') {
+                if (!deliveryAddressValue) {
+                    setOrderError(deliveryAddr, addrError, 'Укажите адрес ПВЗ СДЭК');
+                    hasError = true;
+                }
+            } else {
+                if (!pickupShopsCache.length || !pickupShopsCache.every(s => s.available)) {
+                    showToast('Самовывоз недоступен. Выберите «Доставка по России»');
+                    return;
+                }
             }
             if (hasError) {
                 showToast('Проверьте обязательные поля');
@@ -6618,7 +6845,7 @@ function changeQty(index, delta) {
             try {
                 syncCartWithCatalog();
 
-                // Получаем tgUserId
+                // tgUserId
                 const tgUser2 = tg.initDataUnsafe?.user || null;
                 tgUserId = null;
                 try {
@@ -6641,7 +6868,6 @@ function changeQty(index, delta) {
                     return;
                 }
 
-                // Только id + qty + size + color — цена берётся с бэка
                 const orderItems = cart.map(item => ({
                     id:    item.product_id || item.id,
                     qty:   item.qty,
@@ -6649,33 +6875,51 @@ function changeQty(index, delta) {
                     color: item.color || null,
                 }));
 
+                const body = {
+                    init_data:       tg.initData,
+                    buyer_name:      nameValue,
+                    buyer_phone:     normalizedPhone,
+                    delivery_method: methodValue,
+                    payment_method:  paymentValue,
+                    items:           orderItems,
+                };
+                if (methodValue === 'cdek') {
+                    body.delivery_address = deliveryAddressValue;
+                }
+
                 const response = await fetch(`${API_URL}/send-order`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        init_data:     tg.initData,
-                        buyer_name:    nameValue,
-                        buyer_phone:   normalizedPhone,
-                        buyer_address: addressValue,
-                        items:         orderItems,
-                    })
+                    body: JSON.stringify(body)
                 });
 
                 let result = null;
-                try {
-                    result = await response.json();
-                } catch (_) {
-                    result = null;
-                }
+                try { result = await response.json(); } catch (_) { result = null; }
 
                 if (!response.ok || !result?.ok) {
                     throw new Error(result?.error || `HTTP ${response.status}`);
                 }
 
-                // Order ID и total теперь приходят с бэка
+                // История: собираем человекочитаемый адрес для локального отображения
+                const paymentLabels = {
+                    ask_seller:  'Уточнить у продавца',
+                    online:      'Онлайн',
+                    on_delivery: 'При получении',
+                };
+                const methodLabel = methodValue === 'pickup' ? '🏪 Самовывоз' : '📦 Доставка СДЭК';
+                let addressForHistory;
+                if (methodValue === 'pickup') {
+                    const lines = pickupShopsCache.map(s =>
+                        `${s.shop_name}: ${s.pickup_city ? s.pickup_city + ', ' : ''}${s.pickup_address}`
+                    ).join('\n');
+                    addressForHistory = `${methodLabel}\n${lines}\n💳 ${paymentLabels[paymentValue]}`;
+                } else {
+                    addressForHistory = `${methodLabel}\n${deliveryAddressValue}\n💳 ${paymentLabels[paymentValue]}`;
+                }
+
                 const orderId = result.order_id;
                 const orderTotal = result.total;
-                const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressValue);
+                const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressForHistory);
                 order.id = orderId;
                 order.total = orderTotal;
                 cart = [];
@@ -6697,7 +6941,6 @@ function changeQty(index, delta) {
                 }
             }
         }
-
         attachPhoneMask();
         let currentPhotoIndex = 0;
 
