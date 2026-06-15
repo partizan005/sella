@@ -1831,10 +1831,10 @@ async function loadStats() {
                     <span style="font-weight:700;color:#F3EDE6;">${pending}</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;color:#7A5C43;">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
+                    <span style="display:inline-flex;align-items:center;gap:6px;color:#22c55e;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Принятые
                     </span>
-                    <span style="font-weight:700;color:#F3EDE6;">${data.filter(o => o.status === '📦 В сборке').length}</span>
+                    <span style="font-weight:700;color:#F3EDE6;">${data.filter(o => o.status === '✅ Принят' || o.status === '📦 В сборке').length}</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
                     <span style="display:inline-flex;align-items:center;gap:6px;color:#3b82f6;">
@@ -1911,21 +1911,45 @@ async function loadOrders(page = 0) {
 </div>
             <div style="margin-bottom:10px;margin-top:4px;">
                 <span class="status-badge" style="
-                    background: ${status === '✔️ Выполнен' ? 'rgba(34,197,94,0.12)' : status === '🚚 Отправлен' ? 'rgba(59,130,246,0.12)' : status === '📦 В сборке' ? 'rgba(122,92,67,0.12)' : 'rgba(184,173,161,0.12)'};
-                    color: ${status === '✔️ Выполнен' ? '#22c55e' : status === '🚚 Отправлен' ? '#3b82f6' : status === '📦 В сборке' ? '#7A5C43' : '#B8ADA1'};
-                    border: 1px solid ${status === '✔️ Выполнен' ? 'rgba(34,197,94,0.25)' : status === '🚚 Отправлен' ? 'rgba(59,130,246,0.25)' : status === '📦 В сборке' ? 'rgba(122,92,67,0.25)' : 'rgba(184,173,161,0.2)'};
+                    background: ${
+                        status === '✔️ Выполнен' ? 'rgba(34,197,94,0.12)' :
+                        status === '🚚 Отправлен' ? 'rgba(59,130,246,0.12)' :
+                        status === '✅ Принят' ? 'rgba(34,197,94,0.10)' :
+                        status === '📦 В сборке' ? 'rgba(122,92,67,0.12)' :
+                        status === '❌ Отменён' ? 'rgba(231,76,60,0.12)' :
+                        'rgba(184,173,161,0.12)'
+                    };
+                    color: ${
+                        status === '✔️ Выполнен' ? '#22c55e' :
+                        status === '🚚 Отправлен' ? '#3b82f6' :
+                        status === '✅ Принят' ? '#22c55e' :
+                        status === '📦 В сборке' ? '#7A5C43' :
+                        status === '❌ Отменён' ? '#e74c3c' :
+                        '#B8ADA1'
+                    };
+                    border: 1px solid ${
+                        status === '✔️ Выполнен' ? 'rgba(34,197,94,0.25)' :
+                        status === '🚚 Отправлен' ? 'rgba(59,130,246,0.25)' :
+                        status === '✅ Принят' ? 'rgba(34,197,94,0.22)' :
+                        status === '📦 В сборке' ? 'rgba(122,92,67,0.25)' :
+                        status === '❌ Отменён' ? 'rgba(231,76,60,0.25)' :
+                        'rgba(184,173,161,0.2)'
+                    };
                 ">${status}</span>
             </div>
             <div style="height:1px;background:#2C2622;margin-bottom:10px;"></div>
             <div class="order-status-btns">
-                <button class="btn-status ${status === '📦 В сборке' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '📦 В сборке', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/></svg>В сборке
+                <button class="btn-status ${status === '✅ Принят' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✅ Принят', this)" style="display:inline-flex;align-items:center;gap:5px;">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Принять
 </button>
 <button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '🚚 Отправлен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="30" height="26"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Отправлен
 </button>
 <button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✔️ Выполнен', this)" style="display:inline-flex;align-items:center;gap:5px;">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Выполнен
+</button>
+<button class="btn-status ${status === '❌ Отменён' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '❌ Отменён', this)" style="display:inline-flex;align-items:center;gap:5px;">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#e74c3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Отменить
 </button>
             </div>
         </div>`;

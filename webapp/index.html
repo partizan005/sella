@@ -1354,6 +1354,17 @@ letter-spacing: -0.1px;
             border: 1px solid rgba(34, 197, 94, 0.18);
             color: #16a34a;
         }
+        .order-status-accepted {
+            background: rgba(34, 197, 94, 0.10);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.22);
+        }
+        .order-status-cancelled {
+            background: rgba(231, 76, 60, 0.10);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.22);
+        }
+        
         .order-history-summary {
             font-size: 13px;
             line-height: 1.45;
@@ -3594,9 +3605,10 @@ function copyProductLink() {
         function getStatusClass(status) {
             if (!status) return 'order-status-pending';
             const s = status.toLowerCase();
-            if (s.includes('сборк')) return 'order-status-assembly';
-            if (s.includes('отправл')) return 'order-status-shipped';
-            if (s.includes('выполн') || s.includes('готов') || s.includes('завершён') || s.includes('завершен')) return 'order-status-done';
+            if (s.includes('отмен')) return 'order-status-cancelled';
+            if (s.includes('выполн') || s.includes('готов') || s.includes('завершён') || s.includes('завершен') || s.includes('доставл')) return 'order-status-done';
+            if (s.includes('отправл') || s.includes('пути')) return 'order-status-shipped';
+            if (s.includes('принят') || s.includes('сборк')) return 'order-status-accepted';
             return 'order-status-pending';
         }
 
