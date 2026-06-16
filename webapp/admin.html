@@ -532,6 +532,21 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
             <div class="form-label">Доставка</div>
             <input class="form-input" id="editShopDelivery" placeholder="Например: СДЭК по всей России, 3-7 дней">
         </div>
+        <div class="form-field full">
+            <div class="form-label">Самовывоз — точка выдачи (необязательно)</div>
+            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+                <select class="form-input" id="editShopPickupCity">
+                    <option value="">— Без самовывоза —</option>
+                    <option value="Махачкала">Махачкала</option>
+                    <option value="Каспийск">Каспийск</option>
+                    <option value="Дербент">Дербент</option>
+                    <option value="Хасавюрт">Хасавюрт</option>
+                    <option value="Буйнакск">Буйнакск</option>
+                </select>
+                <input class="form-input" id="editShopPickupAddress" placeholder="Адрес точки выдачи (улица, дом)">
+            </div>
+            <div style="font-size:11px;color:#7A5C43;margin-top:6px;">Заполните оба поля, чтобы покупатели могли выбрать самовывоз при оформлении заказа.</div>
+        </div>
         <div class="form-field">
             <div class="form-label">Обмен и возврат</div>
             <input class="form-input" id="editShopReturn" placeholder="Например: Обмен в течение 14 дней при наличии брака">
@@ -1659,6 +1674,8 @@ async function uploadPhotos(items) {
     document.getElementById('editShopInstagram').value = currentSeller.instagram || '';
     document.getElementById('editShopDelivery').value = currentSeller.delivery_info || '';
     document.getElementById('editShopReturn').value = currentSeller.return_policy || '';
+    document.getElementById('editShopPickupCity').value = currentSeller.pickup_city || '';
+    document.getElementById('editShopPickupAddress').value = currentSeller.pickup_address || '';
     
     if (currentSeller.logo) {
         const preview = document.getElementById('logoPreview');
@@ -1709,7 +1726,15 @@ async function saveShopProfile() {
     const newInstagram = document.getElementById('editShopInstagram').value.trim();
     const newDelivery = document.getElementById('editShopDelivery')?.value.trim() || null;
     const newReturn = document.getElementById('editShopReturn')?.value.trim() || null;
+    const newPickupCity = document.getElementById('editShopPickupCity')?.value.trim() || null;
+    const newPickupAddress = document.getElementById('editShopPickupAddress')?.value.trim() || null;
     if (!newName) { showToast('Введите название магазина'); return; }
+
+    // Самовывоз: или оба поля заполнены, или оба пустые
+    if ((newPickupCity && !newPickupAddress) || (!newPickupCity && newPickupAddress)) {
+        showToast('Для самовывоза заполните и город, и адрес');
+        return;
+    }
 
     // Генерируем новый slug из названия
     const translit = {
@@ -1729,7 +1754,9 @@ async function saveShopProfile() {
         description: newDesc,
         instagram: newInstagram || null,
         delivery_info: newDelivery,
-        return_policy: newReturn
+        return_policy: newReturn,
+        pickup_city: newPickupCity,
+        pickup_address: newPickupAddress
     }).eq('id', currentSeller.id);
 
     if (error) { showToast('Ошибка при сохранении'); return; }
@@ -1737,6 +1764,8 @@ async function saveShopProfile() {
     currentSeller.description = newDesc;
     currentSeller.slug = slug;
     currentSeller.instagram = newInstagram || null;
+    currentSeller.pickup_city = newPickupCity;
+    currentSeller.pickup_address = newPickupAddress;
     document.getElementById('shopNameDisplay').innerText = newName;
     document.getElementById('shopDescDisplay').innerText = newDesc;
     showToast('Профиль обновлён! ✅');
