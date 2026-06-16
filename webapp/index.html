@@ -4855,8 +4855,7 @@ function totalStock(item) {
 async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
 
-            let query = db.from('products').select('id, created_at, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, pickup_city, pickup_address, video_url, delivery, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at, shop_name, slug)');
-    
+            let query = db.from('products').select('id, created_at, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, video_url, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at, shop_name, slug, pickup_city, pickup_address)');
 if (shopSlug) {
     const { data: sellerData } = await db
         .from('sellers')
@@ -4886,7 +4885,15 @@ const { data, error } = await query;
                     if (s.plan_expires_at && new Date(s.plan_expires_at) < now) return false;
                     return true;
                 })
-                .map(item => ({ ...item, category: normalizeCategory(item.category) }));
+                .map(item => {
+                    const s = item.sellers || {};
+                    return {
+                        ...item,
+                        category: normalizeCategory(item.category),
+                        pickup_city:    s.pickup_city    || null,
+                        pickup_address: s.pickup_address || null,
+                    };
+                });
                 window._catalog = normalized;
                 syncCartWithCatalog();
                 window._products = window._products || {};
@@ -5131,7 +5138,7 @@ function renderProductsGrid(grid, items, category) {
             </div>
             <div class="product-info">
                 <div class="card-meta">
-                    ${item.pickup_city ? `<span class="card-meta-badge pickup">📍 ${escHtml(item.pickup_city)}</span>` : ''}
+                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${escHtml(item.pickup_city)}</span>` : ''}
                     ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
                 </div>
                 <div class="product-price">
@@ -5360,7 +5367,7 @@ if (nameEl) {
     const badges = [];
     if (product.subcategory) badges.push(`<span class="detail-meta-badge subcategory">${escHtml(product.subcategory)}</span>`);
     if (product.is_halal) badges.push(`<span class="detail-meta-badge halal">☪ Халяль</span>`);
-    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup">📍 Самовывоз в ${escHtml(product.pickup_city)}</span>`);
+    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Самовывоз в ${escHtml(product.pickup_city)}</span>`);
 
     if (badges.length) {
         const meta = document.createElement('div');
@@ -5520,56 +5527,32 @@ if (_allRows.length > 0) {
     const deliveryBody = document.getElementById('productDeliveryBody');
 
     if (deliveryBlock && deliveryBody) {
-        let delivery = product.delivery;
+        const hasPickup = !!product.pickup_address;
+        const pickupCity = product.pickup_city || '';
+        const pickupAddr = product.pickup_address || '';
 
-        if (typeof delivery === 'string') {
-            try {
-                delivery = JSON.parse(delivery);
-            } catch (e) {
-                delivery = {};
-            }
-        }
+        const iconPin = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+        const iconBox = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`;
 
-        delivery = delivery || {};
-
-        const pickup = delivery.pickup ?? true;
-        const cityDelivery = delivery.city ?? true;
-        const russiaDelivery = delivery.russia ?? true;
-
-        deliveryBody.innerHTML = `
-            ${pickup ? `
-    <div class="product-delivery-row">
-        <span class="product-delivery-icon">•</span>
-        <div>
-            <div class="product-delivery-label">Самовывоз${product.pickup_city ? ` — ${escHtml(product.pickup_city)}` : ''}</div>
-            ${product.pickup_address
-                ? `${escHtml(product.pickup_address)}<button class="copy-address-btn" onclick="event.stopPropagation();navigator.clipboard.writeText('${escHtml(product.pickup_address).replace(/'/g, "\\'")}');showToast('Адрес скопирован');">копировать</button>`
-                : 'Уточните адрес у продавца'}
-        </div>
-    </div>
-` : ''}
-
-            ${cityDelivery ? `
-                <div class="product-delivery-row">
-                    <span class="product-delivery-icon">•</span>
-                    <div>
-                        <div class="product-delivery-label">Доставка по городу</div>
-                        Сроки и стоимость уточняйте у продавца
-                    </div>
+        const pickupRow = hasPickup ? `
+            <div class="product-delivery-row">
+                <span class="product-delivery-icon">${iconPin}</span>
+                <div>
+                    <div class="product-delivery-label">Самовывоз${pickupCity ? ` — ${escHtml(pickupCity)}` : ''}</div>
+                    ${escHtml(pickupAddr)}<button class="copy-address-btn" onclick="event.stopPropagation();navigator.clipboard.writeText('${escHtml(pickupAddr).replace(/'/g, "\\'")}');showToast('Адрес скопирован');">копировать</button>
                 </div>
-            ` : ''}
+            </div>` : '';
 
-            ${russiaDelivery ? `
-                <div class="product-delivery-row">
-                    <span class="product-delivery-icon">•</span>
-                    <div>
-                        <div class="product-delivery-label">Доставка по России</div>
-                        СДЭК, Почта России — по тарифам перевозчика
-                    </div>
+        const cdekRow = `
+            <div class="product-delivery-row">
+                <span class="product-delivery-icon">${iconBox}</span>
+                <div>
+                    <div class="product-delivery-label">Доставка по России</div>
+                    СДЭК — оплата при получении по тарифам перевозчика
                 </div>
-            ` : ''}
-        `;
+            </div>`;
 
+        deliveryBody.innerHTML = pickupRow + cdekRow;
         deliveryBlock.classList.remove('open');
     }
 
