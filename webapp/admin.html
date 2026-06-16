@@ -1724,53 +1724,55 @@ async function saveShopProfile() {
     const newName = document.getElementById('editShopName').value.trim();
     const newDesc = document.getElementById('editShopDesc').value.trim();
     const newInstagram = document.getElementById('editShopInstagram').value.trim();
-    const newDelivery = document.getElementById('editShopDelivery')?.value.trim() || null;
-    const newReturn = document.getElementById('editShopReturn')?.value.trim() || null;
-    const newPickupCity = document.getElementById('editShopPickupCity')?.value.trim() || null;
-    const newPickupAddress = document.getElementById('editShopPickupAddress')?.value.trim() || null;
-    if (!newName) { showToast('Введите название магазина'); return; }
+    const newDelivery = document.getElementById('editShopDelivery')?.value.trim() || '';
+    const newReturn = document.getElementById('editShopReturn')?.value.trim() || '';
+    const newPickupCity = document.getElementById('editShopPickupCity')?.value.trim() || '';
+    const newPickupAddress = document.getElementById('editShopPickupAddress')?.value.trim() || '';
 
-    // Самовывоз: или оба поля заполнены, или оба пустые
+    if (!newName) { showToast('Введите название магазина'); return; }
     if ((newPickupCity && !newPickupAddress) || (!newPickupCity && newPickupAddress)) {
         showToast('Для самовывоза заполните и город, и адрес');
         return;
     }
 
-    // Генерируем новый slug из названия
-    const translit = {
-        'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
-        'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
-        'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
-        'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
-        'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
-    };
-    let slug = '';
-    for (const char of newName.toLowerCase()) slug += translit[char] || char;
-    slug = slug.replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-    if (!slug) slug = `shop-${currentSeller.id}`;
+    try {
+        const res = await fetch(`${API_URL}/update-shop`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                init_data: tg.initData,
+                shop_name: newName,
+                description: newDesc,
+                instagram: newInstagram,
+                delivery_info: newDelivery,
+                return_policy: newReturn,
+                pickup_city: newPickupCity,
+                pickup_address: newPickupAddress,
+            })
+        });
+        const result = await res.json();
+        if (!result.ok) {
+            showToast('Ошибка: ' + (result.error || 'не удалось сохранить'));
+            return;
+        }
 
-    const { error } = await db.from('sellers').update({
-        shop_name: newName,
-        description: newDesc,
-        instagram: newInstagram || null,
-        delivery_info: newDelivery,
-        return_policy: newReturn,
-        pickup_city: newPickupCity,
-        pickup_address: newPickupAddress
-    }).eq('id', currentSeller.id);
+        currentSeller.shop_name = newName;
+        currentSeller.description = newDesc;
+        currentSeller.instagram = newInstagram || null;
+        currentSeller.delivery_info = newDelivery || null;
+        currentSeller.return_policy = newReturn || null;
+        currentSeller.pickup_city = newPickupCity || null;
+        currentSeller.pickup_address = newPickupAddress || null;
+        if (result.slug) currentSeller.slug = result.slug;
 
-    if (error) { showToast('Ошибка при сохранении'); return; }
-    currentSeller.shop_name = newName;
-    currentSeller.description = newDesc;
-    currentSeller.slug = slug;
-    currentSeller.instagram = newInstagram || null;
-    currentSeller.pickup_city = newPickupCity;
-    currentSeller.pickup_address = newPickupAddress;
-    document.getElementById('shopNameDisplay').innerText = newName;
-    document.getElementById('shopDescDisplay').innerText = newDesc;
-    showToast('Профиль обновлён! ✅');
+        document.getElementById('shopNameDisplay').innerText = newName;
+        document.getElementById('shopDescDisplay').innerText = newDesc;
+        showToast('Профиль обновлён! ✅');
+    } catch (e) {
+        console.error('update-shop error:', e);
+        showToast('Ошибка сети');
+    }
 }
-
 let _ordersLoaded = false;
 let _statsLoaded = false;
 

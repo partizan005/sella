@@ -1239,6 +1239,66 @@ setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
 
     return web.Response(text=html, content_type='text/html', charset='utf-8')
 
+async def update_shop(request):
+    try:
+        data = await request.json()
+        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        init_data = data.get("init_data", "")
+        telegram_id, error = parse_and_verify_init_data(init_data)
+        if error:
+            return web.json_response({"ok": False, "error": error}, status=403)
+
+        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(telegram_id)).execute()
+        if not seller_res.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+        seller_id = seller_res.data[0]["id"]
+
+        shop_name = (data.get("shop_name") or "").strip()
+        if not shop_name or len(shop_name) > 100:
+            return web.json_response({"ok": False, "error": "Invalid shop_name"}, status=400)
+
+        description    = (data.get("description")    or "").strip()[:500] or None
+        instagram      = (data.get("instagram")      or "").strip()[:200] or None
+        delivery_info  = (data.get("delivery_info")  or "").strip()[:300] or None
+        return_policy  = (data.get("return_policy")  or "").strip()[:300] or None
+        pickup_city    = (data.get("pickup_city")    or "").strip()[:50]  or None
+        pickup_address = (data.get("pickup_address") or "").strip()[:200] or None
+
+        if (pickup_city and not pickup_address) or (pickup_address and not pickup_city):
+            return web.json_response({"ok": False, "error": "Pickup city and address must both be filled"}, status=400)
+
+        # Slug — транслитерация без regex
+        translit = {
+            'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
+            'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
+            'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
+            'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
+            'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+        }
+        slug = ''.join(translit.get(c, c) for c in shop_name.lower())
+        slug = ''.join(c if c.isalnum() else '-' for c in slug)
+        while '--' in slug:
+            slug = slug.replace('--', '-')
+        slug = slug.strip('-') or f"shop-{seller_id}"
+
+        supabase.table("sellers").update({
+            "shop_name":      shop_name,
+            "description":    description,
+            "instagram":      instagram,
+            "delivery_info":  delivery_info,
+            "return_policy":  return_policy,
+            "pickup_city":    pickup_city,
+            "pickup_address": pickup_address,
+            "slug":           slug,
+        }).eq("id", seller_id).execute()
+
+        return web.json_response({"ok": True, "slug": slug})
+    except Exception as e:
+        print(f"[update_shop] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/verify-admin", verify_admin)
@@ -1262,6 +1322,8 @@ app.router.add_post("/submit-review", submit_review)
 app.router.add_route('OPTIONS', '/submit-review', lambda r: web.Response())
 app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
+app.router.add_post("/update-shop", update_shop)
+app.router.add_route('OPTIONS', '/update-shop', lambda r: web.Response())
 app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
 app.router.add_post("/seller-action", seller_action)
