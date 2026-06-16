@@ -659,10 +659,6 @@ async def add_product(request):
         size_stock = data.get("size_stock") or None
         extra_fields = data.get("extra_fields") or None
         is_halal = bool(data.get("is_halal", False))
-        pickup_city = (data.get("pickup_city") or None)
-        pickup_address = (data.get("pickup_address") or None)
-        if pickup_city: pickup_city = str(pickup_city).strip()[:50] or None
-        if pickup_address: pickup_address = str(pickup_address).strip()[:200] or None
 
         # Валидация
         if not name:
@@ -729,8 +725,6 @@ async def add_product(request):
             "extra_fields": extra_fields,
             "stock": stock,
             "is_halal": is_halal,
-            "pickup_city": pickup_city,
-            "pickup_address": pickup_address,
             "photo": photo,
             "photos": photos,"video_url": video_url,
             "icon": "🛍",
@@ -830,10 +824,6 @@ async def update_product(request):
 
         subcategory = data.get("subcategory") or None
         if subcategory: subcategory = str(subcategory).strip()[:50] or None
-        pickup_city = data.get("pickup_city") or None
-        pickup_address = data.get("pickup_address") or None
-        if pickup_city: pickup_city = str(pickup_city).strip()[:50] or None
-        if pickup_address: pickup_address = str(pickup_address).strip()[:200] or None
 
         update_data = {
             "name": name,
@@ -850,8 +840,6 @@ async def update_product(request):
             "extra_fields": extra_fields,
             "stock": stock,
             "is_halal": bool(data.get("is_halal", False)),
-            "pickup_city": pickup_city,
-            "pickup_address": pickup_address,
             "video_url": video_url,
         }
         if photo:

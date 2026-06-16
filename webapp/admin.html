@@ -684,22 +684,6 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
                 </div>
             </label>
         </div>
-
-        <!-- Самовывоз -->
-        <div class="form-field full">
-            <div class="form-label">Самовывоз (необязательно)</div>
-            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
-                <select class="form-input" id="pPickupCity" onchange="saveDraft()">
-                    <option value="">— Без самовывоза —</option>
-                    <option value="Махачкала">Махачкала</option>
-                    <option value="Каспийск">Каспийск</option>
-                    <option value="Дербент">Дербент</option>
-                    <option value="Хасавюрт">Хасавюрт</option>
-                    <option value="Буйнакск">Буйнакск</option>
-                </select>
-                <input class="form-input" id="pPickupAddress" placeholder="Адрес точки выдачи" oninput="saveDraft()">
-            </div>
-        </div>
     </div>
 
     <div style="display:flex;gap:8px;margin-top:16px;">
@@ -1071,8 +1055,6 @@ function saveDraft() {
             colors: selectedColors,
             specs: specsRows,
             is_halal: document.getElementById('pIsHalal').checked,
-            pickup_city: document.getElementById('pPickupCity').value,
-            pickup_address: document.getElementById('pPickupAddress').value,
             extra: {},
             size_stock: {}
         };
@@ -1102,8 +1084,6 @@ function loadDraft() {
         selectedColors = d.colors || [];
         specsRows = (d.specs && d.specs.length) ? d.specs : [];
         if (d.is_halal) document.getElementById('pIsHalal').checked = true;
-        if (d.pickup_city) document.getElementById('pPickupCity').value = d.pickup_city;
-        if (d.pickup_address) document.getElementById('pPickupAddress').value = d.pickup_address;
         renderSizes();
         renderSelectedColors();
         renderSpecsList();
@@ -1430,10 +1410,8 @@ async function addProduct() {
     });
     const extraFieldsData = Object.keys(extra_fields).length ? extra_fields : null;
 
-    // Халяль + самовывоз
+    // Халяль
     const is_halal = document.getElementById('pIsHalal').checked || false;
-    const pickup_city = document.getElementById('pPickupCity').value || null;
-    const pickup_address = document.getElementById('pPickupAddress').value.trim() || null;
 
     // ВАЛИДАЦИЯ
     if (!name) { showToast('Введите название товара'); return; }
@@ -1476,7 +1454,7 @@ async function addProduct() {
         size_stock: sizeStockData,
         specs: specsData,
         extra_fields: extraFieldsData,
-        is_halal, pickup_city, pickup_address,
+        is_halal,
         photo: photo || null,
         photos: photos || [],
         video_url
@@ -2032,10 +2010,8 @@ function editProduct(id) {
         ? Object.entries(product.specs).map(([k, v]) => ({ key: k, val: String(v) }))
         : [];
 
-    // Халяль + самовывоз
+    // Халяль
     document.getElementById('pIsHalal').checked = !!product.is_halal;
-    document.getElementById('pPickupCity').value = product.pickup_city || '';
-    document.getElementById('pPickupAddress').value = product.pickup_address || '';
 
     // Перерендер всего
     renderSizes();
