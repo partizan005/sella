@@ -476,19 +476,6 @@ async def send_order(request):
         print(f"[send_order] fatal: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
-
-async def verify_admin(request):
-    try:
-        data = await request.json()
-        token = data.get("token", "")
-        admin_id = data.get("admin_id", "")
-        if token == ADMIN_SECRET and admin_id == ADMIN_CHAT_ID:
-            return web.json_response({"ok": True})
-        return web.json_response({"ok": False}, status=403)
-    except Exception as e:
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
-
-
 async def verify_seller(request):
     try:
         data = await request.json()
@@ -1301,8 +1288,6 @@ async def update_shop(request):
 
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
-app.router.add_post("/verify-admin", verify_admin)
-app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/verify-admin', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
