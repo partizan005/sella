@@ -57,7 +57,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-ui); }
 
 .home-page {
-    padding: 2px 2px 0px;
+    padding: 11px 11px 0px;
 }
 
 .home-hero {
@@ -628,7 +628,7 @@ letter-spacing: -0.1px;
     font-size: 22px;
     opacity: 1;
 }
-        .category-page { display: none; padding: 26px 0px; }
+        .category-page { display: none; padding: 11px 11px 0px; }
         .category-hero {
             position: relative;
             overflow: hidden;
@@ -902,9 +902,9 @@ letter-spacing: -0.1px;
 .filter-sort, .filter-toggle {
     flex-shrink: 0;
     background: var(--surface, #fff);
-    border: 1px solid var(--border, #e5dfd7);
+    border: none;
     color: var(--text-primary, #2b2620);
-    border-radius: 10px;
+    border-radius: 20px;
     padding: 6px 12px;
     font-size: 12px;
     font-weight: 600;
@@ -1801,12 +1801,12 @@ letter-spacing: -0.1px;
             border-radius: 10px;
             font-size: 13px;
             font-family: 'Manrope', sans-serif;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             transition: all 0.2s ease;
         }
         .size-btn.active { background: var(--button); border-color: var(--button); color: white; }
-        .cart-page { display: none; padding: 16px; padding-bottom: 100px; }
+        .cart-page { display: none; padding: 11px; padding-bottom: 100px; }
         .cart-empty {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -1868,10 +1868,7 @@ letter-spacing: -0.1px;
     align-items: center;
     gap: 6px;
 }
-.cart-shop-name::before {
-    content: '🏪';
-    font-size: 16px;
-}
+
 .cart-shop-total {
     font-family: var(--font-display, 'Manrope', sans-serif);
     font-size: 13px;
@@ -2774,6 +2771,84 @@ stroke-width: 2.2;
     animation: popIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both;
 }
 
+/* === Share Sheet === */
+.share-sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 9999;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .share-sheet-overlay.visible {
+            display: flex;
+            opacity: 1;
+        }
+        .share-sheet {
+            background: var(--surface, #fff);
+            width: 100%;
+            max-width: 540px;
+            border-radius: 18px 18px 0 0;
+            padding: 8px 16px max(20px, env(safe-area-inset-bottom));
+            transform: translateY(100%);
+            transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .share-sheet-overlay.visible .share-sheet {
+            transform: translateY(0);
+        }
+        .share-sheet-handle {
+            width: 36px;
+            height: 4px;
+            background: rgba(0,0,0,0.15);
+            border-radius: 4px;
+            margin: 8px auto 14px;
+        }
+        .share-sheet-title {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .share-option {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            padding: 14px 8px;
+            background: transparent;
+            border: none;
+            font-size: 15px;
+            color: var(--text);
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+        }
+        .share-option:hover, .share-option:active {
+            background: rgba(0,0,0,0.04);
+            border-radius: 10px;
+        }
+        .share-option-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex-shrink: 0;
+        }
+        .share-cancel {
+            justify-content: center;
+            color: #d65c5c;
+            font-weight: 600;
+            margin-top: 6px;
+            border-top: 1px solid rgba(0,0,0,0.08);
+            padding-top: 14px;
+        }
+
 /* Spring press on interactive elements */
 .home-action:active        { transform: scale(0.987); }
 .home-pick-btn:active      { transform: scale(0.94) translateY(0) !important; }
@@ -3403,7 +3478,42 @@ button, a, [onclick] { touch-action: manipulation; }
             <span id="cart-toast-msg">Товар добавлен в корзину</span>
             <button id="cart-toast-btn" onclick="openCart(); hideCartToast();">Перейти →</button>
         </div>
-
+        <div class="share-sheet-overlay" id="shareSheet" onclick="if(event.target===this)closeShareSheet()">
+            <div class="share-sheet">
+                <div class="share-sheet-handle"></div>
+                <div class="share-sheet-title">Поделиться товаром</div>
+        
+                <button class="share-option" onclick="shareToWhatsApp()">
+                    <span class="share-option-icon" style="background:#25D366;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.6.1l-.9 1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.3 0-.4-.1-.1-.6-1.4-.8-2-.2-.5-.4-.4-.6-.5h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9 0 1.1.8 2.2.9 2.4.1.1 1.6 2.4 3.8 3.4 1.3.6 1.9.6 2.5.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.4-.3zM12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.7 1.5 5.3L2 22l4.8-1.5c1.5.8 3.3 1.3 5.2 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg>
+                    </span>
+                    WhatsApp
+                </button>
+        
+                <button class="share-option" onclick="shareToTelegram()">
+                    <span class="share-option-icon" style="background:#229ED9;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.5L2.5 11.5c-.7.3-.7 1.3 0 1.6l4.8 1.8 1.8 5.7c.2.7 1.1.9 1.6.4l2.7-2.5 4.7 3.5c.7.5 1.7.1 1.9-.7l3.5-15.3c.2-1-.8-1.8-1.7-1.5zM9.8 14.6l-.5 4.1-1.4-4.5L18 7.7l-8.2 6.9z"/></svg>
+                    </span>
+                    Telegram
+                </button>
+        
+                <button class="share-option" onclick="copyProductLink(); closeShareSheet();">
+                    <span class="share-option-icon" style="background:#7A5C43;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    </span>
+                    Скопировать ссылку
+                </button>
+        
+                <button class="share-option" id="shareNativeBtn" onclick="nativeShare()" style="display:none;">
+                    <span class="share-option-icon" style="background:#555;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                    </span>
+                    Ещё...
+                </button>
+        
+                <button class="share-option share-cancel" onclick="closeShareSheet()">Отмена</button>
+            </div>
+        </div>
         <div class="bottom-nav" id="bottomNav">
             <button class="nav-item" data-nav="home" onclick="goHome()">
                 <span class="nav-pill">
@@ -3674,11 +3784,59 @@ function onFavBtnClick() {
 function shareProduct() {
     const product = window._openProduct;
     if (!product) return;
-    // Шерим ссылку на наш share-endpoint — он отдаёт OG-теги для rich preview в Telegram
-    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${product.id}`;
-    const text = `${product.name} — ${Number(product.price).toLocaleString()} ₽`;
     try { trackEvent(product.id, 'share'); } catch {}
-    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+    openShareSheet();
+}
+
+function openShareSheet() {
+    const sheet = document.getElementById('shareSheet');
+    if (!sheet) return;
+    // Показываем "Ещё..." только если в браузере есть Web Share API
+    const nativeBtn = document.getElementById('shareNativeBtn');
+    if (nativeBtn) nativeBtn.style.display = (typeof navigator.share === 'function') ? 'flex' : 'none';
+    sheet.classList.add('visible');
+}
+
+function closeShareSheet() {
+    const sheet = document.getElementById('shareSheet');
+    if (sheet) sheet.classList.remove('visible');
+}
+
+function _shareProductData() {
+    const product = window._openProduct;
+    if (!product) return null;
+    return {
+        url: `https://partizan005-sella-40a6.twc1.net/share/product/${product.id}`,
+        text: `${product.name} — ${Number(product.price).toLocaleString()} ₽`,
+        title: product.name || 'Nevo',
+    };
+}
+
+function shareToWhatsApp() {
+    const d = _shareProductData();
+    if (!d) return;
+    // wa.me работает универсально — открывает приложение если установлено, иначе веб
+    const url = `https://wa.me/?text=${encodeURIComponent(d.text + '\n' + d.url)}`;
+    tg.openLink(url, { try_browser: true });
+    closeShareSheet();
+}
+
+function shareToTelegram() {
+    const d = _shareProductData();
+    if (!d) return;
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(d.url)}&text=${encodeURIComponent(d.text)}`);
+    closeShareSheet();
+}
+
+async function nativeShare() {
+    const d = _shareProductData();
+    if (!d) return;
+    try {
+        await navigator.share({ title: d.title, text: d.text, url: d.url });
+    } catch (e) {
+        // Пользователь отменил — это норм
+    }
+    closeShareSheet();
 }
 
 function copyProductLink() {
@@ -5367,7 +5525,7 @@ if (nameEl) {
     const badges = [];
     if (product.subcategory) badges.push(`<span class="detail-meta-badge subcategory">${escHtml(product.subcategory)}</span>`);
     if (product.is_halal) badges.push(`<span class="detail-meta-badge halal">☪ Халяль</span>`);
-    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Самовывоз в ${escHtml(product.pickup_city)}</span>`);
+    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Самовывоз ${escHtml(product.pickup_city)}</span>`);
 
     if (badges.length) {
         const meta = document.createElement('div');
