@@ -5916,8 +5916,6 @@ const sizeGuide = document.getElementById('productSizeGuide');
                 listEl.innerHTML = data.map(r => {
                     const stars = Array.from({length: 5}, (_, i) =>
                         `<i data-lucide="star" style="width:13px;height:13px;color:${i < r.stars ? '#F59E0B' : 'var(--border)'};${i < r.stars ? 'fill:#F59E0B;' : ''}"></i>`
-                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                        </svg>`
                     ).join('');
                     const date = new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
                     return `
