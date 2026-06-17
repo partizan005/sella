@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <style>
         :root {
             --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
@@ -2353,17 +2354,17 @@ img {
 }
 
 .nav-icon svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     display: block;
     stroke: currentColor;
     fill: none;
-    stroke-width: 2;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 .nav-icon-fav svg {
-stroke-width: 2.2;
+    stroke-width: 1.75;
 }
 
 .nav-label {
@@ -2840,6 +2841,26 @@ stroke-width: 2.2;
             color: #fff;
             flex-shrink: 0;
         }
+
+        /* === Lucide icons sizing & color inheritance === */
+        i[data-lucide], svg.lucide {
+            display: inline-block;
+            vertical-align: middle;
+            color: currentColor;
+        }
+        i[data-lucide] {
+            width: 18px;
+            height: 18px;
+        }
+        svg.lucide {
+            stroke: currentColor;
+            fill: none;
+        }
+        .lucide-nav    { width: 22px !important; height: 22px !important; }
+        .lucide-action { width: 18px !important; height: 18px !important; }
+        .lucide-stat   { width: 16px !important; height: 16px !important; }
+        .lucide-xs     { width: 14px !important; height: 14px !important; }
+
         .share-cancel {
             justify-content: center;
             color: #d65c5c;
@@ -2901,7 +2922,7 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div id="shopBannerDesc" style="font-size:13px;color:var(--text-secondary);line-height:1.5;"></div>
                 <div id="shopBannerInstagram" style="display:none;margin-top:10px;">
                     <a id="shopBannerInstagramLink" href="#" target="_blank" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#C13584;text-decoration:none;">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                        <i data-lucide="instagram" class="lucide-stat"></i>
                         Instagram
                     </a>
                 </div>
@@ -2909,9 +2930,7 @@ button, a, [onclick] { touch-action: manipulation; }
                 <!-- Кнопка подписки -->
                 <div id="shopSubscribeBlock" style="margin-top:12px;display:none;">
                     <button id="shopSubscribeBtn" onclick="toggleShopSubscription()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
-                        <svg id="shopSubscribeIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
+                        <i id="shopSubscribeIcon" data-lucide="bell" class="lucide-xs"></i>
                         <span id="shopSubscribeText">Подписаться на магазин</span>
                     </button>
                 </div>
@@ -2922,7 +2941,7 @@ button, a, [onclick] { touch-action: manipulation; }
                     <div id="shopBannerRating" style="display:none;margin-bottom:10px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;cursor:pointer;" onclick="this.nextElementSibling.classList.toggle('open')">
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                <i data-lucide="star" class="lucide-stat" style="color:#fbbf24;"></i>
                                 <span style="font-size:13px;font-weight:600;color:var(--text);">Рейтинг</span>
                             </div>
                             <span id="shopBannerRatingValue" style="font-size:13px;font-weight:700;color:#fbbf24;"></span>
@@ -2932,10 +2951,10 @@ button, a, [onclick] { touch-action: manipulation; }
                     <div style="margin-bottom:8px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                                <i data-lucide="truck" class="lucide-stat" style="color:#3b82f6;"></i>
                                 <span style="font-size:13px;font-weight:600;color:var(--text);">Доставка</span>
                             </div>
-                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            <i data-lucide="chevron-down" class="lucide-xs" style="color:var(--text-secondary);"></i>
                         </div>
                         <div id="shopBannerDelivery" style="display:none;padding:10px 14px;font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
                     </div>
@@ -2943,10 +2962,10 @@ button, a, [onclick] { touch-action: manipulation; }
                     <div>
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.43"/></svg>
+                                <i data-lucide="rotate-ccw" class="lucide-stat" style="color:#22c55e;"></i>
                                 <span style="font-size:13px;font-weight:600;color:var(--text);">Обмен и возврат</span>
                             </div>
-                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            <i data-lucide="chevron-down" class="lucide-xs" style="color:var(--text-secondary);"></i>
                         </div>
                         <div id="shopBannerReturn" style="display:none;padding:10px 14px;font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
                     </div>
@@ -3168,9 +3187,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <div class="profile-row" onclick="openFavorites('profile')">
                 <div class="profile-row-left">
                     <div class="profile-row-icon" style="background:rgba(233,91,79,0.10);border-color:rgba(233,91,79,0.18);">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e95b4f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
-                        </svg>
+                        <i data-lucide="heart" class="lucide-action" style="color:#e95b4f;"></i>
                     </div>
                     <div>
                         <div class="profile-row-title">Избранное</div>
@@ -3185,9 +3202,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <div class="profile-row" onclick="openOrders()">
                 <div class="profile-row-left">
                     <div class="profile-row-icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/>
-                        </svg>
+                        <i data-lucide="shopping-bag" class="lucide-action" style="color:var(--accent);"></i>
                     </div>
                     <div>
                         <div class="profile-row-title">Мои заказы</div>
@@ -3211,9 +3226,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <div class="profile-row" onclick="openSellerLink('superadmin')">
                 <div class="profile-row-left">
                     <div class="profile-row-icon" style="background:rgba(127,119,221,0.10);border-color:rgba(127,119,221,0.20);">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        </svg>
+                        <i data-lucide="shield" class="lucide-action" style="color:#7F77DD;"></i>
                     </div>
                     <div class="profile-row-title">Супер Админ</div>
                 </div>
@@ -3229,10 +3242,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <div class="profile-row">
                 <div class="profile-row-left">
                     <div class="profile-row-icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="themeToggleIcon">
-                            <circle cx="12" cy="12" r="4"/>
-                            <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                        </svg>
+                        <i data-lucide="sun" class="lucide-action" id="themeToggleIcon" style="color:var(--accent);"></i>
                     </div>
                     <span class="profile-row-title" id="themeToggleText">Светлая тема</span>
                 </div>
@@ -3240,10 +3250,7 @@ button, a, [onclick] { touch-action: manipulation; }
                     <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
                     <div class="theme-toggle-track"></div>
                     <div class="theme-toggle-thumb">
-                        <svg id="themeThumbIcon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="4"/>
-                            <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                        </svg>
+                        <i id="themeThumbIcon" data-lucide="sun" class="lucide-xs" style="color:var(--accent);"></i>
                     </div>
                 </label>
             </div>
@@ -3255,9 +3262,7 @@ button, a, [onclick] { touch-action: manipulation; }
 <div class="profile-row" id="addToHomeRow" onclick="addToHomeScreen()" style="display:none;">
     <div class="profile-row-left">
         <div class="profile-row-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
+            <i data-lucide="home" class="lucide-action" style="color:var(--accent);"></i>
         </div>
         <span class="profile-row-title">Добавить на экран телефона</span>
     </div>
@@ -3269,9 +3274,7 @@ button, a, [onclick] { touch-action: manipulation; }
 <div class="profile-row" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
     <div class="profile-row-left">
         <div class="profile-row-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
+            <i data-lucide="message-square" class="lucide-action" style="color:var(--accent);"></i>
         </div>
         <span class="profile-row-title">Поддержка</span>
     </div>
@@ -3313,22 +3316,15 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div style="position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:8px;z-index:10;">
                     <button id="productFavBtn" onclick="onFavBtnClick()" aria-label="В избранное"
                         style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
-                        </svg>
+                        <i data-lucide="heart" class="lucide-action"></i>
                     </button>
                     <button id="productShareBtn" onclick="shareProduct()" aria-label="Поделиться"
     style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-        <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>
-    </svg>
+    <i data-lucide="share-2" class="lucide-action"></i>
 </button>
 <button id="productCopyBtn" onclick="copyProductLink()" aria-label="Скопировать ссылку"
     style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-    </svg>
+    <i data-lucide="link" class="lucide-action"></i>
 </button>
                 </div>
                 <div class="product-detail-price" id="productPrice"></div>
@@ -3499,14 +3495,14 @@ button, a, [onclick] { touch-action: manipulation; }
         
                 <button class="share-option" onclick="copyProductLink(); closeShareSheet();">
                     <span class="share-option-icon" style="background:#7A5C43;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        <i data-lucide="link" style="width:20px;height:20px;"></i>
                     </span>
                     Скопировать ссылку
                 </button>
         
                 <button class="share-option" id="shareNativeBtn" onclick="nativeShare()" style="display:none;">
                     <span class="share-option-icon" style="background:#555;">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                        <i data-lucide="more-horizontal" style="width:20px;height:20px;"></i>
                     </span>
                     Ещё...
                 </button>
@@ -3518,10 +3514,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <button class="nav-item" data-nav="home" onclick="goHome()">
                 <span class="nav-pill">
                     <span class="nav-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M4.5 11.2 12 5l7.5 6.2" />
-                            <path d="M6.8 10.8V19h4.2v-4.8h2V19h4.2v-8.2" />
-                        </svg>
+                        <i data-lucide="home" class="lucide-nav"></i>
                     </span>
                     <span class="nav-label">Главная</span>
                 </span>
@@ -3530,10 +3523,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <button class="nav-item" data-nav="search" onclick="openSearch()">
                 <span class="nav-pill">
                     <span class="nav-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="11" cy="11" r="5.2" />
-                            <path d="m15.2 15.2 3.3 3.3" />
-                        </svg>
+                        <i data-lucide="search" class="lucide-nav"></i>
                     </span>
                     <span class="nav-label">Поиск</span>
                 </span>
@@ -3542,9 +3532,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <button class="nav-item nav-badge-wrap" data-nav="favorites" onclick="openFavorites()">
                 <span class="nav-pill">
                     <span class="nav-icon nav-icon-fav">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="2.2">
-                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/>
-                        </svg>
+                        <i data-lucide="heart" class="lucide-nav"></i>
                     </span>
                     <span class="nav-label">Избранное</span>
                     <span id="favBadge" style="display:none;position:absolute;top:2px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e95b4f;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.16);"></span>
@@ -3554,12 +3542,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <button class="nav-item nav-badge-wrap" data-nav="cart" onclick="openCart()">
                 <span class="nav-pill">
                     <span class="nav-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z" />
-                            <path d="M9 19.5a.8.8 0 1 0 0 .01" />
-                            <path d="M17 19.5a.8.8 0 1 0 0 .01" />
-                            <path d="M6.5 7 5.8 4.8H4.3" />
-                        </svg>
+                        <i data-lucide="shopping-bag" class="lucide-nav"></i>
                     </span>
                     <span class="nav-label">Корзина</span>
                     <span id="cartBadge">0</span>
@@ -3569,10 +3552,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <button class="nav-item" data-nav="profile" onclick="openProfile()">
                 <span class="nav-pill">
                     <span class="nav-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 12.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" />
-                            <path d="M5.8 19.2c.9-3.2 3.2-4.8 6.2-4.8s5.3 1.6 6.2 4.8" />
-                        </svg>
+                        <i data-lucide="circle-user-round" class="lucide-nav"></i>
                     </span>
                     <span class="nav-label">Профиль</span>
                 </span>
@@ -3940,9 +3920,7 @@ function copyProductLink() {
                             <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">Активных заказов нет</div>
                             <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px);line-height:1.4;">Перейдите в каталог и оформите первый заказ</div>
                             <button onclick="goHome()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:0.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(122,92,67,0.18);">
-                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M4.5 11.2 12 5l7.5 6.2"/><path d="M6.8 10.8V19h4.2v-4.8h2V19h4.2v-8.2"/>
-                                </svg>
+                                <i data-lucide="home" class="lucide-xs"></i>
                                 В каталог
                             </button>
                         </div>`;
@@ -3964,7 +3942,7 @@ function copyProductLink() {
                             ${i.photo
                                 ? `<img src="${escHtml(i.photo)}" style="width:42px;height:42px;object-fit:cover;border-radius:9px;flex-shrink:0;" onerror="this.style.display='none'">`
                                 : `<div style="width:42px;height:42px;border-radius:9px;background:color-mix(in srgb,var(--accent) 8%,transparent);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                                    <i data-lucide="image" class="lucide-action" style="color:var(--accent);"></i>
                                    </div>`
                             }
                             <div style="flex:1;min-width:0;">
@@ -3976,9 +3954,7 @@ function copyProductLink() {
 
                 const addressHtml = order.address
                     ? `<div style="display:flex;gap:6px;align-items:flex-start;margin-top:8px;">
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
-                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-                        </svg>
+                        <i data-lucide="map-pin" class="lucide-xs" style="color:var(--text-secondary);flex-shrink:0;margin-top:1px;"></i>
                         <span style="font-size:12px;color:var(--text-secondary);line-height:1.4;">${escHtml(order.address)}</span>
                        </div>` : '';
 
@@ -4019,7 +3995,7 @@ function copyProductLink() {
                     ${item.photo
                         ? `<img src="${escHtml(item.photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
                         : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-secondary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                            <i data-lucide="image" class="lucide-action" style="color:var(--text-secondary);width:20px;height:20px;"></i>
                            </div>`
                     }
                     <div style="flex:1;min-width:0;">
@@ -4028,9 +4004,7 @@ function copyProductLink() {
                             ${[1,2,3,4,5].map(s => `
                                 <button onclick="setStarRating(${idx}, ${s})" data-star="${s}"
                                     style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
-                                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="var(--border)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="star-svg">
-                                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                                    </svg>
+                                    <i data-lucide="star" class="star-svg" style="width:26px;height:26px;color:var(--border);"></i>
                                 </button>`).join('')}
                         </div>
                     </div>
@@ -4328,9 +4302,7 @@ loadOrderHistory();
                     <div class="profile-row" onclick="openSellerLink('admin')">
                         <div class="profile-row-left">
                             <div class="profile-row-icon" style="background:rgba(122,92,67,0.15);border-color:rgba(122,92,67,0.3);">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-    </svg>
+    <i data-lucide="pencil" class="lucide-action" style="color:#7A5C43;"></i>
 </div>
                             <div>
                                 <div class="profile-row-title">${escHtml(sellerData.shop_name)}</div>
@@ -4343,9 +4315,7 @@ loadOrderHistory();
                     <div class="profile-row" onclick="openSellerLink('shop')">
                         <div class="profile-row-left">
                             <div class="profile-row-icon">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-                                </svg>
+                                <i data-lucide="store" class="lucide-action" style="color:var(--accent);"></i>
                             </div>
                             <div class="profile-row-title">Мой магазин</div>
                         </div>
@@ -4355,9 +4325,7 @@ loadOrderHistory();
                     <div class="profile-row" onclick="copyShopLink('${escHtml(sellerData.slug || '')}')">
                         <div class="profile-row-left">
                             <div class="profile-row-icon">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                                </svg>
+                                <i data-lucide="link" class="lucide-action" style="color:var(--accent);"></i>
                             </div>
                             <div class="profile-row-title">Скопировать ссылку магазина</div>
                         </div>
@@ -4750,7 +4718,7 @@ function renderFavoritesPage() {
     grid.innerHTML = items.map((item, index) => `
         <div class="product-card" onclick="openFavProduct('${escHtml(String(item.id))}')">${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
             <button class="fav-btn active" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="Удалить из избранного">
-                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                <i data-lucide="heart" class="lucide-stat"></i>
             </button>
             <div class="product-img">
                 ${item.photo
@@ -5284,7 +5252,7 @@ function renderProductsGrid(grid, items, category) {
         return `
         <div class="product-card" onclick="openProductById('${category}', ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
             <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
-                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                <i data-lucide="heart" class="lucide-stat"></i>
             </button>
             ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
             ${item.video_url ? `<div style="position:absolute;top:10px;right:50px;z-index:5;background:rgba(0,0,0,0.7);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;">▶</div>` : ''}
@@ -5296,7 +5264,7 @@ function renderProductsGrid(grid, items, category) {
             </div>
             <div class="product-info">
                 <div class="card-meta">
-                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>${escHtml(item.pickup_city)}</span>` : ''}
+                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><i data-lucide="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>${escHtml(item.pickup_city)}</span>` : ''}
                     ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
                 </div>
                 <div class="product-price">
@@ -5309,11 +5277,11 @@ function renderProductsGrid(grid, items, category) {
                 ${renderColorSwatches(item.colors)}
                 ${lowStock ? `<div class="stock-warning">Осталось ${stk} шт</div>` : ''}
                 ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
-                    <svg viewBox="0 0 24 24" width="10" height="10" fill="#F59E0B" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <i data-lucide="star" style="width:10px;height:10px;color:#F59E0B;fill:#F59E0B;"></i>
                     <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
                 </div>` : ''}
                 ${hasStock
-                    ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-1px;"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>В корзину</button>`
+                    ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><i data-lucide="shopping-bag" style="width:12px;height:12px;margin-right:4px;vertical-align:-1px;"></i>В корзину</button>`
                     : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
             </div>
         </div>`;
@@ -5525,7 +5493,7 @@ if (nameEl) {
     const badges = [];
     if (product.subcategory) badges.push(`<span class="detail-meta-badge subcategory">${escHtml(product.subcategory)}</span>`);
     if (product.is_halal) badges.push(`<span class="detail-meta-badge halal">☪ Халяль</span>`);
-    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Самовывоз ${escHtml(product.pickup_city)}</span>`);
+    if (product.pickup_city) badges.push(`<span class="detail-meta-badge pickup"><i data-lucide="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>Самовывоз ${escHtml(product.pickup_city)}</span>`);
 
     if (badges.length) {
         const meta = document.createElement('div');
@@ -5549,7 +5517,7 @@ priceEl.innerHTML = `
     const starsEl = document.getElementById('productStarsRow');
     if (starsEl) {
         if (product._avgStars) {
-            const stars = Array.from({length:5},(_,i)=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="${i<Math.round(product._avgStars)?'#F59E0B':'none'}" stroke="${i<Math.round(product._avgStars)?'#F59E0B':'var(--border)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('');
+            const stars = Array.from({length:5},(_,i)=>`<i data-lucide="star" style="width:14px;height:14px;color:${i<Math.round(product._avgStars)?'#F59E0B':'var(--border)'};${i<Math.round(product._avgStars)?'fill:#F59E0B;':''}"></i>`).join('');
             starsEl.innerHTML = `<div style="display:flex;align-items:center;gap:3px;margin-bottom:6px;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">${product._avgStars}</span></div>`;
             starsEl.style.display = 'block';
         } else {
@@ -5689,8 +5657,8 @@ if (_allRows.length > 0) {
         const pickupCity = product.pickup_city || '';
         const pickupAddr = product.pickup_address || '';
 
-        const iconPin = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
-        const iconBox = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`;
+        const iconPin = `<i data-lucide="map-pin" class="lucide-action"></i>`;
+        const iconBox = `<i data-lucide="package" class="lucide-action"></i>`;
 
         const pickupRow = hasPickup ? `
             <div class="product-delivery-row">
@@ -5905,7 +5873,7 @@ const sizeGuide = document.getElementById('productSizeGuide');
                     listEl.innerHTML = `
                         <div style="text-align:center;padding:18px 8px 6px;">
                             <div style="display:inline-flex;gap:3px;margin-bottom:10px;">
-                                ${Array.from({length:5},()=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--border)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('')}
+                                ${Array.from({length:5},()=>`<i data-lucide="star" style="width:20px;height:20px;color:var(--border);"></i>`).join('')}
                             </div>
                             <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">Здесь пока тихо</div>
                             <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.4;max-width:240px;margin:0 auto;">Купите этот товар и поделитесь впечатлением — ваш отзыв увидят другие покупатели</div>
@@ -5922,7 +5890,7 @@ const sizeGuide = document.getElementById('productSizeGuide');
 
                 if (summaryEl) {
                     const bigStars = Array.from({length:5}, (_, i) =>
-                        `<svg viewBox="0 0 24 24" width="16" height="16" fill="${i < Math.round(avg) ? '#F59E0B' : 'none'}" stroke="${i < Math.round(avg) ? '#F59E0B' : 'var(--border)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
+                        `<i data-lucide="star" style="width:16px;height:16px;color:${i < Math.round(avg) ? '#F59E0B' : 'var(--border)'};${i < Math.round(avg) ? 'fill:#F59E0B;' : ''}"></i>`
                     ).join('');
                     const bars = [5,4,3,2,1].map(star => {
                         const count = dist[star-1];
@@ -5947,7 +5915,7 @@ const sizeGuide = document.getElementById('productSizeGuide');
 
                 listEl.innerHTML = data.map(r => {
                     const stars = Array.from({length: 5}, (_, i) =>
-                        `<svg viewBox="0 0 24 24" width="13" height="13" fill="${i < r.stars ? '#F59E0B' : 'none'}" stroke="${i < r.stars ? '#F59E0B' : 'var(--border)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        `<i data-lucide="star" style="width:13px;height:13px;color:${i < r.stars ? '#F59E0B' : 'var(--border)'};${i < r.stars ? 'fill:#F59E0B;' : ''}"></i>`
                             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                         </svg>`
                     ).join('');
@@ -5956,7 +5924,7 @@ const sizeGuide = document.getElementById('productSizeGuide');
                         <div style="padding:12px 0;border-bottom:1px solid var(--border);">
                             <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
                                 <div style="width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+                                    <i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i>
                                 </div>
                                 <div style="flex:1;min-width:0;">
                                     <div style="display:flex;gap:2px;">${stars}</div>
@@ -6025,14 +5993,14 @@ const sizeGuide = document.getElementById('productSizeGuide');
                     <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
                         ${photo
                             ? `<img src="${escHtml(photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
-                            : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-secondary)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>`
+                            : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`
                         }
                         <div style="flex:1;min-width:0;">
                             <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(productName)}</div>
                             <div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">
                                 ${[1,2,3,4,5].map(s => `
                                     <button onclick="setStarRating(0, ${s})" data-star="${s}" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
-                                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--border)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                        <i data-lucide="star" style="width:28px;height:28px;color:var(--border);"></i>
                                     </button>`).join('')}
                             </div>
                         </div>
@@ -6587,10 +6555,10 @@ function renderCart() {
                 </div>
                 <div style="display:flex;gap:6px;">
                     <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${favId}');renderCart();">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="${isFav ? '#e95b4f' : 'none'}" stroke="${isFav ? '#e95b4f' : 'var(--text-secondary)'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                        <i data-lucide="heart" style="width:15px;height:15px;color:${isFav ? '#e95b4f' : 'var(--text-secondary)'};${isFav ? 'fill:#e95b4f;' : ''}"></i>
                     </button>
                     <button class="cart-action-btn remove" onclick="event.stopPropagation();changeQty(${index}, -999)">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#d65c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        <i data-lucide="trash-2" style="width:15px;height:15px;color:#d65c5c;"></i>
                     </button>
                 </div>
             </div>
@@ -7317,7 +7285,62 @@ let _toastTimer = null;
         });
     });
 })();
-    </script>
+    
+
+// ===== LUCIDE ICONS BOOTSTRAP =====
+(function() {
+    let _lucidePending = false;
+    function renderLucide() {
+        if (typeof lucide === 'undefined' || !lucide.createIcons) return;
+        try {
+            lucide.createIcons({
+                attrs: { 'stroke-width': 1.75 }
+            });
+        } catch (e) { console.warn('lucide render error', e); }
+    }
+    function scheduleRender() {
+        if (_lucidePending) return;
+        _lucidePending = true;
+        requestAnimationFrame(() => {
+            _lucidePending = false;
+            renderLucide();
+        });
+    }
+    // Initial render — wait for Lucide UMD to load (deferred script)
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        if (typeof lucide !== 'undefined') renderLucide();
+        else window.addEventListener('load', renderLucide);
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') renderLucide();
+            else window.addEventListener('load', renderLucide);
+        });
+    }
+    // Watch for dynamically inserted <i data-lucide> elements
+    const mo = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+            if (m.addedNodes && m.addedNodes.length) {
+                for (const n of m.addedNodes) {
+                    if (n.nodeType === 1 && (n.matches?.('i[data-lucide]') || n.querySelector?.('i[data-lucide]'))) {
+                        scheduleRender();
+                        return;
+                    }
+                }
+            }
+        }
+    });
+    if (document.body) {
+        mo.observe(document.body, { childList: true, subtree: true });
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            mo.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+    // Expose for explicit calls if needed
+    window.renderLucide = scheduleRender;
+})();
+
+</script>
 
 </body>
 </html>
