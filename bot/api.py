@@ -1289,7 +1289,7 @@ async def update_shop(request):
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
-app.router.add_route('OPTIONS', '/verify-admin', lambda r: web.Response())
+app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
 app.router.add_post("/notify-seller", notify_seller)
 app.router.add_route('OPTIONS', '/notify-seller', lambda r: web.Response())
