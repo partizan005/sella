@@ -759,11 +759,32 @@ async def update_order_status(callback: CallbackQuery):
 			shop_name = seller_res.data[0].get("shop_name") or "Магазин"
 		short_id = order_id[-7:]
 
+		# Метки способа доставки и оплаты
+		DELIVERY_LABELS = {"pickup": "🏪 Самовывоз", "cdek": "📦 Доставка СДЭК"}
+		PAYMENT_LABELS = {
+			"online":      "💳 Оплата онлайн",
+			"on_delivery": "💵 Оплата при получении",
+			"ask_seller":  "❓ Оплата — уточнить у продавца",
+		}
+		delivery_method = order_data.get("delivery_method") or ""
+		payment_method  = order_data.get("payment_method") or ""
+		buyer_address   = order_data.get("buyer_address") or ""
+		delivery_label  = DELIVERY_LABELS.get(delivery_method, "")
+		payment_label   = PAYMENT_LABELS.get(payment_method, "")
+
+		# Контекст добавляется в «принят» — напоминаем что выбрал покупатель
+		context_block = ""
+		if delivery_label:
+			context_block += f"{delivery_label}\n"
+		if payment_label:
+			context_block += f"{payment_label}\n"
+
 		buyer_messages = {
 			"accepted": (
 				f"✅ Заказ принят!\n\n"
 				f"🏪 {shop_name}\n"
 				f"🆔 #{short_id}\n\n"
+				f"{context_block}\n"
 				f"Продавец скоро свяжется с вами для уточнения деталей."
 			),
 			"assembly": (
@@ -773,10 +794,19 @@ async def update_order_status(callback: CallbackQuery):
 				f"Продавец готовит товары к отправке."
 			),
 			"shipped": (
-				f"🚚 Заказ отправлен!\n\n"
-				f"🏪 {shop_name}\n"
-				f"🆔 #{short_id}\n\n"
-				f"Ждите доставку в ближайшее время."
+				(
+					f"🏪 Заказ готов к выдаче!\n\n"
+					f"🏪 {shop_name}\n"
+					f"🆔 #{short_id}\n\n"
+					f"📍 Адрес: {buyer_address}\n\n"
+					f"Свяжитесь с продавцом и заберите заказ."
+				) if delivery_method == "pickup" else (
+					f"🚚 Заказ отправлен!\n\n"
+					f"🏪 {shop_name}\n"
+					f"🆔 #{short_id}\n\n"
+					f"📦 СДЭК — {buyer_address}\n\n"
+					f"Ждите доставку в ближайшее время."
+				)
 			),
 			"done": (
 				f"✔️ Заказ выполнен\n\n"
@@ -952,11 +982,24 @@ async def my_orders(message: Message):
 			items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
 			status = "✅ Принят" if order["status"] == "pending" else order["status"]
 			date = order["created_at"][:10] if order.get("created_at") else ""
+
+			delivery_method = order.get("delivery_method") or ""
+			payment_method  = order.get("payment_method") or ""
+			delivery_label = {"pickup": "🏪 Самовывоз", "cdek": "📦 Доставка СДЭК"}.get(delivery_method, "—")
+			payment_label  = {
+				"online":      "💳 Онлайн",
+				"on_delivery": "💵 При получении",
+				"ask_seller":  "❓ Уточнить у продавца",
+			}.get(payment_method, "—")
+			shipped_btn_text = "🏪 Готов к выдаче" if delivery_method == "pickup" else "🚚 Отправлен"
+
 			await message.answer(
 				f"🆔 #{order['id']}\n"
 				f"👤 {order['buyer_name']}\n"
 				f"📞 {order['buyer_phone']}\n"
 				f"📍 {order['buyer_address']}\n"
+				f"{delivery_label}\n"
+				f"{payment_label}\n"
 				f"🛍 {items_text}\n"
 				f"💰 {order['total']:,} ₽\n"
 				f"📅 {date}\n"
@@ -964,7 +1007,7 @@ async def my_orders(message: Message):
 				reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 					[
 						InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-						InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped"),
+						InlineKeyboardButton(text=shipped_btn_text, callback_data=f"order_status_{order['id']}_shipped"),
 					],
 					[
 						InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
