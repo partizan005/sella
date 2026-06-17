@@ -154,31 +154,137 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
             transition: opacity 0.2s;
         }
         .btn-add:hover { opacity: 0.9; }
-        .products-list { display: flex; flex-direction: column; gap: 10px; }
+        .products-list { display: flex; flex-direction: column; gap: 12px; }
+
         .product-row {
             background: #1E1A17;
             border: 1px solid #2C2622;
-            border-radius: 12px;
-            padding: 14px 16px;
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: border-color 0.2s ease;
+        }
+        .product-row:hover { border-color: #3A332C; }
+
+        .product-row-top { display: flex; gap: 14px; align-items: flex-start; }
+
+        .product-row-photo {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background: #2C2622;
             display: flex;
             align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .product-row-photo img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+
+        .product-row-info { flex: 1; min-width: 0; }
+
+        .product-row-header {
+            display: flex;
             justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 4px;
         }
-        .product-row-left { display: flex; align-items: center; gap: 12px; }
-        .product-row-icon { font-size: 28px; }
-        .product-row-name { font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 14px; }
-        .product-row-cat { font-size: 12px; color: #B8ADA1; margin-top: 2px; }
-        .product-row-price { font-family: 'Manrope', sans-serif; font-weight: 700; color: #7A5C43; }
-        .btn-delete {
-            background: none;
-            border: 1px solid #2C2622;
+        .product-row-name {
+            font-family: 'Manrope', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+            color: #F3EDE6;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        .product-row-status {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(95, 184, 125, 0.12);
+            color: #5fb87d;
+            white-space: nowrap;
+        }
+        .product-row-status.inactive {
+            background: rgba(255, 255, 255, 0.06);
+            color: #888;
+        }
+        .product-row-status .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .product-row-cat {
+            font-size: 12px;
             color: #B8ADA1;
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            transition: all 0.2s;
+            margin-bottom: 10px;
         }
-        .btn-delete:hover { border-color: #e74c3c; color: #e74c3c; }
+
+        .product-row-price {
+            font-family: 'Manrope', sans-serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: #F3EDE6;
+            line-height: 1;
+            margin-bottom: 12px;
+        }
+
+        .product-row-stats {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .product-row-stats .stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #888;
+        }
+        .product-row-stats .stat svg { width: 14px; height: 14px; }
+        .product-row-stats .stat-fav  { color: #e95b4f; }
+        .product-row-stats .stat-cart { color: #7A5C43; }
+        .product-row-stats .stat-ok   { color: #3a8f5a; }
+
+        .product-row-actions {
+            display: flex;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid #2C2622;
+        }
+        .product-row-actions button {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 14px;
+            background: transparent;
+            border: 1px solid #2C2622;
+            border-radius: 9px;
+            color: #B8ADA1;
+            font-size: 13px;
+            font-family: 'Manrope', sans-serif;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .product-row-actions button:active { transform: scale(0.96); }
+        .product-row-actions .btn-edit:hover   { border-color: #7A5C43; color: #F3EDE6; }
+        .product-row-actions .btn-delete:hover { border-color: #e74c3c; color: #e74c3c; }
+        .product-row-actions svg { width: 16px; height: 16px; }
         .btn-edit {
             background: none;
             border: 1px solid #7A5C43;
@@ -1317,49 +1423,71 @@ function renderProducts(items) {
     list.innerHTML = items.map(item => {
         const category = normalizeCategory(item.category);
         const stats = window._productStats?.[item.id] || { view: 0, favorite: 0, cart: 0, order: 0 };
+
+        // В наличии / нет
+        let inStock = true;
+        if (item.stock_status === 'out_of_stock' || item.stock_status === 'archived') {
+            inStock = false;
+        } else if (typeof item.stock === 'number' && item.stock <= 0) {
+            inStock = false;
+        } else if (item.size_stock && typeof item.size_stock === 'object') {
+            const total = Object.values(item.size_stock).reduce((s, v) => s + (Number(v) || 0), 0);
+            if (total === 0 && (item.stock === null || item.stock === undefined)) {
+                inStock = false;
+            }
+        }
+
+        const statusClass = inStock ? '' : 'inactive';
+        const statusText  = inStock ? 'В наличии' : 'Нет в наличии';
+
         return `
         <div class="product-row">
-            <div class="product-row-left">
-                <div class="product-row-icon">
-${item.photo 
-? `<img src="${escHtml(item.photo)}" style="width:40px;height:40px;border-radius:8px;">` 
-: escHtml(item.icon || '🛍')
-}
-</div>
-                <div>
-                    <div class="product-row-name">${escHtml(item.name)}</div>
-                    <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + item.sizes : ''}</div>
-                    <div style="display:flex;gap:10px;margin-top:5px;flex-wrap:wrap;align-items:center;">
-                        <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#888;">
-                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <div class="product-row-top">
+                <div class="product-row-photo">
+                    ${item.photo
+                        ? `<img src="${escHtml(item.photo)}" alt="">`
+                        : escHtml(item.icon || '🛍')}
+                </div>
+                <div class="product-row-info">
+                    <div class="product-row-header">
+                        <div class="product-row-name">${escHtml(item.name)}</div>
+                        <div class="product-row-status ${statusClass}">
+                            <span class="dot"></span>${statusText}
+                        </div>
+                    </div>
+                    <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + escHtml(item.sizes) : ''}</div>
+                    <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
+                    <div class="product-row-stats">
+                        <span class="stat stat-view">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             ${stats.view}
                         </span>
-                        <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#e95b4f;">
-                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                        <span class="stat stat-fav">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
                             ${stats.favorite}
                         </span>
-                        <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#7A5C43;">
-                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>
+                        <span class="stat stat-cart">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7h12l-1 6.2H8.2L6.5 7Z"/><path d="M9 19.5a.8.8 0 1 0 0 .01"/><path d="M17 19.5a.8.8 0 1 0 0 .01"/><path d="M6.5 7 5.8 4.8H4.3"/></svg>
                             ${stats.cart}
                         </span>
-                        <span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#3a8f5a;">
-                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                        <span class="stat stat-ok">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
                             ${stats.order}
                         </span>
                     </div>
                 </div>
             </div>
-            <div style="display:flex;align-items:center;gap:12px">
-                <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
-                <button class="btn-edit" onclick="editProduct('${item.id}')" title="Редактировать">
-    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#7A5C43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-</button>
-<button class="btn-delete" onclick="deleteProduct('${item.id}')" title="Удалить">
-    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#e74c3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-</button>
+            <div class="product-row-actions">
+                <button class="btn-edit" onclick="editProduct('${item.id}')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    Изменить
+                </button>
+                <button class="btn-delete" onclick="deleteProduct('${item.id}')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    Удалить
+                </button>
             </div>
-        </div>
-    `;
+        </div>`;
     }).join('');
 }
 async function loadProductStats(productIds) {
