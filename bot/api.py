@@ -50,6 +50,13 @@ def check_rate_limit(key: str, max_calls: int = 10, window: int = 60) -> bool:
     _rate_limit[key].append(now)
     return False
 
+def client_ip(request) -> str:
+    # H3: behind Caddy/Vercel the real client IP is in X-Forwarded-For
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    return request.remote or "unknown"
+
 def parse_and_verify_init_data(init_data: str):
     if not init_data:
         return None, "Missing init_data"
@@ -63,6 +70,14 @@ def parse_and_verify_init_data(init_data: str):
 
         if received_hash != expected_hash:
             return None, "Invalid signature"
+
+        # C2: reject stale initData (replay protection) — must be <= 24h old
+        try:
+            auth_date = int(parsed.get("auth_date", "0"))
+        except (TypeError, ValueError):
+            auth_date = 0
+        if not auth_date or (time.time() - auth_date) > 86400:
+            return None, "Init data expired"
 
         user_param = parsed.get("user", "{}")
         user = json.loads(user_param)
@@ -86,7 +101,7 @@ def extract_username_from_init_data(init_data: str) -> str:
 async def send_order(request):
     try:
        # ===== RATE LIMIT по IP =====
-        if check_rate_limit(f"ip:{request.remote}", max_calls=5, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=5, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)  
 
         data = await request.json()
@@ -479,7 +494,7 @@ async def send_order(request):
 async def verify_seller(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         init_data = data.get("init_data", "")
 
@@ -495,7 +510,7 @@ async def verify_seller(request):
 async def notify_seller(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=10, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=10, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         init_data = data.get("init_data", "")
         target_telegram_id = str(data.get("telegram_id", ""))
@@ -540,19 +555,36 @@ async def notify_seller(request):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
+# C5: only these status values may be set by a seller
+ALLOWED_ORDER_STATUSES = {
+    # значения которые реально шлёт фронт (admin.html)
+    "✅ Принят", "🚚 Отправлен", "✔️ Выполнен", "❌ Отменён",
+    # легаси/возможные значения уже в БД
+    "pending", "accepted", "shipped", "done", "cancelled",
+    "Принят", "Отправлен", "Выполнен", "Отменён",
+}
+
 async def update_order_status(request):
     try:
         data = await request.json()
+        # C5: rate limit
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=30, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
         init_data = data.get("init_data", "")
         order_id = data.get("order_id", "")
         status = data.get("status", "")
 
         caller_telegram_id, error = parse_and_verify_init_data(init_data)
         if error:
-            return web.json_response({"ok": False, "error": error}, status=403)
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if not order_id or not status:
             return web.json_response({"ok": False, "error": "Missing order_id or status"}, status=400)
+
+        # C5: reject arbitrary status strings
+        if status not in ALLOWED_ORDER_STATUSES:
+            return web.json_response({"ok": False, "error": "Invalid status"}, status=400)
 
         seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(caller_telegram_id)).execute()
         if not seller_check.data:
@@ -590,12 +622,13 @@ async def update_order_status(request):
 
         return web.json_response({"ok": True})
     except Exception as e:
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
+        print(f"[update_order_status] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 async def add_product(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
@@ -730,7 +763,7 @@ async def add_product(request):
 async def update_product(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
@@ -844,7 +877,7 @@ async def update_product(request):
 async def delete_product(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
@@ -873,7 +906,7 @@ async def delete_product(request):
 async def submit_review(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
@@ -933,13 +966,15 @@ async def submit_review(request):
 
 async def heartbeat(request):
     try:
-        if check_rate_limit(f"hb:{request.remote}", max_calls=5, window=30):
+        if check_rate_limit(f"hb:{client_ip(request)}", max_calls=5, window=30):
             return web.json_response({"ok": True})  # тихо игнорируем
 
         data = await request.json()
-        user_id = (data.get("user_id") or "").strip()[:64]
-        if not user_id:
-            return web.json_response({"ok": False}, status=400)
+        # C1: derive identity from verified initData, never trust client-sent user_id
+        tid, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False}, status=403)
+        user_id = str(tid)
 
         supabase.table("online_users").upsert({
             "user_id": user_id,
@@ -953,7 +988,7 @@ async def heartbeat(request):
 async def my_orders(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
@@ -973,7 +1008,7 @@ async def my_orders(request):
 async def seller_action(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         admin_id, error = parse_and_verify_init_data(data.get("init_data", ""))
@@ -1043,7 +1078,7 @@ async def seller_action(request):
 
 async def generate_description(request):
     try:
-        if check_rate_limit(f"ip:{request.remote}", max_calls=15, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=15, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         data = await request.json()
@@ -1229,7 +1264,7 @@ setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
 async def update_shop(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{request.remote}", max_calls=20, window=60):
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         init_data = data.get("init_data", "")

@@ -3616,22 +3616,19 @@ function updateTelegramBackButton(pageId) {
         // Heartbeat — онлайн через таблицу
 setTimeout(() => {
     try {
-        let userId = null;
-        if (tg.initDataUnsafe?.user?.id) {
-            userId = String(tg.initDataUnsafe.user.id);
-        } else {
-            userId = localStorage.getItem('nevo_online_anon_id');
-            if (!userId) {
-                userId = 'anon-' + Math.random().toString(36).slice(2);
-                localStorage.setItem('nevo_online_anon_id', userId);
-            }
+        // C1: heartbeat теперь требует валидный initData на бэке.
+        // Анонимы (без Telegram-сессии) в online не учитываются — это норм.
+        const initData = tg.initData || '';
+        if (!initData) {
+            // нет Telegram-сессии — не шлём heartbeat
+            return;
         }
         const heartbeat = async () => {
             try {
                 await fetch(`${API_URL}/heartbeat`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_id: userId })
+                    body: JSON.stringify({ init_data: initData })
                 });
             } catch (e) { console.warn('[heartbeat]', e); }
         };

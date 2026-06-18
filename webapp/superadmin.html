@@ -309,6 +309,33 @@
     const db = createClient(SUPABASE_URL, SUPABASE_KEY);
     const tg = window.Telegram.WebApp;
 
+    // === XSS protection helpers ===
+    function escHtml(s) {
+        if (s === null || s === undefined) return '';
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+    // For values placed inside single-quoted JS string in onclick="fn('...')"
+    function escJs(s) {
+        if (s === null || s === undefined) return '';
+        return String(s)
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '\\x3C')
+            .replace(/>/g, '\\x3E')
+            .replace(/\r?\n/g, ' ');
+    }
+    // For values placed inside a URL/attribute (encode aggressively)
+    function escUrlPart(s) {
+        if (s === null || s === undefined) return '';
+        return encodeURIComponent(String(s));
+    }
+
     tg.expand();
     const topInset = tg.safeAreaInset?.top || 0;
     document.querySelector('.header').style.paddingTop = (16 + topInset) + 'px';
@@ -427,15 +454,15 @@ if (!window._onlineInterval) {
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <div class="card-title">${i+1}. ${s.shop_name}</div>
-                        <div class="card-sub">${s.name}</div>
+                        <div class="card-title">${i+1}. ${escHtml(s.shop_name)}</div>
+                        <div class="card-sub">${escHtml(s.name)}</div>
                     </div>
                     <div style="text-align:right;">
                         <div style="font-size:20px;font-weight:900;color:#7A5C43;">${s.orderCount}</div>
                         <div style="font-size:11px;color:#666;">заказов</div>
                     </div>
                 </div>
-                <div class="row"><span class="row-label">Тариф</span><span class="row-value">${s.plan || 'free'}</span></div>
+                <div class="row"><span class="row-label">Тариф</span><span class="row-value">${escHtml(s.plan || 'free')}</span></div>
             </div>
         `).join('');
     }
@@ -458,10 +485,10 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
             <div class="card">
                 <div class="card-header">
                     <div style="display:flex;align-items:center;gap:10px;">
-                        ${s.logo ? `<img src="${s.logo}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#7A5C43;">${s.shop_name.charAt(0)}</div>`}
+                        ${s.logo ? `<img src="${escHtml(s.logo)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#7A5C43;">${escHtml((s.shop_name||'?').charAt(0))}</div>`}
                         <div>
-                            <div class="card-title">${s.shop_name}</div>
-                            <div class="card-sub">${s.name} · @${s.username || '—'}</div>
+                            <div class="card-title">${escHtml(s.shop_name)}</div>
+                            <div class="card-sub">${escHtml(s.name)} · @${escHtml(s.username || '—')}</div>
                         </div>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
@@ -470,15 +497,15 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
                     </div>
                 </div>
                 <div class="divider"></div>
-                <div class="row"><span class="row-label">Telegram ID</span><span class="row-value">${s.telegram_id}</span></div>
-                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
+                <div class="row"><span class="row-label">Telegram ID</span><span class="row-value">${escHtml(s.telegram_id)}</span></div>
+                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${escHtml(s.description || '—')}</span></div>
                 <div class="divider"></div>
                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${s.username}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${s.telegram_id}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>`}
+    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${escJs(s.username)}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escJs(s.telegram_id)}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>`}
 
-    <button class="btn btn-msg" onclick="openSellerAdmin('${s.id}')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="pencil" style="width:26px;height:26px;"></i>Управлять товарами</button>
+    <button class="btn btn-msg" onclick="openSellerAdmin('${escJs(s.id)}')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="pencil" style="width:26px;height:26px;"></i>Управлять товарами</button>
 
-    <select onchange="changePlan('${s.telegram_id}', this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
+    <select onchange="changePlan('${escJs(s.telegram_id)}', this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
                         <option value="" disabled selected>Сменить тариф</option>
                         <option value="free">Free</option>
                         <option value="basic">Бизнес</option>
@@ -486,20 +513,20 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
                         <option value="vip">VIP</option>
                     </select>
                     ${s.status === 'pending' ? `
-                    <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')" style="display:inline-flex;align-items:center;gap:5px;">
+                    <button class="btn btn-approve" onclick="approveSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="check" style="width:26px;height:26px;"></i>Одобрить
 </button>
-<button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-reject" onclick="rejectSeller('${escJs(s.telegram_id)}')" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="x" style="width:26px;height:26px;"></i>Отклонить
 </button>` : ''}${s.status === 'active' ? `
-<button class="btn btn-reject" onclick="blockSeller('${s.telegram_id}', '${s.shop_name.replace(/'/g, "\\'")}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-reject" onclick="blockSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="ban" style="width:26px;height:26px;"></i>Заблокировать
 </button>` : ''}
 ${s.status === 'blocked' ? `
-<button class="btn btn-approve" onclick="unblockSeller('${s.telegram_id}', '${s.shop_name.replace(/'/g, "\\'")}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-approve" onclick="unblockSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="check" style="width:26px;height:26px;"></i>Разблокировать
 </button>` : ''}
-<button class="btn btn-reject" onclick="deleteSeller('${s.telegram_id}', '${s.shop_name.replace(/'/g, "\\'")}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-reject" onclick="deleteSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="trash-2" style="width:26px;height:26px;"></i>Удалить
 </button>
                 </div>
@@ -529,17 +556,17 @@ ${s.status === 'blocked' ? `
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <div class="card-title">${s.shop_name}</div>
-                        <div class="card-sub">${s.name} · @${s.username || '—'}</div>
+                        <div class="card-title">${escHtml(s.shop_name)}</div>
+                        <div class="card-sub">${escHtml(s.name)} · @${escHtml(s.username || '—')}</div>
                     </div>
                     <span class="badge badge-pending">Ожидает</span>
                 </div>
                 <div class="divider"></div>
-                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${s.description || '—'}</span></div>
-                <div class="row"><span class="row-label">ID</span><span class="row-value">${s.telegram_id}</span></div>
+                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${escHtml(s.description || '—')}</span></div>
+                <div class="row"><span class="row-label">ID</span><span class="row-value">${escHtml(s.telegram_id)}</span></div>
                 <div style="display:flex;gap:8px;margin-top:12px;">
-                    <button class="btn btn-approve" onclick="approveSeller('${s.telegram_id}', '${s.shop_name}')">Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller('${s.telegram_id}')">Отклонить</button>
+                    <button class="btn btn-approve" onclick="approveSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')">Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller('${escJs(s.telegram_id)}')">Отклонить</button>
                 </div>
             </div>
         `).join('');
