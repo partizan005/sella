@@ -61,6 +61,41 @@
     padding: 11px 11px 0px;
 }
 
+/* Верхняя строка поиска (как Ozon/WB) */
+.top-search-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    margin: 0 0 14px;
+    background: var(--surface, #1B1714);
+    border: 1px solid var(--border, rgba(255,255,255,0.08));
+    border-radius: 999px;
+    cursor: text;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 0.2s;
+}
+.top-search-bar:active { border-color: var(--accent, #B99272); }
+.top-search-bar .ts-icon {
+    color: var(--text-secondary, #B8ADA1);
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+.top-search-bar .ts-placeholder {
+    color: var(--text-secondary, #B8ADA1);
+    font-size: 14px;
+    font-family: var(--font-ui, sans-serif);
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transition: opacity 0.2s;
+}
+
 .home-hero {
     position: relative;
     overflow: hidden;
@@ -3001,6 +3036,12 @@ button, a, [onclick] { touch-action: manipulation; }
                 </div>
             </div>
 
+            <!-- Верхняя строка поиска -->
+            <div class="top-search-bar" id="topSearchBar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск">
+                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
+                <span class="ts-placeholder" id="topSearchPlaceholder">Искать товары и магазины…</span>
+            </div>
+
             <div class="hero-slider" id="heroSlider">
                 <div class="hero-slide active" onclick="openCategory('clothes')">
                     <div class="hero-slide-bg" style="background-image: url('https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/banner/hero-clothes.png');"></div>
@@ -3541,15 +3582,6 @@ button, a, [onclick] { touch-action: manipulation; }
                         <i data-lucide="home" class="lucide-nav"></i>
                     </span>
                     <span class="nav-label">Главная</span>
-                </span>
-            </button>
-        
-            <button class="nav-item" data-nav="search" onclick="openSearch()">
-                <span class="nav-pill">
-                    <span class="nav-icon">
-                        <i data-lucide="search" class="lucide-nav"></i>
-                    </span>
-                    <span class="nav-label">Поиск</span>
                 </span>
             </button>
         
@@ -4236,7 +4268,6 @@ loadOrderHistory();
         const NAV_ACTIVE_KEYS = {
             homePage: 'home',
             cartPage: 'cart',
-            searchPage: 'search',
             profilePage: 'profile',
             favoritesPage: 'favorites'
         };
@@ -4947,6 +4978,23 @@ function renderThemePicker() {
 }
 
 syncBottomNavState('homePage');
+
+// Меняющиеся подсказки в строке поиска (оживляет, подсказывает что искать)
+(function() {
+    const hints = ['Искать платье…', 'Искать кроссовки…', 'Искать парфюм…', 'Искать сумку…', 'Искать косметику…', 'Искать товары и магазины…'];
+    let hi = 0;
+    const el = document.getElementById('topSearchPlaceholder');
+    if (!el) return;
+    setInterval(() => {
+        // не меняем если открыт магазин (строка скрыта) или поиск активен
+        if (document.body.classList.contains('search-mode')) return;
+        const tsb = document.getElementById('topSearchBar');
+        if (tsb && tsb.style.display === 'none') return;
+        hi = (hi + 1) % hints.length;
+        el.style.opacity = '0';
+        setTimeout(() => { el.innerText = hints[hi]; el.style.opacity = '1'; }, 200);
+    }, 3000);
+})();
 renderOrderHistory();
 bindSearchInput();
 
@@ -4956,6 +5004,8 @@ if (_shopParam) {
     window._shopSlug = _shopParam;
     const heroSlider = document.getElementById('heroSlider');
     if (heroSlider) heroSlider.style.display = 'none';
+    const tsb = document.getElementById('topSearchBar');
+    if (tsb) tsb.style.display = 'none';
 }
 
 // Читаем startapp параметр ДО loadCatalog
@@ -4964,6 +5014,8 @@ if (startParam?.startsWith('shop_')) {
     window._shopSlug = startParam.replace('shop_', '');
     const heroSlider = document.getElementById('heroSlider');
     if (heroSlider) heroSlider.style.display = 'none';
+    const tsb = document.getElementById('topSearchBar');
+    if (tsb) tsb.style.display = 'none';
 }
 
 loadCatalog().then(() => {
