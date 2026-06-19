@@ -2935,6 +2935,26 @@ button, a, [onclick] { touch-action: manipulation; }
                     </button>
                 </div>
             
+                <!-- Статистика магазина: три мини-блока (премиум-стиль, без эмодзи) -->
+                <div id="shopBannerStats" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+                    <div style="display:flex;align-items:stretch;justify-content:center;gap:0;">
+                        <div id="shopStatRating" style="flex:1;text-align:center;display:none;">
+                            <div id="shopStatRatingValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
+                            <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">Рейтинг</div>
+                        </div>
+                        <div id="shopStatReviewsDivider" style="width:1px;background:var(--border);margin:2px 0;display:none;"></div>
+                        <div id="shopStatReviews" style="flex:1;text-align:center;display:none;">
+                            <div id="shopStatReviewsValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
+                            <div id="shopStatReviewsLabel" style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">Отзывов</div>
+                        </div>
+                        <div style="width:1px;background:var(--border);margin:2px 0;"></div>
+                        <div id="shopStatSince" style="flex:1;text-align:center;">
+                            <div id="shopStatSinceValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
+                            <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">На платформе</div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Рейтинг, доставка, возврат -->
                 <div id="shopBannerInfo" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;text-align:left;">
             
@@ -4677,6 +4697,48 @@ function copyShopLink(slug) {
     }
 }
 
+// Статистика магазина: три мини-блока (рейтинг / отзывов / на платформе)
+function renderShopStats(shop, totalStars, totalCount) {
+    const statsBlock = document.getElementById('shopBannerStats');
+    if (!statsBlock || !shop) return;
+
+    const pluralRev = (n) => {
+        const m10 = n % 10, m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return 'отзыв';
+        if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'отзыва';
+        return 'отзывов';
+    };
+
+    const ratingEl = document.getElementById('shopStatRating');
+    const ratingValEl = document.getElementById('shopStatRatingValue');
+    const reviewsEl = document.getElementById('shopStatReviews');
+    const reviewsValEl = document.getElementById('shopStatReviewsValue');
+    const reviewsLabelEl = document.getElementById('shopStatReviewsLabel');
+    const reviewsDivider = document.getElementById('shopStatReviewsDivider');
+    const sinceValEl = document.getElementById('shopStatSinceValue');
+
+    if (totalCount > 0) {
+        const avg = (totalStars / totalCount).toFixed(1);
+        if (ratingValEl) ratingValEl.innerText = avg;
+        if (ratingEl) ratingEl.style.display = 'block';
+        if (reviewsValEl) reviewsValEl.innerText = totalCount;
+        if (reviewsLabelEl) reviewsLabelEl.innerText = pluralRev(totalCount);
+        if (reviewsEl) reviewsEl.style.display = 'block';
+        if (reviewsDivider) reviewsDivider.style.display = 'block';
+    } else {
+        if (ratingEl) ratingEl.style.display = 'none';
+        if (reviewsEl) reviewsEl.style.display = 'none';
+        if (reviewsDivider) reviewsDivider.style.display = 'none';
+    }
+
+    if (sinceValEl && shop.created_at) {
+        const year = new Date(shop.created_at).getFullYear();
+        sinceValEl.innerText = year || '—';
+    }
+
+    statsBlock.style.display = 'block';
+}
+
 function openFavorites(fromPage) {
     _favPrevPage = fromPage || null;
     currentCategory = 'favorites';
@@ -5111,6 +5173,18 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
                     const { data: reviewData } = await db.from('reviews')
                         .select('product_name, stars')
                         .in('product_name', allNames);
+
+                    // --- Статистика магазина (только когда открыт конкретный магазин) ---
+                    if (window._shopSlug && window._currentShop) {
+                        let totalStars = 0, totalCount = 0;
+                        if (reviewData && reviewData.length) {
+                            reviewData.forEach(r => {
+                                if (typeof r.stars === 'number') { totalStars += r.stars; totalCount++; }
+                            });
+                        }
+                        renderShopStats(window._currentShop, totalStars, totalCount);
+                    }
+
                     if (reviewData && reviewData.length) {
                         const ratingMap = {};
                         reviewData.forEach(r => {
@@ -5131,6 +5205,14 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
                     }
                 }
             } catch(e) {}
+
+            // Фолбэк: магазин открыт, но товаров/отзывов нет — показать хотя бы «На платформе»
+            if (window._shopSlug && window._currentShop) {
+                const statsBlock = document.getElementById('shopBannerStats');
+                if (statsBlock && statsBlock.style.display === 'none') {
+                    renderShopStats(window._currentShop, 0, 0);
+                }
+            }
 
             return normalized;
         }
