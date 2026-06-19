@@ -1263,6 +1263,80 @@ setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
 
     return web.Response(text=html, content_type='text/html', charset='utf-8')
 
+async def share_shop(request):
+    from html import escape as _esc
+    slug = request.match_info.get('slug')
+    if not slug:
+        return web.Response(text="Not found", status=404)
+
+    try:
+        result = supabase.table("sellers").select(
+            "shop_name, description, logo, slug, instagram"
+        ).eq("slug", slug).execute()
+        if not result.data:
+            return web.Response(text="Shop not found", status=404)
+        shop = result.data[0]
+    except Exception as e:
+        print(f"[share_shop] error: {e}", flush=True)
+        return web.Response(text="Error", status=500)
+
+    shop_name = shop.get("shop_name") or "Магазин"
+    desc = (shop.get("description") or "")[:160]
+    logo = shop.get("logo") or ""
+
+    title = f"{shop_name} — NEVO"
+    description_text = desc if desc else f"Магазин {shop_name} на платформе NEVO"
+
+    deep_link = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{slug}"
+    canonical = f"https://partizan005-sella-40a6.twc1.net/share/shop/{slug}"
+
+    html = f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{_esc(title)}</title>
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="{_esc(shop_name)}">
+<meta property="og:description" content="{_esc(description_text)}">
+<meta property="og:image" content="{_esc(logo)}">
+<meta property="og:url" content="{canonical}">
+<meta property="og:site_name" content="NEVO">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{_esc(shop_name)}">
+<meta name="twitter:description" content="{_esc(description_text)}">
+<meta name="twitter:image" content="{_esc(logo)}">
+
+<style>
+body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#121212; color:#F3EDE6; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }}
+.card {{ max-width:400px; width:100%; background:#1E1A17; border-radius:20px; padding:32px 24px; text-align:center; border:1px solid #2C2622; box-shadow:0 12px 40px rgba(0,0,0,0.4); }}
+.logo-img {{ width:96px; height:96px; border-radius:50%; object-fit:cover; margin:0 auto 18px; display:block; border:2px solid #2C2622; }}
+.logo-placeholder {{ width:96px; height:96px; border-radius:50%; background:#7A5C43; display:flex; align-items:center; justify-content:center; margin:0 auto 18px; font-size:40px; font-weight:800; color:#fff; }}
+h1 {{ font-size:24px; margin:0 0 12px; font-weight:700; }}
+.desc {{ font-size:14px; color:#B8ADA1; line-height:1.5; margin-bottom:24px; }}
+.btn {{ display:block; background:#7A5C43; color:#fff; padding:14px 24px; border-radius:12px; text-decoration:none; font-weight:700; transition:opacity 0.2s; }}
+.btn:hover {{ opacity:0.9; }}
+.logo {{ font-size:12px; color:#7A5C43; letter-spacing:4px; margin-top:20px; font-weight:700; }}
+</style>
+</head>
+<body>
+<div class="card">
+    {f'<img class="logo-img" src="{_esc(logo)}" alt="{_esc(shop_name)}">' if logo else f'<div class="logo-placeholder">{_esc(shop_name[:1].upper())}</div>'}
+    <h1>{_esc(shop_name)}</h1>
+    {f'<div class="desc">{_esc(desc)}</div>' if desc else ''}
+    <a class="btn" href="{deep_link}">Открыть магазин в NEVO</a>
+    <div class="logo">NEVO</div>
+</div>
+<script>
+setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
+</script>
+</body>
+</html>"""
+
+    return web.Response(text=html, content_type='text/html', charset='utf-8')
+
 async def update_shop(request):
     try:
         data = await request.json()
@@ -1385,3 +1459,4 @@ app.router.add_route('OPTIONS', '/seller-action', lambda r: web.Response())
 app.router.add_post("/generate-description", generate_description)
 app.router.add_route('OPTIONS', '/generate-description', lambda r: web.Response())
 app.router.add_get("/share/product/{id}", share_product)
+app.router.add_get("/share/shop/{slug}", share_shop)

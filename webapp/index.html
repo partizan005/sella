@@ -2927,12 +2927,20 @@ button, a, [onclick] { touch-action: manipulation; }
                     </a>
                 </div>
 
-                <!-- Кнопка подписки -->
-                <div id="shopSubscribeBlock" style="margin-top:12px;display:none;">
-                    <button id="shopSubscribeBtn" onclick="toggleShopSubscription()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
-                        <i id="shopSubscribeIcon" data-lucide="bell" class="lucide-xs"></i>
-                        <span id="shopSubscribeText">Подписаться на магазин</span>
-                    </button>
+                <!-- Кнопка подписки + поделиться -->
+                <div id="shopActionsBlock" style="margin-top:12px;display:none;">
+                    <div style="display:flex;gap:8px;">
+                        <div id="shopSubscribeBlock" style="flex:1;display:none;">
+                            <button id="shopSubscribeBtn" onclick="toggleShopSubscription()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                                <i id="shopSubscribeIcon" data-lucide="bell" class="lucide-xs"></i>
+                                <span id="shopSubscribeText">Подписаться</span>
+                            </button>
+                        </div>
+                        <button id="shopShareBtn" onclick="shareShop()" style="flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                            <i data-lucide="share-2" class="lucide-xs"></i>
+                            <span>Поделиться</span>
+                        </button>
+                    </div>
                 </div>
             
                 <!-- Статистика магазина: три мини-блока (премиум-стиль, без эмодзи) -->
@@ -3513,7 +3521,7 @@ button, a, [onclick] { touch-action: manipulation; }
                     Telegram
                 </button>
         
-                <button class="share-option" onclick="copyProductLink(); closeShareSheet();">
+                <button class="share-option" onclick="copyShareLink(); closeShareSheet();">
                     <span class="share-option-icon" style="background:#7A5C43;">
                         <i data-lucide="link" style="width:20px;height:20px;"></i>
                     </span>
@@ -3781,6 +3789,9 @@ function onFavBtnClick() {
 function shareProduct() {
     const product = window._openProduct;
     if (!product) return;
+    window._shareMode = 'product';
+    const titleEl = document.querySelector('#shareSheet .share-sheet-title');
+    if (titleEl) titleEl.innerText = 'Поделиться товаром';
     try { trackEvent(product.id, 'share'); } catch {}
     openShareSheet();
 }
@@ -3810,7 +3821,7 @@ function _shareProductData() {
 }
 
 function shareToWhatsApp() {
-    const d = _shareProductData();
+    const d = _shareData();
     if (!d) return;
     // wa.me работает универсально — открывает приложение если установлено, иначе веб
     const url = `https://wa.me/?text=${encodeURIComponent(d.text + '\n' + d.url)}`;
@@ -3819,14 +3830,14 @@ function shareToWhatsApp() {
 }
 
 function shareToTelegram() {
-    const d = _shareProductData();
+    const d = _shareData();
     if (!d) return;
     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(d.url)}&text=${encodeURIComponent(d.text)}`);
     closeShareSheet();
 }
 
 async function nativeShare() {
-    const d = _shareProductData();
+    const d = _shareData();
     if (!d) return;
     try {
         await navigator.share({ title: d.title, text: d.text, url: d.url });
@@ -3852,6 +3863,55 @@ function copyProductLink() {
         document.body.removeChild(el);
         showToast('Ссылка скопирована');
     }
+}
+
+// Универсальное копирование ссылки (товар или магазин)
+function copyShareLink() {
+    if (window._shareMode === 'shop') {
+        const d = _shareShopData();
+        if (!d) return;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(d.url).then(() => showToast('Ссылка скопирована'));
+        } else {
+            const el = document.createElement('textarea');
+            el.value = d.url;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            showToast('Ссылка скопирована');
+        }
+    } else {
+        copyProductLink();
+    }
+}
+
+// === Шеринг магазина (переиспользует тот же bottom-sheet) ===
+// _shareMode: 'product' (по умолчанию) или 'shop'
+window._shareMode = 'product';
+
+function shareShop() {
+    const shop = window._currentShop;
+    if (!shop || !shop.slug) { showToast('Магазин недоступен для шаринга'); return; }
+    window._shareMode = 'shop';
+    const titleEl = document.querySelector('#shareSheet .share-sheet-title');
+    if (titleEl) titleEl.innerText = 'Поделиться магазином';
+    openShareSheet();
+}
+
+function _shareShopData() {
+    const shop = window._currentShop;
+    if (!shop || !shop.slug) return null;
+    return {
+        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${shop.slug}`,
+        text: `${shop.shop_name} — магазин на NEVO`,
+        title: shop.shop_name || 'NEVO',
+    };
+}
+
+// Возвращает данные в зависимости от текущего режима шеринга
+function _shareData() {
+    return window._shareMode === 'shop' ? _shareShopData() : _shareProductData();
 }
         let cart = [];
         let currentCategory = null;
@@ -4627,6 +4687,9 @@ let _shopSellerId = null;
 
 async function loadShopSubscription(sellerId) {
     _shopSellerId = sellerId;
+    // Блок действий (поделиться всегда доступно) показываем когда открыт магазин
+    const actionsBlock = document.getElementById('shopActionsBlock');
+    if (actionsBlock) actionsBlock.style.display = 'block';
     const uid = tgUserId;
     if (!uid || !sellerId) return;
     const block = document.getElementById('shopSubscribeBlock');
