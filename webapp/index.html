@@ -3350,10 +3350,6 @@ button, a, [onclick] { touch-action: manipulation; }
     style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
     <i data-lucide="share-2" class="lucide-action"></i>
 </button>
-<button id="productCopyBtn" onclick="copyProductLink()" aria-label="Скопировать ссылку"
-    style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
-    <i data-lucide="link" class="lucide-action"></i>
-</button>
                 </div>
                 <div class="product-detail-price" id="productPrice"></div>
                 
@@ -3894,18 +3890,32 @@ function shareShop() {
     const shop = window._currentShop;
     if (!shop || !shop.slug) { showToast('Магазин недоступен для шаринга'); return; }
     window._shareMode = 'shop';
+    window._shareShopSlug = shop.slug;
+    window._shareShopName = shop.shop_name || 'NEVO';
+    const titleEl = document.querySelector('#shareSheet .share-sheet-title');
+    if (titleEl) titleEl.innerText = 'Поделиться магазином';
+    openShareSheet();
+}
+
+// Шеринг магазина по slug (для профиля продавца, когда магазин не «открыт»)
+function shareShopBySlug(slug) {
+    if (!slug) { showToast('Магазин недоступен для шаринга'); return; }
+    window._shareMode = 'shop';
+    window._shareShopSlug = slug;
+    window._shareShopName = 'NEVO';
     const titleEl = document.querySelector('#shareSheet .share-sheet-title');
     if (titleEl) titleEl.innerText = 'Поделиться магазином';
     openShareSheet();
 }
 
 function _shareShopData() {
-    const shop = window._currentShop;
-    if (!shop || !shop.slug) return null;
+    const slug = window._shareShopSlug || (window._currentShop && window._currentShop.slug);
+    if (!slug) return null;
+    const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'NEVO';
     return {
-        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${shop.slug}`,
-        text: `${shop.shop_name} — магазин на NEVO`,
-        title: shop.shop_name || 'NEVO',
+        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${slug}`,
+        text: `${name} — магазин на NEVO`,
+        title: name,
     };
 }
 
@@ -4399,12 +4409,12 @@ loadOrderHistory();
                         <div class="profile-row-arrow">›</div>
                     </div>
                      <div class="profile-row-divider"></div>
-                    <div class="profile-row" onclick="copyShopLink('${escHtml(sellerData.slug || '')}')">
+                    <div class="profile-row" onclick="shareShopBySlug('${escHtml(sellerData.slug || '')}')">
                         <div class="profile-row-left">
                             <div class="profile-row-icon">
-                                <i data-lucide="link" class="lucide-action" style="color:var(--accent);"></i>
+                                <i data-lucide="share-2" class="lucide-action" style="color:var(--accent);"></i>
                             </div>
-                            <div class="profile-row-title">Скопировать ссылку магазина</div>
+                            <div class="profile-row-title">Поделиться магазином</div>
                         </div>
                         <div class="profile-row-arrow">›</div>
                     </div>`;
