@@ -1866,7 +1866,24 @@ async function saveLogo() {
     if (error) { showToast('Ошибка загрузки'); return; }
     const { data: urlData } = db.storage.from('products').getPublicUrl(fileName);
     const logoUrl = urlData.publicUrl;
-    await db.from('sellers').update({ logo: logoUrl }).eq('id', currentSeller.id);
+
+    // Сохраняем через бэкенд (init_data + ownership), а не прямым db.update
+    try {
+        const res = await fetch(`${API_URL}/update-logo`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData, logo: logoUrl })
+        });
+        const result = await res.json();
+        if (!result.ok) {
+            showToast('Ошибка: ' + (result.error || 'не удалось сохранить логотип'));
+            return;
+        }
+    } catch (e) {
+        showToast('Ошибка сети при сохранении логотипа');
+        return;
+    }
+
     currentSeller.logo = logoUrl;
     uploadedLogo = null;
     showToast('Логотип сохранён! ✅');

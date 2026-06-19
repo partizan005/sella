@@ -666,7 +666,9 @@ async def add_product(request):
         subcategory = (data.get("subcategory") or None)
         if subcategory: subcategory = str(subcategory).strip()[:50] or None
         brand = (data.get("brand") or None)
+        if brand: brand = str(brand).strip()[:100] or None
         description = (data.get("description") or None)
+        if description: description = str(description).strip()[:2000] or None
         sizes = (data.get("sizes") or None)
         colors = (data.get("colors") or None)
         specs = data.get("specs") or None
@@ -852,7 +854,7 @@ async def update_product(request):
             "category": (data.get("category") or "clothes").strip()[:50],
             "subcategory": subcategory,
             "brand": data.get("brand") or None,
-            "description": data.get("description") or None,
+            "description": ((data.get("description") or "").strip()[:2000] or None),
             "sizes": data.get("sizes") or None,
             "colors": data.get("colors") or None,
             "specs": specs,
@@ -1321,6 +1323,36 @@ async def update_shop(request):
         print(f"[update_shop] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def update_logo(request):
+    try:
+        data = await request.json()
+        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        init_data = data.get("init_data", "")
+        telegram_id, error = parse_and_verify_init_data(init_data)
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        logo_url = (data.get("logo") or "").strip()
+        # принимаем только публичный URL из нашего Supabase Storage
+        if not logo_url or not logo_url.startswith(f"{SUPABASE_URL}/storage/v1/object/public/"):
+            return web.json_response({"ok": False, "error": "Invalid logo url"}, status=400)
+        if len(logo_url) > 500:
+            return web.json_response({"ok": False, "error": "Logo url too long"}, status=400)
+
+        # ownership: обновляем логотип только своего магазина
+        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(telegram_id)).execute()
+        if not seller_res.data:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+        seller_id = seller_res.data[0]["id"]
+
+        supabase.table("sellers").update({"logo": logo_url}).eq("id", seller_id).execute()
+        return web.json_response({"ok": True})
+    except Exception as e:
+        print(f"[update_logo] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_post("/send-order", send_order)
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
@@ -1344,6 +1376,8 @@ app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
 app.router.add_post("/update-shop", update_shop)
 app.router.add_route('OPTIONS', '/update-shop', lambda r: web.Response())
+app.router.add_post("/update-logo", update_logo)
+app.router.add_route('OPTIONS', '/update-logo', lambda r: web.Response())
 app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
 app.router.add_post("/seller-action", seller_action)
