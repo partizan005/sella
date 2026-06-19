@@ -552,24 +552,61 @@ ${s.status === 'blocked' ? `
         const { data } = await db.from('sellers').select('*').eq('status', 'pending').order('created_at', { ascending: true });
         const list = document.getElementById('pendingList');
         if (!data || !data.length) { list.innerHTML = '<div class="empty">Новых заявок нет</div>'; return; }
-        list.innerHTML = data.map(s => `
-            <div class="card">
+
+        // Проверка истории: есть ли заблокированные/отклонённые с тем же telegram_id
+        const ids = [...new Set(data.map(s => String(s.telegram_id)).filter(Boolean))];
+        let flaggedIds = {};
+        try {
+            if (ids.length) {
+                const { data: history } = await db.from('sellers')
+                    .select('telegram_id, status, shop_name')
+                    .in('telegram_id', ids)
+                    .in('status', ['blocked', 'rejected']);
+                if (history) {
+                    history.forEach(h => {
+                        const tid = String(h.telegram_id);
+                        if (!flaggedIds[tid]) flaggedIds[tid] = [];
+                        flaggedIds[tid].push(h.status);
+                    });
+                }
+            }
+        } catch(e) {}
+
+        list.innerHTML = data.map(s => {
+            const tid = String(s.telegram_id || '');
+            const regDate = s.created_at ? new Date(s.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+            const flags = flaggedIds[tid] || [];
+            const wasBlocked = flags.includes('blocked');
+            const wasRejected = flags.includes('rejected');
+            let warningHtml = '';
+            if (wasBlocked || wasRejected) {
+                const label = wasBlocked ? 'РАНЕЕ БЛОКИРОВАЛСЯ' : 'РАНЕЕ ОТКЛОНЁН';
+                warningHtml = `<div style="margin:10px 0;padding:8px 10px;border-radius:8px;background:rgba(231,76,60,0.15);border:1px solid rgba(231,76,60,0.4);color:#e74c3c;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;"><i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>${label} (тот же Telegram ID)</div>`;
+            }
+            const usernameHtml = s.username
+                ? `<a href="https://t.me/${escHtml(s.username)}" target="_blank" style="color:#7A5C43;text-decoration:none;">@${escHtml(s.username)}</a>`
+                : '<span style="color:#666;">без username</span>';
+            return `
+            <div class="card"${(wasBlocked || wasRejected) ? ' style="border-color:rgba(231,76,60,0.4);"' : ''}>
                 <div class="card-header">
                     <div>
                         <div class="card-title">${escHtml(s.shop_name)}</div>
-                        <div class="card-sub">${escHtml(s.name)} · @${escHtml(s.username || '—')}</div>
+                        <div class="card-sub">${escHtml(s.name)} · ${usernameHtml}</div>
                     </div>
                     <span class="badge badge-pending">Ожидает</span>
                 </div>
+                ${warningHtml}
                 <div class="divider"></div>
                 <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${escHtml(s.description || '—')}</span></div>
-                <div class="row"><span class="row-label">ID</span><span class="row-value">${escHtml(s.telegram_id)}</span></div>
+                <div class="row"><span class="row-label">Telegram ID</span><span class="row-value" style="font-family:monospace;">${escHtml(tid)}</span></div>
+                <div class="row"><span class="row-label">Дата заявки</span><span class="row-value">${escHtml(regDate)}</span></div>
                 <div style="display:flex;gap:8px;margin-top:12px;">
-                    <button class="btn btn-approve" onclick="approveSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')">Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller('${escJs(s.telegram_id)}')">Отклонить</button>
+                    <button class="btn btn-approve" onclick="approveSeller('${escJs(tid)}', '${escJs(s.shop_name)}')">Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller('${escJs(tid)}')">Отклонить</button>
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
     }
 
     async function loadAllOrders() {
