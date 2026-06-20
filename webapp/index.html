@@ -69,16 +69,22 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 11px 16px;
+    padding: 12px 18px;
     margin: 0 0 14px;
     background: var(--surface, #1B1714);
     border: 1px solid var(--border, rgba(255,255,255,0.08));
-    border-radius: 999px;
+    border-radius: 14px;
     cursor: text;
     -webkit-tap-highlight-color: transparent;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.3s;
 }
 .top-search-bar:active { border-color: var(--accent, #B99272); }
+/* Скрытие при скролле вниз (как Ozon) */
+.top-search-bar.search-hidden {
+    transform: translateY(-130%);
+    opacity: 0;
+    pointer-events: none;
+}
 .top-search-bar .ts-icon {
     color: var(--text-secondary, #B8ADA1);
     display: flex;
@@ -2444,7 +2450,8 @@ img {
     z-index: 100;
     display: flex;
     align-items: center;
-    justify-content: space-around;
+    justify-content: space-between;
+    padding: 0 4px;
     box-sizing: border-box;
     border-radius: 999px;
     overflow: visible;
@@ -3038,8 +3045,8 @@ button, a, [onclick] { touch-action: manipulation; }
 
             <!-- Верхняя строка поиска -->
             <div class="top-search-bar" id="topSearchBar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск">
-                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
                 <span class="ts-placeholder" id="topSearchPlaceholder">Искать товары и магазины…</span>
+                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
             </div>
 
             <div class="hero-slider" id="heroSlider">
@@ -4340,12 +4347,17 @@ loadOrderHistory();
         function openSearch() {
     currentCategory = null;
     currentProduct = null;
-    document.body.classList.add('search-mode');
-    updatePage('searchPage');
     const input = document.getElementById('searchInput');
+    // Фокус ДО смены страницы — на мобильных focus работает только синхронно в обработчике тапа
     if (input) {
         input.value = searchQuery;
-        setTimeout(() => input.focus(), 120);
+        try { input.focus({ preventScroll: true }); } catch(e) { try { input.focus(); } catch(_){} }
+    }
+    document.body.classList.add('search-mode');
+    updatePage('searchPage');
+    // Повторный фокус после рендера страницы (подстраховка)
+    if (input) {
+        requestAnimationFrame(() => { try { input.focus({ preventScroll: true }); } catch(e){} });
     }
     renderSearchResults(getSearchMatches(searchQuery), searchQuery);
 }
@@ -4994,6 +5006,35 @@ syncBottomNavState('homePage');
         el.style.opacity = '0';
         setTimeout(() => { el.innerText = hints[hi]; el.style.opacity = '1'; }, 200);
     }, 3000);
+})();
+
+// Скрытие строки поиска при скролле вниз, показ при скролле вверх (как Ozon)
+(function() {
+    const bar = document.getElementById('topSearchBar');
+    if (!bar) return;
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+    function onScroll() {
+        const y = window.scrollY || 0;
+        // не трогаем если магазин открыт (строка уже display:none)
+        if (bar.style.display === 'none') { lastY = y; ticking = false; return; }
+        const delta = y - lastY;
+        if (y < 40) {
+            // у самого верха — всегда показываем
+            bar.classList.remove('search-hidden');
+        } else if (delta > 6) {
+            // скролл вниз
+            bar.classList.add('search-hidden');
+        } else if (delta < -6) {
+            // скролл вверх
+            bar.classList.remove('search-hidden');
+        }
+        lastY = y;
+        ticking = false;
+    }
+    window.addEventListener('scroll', () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+    }, { passive: true });
 })();
 renderOrderHistory();
 bindSearchInput();
