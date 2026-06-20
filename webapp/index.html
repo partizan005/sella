@@ -2433,9 +2433,14 @@ img {
     transition: background 0.2s ease, transform 0.15s ease;
 }
 
-/* Активный пузырь */
+/* Активный пузырь — мягкое свечение акцента (Liquid Glass) */
 .nav-item.active .nav-pill {
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--accent) 26%, transparent),
+        color-mix(in srgb, var(--accent) 14%, transparent));
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+        0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .nav-item:not(.active) .nav-pill {
@@ -2507,27 +2512,57 @@ img {
     opacity: 0.75;
 }
 
-/* Сам контейнер — подложка край-в-край, стеклянная глубина (премиум) */
+/* Нижний бар — Liquid Glass: приподнятая «таблетка» с глубиной */
 .bottom-nav {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 14px;
+    right: 14px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
     z-index: 100;
+    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    padding: 9px 10px;
     box-sizing: border-box;
-    background: linear-gradient(180deg,
-        color-mix(in srgb, var(--surface) 88%, transparent),
-        color-mix(in srgb, var(--surface) 97%, transparent));
-    backdrop-filter: blur(18px) saturate(1.6);
-    -webkit-backdrop-filter: blur(18px) saturate(1.6);
-    border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: 24px;
+    /* Fallback (если blur не поддерживается): плотное полупрозрачное стекло */
+    background:
+        linear-gradient(180deg,
+            color-mix(in srgb, var(--surface) 78%, white 6%),
+            color-mix(in srgb, var(--surface) 92%, black 4%));
+    border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
     box-shadow:
-        inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
-        0 -6px 24px rgba(0,0,0,0.12);
+        0 12px 32px rgba(0,0,0,0.40),
+        0 2px 8px rgba(0,0,0,0.20),
+        inset 0 1px 0 color-mix(in srgb, white 14%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, black 10%, transparent);
+}
+/* Если blur поддерживается — настоящее жидкое стекло */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .bottom-nav {
+        background:
+            linear-gradient(180deg,
+                color-mix(in srgb, var(--surface) 55%, transparent),
+                color-mix(in srgb, var(--surface) 72%, transparent));
+        backdrop-filter: blur(24px) saturate(1.8);
+        -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    }
+}
+/* Верхний блик «жидкого стекла» */
+.bottom-nav::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 0;
+    height: 50%;
+    border-radius: 24px 24px 40px 40px / 24px 24px 20px 20px;
+    background: linear-gradient(180deg,
+        color-mix(in srgb, white 16%, transparent),
+        transparent);
+    pointer-events: none;
+    opacity: 0.6;
 }
 
 .bottom-nav.hidden {
