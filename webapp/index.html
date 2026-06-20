@@ -1794,6 +1794,22 @@ letter-spacing: -0.1px;
         .product-specs-label { color: var(--text-secondary); }
         .product-specs-value { font-weight: 600; color: var(--text); text-align: right; max-width: 60%; }
         .sizes-title { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--text-secondary); letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 10px; }
+        .sizes-title.select-required {
+            color: #e74c3c;
+            animation: shakeRequired 0.4s ease;
+        }
+        .sizes-title.select-required::after {
+            content: ' — выберите';
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-transform: none;
+        }
+        @keyframes shakeRequired {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
         .product-stock {
     display: inline-flex;
     align-items: center;
@@ -2429,7 +2445,7 @@ img {
     justify-content: center;
     gap: 3px;
     padding: 6px 14px;
-    border-radius: 12px;
+    border-radius: 33px;
     transition: background 0.2s ease, transform 0.15s ease;
 }
 
@@ -2523,9 +2539,9 @@ img {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 9px 10px;
+    padding: 0px;
     box-sizing: border-box;
-    border-radius: 24px;
+    border-radius: 35px;
     /* Fallback (если blur не поддерживается): плотное полупрозрачное стекло */
     background:
         linear-gradient(180deg,
@@ -2926,6 +2942,52 @@ img {
             justify-content: center;
             opacity: 0;
             transition: opacity 0.2s ease;
+        }
+        /* Модалка таблицы размеров */
+        .size-guide-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 9999;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .size-guide-overlay.open { display: flex; opacity: 1; }
+        .size-guide-sheet {
+            width: 100%;
+            max-width: 520px;
+            background: var(--bg);
+            border-radius: 24px 24px 0 0;
+            padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+            box-sizing: border-box;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.28s cubic-bezier(0.34,1.2,0.64,1);
+        }
+        .size-guide-overlay.open .size-guide-sheet { transform: translateY(0); }
+        .size-guide-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 0 14px;
+        }
+        .size-guide-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .size-guide-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px;
+            -webkit-tap-highlight-color: transparent;
         }
         .share-sheet-overlay.visible {
             display: flex;
@@ -3532,35 +3594,22 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
                 <div id="productStarsRow" style="display:none;"></div>
                 <div id="productStock" class="product-stock" style="display:none;"></div>
-                <div class="sizes-title" id="sizesTitle">Размер</div>
-                <div class="sizes" id="productSizes"></div>
+                <div class="sizes-title-row" id="sizesTitleRow" style="display:flex;align-items:center;justify-content:space-between;">
+                    <div class="sizes-title" id="sizesTitle" style="margin-bottom:0;">Размер</div>
+                    <button type="button" id="sizeGuideLink" onclick="openSizeGuide()" style="display:none;align-items:center;gap:5px;background:none;border:none;color:var(--accent);font-size:12px;font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;">
+                        <i data-lucide="ruler" style="width:14px;height:14px;"></i>
+                        Таблица размеров
+                    </button>
+                </div>
+                <div class="sizes" id="productSizes" style="margin-top:10px;"></div>
                 <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
                 <div class="sizes" id="productColors"></div>
                 <div class="product-delivery" id="productSpecs" onclick="toggleDetails()" style="display:none;">
                     <div class="product-delivery-header">Детали</div>
                     <div class="product-delivery-body" id="productSpecsRows"></div>
                 </div>
-                <div class="product-delivery" id="productSizeGuide" style="display:none;" onclick="this.classList.toggle('open')">
-                    <div class="product-delivery-header">Таблица размеров</div>
-                    <div class="product-delivery-body" id="productSizeGuideBody">
-                        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-                            <table style="width:100%;border-collapse:collapse;font-size:12px;min-width:280px;">
-                                <thead>
-                                    <tr style="background:var(--surface);">
-                                        <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
-                                        <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
-                                        <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
-                                        <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="sizeGuideRows"></tbody>
-                            </table>
-                        </div>
-                        <div style="margin-top:10px;font-size:11px;color:var(--text-secondary);line-height:1.5;">
-                            Все размеры указаны в сантиметрах. При сомнении выбирайте больший размер.
-                        </div>
-                    </div>
-                </div>
+                <!-- Таблица размеров — всплывающая модалка (см. #sizeGuideModal внизу) -->
+                <div class="product-delivery" id="productSizeGuide" style="display:none;"></div>
                 <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
                     <div class="product-delivery-header">Доставка и получение</div>
                     <div class="product-delivery-body" id="productDeliveryBody"></div>
@@ -3669,6 +3718,26 @@ button, a, [onclick] { touch-action: manipulation; }
             <span id="cart-toast-msg">Товар добавлен в корзину</span>
             <button id="cart-toast-btn" onclick="openCart(); hideCartToast();">Перейти →</button>
         </div>
+        <!-- Модалка таблицы размеров -->
+        <div class="size-guide-overlay" id="sizeGuideModal" onclick="if(event.target===this)closeSizeGuide()">
+            <div class="size-guide-sheet">
+                <div class="share-sheet-handle"></div>
+                <div class="size-guide-head">
+                    <div class="size-guide-title">Таблица размеров</div>
+                    <button class="size-guide-close" onclick="closeSizeGuide()" aria-label="Закрыть"><i data-lucide="x" style="width:20px;height:20px;"></i></button>
+                </div>
+                <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+                    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:280px;">
+                        <thead><tr id="sizeGuideModalHead"></tr></thead>
+                        <tbody id="sizeGuideModalRows"></tbody>
+                    </table>
+                </div>
+                <div style="margin-top:14px;font-size:12px;color:var(--text-secondary);line-height:1.5;">
+                    Все размеры указаны в сантиметрах. При сомнении выбирайте больший размер.
+                </div>
+            </div>
+        </div>
+
         <div class="share-sheet-overlay" id="shareSheet" onclick="if(event.target===this)closeShareSheet()">
             <div class="share-sheet">
                 <div class="share-sheet-handle"></div>
@@ -3966,6 +4035,17 @@ function openShareSheet() {
 function closeShareSheet() {
     const sheet = document.getElementById('shareSheet');
     if (sheet) sheet.classList.remove('visible');
+}
+
+function openSizeGuide() {
+    const m = document.getElementById('sizeGuideModal');
+    if (!m) return;
+    m.classList.add('open');
+    if (window.renderLucide) window.renderLucide();
+}
+function closeSizeGuide() {
+    const m = document.getElementById('sizeGuideModal');
+    if (m) m.classList.remove('open');
 }
 
 function _shareProductData() {
@@ -6188,6 +6268,31 @@ if (_outOfStock) {
             addBtn.innerText = 'В корзину';
 
             addBtn.onclick = () => {
+                // #8 — обязательный выбор размера и цвета, если они есть у товара
+                const sizesEl = document.getElementById('productSizes');
+                const colorsEl = document.getElementById('productColors');
+                const hasSizes = sizesEl && sizesEl.style.display !== 'none' && sizesEl.children.length > 0;
+                const hasColors = colorsEl && colorsEl.style.display !== 'none' && colorsEl.children.length > 0;
+
+                if (hasSizes && !selectedSize) {
+                    const t = document.getElementById('sizesTitle');
+                    if (t) {
+                        t.classList.add('select-required');
+                        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    showToast('Выберите размер');
+                    return;
+                }
+                if (hasColors && !selectedColor) {
+                    const t = document.getElementById('colorsTitle');
+                    if (t) {
+                        t.classList.add('select-required');
+                        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                    showToast('Выберите цвет');
+                    return;
+                }
+
                 addToCart(product, {
                     size: selectedSize || null,
                     color: selectedColor || null
@@ -6232,65 +6337,55 @@ if (_outOfStock) {
                 }
             }).catch(() => {});
     }
-// Таблица размеров
-const sizeGuide = document.getElementById('productSizeGuide');
-    const sizeRows = document.getElementById('sizeGuideRows');
-    const sizeGuideCategories = ['clothes', 'shoes'];
-    if (sizeGuide && sizeRows && sizeGuideCategories.includes(product.category)) {
-        const tables = {
-            clothes: [
-                { size: 'XS', chest: '80-84', waist: '60-64', hips: '86-90' },
-                { size: 'S',  chest: '84-88', waist: '64-68', hips: '90-94' },
-                { size: 'M',  chest: '88-92', waist: '68-72', hips: '94-98' },
-                { size: 'L',  chest: '92-96', waist: '72-76', hips: '98-102' },
-                { size: 'XL', chest: '96-100', waist: '76-80', hips: '102-106' },
-                { size: 'XXL',chest: '100-104', waist: '80-84', hips: '106-110' },
-            ],
-            shoes: [
-                { size: '36', chest: '22.5', waist: '23', hips: '23.5' },
-                { size: '37', chest: '23.5', waist: '24', hips: '24.5' },
-                { size: '38', chest: '24.5', waist: '25', hips: '25.5' },
-                { size: '39', chest: '25.5', waist: '26', hips: '26.5' },
-                { size: '40', chest: '26',   waist: '26.5', hips: '27' },
-                { size: '41', chest: '26.5', waist: '27', hips: '27.5' },
-                { size: '42', chest: '27',   waist: '27.5', hips: '28' },
-            ]
-        };
-        const headers = {
-            clothes: ['Размер', 'Грудь', 'Талия', 'Бёдра'],
-            shoes: ['Размер', 'Длина стопы (см)', '', '']
-        };
-        const rows = tables[product.category] || tables.clothes;
-        if (product.category === 'shoes') {
-            document.querySelector('#productSizeGuide thead tr').innerHTML = `
-                <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">RU/EU</th>
-                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);" colspan="3">Длина стопы (см)</th>
-            `;
-            sizeRows.innerHTML = rows.map(r => `
-                <tr>
-                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
-                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);" colspan="3">${r.chest}</td>
-                </tr>`).join('');
-        } else {
-            document.querySelector('#productSizeGuide thead tr').innerHTML = `
-                <th style="padding:8px 10px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
-                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
-                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
-                <th style="padding:8px 10px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>
-            `;
-            sizeRows.innerHTML = rows.map(r => `
-                <tr>
-                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
-                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.chest}</td>
-                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.waist}</td>
-                    <td style="padding:7px 10px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.hips}</td>
-                </tr>`).join('');
-        }
-        sizeGuide.style.display = 'block';
-        sizeGuide.classList.remove('open');
-    } else if (sizeGuide) {
-        sizeGuide.style.display = 'none';
+// Таблица размеров — наполняем модалку и показываем ссылку рядом с размерами
+const sizeGuideLink = document.getElementById('sizeGuideLink');
+const sizeGuideCategories = ['clothes', 'shoes'];
+const sizeRows = document.getElementById('sizeGuideModalRows');
+if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category)) {
+    const tables = {
+        clothes: [
+            { size: 'XS', chest: '80-84', waist: '60-64', hips: '86-90' },
+            { size: 'S',  chest: '84-88', waist: '64-68', hips: '90-94' },
+            { size: 'M',  chest: '88-92', waist: '68-72', hips: '94-98' },
+            { size: 'L',  chest: '92-96', waist: '72-76', hips: '98-102' },
+            { size: 'XL', chest: '96-100', waist: '76-80', hips: '102-106' },
+            { size: 'XXL',chest: '100-104', waist: '80-84', hips: '106-110' },
+        ],
+        shoes: [
+            { size: '36', val: '22.5' }, { size: '37', val: '23.5' },
+            { size: '38', val: '24.5' }, { size: '39', val: '25.5' },
+            { size: '40', val: '26' },   { size: '41', val: '26.5' },
+            { size: '42', val: '27' },   { size: '43', val: '27.5' },
+        ]
+    };
+    const head = document.getElementById('sizeGuideModalHead');
+    if (product.category === 'shoes') {
+        if (head) head.innerHTML = `
+            <th style="padding:10px 12px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">RU/EU</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Длина стопы (см)</th>`;
+        sizeRows.innerHTML = tables.shoes.map(r => `
+            <tr>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.val}</td>
+            </tr>`).join('');
+    } else {
+        if (head) head.innerHTML = `
+            <th style="padding:10px 12px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>`;
+        sizeRows.innerHTML = tables.clothes.map(r => `
+            <tr>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.chest}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.waist}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.hips}</td>
+            </tr>`).join('');
     }
+    sizeGuideLink.style.display = 'inline-flex';
+} else if (sizeGuideLink) {
+    sizeGuideLink.style.display = 'none';
+}
     updatePage('productPage');
     trackEvent(product.id, 'view');
     // Обновляем состояние кнопки избранного
@@ -6511,15 +6606,19 @@ const sizeGuide = document.getElementById('productSizeGuide');
         }
 
         function selectSize(btn, size) {
-            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#productSizes .size-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             selectedSize = size;
+            const t = document.getElementById('sizesTitle');
+            if (t) t.classList.remove('select-required');
         }
 
         function selectColor(btn, color) {
             document.querySelectorAll('#productColors .size-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             selectedColor = color;
+            const t = document.getElementById('colorsTitle');
+            if (t) t.classList.remove('select-required');
         }
         function toggleDelivery() {
             document.getElementById('productDelivery').classList.toggle('open');
