@@ -61,7 +61,7 @@
     padding: 11px 11px 0px;
 }
 
-/* Верхняя строка поиска (как Ozon/WB) */
+/* Верхняя строка поиска (как Ozon/WB) — живой ввод */
 .top-search-bar {
     position: sticky;
     top: 0;
@@ -74,11 +74,10 @@
     background: var(--surface, #1B1714);
     border: 1px solid var(--border, rgba(255,255,255,0.08));
     border-radius: 14px;
-    cursor: text;
     -webkit-tap-highlight-color: transparent;
     transition: border-color 0.2s, transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.3s;
 }
-.top-search-bar:active { border-color: var(--accent, #B99272); }
+.top-search-bar:focus-within { border-color: var(--accent, #B99272); }
 /* Скрытие при скролле вниз (как Ozon) */
 .top-search-bar.search-hidden {
     transform: translateY(-130%);
@@ -91,15 +90,88 @@
     align-items: center;
     flex-shrink: 0;
 }
-.top-search-bar .ts-placeholder {
-    color: var(--text-secondary, #B8ADA1);
+.top-search-bar .ts-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text, #F3EDE6);
     font-size: 14px;
     font-family: var(--font-ui, sans-serif);
-    flex: 1;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    padding: 0;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.top-search-bar .ts-input::placeholder {
+    color: var(--text-secondary, #B8ADA1);
     transition: opacity 0.2s;
+}
+.top-search-bar .ts-clear {
+    flex-shrink: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary, #B8ADA1);
+    cursor: pointer;
+    padding: 2px;
+    -webkit-tap-highlight-color: transparent;
+}
+.top-search-bar.has-text .ts-clear { display: flex; }
+
+/* Выпадающие результаты под строкой */
+.inline-search-results {
+    display: none;
+    margin: -6px 0 14px;
+    background: var(--surface, #1B1714);
+    border: 1px solid var(--border, rgba(255,255,255,0.08));
+    border-radius: 14px;
+    overflow: hidden;
+    animation: fadeInUp 0.2s ease both;
+}
+.inline-search-results.open { display: block; }
+.inline-search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border, rgba(255,255,255,0.06));
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+}
+.inline-search-result-item:last-child { border-bottom: none; }
+.inline-search-result-item:active { background: var(--bg-secondary, rgba(255,255,255,0.04)); }
+.inline-search-result-item img {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--bg-secondary, #14110F);
+}
+.inline-search-result-ph {
+    width: 44px; height: 44px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    background: var(--bg-secondary, #14110F);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary);
+}
+.inline-search-result-info { flex: 1; min-width: 0; }
+.inline-search-result-name {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.inline-search-result-meta {
+    font-size: 12px; color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: 2px;
+}
+.inline-search-empty {
+    padding: 24px 14px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
 }
 
 .home-hero {
@@ -2357,19 +2429,14 @@ img {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 9px 12px 9px;
-    border-radius: 999px;
+    padding: 6px 14px;
+    border-radius: 12px;
     transition: background 0.2s ease, transform 0.15s ease;
 }
 
 /* Активный пузырь */
 .nav-item.active .nav-pill {
-    background: color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,0.08));
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.18),
-        0 2px 8px rgba(0,0,0,0.12);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .nav-item:not(.active) .nav-pill {
@@ -2441,27 +2508,21 @@ img {
     opacity: 0.75;
 }
 
-/* Сам контейнер — прозрачный с blur */
+/* Сам контейнер — подложка край-в-край, прижата к низу (Ozon/WB стиль) */
 .bottom-nav {
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 100;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 4px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     box-sizing: border-box;
-    border-radius: 999px;
-    overflow: visible;
-    background: color-mix(in srgb, var(--surface) 48%, transparent);
-    backdrop-filter: blur(6px) saturate(1.8);
-    border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
-    box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.12),
-        0 8px 32px rgba(0,0,0,0.14),
-        0 2px 8px rgba(0,0,0,0.08);
+    background: var(--surface);
+    border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    box-shadow: 0 -2px 16px rgba(0,0,0,0.10);
 }
 
 .bottom-nav.hidden {
@@ -3043,11 +3104,13 @@ button, a, [onclick] { touch-action: manipulation; }
                 </div>
             </div>
 
-            <!-- Верхняя строка поиска -->
-            <div class="top-search-bar" id="topSearchBar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск">
-                <span class="ts-placeholder" id="topSearchPlaceholder">Искать товары и магазины…</span>
+            <!-- Верхняя строка поиска (живой ввод) -->
+            <div class="top-search-bar" id="topSearchBar">
+                <input class="ts-input" id="topSearchInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Искать товары и магазины…" aria-label="Поиск">
+                <span class="ts-clear" id="topSearchClear" onclick="clearInlineSearch()" aria-label="Очистить"><i data-lucide="x" class="lucide-action"></i></span>
                 <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
             </div>
+            <div class="inline-search-results" id="inlineSearchResults"></div>
 
             <div class="hero-slider" id="heroSlider">
                 <div class="hero-slide active" onclick="openCategory('clothes')">
@@ -4667,6 +4730,94 @@ function runSearch(query) {
             searchQuery = query;
             renderSearchResults(getSearchMatches(query), query);
         }
+
+// === Живой поиск прямо в верхней строке (как Ozon) ===
+let _inlineSearchTimer = null;
+function bindInlineSearch() {
+    const input = document.getElementById('topSearchInput');
+    const bar = document.getElementById('topSearchBar');
+    if (!input || input._bound) return;
+    input._bound = true;
+
+    input.addEventListener('input', () => {
+        const val = input.value;
+        bar.classList.toggle('has-text', val.length > 0);
+        clearTimeout(_inlineSearchTimer);
+        _inlineSearchTimer = setTimeout(() => renderInlineResults(val), 100);
+    });
+
+    input.addEventListener('focus', () => {
+        // при фокусе строка должна быть видна (не скрыта скроллом)
+        bar.classList.remove('search-hidden');
+        if (input.value.trim()) renderInlineResults(input.value);
+    });
+
+    // Enter — открыть полную страницу поиска с этим запросом
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            input.blur();
+        }
+    });
+}
+
+function renderInlineResults(query) {
+    const box = document.getElementById('inlineSearchResults');
+    if (!box) return;
+    const q = (query || '').trim();
+    if (!q) {
+        box.classList.remove('open');
+        box.innerHTML = '';
+        return;
+    }
+    searchQuery = q;
+    const matches = getSearchMatches(q);
+    if (!matches.length) {
+        box.innerHTML = '<div class="inline-search-empty">Ничего не найдено</div>';
+        box.classList.add('open');
+        return;
+    }
+    box.innerHTML = matches.slice(0, 8).map((item, i) => {
+        const photo = (item.photos && item.photos[0]) || item.photo || '';
+        const price = item.price ? `${Number(item.price).toLocaleString('ru-RU')} ₽` : '';
+        const brand = item.brand ? escHtml(item.brand) : '';
+        const meta = [brand, price].filter(Boolean).join(' · ');
+        const img = photo
+            ? `<img src="${escHtml(photo)}" alt="" loading="lazy">`
+            : `<div class="inline-search-result-ph"><i data-lucide="image" class="lucide-action"></i></div>`;
+        return `
+            <div class="inline-search-result-item" onclick="openInlineResult(${i})">
+                ${img}
+                <div class="inline-search-result-info">
+                    <div class="inline-search-result-name">${escHtml(item.name || '')}</div>
+                    ${meta ? `<div class="inline-search-result-meta">${meta}</div>` : ''}
+                </div>
+            </div>`;
+    }).join('');
+    box.classList.add('open');
+    if (window.renderLucide) window.renderLucide();
+}
+
+function openInlineResult(index) {
+    const matches = getSearchMatches(searchQuery);
+    const item = matches[index];
+    if (!item) return;
+    const input = document.getElementById('topSearchInput');
+    if (input) input.blur();
+    const box = document.getElementById('inlineSearchResults');
+    if (box) box.classList.remove('open');
+    currentCategory = 'search';
+    openProductDetail(item);
+}
+
+function clearInlineSearch() {
+    const input = document.getElementById('topSearchInput');
+    const bar = document.getElementById('topSearchBar');
+    const box = document.getElementById('inlineSearchResults');
+    if (input) { input.value = ''; input.focus(); }
+    if (bar) bar.classList.remove('has-text');
+    if (box) { box.classList.remove('open'); box.innerHTML = ''; }
+}
 function openSearchResult(index) {
     const matches = getSearchMatches(searchQuery);
     const item = matches[index];
@@ -5011,20 +5162,19 @@ function renderThemePicker() {
 
 syncBottomNavState('homePage');
 
-// Меняющиеся подсказки в строке поиска (оживляет, подсказывает что искать)
+// Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
 (function() {
     const hints = ['Искать платье…', 'Искать кроссовки…', 'Искать парфюм…', 'Искать сумку…', 'Искать косметику…', 'Искать товары и магазины…'];
     let hi = 0;
-    const el = document.getElementById('topSearchPlaceholder');
-    if (!el) return;
+    const input = document.getElementById('topSearchInput');
+    if (!input) return;
     setInterval(() => {
-        // не меняем если открыт магазин (строка скрыта) или поиск активен
-        if (document.body.classList.contains('search-mode')) return;
+        if (document.activeElement === input) return; // печатает — не трогаем
+        if (input.value) return;                       // есть текст — не трогаем
         const tsb = document.getElementById('topSearchBar');
         if (tsb && tsb.style.display === 'none') return;
         hi = (hi + 1) % hints.length;
-        el.style.opacity = '0';
-        setTimeout(() => { el.innerText = hints[hi]; el.style.opacity = '1'; }, 200);
+        input.placeholder = hints[hi];
     }, 3000);
 })();
 
@@ -5036,17 +5186,20 @@ syncBottomNavState('homePage');
     let ticking = false;
     function onScroll() {
         const y = window.scrollY || 0;
-        // не трогаем если магазин открыт (строка уже display:none)
         if (bar.style.display === 'none') { lastY = y; ticking = false; return; }
+        // не прячем если юзер печатает / есть текст / результаты открыты
+        const input = document.getElementById('topSearchInput');
+        const box = document.getElementById('inlineSearchResults');
+        if ((input && (document.activeElement === input || input.value)) ||
+            (box && box.classList.contains('open'))) {
+            lastY = y; ticking = false; return;
+        }
         const delta = y - lastY;
         if (y < 40) {
-            // у самого верха — всегда показываем
             bar.classList.remove('search-hidden');
         } else if (delta > 6) {
-            // скролл вниз
             bar.classList.add('search-hidden');
         } else if (delta < -6) {
-            // скролл вверх
             bar.classList.remove('search-hidden');
         }
         lastY = y;
@@ -5058,6 +5211,7 @@ syncBottomNavState('homePage');
 })();
 renderOrderHistory();
 bindSearchInput();
+bindInlineSearch();
 
 // Читаем shop из URL (для обратной совместимости)
 const _shopParam = new URLSearchParams(window.location.search).get('shop');
