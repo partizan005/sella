@@ -3431,6 +3431,20 @@ button, a, [onclick] { touch-action: manipulation; }
             <div class="search-results" id="searchResults"></div>
         </div>
 
+        <!-- СТРАНИЦА ОТЗЫВОВ -->
+        <div class="reviews-page" id="reviewsPage" style="display:none;padding:0 0 100px;">
+            <div class="reviews-page-header" style="position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--border);">
+                <button onclick="closeReviewsPage()" style="background:none;border:none;color:var(--text);cursor:pointer;padding:4px;display:flex;-webkit-tap-highlight-color:transparent;">
+                    <i data-lucide="arrow-left" style="width:22px;height:22px;"></i>
+                </button>
+                <div style="font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);">Отзывы</div>
+            </div>
+            <div style="padding:16px;">
+                <div id="reviewsPageSummary"></div>
+                <div id="reviewsPageList"></div>
+            </div>
+        </div>
+
        <!-- ПРОФИЛЬ -->
        <div class="order-history-page" id="profilePage" style="padding-bottom:100px;">
 
@@ -3620,7 +3634,7 @@ button, a, [onclick] { touch-action: manipulation; }
                         <div id="productReturnText" style="font-size:13px;color:var(--text-secondary);line-height:1.6;padding:4px 0;"></div>
                     </div>
                 </div>
-                <div id="productReviewsBlock" style="margin-top:0;">
+                <div id="productReviewsBlock" style="display:none;">
                     <div id="productReviewsSummary"></div>
                     <div id="productReviewsList"></div>
                 </div>
@@ -6056,10 +6070,13 @@ priceEl.innerHTML = `
     if (starsEl) {
         if (product._avgStars) {
             const stars = Array.from({length:5},(_,i)=>`<i data-lucide="star" style="width:14px;height:14px;color:${i<Math.round(product._avgStars)?'#F59E0B':'var(--border)'};${i<Math.round(product._avgStars)?'fill:#F59E0B;':''}"></i>`).join('');
-            starsEl.innerHTML = `<div style="display:flex;align-items:center;gap:3px;margin-bottom:6px;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">${product._avgStars}</span></div>`;
+            const cnt = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
+            starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${cnt}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
             starsEl.style.display = 'block';
         } else {
-            starsEl.style.display = 'none';
+            // нет отзывов — показываем приглашение оставить (тоже ведёт на страницу)
+            starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
+            starsEl.style.display = 'block';
         }
     }
     }
@@ -6406,61 +6423,109 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
     loadProductReviews(product.name);
 }
 
-        async function loadProductReviews(productName) {
-            const listEl = document.getElementById('productReviewsList');
-            if (!listEl) return;
+        let _currentReviewProduct = null;
+        function openReviewsPage() {
+            const p = window._openProduct;
+            if (!p) return;
+            _currentReviewProduct = p;
+            document.getElementById('productPage').style.display = 'none';
+            const rp = document.getElementById('reviewsPage');
+            if (rp) rp.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            loadReviewsPage(p.name);
+        }
+        function closeReviewsPage() {
+            const rp = document.getElementById('reviewsPage');
+            if (rp) rp.style.display = 'none';
+            document.getElementById('productPage').style.display = 'block';
+        }
 
-            listEl.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);padding:4px 0;">Загрузка...</div>`;
+        // Загрузка кратких данных отзывов для верхнего блока карточки (рейтинг + кол-во)
+        async function loadProductReviews(productName) {
+            try {
+                const { data } = await db.from('reviews')
+                    .select('stars')
+                    .eq('product_name', productName);
+                if (window._openProduct && data && data.length) {
+                    const avg = data.reduce((s, r) => s + r.stars, 0) / data.length;
+                    window._openProduct._avgStars = avg.toFixed(1);
+                    window._openProduct._reviewCount = data.length;
+                } else if (window._openProduct) {
+                    window._openProduct._avgStars = null;
+                    window._openProduct._reviewCount = 0;
+                }
+                // перерисовать верхний блок звёзд
+                _refreshStarsRow();
+            } catch(e) {}
+        }
+
+        function _refreshStarsRow() {
+            const product = window._openProduct;
+            const starsEl = document.getElementById('productStarsRow');
+            if (!starsEl || !product) return;
+            if (product._avgStars) {
+                const stars = Array.from({length:5},(_,i)=>`<i data-lucide="star" style="width:14px;height:14px;color:${i<Math.round(product._avgStars)?'#F59E0B':'var(--border)'};${i<Math.round(product._avgStars)?'fill:#F59E0B;':''}"></i>`).join('');
+                const cnt = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${cnt}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
+            } else {
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
+            }
+            starsEl.style.display = 'block';
+            if (window.renderLucide) window.renderLucide();
+        }
+
+        async function loadReviewsPage(productName) {
+            const listEl = document.getElementById('reviewsPageList');
+            const summaryEl = document.getElementById('reviewsPageSummary');
+            if (!listEl) return;
+            listEl.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);padding:8px 0;">Загрузка...</div>`;
 
             try {
                 const { data, error } = await db.from('reviews')
                     .select('stars, comment, buyer_telegram_id, created_at')
                     .eq('product_name', productName)
                     .order('created_at', { ascending: false })
-                    .limit(20);
-
-                const summaryEl = document.getElementById('productReviewsSummary');
+                    .limit(50);
 
                 if (error || !data || !data.length) {
                     if (summaryEl) summaryEl.innerHTML = '';
                     listEl.innerHTML = `
-                        <div style="text-align:center;padding:18px 8px 6px;">
-                            <div style="display:inline-flex;gap:3px;margin-bottom:10px;">
-                                ${Array.from({length:5},()=>`<i data-lucide="star" style="width:20px;height:20px;color:var(--border);"></i>`).join('')}
+                        <div style="text-align:center;padding:40px 8px;">
+                            <div style="display:inline-flex;gap:3px;margin-bottom:12px;">
+                                ${Array.from({length:5},()=>`<i data-lucide="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}
                             </div>
-                            <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">Здесь пока тихо</div>
-                            <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.4;max-width:240px;margin:0 auto;">Купите этот товар и поделитесь впечатлением — ваш отзыв увидят другие покупатели</div>
+                            <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div>
+                            <div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:260px;margin:0 auto;">Купите этот товар и поделитесь впечатлением — ваш отзыв увидят другие покупатели</div>
                         </div>`;
+                    if (window.renderLucide) window.renderLucide();
                     return;
                 }
 
                 const avg = (data.reduce((s, r) => s + r.stars, 0) / data.length);
                 const avgStr = avg.toFixed(1);
-
-                // Распределение по звёздам
                 const dist = [0,0,0,0,0];
                 data.forEach(r => { if (r.stars >= 1 && r.stars <= 5) dist[r.stars-1]++; });
 
                 if (summaryEl) {
                     const bigStars = Array.from({length:5}, (_, i) =>
-                        `<i data-lucide="star" style="width:16px;height:16px;color:${i < Math.round(avg) ? '#F59E0B' : 'var(--border)'};${i < Math.round(avg) ? 'fill:#F59E0B;' : ''}"></i>`
+                        `<i data-lucide="star" style="width:18px;height:18px;color:${i < Math.round(avg) ? '#F59E0B' : 'var(--border)'};${i < Math.round(avg) ? 'fill:#F59E0B;' : ''}"></i>`
                     ).join('');
                     const bars = [5,4,3,2,1].map(star => {
                         const count = dist[star-1];
                         const pct = data.length ? Math.round(count/data.length*100) : 0;
-                        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                            <span style="font-size:11px;color:var(--text-secondary);width:8px;">${star}</span>
-                            <div style="flex:1;height:5px;background:var(--border);border-radius:999px;overflow:hidden;">
+                        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+                            <span style="font-size:12px;color:var(--text-secondary);width:8px;">${star}</span>
+                            <div style="flex:1;height:6px;background:var(--border);border-radius:999px;overflow:hidden;">
                                 <div style="width:${pct}%;height:100%;background:#F59E0B;border-radius:999px;"></div>
                             </div>
                         </div>`;
                     }).join('');
                     summaryEl.innerHTML = `
-                        <div style="display:flex;gap:18px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border);">
+                        <div style="display:flex;gap:20px;align-items:center;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--border);">
                             <div style="text-align:center;flex-shrink:0;">
-                                <div style="font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--text);line-height:1;">${avgStr}</div>
-                                <div style="display:flex;gap:2px;margin:6px 0 4px;">${bigStars}</div>
-                                <div style="font-size:11px;color:var(--text-secondary);">${data.length} ${pluralReviews(data.length)}</div>
+                                <div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--text);line-height:1;">${avgStr}</div>
+                                <div style="display:flex;gap:2px;margin:8px 0 5px;">${bigStars}</div>
+                                <div style="font-size:12px;color:var(--text-secondary);">${data.length} ${pluralReviews(data.length)}</div>
                             </div>
                             <div style="flex:1;">${bars}</div>
                         </div>`;
@@ -6470,11 +6535,11 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                     const stars = Array.from({length: 5}, (_, i) =>
                         `<i data-lucide="star" style="width:13px;height:13px;color:${i < r.stars ? '#F59E0B' : 'var(--border)'};${i < r.stars ? 'fill:#F59E0B;' : ''}"></i>`
                     ).join('');
-                    const date = new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+                    const date = new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
                     return `
-                        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
-                            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-                                <div style="width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <div style="padding:14px 0;border-bottom:1px solid var(--border);">
+                            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                                <div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                                     <i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i>
                                 </div>
                                 <div style="flex:1;min-width:0;">
@@ -6482,11 +6547,12 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                                 </div>
                                 <span style="font-size:11px;color:var(--text-secondary);">${date}</span>
                             </div>
-                            ${r.comment ? `<div style="font-size:13px;color:var(--text);line-height:1.5;padding-left:42px;">${escHtml(r.comment)}</div>` : ''}
+                            ${r.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(r.comment)}</div>` : ''}
                         </div>`;
                 }).join('');
+                if (window.renderLucide) window.renderLucide();
             } catch(e) {
-                listEl.innerHTML = '';
+                listEl.innerHTML = '<div style="padding:8px 0;color:var(--text-secondary);">Не удалось загрузить отзывы</div>';
             }
         }
 
@@ -7076,26 +7142,30 @@ function renderCart() {
                         const sizeStock = fresh && fresh.size_stock && typeof fresh.size_stock === 'object' ? fresh.size_stock : null;
 
                         let row = '';
+                        const _selSize = (item.size || '').trim();
+                        const _selColor = (item.color || '').trim();
+                        // РАЗМЕР: select только если есть выбор (>1) И каталог доступен; иначе показываем выбранный статикой
                         if (availableSizes.length > 1) {
                             row += `<select class="cart-variant-select" onchange="changeCartVariant(${index}, 'size', this.value)" onclick="event.stopPropagation()">
-                                <option value="">Без размера</option>
+                                <option value="" ${!_selSize ? 'selected' : ''}>Без размера</option>
                                 ${availableSizes.map(s => {
                                     const st = sizeStock ? sizeStock[s] : undefined;
                                     const isOut = st === 0;
-                                    return `<option value="${escHtml(s)}" ${item.size === s ? 'selected' : ''} ${isOut ? 'disabled' : ''}>Размер: ${escHtml(s)}${isOut ? ' (нет)' : ''}</option>`;
+                                    return `<option value="${escHtml(s)}" ${_selSize === s.trim() ? 'selected' : ''} ${isOut ? 'disabled' : ''}>Размер: ${escHtml(s)}${isOut ? ' (нет)' : ''}</option>`;
                                 }).join('')}
                             </select>`;
-                        } else if (item.size) {
-                            row += `<span class="cart-variant-static">Размер: ${escHtml(item.size)}</span>`;
+                        } else if (_selSize) {
+                            row += `<span class="cart-variant-static">Размер: ${escHtml(_selSize)}</span>`;
                         }
 
+                        // ЦВЕТ
                         if (availableColors.length > 1) {
                             row += `<select class="cart-variant-select" onchange="changeCartVariant(${index}, 'color', this.value)" onclick="event.stopPropagation()">
-                                <option value="">Без цвета</option>
-                                ${availableColors.map(c => `<option value="${escHtml(c)}" ${item.color === c ? 'selected' : ''}>Цвет: ${escHtml(c)}</option>`).join('')}
+                                <option value="" ${!_selColor ? 'selected' : ''}>Без цвета</option>
+                                ${availableColors.map(c => `<option value="${escHtml(c)}" ${_selColor === c.trim() ? 'selected' : ''}>Цвет: ${escHtml(c)}</option>`).join('')}
                             </select>`;
-                        } else if (item.color) {
-                            row += `<span class="cart-variant-static">Цвет: ${escHtml(item.color)}</span>`;
+                        } else if (_selColor) {
+                            row += `<span class="cart-variant-static">Цвет: ${escHtml(_selColor)}</span>`;
                         }
 
                         return row ? `<div class="cart-variant-row">${row}</div>` : '';
