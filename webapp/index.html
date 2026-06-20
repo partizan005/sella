@@ -315,7 +315,7 @@ letter-spacing: -0.1px;
 }
 
 .home-pick-media {
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 3 / 4;
     display: grid;
     place-items: center;
     background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 90%, white 10%), var(--bg));
@@ -324,7 +324,7 @@ letter-spacing: -0.1px;
 .home-pick-media img {
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
     display: block;
 }
@@ -334,7 +334,7 @@ letter-spacing: -0.1px;
     flex-direction: column;
     flex: 1;
     padding: 10px 12px 12px;
-    min-height: 132px;
+    min-height: 88px;
     text-align: center;
     align-items: center;
 }
@@ -746,14 +746,19 @@ letter-spacing: -0.1px;
         .category-hero {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 95%, white 5%), var(--surface));
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 18px 18px 16px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 4px 2px 2px;
             margin-bottom: 14px;
-            min-height: 92px;
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+            min-height: 0;
+            box-shadow: none;
         }
+        .category-hero-kicker,
+        .category-hero-subtitle,
+        .category-hero-chip { display: none !important; }
+        .category-hero::before,
+        .category-hero::after { display: none !important; }
         .category-hero::before {
             content: '';
             position: absolute;
@@ -836,7 +841,7 @@ letter-spacing: -0.1px;
     text-transform: uppercase;
    
 }
-        .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 8px; }
+        .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 8px; }
 
 /* === БЕЙДЖИ И НОВЫЕ ЭЛЕМЕНТЫ КАРТОЧКИ === */
 .discount-badge {
@@ -988,7 +993,7 @@ letter-spacing: -0.1px;
     flex-shrink: 0;
     background: var(--surface, #fff);
     border: 1px solid var(--border, #e5dfd7);
-    color: var(--text-primary, #2b2620);
+    color: var(--accent);
     border-radius: 16px;
     padding: 6px 14px;
     font-size: 13px;
@@ -1001,7 +1006,7 @@ letter-spacing: -0.1px;
 .filter-chip.active {
     background: var(--accent, #7A5C43);
     border-color: var(--accent, #7A5C43);
-    color: #fff;
+    color: var(--bg);
 }
 .filter-row {
     display: flex;
@@ -1017,7 +1022,7 @@ letter-spacing: -0.1px;
     flex-shrink: 0;
     background: var(--surface, #fff);
     border: none;
-    color: var(--text-primary, #2b2620);
+    color: var(--accent);
     border-radius: 20px;
     padding: 6px 12px;
     font-size: 12px;
@@ -1060,7 +1065,7 @@ letter-spacing: -0.1px;
             height: 34px;
             border-radius: 50%;
             border: none;
-            background: color-mix(in srgb, var(--surface) 80%, transparent);
+            background: color-mix(in srgb, var(--accent) 80%, transparent);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -1101,14 +1106,7 @@ letter-spacing: -0.1px;
             flex-direction: column;
             margin-bottom: 5px;
         }
-        .product-card::before {
-            content: '';
-            position: absolute;
-            inset: 0 auto 0 0;
-            width: 3px;
-            background: linear-gradient(180deg, var(--accent), transparent);
-            opacity: 0.7;
-        }
+        
         .product-card:active {
             transform: scale(0.985);
             border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
@@ -2015,9 +2013,9 @@ letter-spacing: -0.1px;
 .cart-variant-select {
     background: var(--surface-2, #f5f0e8);
     border: 1px solid var(--border, #ddd);
-    color: var(--text, #2b2620);
+    color: var(--bg);
     border-radius: 8px;
-    padding: 3px 6px;
+    padding: 7px 14px;
     font-size: 11px;
     font-weight: 600;
     font-family: inherit;
@@ -2169,8 +2167,9 @@ img {
 .cart-action-btn {
     width: 32px;
     height: 32px;
+    border-radius: 30px;
     border: none;
-    background: var(--bg);
+    background: var(--border);
     display: flex;
     transform: scale(1.2);
     align-items: center;
@@ -2508,7 +2507,7 @@ img {
     opacity: 0.75;
 }
 
-/* Сам контейнер — подложка край-в-край, прижата к низу (Ozon/WB стиль) */
+/* Сам контейнер — подложка край-в-край, стеклянная глубина (премиум) */
 .bottom-nav {
     position: fixed;
     left: 0;
@@ -2518,11 +2517,17 @@ img {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     box-sizing: border-box;
-    background: var(--surface);
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--surface) 88%, transparent),
+        color-mix(in srgb, var(--surface) 97%, transparent));
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
     border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-    box-shadow: 0 -2px 16px rgba(0,0,0,0.10);
+    box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
+        0 -6px 24px rgba(0,0,0,0.12);
 }
 
 .bottom-nav.hidden {
@@ -3582,10 +3587,10 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div class="order-field">
                     <div class="order-label">Адрес ПВЗ СДЭК</div>
                     <input class="order-input" id="orderDeliveryAddress" type="text" placeholder="Город, ПВЗ или адрес выдачи" autocomplete="street-address">
-                    <a class="cdek-find-link" href="https://www.cdek.ru/ru/offices" target="_blank" rel="noopener">🔗 Найти ПВЗ на сайте СДЭК</a>
+                    <a class="cdek-find-link" href="https://www.cdek.ru/ru/offices" target="_blank" rel="noopener">Найти ПВЗ на сайте СДЭК</a>
                     <div class="field-error" id="orderDeliveryAddressError"></div>
                 </div>
-                <div class="delivery-note">ℹ️ Отправим в любую точку России. Доставка оплачивается при получении по тарифам СДЭК.</div>
+                <div class="delivery-note">Отправим в любую точку России. Доставка оплачивается при получении по тарифам СДЭК.</div>
             </div>
 
             <!-- Общие поля -->
@@ -5785,7 +5790,6 @@ async function loadProducts(category) {
     ${item.previous_price && Number(item.previous_price) > Number(item.price)
         ? `<span style="text-decoration:line-through;color:var(--text-secondary);font-weight:400;font-size:11px;margin-left:5px;">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
 </div>
-                        <button class="home-pick-btn" onclick="event.stopPropagation();addToCartByCatalogIndex(${index})">В корзину</button>
                     </div>
                 </div>
             `).join('');
@@ -6970,7 +6974,7 @@ function renderCart() {
                     <span>${qty}</span>
                     <button onclick="event.stopPropagation();changeQty(${index}, 1)">+</button>
                 </div>
-                <div style="display:flex;gap:6px;">
+                <div style="display:flex;gap:9px;margin-right:4px">
                     <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${favId}');renderCart();">
                         <i data-lucide="heart" style="width:15px;height:15px;color:${isFav ? '#e95b4f' : 'var(--text-secondary)'};${isFav ? 'fill:#e95b4f;' : ''}"></i>
                     </button>
@@ -7177,14 +7181,14 @@ let selectedDeliveryMethod = 'pickup';
                         const cityPart = s.pickup_city ? escHtml(s.pickup_city) + ', ' : '';
                         return `
                             <div class="pickup-shop-card">
-                                <div class="pickup-shop-name">🏪 ${escHtml(s.shop_name)}</div>
-                                <div class="pickup-shop-addr">📍 ${cityPart}${escHtml(s.pickup_address)}</div>
+                                <div class="pickup-shop-name">${escHtml(s.shop_name)}</div>
+                                <div class="pickup-shop-addr"><i data-lucide="map-pin" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>${cityPart}${escHtml(s.pickup_address)}</div>
                             </div>`;
                     } else {
                         return `
                             <div class="pickup-shop-card unavailable">
-                                <div class="pickup-shop-name">🏪 ${escHtml(s.shop_name)}</div>
-                                <div class="pickup-shop-warn">⚠️ Самовывоз недоступен — выберите «Доставка по России»</div>
+                                <div class="pickup-shop-name">${escHtml(s.shop_name)}</div>
+                                <div class="pickup-shop-warn">Самовывоз недоступен — выберите «Доставка по России»</div>
                             </div>`;
                     }
                 }).join('');
@@ -7432,15 +7436,15 @@ let selectedDeliveryMethod = 'pickup';
                     online:      'Онлайн',
                     on_delivery: 'При получении',
                 };
-                const methodLabel = methodValue === 'pickup' ? '🏪 Самовывоз' : '📦 Доставка СДЭК';
+                const methodLabel = methodValue === 'pickup' ? 'Самовывоз' : 'Доставка СДЭК';
                 let addressForHistory;
                 if (methodValue === 'pickup') {
                     const lines = pickupShopsCache.map(s =>
                         `${s.shop_name}: ${s.pickup_city ? s.pickup_city + ', ' : ''}${s.pickup_address}`
                     ).join('\n');
-                    addressForHistory = `${methodLabel}\n${lines}\n💳 ${paymentLabels[paymentValue]}`;
+                    addressForHistory = `${methodLabel}\n${lines}\n${paymentLabels[paymentValue]}`;
                 } else {
-                    addressForHistory = `${methodLabel}\n${deliveryAddressValue}\n💳 ${paymentLabels[paymentValue]}`;
+                    addressForHistory = `${methodLabel}\n${deliveryAddressValue}\n${paymentLabels[paymentValue]}`;
                 }
 
                 const orderId = result.order_id;
@@ -7453,7 +7457,7 @@ let selectedDeliveryMethod = 'pickup';
                 updateCartBadge();
                 renderCart();
                 renderOrderHistory();
-                showToast('Заказ принят! Мы свяжемся с вами 🎉');
+                showToast('Заказ принят! Мы свяжемся с вами');
                 setTimeout(() => openProfile(), 1800);
 
             } catch (e) {
