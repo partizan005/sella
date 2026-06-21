@@ -2266,6 +2266,112 @@ img {
             color: var(--text-secondary);
         }
         .checkout-hint i { color: var(--text-secondary); }
+        .order-success {
+            display: none;
+            padding: 0 0 40px;
+            animation: fadeInUp 0.35s ease both;
+        }
+        .os-head {
+            text-align: center;
+            padding: 36px 24px 28px;
+            border-bottom: 1px solid var(--border);
+        }
+        .os-check {
+            width: 62px; height: 62px;
+            border-radius: 50%;
+            background: rgba(46,160,103,0.14);
+            color: #2EA067;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px;
+        }
+        .os-title {
+            font-family: var(--font-display);
+            font-size: 22px; font-weight: 800;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+        .os-subtitle {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        .os-section {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+        }
+        .os-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .os-row + .os-row { margin-top: 11px; }
+        .os-label { font-size: 13px; color: var(--text-secondary); }
+        .os-value { font-size: 13.5px; font-weight: 600; color: var(--text); }
+        .os-shops-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 15px;
+        }
+        .os-shop {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .os-shop + .os-shop { margin-top: 16px; }
+        .os-shop-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+        .os-shop-id { font-size: 12px; color: var(--text-secondary); font-family: 'SF Mono', ui-monospace, monospace; }
+        .os-shop-actions { display: flex; align-items: center; gap: 12px; }
+        .os-shop-total { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
+        .os-contact-btn {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: none;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-size: 12px; font-weight: 600;
+            padding: 6px 11px;
+            border-radius: 9px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            margin-top: 8px;
+        }
+        .os-total-section { border-bottom: none; }
+        .os-total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 18px;
+        }
+        .os-total-label { font-size: 15px; font-weight: 700; color: var(--text); }
+        .os-total-value { font-family: var(--font-display); font-size: 23px; font-weight: 800; color: var(--text); }
+        .os-note {
+            display: flex; align-items: flex-start; gap: 8px;
+            padding: 13px 14px;
+            background: var(--surface);
+            border-radius: 12px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+        .os-note i { color: var(--accent); }
+        .os-btn-primary {
+            width: 100%;
+            margin-top: 16px;
+            background: var(--button);
+            color: white;
+            border: none;
+            border-radius: 13px;
+            padding: 15px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: var(--font-ui);
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            -webkit-tap-highlight-color: transparent;
+        }
         .order-page { display: none; padding: 16px; }
         .order-title { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 20px; }
         .order-field { margin-bottom: 14px; }
@@ -3707,6 +3813,31 @@ button, a, [onclick] { touch-action: manipulation; }
         </div>
 
         <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
+        <!-- ЭКРАН УСПЕШНОГО ЗАКАЗА -->
+        <div class="order-success" id="orderSuccessPage" style="display:none;">
+            <div class="os-head">
+                <div class="os-check"><i data-lucide="check" style="width:30px;height:30px;stroke-width:2.5;"></i></div>
+                <div class="os-title">Заказ оформлен</div>
+                <div class="os-subtitle" id="osSubtitle"></div>
+            </div>
+            <div class="os-section" id="osDeliveryBlock">
+                <div class="os-row"><span class="os-label">Доставка</span><span class="os-value" id="osDelivery">—</span></div>
+                <div class="os-row" id="osPickupRow" style="display:none;"><span class="os-label">Пункт выдачи</span><span class="os-value" id="osPickup">—</span></div>
+            </div>
+            <div class="os-section">
+                <div class="os-shops-label" id="osShopsLabel">Магазин</div>
+                <div id="osShopsList"></div>
+            </div>
+            <div class="os-section os-total-section">
+                <div class="os-total-row"><span class="os-total-label">К оплате</span><span class="os-total-value" id="osTotal">0 ₽</span></div>
+                <div class="os-note">
+                    <i data-lucide="package" style="width:16px;height:16px;flex-shrink:0;margin-top:1px;"></i>
+                    <span>Статус заказа доступен в разделе «Мои заказы»</span>
+                </div>
+                <button class="os-btn-primary" onclick="closeOrderSuccess()">Перейти к заказам</button>
+            </div>
+        </div>
+
         <div class="order-page" id="orderPage">
             <div class="order-title">Оформление</div>
 
@@ -4554,7 +4685,7 @@ loadOrderHistory();
         }
 
         function updatePage(pageId) {
-            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','searchPage','productPage','cartPage','orderPage','orderSuccessPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
@@ -7603,6 +7734,100 @@ let selectedDeliveryMethod = 'pickup';
             });
         }
 
+        function showOrderSuccess(result, deliveryInfo) {
+            const orders = result.orders || [];
+            const multi = orders.length > 1;
+
+            // Подзаголовок
+            const subtitle = document.getElementById('osSubtitle');
+            if (subtitle) {
+                subtitle.innerText = multi
+                    ? `Товары из ${orders.length} магазинов отправлены продавцам. Каждый свяжется с вами для подтверждения и согласования оплаты.`
+                    : 'Заказ отправлен продавцу. Он свяжется с вами для подтверждения и согласования оплаты.';
+            }
+
+            // Доставка
+            const osDelivery = document.getElementById('osDelivery');
+            const osPickupRow = document.getElementById('osPickupRow');
+            const osPickup = document.getElementById('osPickup');
+            if (deliveryInfo.method === 'pickup') {
+                if (osDelivery) osDelivery.innerText = 'Самовывоз';
+                if (osPickupRow && deliveryInfo.pickupShops && deliveryInfo.pickupShops.length) {
+                    const s = deliveryInfo.pickupShops[0];
+                    const addr = (s.pickup_city ? s.pickup_city + ', ' : '') + (s.pickup_address || '');
+                    if (osPickup) osPickup.innerText = addr || '—';
+                    osPickupRow.style.display = 'flex';
+                } else if (osPickupRow) {
+                    osPickupRow.style.display = 'none';
+                }
+            } else {
+                if (osDelivery) osDelivery.innerText = 'СДЭК по РФ';
+                if (osPickupRow) {
+                    if (deliveryInfo.deliveryAddress) {
+                        const lbl = osPickupRow.querySelector('.os-label');
+                        if (lbl) lbl.innerText = 'Адрес';
+                        if (osPickup) osPickup.innerText = deliveryInfo.deliveryAddress;
+                        osPickupRow.style.display = 'flex';
+                    } else {
+                        osPickupRow.style.display = 'none';
+                    }
+                }
+            }
+
+            // Магазины
+            const osShopsLabel = document.getElementById('osShopsLabel');
+            if (osShopsLabel) osShopsLabel.innerText = multi ? `Магазинов: ${orders.length}` : 'Магазин';
+            const osShopsList = document.getElementById('osShopsList');
+            if (osShopsList) {
+                osShopsList.innerHTML = orders.map(o => {
+                    const shortId = String(o.order_id).slice(-7);
+                    const contactBtn = o.telegram_id
+                        ? `<button class="os-contact-btn" onclick="contactSellerFromOrder('${escHtml(String(o.telegram_id))}')"><i data-lucide="message-circle" style="width:13px;height:13px;"></i>Написать</button>`
+                        : '';
+                    return `
+                        <div class="os-shop">
+                            <div style="min-width:0;">
+                                <div class="os-shop-name">${escHtml(o.shop_name || 'Магазин')}</div>
+                                <div class="os-shop-id">#${escHtml(shortId)}</div>
+                                ${contactBtn}
+                            </div>
+                            <div class="os-shop-total">${Number(o.total).toLocaleString('ru-RU')} ₽</div>
+                        </div>`;
+                }).join('');
+            }
+
+            // Итого
+            const osTotal = document.getElementById('osTotal');
+            if (osTotal) osTotal.innerText = `${Number(result.total).toLocaleString('ru-RU')} ₽`;
+
+            // Показ экрана (прячем все остальные)
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+            const screen = document.getElementById('orderSuccessPage');
+            if (screen) screen.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'auto' });
+            if (window.renderLucide) window.renderLucide();
+
+            // Прячем нижний бар на этом экране
+            const nav = document.getElementById('bottomNav');
+            if (nav) nav.classList.add('hidden');
+        }
+
+        function contactSellerFromOrder(sellerTgId) {
+            if (!sellerTgId) return;
+            try {
+                tg.openTelegramLink(`https://t.me/nevo_app_bot?start=contact_${sellerTgId}`);
+            } catch(e) {}
+        }
+
+        function closeOrderSuccess() {
+            const screen = document.getElementById('orderSuccessPage');
+            if (screen) screen.style.display = 'none';
+            openProfile();
+        }
+
         async function confirmOrder() {
             const submitBtn = document.querySelector('.order-submit');
             const name           = document.getElementById('orderName');
@@ -7742,8 +7967,13 @@ let selectedDeliveryMethod = 'pickup';
                 updateCartBadge();
                 renderCart();
                 renderOrderHistory();
-                showToast('Заказ принят! Мы свяжемся с вами');
-                setTimeout(() => openProfile(), 1800);
+
+                // Показываем премиальный экран подтверждения
+                showOrderSuccess(result, {
+                    method: methodValue,
+                    deliveryAddress: deliveryAddressValue,
+                    pickupShops: pickupShopsCache
+                });
 
             } catch (e) {
                 console.error('order error:', e);

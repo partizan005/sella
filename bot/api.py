@@ -306,6 +306,19 @@ async def send_order(request):
         delivery_label = DELIVERY_LABELS.get(delivery_method, "—")
         payment_label  = PAYMENT_LABELS.get(payment_method, "—")
 
+        # Чистые лейблы для покупателя (без эмодзи — премиум-стиль)
+        DELIVERY_LABELS_CLEAN = {
+            "pickup": "Доставка: Самовывоз",
+            "cdek":   "Доставка: СДЭК по РФ",
+        }
+        PAYMENT_LABELS_CLEAN = {
+            "online":      "Оплата: онлайн",
+            "on_delivery": "Оплата: при получении",
+            "ask_seller":  "Оплата: согласуется с продавцом",
+        }
+        delivery_label_clean = DELIVERY_LABELS_CLEAN.get(delivery_method, "—")
+        payment_label_clean  = PAYMENT_LABELS_CLEAN.get(payment_method, "—")
+
         def _shop_pickup_line(seller_obj, prefix="📍 Забрать:"):
             if not seller_obj:
                 return ""
@@ -426,40 +439,38 @@ async def send_order(request):
                          "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
                     ])
                 buyer_text = (
-                    f"✅ Заказ принят\n\n"
-                    f"🏪 {only['shop_name']}\n"
-                    f"🆔 #{only_short}\n\n"
-                    f"{delivery_label}\n"
-                    f"{payment_label}\n"
+                    f"Заказ оформлен\n\n"
+                    f"{only['shop_name']}\n"
+                    f"Номер заказа: #{only_short}\n\n"
+                    f"{delivery_label_clean}\n"
+                    f"{payment_label_clean}\n"
                     f"{buyer_addr_block}\n"
-                    f"━━━━━━━━━━━━\n\n"
-                    f"💵 Сумма: {only['total']:,} ₽\n\n"
-                    f"📞 Продавец свяжется с вами в ближайшее время.\n\n"
-                    f"📦 Отслеживайте статус в разделе «Мои заказы»."
+                    f"К оплате: {only['total']:,} ₽\n\n"
+                    f"Продавец свяжется с вами для подтверждения и согласования оплаты.\n"
+                    f"Статус заказа — в разделе «Мои заказы»."
                 )
             else:
                 breakdown_parts = []
                 for o in created_orders:
                     pickup_line = ""
                     if delivery_method == "pickup":
-                        pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍")
+                        pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="Пункт выдачи:")
                     breakdown_parts.append(
-                        f"🏪 {o['shop_name']}\n🆔 #{o['order_id'][-7:]}\n💰 {o['total']:,} ₽\n{pickup_line}".rstrip()
+                        f"{o['shop_name']}\n#{o['order_id'][-7:]} · {o['total']:,} ₽\n{pickup_line}".rstrip()
                     )
 
-                cdek_top = f"📍 Доставка СДЭК: {delivery_address}\n\n" if delivery_method == "cdek" else ""
+                cdek_top = f"Доставка СДЭК: {delivery_address}\n\n" if delivery_method == "cdek" else ""
 
                 buyer_text = (
-                    f"✅ Заказ принят\n\n"
-                    f"Ваш заказ разделён на {len(created_orders)} магазина.\n\n"
-                    f"{delivery_label}\n"
-                    f"{payment_label}\n\n"
+                    f"Заказ оформлен\n\n"
+                    f"Магазинов: {len(created_orders)}\n\n"
+                    f"{delivery_label_clean}\n"
+                    f"{payment_label_clean}\n\n"
                     f"{cdek_top}"
                     + "\n\n".join(breakdown_parts)
-                    + f"\n\n━━━━━━━━━━━━\n\n"
-                    f"💵 Общая сумма: {total_calculated:,} ₽\n\n"
-                    f"📞 Каждый продавец свяжется с вами отдельно.\n\n"
-                    f"📦 Отслеживайте статус в разделе «Мои заказы»."
+                    + f"\n\nК оплате: {total_calculated:,} ₽\n\n"
+                    f"Каждый продавец свяжется с вами отдельно для подтверждения и согласования оплаты.\n"
+                    f"Статус заказа — в разделе «Мои заказы»."
                 )
                 inline_keyboard = [[
                     {"text": "📦 Мои заказы",
@@ -481,7 +492,7 @@ async def send_order(request):
         return web.json_response({
             "ok": True,
             "orders": [
-                {"order_id": o["order_id"], "seller_id": o["seller_id"], "shop_name": o["shop_name"], "total": o["total"]}
+                {"order_id": o["order_id"], "seller_id": o["seller_id"], "shop_name": o["shop_name"], "total": o["total"], "telegram_id": o.get("telegram_id")}
                 for o in created_orders
             ],
             "total": total_calculated,
