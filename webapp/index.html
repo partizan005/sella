@@ -3434,9 +3434,6 @@ button, a, [onclick] { touch-action: manipulation; }
         <!-- СТРАНИЦА ОТЗЫВОВ -->
         <div class="reviews-page" id="reviewsPage" style="display:none;padding:0 0 100px;">
             <div class="reviews-page-header" style="position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--border);">
-                <button onclick="closeReviewsPage()" style="background:none;border:none;color:var(--text);cursor:pointer;padding:4px;display:flex;-webkit-tap-highlight-color:transparent;">
-                    <i data-lucide="arrow-left" style="width:22px;height:22px;"></i>
-                </button>
                 <div style="font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);">Отзывы</div>
             </div>
             <div style="padding:16px;">
@@ -3968,12 +3965,9 @@ async function toggleFavorite(productId) {
     // Обновляем локально сразу — UI реагирует мгновенно
     if (wasFav) {
         favorites = favorites.filter(f => f !== id);
-        showToast('Удалено из избранного');
     } else {
         favorites.push(id);
         trackEvent(id, 'favorite');
-        showToast('Добавлено в избранное ❤️');
-        
     }
     saveFavorites();
     updateFavBadge();
@@ -6433,11 +6427,26 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             if (rp) rp.style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'auto' });
             loadReviewsPage(p.name);
+            // Нативная кнопка "назад" Telegram ведёт обратно к товару
+            try {
+                if (tg.BackButton) {
+                    tg.BackButton.offClick(goBack);
+                    tg.BackButton.onClick(closeReviewsPage);
+                    tg.BackButton.show();
+                }
+            } catch(e) {}
         }
         function closeReviewsPage() {
             const rp = document.getElementById('reviewsPage');
             if (rp) rp.style.display = 'none';
             document.getElementById('productPage').style.display = 'block';
+            // Возвращаем кнопку "назад" к обычному поведению товара
+            try {
+                if (tg.BackButton) {
+                    tg.BackButton.offClick(closeReviewsPage);
+                    tg.BackButton.onClick(goBack);
+                }
+            } catch(e) {}
         }
 
         // Загрузка кратких данных отзывов для верхнего блока карточки (рейтинг + кол-во)
