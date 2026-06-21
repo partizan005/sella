@@ -1939,9 +1939,19 @@ letter-spacing: -0.1px;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 18px;
-            padding: 22px 18px;
+            padding: 36px 22px;
             text-align: center;
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.04);
+        }
+        .cart-empty-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--accent) 12%, transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
         }
         .cart-empty-title {
             font-family: 'Manrope', sans-serif;
@@ -1954,20 +1964,23 @@ letter-spacing: -0.1px;
             font-size: 14px;
             line-height: 1.5;
             color: var(--text-secondary);
-            margin-bottom: 16px;
+            margin-bottom: 18px;
+            max-width: 240px;
+            margin-left: auto;
+            margin-right: auto;
         }
         .cart-empty-btn {
-            width: 100%;
-            background: var(--button);
-            color: white;
-            border: none;
-            padding: 14px;
+            background: transparent;
+            color: var(--accent);
+            border: 1.5px solid var(--accent);
+            padding: 12px 28px;
             border-radius: 12px;
-            font-size: 15px;
+            font-size: 14px;
             font-family: 'Manrope', sans-serif;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .cart-shop-group {
@@ -2002,6 +2015,22 @@ letter-spacing: -0.1px;
     font-size: 13px;
     font-weight: 700;
     color: var(--accent, #7A5C43);
+}
+.cart-shop-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary, #888);
+    font-weight: 600;
+    margin-top: 3px;
+}
+.cart-stock-left {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #C77D2E;
+    letter-spacing: 0.2px;
 }
 .cart-shop-saving {
     margin-top: 8px;
@@ -2226,6 +2255,17 @@ img {
         }
         .checkout-btn:active { opacity: 0.92; transform: translateY(1px); }
         .checkout-btn:hover { box-shadow: 0 12px 22px rgba(122, 92, 67, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.20); }
+        .checkout-hint {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            margin-top: 11px;
+            padding: 0 2px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: var(--text-secondary);
+        }
+        .checkout-hint i { color: var(--text-secondary); }
         .order-page { display: none; padding: 16px; }
         .order-title { font-family: 'Manrope', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 20px; }
         .order-field { margin-bottom: 14px; }
@@ -3655,10 +3695,14 @@ button, a, [onclick] { touch-action: manipulation; }
             <div id="cartItems"></div>
             <div class="cart-total" id="cartTotal" style="display:none">
                 <div class="cart-total-row">
-                    <div class="cart-total-label">Итого:</div>
+                    <div class="cart-total-label">К оплате:</div>
                     <div class="cart-total-price" id="cartTotalPrice"></div>
                 </div>
                 <button class="checkout-btn" id="openOrderBtn" onclick="openOrder()">Оформить заказ</button>
+                <div class="checkout-hint">
+                    <i data-lucide="info" style="width:13px;height:13px;flex-shrink:0;margin-top:1px;"></i>
+                    <span>После оформления вы выберете доставку и свяжетесь с продавцом для оплаты</span>
+                </div>
             </div>
         </div>
 
@@ -7079,11 +7123,13 @@ function renderCart() {
     if (!Array.isArray(cart) || cart.length === 0) {
         container.innerHTML = `
             <div class="cart-empty">
+                <div class="cart-empty-icon"><i data-lucide="shopping-bag" style="width:30px;height:30px;color:var(--accent);"></i></div>
                 <div class="cart-empty-title">Корзина пуста</div>
-                <div class="cart-empty-text">Добавьте товары, чтобы собрать заказ и перейти к оформлению.</div>
-                <button class="cart-empty-btn" onclick="goHome()">Вернуться к покупкам</button>
+                <div class="cart-empty-text">Загляните в каталог — там уже ждут новинки от наших магазинов</div>
+                <button class="cart-empty-btn" onclick="goHome()">Перейти к покупкам</button>
             </div>
         `;
+        if (window.renderLucide) window.renderLucide();
         const totalEl = document.getElementById('cartTotal');
         if (totalEl) totalEl.style.display = 'none';
         const openOrderBtn = document.getElementById('openOrderBtn');
@@ -7114,6 +7160,7 @@ function renderCart() {
             groups[key] = {
                 shop_name: item.shop_name || 'Магазин',
                 shop_slug: item.shop_slug || null,
+                seller_id: item.seller_id || null,
                 items: [],
                 indices: []
             };
@@ -7179,6 +7226,21 @@ function renderCart() {
 
                         return row ? `<div class="cart-variant-row">${row}</div>` : '';
                     })()}
+                    ${(() => {
+                        // Остаток: показываем только когда мало (≤5), под характеристиками, без эмодзи
+                        const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+                        if (!fresh) return '';
+                        let stockLeft = null;
+                        const sel = (item.size || '').trim();
+                        if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
+                            stockLeft = Number(fresh.size_stock[sel]);
+                        } else if (fresh.stock != null) {
+                            stockLeft = Number(fresh.stock);
+                        }
+                        if (stockLeft == null || isNaN(stockLeft) || stockLeft <= 0 || stockLeft > 5) return '';
+                        const label = stockLeft <= 2 ? `Последние ${stockLeft} шт.` : `Осталось ${stockLeft} шт.`;
+                        return `<div class="cart-stock-left">${label}</div>`;
+                    })()}
                 </div>
             </div>
             <div class="cart-bottom">
@@ -7209,7 +7271,17 @@ function renderCart() {
             return `
             <div class="cart-shop-group">
                 <div class="cart-shop-header">
-                    <div class="cart-shop-name">${escHtml(group.shop_name)}</div>
+                    <div style="min-width:0;">
+                        <div class="cart-shop-name">${escHtml(group.shop_name)}</div>
+                        ${(() => {
+                            // Рейтинг продавца из товаров каталога
+                            if (!group.seller_id) return '';
+                            const sellerProducts = (window._catalog || []).filter(p => String(p.seller_id) === String(group.seller_id) && p._avgStars);
+                            if (!sellerProducts.length) return '';
+                            const avg = sellerProducts.reduce((s, p) => s + parseFloat(p._avgStars), 0) / sellerProducts.length;
+                            return `<div class="cart-shop-rating"><i data-lucide="star" style="width:12px;height:12px;color:#F59E0B;fill:#F59E0B;"></i>${avg.toFixed(1)}</div>`;
+                        })()}
+                    </div>
                     <div class="cart-shop-total">${groupTotal.toLocaleString()} ₽</div>
                 </div>
                 ${itemsHtml}
