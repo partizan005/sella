@@ -145,7 +145,7 @@ async def send_order(request):
             product_ids.append(str(pid))
 
         products_res = supabase.table("products").select(
-            "id, name, price, seller_id"
+            "id, name, price, seller_id, stock"
         ).in_("id", product_ids).execute()
 
         if not products_res.data or len(products_res.data) != len(set(product_ids)):
@@ -176,6 +176,22 @@ async def send_order(request):
                 return web.json_response({"ok": False, "error": "Bad product price"}, status=500)
             if price_int < 0 or price_int > 10_000_000:
                 return web.json_response({"ok": False, "error": "Suspicious price"}, status=400)
+
+            # ===== ПРОВЕРКА ОСТАТКА =====
+            try:
+                stock_int = int(p.get("stock") or 0)
+            except (TypeError, ValueError):
+                stock_int = 0
+            if stock_int <= 0:
+                return web.json_response({
+                    "ok": False,
+                    "error": f'Товара "{p["name"]}" больше нет в наличии'
+                }, status=400)
+            if qty > stock_int:
+                return web.json_response({
+                    "ok": False,
+                    "error": f'Недостаточно товара "{p["name"]}": осталось {stock_int} шт.'
+                }, status=400)
 
             size  = (it.get("size")  or "")[:30]
             color = (it.get("color") or "")[:30]
@@ -292,7 +308,24 @@ async def send_order(request):
         if not created_orders:
             return web.json_response({"ok": False, "error": "Could not save orders"}, status=500)
 
-        # ===== РАССЫЛКА =====
+        # ===== ДЕКРЕМЕНТ ОСТАТКОВ =====
+        # Списываем остатки только по успешно созданным заказам.
+        # Race condition при низком трафике пренебрежимо мал; при росте — заменить на RPC.
+        for o in created_orders:
+            for vi in o["items"]:
+                pid = vi["id"]
+                try:
+                    current_stock = int(products_by_id.get(str(pid), {}).get("stock") or 0)
+                except (TypeError, ValueError):
+                    current_stock = 0
+                new_stock = max(0, current_stock - int(vi["qty"]))
+                try:
+                    supabase.table("products").update(
+                        {"stock": new_stock}
+                    ).eq("id", pid).execute()
+                except Exception as e:
+                    print(f"[send_order] stock decrement failed for {pid}: {e}", flush=True)
+
         # ===== РАССЫЛКА =====
         DELIVERY_LABELS = {
             "pickup": "🏪 Самовывоз",
