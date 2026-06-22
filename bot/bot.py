@@ -838,20 +838,19 @@ async def update_order_status(callback: CallbackQuery):
 			except Exception as e:
 				print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
-	# Меняем клавиатуру в зависимости от нового статуса
+	# Меняем клавиатуру в зависимости от нового статуса.
+	# Новый flow: assembly → shipped → done
 	next_buttons_map = {
-		"accepted": [
-			[InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order_id}_shipped"),
-			 InlineKeyboardButton(text="❌ Отменить",  callback_data=f"order_status_{order_id}_cancelled")],
+		"assembly": [
+			[InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order_id}_shipped")],
 		],
 		"shipped": [
-			[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order_id}_done"),
-			 InlineKeyboardButton(text="❌ Отменить",  callback_data=f"order_status_{order_id}_cancelled")],
+			[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order_id}_done")],
 		],
 	}
 
 	try:
-		if status in ("done", "cancelled"):
+		if status == "done":
 			await callback.message.edit_reply_markup(reply_markup=None)
 		elif status in next_buttons_map:
 			await callback.message.edit_reply_markup(
@@ -980,7 +979,19 @@ async def my_orders(message: Message):
 		for order in orders.data:
 			items = order.get("items", [])
 			items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
-			status = "✅ Принят" if order["status"] == "pending" else order["status"]
+			raw_status = order.get("status") or ""
+			# Легаси статусы → новые
+			legacy_to_new = {
+				"pending":  "📦 В сборке",
+				"Принят":   "📦 В сборке",
+				"✅ Принят": "📦 В сборке",
+				"accepted": "📦 В сборке",
+				"shipped":  "🚚 Отправлен",
+				"Отправлен": "🚚 Отправлен",
+				"done":     "✔️ Выполнен",
+				"Выполнен": "✔️ Выполнен",
+			}
+			status = legacy_to_new.get(raw_status, raw_status) or "📦 В сборке"
 			date = order["created_at"][:10] if order.get("created_at") else ""
 
 			delivery_method = order.get("delivery_method") or ""
@@ -993,6 +1004,15 @@ async def my_orders(message: Message):
 			}.get(payment_method, "—")
 			shipped_btn_text = "🏪 Готов к выдаче" if delivery_method == "pickup" else "🚚 Отправлен"
 
+			# Клавиатура зависит от текущего статуса.
+			# Завершённые/отменённые заказы — без кнопок.
+			if status == "📦 В сборке":
+				kb_rows = [[InlineKeyboardButton(text=shipped_btn_text, callback_data=f"order_status_{order['id']}_shipped")]]
+			elif status == "🚚 Отправлен":
+				kb_rows = [[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done")]]
+			else:
+				kb_rows = None  # done / cancelled / прочие финальные — без кнопок
+
 			await message.answer(
 				f"🆔 #{order['id']}\n"
 				f"👤 {order['buyer_name']}\n"
@@ -1004,15 +1024,7 @@ async def my_orders(message: Message):
 				f"💰 {order['total']:,} ₽\n"
 				f"📅 {date}\n"
 				f"Статус: {status}",
-				reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-					[
-						InlineKeyboardButton(text="📦 В сборке", callback_data=f"order_status_{order['id']}_assembly"),
-						InlineKeyboardButton(text=shipped_btn_text, callback_data=f"order_status_{order['id']}_shipped"),
-					],
-					[
-						InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done"),
-					]
-				])
+				reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows) if kb_rows else None
 			)
 	else:
 		# ПОКУПАТЕЛЬ — отправляем в приложение

@@ -4502,7 +4502,7 @@ function _shareData() {
                             <div class="order-history-id" style="font-size:13px;">${escHtml(order.id)}</div>
                             <div class="order-history-date">${formatOrderHistoryDate(order.createdAt)}</div>
                         </div>
-                        <div class="order-history-status ${statusClass}">${escHtml(order.status || 'Принят')}</div>
+                        <div class="order-history-status ${statusClass}">${escHtml(order.status || '📦 В сборке')}</div>
                     </div>
                     ${itemsHtml}
                     ${addressHtml}
@@ -4894,15 +4894,26 @@ async function loadOrdersFromSupabase() {
         const result = await res.json();
         if (!result.ok || !result.orders) return;
 
+        // Все «исторические» статусы старых заказов мапим в новый чистый flow.
+        // Покупателю показываем только: 📦 В сборке → 🚚 Отправлен → ✔️ Выполнен.
+        // Отменённые показываем отдельно (status_cancelled style остаётся для истории).
         const statusMap = {
-            'pending':       'Принят',
-            'Принят':        'Принят',
-            'assembly':      '📦 В сборке',
-            '📦 В сборке':   '📦 В сборке',
-            'shipped':       '🚚 Отправлен',
-            '🚚 Отправлен':  '🚚 Отправлен',
-            'done':          '✔️ Выполнен',
-            '✔️ Выполнен':   '✔️ Выполнен'
+            // legacy → new
+            'pending':         '📦 В сборке',
+            'Принят':          '📦 В сборке',
+            '✅ Принят':       '📦 В сборке',
+            'accepted':        '📦 В сборке',
+            'assembly':        '📦 В сборке',
+            '📦 В сборке':     '📦 В сборке',
+            'shipped':         '🚚 Отправлен',
+            'Отправлен':       '🚚 Отправлен',
+            '🚚 Отправлен':    '🚚 Отправлен',
+            'done':            '✔️ Выполнен',
+            'Выполнен':        '✔️ Выполнен',
+            '✔️ Выполнен':     '✔️ Выполнен',
+            'cancelled':       '❌ Отменён',
+            'Отменён':         '❌ Отменён',
+            '❌ Отменён':      '❌ Отменён'
         };
 
         orderHistory = result.orders.map(order => ({
@@ -4913,7 +4924,7 @@ async function loadOrdersFromSupabase() {
             name:      order.buyer_name,
             phone:     order.buyer_phone,
             address:   order.buyer_address,
-            status:    statusMap[order.status] || order.status || 'Принят',
+            status:    statusMap[order.status] || order.status || '📦 В сборке',
             summary:   (order.items || []).map(i => `${i.name} × ${i.qty}`).join(', ')
         }));
 

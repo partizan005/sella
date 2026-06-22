@@ -289,7 +289,7 @@ async def send_order(request):
                     "payment_method": payment_method,
                     "items": items_for_db,
                     "total": seller_total,
-                    "status": "pending",
+                    "status": "📦 В сборке",
                     "seller_id": sid,
                 }).execute()
             except Exception as e:
@@ -451,11 +451,7 @@ async def send_order(request):
                 keyboard = {
                     "inline_keyboard": [
                         [
-                            {"text": "✅ Принять",  "callback_data": f"order_status_{o['order_id']}_accepted"},
                             {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
-                        ],
-                        [
-                            {"text": "❌ Отменить",  "callback_data": f"order_status_{o['order_id']}_cancelled"},
                         ],
                     ]
                 }
@@ -619,12 +615,16 @@ async def notify_seller(request):
         return web.json_response({"ok": False, "error": str(e)}, status=500)
 
 # C5: only these status values may be set by a seller
+# Чистый flow для нового кода: assembly → shipped → done
+# Остальные значения сохранены ТОЛЬКО для совместимости со старыми заказами в БД,
+# но новый код их не использует.
 ALLOWED_ORDER_STATUSES = {
-    # значения которые реально шлёт фронт (admin.html)
-    "✅ Принят", "🚚 Отправлен", "✔️ Выполнен", "❌ Отменён",
-    # легаси/возможные значения уже в БД
+    # актуальные значения нового flow
+    "📦 В сборке", "🚚 Отправлен", "✔️ Выполнен",
+    # легаси значения уже в БД (для админских ручных корректировок)
     "pending", "accepted", "shipped", "done", "cancelled",
     "Принят", "Отправлен", "Выполнен", "Отменён",
+    "✅ Принят", "❌ Отменён",
 }
 
 async def update_order_status(request):
