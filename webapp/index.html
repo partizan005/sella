@@ -2196,8 +2196,14 @@ img {
     color: var(--text);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    transition: opacity 0.15s ease;
 }
 .cart-item-qty button:active { background: var(--border); }
+.cart-item-qty button.disabled {
+    opacity: 0.3;
+    pointer-events: none;
+    cursor: default;
+}
 
 .cart-item-qty span {
     min-width: 28px;
@@ -2520,11 +2526,17 @@ img {
     transform: translateX(-50%);
     background: #2E2A27;
     color: white;
-    padding: 10px 20px;
-    border-radius: 20px;
+    padding: 10px 18px;
+    border-radius: 18px;
     font-size: 13px;
+    line-height: 1.4;
     z-index: 999;
-    white-space: nowrap;
+    max-width: calc(100vw - 32px);
+    width: max-content;
+    text-align: center;
+    white-space: normal;
+    word-wrap: break-word;
+    box-sizing: border-box;
     opacity: 0;
     transition: opacity 0.2s ease;
 }
@@ -7375,11 +7387,26 @@ function renderCart() {
                 </div>
             </div>
             <div class="cart-bottom">
+                ${(() => {
+                    const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+                    let maxQty = Infinity;
+                    if (fresh) {
+                        const sel = (item.size || '').trim();
+                        if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
+                            maxQty = Number(fresh.size_stock[sel]) || 0;
+                        } else if (fresh.stock != null) {
+                            maxQty = Number(fresh.stock) || 0;
+                        }
+                    }
+                    const minusDisabled = qty <= 1 ? 'disabled' : '';
+                    const plusDisabled  = qty >= maxQty ? 'disabled' : '';
+                    return `
                 <div class="cart-item-qty">
-                    <button onclick="event.stopPropagation();changeQty(${index}, -1)">−</button>
+                    <button class="${minusDisabled}" onclick="event.stopPropagation();changeQty(${index}, -1)">−</button>
                     <span>${qty}</span>
-                    <button onclick="event.stopPropagation();changeQty(${index}, 1)">+</button>
-                </div>
+                    <button class="${plusDisabled}" onclick="event.stopPropagation();changeQty(${index}, 1)">+</button>
+                </div>`;
+                })()}
                 <div style="display:flex;gap:9px;margin-right:4px">
                     <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${favId}');renderCart();">
                         <i data-lucide="heart" style="width:15px;height:15px;color:${isFav ? '#e95b4f' : 'var(--text-secondary)'};${isFav ? 'fill:#e95b4f;' : ''}"></i>
@@ -7521,16 +7548,51 @@ function openCartProduct(index) {
 }
 function changeQty(index, delta) {
             const item = cart[index];
-            if (item) {
-                item.qty += delta;
-                if (item.qty <= 0) {
-                    cart.splice(index, 1);
-                    renderCart();
-                } else {
-                    const spans = document.querySelectorAll('.cart-item-qty span');
-                    if (spans[index]) spans[index].textContent = item.qty;
+            if (!item) {
+                updateCartBadge();
+                saveCart();
+                return;
+            }
+
+            // Удаление (через иконку корзины) — отдельный спец-сигнал
+            if (delta === -999) {
+                cart.splice(index, 1);
+                renderCart();
+                updateCartBadge();
+                saveCart();
+                const total = cart.reduce((s, i) => s + (Number(i.price)||0)*(Number(i.qty)||1), 0);
+                const el = document.getElementById('cartTotalPrice');
+                if (el) el.innerText = total.toLocaleString() + ' ₽';
+                return;
+            }
+
+            const newQty = item.qty + delta;
+
+            // Нижняя граница — 1. Не даём упасть в 0 / удалить кнопкой «−»
+            if (newQty < 1) {
+                updateCartBadge();
+                saveCart();
+                return;
+            }
+
+            // Верхняя граница — реальный остаток
+            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+            let maxQty = Infinity;
+            if (fresh) {
+                const sel = (item.size || '').trim();
+                if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
+                    maxQty = Number(fresh.size_stock[sel]) || 0;
+                } else if (fresh.stock != null) {
+                    maxQty = Number(fresh.stock) || 0;
                 }
             }
+            if (newQty > maxQty) {
+                showToast(`Больше нет в наличии (макс. ${maxQty} шт.)`);
+                return;
+            }
+
+            item.qty = newQty;
+            renderCart(); // перерисуем — обновятся и кнопки disabled, и сумма группы
             updateCartBadge();
             saveCart();
             const total = cart.reduce((s, i) => s + (Number(i.price)||0)*(Number(i.qty)||1), 0);
