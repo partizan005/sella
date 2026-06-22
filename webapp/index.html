@@ -7212,11 +7212,33 @@ function addToCart(product, options = {}) {
     const shopName = product.sellers?.shop_name || product.seller_username || 'Магазин';
     const shopSlug = product.sellers?.slug || null;
 
+    // === ПРОВЕРКА ОСТАТКА ===
+    // Сколько максимально можно положить с учётом выбранного размера
+    let maxQty = Infinity;
+    const sel = (size || '').trim();
+    if (product.size_stock && typeof product.size_stock === 'object' && sel && product.size_stock[sel] != null) {
+        maxQty = Number(product.size_stock[sel]) || 0;
+    } else if (product.stock != null) {
+        maxQty = Number(product.stock) || 0;
+    }
+
+    // Текущее количество этой комбинации в корзине
     const existing = cart.find(item =>
         String(item.product_id) === String(product.id) &&
         (item.size || null) === size &&
         (item.color || null) === color
     );
+    const currentInCart = existing ? Number(existing.qty || 0) : 0;
+
+    if (currentInCart >= maxQty) {
+        const sizeLabel = sel ? ` размера "${sel}"` : '';
+        if (maxQty === 0) {
+            showToast(`Товара${sizeLabel} больше нет в наличии`);
+        } else {
+            showToast(`В корзине уже максимум — ${maxQty} шт.${sizeLabel}`);
+        }
+        return;
+    }
 
     if (existing) {
         existing.qty += 1;
