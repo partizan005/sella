@@ -2058,7 +2058,7 @@ letter-spacing: -0.1px;
 .cart-variant-select {
     background: var(--surface-2, #f5f0e8);
     border: 1px solid var(--border, #ddd);
-    color: var(--bg);
+    color: var(--text);
     border-radius: 8px;
     padding: 7px 14px;
     font-size: 11px;
@@ -2261,6 +2261,14 @@ img {
         }
         .checkout-btn:active { opacity: 0.92; transform: translateY(1px); }
         .checkout-btn:hover { box-shadow: 0 12px 22px rgba(122, 92, 67, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.20); }
+        .checkout-btn:disabled {
+            background: var(--border);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+        .checkout-btn:disabled:active { transform: none; opacity: 0.7; }
         .checkout-hint {
             display: flex;
             align-items: flex-start;
@@ -7462,10 +7470,29 @@ function renderCart() {
     if (totalEl) totalEl.style.display = 'block';
     const totalPriceEl = document.getElementById('cartTotalPrice');
     if (totalPriceEl) totalPriceEl.innerText = total.toLocaleString() + ' ₽';
+    // Проверка: есть ли в корзине позиции с qty > stock
+    const overstockItems = cart.filter(item => {
+        const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+        if (!fresh) return false;
+        let maxQty = Infinity;
+        const sel = (item.size || '').trim();
+        if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
+            maxQty = Number(fresh.size_stock[sel]) || 0;
+        } else if (fresh.stock != null) {
+            maxQty = Number(fresh.stock) || 0;
+        }
+        return (Number(item.qty) || 0) > maxQty;
+    });
+    const hasOverstock = overstockItems.length > 0;
+
     const openOrderBtn = document.getElementById('openOrderBtn');
     if (openOrderBtn) {
-        openOrderBtn.disabled = false;
-        openOrderBtn.textContent = shopCount > 1 ? `Оформить заказы (${shopCount} магазина)` : 'Оформить заказ';
+        openOrderBtn.disabled = hasOverstock;
+        if (hasOverstock) {
+            openOrderBtn.textContent = 'Уменьшите количество товара';
+        } else {
+            openOrderBtn.textContent = shopCount > 1 ? `Оформить заказы (${shopCount} магазина)` : 'Оформить заказ';
+        }
     }
 
     // Добавляем строку экономии над "Итого"
@@ -7490,7 +7517,9 @@ function changeCartVariant(index, field, newValue) {
     const item = cart[index];
     if ((item[field] || null) === (newValue || null)) return;
 
-    // Если уже есть такой же товар с этой комбинацией — мержим qty
+    // Если уже есть такой же товар с этой комбинацией —
+    // удаляем текущую позицию, к target ничего не прибавляем
+    // (новый вариант = новый выбор, qty начинается с 1, а у target своё значение)
     const target = cart.findIndex((it, i) =>
         i !== index &&
         String(it.product_id) === String(item.product_id) &&
@@ -7499,10 +7528,10 @@ function changeCartVariant(index, field, newValue) {
     );
 
     if (target !== -1) {
-        cart[target].qty += item.qty;
         cart.splice(index, 1);
     } else {
         item[field] = newValue || null;
+        item.qty = 1; // <-- сброс количества при смене варианта
     }
 
     saveCart();
@@ -7575,20 +7604,24 @@ function changeQty(index, delta) {
                 return;
             }
 
-            // Верхняя граница — реальный остаток
-            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
-            let maxQty = Infinity;
-            if (fresh) {
-                const sel = (item.size || '').trim();
-                if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
-                    maxQty = Number(fresh.size_stock[sel]) || 0;
-                } else if (fresh.stock != null) {
-                    maxQty = Number(fresh.stock) || 0;
+            // Верхнюю границу проверяем ТОЛЬКО при увеличении (delta > 0),
+            // чтобы пользователь всегда мог уменьшить qty,
+            // даже если оно превышает текущий stock (например после смены размера)
+            if (delta > 0) {
+                const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+                let maxQty = Infinity;
+                if (fresh) {
+                    const sel = (item.size || '').trim();
+                    if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
+                        maxQty = Number(fresh.size_stock[sel]) || 0;
+                    } else if (fresh.stock != null) {
+                        maxQty = Number(fresh.stock) || 0;
+                    }
                 }
-            }
-            if (newQty > maxQty) {
-                showToast(`Больше нет в наличии (макс. ${maxQty} шт.)`);
-                return;
+                if (newQty > maxQty) {
+                    showToast(`Больше нет в наличии (макс. ${maxQty} шт.)`);
+                    return;
+                }
             }
 
             item.qty = newQty;
