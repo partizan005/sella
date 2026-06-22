@@ -145,7 +145,7 @@ async def send_order(request):
             product_ids.append(str(pid))
 
         products_res = supabase.table("products").select(
-            "id, name, price, seller_id, stock"
+            "id, name, price, seller_id, stock, size_stock"
         ).in_("id", product_ids).execute()
 
         if not products_res.data or len(products_res.data) != len(set(product_ids)):
@@ -178,38 +178,38 @@ async def send_order(request):
                 return web.json_response({"ok": False, "error": "Suspicious price"}, status=400)
 
             # ===== ПРОВЕРКА ОСТАТКА =====
-            try:
-                stock_int = int(p.get("stock") or 0)
-            except (TypeError, ValueError):
-                stock_int = 0
-            if stock_int <= 0:
+            # Если у товара есть size_stock и покупатель выбрал размер —
+            # проверяем остаток по размеру. Иначе — общий stock.
+            size_raw = (it.get("size") or "").strip()
+            size_stock_map = p.get("size_stock") if isinstance(p.get("size_stock"), dict) else None
+
+            if size_stock_map and size_raw and size_raw in size_stock_map:
+                try:
+                    effective_stock = int(size_stock_map.get(size_raw) or 0)
+                except (TypeError, ValueError):
+                    effective_stock = 0
+                stock_label = f'размера "{size_raw}"'
+                stock_scope = "size"
+            else:
+                try:
+                    effective_stock = int(p.get("stock") or 0)
+                except (TypeError, ValueError):
+                    effective_stock = 0
+                stock_label = ""
+                stock_scope = "total"
+
+            if effective_stock <= 0:
+                suffix = f" {stock_label}" if stock_label else ""
                 return web.json_response({
                     "ok": False,
-                    "error": f'Товара "{p["name"]}" больше нет в наличии'
+                    "error": f'Товара "{p["name"]}"{suffix} больше нет в наличии'
                 }, status=400)
-            if qty > stock_int:
+            if qty > effective_stock:
+                suffix = f" {stock_label}" if stock_label else ""
                 return web.json_response({
                     "ok": False,
-                    "error": f'Недостаточно товара "{p["name"]}": осталось {stock_int} шт.'
+                    "error": f'Недостаточно товара "{p["name"]}"{suffix}: осталось {effective_stock} шт.'
                 }, status=400)
-
-            size  = (it.get("size")  or "")[:30]
-            color = (it.get("color") or "")[:30]
-
-            line_total = price_int * qty
-            total_calculated += line_total
-
-            verified_items.append({
-                "id":    p["id"],
-                "name":  p["name"],
-                "qty":   qty,
-                "price": price_int,
-                "size":  size or None,
-                "color": color or None,
-                "seller_id": p["seller_id"],
-            })
-            if p.get("seller_id"):
-                seller_ids_set.add(p["seller_id"])
 
         if not seller_ids_set:
             return web.json_response({"ok": False, "error": "No valid sellers"}, status=400)
@@ -309,20 +309,39 @@ async def send_order(request):
             return web.json_response({"ok": False, "error": "Could not save orders"}, status=500)
 
         # ===== ДЕКРЕМЕНТ ОСТАТКОВ =====
-        # Списываем остатки только по успешно созданным заказам.
+        # Если товар размерный (есть size_stock и выбран размер) — уменьшаем
+        # ячейку size_stock[size]. Иначе — общий stock.
         # Race condition при низком трафике пренебрежимо мал; при росте — заменить на RPC.
         for o in created_orders:
             for vi in o["items"]:
                 pid = vi["id"]
+                qty_to_subtract = int(vi.get("qty") or 0)
+                product_snapshot = products_by_id.get(str(pid), {}) or {}
+                size_raw = (vi.get("size") or "").strip() if vi.get("size") else ""
+                size_stock_map = product_snapshot.get("size_stock") if isinstance(product_snapshot.get("size_stock"), dict) else None
+
                 try:
-                    current_stock = int(products_by_id.get(str(pid), {}).get("stock") or 0)
-                except (TypeError, ValueError):
-                    current_stock = 0
-                new_stock = max(0, current_stock - int(vi["qty"]))
-                try:
-                    supabase.table("products").update(
-                        {"stock": new_stock}
-                    ).eq("id", pid).execute()
+                    if size_stock_map and size_raw and size_raw in size_stock_map:
+                        # Размерный товар — обновляем ячейку матрицы
+                        updated_map = dict(size_stock_map)
+                        try:
+                            current_in_size = int(updated_map.get(size_raw) or 0)
+                        except (TypeError, ValueError):
+                            current_in_size = 0
+                        updated_map[size_raw] = max(0, current_in_size - qty_to_subtract)
+                        supabase.table("products").update(
+                            {"size_stock": updated_map}
+                        ).eq("id", pid).execute()
+                    else:
+                        # Обычный товар — уменьшаем общий stock
+                        try:
+                            current_stock = int(product_snapshot.get("stock") or 0)
+                        except (TypeError, ValueError):
+                            current_stock = 0
+                        new_stock = max(0, current_stock - qty_to_subtract)
+                        supabase.table("products").update(
+                            {"stock": new_stock}
+                        ).eq("id", pid).execute()
                 except Exception as e:
                     print(f"[send_order] stock decrement failed for {pid}: {e}", flush=True)
 
