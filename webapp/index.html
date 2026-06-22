@@ -6881,6 +6881,35 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             selectedSize = size;
             const t = document.getElementById('sizesTitle');
             if (t) t.classList.remove('select-required');
+            updateProductStockForSize(size);
+        }
+
+        function updateProductStockForSize(size) {
+            const stockEl = document.getElementById('productStock');
+            if (!stockEl || !currentProduct) return;
+
+            // Если у товара нет размерной матрицы — оставляем общий статус как есть
+            const sizeStock = (currentProduct.size_stock && typeof currentProduct.size_stock === 'object')
+                ? currentProduct.size_stock : null;
+            if (!sizeStock) return;
+
+            const stk = Number(sizeStock[size]);
+            if (isNaN(stk)) return;
+
+            let cls, label;
+            if (stk === 0) {
+                cls = 'last-item'; label = 'Нет в наличии';
+            } else if (stk <= 3) {
+                cls = 'low-stock'; label = `Осталось ${stk} шт.`;
+            } else if (stk <= 5) {
+                cls = 'low-stock'; label = `Осталось ${stk} шт.`;
+            } else {
+                cls = 'in-stock'; label = 'В наличии';
+            }
+
+            stockEl.className = `product-stock ${cls}`;
+            stockEl.textContent = label;
+            stockEl.style.display = 'inline-flex';
         }
 
         function selectColor(btn, color) {
