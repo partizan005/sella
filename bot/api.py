@@ -145,7 +145,7 @@ async def send_order(request):
             product_ids.append(str(pid))
 
         products_res = supabase.table("products").select(
-            "id, name, price, seller_id, stock, size_stock"
+            "id, name, price, seller_id, stock, size_stock, photo"
         ).in_("id", product_ids).execute()
 
         if not products_res.data or len(products_res.data) != len(set(product_ids)):
@@ -226,6 +226,7 @@ async def send_order(request):
                 "size":  size or None,
                 "color": color or None,
                 "seller_id": p["seller_id"],
+                "photo": p.get("photo") or None,
             })
             if p.get("seller_id"):
                 seller_ids_set.add(p["seller_id"])
@@ -274,6 +275,10 @@ async def send_order(request):
             sid = vi["seller_id"]
             items_by_seller.setdefault(sid, []).append(vi)
 
+        # Общий идентификатор всего оформления (один на все заказы из одного checkout).
+        # Используется на фронте для группировки заказов по магазинам в одну карточку.
+        checkout_id = str(uuid.uuid4())
+
         created_orders = []
         for sid in seller_ids:
             seller = sellers_by_id.get(sid)
@@ -310,6 +315,7 @@ async def send_order(request):
                     "total": seller_total,
                     "status": "📦 В сборке",
                     "seller_id": sid,
+                    "checkout_id": checkout_id,
                 }).execute()
             except Exception as e:
                 print(f"[send_order] insert error for seller {sid}: {e}", flush=True)
