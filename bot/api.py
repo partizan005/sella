@@ -211,6 +211,25 @@ async def send_order(request):
                     "error": f'Недостаточно товара "{p["name"]}"{suffix}: осталось {effective_stock} шт.'
                 }, status=400)
 
+            # ===== ВОССТАНОВЛЕННЫЙ БЛОК: сохранение item и регистрация продавца =====
+            size  = (it.get("size")  or "")[:30]
+            color = (it.get("color") or "")[:30]
+
+            line_total = price_int * qty
+            total_calculated += line_total
+
+            verified_items.append({
+                "id":    p["id"],
+                "name":  p["name"],
+                "qty":   qty,
+                "price": price_int,
+                "size":  size or None,
+                "color": color or None,
+                "seller_id": p["seller_id"],
+            })
+            if p.get("seller_id"):
+                seller_ids_set.add(p["seller_id"])
+
         if not seller_ids_set:
             return web.json_response({"ok": False, "error": "No valid sellers"}, status=400)
 
