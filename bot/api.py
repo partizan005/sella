@@ -382,41 +382,55 @@ async def send_order(request):
             return f"{prefix} {full}\n"
 
         async with aiohttp.ClientSession() as session:
-            # --- Админу — сводное ---
-            admin_blocks = []
-            for o in created_orders:
-                lines = "\n".join(
-                    f"  • {vi['name']}"
-                    + (f" [{vi['size']}]" if vi['size'] else "")
-                    + (f" [{vi['color']}]" if vi['color'] else "")
-                    + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
-                    for vi in o["items"]
-                )
-                pickup_line = ""
-                if delivery_method == "pickup":
-                    pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]))
-                admin_blocks.append(
-                    f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n"
-                    f"{pickup_line}{lines}"
-                )
-
-            cdek_top_line = f"📍 Доставка СДЭК: {delivery_address}\n" if delivery_method == "cdek" else ""
-
-            admin_text = (
-                f"🛍 Новый заказ Nevo!\n\n"
-                f"👤 {buyer_name}\n"
-                f"📞 {buyer_phone}\n"
-                f"{delivery_label}\n"
-                f"{payment_label}\n"
-                f"{cdek_top_line}\n"
-                + "\n\n".join(admin_blocks)
-                + f"\n\n💰 Итого: {total_calculated:,} ₽"
+            # --- Дедупликация: если ВСЕ заказы идут единственному продавцу,
+            # и этот продавец = админ (как Hamza тестит сам себя),
+            # то админская сводка дублирует уведомление продавцу. Пропускаем её.
+            seller_tids = {
+                str((sellers_by_id.get(o["seller_id"]) or {}).get("telegram_id") or "")
+                for o in created_orders
+            }
+            seller_tids.discard("")
+            skip_admin_summary = (
+                len(seller_tids) == 1
+                and next(iter(seller_tids)) == str(ADMIN_CHAT_ID)
             )
-            try:
-                await session.post(
-                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                    json={"chat_id": ADMIN_CHAT_ID, "text": admin_text}
+
+            # --- Админу — сводное ---
+            if not skip_admin_summary:
+                admin_blocks = []
+                for o in created_orders:
+                    lines = "\n".join(
+                        f"  • {vi['name']}"
+                        + (f" [{vi['size']}]" if vi['size'] else "")
+                        + (f" [{vi['color']}]" if vi['color'] else "")
+                        + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
+                        for vi in o["items"]
+                    )
+                    pickup_line = ""
+                    if delivery_method == "pickup":
+                        pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]))
+                    admin_blocks.append(
+                        f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n"
+                        f"{pickup_line}{lines}"
+                    )
+
+                cdek_top_line = f"📍 Доставка СДЭК: {delivery_address}\n" if delivery_method == "cdek" else ""
+
+                admin_text = (
+                    f"🛍 Новый заказ Nevo!\n\n"
+                    f"👤 {buyer_name}\n"
+                    f"📞 {buyer_phone}\n"
+                    f"{delivery_label}\n"
+                    f"{payment_label}\n"
+                    f"{cdek_top_line}\n"
+                    + "\n\n".join(admin_blocks)
+                    + f"\n\n💰 Итого: {total_calculated:,} ₽"
                 )
+                try:
+                    await session.post(
+                        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                        json={"chat_id": ADMIN_CHAT_ID, "text": admin_text}
+                    )
             except Exception as e:
                 print(f"[send_order] admin notify failed: {e}", flush=True)
 
