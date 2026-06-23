@@ -6909,11 +6909,9 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
 
             let cls, label;
             if (stk === 0) {
-                cls = 'last-item'; label = 'Нет в наличии';
-            } else if (stk <= 3) {
-                cls = 'low-stock'; label = `Осталось ${stk} шт.`;
+                cls = 'last-item'; label = 'Закончилось';
             } else if (stk <= 5) {
-                cls = 'low-stock'; label = `Осталось ${stk} шт.`;
+                cls = 'low-stock'; label = `Осталось только ${stk}`;
             } else {
                 cls = 'in-stock'; label = 'В наличии';
             }
@@ -7231,11 +7229,10 @@ function addToCart(product, options = {}) {
     const currentInCart = existing ? Number(existing.qty || 0) : 0;
 
     if (currentInCart >= maxQty) {
-        const sizeLabel = sel ? ` размера "${sel}"` : '';
         if (maxQty === 0) {
-            showToast(`Товара${sizeLabel} больше нет в наличии`);
+            showToast('Закончилось');
         } else {
-            showToast(`В корзине уже максимум — ${maxQty} шт.${sizeLabel}`);
+            showToast(`У вас уже все ${maxQty}`);
         }
         return;
     }
@@ -7451,7 +7448,7 @@ function renderCart() {
                             stockLeft = Number(fresh.stock);
                         }
                         if (stockLeft == null || isNaN(stockLeft) || stockLeft <= 0 || stockLeft > 5) return '';
-                        const label = stockLeft <= 2 ? `Последние ${stockLeft} шт.` : `Осталось ${stockLeft} шт.`;
+                        const label = `Осталось только ${stockLeft}`;
                         return `<div class="cart-stock-left">${label}</div>`;
                     })()}
                 </div>
@@ -7681,7 +7678,7 @@ function changeQty(index, delta) {
                     }
                 }
                 if (newQty > maxQty) {
-                    showToast(`Больше нет в наличии (макс. ${maxQty} шт.)`);
+                    showToast(maxQty === 0 ? 'Закончилось' : `У вас уже все ${maxQty}`);
                     return;
                 }
             }
@@ -8134,7 +8131,19 @@ let selectedDeliveryMethod = 'pickup';
 
             } catch (e) {
                 console.error('order error:', e);
-                showToast('Ошибка: ' + (e?.message || String(e)));
+                const msg = e?.message || String(e);
+
+                // Дружелюбные тексты для конкретных ошибок остатка
+                let prettyMsg;
+                if (/больше нет в наличии/i.test(msg)) {
+                    prettyMsg = 'Пока вы оформляли — товар закончился';
+                } else if (/Недостаточно товара.*осталось\s+(\d+)/i.test(msg)) {
+                    const left = msg.match(/осталось\s+(\d+)/i)[1];
+                    prettyMsg = `Пока вы оформляли — осталось ${left} шт.`;
+                } else {
+                    prettyMsg = 'Не удалось оформить. Попробуйте ещё раз';
+                }
+                showToast(prettyMsg);
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
