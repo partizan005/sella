@@ -4916,17 +4916,72 @@ async function loadOrdersFromSupabase() {
             '❌ Отменён':      '❌ Отменён'
         };
 
-        orderHistory = result.orders.map(order => ({
-            id:        order.id,
-            createdAt: order.created_at,
-            items:     order.items || [],
-            total:     order.total,
-            name:      order.buyer_name,
-            phone:     order.buyer_phone,
-            address:   order.buyer_address,
-            status:    statusMap[order.status] || order.status || '📦 В сборке',
-            summary:   (order.items || []).map(i => `${i.name} × ${i.qty}`).join(', ')
-        }));
+        // === ГРУППИРОВКА ПО checkout_id ===
+        // Заказы с одним checkout_id (один акт оформления) → объединяем
+        // в одну родительскую карточку с массивом sub-orders по магазинам.
+        // Старые заказы без checkout_id → каждый сам себе родитель (legacy).
+        const groups = new Map();
+
+        for (const order of result.orders) {
+            const key = order.checkout_id || `legacy_${order.id}`;
+
+            const subOrder = {
+                id:        order.id,
+                sellerId:  order.seller_id,
+                shopName:  order.shop_name || (order.items?.[0]?.shop_name) || 'Магазин',
+                items:     order.items || [],
+                total:     order.total,
+                status:    statusMap[order.status] || order.status || '📦 В сборке',
+                rawStatus: order.status
+            };
+
+            if (!groups.has(key)) {
+                groups.set(key, {
+                    checkoutId:     order.checkout_id || null,
+                    createdAt:      order.created_at,
+                    name:           order.buyer_name,
+                    phone:          order.buyer_phone,
+                    address:        order.buyer_address,
+                    deliveryMethod: order.delivery_method,
+                    paymentMethod:  order.payment_method,
+                    subOrders:      [],
+                    totalAmount:    0
+                });
+            }
+            const g = groups.get(key);
+            g.subOrders.push(subOrder);
+            g.totalAmount += Number(subOrder.total) || 0;
+            if (!g.createdAt || order.created_at < g.createdAt) g.createdAt = order.created_at;
+        }
+
+        orderHistory = Array.from(groups.values()).map(g => {
+            const allDone = g.subOrders.every(s =>
+                s.status === '✔️ Выполнен' || s.status === '❌ Отменён'
+            );
+            const flatStatus = g.subOrders.length === 1 ? g.subOrders[0].status : 'mixed';
+
+            return {
+                // Новые поля для объединённой карточки
+                checkoutId:     g.checkoutId,
+                createdAt:      g.createdAt,
+                name:           g.name,
+                phone:          g.phone,
+                address:        g.address,
+                deliveryMethod: g.deliveryMethod,
+                paymentMethod:  g.paymentMethod,
+                subOrders:      g.subOrders,
+                totalAmount:    g.totalAmount,
+                shopCount:      g.subOrders.length,
+                allDone:        allDone,
+
+                // Совместимость со старым рендером (пока Заход 3 не сделаем)
+                id:        g.subOrders[0].id,
+                items:     g.subOrders.flatMap(s => s.items),
+                total:     g.totalAmount,
+                status:    flatStatus,
+                summary:   g.subOrders.flatMap(s => s.items).map(i => `${i.name} × ${i.qty}`).join(', ')
+            };
+        }).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
         saveOrderHistory();
         renderOrderHistory();
