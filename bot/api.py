@@ -431,8 +431,8 @@ async def send_order(request):
                         f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                         json={"chat_id": ADMIN_CHAT_ID, "text": admin_text}
                     )
-            except Exception as e:
-                print(f"[send_order] admin notify failed: {e}", flush=True)
+                except Exception as e:
+                    print(f"[send_order] admin notify failed: {e}", flush=True)
 
             # --- Каждому продавцу — отдельное сообщение ---
             for o in created_orders:
