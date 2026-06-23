@@ -1007,6 +1007,33 @@ async def delete_product(request):
         print(f"[delete_product] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def check_reviews(request):
+    try:
+        data = await request.json()
+        init_data = data.get("init_data", "")
+        buyer_telegram_id, _ = check_init_data(init_data)
+        if not buyer_telegram_id:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=401)
+
+        product_names = data.get("product_names") or []
+        if not isinstance(product_names, list) or not product_names:
+            return web.json_response({"ok": True, "reviewed": []})
+
+        # Ограничим максимум 50 имён за один запрос
+        product_names = [str(n)[:300] for n in product_names[:50]]
+
+        existing = supabase.table("reviews").select("product_name") \
+            .eq("buyer_telegram_id", str(buyer_telegram_id)) \
+            .in_("product_name", product_names) \
+            .execute()
+
+        reviewed = list({r["product_name"] for r in (existing.data or [])})
+        return web.json_response({"ok": True, "reviewed": reviewed})
+
+    except Exception as e:
+        print(f"[check_reviews] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 async def submit_review(request):
     try:
         data = await request.json()
@@ -1547,6 +1574,7 @@ app.router.add_route('OPTIONS', '/update-product', lambda r: web.Response())
 app.router.add_post("/delete-product", delete_product)
 app.router.add_route('OPTIONS', '/delete-product', lambda r: web.Response())
 app.router.add_post("/submit-review", submit_review)
+app.router.add_post("/reviews/check", check_reviews)
 app.router.add_route('OPTIONS', '/submit-review', lambda r: web.Response())
 app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())

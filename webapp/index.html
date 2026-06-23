@@ -2530,17 +2530,18 @@ img {
     display: none;
     position: fixed;
     bottom: 90px;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 16px;
+    right: 16px;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: calc(100vw - 32px);
     background: #2E2A27;
     color: white;
     padding: 10px 18px;
     border-radius: 18px;
     font-size: 13px;
     line-height: 1.4;
-    z-index: 999;
-    max-width: calc(100vw - 32px);
-    width: max-content;
+    z-index: 10000;
     text-align: center;
     white-space: normal;
     word-wrap: break-word;
@@ -4573,32 +4574,86 @@ function _shareData() {
             if (window.lucide) lucide.createIcons();
         }
 
-        function rateOrder(orderId) {
-            const order = orderHistory.find(o => o.id === orderId);
-            if (!order) return;
-            // Строим модал с оценкой по каждому товару
+        async function rateOrder(orderId) {
+            // Ищем группу (родительский заказ) — может быть с этим orderId как первый sub-order
+            let group = orderHistory.find(o => o.id === orderId);
+            if (!group) {
+                // Или этот orderId сидит в одном из sub-orders
+                group = orderHistory.find(o => (o.subOrders || []).some(s => s.id === orderId));
+            }
+            if (!group) return;
+
+            const items = group.items || [];
+            if (!items.length) { showToast('В заказе нет товаров'); return; }
+
             const existingModal = document.getElementById('rateModal');
             if (existingModal) existingModal.remove();
 
-            const itemsHtml = (order.items || []).map((item, idx) => `
-                <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
-                    ${item.photo
-                        ? `<img src="${escHtml(item.photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
-                        : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                            <i data-lucide="image" class="lucide-action" style="color:var(--text-secondary);width:20px;height:20px;"></i>
-                           </div>`
-                    }
+            // === ПРЕД-ПРОВЕРКА: какие товары уже оценены? ===
+            let reviewedNames = [];
+            if (tg.initData) {
+                try {
+                    const productNames = items.map(i => i.name).filter(Boolean);
+                    const res = await fetch(`${API_URL}/reviews/check`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            init_data: tg.initData,
+                            product_names: productNames
+                        })
+                    });
+                    const data = await res.json();
+                    if (data && data.ok) reviewedNames = data.reviewed || [];
+                } catch(e) {
+                    console.warn('[rateOrder] check failed', e);
+                    // Не блокируем — модал откроется, ошибка вылезет на submit
+                }
+            }
+
+            const allReviewed = items.length > 0 && items.every(i => reviewedNames.includes(i.name));
+
+            // === РЕНДЕР ITEMS ===
+            const itemsHtml = items.map((item, idx) => {
+                const isReviewed = reviewedNames.includes(item.name);
+
+                const photoBlock = item.photo
+                    ? `<img src="${escHtml(item.photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
+                    : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+                        <i data-lucide="image" class="lucide-action" style="color:var(--text-secondary);width:20px;height:20px;"></i>
+                       </div>`;
+
+                const rightBlock = isReviewed
+                    ? `<div style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#EAF3DE;color:#3B6D11;font-size:12px;font-weight:600;">
+                        <i data-lucide="check" style="width:14px;height:14px;"></i>
+                        Уже оценено
+                       </div>`
+                    : `<div class="rate-stars" data-idx="${idx}" style="display:flex;gap:4px;">
+                        ${[1,2,3,4,5].map(s => `
+                            <button onclick="setStarRating(${idx}, ${s})" data-star="${s}"
+                                style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
+                                <i data-lucide="star" class="star-svg" style="width:26px;height:26px;color:var(--border);"></i>
+                            </button>`).join('')}
+                       </div>`;
+
+                return `
+                <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);${isReviewed ? 'opacity:0.7;' : ''}">
+                    ${photoBlock}
                     <div style="flex:1;min-width:0;">
                         <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(item.name)}</div>
-                        <div class="rate-stars" data-idx="${idx}" style="display:flex;gap:4px;">
-                            ${[1,2,3,4,5].map(s => `
-                                <button onclick="setStarRating(${idx}, ${s})" data-star="${s}"
-                                    style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
-                                    <i data-lucide="star" class="star-svg" style="width:26px;height:26px;color:var(--border);"></i>
-                                </button>`).join('')}
-                        </div>
+                        ${rightBlock}
                     </div>
-                </div>`).join('');
+                </div>`;
+            }).join('');
+
+            // === КНОПКА / БАННЕР ===
+            const submitButton = allReviewed
+                ? `<div style="margin-top:14px;padding:12px;background:#FCEBEB;color:#A32D2D;border-radius:14px;font-size:13px;text-align:center;font-weight:600;">
+                    Вы уже оставили отзыв на все товары
+                   </div>`
+                : `<button onclick="submitRating('${escHtml(orderId)}')"
+                        style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
+                        Отправить оценку
+                   </button>`;
 
             const modal = document.createElement('div');
             modal.id = 'rateModal';
@@ -4607,24 +4662,23 @@ function _shareData() {
                 <div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;">
                     <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
                     <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">Оценить покупку</div>
-                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Заказ ${escHtml(order.id)}</div>
+                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Заказ ${escHtml(orderId)}</div>
                     <div id="rateItemsList">${itemsHtml}</div>
+                    ${!allReviewed ? `
                     <div style="margin-top:12px;">
                         <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;">Комментарий (необязательно)</div>
                         <textarea id="rateComment" placeholder="Поделитесь впечатлением..."
                             style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:80px;outline:none;"></textarea>
-                    </div>
-                    <button onclick="submitRating('${escHtml(orderId)}')"
-                        style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                        Отправить оценку
-                    </button>
+                    </div>` : ''}
+                    ${submitButton}
                     <button onclick="document.getElementById('rateModal').remove()"
                         style="width:100%;margin-top:8px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                        Отмена
+                        ${allReviewed ? 'Закрыть' : 'Отмена'}
                     </button>
                 </div>`;
             modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
             document.body.appendChild(modal);
+            if (window.lucide) lucide.createIcons();
         }
 
         // Рейтинги по товарам {itemIdx: stars}
