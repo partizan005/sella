@@ -3865,7 +3865,7 @@ button, a, [onclick] { touch-action: manipulation; }
             <!-- Табы способа доставки -->
             <div class="delivery-tabs" id="deliveryTabs">
                 <button type="button" class="delivery-tab active" data-method="pickup" onclick="selectDeliveryMethod('pickup')">Самовывоз</button>
-                <button type="button" class="delivery-tab" data-method="cdek" onclick="selectDeliveryMethod('cdek')">Доставка по России</button>
+                <button type="button" class="delivery-tab" data-method="ozon" onclick="selectDeliveryMethod('ozon')">Доставка через Озон</button>
             </div>
 
             <!-- Контент: самовывоз -->
@@ -3873,15 +3873,14 @@ button, a, [onclick] { touch-action: manipulation; }
                 <div id="pickupShopsList"></div>
             </div>
 
-            <!-- Контент: доставка СДЭК -->
-            <div class="delivery-content" id="cdekContent" style="display:none;">
+            <!-- Контент: доставка Озон -->
+            <div class="delivery-content" id="ozonContent" style="display:none;">
                 <div class="order-field">
-                    <div class="order-label">Адрес ПВЗ СДЭК</div>
-                    <input class="order-input" id="orderDeliveryAddress" type="text" placeholder="Город, ПВЗ или адрес выдачи" autocomplete="street-address">
-                    <a class="cdek-find-link" href="https://www.cdek.ru/ru/offices" target="_blank" rel="noopener">Найти ПВЗ на сайте СДЭК</a>
+                    <div class="order-label">Город получения</div>
+                    <input class="order-input" id="orderDeliveryAddress" type="text" placeholder="Например: Махачкала" autocomplete="address-level2">
                     <div class="field-error" id="orderDeliveryAddressError"></div>
                 </div>
-                <div class="delivery-note">Отправим в любую точку России. Доставка оплачивается при получении по тарифам СДЭК.</div>
+                <div class="delivery-note">Конкретный пункт выдачи вы выберете в приложении Озон, когда придёт уведомление. Телефон, указанный ниже, должен быть зарегистрирован в Озон.</div>
             </div>
 
             <!-- Общие поля -->
@@ -4466,6 +4465,7 @@ function _shareData() {
             // Лейблы доставки / оплаты
             const deliveryLabel = (m) => ({
                 'pickup': 'Самовывоз',
+                'ozon':   'Доставка Озон',
                 'cdek':   'СДЭК'
             }[m] || '');
             const paymentLabel = (m) => ({
@@ -6591,16 +6591,16 @@ if (_allRows.length > 0) {
                 </div>
             </div>` : '';
 
-        const cdekRow = `
+            const ozonRow = `
             <div class="product-delivery-row">
                 <span class="product-delivery-icon">${iconBox}</span>
                 <div>
-                    <div class="product-delivery-label">Доставка по России</div>
-                    СДЭК — оплата при получении по тарифам перевозчика
+                    <div class="product-delivery-label">Доставка Озон</div>
+                    Через сеть ПВЗ Озон по всей России — пункт выберете сами в приложении
                 </div>
             </div>`;
 
-        deliveryBody.innerHTML = pickupRow + cdekRow;
+        deliveryBody.innerHTML = pickupRow + ozonRow;
         deliveryBlock.classList.remove('open');
     }
 
@@ -7870,9 +7870,9 @@ let selectedDeliveryMethod = 'pickup';
                 t.classList.toggle('active', t.dataset.method === method);
             });
             const pickupEl = document.getElementById('pickupContent');
-            const cdekEl   = document.getElementById('cdekContent');
+            const ozonEl   = document.getElementById('ozonContent');
             if (pickupEl) pickupEl.style.display = method === 'pickup' ? 'block' : 'none';
-            if (cdekEl)   cdekEl.style.display   = method === 'cdek'   ? 'block' : 'none';
+            if (ozonEl)   ozonEl.style.display   = method === 'ozon'   ? 'block' : 'none';
             updateSubmitButtonState();
         }
 
@@ -8179,14 +8179,14 @@ let selectedDeliveryMethod = 'pickup';
                 setOrderError(phone, phoneError, 'Введите корректный российский номер');
                 hasError = true;
             }
-            if (methodValue === 'cdek') {
+            if (methodValue === 'ozon') {
                 if (!deliveryAddressValue) {
-                    setOrderError(deliveryAddr, addrError, 'Укажите адрес ПВЗ СДЭК');
+                    setOrderError(deliveryAddr, addrError, 'Укажите город получения');
                     hasError = true;
                 }
             } else {
                 if (!pickupShopsCache.length || !pickupShopsCache.every(s => s.available)) {
-                    showToast('Самовывоз недоступен. Выберите «Доставка по России»');
+                    showToast('Самовывоз недоступен. Выберите «Доставка Озон»');
                     return;
                 }
             }
@@ -8244,7 +8244,7 @@ let selectedDeliveryMethod = 'pickup';
                     payment_method:  paymentValue,
                     items:           orderItems,
                 };
-                if (methodValue === 'cdek') {
+                if (methodValue === 'ozon') {
                     body.delivery_address = deliveryAddressValue;
                 }
 
@@ -8267,7 +8267,7 @@ let selectedDeliveryMethod = 'pickup';
                     online:      'Онлайн',
                     on_delivery: 'При получении',
                 };
-                const methodLabel = methodValue === 'pickup' ? 'Самовывоз' : 'Доставка СДЭК';
+                const methodLabel = methodValue === 'pickup' ? 'Самовывоз' : 'Доставка Озон';
                 let addressForHistory;
                 if (methodValue === 'pickup') {
                     const lines = pickupShopsCache.map(s =>
