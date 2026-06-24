@@ -125,11 +125,13 @@ async def send_order(request):
             return web.json_response({"ok": False, "error": "Invalid name"}, status=400)
         if not buyer_phone or len(buyer_phone) > 30:
             return web.json_response({"ok": False, "error": "Invalid phone"}, status=400)
-        if delivery_method not in ("pickup", "cdek"):
+# cdek оставляем в whitelist как легаси — старые клиенты с устаревшим фронтом не должны падать
+        if delivery_method not in ("pickup", "ozon", "cdek"):
             return web.json_response({"ok": False, "error": "Invalid delivery method"}, status=400)
         if payment_method not in ("online", "on_delivery", "ask_seller"):
             return web.json_response({"ok": False, "error": "Invalid payment method"}, status=400)
-        if delivery_method == "cdek":
+        if delivery_method in ("ozon", "cdek"):
+            # для ozon тут лежит только город, для cdek — полный адрес ПВЗ
             if not delivery_address or len(delivery_address) > 300:
                 return web.json_response({"ok": False, "error": "Invalid delivery address"}, status=400)
         if not isinstance(items_input, list) or not items_input or len(items_input) > 50:
@@ -373,7 +375,8 @@ async def send_order(request):
         # ===== РАССЫЛКА =====
         DELIVERY_LABELS = {
             "pickup": "🏪 Самовывоз",
-            "cdek":   "📦 Доставка СДЭК по РФ",
+            "ozon":   "📦 Доставка Озон",
+            "cdek":   "📦 Доставка СДЭК (легаси)",
         }
         PAYMENT_LABELS = {
             "online":      "💳 Оплата онлайн",
@@ -386,7 +389,8 @@ async def send_order(request):
         # Чистые лейблы для покупателя (без эмодзи — премиум-стиль)
         DELIVERY_LABELS_CLEAN = {
             "pickup": "Доставка: Самовывоз",
-            "cdek":   "Доставка: СДЭК по РФ",
+            "ozon":   "Доставка: Озон",
+            "cdek":   "Доставка: СДЭК",
         }
         PAYMENT_LABELS_CLEAN = {
             "online":      "Оплата: онлайн",
@@ -439,7 +443,12 @@ async def send_order(request):
                         f"{pickup_line}{lines}"
                     )
 
-                cdek_top_line = f"📍 Доставка СДЭК: {delivery_address}\n" if delivery_method == "cdek" else ""
+                if delivery_method == "ozon":
+                    cdek_top_line = f"📦 Озон → город: {delivery_address}\n📞 Тел. покупателя: {buyer_phone}\n"
+                elif delivery_method == "cdek":
+                    cdek_top_line = f"📍 СДЭК (легаси): {delivery_address}\n"
+                else:
+                    cdek_top_line = ""
 
                 admin_text = (
                     f"🛍 Новый заказ Nevo!\n\n"
@@ -469,10 +478,20 @@ async def send_order(request):
                 )
                 short_id = o['order_id'][-7:]
 
-                if delivery_method == "pickup":
+               if delivery_method == "pickup":
                     addr_block = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍 Самовывоз:")
+                elif delivery_method == "ozon":
+                    addr_block = (
+                        f"📦 Озон → город: {delivery_address}\n"
+                        f"📞 Тел. покупателя: {buyer_phone}\n\n"
+                        f"Как отправить:\n"
+                        f"1. Откройте Озон → «Доставка заказов»\n"
+                        f"2. Введите телефон: {buyer_phone}\n"
+                        f"3. Выберите «Адрес укажет клиент»\n"
+                        f"4. Отнесите посылку в любой ПВЗ Озон\n"
+                    )
                 else:
-                    addr_block = f"📍 Доставка СДЭК: {delivery_address}\n"
+                    addr_block = f"📍 СДЭК (легаси): {delivery_address}\n"
 
                 seller_text = (
                     f"🛍 Новый заказ\n\n"
@@ -513,8 +532,10 @@ async def send_order(request):
                 only_short = only['order_id'][-7:]
                 if delivery_method == "pickup":
                     buyer_addr_block = _shop_pickup_line(sellers_by_id.get(only["seller_id"]), prefix="📍 Забрать:")
+                elif delivery_method == "ozon":
+                    buyer_addr_block = f"📦 Озон → {delivery_address}\nПВЗ выберете в приложении Озон, когда придёт уведомление\n"
                 else:
-                    buyer_addr_block = f"📍 Доставка СДЭК: {delivery_address}\n"
+                    buyer_addr_block = f"📍 СДЭК: {delivery_address}\n"
 
                 inline_keyboard = [[
                     {"text": "📦 Мои заказы",
@@ -546,8 +567,13 @@ async def send_order(request):
                         f"{o['shop_name']}\n#{o['order_id'][-7:]} · {o['total']:,} ₽\n{pickup_line}".rstrip()
                     )
 
-                cdek_top = f"Доставка СДЭК: {delivery_address}\n\n" if delivery_method == "cdek" else ""
-
+                if delivery_method == "ozon":
+                    cdek_top = f"Доставка Озон → {delivery_address}\nПВЗ выберете в приложении Озон\n\n"
+                elif delivery_method == "cdek":
+                    cdek_top = f"Доставка СДЭК: {delivery_address}\n\n"
+                else:
+                    cdek_top = ""
+                    
                 buyer_text = (
                     f"Заказ оформлен\n\n"
                     f"Магазинов: {len(created_orders)}\n\n"
