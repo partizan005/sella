@@ -760,7 +760,11 @@ async def update_order_status(callback: CallbackQuery):
 		short_id = order_id[-7:]
 
 		# Метки способа доставки и оплаты
-		DELIVERY_LABELS = {"pickup": "🏪 Самовывоз", "cdek": "📦 Доставка СДЭК"}
+		DELIVERY_LABELS = {
+			"pickup": "🏪 Самовывоз",
+			"ozon":   "📦 Доставка Озон",
+			"cdek":   "📦 Доставка СДЭК (легаси)",
+		}
 		PAYMENT_LABELS = {
 			"online":      "💳 Оплата онлайн",
 			"on_delivery": "💵 Оплата при получении",
@@ -801,6 +805,13 @@ async def update_order_status(callback: CallbackQuery):
 					f"📍 Адрес: {buyer_address}\n\n"
 					f"Свяжитесь с продавцом и заберите заказ."
 				) if delivery_method == "pickup" else (
+					f"🚚 Заказ отправлен Озоном!\n\n"
+					f"🏪 {shop_name}\n"
+					f"🆔 #{short_id}\n\n"
+					f"📦 Город получения: {buyer_address}\n\n"
+					f"Откройте приложение Озон — там появится штрих-код для получения. "
+					f"ПВЗ выберете сами."
+				) if delivery_method == "ozon" else (
 					f"🚚 Заказ отправлен!\n\n"
 					f"🏪 {shop_name}\n"
 					f"🆔 #{short_id}\n\n"
@@ -996,7 +1007,11 @@ async def my_orders(message: Message):
 
 			delivery_method = order.get("delivery_method") or ""
 			payment_method  = order.get("payment_method") or ""
-			delivery_label = {"pickup": "🏪 Самовывоз", "cdek": "📦 Доставка СДЭК"}.get(delivery_method, "—")
+			delivery_label = {
+				"pickup": "🏪 Самовывоз",
+				"ozon":   "📦 Доставка Озон",
+				"cdek":   "📦 Доставка СДЭК (легаси)",
+			}.get(delivery_method, "—")
 			payment_label  = {
 				"online":      "💳 Онлайн",
 				"on_delivery": "💵 При получении",
