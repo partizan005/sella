@@ -666,6 +666,79 @@ ALLOWED_ORDER_STATUSES = {
     "✅ Принят", "❌ Отменён",
 }
 
+def _is_cancelled_status(s: str) -> bool:
+    """Распознаём 'отменённый' статус во всех легаси-вариантах."""
+    s_low = (s or "").lower()
+    return "отмен" in s_low or "cancel" in s_low
+
+
+def _adjust_stock_for_order(order: dict, direction: int) -> None:
+    """
+    direction = +1 → возвращаем остатки на склад (отмена заказа)
+    direction = -1 → снова списываем (отмена отмены)
+    Молча игнорируем ошибки по конкретным товарам — лог пишем.
+    """
+    items = order.get("items") or []
+    if not items:
+        return
+
+    product_ids = list({i.get("id") for i in items if i.get("id")})
+    if not product_ids:
+        return
+
+    try:
+        prod_res = supabase.table("products").select(
+            "id, stock, size_stock"
+        ).in_("id", product_ids).execute()
+    except Exception as e:
+        print(f"[_adjust_stock] fetch products failed: {e}", flush=True)
+        return
+
+    products_by_id = {str(p["id"]): p for p in (prod_res.data or [])}
+
+    for it in items:
+        pid = it.get("id")
+        if not pid:
+            continue
+        snapshot = products_by_id.get(str(pid))
+        if not snapshot:
+            continue
+
+        try:
+            qty = int(it.get("qty") or 0)
+        except (TypeError, ValueError):
+            qty = 0
+        if qty <= 0:
+            continue
+
+        delta = qty * direction
+        size_raw = (it.get("size") or "").strip() if it.get("size") else ""
+        size_stock_map = snapshot.get("size_stock") if isinstance(snapshot.get("size_stock"), dict) else None
+
+        try:
+            if size_stock_map and size_raw and size_raw in size_stock_map:
+                # Размерный товар — двигаем только ячейку нужного размера
+                updated_map = dict(size_stock_map)
+                try:
+                    current = int(updated_map.get(size_raw) or 0)
+                except (TypeError, ValueError):
+                    current = 0
+                updated_map[size_raw] = max(0, current + delta)
+                supabase.table("products").update(
+                    {"size_stock": updated_map}
+                ).eq("id", pid).execute()
+            else:
+                try:
+                    current = int(snapshot.get("stock") or 0)
+                except (TypeError, ValueError):
+                    current = 0
+                new_stock = max(0, current + delta)
+                supabase.table("products").update(
+                    {"stock": new_stock}
+                ).eq("id", pid).execute()
+        except Exception as e:
+            print(f"[_adjust_stock] update failed for {pid}: {e}", flush=True)
+
 async def update_order_status(request):
     try:
         data = await request.json()
@@ -708,8 +781,18 @@ async def update_order_status(request):
                 "message": "Status already set"
             })
 
-        supabase.table("orders").update({"status": status}).eq("id", order_id).eq("seller_id", seller_id).execute()
+        # === АВТО-РЕГУЛИРОВКА ОСТАТКОВ ===
+        # Если статус ушёл в "отмену" — возвращаем товары на склад.
+        # Если уходим из отмены в любой активный статус — снова списываем.
+        old_was_cancelled = _is_cancelled_status(old_status)
+        new_is_cancelled = _is_cancelled_status(status)
 
+        if not old_was_cancelled and new_is_cancelled:
+            _adjust_stock_for_order(order, direction=+1)
+        elif old_was_cancelled and not new_is_cancelled:
+            _adjust_stock_for_order(order, direction=-1)
+
+        supabase.table("orders").update({"status": status}).eq("id", order_id).eq("seller_id", seller_id).execute()
         buyer_id = order.get("buyer_telegram_id")
 
         if buyer_id:
