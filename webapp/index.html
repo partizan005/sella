@@ -3710,6 +3710,18 @@ button, a, [onclick] { touch-action: manipulation; }
 
 <div class="profile-row-divider"></div>
 
+<div class="profile-row" onclick="openReturns()">
+    <div class="profile-row-left">
+        <div class="profile-row-icon">
+            <i data-lucide="refresh-ccw" class="lucide-action" style="color:var(--accent);"></i>
+        </div>
+        <span class="profile-row-title">Возврат и обмен</span>
+    </div>
+    <div class="profile-row-arrow">›</div>
+</div>
+
+<div class="profile-row-divider"></div>
+
 <div class="profile-row" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
     <div class="profile-row-left">
         <div class="profile-row-icon">
@@ -3858,7 +3870,61 @@ button, a, [onclick] { touch-action: manipulation; }
                 <button class="os-btn-primary" onclick="closeOrderSuccess()">Перейти к заказам</button>
             </div>
         </div>
+<!-- СТРАНИЦА ВОЗВРАТА И ОБМЕНА -->
+<div class="order-history-page" id="returnsPage" style="display:none;padding-bottom:100px;">
+    <div class="order-history-hero">
+        <div class="order-history-kicker">Покупки</div>
+        <div class="order-history-title">Возврат и обмен</div>
+        <div class="order-history-subtitle">Правила и порядок возврата товара</div>
+    </div>
 
+    <div style="padding: 0 16px 24px;">
+        <div class="profile-card" style="padding: 18px 18px 6px;">
+            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Срок возврата</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:18px;">
+                Если вещь не подошла, её можно вернуть в течение <b style="color:var(--text);font-weight:600;">14 дней</b> с момента получения. Это право защищено законом РФ.
+            </div>
+
+            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Что должно сохраняться</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:18px;">
+                — Бирки на месте, ничего не отрезано<br>
+                — Нет следов носки и стирки<br>
+                — Заводская упаковка не повреждена
+            </div>
+
+            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Что нельзя вернуть</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:18px;">
+                — Нижнее бельё и купальники<br>
+                — Чулочно-носочные изделия<br>
+                — Парфюмерию и косметику, если упаковка вскрыта
+            </div>
+
+            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:10px;">Как оформить возврат</div>
+            <ol style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0 0 18px 0;padding-left:18px;">
+                <li style="margin-bottom:8px;">Напишите продавцу в Telegram. Контакт указан в карточке заказа в разделе «Мои заказы».</li>
+                <li style="margin-bottom:8px;">Договоритесь с продавцом о способе возврата — обычно через любой ПВЗ Озон.</li>
+                <li style="margin-bottom:8px;">Отправьте товар обратно. Доставку возврата оплачивает покупатель, если товар качественный.</li>
+                <li>Продавец возвращает деньги в течение 10 дней после получения товара.</li>
+            </ol>
+
+            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Если получили брак</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:18px;">
+                Возврат бракованного товара полностью за счёт продавца. Деньги возвращаются по полной сумме, включая стоимость доставки.
+            </div>
+
+            <div style="height:1px;background:var(--border);margin:8px 0 16px;opacity:0.6;"></div>
+
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;">
+                Если возникли сложности с возвратом — напишите в поддержку NEVŌ. Мы помогаем разрешать спорные ситуации.
+            </div>
+            <button onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')"
+                    style="width:100%;padding:13px;background:none;border:1.5px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <i data-lucide="message-square" class="lucide-xs"></i>
+                Написать в поддержку
+            </button>
+        </div>
+    </div>
+</div>
         <div class="order-page" id="orderPage">
             <div class="order-title">Оформление</div>
 
@@ -4054,6 +4120,7 @@ function updateTelegramBackButton(pageId) {
         pageId === 'perfumePage' ||
         pageId === 'favoritesPage' ||
         pageId === 'ordersPage' ||
+        pageId === 'returnsPage' ||
         pageId === 'productPage' ||
         pageId === 'orderPage' ||
         pageId === 'searchPage';
@@ -4817,7 +4884,7 @@ loadOrderHistory();
         }
 
         function updatePage(pageId) {
-            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','searchPage','productPage','cartPage','orderPage','orderSuccessPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','returnsPage','searchPage','productPage','cartPage','orderPage','orderSuccessPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
@@ -7493,6 +7560,12 @@ function openOrders() {
     loadOrdersFromSupabase().then(() => renderOrderHistory());
 }
 
+function openReturns() {
+    updatePage('returnsPage');
+    currentCategory = 'returns';
+    if (window.lucide) lucide.createIcons();
+}
+
 function renderCart() {
     const container = document.getElementById('cartItems');
     if (!container) { console.error('[CART] cartItems container not found'); return; }
@@ -8122,7 +8195,7 @@ let selectedDeliveryMethod = 'pickup';
             if (osTotal) osTotal.innerText = `${Number(result.total).toLocaleString('ru-RU')} ₽`;
 
             // Показ экрана (прячем все остальные)
-            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
+            ['homePage','clothesPage','beautyPage','shoesPage','accessoriesPage','perfumePage','favoritesPage','profilePage','ordersPage','returnsPage','searchPage','productPage','cartPage','orderPage'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.style.display = 'none';
             });
