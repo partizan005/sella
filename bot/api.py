@@ -478,7 +478,7 @@ async def send_order(request):
                 )
                 short_id = o['order_id'][-7:]
 
-               if delivery_method == "pickup":
+                if delivery_method == "pickup":
                     addr_block = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍 Самовывоз:")
                 elif delivery_method == "ozon":
                     addr_block = (
@@ -1120,9 +1120,9 @@ async def check_reviews(request):
     try:
         data = await request.json()
         init_data = data.get("init_data", "")
-        buyer_telegram_id, _ = check_init_data(init_data)
-        if not buyer_telegram_id:
-            return web.json_response({"ok": False, "error": "Auth required"}, status=401)
+        buyer_telegram_id, auth_error = parse_and_verify_init_data(init_data)
+        if auth_error or not buyer_telegram_id:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         product_names = data.get("product_names") or []
         if not isinstance(product_names, list) or not product_names:
