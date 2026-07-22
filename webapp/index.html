@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="./css/design-refinement.css">
     <link rel="stylesheet" href="./css/buyer-ui-reset.css">
     <link rel="stylesheet" href="./css/navigation-refinement.css">
+    <link rel="stylesheet" href="./css/home-refinement.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -245,8 +246,12 @@
                 <div class="home-section-head">
                     <div>
                         <div class="home-section-title">Новинки</div>
-                        <div class="home-section-subtitle">Свежие позиции, которые уже в подборке.</div>
+                        <div class="home-section-subtitle">Свежие поступления из локальных магазинов.</div>
                     </div>
+                    <button class="home-section-action" type="button" onclick="openSearch()" aria-label="Посмотреть все товары">
+                        <span>Все товары</span>
+                        <i data-lucide="arrow-up-right"></i>
+                    </button>
                 </div>
                 <div id="allShopsBtn" style="display:none; text-align:center; padding: 16px 0 8px;">
                     <button onclick="openAllShops()" style="
@@ -3260,32 +3265,69 @@ async function loadProducts(category) {
             const picks = document.getElementById('homePicks');
             if (!picks) return;
 
-            const list = (items || []).slice(0, 6);
+            const list = (items || [])
+                .slice()
+                .sort((a, b) => {
+                    const aDate = new Date(a.created_at || 0).getTime() || 0;
+                    const bDate = new Date(b.created_at || 0).getTime() || 0;
+                    return bDate - aDate;
+                })
+                .slice(0, 4);
+
             if (list.length === 0) {
-                picks.innerHTML = '<div class="loading" style="padding:24px 8px; min-width: 100%; text-align:center;">Товары не найдены</div>';
+                picks.innerHTML = `
+                    <div class="home-empty-state">
+                        <i data-lucide="package-open"></i>
+                        <strong>Новинок пока нет</strong>
+                        <span>Свежие товары появятся здесь после добавления магазинами.</span>
+                    </div>
+                `;
+                if (window.lucide?.createIcons) window.lucide.createIcons();
                 return;
             }
 
-            picks.innerHTML = list.map((item, index) => `
-                <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
-                    <div class="home-pick-media" style="position:relative;">
-    ${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
-    ${safeHttpsUrl(item.photo)
-        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">` 
-        : `<div style="font-size:44px;">${escHtml(item.icon || '🛍')}</div>`
-    }
-</div>
-                    <div class="home-pick-body">
-                        ${item.brand ? `<div class="product-brand" style="text-align:center;">${escHtml(item.brand)}</div>` : ''}
-                        <div class="home-pick-name" style="text-align:center;">${escHtml(item.name)}</div>
-                        <div class="home-pick-price" style="text-align:center;">
-    ${Number(item.price).toLocaleString()} ₽
-    ${item.previous_price && Number(item.previous_price) > Number(item.price)
-        ? `<span style="text-decoration:line-through;color:var(--text-secondary);font-weight:400;font-size:11px;margin-left:5px;">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
-</div>
-                    </div>
-                </div>
-            `).join('');
+            picks.innerHTML = list.map(item => {
+                const catalogIndex = (window._catalog || []).findIndex(product =>
+                    String(product.id) === String(item.id)
+                );
+                const imageUrl = safeHttpsUrl(item.photo);
+                const discount = computeDiscount(item.price, item.previous_price);
+                const favorite = isFavorite(item.id);
+                const previousPrice = Number(item.previous_price) > Number(item.price)
+                    ? `<span class="home-pick-old-price">${Number(item.previous_price).toLocaleString()} ₽</span>`
+                    : '';
+
+                return `
+                    <article class="home-pick-card" onclick="openProductByCatalogIndex(${catalogIndex})">
+                        <div class="home-pick-media">
+                            ${discount > 0 ? `<span class="home-discount-badge">−${discount}%</span>` : ''}
+                            <button
+                                class="home-favorite-btn ${favorite ? 'active' : ''}"
+                                type="button"
+                                data-id="${escHtml(String(item.id || ''))}"
+                                onclick="onFavClick(event, ${inlineJsArg(item.id)})"
+                                aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
+                            >
+                                <i data-lucide="heart"></i>
+                            </button>
+                            ${imageUrl
+                                ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
+                                : `<div class="home-pick-placeholder">${escHtml(item.icon || '🛍')}</div>`
+                            }
+                        </div>
+                        <div class="home-pick-body">
+                            ${item.brand ? `<div class="home-pick-brand">${escHtml(item.brand)}</div>` : ''}
+                            <div class="home-pick-name">${escHtml(item.name || 'Товар')}</div>
+                            <div class="home-pick-price-row">
+                                <span class="home-pick-price">${Number(item.price).toLocaleString()} ₽</span>
+                                ${previousPrice}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            if (window.lucide?.createIcons) window.lucide.createIcons();
         }
 
         function addToCartByCatalogIndex(index) {
