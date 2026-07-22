@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="./css/catalog-product-refinement.css">
     <link rel="stylesheet" href="./css/catalog-card-consistency.css">
     <link rel="stylesheet" href="./css/checkout-profile-refinement.css">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -541,14 +542,9 @@
             <div style="position:relative;">
                 <div class="product-detail-img" id="productImg"></div>
                 <div class="product-media-actions">
-                    <button id="productFavBtn" onclick="onFavBtnClick()" aria-label="В избранное"
-                        style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
-                        <i data-lucide="heart" class="lucide-action"></i>
+                    <button id="productShareBtn" onclick="shareProduct()" aria-label="Поделиться">
+                        <i data-lucide="share-2" class="lucide-action"></i>
                     </button>
-                    <button id="productShareBtn" onclick="shareProduct()" aria-label="Поделиться"
-    style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
-    <i data-lucide="share-2" class="lucide-action"></i>
-</button>
                 </div>
                 
                 
@@ -558,6 +554,16 @@
                 <div class="product-detail-name" id="productName"></div>
                 <div class="product-detail-shop" id="productShopName">Магазин: </div>
                 <div class="product-detail-price" id="productPrice"></div>
+                <button class="product-seller-contact" id="productContactBtn" type="button" style="display:none;">
+                    <span class="product-seller-contact-icon">
+                        <i data-lucide="message-circle"></i>
+                    </span>
+                    <span class="product-seller-contact-copy">
+                        <strong>Написать продавцу</strong>
+                        <small>Уточнить наличие, доставку или детали</small>
+                    </span>
+                    <i data-lucide="chevron-right" class="product-seller-contact-arrow"></i>
+                </button>
                 <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
                 <div id="productStarsRow" style="display:none;"></div>
                 <div id="productStock" class="product-stock" style="display:none;"></div>
@@ -597,12 +603,15 @@
         </div>
         <!-- КОНЕЦ productPage -->
         <div class="product-action-bar" id="productActionBar" style="display:none;">
-            <div class="product-action-bar-inner">
-                <button class="product-action-btn product-action-btn-secondary" id="productContactBtn" style="display:none;">
-                    Написать продавцу
+            <div class="product-action-bar-inner product-action-bar-three">
+                <button class="product-action-favorite" id="productFavBtn" type="button" onclick="onFavBtnClick()" aria-label="Добавить в избранное">
+                    <i data-lucide="heart"></i>
                 </button>
-                <button class="product-action-btn product-action-btn-primary" id="productAddBtn">
+                <button class="product-action-btn product-action-btn-cart" id="productAddBtn" type="button">
                     В корзину
+                </button>
+                <button class="product-action-btn product-action-btn-buy" id="productBuyNowBtn" type="button">
+                    Купить сейчас
                 </button>
             </div>
         </div>
@@ -3390,6 +3399,63 @@ function addToCartById(category, index) {
 }
 
 // ===== СТРАНИЦА ТОВАРА =====
+function getSelectedProductOptions(product) {
+    const sizesEl = document.getElementById('productSizes');
+    const colorsEl = document.getElementById('productColors');
+    const hasSizes = sizesEl && sizesEl.style.display !== 'none' && sizesEl.children.length > 0;
+    const hasColors = colorsEl && colorsEl.style.display !== 'none' && colorsEl.children.length > 0;
+
+    if (hasSizes && !selectedSize) {
+        const title = document.getElementById('sizesTitle');
+        if (title) {
+            title.classList.add('select-required');
+            title.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast('Выберите размер');
+        return null;
+    }
+
+    if (hasColors && !selectedColor) {
+        const title = document.getElementById('colorsTitle');
+        if (title) {
+            title.classList.add('select-required');
+            title.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast('Выберите цвет');
+        return null;
+    }
+
+    return {
+        size: selectedSize || null,
+        color: selectedColor || null
+    };
+}
+
+function addCurrentProductToCart(openCheckout = false) {
+    const product = window._openProduct;
+    if (!product) return;
+
+    const options = getSelectedProductOptions(product);
+    if (!options) return;
+
+    if (openCheckout) {
+        const alreadyInCart = cart.some(item =>
+            String(item.product_id) === String(product.id) &&
+            (item.size || null) === options.size &&
+            (item.color || null) === options.color
+        );
+
+        if (!alreadyInCart) {
+            addToCart(product, { ...options, silent: true });
+        }
+
+        openOrder();
+        return;
+    }
+
+    addToCart(product, options);
+}
+
 function openProductDetail(product) {
     if (!product) return;
 
@@ -3772,51 +3838,35 @@ if (_allRows.length > 0) {
     }
 
     const addBtn = document.getElementById('productAddBtn');
+    const buyNowBtn = document.getElementById('productBuyNowBtn');
+
+    const stockForButtons = totalStock(product);
+    const hasStockField = (
+        product.stock !== null &&
+        product.stock !== undefined
+    ) || (
+        product.size_stock &&
+        Object.keys(product.size_stock).length
+    );
+    const outOfStock = (
+        product.stock_status === 'out_stock' ||
+        (hasStockField && stockForButtons === 0)
+    );
 
     if (addBtn) {
-const _stkBtn = totalStock(product);
-const _hasFieldBtn = (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
-const _outOfStock = product.stock_status === 'out_stock' || (_hasFieldBtn && _stkBtn === 0);
+        addBtn.disabled = outOfStock;
+        addBtn.textContent = outOfStock ? 'Нет в наличии' : 'В корзину';
+        addBtn.onclick = outOfStock
+            ? null
+            : () => addCurrentProductToCart(false);
+    }
 
-if (_outOfStock) {
-    addBtn.disabled = true;
-    addBtn.innerText = 'Нет в наличии';
-}else {
-            addBtn.disabled = false;
-            addBtn.innerText = 'В корзину';
-
-            addBtn.onclick = () => {
-                // #8 — обязательный выбор размера и цвета, если они есть у товара
-                const sizesEl = document.getElementById('productSizes');
-                const colorsEl = document.getElementById('productColors');
-                const hasSizes = sizesEl && sizesEl.style.display !== 'none' && sizesEl.children.length > 0;
-                const hasColors = colorsEl && colorsEl.style.display !== 'none' && colorsEl.children.length > 0;
-
-                if (hasSizes && !selectedSize) {
-                    const t = document.getElementById('sizesTitle');
-                    if (t) {
-                        t.classList.add('select-required');
-                        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                    showToast('Выберите размер');
-                    return;
-                }
-                if (hasColors && !selectedColor) {
-                    const t = document.getElementById('colorsTitle');
-                    if (t) {
-                        t.classList.add('select-required');
-                        t.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                    showToast('Выберите цвет');
-                    return;
-                }
-
-                addToCart(product, {
-                    size: selectedSize || null,
-                    color: selectedColor || null
-                });
-            };
-        }
+    if (buyNowBtn) {
+        buyNowBtn.disabled = outOfStock;
+        buyNowBtn.textContent = outOfStock ? 'Нет в наличии' : 'Купить сейчас';
+        buyNowBtn.onclick = outOfStock
+            ? null
+            : () => addCurrentProductToCart(true);
     }
 
     const contactBtn = document.getElementById('productContactBtn');
@@ -4578,18 +4628,17 @@ function addToCart(product, options = {}) {
     trackEvent(product.id, 'cart');
     updateCartBadge();
     saveCart();
-    showCartToast();
+    if (!options.silent) showCartToast();
 }
         function updateCartBadge() {
             const total = cart.reduce((sum, item) => sum + item.qty, 0);
             const badge = document.getElementById('cartBadge');
+
             if (badge) {
-                if (total > 0) {
-                    badge.style.display = 'flex';
-                    badge.innerText = total;
-                } else {
-                    badge.style.display = 'none';
-                }
+                badge.textContent = total > 99 ? '99+' : String(total);
+                badge.hidden = total === 0;
+                badge.style.display = total > 0 ? 'inline-flex' : 'none';
+                badge.setAttribute('aria-label', `В корзине: ${total}`);
             }
         }
         function updateFavBadge() {

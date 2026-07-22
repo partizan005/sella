@@ -1,0 +1,431 @@
+
+/*
+ * Phase 3B.4B.9 — final buyer UI pass.
+ * Light-theme spacing, image-first cards, final product detail actions.
+ */
+
+/* =========================================================
+   LIGHT THEME PAGE SPACING
+   ========================================================= */
+
+/* Every individual page now owns its own bottom spacing. */
+body.theme-neutral .page-content {
+    padding-bottom: 0 !important;
+}
+
+/* =========================================================
+   APP BADGES — BRAND COLOR, NOT ALERT RED
+   ========================================================= */
+
+.notification-badge,
+.nav-count-badge,
+.bottom-nav #cartBadge,
+.bottom-nav #favBadge {
+    border-color: rgba(255,255,255,0.96) !important;
+    color: #FFFFFF !important;
+    background: linear-gradient(145deg, #7475EA, #5556D5) !important;
+    box-shadow:
+        0 5px 13px rgba(91,92,226,0.28),
+        inset 0 1px 0 rgba(255,255,255,0.22) !important;
+}
+
+body.theme-dark-premium .notification-badge,
+body.theme-dark-premium .nav-count-badge,
+body.theme-dark-premium .bottom-nav #cartBadge,
+body.theme-dark-premium .bottom-nav #favBadge {
+    border-color: rgba(28,33,53,0.96) !important;
+}
+
+/* =========================================================
+   HOME NEW ARRIVALS — MORE PHOTO, LESS EMPTY BODY
+   ========================================================= */
+
+.home-pick-card {
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.home-pick-media {
+    aspect-ratio: 0.79 !important;
+    flex: 0 0 auto;
+}
+
+.home-pick-body {
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 9px 10px 11px !important;
+}
+
+.home-pick-brand {
+    margin-bottom: 3px !important;
+}
+
+.home-pick-name {
+    min-height: 0 !important;
+    max-height: 32px !important;
+    margin: 0 !important;
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+}
+
+.home-pick-price-row {
+    min-height: 0 !important;
+    margin-top: 5px !important;
+    align-items: center !important;
+}
+
+.home-pick-price {
+    font-size: 13px !important;
+}
+
+/* =========================================================
+   CATALOG CARDS — IMAGE-FIRST PROPORTIONS
+   ========================================================= */
+
+.category-page .product-img,
+#favoritesGrid .product-img {
+    aspect-ratio: 0.80 !important;
+}
+
+.category-page .product-info,
+#favoritesGrid .product-info {
+    min-height: 146px !important;
+    padding: 9px 9px 10px !important;
+}
+
+.category-page .card-meta,
+#favoritesGrid .card-meta {
+    min-height: 0 !important;
+    margin-bottom: 4px !important;
+}
+
+.category-page .card-meta:empty,
+#favoritesGrid .card-meta:empty {
+    display: none !important;
+}
+
+.category-page .product-price,
+#favoritesGrid .product-price {
+    min-height: 0 !important;
+    margin-bottom: 4px !important;
+}
+
+.category-page .product-brand,
+#favoritesGrid .product-brand {
+    min-height: 0 !important;
+    margin-bottom: 2px !important;
+}
+
+.category-page .product-name,
+#favoritesGrid .product-name {
+    min-height: 31px !important;
+    max-height: 31px !important;
+    margin-bottom: 2px !important;
+}
+
+.category-page .color-swatches,
+#favoritesGrid .color-swatches {
+    min-height: 17px !important;
+    margin: 3px 0 !important;
+}
+
+.category-page .product-btn,
+#favoritesGrid .product-btn {
+    min-height: 35px !important;
+    flex-basis: 35px !important;
+    margin-top: auto !important;
+}
+
+/* =========================================================
+   PRODUCT DETAIL — FULL MEDIA
+   ========================================================= */
+
+.product-detail {
+    padding-bottom: 118px !important;
+}
+
+.product-detail > div:first-child {
+    border-radius: 0 !important;
+}
+
+.product-detail-img {
+    width: 100% !important;
+    height: min(68vh, 610px) !important;
+    min-height: 430px !important;
+    max-height: 610px !important;
+    border-radius: 0 !important;
+    background: #EDEFF4 !important;
+    box-shadow: none !important;
+}
+
+.product-detail-img .photo-slider,
+.product-detail-img .photo-slide {
+    width: 100%;
+    height: 100%;
+}
+
+.product-detail-img img,
+.product-detail-img video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    border-radius: 0 !important;
+    background: #EDEFF4 !important;
+}
+
+.product-media-actions {
+    top: 14px !important;
+    right: 14px !important;
+}
+
+#productShareBtn {
+    width: 42px !important;
+    height: 42px !important;
+    display: grid !important;
+    place-items: center;
+    padding: 0 !important;
+    border: 1px solid rgba(255,255,255,0.76) !important;
+    border-radius: 15px !important;
+    color: #454C60 !important;
+    background: rgba(255,255,255,0.80) !important;
+    box-shadow:
+        0 9px 22px rgba(20,24,43,0.12),
+        inset 0 1px 0 rgba(255,255,255,0.94) !important;
+    backdrop-filter: blur(18px) saturate(1.45) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.45) !important;
+}
+
+#productShareBtn svg {
+    width: 19px;
+    height: 19px;
+}
+
+.product-detail-info {
+    padding-top: 18px !important;
+}
+
+/* =========================================================
+   SELLER CONTACT — VISIBLE BUT NOT DOMINANT
+   ========================================================= */
+
+.product-seller-contact {
+    width: 100%;
+    min-height: 58px;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 15px;
+    padding: 9px 11px;
+    border: 1px solid #E1E4EC;
+    border-radius: 16px;
+    color: #2E3449;
+    background: #FFFFFF;
+    box-shadow: 0 7px 20px rgba(28,31,51,0.038);
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.product-seller-contact:active {
+    transform: scale(0.985);
+    background: #F6F7FA;
+}
+
+.product-seller-contact-icon {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    color: #595AD7;
+    background: #EEEFFF;
+}
+
+.product-seller-contact-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.product-seller-contact-copy {
+    min-width: 0;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.product-seller-contact-copy strong {
+    color: #2D3247;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.product-seller-contact-copy small {
+    overflow: hidden;
+    color: #838A9C;
+    font-size: 9.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.product-seller-contact-arrow {
+    flex: 0 0 auto;
+    width: 17px;
+    height: 17px;
+    color: #9A9FAD;
+}
+
+/* =========================================================
+   PRODUCT BOTTOM BAR — FAVORITE / CART / BUY NOW
+   ========================================================= */
+
+.product-action-bar {
+    padding:
+        9px 11px
+        calc(9px + env(safe-area-inset-bottom)) !important;
+}
+
+.product-action-bar-three {
+    max-width: calc(var(--buyer-page-max) - 22px) !important;
+    display: grid !important;
+    grid-template-columns: 50px minmax(0, 0.92fr) minmax(0, 1.18fr);
+    gap: 7px !important;
+}
+
+.product-action-favorite,
+.product-action-btn-cart,
+.product-action-btn-buy {
+    min-width: 0;
+    height: 50px;
+    box-sizing: border-box;
+    border-radius: 15px !important;
+    font-family: Inter, sans-serif;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.product-action-favorite {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #DDE1E9;
+    color: #4E5568;
+    background: rgba(255,255,255,0.92);
+    box-shadow:
+        0 7px 18px rgba(28,31,51,0.055),
+        inset 0 1px 0 rgba(255,255,255,0.95);
+}
+
+.product-action-favorite svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.9;
+}
+
+.product-action-favorite.active {
+    border-color: rgba(91,92,226,0.22);
+    color: #5B5CE2;
+    background: #EEEFFF;
+}
+
+.product-action-favorite.active svg {
+    fill: currentColor;
+}
+
+.product-action-btn-cart {
+    border: 1px solid #D9DDE6 !important;
+    color: #2F354A !important;
+    background: rgba(255,255,255,0.92) !important;
+    box-shadow:
+        0 7px 18px rgba(28,31,51,0.045),
+        inset 0 1px 0 rgba(255,255,255,0.96) !important;
+}
+
+.product-action-btn-buy {
+    border: 1px solid transparent !important;
+    color: #FFFFFF !important;
+    background: linear-gradient(145deg, #7475EA, #5556D5) !important;
+    box-shadow:
+        0 13px 27px rgba(91,92,226,0.24),
+        inset 0 1px 0 rgba(255,255,255,0.18) !important;
+}
+
+.product-action-favorite:active,
+.product-action-btn-cart:active,
+.product-action-btn-buy:active {
+    transform: scale(0.975);
+}
+
+.product-action-btn-cart:disabled,
+.product-action-btn-buy:disabled {
+    opacity: 0.45;
+    box-shadow: none !important;
+}
+
+/* =========================================================
+   DARK THEME
+   ========================================================= */
+
+body.theme-dark-premium .product-detail-img,
+body.theme-dark-premium .product-detail-img img,
+body.theme-dark-premium .product-detail-img video {
+    background: #1F2438 !important;
+}
+
+body.theme-dark-premium .product-seller-contact,
+body.theme-dark-premium .product-action-favorite,
+body.theme-dark-premium .product-action-btn-cart {
+    border-color: rgba(255,255,255,0.09) !important;
+    color: #F2F3F8 !important;
+    background: rgba(35,40,63,0.94) !important;
+}
+
+body.theme-dark-premium .product-seller-contact-copy strong {
+    color: #F2F3F8;
+}
+
+body.theme-dark-premium .product-seller-contact-icon {
+    color: #B3AFFF;
+    background: rgba(91,92,226,0.22);
+}
+
+body.theme-dark-premium .product-action-favorite.active {
+    color: #B4AFFF !important;
+    background: rgba(91,92,226,0.24) !important;
+}
+
+@media (max-width: 360px) {
+    .product-detail-img {
+        min-height: 390px !important;
+    }
+
+    .product-action-bar-three {
+        grid-template-columns: 48px minmax(0, 0.88fr) minmax(0, 1.12fr);
+        gap: 6px !important;
+    }
+
+    .product-action-favorite,
+    .product-action-btn-cart,
+    .product-action-btn-buy {
+        height: 48px;
+        font-size: 10px !important;
+    }
+
+    .product-seller-contact-copy small {
+        max-width: 210px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-seller-contact,
+    .product-action-favorite,
+    .product-action-btn-cart,
+    .product-action-btn-buy {
+        transition: none !important;
+    }
+}
