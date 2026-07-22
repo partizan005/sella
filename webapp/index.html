@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="./css/design-system.css">
     <link rel="stylesheet" href="./css/design-refinement.css">
     <link rel="stylesheet" href="./css/buyer-ui-reset.css">
+    <link rel="stylesheet" href="./css/navigation-refinement.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -131,11 +132,9 @@
                     <div class="buyer-brand-caption">marketplace</div>
                 </div>
                 <div class="buyer-top-actions">
-                    <button class="buyer-icon-btn" type="button" onclick="openSearch()" aria-label="Открыть поиск">
-                        <i data-lucide="search" class="lucide-action"></i>
-                    </button>
-                    <button class="buyer-icon-btn" type="button" onclick="openProfile()" aria-label="Открыть профиль">
-                        <i data-lucide="user-round" class="lucide-action"></i>
+                    <button class="buyer-icon-btn notification-trigger" type="button" onclick="openNotifications()" aria-label="Открыть уведомления">
+                        <i data-lucide="bell" class="lucide-action"></i>
+                        <span class="notification-badge" id="notificationBadge" hidden>0</span>
                     </button>
                 </div>
             </header>
@@ -813,6 +812,23 @@
                 <button class="share-option share-cancel" onclick="closeShareSheet()">Отмена</button>
             </div>
         </div>
+
+        <div class="notification-overlay" id="notificationOverlay" aria-hidden="true" onclick="handleNotificationBackdrop(event)">
+            <section class="notification-panel" role="dialog" aria-modal="true" aria-labelledby="notificationTitle">
+                <div class="notification-handle" aria-hidden="true"></div>
+                <header class="notification-header">
+                    <div>
+                        <div class="notification-eyebrow">Центр событий</div>
+                        <h2 id="notificationTitle">Уведомления</h2>
+                    </div>
+                    <button class="notification-close" type="button" onclick="closeNotifications()" aria-label="Закрыть уведомления">
+                        <i data-lucide="x"></i>
+                    </button>
+                </header>
+                <div class="notification-list" id="notificationList"></div>
+            </section>
+        </div>
+
         <div class="bottom-nav" id="bottomNav">
             <button class="nav-item" data-nav="home" onclick="goHome()">
                 <span class="nav-pill">
@@ -822,27 +838,27 @@
                     <span class="nav-label">Главная</span>
                 </span>
             </button>
-        
-            <button class="nav-item nav-badge-wrap" data-nav="favorites" onclick="openFavorites()">
+
+            <button class="nav-item" data-nav="favorites" onclick="openFavorites()">
                 <span class="nav-pill">
                     <span class="nav-icon nav-icon-fav">
                         <i data-lucide="heart" class="lucide-nav"></i>
+                        <span class="nav-count-badge" id="favBadge" hidden></span>
                     </span>
                     <span class="nav-label">Избранное</span>
-                    <span id="favBadge" style="display:none;position:absolute;top:2px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e95b4f;color:#fff;font-size:11px;line-height:18px;font-weight:700;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.16);"></span>
                 </span>
             </button>
-        
-            <button class="nav-item nav-badge-wrap" data-nav="cart" onclick="openCart()">
+
+            <button class="nav-item" data-nav="cart" onclick="openCart()">
                 <span class="nav-pill">
                     <span class="nav-icon">
                         <i data-lucide="shopping-bag" class="lucide-nav"></i>
+                        <span class="nav-count-badge" id="cartBadge">0</span>
                     </span>
                     <span class="nav-label">Корзина</span>
-                    <span id="cartBadge">0</span>
                 </span>
             </button>
-        
+
             <button class="nav-item" data-nav="profile" onclick="openProfile()">
                 <span class="nav-pill">
                     <span class="nav-icon">
@@ -1194,10 +1210,12 @@ function _shareData() {
             } catch (e) {
                 orderHistory = [];
             }
-        }
+                    queueMicrotask(updateNotificationBadge);
+}
 
         function saveOrderHistory() {
             localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(orderHistory));
+            updateNotificationBadge();
         }
 
         function formatOrderHistoryDate(value) {
@@ -1598,6 +1616,180 @@ loadOrderHistory();
                 }
             });
         });
+
+
+        const NOTIFICATION_SEEN_KEY = 'nevo_seen_order_notifications_v1';
+
+        function getNotificationOrderKey(order) {
+            return String(order?.id || order?.order_id || order?.createdAt || order?.created_at || '');
+        }
+
+        function getSeenNotificationKeys() {
+            try {
+                const stored = JSON.parse(localStorage.getItem(NOTIFICATION_SEEN_KEY) || '[]');
+                return new Set(Array.isArray(stored) ? stored.map(String) : []);
+            } catch (_) {
+                return new Set();
+            }
+        }
+
+        function getNotificationOrders() {
+            return (Array.isArray(orderHistory) ? orderHistory : [])
+                .filter(order => getNotificationOrderKey(order))
+                .slice()
+                .sort((a, b) => {
+                    const aDate = new Date(a.createdAt || a.created_at || 0).getTime() || 0;
+                    const bDate = new Date(b.createdAt || b.created_at || 0).getTime() || 0;
+                    return bDate - aDate;
+                })
+                .slice(0, 12);
+        }
+
+        function updateNotificationBadge() {
+            const badge = document.getElementById('notificationBadge');
+            if (!badge) return;
+
+            const seen = getSeenNotificationKeys();
+            const unread = getNotificationOrders()
+                .filter(order => !seen.has(getNotificationOrderKey(order)))
+                .length;
+
+            badge.textContent = unread > 9 ? '9+' : String(unread);
+            badge.hidden = unread === 0;
+        }
+
+        function markCurrentNotificationsSeen() {
+            const keys = getNotificationOrders()
+                .map(getNotificationOrderKey)
+                .filter(Boolean);
+
+            localStorage.setItem(NOTIFICATION_SEEN_KEY, JSON.stringify(keys));
+            updateNotificationBadge();
+        }
+
+        function createNotificationElement(order) {
+            const item = document.createElement('article');
+            item.className = 'notification-item';
+
+            const icon = document.createElement('div');
+            icon.className = 'notification-item-icon';
+
+            const iconNode = document.createElement('i');
+            const status = String(order.status || (order.allDone ? 'Доставлен' : 'В обработке'));
+            const statusLower = status.toLowerCase();
+            const completed = Boolean(order.allDone) || statusLower.includes('достав') || statusLower.includes('заверш');
+            iconNode.setAttribute('data-lucide', completed ? 'package-check' : 'package');
+            icon.appendChild(iconNode);
+
+            const body = document.createElement('div');
+            body.className = 'notification-item-body';
+
+            const top = document.createElement('div');
+            top.className = 'notification-item-top';
+
+            const title = document.createElement('strong');
+            title.textContent = completed ? 'Заказ завершён' : 'Статус заказа';
+
+            const time = document.createElement('time');
+            time.textContent = formatOrderHistoryDate(order.createdAt || order.created_at);
+
+            top.append(title, time);
+
+            const text = document.createElement('p');
+            const orderId = String(order.id || order.order_id || '').trim();
+            text.textContent = `${orderId ? `Заказ ${orderId}: ` : ''}${status}`;
+
+            const meta = document.createElement('span');
+            meta.className = 'notification-item-meta';
+            meta.textContent = order.summary || getOrderHistorySummary(order.items || []) || 'Подробности доступны в профиле';
+
+            body.append(top, text, meta);
+            item.append(icon, body);
+
+            item.addEventListener('click', () => {
+                closeNotifications();
+                openProfile();
+            });
+
+            return item;
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notificationList');
+            if (!list) return;
+            list.replaceChildren();
+
+            const systemItem = document.createElement('article');
+            systemItem.className = 'notification-item notification-item-system';
+
+            const systemIcon = document.createElement('div');
+            systemIcon.className = 'notification-item-icon';
+            const bell = document.createElement('i');
+            bell.setAttribute('data-lucide', 'bell-ring');
+            systemIcon.appendChild(bell);
+
+            const systemBody = document.createElement('div');
+            systemBody.className = 'notification-item-body';
+
+            const systemTop = document.createElement('div');
+            systemTop.className = 'notification-item-top';
+            const systemTitle = document.createElement('strong');
+            systemTitle.textContent = 'Всё важное — здесь';
+            systemTop.appendChild(systemTitle);
+
+            const systemText = document.createElement('p');
+            systemText.textContent = 'Здесь будут появляться изменения статусов заказов и важные сообщения приложения.';
+            systemBody.append(systemTop, systemText);
+            systemItem.append(systemIcon, systemBody);
+            list.appendChild(systemItem);
+
+            const orders = getNotificationOrders();
+
+            if (orders.length) {
+                orders.forEach(order => list.appendChild(createNotificationElement(order)));
+            } else {
+                const empty = document.createElement('div');
+                empty.className = 'notification-empty';
+
+                const emptyIcon = document.createElement('i');
+                emptyIcon.setAttribute('data-lucide', 'inbox');
+
+                const emptyTitle = document.createElement('strong');
+                emptyTitle.textContent = 'Новых событий пока нет';
+
+                const emptyText = document.createElement('span');
+                emptyText.textContent = 'После оформления заказа его изменения появятся здесь.';
+
+                empty.append(emptyIcon, emptyTitle, emptyText);
+                list.appendChild(empty);
+            }
+
+            if (window.lucide?.createIcons) window.lucide.createIcons();
+        }
+
+        function openNotifications() {
+            const overlay = document.getElementById('notificationOverlay');
+            if (!overlay) return;
+
+            renderNotifications();
+            overlay.classList.add('open');
+            overlay.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('notification-open');
+            markCurrentNotificationsSeen();
+        }
+
+        function closeNotifications() {
+            const overlay = document.getElementById('notificationOverlay');
+            if (!overlay) return;
+
+            overlay.classList.remove('open');
+            overlay.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('notification-open');
+        }
+
+        function handleNotificationBackdrop(event) {
+            if (event.target?.id === 'notificationOverlay') closeNotifications();
+        }
 
         // ===== НАВИГАЦИЯ =====
         const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage']);
