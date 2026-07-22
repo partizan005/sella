@@ -7,6 +7,9 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <!-- Shared NEVO foundation: public config and XSS helpers -->
+    <script src="./js/config.js"></script>
+    <script src="./js/security.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <style>
@@ -860,39 +863,9 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
         const headerEl = document.querySelector('.header');
         const topInset = window.Telegram.WebApp.safeAreaInset?.top || 0;
         headerEl.style.paddingTop = (16 + topInset) + 'px';
-        const SUPABASE_URL = 'https://afuqlhopqxuxiyrmckwo.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd';
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
-        const API_URL = 'https://partizan005-sella-40a6.twc1.net';
-        function escHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-        function safeHttpsUrl(value) {
-            if (!value) return '';
-            try {
-                const url = new URL(String(value), window.location.origin);
-                return url.protocol === 'https:' ? url.href : '';
-            } catch (_) {
-                return '';
-            }
-        }
-        // Safe JavaScript argument for remaining legacy inline handlers.
-        function inlineJsArg(value) {
-            const json = JSON.stringify(String(value ?? ''))
-                .replace(/</g, '\\u003c')
-                .replace(/>/g, '\\u003e')
-                .replace(/&/g, '\\u0026')
-                .replace(/\u2028/g, '\\u2028')
-                .replace(/\u2029/g, '\\u2029');
-            return escHtml(json);
-        }
-// Получаем telegram_id пользователя
+        // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
 
 
