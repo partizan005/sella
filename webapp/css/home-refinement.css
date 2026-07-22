@@ -99,53 +99,6 @@
 }
 
 /* Five categories fit the phone width without an awkward clipped last item */
-.cat-grid {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 7px !important;
-    margin: 0 0 24px !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    scroll-snap-type: none !important;
-}
-
-.cat-grid .cat-card,
-.cat-grid .cat-card:nth-child(4),
-.cat-grid .cat-card:nth-child(5) {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    display: block !important;
-}
-
-.cat-card-img {
-    width: clamp(50px, 13.5vw, 60px) !important;
-    height: clamp(50px, 13.5vw, 60px) !important;
-    border: 1px solid #E4E7EF !important;
-    border-radius: 18px !important;
-    background: #FFFFFF !important;
-    box-shadow:
-        0 7px 18px rgba(28, 31, 51, 0.05),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
-}
-
-.cat-card-img img {
-    object-fit: contain !important;
-    padding: 5px;
-}
-
-.cat-card-body {
-    padding-top: 7px !important;
-}
-
-.cat-card-name {
-    overflow: hidden;
-    font-size: 9.5px !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
-    text-overflow: ellipsis;
-    white-space: nowrap !important;
-}
 
 /* Section heading and action */
 .home-section {
@@ -405,7 +358,7 @@
 }
 
 /* Dark theme remains intentionally coherent */
-body.theme-dark-premium .cat-card-img,
+body.theme-dark-premium 
 body.theme-dark-premium .home-pick-card,
 body.theme-dark-premium .home-empty-state,
 body.theme-dark-premium .home-section-action {

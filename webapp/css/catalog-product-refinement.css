@@ -5,67 +5,6 @@
  */
 
 /* =========================================================
-   HOME CATEGORIES — LARGE, INTENTIONAL HORIZONTAL RAIL
-   ========================================================= */
-
-.home-page .cat-grid {
-    display: flex !important;
-    grid-template-columns: none !important;
-    gap: 12px !important;
-    margin: 0 calc(var(--buyer-page-pad) * -1) 25px !important;
-    padding: 0 var(--buyer-page-pad) 8px !important;
-    overflow-x: auto !important;
-    overflow-y: visible !important;
-    scroll-snap-type: x proximity !important;
-    scroll-padding-left: var(--buyer-page-pad);
-    scrollbar-width: none;
-    overscroll-behavior-inline: contain;
-    -webkit-overflow-scrolling: touch;
-}
-
-.home-page .cat-grid::-webkit-scrollbar {
-    display: none;
-}
-
-.home-page .cat-grid::after {
-    content: "";
-    flex: 0 0 2px;
-}
-
-.home-page .cat-grid .cat-card,
-.home-page .cat-grid .cat-card:nth-child(4),
-.home-page .cat-grid .cat-card:nth-child(5) {
-    flex: 0 0 84px !important;
-    width: 84px !important;
-    min-width: 84px !important;
-    max-width: 84px !important;
-    scroll-snap-align: start;
-}
-
-.home-page .cat-card-img {
-    width: 74px !important;
-    height: 74px !important;
-    border-radius: 22px !important;
-}
-
-.home-page .cat-card-img img {
-    padding: 7px !important;
-    object-fit: contain !important;
-}
-
-.home-page .cat-card-body {
-    padding-top: 8px !important;
-}
-
-.home-page .cat-card-name {
-    font-size: 10.5px !important;
-    font-weight: 750 !important;
-    line-height: 1.2 !important;
-    white-space: normal !important;
-    text-overflow: clip !important;
-}
-
-/* =========================================================
    CATEGORY / CATALOG PAGE
    ========================================================= */
 
@@ -731,20 +670,6 @@ body.theme-dark-premium .product-action-bar {
    ========================================================= */
 
 @media (max-width: 360px) {
-    .home-page .cat-grid .cat-card,
-    .home-page .cat-grid .cat-card:nth-child(4),
-    .home-page .cat-grid .cat-card:nth-child(5) {
-        flex-basis: 78px !important;
-        width: 78px !important;
-        min-width: 78px !important;
-        max-width: 78px !important;
-    }
-
-    .home-page .cat-card-img {
-        width: 68px !important;
-        height: 68px !important;
-        border-radius: 20px !important;
-    }
 
     .category-page {
         padding-inline: 11px !important;

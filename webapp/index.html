@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="./css/checkout-profile-refinement.css">
     <link rel="stylesheet" href="./css/buyer-final-pass.css">
     <link rel="stylesheet" href="./css/final-interface.css">
+    <link rel="stylesheet" href="./css/home-categories-accordion.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -191,63 +192,106 @@
                 </div>
             </div>
 
-            <div class="cat-grid">
-                <button class="cat-card" type="button" id="categoryBtnClothes" onclick="openCategory('clothes')">
-                    <div class="cat-card-img">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="Одежда">
+            <section class="home-categories" id="homeCategories" aria-labelledby="homeCategoriesTitle">
+                <header class="home-categories-head">
+                    <div>
+                        <div class="home-categories-title" id="homeCategoriesTitle">Категории</div>
+                        <div class="home-categories-subtitle">Быстрый путь к нужному разделу</div>
                     </div>
-                    <div class="cat-card-body">
-                        <div class="cat-card-name">Одежда</div>
-                        <div class="cat-card-sub" id="catCountClothes"></div>
-                        <span class="cat-card-arrow">→</span>
-                    </div>
-                </button>
-            
-                <button class="cat-card" type="button" id="categoryBtnShoes" onclick="openCategory('shoes')">
-                    <div class="cat-card-img">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="Обувь">
-                    </div>
-                    <div class="cat-card-body">
-                        <div class="cat-card-name">Обувь</div>
-                        <div class="cat-card-sub" id="catCountShoes"></div>
-                        <span class="cat-card-arrow">→</span>
-                    </div>
-                </button>
-            
-                <button class="cat-card" type="button" id="categoryBtnBeauty" onclick="openCategory('beauty')">
-                    <div class="cat-card-img">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="Косметика">
-                    </div>
-                    <div class="cat-card-body">
-                        <div class="cat-card-name">Косметика</div>
-                        <div class="cat-card-sub" id="catCountBeauty"></div>
-                        <span class="cat-card-arrow">→</span>
-                    </div>
-                </button>
-            
-                <button class="cat-card" type="button" id="categoryBtnAccessories" onclick="openCategory('accessories')">
-                    <div class="cat-card-img">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2" alt="Аксессуары">
-                    </div>
-                    <div class="cat-card-body">
-                        <div class="cat-card-name">Аксессуары</div>
-                        <div class="cat-card-sub" id="catCountAccessories"></div>
-                        <span class="cat-card-arrow">→</span>
-                    </div>
-                </button>
-            
-                <button class="cat-card" type="button" id="categoryBtnPerfume" onclick="openCategory('perfume')">
-                    <div class="cat-card-img">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2" alt="Парфюм">
-                    </div>
-                    <div class="cat-card-body">
-                        <div class="cat-card-name">Парфюм</div>
-                        <div class="cat-card-sub" id="catCountPerfume"></div>
-                        <span class="cat-card-arrow">→</span>
-                    </div>
-                </button>
-            </div>
-            <div class="home-section">
+                    <button class="home-categories-all" type="button" onclick="openAllCategoriesSheet()">
+                        Все категории
+                    </button>
+                </header>
+
+                <div class="home-category-list" id="homeCategoryList">
+                    <article class="home-category-item" id="categoryBtnClothes" data-category="clothes">
+                        <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelClothes" onclick="toggleHomeCategory('clothes')">
+                            <span class="home-category-image">
+                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="" loading="lazy">
+                            </span>
+                            <span class="home-category-copy">
+                                <strong>Одежда</strong>
+                                <span class="home-category-summary" id="catSummaryClothes">Мужская · Женская · Верхняя</span>
+                                <span class="home-category-count" id="catCountClothes"></span>
+                            </span>
+                            <span class="home-category-chevron" aria-hidden="true">
+                                <i data-lucide="chevron-down"></i>
+                            </span>
+                        </button>
+                        <div class="home-category-panel" id="homeCategoryPanelClothes" hidden></div>
+                    </article>
+
+                    <article class="home-category-item" id="categoryBtnShoes" data-category="shoes">
+                        <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelShoes" onclick="toggleHomeCategory('shoes')">
+                            <span class="home-category-image">
+                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="" loading="lazy">
+                            </span>
+                            <span class="home-category-copy">
+                                <strong>Обувь</strong>
+                                <span class="home-category-summary" id="catSummaryShoes">Кроссовки · Ботинки · Сандалии</span>
+                                <span class="home-category-count" id="catCountShoes"></span>
+                            </span>
+                            <span class="home-category-chevron" aria-hidden="true">
+                                <i data-lucide="chevron-down"></i>
+                            </span>
+                        </button>
+                        <div class="home-category-panel" id="homeCategoryPanelShoes" hidden></div>
+                    </article>
+
+                    <article class="home-category-item" id="categoryBtnBeauty" data-category="beauty">
+                        <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelBeauty" onclick="toggleHomeCategory('beauty')">
+                            <span class="home-category-image">
+                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="" loading="lazy">
+                            </span>
+                            <span class="home-category-copy">
+                                <strong>Косметика</strong>
+                                <span class="home-category-summary" id="catSummaryBeauty">Уход · Макияж · Для волос</span>
+                                <span class="home-category-count" id="catCountBeauty"></span>
+                            </span>
+                            <span class="home-category-chevron" aria-hidden="true">
+                                <i data-lucide="chevron-down"></i>
+                            </span>
+                        </button>
+                        <div class="home-category-panel" id="homeCategoryPanelBeauty" hidden></div>
+                    </article>
+
+                    <article class="home-category-item" id="categoryBtnAccessories" data-category="accessories">
+                        <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelAccessories" onclick="toggleHomeCategory('accessories')">
+                            <span class="home-category-image">
+                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2" alt="" loading="lazy">
+                            </span>
+                            <span class="home-category-copy">
+                                <strong>Аксессуары</strong>
+                                <span class="home-category-summary" id="catSummaryAccessories">Сумки · Часы · Украшения</span>
+                                <span class="home-category-count" id="catCountAccessories"></span>
+                            </span>
+                            <span class="home-category-chevron" aria-hidden="true">
+                                <i data-lucide="chevron-down"></i>
+                            </span>
+                        </button>
+                        <div class="home-category-panel" id="homeCategoryPanelAccessories" hidden></div>
+                    </article>
+
+                    <article class="home-category-item" id="categoryBtnPerfume" data-category="perfume">
+                        <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelPerfume" onclick="toggleHomeCategory('perfume')">
+                            <span class="home-category-image">
+                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2" alt="" loading="lazy">
+                            </span>
+                            <span class="home-category-copy">
+                                <strong>Парфюм</strong>
+                                <span class="home-category-summary" id="catSummaryPerfume">Женские · Мужские · Унисекс</span>
+                                <span class="home-category-count" id="catCountPerfume"></span>
+                            </span>
+                            <span class="home-category-chevron" aria-hidden="true">
+                                <i data-lucide="chevron-down"></i>
+                            </span>
+                        </button>
+                        <div class="home-category-panel" id="homeCategoryPanelPerfume" hidden></div>
+                    </article>
+                </div>
+            </section>
+
+<div class="home-section">
                 <div class="home-section-head">
                     <div>
                         <div class="home-section-title">Новинки</div>
@@ -851,6 +895,23 @@
         
                 <button class="share-option share-cancel" onclick="closeShareSheet()">Отмена</button>
             </div>
+        </div>
+
+
+        <div class="all-categories-overlay" id="allCategoriesOverlay" aria-hidden="true" onclick="handleAllCategoriesBackdrop(event)">
+            <section class="all-categories-sheet" role="dialog" aria-modal="true" aria-labelledby="allCategoriesTitle">
+                <div class="all-categories-handle" aria-hidden="true"></div>
+                <header class="all-categories-header">
+                    <div>
+                        <div class="all-categories-eyebrow">Навигация</div>
+                        <h2 id="allCategoriesTitle">Все категории</h2>
+                    </div>
+                    <button class="all-categories-close" type="button" onclick="closeAllCategoriesSheet()" aria-label="Закрыть">
+                        <i data-lucide="x"></i>
+                    </button>
+                </header>
+                <div class="all-categories-list" id="allCategoriesList"></div>
+            </section>
         </div>
 
         <div class="notification-overlay" id="notificationOverlay" aria-hidden="true" onclick="handleNotificationBackdrop(event)">
@@ -1835,6 +1896,13 @@ loadOrderHistory();
             if (event.target?.id === 'notificationOverlay') closeNotifications();
         }
 
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeAllCategoriesSheet();
+            }
+        });
+
         // ===== НАВИГАЦИЯ =====
         const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage']);
         const NAV_ACTIVE_KEYS = {
@@ -2142,6 +2210,10 @@ async function loadOrdersFromSupabase() {
 }
 
 function goBack() {
+    if (document.getElementById('allCategoriesOverlay')?.classList.contains('open')) {
+        closeAllCategoriesSheet();
+        return;
+    }
     if (buyNowMode && currentCategory === 'order') {
         const returnCategory = buyNowReturnCategory;
         restoreBuyNowCart();
@@ -2643,38 +2715,38 @@ function openFavProduct(productId) {
     currentCategory = 'favorites';
     openProductDetail(product);
 }
-function openCategory(type) {
-    const switching = currentCategory !== type;
+function navigateToCategory(type, options = {}) {
     currentCategory = type;
     currentProduct = null;
-    if (switching && typeof activeFilters !== 'undefined') {
-        activeFilters.subcategory = '';
-        activeFilters.halalOnly = false;
-        activeFilters.pickupCity = '';
+
+    if (typeof activeFilters !== 'undefined') {
+        activeFilters.subcategory = options.subcategory || '';
+        activeFilters.sortBy = options.sortBy || activeFilters.sortBy || 'newest';
+        activeFilters.halalOnly = Boolean(options.halalOnly);
+        activeFilters.pickupOnly = Boolean(options.pickupOnly);
+        activeFilters.pickupCity = options.pickupCity || '';
+        activeFilters.onlyDiscount = Boolean(options.onlyDiscount);
+        activeFilters.inStock = Boolean(options.inStock);
     }
-    if (currentCategory !== type || activeFilters?.subcategory) {
-        if (typeof activeFilters !== 'undefined') {
-            activeFilters.subcategory = '';
-            activeFilters.halalOnly = false;
-            activeFilters.pickupCity = '';
-        }
-    }
-    if (type === 'clothes') {
-        updatePage('clothesPage');
-        loadProducts('clothes');
-    } else if (type === 'beauty') {
-        updatePage('beautyPage');
-        loadProducts('beauty');
-    } else if (type === 'shoes') {
-        updatePage('shoesPage');
-        loadProducts('shoes');
-    } else if (type === 'accessories') {
-        updatePage('accessoriesPage');
-        loadProducts('accessories');
-    } else if (type === 'perfume') {
-        updatePage('perfumePage');
-        loadProducts('perfume');
-    }
+
+    const pageMap = {
+        clothes: 'clothesPage',
+        beauty: 'beautyPage',
+        shoes: 'shoesPage',
+        accessories: 'accessoriesPage',
+        perfume: 'perfumePage'
+    };
+
+    const pageId = pageMap[type];
+    if (!pageId) return;
+
+    closeAllCategoriesSheet();
+    updatePage(pageId);
+    loadProducts(type);
+}
+
+function openCategory(type) {
+    navigateToCategory(type);
 }
 // ===== ТЕМА =====
 const SUN_ICON = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>`;
@@ -2861,7 +2933,43 @@ loadCatalog().then(() => {
                 .map(s => s.trim())
                 .filter(Boolean);
         }
-        function getCategoryCount(categoryKey) {
+        const HOME_CATEGORY_STORAGE_KEY = 'nevo_home_expanded_category_v1';
+const homeCategoryTimers = new Map();
+
+const HOME_CATEGORY_CONFIG = {
+    clothes: {
+        label: 'Одежда',
+        summary: 'Мужская · Женская · Верхняя',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
+        elementSuffix: 'Clothes'
+    },
+    shoes: {
+        label: 'Обувь',
+        summary: 'Кроссовки · Ботинки · Сандалии',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
+        elementSuffix: 'Shoes'
+    },
+    beauty: {
+        label: 'Косметика',
+        summary: 'Уход · Макияж · Для волос',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
+        elementSuffix: 'Beauty'
+    },
+    accessories: {
+        label: 'Аксессуары',
+        summary: 'Сумки · Часы · Украшения',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
+        elementSuffix: 'Accessories'
+    },
+    perfume: {
+        label: 'Парфюм',
+        summary: 'Женские · Мужские · Унисекс',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
+        elementSuffix: 'Perfume'
+    }
+};
+
+function getCategoryCount(categoryKey) {
     const catalog = window._catalog || [];
     return catalog.filter(item => item.category === categoryKey).length;
 }
@@ -2876,18 +2984,298 @@ function formatProductCount(count) {
     return `${count} товаров`;
 }
 
-function renderCategoryCounts() {
-    const clothesEl = document.getElementById('catCountClothes');
-    const shoesEl = document.getElementById('catCountShoes');
-    const beautyEl = document.getElementById('catCountBeauty');
-    const accessoriesEl = document.getElementById('catCountAccessories');
-    const perfumeEl = document.getElementById('catCountPerfume');
+function getHomeCategoryProducts(categoryKey) {
+    return (window._catalog || []).filter(item => item.category === categoryKey);
+}
 
-    if (clothesEl) clothesEl.textContent = formatProductCount(getCategoryCount('clothes'));
-    if (shoesEl) shoesEl.textContent = formatProductCount(getCategoryCount('shoes'));
-    if (beautyEl) beautyEl.textContent = formatProductCount(getCategoryCount('beauty'));
-    if (accessoriesEl) accessoriesEl.textContent = formatProductCount(getCategoryCount('accessories'));
-    if (perfumeEl) perfumeEl.textContent = formatProductCount(getCategoryCount('perfume'));
+function getHomeProductImage(product, fallback) {
+    const candidates = [
+        product?.photo,
+        ...(Array.isArray(product?.photos) ? product.photos : [])
+    ];
+
+    for (const candidate of candidates) {
+        const safe = safeHttpsUrl(candidate);
+        if (safe) return safe;
+    }
+
+    return fallback;
+}
+
+function getHomeCategorySubcategories(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const products = getHomeCategoryProducts(categoryKey);
+    const groups = new Map();
+
+    products.forEach(product => {
+        const value = String(product.subcategory || '').trim();
+        if (!value) return;
+
+        if (!groups.has(value)) {
+            groups.set(value, {
+                value,
+                count: 0,
+                image: getHomeProductImage(product, config.image)
+            });
+        }
+
+        groups.get(value).count += 1;
+    });
+
+    return [...groups.values()]
+        .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'ru'))
+        .slice(0, 4);
+}
+
+function getHomeCategorySummary(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const subcategories = getHomeCategorySubcategories(categoryKey);
+
+    if (!subcategories.length) return config.summary;
+    return subcategories.slice(0, 3).map(item => item.value).join(' · ');
+}
+
+function getHomeCategoryElements(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    if (!config) return {};
+
+    const item = document.getElementById(`categoryBtn${config.elementSuffix}`);
+    const row = item?.querySelector('.home-category-row') || null;
+    const panel = document.getElementById(`homeCategoryPanel${config.elementSuffix}`);
+    const summary = document.getElementById(`catSummary${config.elementSuffix}`);
+    const count = document.getElementById(`catCount${config.elementSuffix}`);
+
+    return { item, row, panel, summary, count };
+}
+
+function renderHomeCategorySkeleton(categoryKey) {
+    const { panel } = getHomeCategoryElements(categoryKey);
+    if (!panel) return;
+
+    panel.innerHTML = `
+        <div class="home-category-skeleton-grid" aria-label="Загрузка подкатегорий">
+            ${Array.from({ length: 4 }, () => `
+                <div class="home-category-skeleton-card">
+                    <span></span>
+                    <i></i>
+                </div>
+            `).join('')}
+        </div>
+        <div class="home-category-skeleton-button"></div>
+    `;
+}
+
+function renderHomeCategoryPanel(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const { panel } = getHomeCategoryElements(categoryKey);
+    if (!config || !panel) return;
+
+    const subcategories = getHomeCategorySubcategories(categoryKey);
+
+    const tiles = subcategories.length
+        ? subcategories.map(item => `
+            <button class="home-subcategory-card" type="button" onclick="openHomeSubcategory(${inlineJsArg(categoryKey)}, ${inlineJsArg(item.value)})">
+                <span class="home-subcategory-image">
+                    <img src="${escHtml(item.image)}" alt="" loading="lazy">
+                </span>
+                <span class="home-subcategory-name">${escHtml(item.value)}</span>
+                <span class="home-subcategory-count">${formatProductCount(item.count)}</span>
+            </button>
+        `).join('')
+        : `
+            <button class="home-subcategory-card home-subcategory-card-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
+                <span class="home-subcategory-image">
+                    <img src="${escHtml(config.image)}" alt="" loading="lazy">
+                </span>
+                <span class="home-subcategory-name">Все товары</span>
+                <span class="home-subcategory-count">${formatProductCount(getCategoryCount(categoryKey))}</span>
+            </button>
+        `;
+
+    panel.innerHTML = `
+        <div class="home-subcategory-grid">${tiles}</div>
+        <button class="home-category-open-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
+            <span>Смотреть всю категорию</span>
+            <i data-lucide="arrow-right"></i>
+        </button>
+    `;
+
+    if (window.lucide?.createIcons) {
+        window.lucide.createIcons();
+    }
+}
+
+function closeHomeCategory(categoryKey, options = {}) {
+    const { item, row, panel } = getHomeCategoryElements(categoryKey);
+    if (!item || !row || !panel) return;
+
+    const timer = homeCategoryTimers.get(categoryKey);
+    if (timer) {
+        clearTimeout(timer);
+        homeCategoryTimers.delete(categoryKey);
+    }
+
+    item.classList.remove('expanded', 'loading');
+    row.setAttribute('aria-expanded', 'false');
+    panel.hidden = true;
+
+    if (!options.skipPersist) {
+        try {
+            if (localStorage.getItem(HOME_CATEGORY_STORAGE_KEY) === categoryKey) {
+                localStorage.removeItem(HOME_CATEGORY_STORAGE_KEY);
+            }
+        } catch (_) {}
+    }
+}
+
+function toggleHomeCategory(categoryKey, options = {}) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const { item, row, panel } = getHomeCategoryElements(categoryKey);
+    if (!config || !item || !row || !panel) return;
+
+    const isExpanded = item.classList.contains('expanded');
+
+    if (isExpanded && !options.forceOpen) {
+        closeHomeCategory(categoryKey);
+        return;
+    }
+
+    Object.keys(HOME_CATEGORY_CONFIG).forEach(key => {
+        if (key !== categoryKey) closeHomeCategory(key, { skipPersist: true });
+    });
+
+    item.classList.add('expanded');
+    row.setAttribute('aria-expanded', 'true');
+    panel.hidden = false;
+
+    if (!options.skipPersist) {
+        try {
+            localStorage.setItem(HOME_CATEGORY_STORAGE_KEY, categoryKey);
+        } catch (_) {}
+    }
+
+    const finishRender = () => {
+        renderHomeCategoryPanel(categoryKey);
+        item.classList.remove('loading');
+
+        if (!options.instant) {
+            requestAnimationFrame(() => {
+                item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+        }
+    };
+
+    if (options.instant) {
+        finishRender();
+    } else {
+        item.classList.add('loading');
+        renderHomeCategorySkeleton(categoryKey);
+
+        const timer = setTimeout(() => {
+            homeCategoryTimers.delete(categoryKey);
+            finishRender();
+        }, 140);
+
+        homeCategoryTimers.set(categoryKey, timer);
+    }
+}
+
+function restoreHomeCategoryAccordion() {
+    let saved = '';
+
+    try {
+        saved = localStorage.getItem(HOME_CATEGORY_STORAGE_KEY) || '';
+    } catch (_) {}
+
+    if (!HOME_CATEGORY_CONFIG[saved]) return;
+    if (getCategoryCount(saved) === 0) return;
+
+    const { item } = getHomeCategoryElements(saved);
+    if (!item || item.style.display === 'none') return;
+
+    toggleHomeCategory(saved, {
+        forceOpen: true,
+        skipPersist: true,
+        instant: true
+    });
+}
+
+function renderHomeCategoryAccordion(options = {}) {
+    Object.entries(HOME_CATEGORY_CONFIG).forEach(([categoryKey, config]) => {
+        const { summary, count } = getHomeCategoryElements(categoryKey);
+
+        if (summary) summary.textContent = getHomeCategorySummary(categoryKey);
+        if (count) count.textContent = formatProductCount(getCategoryCount(categoryKey));
+
+        const { item } = getHomeCategoryElements(categoryKey);
+        if (item?.classList.contains('expanded')) {
+            renderHomeCategoryPanel(categoryKey);
+        }
+    });
+
+    if (options.restore) {
+        restoreHomeCategoryAccordion();
+    }
+}
+
+function renderCategoryCounts() {
+    renderHomeCategoryAccordion({ restore: true });
+}
+
+function openHomeSubcategory(categoryKey, subcategory) {
+    closeAllCategoriesSheet();
+    navigateToCategory(categoryKey, { subcategory });
+}
+
+function renderAllCategoriesSheet() {
+    const list = document.getElementById('allCategoriesList');
+    if (!list) return;
+
+    const entries = Object.entries(HOME_CATEGORY_CONFIG)
+        .filter(([categoryKey]) => getCategoryCount(categoryKey) > 0 || !window._shopSlug);
+
+    list.innerHTML = entries.map(([categoryKey, config]) => `
+        <button class="all-category-row" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
+            <span class="all-category-image">
+                <img src="${escHtml(config.image)}" alt="" loading="lazy">
+            </span>
+            <span class="all-category-copy">
+                <strong>${escHtml(config.label)}</strong>
+                <small>${escHtml(getHomeCategorySummary(categoryKey))}</small>
+                <em>${formatProductCount(getCategoryCount(categoryKey))}</em>
+            </span>
+            <i data-lucide="chevron-right"></i>
+        </button>
+    `).join('');
+
+    if (window.lucide?.createIcons) {
+        window.lucide.createIcons();
+    }
+}
+
+function openAllCategoriesSheet() {
+    const overlay = document.getElementById('allCategoriesOverlay');
+    if (!overlay) return;
+
+    renderAllCategoriesSheet();
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('all-categories-open');
+}
+
+function closeAllCategoriesSheet() {
+    const overlay = document.getElementById('allCategoriesOverlay');
+    if (!overlay) return;
+
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('all-categories-open');
+}
+
+function handleAllCategoriesBackdrop(event) {
+    if (event.target?.id === 'allCategoriesOverlay') {
+        closeAllCategoriesSheet();
+    }
 }
         
 const COLOR_HEX = {
@@ -2945,6 +3333,8 @@ if (shopSlug) {
 const { data, error } = await query;
 
             if (error || !data || data.length === 0) {
+                window._catalog = [];
+                renderCategoryCounts();
                 renderHomePicks([]);
                 return [];
             }
