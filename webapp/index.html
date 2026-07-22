@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="./css/marketplace.css">
     <link rel="stylesheet" href="./css/design-system.css">
     <link rel="stylesheet" href="./css/design-refinement.css">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -1256,7 +1257,7 @@ function _shareData() {
                         <div style="text-align:center; padding:24px 0;">
                             <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">Активных заказов нет</div>
                             <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.4;">Перейдите в каталог и оформите первый заказ</div>
-                            <button onclick="goHome()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:0.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(122,92,67,0.18);">
+                            <button onclick="goHome()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:0.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(28,31,51,0.18);">
                                 <i data-lucide="home" class="lucide-xs"></i>
                                 В каталог
                             </button>
@@ -1750,7 +1751,7 @@ loadOrderHistory();
                 card.innerHTML = `
                     <div class="profile-row" onclick="openSellerLink('admin')">
                         <div class="profile-row-left">
-                            <div class="profile-row-icon" style="background:rgba(122,92,67,0.15);border-color:rgba(122,92,67,0.3);">
+                            <div class="profile-row-icon" style="background:rgba(28,31,51,0.15);border-color:rgba(28,31,51,0.3);">
     <i data-lucide="pencil" class="lucide-action" style="color:#5B5CE2;"></i>
 </div>
                             <div>
@@ -2356,7 +2357,7 @@ function renderFavoritesPage() {
                     color:#fff;border:none;border-radius:14px;
                     font-family:var(--font-ui);font-size:13px;font-weight:700;
                     letter-spacing:0.5px;cursor:pointer;
-                    box-shadow:0 6px 18px rgba(122,92,67,0.18);">
+                    box-shadow:0 6px 18px rgba(28,31,51,0.18);">
                     В каталог
                 </button>
             </div>`;

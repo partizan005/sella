@@ -1,0 +1,165 @@
+/*
+ * Phase 3B.4B.3 — Full buyer visual reset
+ * Removes the old warm brown cast and establishes the approved cool mobile UI.
+ */
+
+body.theme-neutral,
+body.theme-neutral #app,
+body.theme-neutral .page-content,
+body.theme-neutral .home-page,
+body.theme-neutral .category-page,
+body.theme-neutral .search-page,
+body.theme-neutral .cart-page,
+body.theme-neutral .order-page,
+body.theme-neutral .order-history-page,
+body.theme-neutral .product-page,
+body.theme-neutral .profile-page {
+    background-color: #F7F8FC !important;
+    color: #1C1F33;
+}
+
+body.theme-neutral {
+    background-image:
+        radial-gradient(circle at 100% -5%, rgba(91,92,226,0.09), transparent 26%),
+        linear-gradient(180deg, #FAFBFE 0%, #F7F8FC 36%, #F7F8FC 100%) !important;
+}
+
+body.theme-neutral .buyer-topbar {
+    background: transparent;
+}
+
+body.theme-neutral .top-search-bar,
+body.theme-neutral .inline-search-results,
+body.theme-neutral .product-card,
+body.theme-neutral .home-pick-card,
+body.theme-neutral .cart-shop-group,
+body.theme-neutral .cart-total,
+body.theme-neutral .order-summary,
+body.theme-neutral .os-section,
+body.theme-neutral .profile-card,
+body.theme-neutral .order-history-card,
+body.theme-neutral .product-delivery,
+body.theme-neutral .modal-content,
+body.theme-neutral .bottom-sheet,
+body.theme-neutral .search-modal,
+body.theme-neutral .filter-modal {
+    background: #FFFFFF !important;
+    border-color: #E5E8F0 !important;
+}
+
+body.theme-neutral .cat-card-img,
+body.theme-neutral .product-img,
+body.theme-neutral .home-pick-media,
+body.theme-neutral .cart-photo,
+body.theme-neutral .product-detail-img,
+body.theme-neutral .shop-logo,
+body.theme-neutral .store-avatar {
+    background: #EEF0F5 !important;
+}
+
+body.theme-neutral input,
+body.theme-neutral textarea,
+body.theme-neutral select,
+body.theme-neutral .form-input,
+body.theme-neutral .form-select,
+body.theme-neutral .cart-variant-select {
+    color: #1C1F33 !important;
+    background: #F2F4F8 !important;
+    border-color: #E2E5ED !important;
+}
+
+body.theme-neutral input::placeholder,
+body.theme-neutral textarea::placeholder {
+    color: #969CAC !important;
+}
+
+body.theme-neutral .primary-btn,
+body.theme-neutral .buy-btn,
+body.theme-neutral .checkout-btn,
+body.theme-neutral .order-submit-btn,
+body.theme-neutral .os-btn-primary,
+body.theme-neutral #cart-toast-btn,
+body.theme-neutral .product-action-btn.primary {
+    color: #FFFFFF !important;
+    background: linear-gradient(145deg, #292E50, #1C1F33) !important;
+    border-color: transparent !important;
+    box-shadow: 0 12px 28px rgba(28,31,51,0.18) !important;
+}
+
+body.theme-neutral .category-chip.active,
+body.theme-neutral .filter-chip.active,
+body.theme-neutral .size-btn.active,
+body.theme-neutral .color-option.active,
+body.theme-neutral .tab.active {
+    color: #4F50D7 !important;
+    background: #ECEBFF !important;
+    border-color: #C9C7FF !important;
+}
+
+body.theme-neutral .section-link,
+body.theme-neutral .text-button,
+body.theme-neutral .product-link,
+body.theme-neutral .accent-text {
+    color: #5B5CE2 !important;
+}
+
+body.theme-neutral .bottom-nav {
+    background:
+        linear-gradient(180deg, rgba(255,255,255,0.80), rgba(242,244,249,0.66)) !important;
+    border-color: rgba(255,255,255,0.90) !important;
+    box-shadow:
+        0 20px 50px rgba(28,31,51,0.16),
+        0 3px 12px rgba(28,31,51,0.06),
+        inset 0 1px 0 rgba(255,255,255,0.96),
+        inset 0 -1px 0 rgba(90,96,126,0.08) !important;
+}
+
+body.theme-neutral .nav-item.active .nav-pill {
+    background:
+        radial-gradient(circle at 50% 0%, rgba(255,255,255,0.85), transparent 58%),
+        linear-gradient(145deg, rgba(91,92,226,0.18), rgba(91,92,226,0.08)) !important;
+    border-color: rgba(91,92,226,0.13) !important;
+}
+
+body.theme-neutral .nav-item.active,
+body.theme-neutral .nav-item.active .nav-label,
+body.theme-neutral .nav-item.active .nav-icon svg {
+    color: #5B5CE2 !important;
+    stroke: #5B5CE2 !important;
+}
+
+/* Remove old brown decorative remnants */
+body.theme-neutral [style*="#B99272"],
+body.theme-neutral [style*="#7A5C43"],
+body.theme-neutral [style*="#C7A98B"] {
+    color: #5B5CE2 !important;
+    border-color: #5B5CE2 !important;
+}
+
+/* Cleaner mobile rhythm closer to the concept board */
+body.theme-neutral .page-content {
+    padding-bottom: 102px;
+}
+
+body.theme-neutral .home-section {
+    margin-top: 16px;
+}
+
+body.theme-neutral .home-section-title,
+body.theme-neutral .home-title,
+body.theme-neutral .category-title,
+body.theme-neutral .page-title {
+    color: #1C1F33 !important;
+    letter-spacing: -0.025em;
+}
+
+body.theme-neutral .product-card,
+body.theme-neutral .home-pick-card {
+    box-shadow: 0 9px 28px rgba(28,31,51,0.055) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    body.theme-neutral .bottom-nav {
+        background: rgba(255,255,255,0.96) !important;
+    }
+}
