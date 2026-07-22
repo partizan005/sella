@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="./css/catalog-card-consistency.css">
     <link rel="stylesheet" href="./css/checkout-profile-refinement.css">
     <link rel="stylesheet" href="./css/buyer-final-pass.css">
+    <link rel="stylesheet" href="./css/telegram-glass-actions.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -543,7 +544,7 @@
                 <div class="product-detail-img" id="productImg"></div>
                 <div class="product-media-actions">
                     <button id="productShareBtn" onclick="shareProduct()" aria-label="Поделиться">
-                        <i data-lucide="share-2" class="lucide-action"></i>
+                        <i data-lucide="send" class="lucide-action"></i>
                     </button>
                 </div>
                 
@@ -562,7 +563,6 @@
                         <strong>Написать продавцу</strong>
                         <small>Уточнить наличие, доставку или детали</small>
                     </span>
-                    <i data-lucide="chevron-right" class="product-seller-contact-arrow"></i>
                 </button>
                 <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
                 <div id="productStarsRow" style="display:none;"></div>
@@ -611,7 +611,7 @@
                     В корзину
                 </button>
                 <button class="product-action-btn product-action-btn-buy" id="productBuyNowBtn" type="button">
-                    Купить сейчас
+                    Купить
                 </button>
             </div>
         </div>
@@ -730,8 +730,14 @@
 
             <!-- Табы способа доставки -->
             <div class="delivery-tabs" id="deliveryTabs">
-                <button type="button" class="delivery-tab active" data-method="pickup" onclick="selectDeliveryMethod('pickup')">Самовывоз</button>
-                <button type="button" class="delivery-tab" data-method="ozon" onclick="selectDeliveryMethod('ozon')">Доставка через Озон</button>
+                <button type="button" class="delivery-tab active" data-method="pickup" onclick="selectDeliveryMethod('pickup')">
+                    <i data-lucide="store"></i>
+                    <span>Самовывоз</span>
+                </button>
+                <button type="button" class="delivery-tab" data-method="ozon" onclick="selectDeliveryMethod('ozon')">
+                    <i data-lucide="package-check"></i>
+                    <span>Доставка через Озон</span>
+                </button>
             </div>
 
             <!-- Контент: самовывоз -->
@@ -1239,6 +1245,10 @@ function _shareData() {
     return window._shareMode === 'shop' ? _shareShopData() : _shareProductData();
 }
         let cart = [];
+        const BUY_NOW_BACKUP_KEY = 'nevo_buy_now_cart_backup_v1';
+        let buyNowMode = false;
+        let buyNowCartBackup = null;
+        let buyNowReturnCategory = null;
         let currentCategory = null;
         let currentProduct = null;
         let selectedSize = null;
@@ -1635,19 +1645,10 @@ function openProductDirect(productId) {
         openProduct(product);
         const favBtn = document.getElementById('productFavBtn');
 
-if (favBtn) {
-    favBtn.innerText = isFavorite(product.id)
-        ? '❤️ Удалить из избранного'
-        : '🤍 В избранное';
-
-    favBtn.onclick = () => {
-        toggleFavorite(product.id);
-
-        favBtn.innerText = isFavorite(product.id)
-            ? '❤️ Удалить из избранного'
-            : '🤍 В избранное';
-    };
-}
+        if (favBtn) {
+            favBtn.classList.toggle('active', isFavorite(product.id));
+            favBtn.onclick = onFavBtnClick;
+        }
     }
 }
 loadOrderHistory();
@@ -2141,6 +2142,15 @@ async function loadOrdersFromSupabase() {
 }
 
 function goBack() {
+    if (buyNowMode && currentCategory === 'order') {
+        const returnCategory = buyNowReturnCategory;
+        restoreBuyNowCart();
+
+        currentCategory = returnCategory;
+        currentProduct = window._openProduct || currentProduct;
+        updatePage('productPage');
+        return;
+    }
     if (currentProduct) {
     currentProduct = null;
     if (currentCategory === 'search') {
@@ -3431,6 +3441,66 @@ function getSelectedProductOptions(product) {
     };
 }
 
+function cloneCartSnapshot(items) {
+    return JSON.parse(JSON.stringify(Array.isArray(items) ? items : []));
+}
+
+function buildBuyNowItem(product, options) {
+    const shopName = product.sellers?.shop_name || product.seller_username || 'Магазин';
+    const shopSlug = product.sellers?.slug || null;
+
+    return {
+        product_id: product.id,
+        seller_id: product.seller_id || null,
+        seller_username: product.seller_username || null,
+        shop_name: shopName,
+        shop_slug: shopSlug,
+        name: product.name,
+        brand: product.brand || null,
+        price: Number(product.price),
+        previous_price: product.previous_price ? Number(product.previous_price) : null,
+        photo: product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || null,
+        qty: 1,
+        size: options.size || null,
+        color: options.color || null
+    };
+}
+
+function restoreBuyNowCart() {
+    if (!buyNowMode && !buyNowCartBackup) return false;
+
+    cart = cloneCartSnapshot(buyNowCartBackup || []);
+    buyNowMode = false;
+    buyNowCartBackup = null;
+    buyNowReturnCategory = null;
+
+    try {
+        sessionStorage.removeItem(BUY_NOW_BACKUP_KEY);
+    } catch (_) {}
+
+    saveCart();
+    updateCartBadge();
+    return true;
+}
+
+function startBuyNow(product, options) {
+    if (buyNowMode) restoreBuyNowCart();
+
+    buyNowCartBackup = cloneCartSnapshot(cart);
+    buyNowReturnCategory = currentCategory;
+    buyNowMode = true;
+
+    try {
+        sessionStorage.setItem(
+            BUY_NOW_BACKUP_KEY,
+            JSON.stringify(buyNowCartBackup)
+        );
+    } catch (_) {}
+
+    cart = [buildBuyNowItem(product, options)];
+    openOrder();
+}
+
 function addCurrentProductToCart(openCheckout = false) {
     const product = window._openProduct;
     if (!product) return;
@@ -3439,17 +3509,7 @@ function addCurrentProductToCart(openCheckout = false) {
     if (!options) return;
 
     if (openCheckout) {
-        const alreadyInCart = cart.some(item =>
-            String(item.product_id) === String(product.id) &&
-            (item.size || null) === options.size &&
-            (item.color || null) === options.color
-        );
-
-        if (!alreadyInCart) {
-            addToCart(product, { ...options, silent: true });
-        }
-
-        openOrder();
+        startBuyNow(product, options);
         return;
     }
 
@@ -3863,7 +3923,7 @@ if (_allRows.length > 0) {
 
     if (buyNowBtn) {
         buyNowBtn.disabled = outOfStock;
-        buyNowBtn.textContent = outOfStock ? 'Нет в наличии' : 'Купить сейчас';
+        buyNowBtn.textContent = outOfStock ? 'Нет в наличии' : 'Купить';
         buyNowBtn.onclick = outOfStock
             ? null
             : () => addCurrentProductToCart(true);
@@ -4530,12 +4590,22 @@ document.addEventListener('mouseleave', () => { fullscreenMouseDown = false; });
 
         function loadCart() {
             try {
+                const interruptedBackup = sessionStorage.getItem(BUY_NOW_BACKUP_KEY);
+                if (interruptedBackup) {
+                    localStorage.setItem(CART_STORAGE_KEY, interruptedBackup);
+                    sessionStorage.removeItem(BUY_NOW_BACKUP_KEY);
+                }
+
                 const stored = localStorage.getItem(CART_STORAGE_KEY);
                 cart = stored ? JSON.parse(stored) : [];
                 if (!Array.isArray(cart)) cart = [];
             } catch(e) {
                 cart = [];
             }
+
+            buyNowMode = false;
+            buyNowCartBackup = null;
+            buyNowReturnCategory = null;
             updateCartBadge();
         }
         function syncCartWithCatalog() {
@@ -5074,14 +5144,25 @@ let selectedDeliveryMethod = 'pickup';
 
         function selectDeliveryMethod(method) {
             selectedDeliveryMethod = method;
+
+            document.body.classList.toggle('delivery-pickup-mode', method === 'pickup');
+            document.body.classList.toggle('delivery-ozon-mode', method === 'ozon');
+
             document.querySelectorAll('.delivery-tab').forEach(t => {
                 t.classList.toggle('active', t.dataset.method === method);
             });
+
             const pickupEl = document.getElementById('pickupContent');
             const ozonEl   = document.getElementById('ozonContent');
+
             if (pickupEl) pickupEl.style.display = method === 'pickup' ? 'block' : 'none';
-            if (ozonEl)   ozonEl.style.display   = method === 'ozon'   ? 'block' : 'none';
+            if (ozonEl) ozonEl.style.display = method === 'ozon' ? 'block' : 'none';
+
             updateSubmitButtonState();
+
+            if (window.lucide?.createIcons) {
+                window.lucide.createIcons();
+            }
         }
 
         async function populatePickupShops() {
@@ -5148,13 +5229,14 @@ let selectedDeliveryMethod = 'pickup';
         function updateSubmitButtonState() {
             const btn = document.querySelector('.order-submit');
             if (!btn) return;
+
             if (selectedDeliveryMethod === 'pickup') {
                 const ok = pickupShopsCache.length > 0 && pickupShopsCache.every(s => s.available);
                 btn.disabled = !ok;
-                btn.textContent = ok ? 'Подтвердить заказ' : 'Самовывоз недоступен';
+                btn.textContent = ok ? 'Подтвердить самовывоз' : 'Самовывоз недоступен';
             } else {
                 btn.disabled = false;
-                btn.textContent = 'Подтвердить заказ';
+                btn.textContent = 'Оформить доставку';
             }
         }
 
@@ -5421,9 +5503,8 @@ let selectedDeliveryMethod = 'pickup';
                 if (!hasTelegramSession()) {
                     showToast('Откройте магазин через Telegram чтобы оформить заказ');
                     if (submitBtn) {
-                        submitBtn.disabled = false;
                         submitBtn.classList.remove('is-loading');
-                        submitBtn.textContent = 'Подтвердить заказ';
+                        updateSubmitButtonState();
                     }
                     return;
                 }
@@ -5482,9 +5563,13 @@ let selectedDeliveryMethod = 'pickup';
                 const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressForHistory);
                 order.id = orderId;
                 order.total = orderTotal;
-                cart = [];
-                saveCart();
-                updateCartBadge();
+
+                if (!restoreBuyNowCart()) {
+                    cart = [];
+                    saveCart();
+                    updateCartBadge();
+                }
+
                 renderCart();
                 renderOrderHistory();
 
@@ -5512,9 +5597,8 @@ let selectedDeliveryMethod = 'pickup';
                 showToast(prettyMsg);
             } finally {
                 if (submitBtn) {
-                    submitBtn.disabled = false;
                     submitBtn.classList.remove('is-loading');
-                    submitBtn.textContent = 'Подтвердить заказ';
+                    updateSubmitButtonState();
                 }
             }
         }
