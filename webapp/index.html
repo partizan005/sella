@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="./css/navigation-refinement.css">
     <link rel="stylesheet" href="./css/home-refinement.css">
     <link rel="stylesheet" href="./css/catalog-product-refinement.css">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -949,33 +950,42 @@ const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
 
 async function loadFavorites() {
     const tgId = getTelegramUserId();
+
     if (!tgId) {
-        // Гость — грузим из localStorage как fallback
         try {
             const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
             favorites = stored ? JSON.parse(stored) : [];
             if (!Array.isArray(favorites)) favorites = [];
-        } catch(e) { favorites = []; }
+        } catch (e) {
+            favorites = [];
+        }
+
+        updateFavBadge();
+        updateProfileFavCount();
         return;
     }
+
     try {
         const { data, error } = await db.from('favorites')
             .select('product_id')
             .eq('telegram_id', tgId);
+
         if (error) throw error;
-        favorites = (data || []).map(r => String(r.product_id));
-        // Синхронизируем localStorage
+
+        favorites = (data || []).map(row => String(row.product_id));
         localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-        updateFavBadge();
-        updateProfileFavCount();
-    } catch(e) {
-        // Fallback на localStorage если Supabase недоступен
+    } catch (e) {
         try {
             const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
             favorites = stored ? JSON.parse(stored) : [];
             if (!Array.isArray(favorites)) favorites = [];
-        } catch(_) { favorites = []; }
+        } catch (_) {
+            favorites = [];
+        }
     }
+
+    updateFavBadge();
+    updateProfileFavCount();
 }
 
 function saveFavorites() {
@@ -4567,16 +4577,18 @@ function addToCart(product, options = {}) {
         }
         function updateFavBadge() {
     const badge = document.getElementById('favBadge');
-    if (!badge) return;
-    const count = favorites.length;
-    if (count > 0) {
-        badge.style.display = 'block';
-        badge.innerText = count;
-    } else {
-        badge.style.display = 'none';
-        updateProfileFavCount();
+    const count = Array.isArray(favorites) ? favorites.length : 0;
+
+    if (badge) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+        badge.setAttribute('aria-label', `В избранном: ${count}`);
     }
+
+    updateProfileFavCount();
 }
+
 function updateProfileFavCount() {
     const el = document.getElementById('profileFavCount');
     if (!el) return;
