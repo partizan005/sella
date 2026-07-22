@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="./css/buyer-ui-reset.css">
     <link rel="stylesheet" href="./css/navigation-refinement.css">
     <link rel="stylesheet" href="./css/home-refinement.css">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -535,7 +536,7 @@
         <div class="product-detail" id="productPage">
             <div style="position:relative;">
                 <div class="product-detail-img" id="productImg"></div>
-                <div style="position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:8px;z-index:10;">
+                <div class="product-media-actions">
                     <button id="productFavBtn" onclick="onFavBtnClick()" aria-label="В избранное"
                         style="width:36px;height:36px;border-radius:50%;border:none;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,0.12);transition:transform 0.15s ease;">
                         <i data-lucide="heart" class="lucide-action"></i>
@@ -545,13 +546,14 @@
     <i data-lucide="share-2" class="lucide-action"></i>
 </button>
                 </div>
-                <div class="product-detail-price" id="productPrice"></div>
+                
                 
             </div>
             <div class="product-detail-info">
                 <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
                 <div class="product-detail-name" id="productName"></div>
                 <div class="product-detail-shop" id="productShopName">Магазин: </div>
+                <div class="product-detail-price" id="productPrice"></div>
                 <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
                 <div id="productStarsRow" style="display:none;"></div>
                 <div id="productStock" class="product-stock" style="display:none;"></div>
