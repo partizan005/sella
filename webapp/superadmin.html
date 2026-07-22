@@ -10,6 +10,7 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
+    <script src="./js/telegram-auth.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -308,19 +309,13 @@
 <script>
     const { createClient } = window.supabase;
     const db = createClient(SUPABASE_URL, SUPABASE_KEY);
-    const tg = window.Telegram.WebApp;
-
-        tg.expand();
-    const topInset = tg.safeAreaInset?.top || 0;
+    const tg = initTelegramWebApp({ expand: true });
+    const topInset = getTelegramSafeAreaTop();
     document.querySelector('.header').style.paddingTop = (16 + topInset) + 'px';
 
-    // Проверка доступа
-    const tgUser = tg.initDataUnsafe?.user;
-    const userId = tgUser?.id ? String(tgUser.id) : null;
-    
 
     async function checkAccess() {
-    if (!tg.initData) {
+    if (!hasTelegramSession()) {
         document.getElementById('accessDenied').style.display = 'flex';
         return;
     }
@@ -329,7 +324,7 @@
         const res = await apiFetch('/verify-seller', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData })
+            body: JSON.stringify({ init_data: getTelegramInitData() })
         });
 
         const result = await res.json();
@@ -649,7 +644,7 @@ async function callSellerAction(action, telegramId, extra = {}) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            init_data: tg.initData,
+            init_data: getTelegramInitData(),
             action,
             telegram_id: telegramId,
             ...extra
@@ -671,7 +666,7 @@ async function approveSeller(telegramId, shopName) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            init_data: tg.initData,
+            init_data: getTelegramInitData(),
             telegram_id: telegramId,
             type: 'approved'
         })
@@ -696,7 +691,7 @@ async function rejectSeller(telegramId) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            init_data: tg.initData,
+            init_data: getTelegramInitData(),
             telegram_id: telegramId,
             type: 'rejected'
         })

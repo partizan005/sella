@@ -13,6 +13,7 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
+    <script src="./js/telegram-auth.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <style>
         :root {
@@ -4092,21 +4093,12 @@ button, a, [onclick] { touch-action: manipulation; }
 
     <script>
         // ===== ИНИЦИАЛИЗАЦИЯ =====
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        tg.disableVerticalSwipes();
-
-        let tgUserId = null;
-        try {
-            if (tg.initDataUnsafe?.user?.id) {
-                tgUserId = String(tg.initDataUnsafe.user.id);
-            } else if (tg.initData) {
-                const userParam = new URLSearchParams(tg.initData).get('user');
-                if (userParam) tgUserId = String(JSON.parse(userParam).id);
-            }
-        } catch(e) {}
-
-        if (tg.BackButton) tg.BackButton.hide();
+        const tg = initTelegramWebApp({
+            expand: true,
+            disableVerticalSwipes: true,
+            hideBackButton: true
+        });
+        let tgUserId = getTelegramUserId();
         
         function resetBackButton() {
             tg.BackButton.offClick(goBack);
@@ -4147,7 +4139,7 @@ setTimeout(() => {
     try {
         // C1: heartbeat теперь требует валидный initData на бэке.
         // Анонимы (без Telegram-сессии) в online не учитываются — это норм.
-        const initData = tg.initData || '';
+        const initData = getTelegramInitData();
         if (!initData) {
             // нет Telegram-сессии — не шлём heartbeat
             return;
@@ -4170,19 +4162,8 @@ const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
 const CART_STORAGE_KEY = 'nevo_cart_v1';
 const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
 
-function getTgId() {
-    try {
-        if (tg.initDataUnsafe?.user?.id) return String(tg.initDataUnsafe.user.id);
-        if (tg.initData) {
-            const u = new URLSearchParams(tg.initData).get('user');
-            if (u) return String(JSON.parse(u).id);
-        }
-    } catch(e) {}
-    return null;
-}
-
 async function loadFavorites() {
-    const tgId = getTgId();
+    const tgId = getTelegramUserId();
     if (!tgId) {
         // Гость — грузим из localStorage как fallback
         try {
@@ -4222,7 +4203,7 @@ function isFavorite(productId) {
 
 async function toggleFavorite(productId) {
     const id = String(productId);
-    const tgId = getTgId();
+    const tgId = getTelegramUserId();
     const wasFav = isFavorite(id);
 
     // Обновляем локально сразу — UI реагирует мгновенно
@@ -4659,14 +4640,14 @@ function _shareData() {
 
             // === ПРЕД-ПРОВЕРКА: какие товары уже оценены? ===
             let reviewedNames = [];
-            if (tg.initData) {
+            if (hasTelegramSession()) {
                 try {
                     const productNames = items.map(i => i.name).filter(Boolean);
                     const res = await apiFetch('/reviews/check', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            init_data: tg.initData,
+                            init_data: getTelegramInitData(),
                             product_names: productNames
                         })
                     });
@@ -4778,7 +4759,7 @@ function _shareData() {
             const ratings = window._ratingData || {};
             const items = order.items || [];
 
-            if (!tg.initData) {
+            if (!hasTelegramSession()) {
                 showToast('Войдите через Telegram');
                 return;
             }
@@ -4790,7 +4771,7 @@ function _shareData() {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        init_data: tg.initData,
+                        init_data: getTelegramInitData(),
                         product_name: item.name,
                         stars,
                         comment: comment || null,
@@ -4972,7 +4953,7 @@ loadOrderHistory();
     currentProduct = null;
     updatePage('profilePage');
 
-    const tgU = tg.initDataUnsafe?.user;
+    const tgU = getTelegramUser();
     if (tgU) {
         const nameEl = document.getElementById('profileName');
         const usernameEl = document.getElementById('profileUsername');
@@ -4982,17 +4963,8 @@ loadOrderHistory();
         if (avatarEl) avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
     }
 
-  // Даём время Telegram инициализировать initDataUnsafe
-  if (!tgUserId) {
-        try {
-            if (tg.initDataUnsafe?.user?.id) {
-                tgUserId = String(tg.initDataUnsafe.user.id);
-            } else if (tg.initData) {
-                const userParam = new URLSearchParams(tg.initData).get('user');
-                if (userParam) tgUserId = String(JSON.parse(userParam).id);
-            }
-        } catch(e) {}
-    }
+  // Telegram иногда заполняет данные пользователя после первого кадра.
+  if (!tgUserId) tgUserId = getTelegramUserId();
     const uid = tgUserId;
 
     // Суперадмин
@@ -5061,12 +5033,12 @@ loadOrderHistory();
 
 async function loadOrdersFromSupabase() {
     try {
-        if (!tg.initData) return;
+        if (!hasTelegramSession()) return;
 
         const res = await apiFetch('/my-orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData })
+            body: JSON.stringify({ init_data: getTelegramInitData() })
         });
 
         if (!res.ok) return;
@@ -7093,7 +7065,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
         async function openReviewForCurrentProduct() {
     const product = window._openProduct;
     if (!product) return;
-    const uid = tgUserId || tg.initDataUnsafe?.user?.id?.toString() || null;
+    const uid = tgUserId || getTelegramUserId();
     if (!uid) {
         showToast('Войдите через Telegram чтобы оставить отзыв');
         return;
@@ -7163,7 +7135,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             if (!stars) { showToast('Поставьте оценку звёздами'); return; }
             const comment = document.getElementById('rateComment')?.value?.trim() || '';
 
-            if (!tg.initData) {
+            if (!hasTelegramSession()) {
                 showToast('Войдите через Telegram');
                 return;
             }
@@ -7173,7 +7145,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        init_data: tg.initData,
+                        init_data: getTelegramInitData(),
                         product_name: productName,
                         stars,
                         comment: comment || null,
@@ -8356,20 +8328,11 @@ let selectedDeliveryMethod = 'pickup';
             try {
                 syncCartWithCatalog();
 
-                // tgUserId
-                const tgUser2 = tg.initDataUnsafe?.user || null;
-                tgUserId = null;
-                try {
-                    if (tgUser2?.id) {
-                        tgUserId = String(tgUser2.id);
-                    } else if (tg.initData) {
-                        const userParam = new URLSearchParams(tg.initData).get('user');
-                        if (userParam) tgUserId = String(JSON.parse(userParam).id);
-                    }
-                } catch(e) {}
+                // Обновляем Telegram ID перед созданием заказа.
+                tgUserId = getTelegramUserId();
                 applyTheme();
 
-                if (!tg.initData) {
+                if (!hasTelegramSession()) {
                     showToast('Откройте магазин через Telegram чтобы оформить заказ');
                     if (submitBtn) {
                         submitBtn.disabled = false;
@@ -8387,7 +8350,7 @@ let selectedDeliveryMethod = 'pickup';
                 }));
 
                 const body = {
-                    init_data:       tg.initData,
+                    init_data:       getTelegramInitData(),
                     buyer_name:      nameValue,
                     buyer_phone:     normalizedPhone,
                     delivery_method: methodValue,

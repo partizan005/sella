@@ -11,6 +11,7 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
+    <script src="./js/telegram-auth.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <style>
@@ -860,14 +861,12 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
     <div class="toast" id="toast"></div>
 
     <script>
-        window.Telegram.WebApp.expand();
+        const tg = initTelegramWebApp({ expand: true });
         const headerEl = document.querySelector('.header');
-        const topInset = window.Telegram.WebApp.safeAreaInset?.top || 0;
+        const topInset = getTelegramSafeAreaTop();
         headerEl.style.paddingTop = (16 + topInset) + 'px';
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
-        // Получаем telegram_id пользователя
-const tg = window.Telegram.WebApp;
 
 
 
@@ -1331,7 +1330,7 @@ async function generateAIDescription() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                init_data: tg.initData,
+                init_data: getTelegramInitData(),
                 photo_url: photoUrl,
                 category: document.getElementById('pCategory').value,
                 brand: document.getElementById('pBrand').value,
@@ -1362,7 +1361,7 @@ async function generateAIDescription() {
 }
 
 async function loadCurrentSeller() {
-    if (!tg.initData) {
+    if (!hasTelegramSession()) {
         document.getElementById('productsList').innerHTML = `<div class="empty">⛔ Откройте админку через Telegram-бота<br><small style="color:#888;font-size:10px;">initData: пустой</small></div>`;
         return null;
     }
@@ -1373,7 +1372,7 @@ async function loadCurrentSeller() {
         const res = await apiFetch('/verify-seller', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData })
+            body: JSON.stringify({ init_data: getTelegramInitData() })
         });
 
         const result = await res.json();
@@ -1643,7 +1642,7 @@ async function addProduct() {
 
     // Общий пейлоад
     const payload = {
-        init_data: tg.initData,
+        init_data: getTelegramInitData(),
         name, brand, price, category, subcategory,
         previous_price, stock,
         description, sizes, colors,
@@ -1689,7 +1688,7 @@ async function deleteProduct(id) {
     const res = await apiFetch('/delete-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ init_data: tg.initData, id })
+        body: JSON.stringify({ init_data: getTelegramInitData(), id })
     });
     const result = await res.json();
     if (!result.ok) {
@@ -1913,7 +1912,7 @@ async function saveLogo() {
         const res = await apiFetch('/update-logo', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData, logo: logoUrl })
+            body: JSON.stringify({ init_data: getTelegramInitData(), logo: logoUrl })
         });
         const result = await res.json();
         if (!result.ok) {
@@ -1949,7 +1948,7 @@ async function saveShopProfile() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                init_data: tg.initData,
+                init_data: getTelegramInitData(),
                 shop_name: newName,
                 description: newDesc,
                 instagram: newInstagram,
@@ -2189,7 +2188,7 @@ async function updateOrderStatus(orderId, status, btn) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            init_data: tg.initData,
+            init_data: getTelegramInitData(),
             order_id: orderId,
             status
         })
