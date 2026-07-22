@@ -10,6 +10,7 @@
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
+    <script src="./js/api-client.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <style>
@@ -1326,7 +1327,7 @@ async function generateAIDescription() {
     btn.textContent = '⏳ Генерируем...';
 
     try {
-        const res = await fetch(`${API_URL}/generate-description`, {
+        const res = await apiFetch('/generate-description', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1369,7 +1370,7 @@ async function loadCurrentSeller() {
     document.getElementById('productsList').innerHTML = `<div class="empty" style="color:green;">initData есть, верифицируем...</div>`;
 
     try {
-        const res = await fetch('https://partizan005-sella-40a6.twc1.net/verify-seller', {
+        const res = await apiFetch('/verify-seller', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ init_data: tg.initData })
@@ -1657,7 +1658,7 @@ async function addProduct() {
 
     if (editingProductId) {
         payload.id = editingProductId;
-        const res = await fetch(`${API_URL}/update-product`, {
+        const res = await apiFetch('/update-product', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -1671,7 +1672,7 @@ async function addProduct() {
         return;
     }
 
-    const res = await fetch(`${API_URL}/add-product`, {
+    const res = await apiFetch('/add-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -1685,7 +1686,7 @@ async function addProduct() {
 }
 
 async function deleteProduct(id) {
-    const res = await fetch(`${API_URL}/delete-product`, {
+    const res = await apiFetch('/delete-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ init_data: tg.initData, id })
@@ -1909,7 +1910,7 @@ async function saveLogo() {
 
     // Сохраняем через бэкенд (init_data + ownership), а не прямым db.update
     try {
-        const res = await fetch(`${API_URL}/update-logo`, {
+        const res = await apiFetch('/update-logo', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ init_data: tg.initData, logo: logoUrl })
@@ -1944,7 +1945,7 @@ async function saveShopProfile() {
     }
 
     try {
-        const res = await fetch(`${API_URL}/update-shop`, {
+        const res = await apiFetch('/update-shop', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2184,7 +2185,7 @@ async function loadOrders(page = 0) {
 }
 
 async function updateOrderStatus(orderId, status, btn) {
-    const res = await fetch('https://partizan005-sella-40a6.twc1.net/update-order-status', {
+    const res = await apiFetch('/update-order-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

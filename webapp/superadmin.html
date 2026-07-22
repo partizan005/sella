@@ -9,6 +9,7 @@
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
+    <script src="./js/api-client.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -325,7 +326,7 @@
     }
 
     try {
-        const res = await fetch('https://partizan005-sella-40a6.twc1.net/verify-seller', {
+        const res = await apiFetch('/verify-seller', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ init_data: tg.initData })
@@ -644,7 +645,7 @@ ${s.status === 'blocked' ? `
 
 
 async function callSellerAction(action, telegramId, extra = {}) {
-    const res = await fetch(`${API_URL}/seller-action`, {
+    const res = await apiFetch('/seller-action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -666,7 +667,7 @@ async function approveSeller(telegramId, shopName) {
         return;
     }
 
-    await fetch(`${API_URL}/notify-seller`, {
+    await apiFetch('/notify-seller', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -691,7 +692,7 @@ async function rejectSeller(telegramId) {
         return;
     }
 
-    await fetch(`${API_URL}/notify-seller`, {
+    await apiFetch('/notify-seller', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

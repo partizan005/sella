@@ -12,6 +12,7 @@
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
+    <script src="./js/api-client.js"></script>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <style>
         :root {
@@ -4153,7 +4154,7 @@ setTimeout(() => {
         }
         const heartbeat = async () => {
             try {
-                await fetch(`${API_URL}/heartbeat`, {
+                await apiFetch('/heartbeat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ init_data: initData })
@@ -4661,7 +4662,7 @@ function _shareData() {
             if (tg.initData) {
                 try {
                     const productNames = items.map(i => i.name).filter(Boolean);
-                    const res = await fetch(`${API_URL}/reviews/check`, {
+                    const res = await apiFetch('/reviews/check', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -4785,7 +4786,7 @@ function _shareData() {
             const promises = items.map((item, idx) => {
                 const stars = ratings[idx];
                 if (!stars) return null;
-                return fetch(`${API_URL}/submit-review`, {
+                return apiFetch('/submit-review', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -5062,7 +5063,7 @@ async function loadOrdersFromSupabase() {
     try {
         if (!tg.initData) return;
 
-        const res = await fetch(`${API_URL}/my-orders`, {
+        const res = await apiFetch('/my-orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ init_data: tg.initData })
@@ -7168,7 +7169,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             }
 
             try {
-                const res = await fetch(`${API_URL}/submit-review`, {
+                const res = await apiFetch('/submit-review', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -8397,7 +8398,7 @@ let selectedDeliveryMethod = 'pickup';
                     body.delivery_address = deliveryAddressValue;
                 }
 
-                const response = await fetch(`${API_URL}/send-order`, {
+                const response = await apiFetch('/send-order', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(body)
