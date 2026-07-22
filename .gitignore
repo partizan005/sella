@@ -1,0 +1,36 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE / assistants
+.vscode/
+.idea/
+.claude/
+**/.claude/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local project artifacts
+structure.txt
+*.log
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.swp
+*~
