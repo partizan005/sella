@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="./css/home-refinement.css">
     <link rel="stylesheet" href="./css/catalog-product-refinement.css">
     <link rel="stylesheet" href="./css/catalog-card-consistency.css">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -393,7 +394,8 @@
     </div>
 
     <!-- Основные действия -->
-    <div style="padding: 0 16px 8px;">
+    <div class="profile-section profile-section-purchases">
+        <div class="profile-section-label">Покупки</div>
         <div class="profile-card" style="padding:0;overflow:hidden;">
 
             <div class="profile-row" onclick="openFavorites('profile')">
@@ -448,7 +450,8 @@
     </div>
 
     <!-- Оформление и поддержка -->
-    <div style="padding: 0 16px 24px;">
+    <div class="profile-section profile-section-settings">
+        <div class="profile-section-label">Настройки и помощь</div>
         <div class="profile-card" style="padding:0;overflow:hidden;">
 
             <div class="profile-row">
@@ -515,16 +518,16 @@
     <div class="order-history-hero">
         <div class="order-history-kicker">Покупки</div>
         <div class="order-history-title">Мои заказы</div>
-        <div class="order-history-subtitle">История ваших заказов в Nevo</div>
+        <div class="order-history-subtitle">Статусы, состав и детали ваших покупок</div>
     </div>
-    <div style="padding: 0 16px 24px;">
-        <div class="profile-card" style="padding:0;overflow:hidden;">
-            <div style="display:flex;border-bottom:1px solid var(--border);">
-                <button id="tabActive" onclick="switchOrderTab('active')"
+    <div class="orders-content-shell">
+        <div class="profile-card orders-card-shell" style="padding:0;overflow:hidden;">
+            <div class="order-tabs">
+                <button class="order-tab active" id="tabActive" onclick="switchOrderTab('active')"
                     style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--accent);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
                     Актуальные
                 </button>
-                <button id="tabDone" onclick="switchOrderTab('done')"
+                <button class="order-tab" id="tabDone" onclick="switchOrderTab('done')"
                     style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid transparent;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
                     Завершённые
                 </button>
@@ -605,6 +608,16 @@
         </div>
         <!-- КОРЗИНА -->
         <div class="cart-page" id="cartPage">
+            <header class="flow-page-header cart-page-header">
+                <div class="flow-page-eyebrow">Покупки</div>
+                <div class="flow-page-title-row">
+                    <div>
+                        <h1>Корзина</h1>
+                        <p>Проверьте товары перед оформлением.</p>
+                    </div>
+                    <span class="flow-page-counter" id="cartHeaderCount">0</span>
+                </div>
+            </header>
             <div id="cartItems"></div>
             <div class="cart-total" id="cartTotal" style="display:none">
                 <div class="cart-total-row">
@@ -700,7 +713,11 @@
     </div>
 </div>
         <div class="order-page" id="orderPage">
-            <div class="order-title">Оформление</div>
+            <header class="flow-page-header order-page-header">
+                <div class="flow-page-eyebrow">Последний шаг</div>
+                <div class="order-title">Оформление</div>
+                <p class="flow-page-subtitle">Выберите способ получения и оставьте контакты.</p>
+            </header>
 
             <!-- Табы способа доставки -->
             <div class="delivery-tabs" id="deliveryTabs">
@@ -4628,6 +4645,16 @@ function openReturns() {
 function renderCart() {
     const container = document.getElementById('cartItems');
     if (!container) { console.error('[CART] cartItems container not found'); return; }
+
+    const cartHeaderCount = document.getElementById('cartHeaderCount');
+    const cartCount = Array.isArray(cart)
+        ? cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0)
+        : 0;
+
+    if (cartHeaderCount) {
+        cartHeaderCount.textContent = cartCount > 99 ? '99+' : String(cartCount);
+        cartHeaderCount.hidden = cartCount === 0;
+    }
 
     if (!Array.isArray(cart) || cart.length === 0) {
         container.innerHTML = `
