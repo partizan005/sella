@@ -6043,8 +6043,10 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
         document.getElementById('shopBannerDesc').innerText = shop.description || '';
         const igBlock = document.getElementById('shopBannerInstagram');
         const igLink = document.getElementById('shopBannerInstagramLink');
-        if (shop.instagram && igBlock && igLink) {
-            igLink.href = shop.instagram;
+        const safeInstagramUrl = safeHttpsUrl(shop.instagram);
+        if (safeInstagramUrl && igBlock && igLink) {
+            igLink.href = safeInstagramUrl;
+            igLink.rel = 'noopener noreferrer';
             igBlock.style.display = 'block';
         } else if (igBlock) {
             igBlock.style.display = 'none';
@@ -6552,16 +6554,34 @@ if (stockEl) {
     if (sizesEl && sizesTitle) {
         if (sizes.length > 0) {
             const _sizeStock = product.size_stock && typeof product.size_stock === 'object' ? product.size_stock : null;
-sizesEl.innerHTML = sizes.map(size => {
-    const st = _sizeStock ? _sizeStock[size] : undefined;
+sizesEl.replaceChildren();
+sizes.forEach(rawSize => {
+    const size = String(rawSize ?? '').trim().slice(0, 50);
+    if (!size) return;
+
+    const st = _sizeStock ? _sizeStock[rawSize] : undefined;
     const isOut = st === 0;
-    const isLow = st > 0 && st <= 2;
-    return `
-        <button class="size-btn ${isOut ? 'sold-out' : ''}" ${isOut ? 'disabled' : ''} onclick="${isOut ? '' : `selectSize(this, '${escHtml(size)}')`}" title="${st !== undefined ? (isOut ? 'Нет в наличии' : `Осталось: ${st}`) : ''}">
-            ${escHtml(size)}${isLow ? `<sup class="size-stock-sup">${st}</sup>` : ''}
-        </button>
-    `;
-}).join('');
+    const isLow = Number(st) > 0 && Number(st) <= 2;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+    button.disabled = isOut;
+    button.title = st !== undefined
+        ? (isOut ? 'Нет в наличии' : `Осталось: ${Number(st) || 0}`)
+        : '';
+    button.append(document.createTextNode(size));
+
+    if (isLow) {
+        const sup = document.createElement('sup');
+        sup.className = 'size-stock-sup';
+        sup.textContent = String(Number(st) || 0);
+        button.appendChild(sup);
+    }
+
+    if (!isOut) button.addEventListener('click', () => selectSize(button, size));
+    sizesEl.appendChild(button);
+});
 
             sizesEl.style.display = 'flex';
             sizesTitle.style.display = 'block';
@@ -6582,12 +6602,32 @@ sizesEl.innerHTML = sizes.map(size => {
 
     if (colorsEl && colorsTitle) {
         if (colors.length > 0) {
-            colorsEl.innerHTML = colors.map(color => `
-    <button class="size-btn" onclick="selectColor(this, '${escHtml(color)}')" style="display:inline-flex;align-items:center;gap:6px;">
-        <span style="width:14px;height:14px;border-radius:50%;background:${COLOR_HEX[color] || '#bbb'};border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,0.12);flex-shrink:0;"></span>
-        ${escHtml(color)}
-    </button>
-`).join('');
+            colorsEl.replaceChildren();
+colors.forEach(rawColor => {
+    const color = String(rawColor ?? '').trim().slice(0, 50);
+    if (!color) return;
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'size-btn';
+    button.style.display = 'inline-flex';
+    button.style.alignItems = 'center';
+    button.style.gap = '6px';
+
+    const swatch = document.createElement('span');
+    swatch.style.width = '14px';
+    swatch.style.height = '14px';
+    swatch.style.borderRadius = '50%';
+    swatch.style.background = COLOR_HEX[color] || '#bbb';
+    swatch.style.border = '1.5px solid #fff';
+    swatch.style.boxShadow = '0 0 0 1px rgba(0,0,0,0.12)';
+    swatch.style.flexShrink = '0';
+
+    button.appendChild(swatch);
+    button.append(document.createTextNode(color));
+    button.addEventListener('click', () => selectColor(button, color));
+    colorsEl.appendChild(button);
+});
 
             colorsEl.style.display = 'flex';
             colorsTitle.style.display = 'block';
@@ -6646,28 +6686,56 @@ if (_allRows.length > 0) {
         const pickupCity = product.pickup_city || '';
         const pickupAddr = product.pickup_address || '';
 
-        const iconPin = `<i data-lucide="map-pin" class="lucide-action"></i>`;
-        const iconBox = `<i data-lucide="package" class="lucide-action"></i>`;
+        deliveryBody.replaceChildren();
 
-        const pickupRow = hasPickup ? `
-            <div class="product-delivery-row">
-                <span class="product-delivery-icon">${iconPin}</span>
-                <div>
-                    <div class="product-delivery-label">Самовывоз${pickupCity ? ` — ${escHtml(pickupCity)}` : ''}</div>
-                    ${escHtml(pickupAddr)}<button class="copy-address-btn" onclick="event.stopPropagation();navigator.clipboard.writeText('${escHtml(pickupAddr).replace(/'/g, "\\'")}');showToast('Адрес скопирован');">копировать</button>
-                </div>
-            </div>` : '';
+        const createDeliveryRow = (iconName, title, bodyText) => {
+            const row = document.createElement('div');
+            row.className = 'product-delivery-row';
 
-            const ozonRow = `
-            <div class="product-delivery-row">
-                <span class="product-delivery-icon">${iconBox}</span>
-                <div>
-                    <div class="product-delivery-label">Доставка Озон</div>
-                    Через сеть ПВЗ Озон по всей России — пункт выберете сами в приложении
-                </div>
-            </div>`;
+            const icon = document.createElement('span');
+            icon.className = 'product-delivery-icon';
+            const iconNode = document.createElement('i');
+            iconNode.dataset.lucide = iconName;
+            iconNode.className = 'lucide-action';
+            icon.appendChild(iconNode);
 
-        deliveryBody.innerHTML = pickupRow + ozonRow;
+            const content = document.createElement('div');
+            const label = document.createElement('div');
+            label.className = 'product-delivery-label';
+            label.textContent = title;
+            content.appendChild(label);
+            content.append(document.createTextNode(bodyText));
+
+            row.append(icon, content);
+            return { row, content };
+        };
+
+        if (hasPickup) {
+            const title = pickupCity ? `Самовывоз — ${pickupCity}` : 'Самовывоз';
+            const pickup = createDeliveryRow('map-pin', title, pickupAddr);
+            const copyButton = document.createElement('button');
+            copyButton.type = 'button';
+            copyButton.className = 'copy-address-btn';
+            copyButton.textContent = 'копировать';
+            copyButton.addEventListener('click', async event => {
+                event.stopPropagation();
+                try {
+                    await navigator.clipboard.writeText(pickupAddr);
+                    showToast('Адрес скопирован');
+                } catch (_) {
+                    showToast('Не удалось скопировать адрес');
+                }
+            });
+            pickup.content.appendChild(copyButton);
+            deliveryBody.appendChild(pickup.row);
+        }
+
+        const ozon = createDeliveryRow(
+            'package',
+            'Доставка Озон',
+            'Через сеть ПВЗ Озон по всей России — пункт выберете сами в приложении'
+        );
+        deliveryBody.appendChild(ozon.row);
         deliveryBlock.classList.remove('open');
     }
 
@@ -6782,7 +6850,14 @@ if (_outOfStock) {
                     if (data.delivery_info) {
                         const deliveryRows = document.getElementById('productDeliveryRows');
                         if (deliveryRows && deliveryRows.children.length === 0) {
-                            deliveryRows.innerHTML = `<div class="product-delivery-row"><div class="product-delivery-label" style="color:var(--text-secondary);">${data.delivery_info}</div></div>`;
+                            const row = document.createElement('div');
+                            row.className = 'product-delivery-row';
+                            const label = document.createElement('div');
+                            label.className = 'product-delivery-label';
+                            label.style.color = 'var(--text-secondary)';
+                            label.textContent = String(data.delivery_info).slice(0, 1000);
+                            row.appendChild(label);
+                            deliveryRows.appendChild(row);
                         }
                     }
                 }
@@ -8496,6 +8571,15 @@ function escHtml(str) {
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
+function safeHttpsUrl(value) {
+    if (!value) return '';
+    try {
+        const url = new URL(String(value), window.location.origin);
+        return url.protocol === 'https:' ? url.href : '';
+    } catch (_) {
+        return '';
+    }
+}
 // ===== TOAST =====
 let _toastTimer = null;
         function showToast(msg) {

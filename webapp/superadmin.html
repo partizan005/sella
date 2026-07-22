@@ -335,6 +335,19 @@
         if (s === null || s === undefined) return '';
         return encodeURIComponent(String(s));
     }
+    function safeHttpsUrl(value) {
+        if (!value) return '';
+        try {
+            const url = new URL(String(value), window.location.origin);
+            return url.protocol === 'https:' ? url.href : '';
+        } catch (_) {
+            return '';
+        }
+    }
+    function safeTelegramUsername(value) {
+        const username = String(value || '').replace(/^@/, '');
+        return /^[A-Za-z0-9_]{5,32}$/.test(username) ? username : '';
+    }
 
     tg.expand();
     const topInset = tg.safeAreaInset?.top || 0;
@@ -485,7 +498,7 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
             <div class="card">
                 <div class="card-header">
                     <div style="display:flex;align-items:center;gap:10px;">
-                        ${s.logo ? `<img src="${escHtml(s.logo)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#7A5C43;">${escHtml((s.shop_name||'?').charAt(0))}</div>`}
+                        ${safeHttpsUrl(s.logo) ? `<img src="${escHtml(safeHttpsUrl(s.logo))}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#7A5C43;">${escHtml((s.shop_name||'?').charAt(0))}</div>`}
                         <div>
                             <div class="card-title">${escHtml(s.shop_name)}</div>
                             <div class="card-sub">${escHtml(s.name)} · @${escHtml(s.username || '—')}</div>
@@ -583,8 +596,9 @@ ${s.status === 'blocked' ? `
                 const label = wasBlocked ? 'РАНЕЕ БЛОКИРОВАЛСЯ' : 'РАНЕЕ ОТКЛОНЁН';
                 warningHtml = `<div style="margin:10px 0;padding:8px 10px;border-radius:8px;background:rgba(231,76,60,0.15);border:1px solid rgba(231,76,60,0.4);color:#e74c3c;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;"><i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>${label} (тот же Telegram ID)</div>`;
             }
-            const usernameHtml = s.username
-                ? `<a href="https://t.me/${escHtml(s.username)}" target="_blank" style="color:#7A5C43;text-decoration:none;">@${escHtml(s.username)}</a>`
+            const safeUsername = safeTelegramUsername(s.username);
+            const usernameHtml = safeUsername
+                ? `<a href="https://t.me/${safeUsername}" target="_blank" rel="noopener noreferrer" style="color:#7A5C43;text-decoration:none;">@${escHtml(safeUsername)}</a>`
                 : '<span style="color:#666;">без username</span>';
             return `
             <div class="card"${(wasBlocked || wasRejected) ? ' style="border-color:rgba(231,76,60,0.4);"' : ''}>
@@ -612,23 +626,60 @@ ${s.status === 'blocked' ? `
     async function loadAllOrders() {
         const { data } = await db.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
         const list = document.getElementById('allOrdersList');
-        if (!data || !data.length) { list.innerHTML = '<div class="empty">Заказов нет</div>'; return; }
-        list.innerHTML = data.map(order => {
-            const items = (order.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
-            const date = order.created_at ? order.created_at.slice(0, 10) : '';
-            return `
-            <div class="card">
-                <div class="card-header">
-                    <span style="font-size:13px;font-weight:700;color:#7A5C43;">#${order.id}</span>
-                    <span style="font-size:12px;color:#666;">${date}</span>
-                </div>
-                <div class="row"><span class="row-label">Покупатель</span><span class="row-value">${order.buyer_name}</span></div>
-                <div class="row"><span class="row-label">Телефон</span><span class="row-value">${order.buyer_phone}</span></div>
-                <div class="row"><span class="row-label">Товары</span><span class="row-value" style="max-width:180px;text-align:right;font-size:12px;">${items}</span></div>
-                <div class="row"><span class="row-label">Сумма</span><span class="row-value" style="color:#7A5C43;">${Number(order.total).toLocaleString()} ₽</span></div>
-                <div class="row"><span class="row-label">Статус</span><span class="row-value">${order.status || 'pending'}</span></div>
-            </div>`;
-        }).join('');
+        list.replaceChildren();
+
+        if (!data || !data.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty';
+            empty.textContent = 'Заказов нет';
+            list.appendChild(empty);
+            return;
+        }
+
+        const makeRow = (labelText, valueText, extraStyle = '') => {
+            const row = document.createElement('div');
+            row.className = 'row';
+            const label = document.createElement('span');
+            label.className = 'row-label';
+            label.textContent = labelText;
+            const value = document.createElement('span');
+            value.className = 'row-value';
+            if (extraStyle) value.style.cssText = extraStyle;
+            value.textContent = String(valueText ?? '');
+            row.append(label, value);
+            return row;
+        };
+
+        data.forEach(order => {
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            const header = document.createElement('div');
+            header.className = 'card-header';
+            const id = document.createElement('span');
+            id.style.cssText = 'font-size:13px;font-weight:700;color:#7A5C43;';
+            id.textContent = `#${String(order.id ?? '').slice(0, 100)}`;
+            const date = document.createElement('span');
+            date.style.cssText = 'font-size:12px;color:#666;';
+            date.textContent = order.created_at ? String(order.created_at).slice(0, 10) : '';
+            header.append(id, date);
+            card.appendChild(header);
+
+            const items = Array.isArray(order.items)
+                ? order.items.map(item => {
+                    const name = String(item?.name ?? 'Товар').slice(0, 200);
+                    const qty = Math.max(0, Number(item?.qty) || 0);
+                    return `${name} x${qty}`;
+                }).join(', ')
+                : '';
+
+            card.appendChild(makeRow('Покупатель', String(order.buyer_name ?? '').slice(0, 200)));
+            card.appendChild(makeRow('Телефон', String(order.buyer_phone ?? '').slice(0, 50)));
+            card.appendChild(makeRow('Товары', items.slice(0, 2000), 'max-width:180px;text-align:right;font-size:12px;'));
+            card.appendChild(makeRow('Сумма', `${Number(order.total || 0).toLocaleString()} ₽`, 'color:#7A5C43;'));
+            card.appendChild(makeRow('Статус', String(order.status || 'pending').slice(0, 100)));
+            list.appendChild(card);
+        });
     }
 
     const API_URL = 'https://partizan005-sella-40a6.twc1.net';

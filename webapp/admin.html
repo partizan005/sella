@@ -873,6 +873,15 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
+        function safeHttpsUrl(value) {
+            if (!value) return '';
+            try {
+                const url = new URL(String(value), window.location.origin);
+                return url.protocol === 'https:' ? url.href : '';
+            } catch (_) {
+                return '';
+            }
+        }
 // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
 
@@ -1009,11 +1018,23 @@ function renderSizes() {
     const container = document.getElementById('sizesChips');
     const input = document.getElementById('sizesInput');
     container.querySelectorAll('.chip').forEach(el => el.remove());
-    selectedSizes.forEach(s => {
+
+    selectedSizes.forEach(rawSize => {
+        const size = String(rawSize ?? '').trim().slice(0, 50);
+        if (!size) return;
+
         const chip = document.createElement('div');
         chip.className = 'chip';
-        chip.style = 'background:#7A5C43;color:#fff;padding:4px 8px 4px 10px;border-radius:14px;font-size:12px;display:flex;align-items:center;gap:5px;';
-        chip.innerHTML = `${escHtml(s)}<span style="cursor:pointer;font-size:14px;line-height:1;" onclick="removeSize('${s.replace(/'/g, "\\'")}')">×</span>`;
+        chip.style.cssText = 'background:#7A5C43;color:#fff;padding:4px 8px 4px 10px;border-radius:14px;font-size:12px;display:flex;align-items:center;gap:5px;';
+        chip.append(document.createTextNode(size));
+
+        const remove = document.createElement('span');
+        remove.textContent = '×';
+        remove.style.cssText = 'cursor:pointer;font-size:14px;line-height:1;';
+        remove.setAttribute('role', 'button');
+        remove.setAttribute('aria-label', `Удалить размер ${size}`);
+        remove.addEventListener('click', () => removeSize(rawSize));
+        chip.appendChild(remove);
         container.insertBefore(chip, input);
     });
     updateSizeStockGrid();
@@ -1050,13 +1071,38 @@ function toggleColor(name) {
 }
 
 function renderSelectedColors() {
-    document.getElementById('colorsChips').innerHTML = selectedColors.length
-        ? selectedColors.map(c => `
-            <div style="background:#7A5C43;color:#fff;padding:4px 8px 4px 4px;border-radius:14px;font-size:12px;display:flex;align-items:center;gap:5px;">
-                <span style="width:14px;height:14px;border-radius:50%;background:${COLOR_PALETTE[c] || '#888'};border:1px solid rgba(255,255,255,0.3);"></span>
-                ${escHtml(c)}<span style="cursor:pointer;font-size:14px;line-height:1;" onclick="toggleColor('${c.replace(/'/g, "\\'")}')">×</span>
-            </div>`).join('')
-        : '<span style="color:#B8ADA1;font-size:12px;padding:0 4px;">Выберите цвета из палитры ниже</span>';
+    const container = document.getElementById('colorsChips');
+    container.replaceChildren();
+
+    if (!selectedColors.length) {
+        const hint = document.createElement('span');
+        hint.style.cssText = 'color:#B8ADA1;font-size:12px;padding:0 4px;';
+        hint.textContent = 'Выберите цвета из палитры ниже';
+        container.appendChild(hint);
+        return;
+    }
+
+    selectedColors.forEach(rawColor => {
+        const color = String(rawColor ?? '').trim().slice(0, 50);
+        if (!color) return;
+
+        const chip = document.createElement('div');
+        chip.style.cssText = 'background:#7A5C43;color:#fff;padding:4px 8px 4px 4px;border-radius:14px;font-size:12px;display:flex;align-items:center;gap:5px;';
+
+        const swatch = document.createElement('span');
+        swatch.style.cssText = `width:14px;height:14px;border-radius:50%;background:${COLOR_PALETTE[color] || '#888'};border:1px solid rgba(255,255,255,0.3);`;
+        chip.appendChild(swatch);
+        chip.append(document.createTextNode(color));
+
+        const remove = document.createElement('span');
+        remove.textContent = '×';
+        remove.style.cssText = 'cursor:pointer;font-size:14px;line-height:1;';
+        remove.setAttribute('role', 'button');
+        remove.setAttribute('aria-label', `Удалить цвет ${color}`);
+        remove.addEventListener('click', () => toggleColor(rawColor));
+        chip.appendChild(remove);
+        container.appendChild(chip);
+    });
 }
 
 // ============ ХАРАКТЕРИСТИКИ — ПАРНЫЕ ПОЛЯ ============
@@ -1828,9 +1874,15 @@ async function uploadPhotos(items) {
     document.getElementById('editShopPickupCity').value = currentSeller.pickup_city || '';
     document.getElementById('editShopPickupAddress').value = currentSeller.pickup_address || '';
     
-    if (currentSeller.logo) {
+    const safeLogoUrl = safeHttpsUrl(currentSeller.logo);
+    if (safeLogoUrl) {
         const preview = document.getElementById('logoPreview');
-        preview.innerHTML = `<img src="${currentSeller.logo}" style="width:100%;height:100%;object-fit:cover;">`;
+        preview.replaceChildren();
+        const image = document.createElement('img');
+        image.src = safeLogoUrl;
+        image.alt = '';
+        image.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        preview.appendChild(image);
     }
 });
 if (window.location.hash === '#add-product') {
@@ -2062,8 +2114,8 @@ async function loadOrders(page = 0) {
         return `
         <div class="order-card">
             <div class="order-card-header">
-                <span class="order-id">#${order.id}</span>
-                <span class="order-date">${date}</span>
+                <span class="order-id">#${escHtml(order.id)}</span>
+                <span class="order-date">${escHtml(date)}</span>
             </div>
             <div class="order-buyer" style="display:flex;align-items:center;gap:6px;">
     <i data-lucide="user" style="width:28px;height:28px;color:#B8ADA1;"></i>
@@ -2112,7 +2164,7 @@ async function loadOrders(page = 0) {
                         status === '❌ Отменён' ? 'rgba(231,76,60,0.25)' :
                         'rgba(184,173,161,0.2)'
                     };
-                ">${status}</span>
+                ">${escHtml(status)}</span>
             </div>
             <div style="height:1px;background:#2C2622;margin-bottom:10px;"></div>
             <div class="order-status-btns">
@@ -2240,11 +2292,17 @@ function editProduct(id) {
         ? product.photos
         : (product.photo ? [product.photo] : []);
 
-    if (existingPhotos.length > 0) {
-        preview.innerHTML = existingPhotos.map(url =>
-            `<img src="${url}" style="width:80px;height:80px;object-fit:contain;object-position:center;border-radius:8px;background:#1a1a1a;padding:4px;">`
-        ).join('');
-        preview._existingPhotos = existingPhotos;
+    const safeExistingPhotos = existingPhotos.map(safeHttpsUrl).filter(Boolean).slice(0, 5);
+    if (safeExistingPhotos.length > 0) {
+        preview.replaceChildren();
+        safeExistingPhotos.forEach(url => {
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = '';
+            image.style.cssText = 'width:80px;height:80px;object-fit:contain;object-position:center;border-radius:8px;background:#1a1a1a;padding:4px;';
+            preview.appendChild(image);
+        });
+        preview._existingPhotos = safeExistingPhotos;
     } else {
         preview.innerHTML = '<i data-lucide="camera" style="width:40px;height:40px;color:#B8ADA1;margin-right:8px;"></i>Нажмите чтобы выбрать фото';
         preview._existingPhotos = [];
@@ -2256,13 +2314,23 @@ function editProduct(id) {
     videoFile = null;
     document.getElementById('pVideoFile').value = '';
     const vidPrev = document.getElementById('pVideoPreview');
-    if (product.video_url) {
+    const safeVideoUrl = safeHttpsUrl(product.video_url);
+    if (safeVideoUrl) {
         vidPrev.style.display = 'block';
-        vidPrev.innerHTML = `
-            <div style="position:relative;display:inline-block;">
-                <video src="${product.video_url}" controls style="max-width:200px;max-height:280px;border-radius:10px;"></video>
-                <button type="button" onclick="removeExistingVideo()" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;cursor:pointer;">×</button>
-            </div>`;
+        vidPrev.replaceChildren();
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'position:relative;display:inline-block;';
+        const video = document.createElement('video');
+        video.src = safeVideoUrl;
+        video.controls = true;
+        video.style.cssText = 'max-width:200px;max-height:280px;border-radius:10px;';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.style.cssText = 'position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;cursor:pointer;';
+        remove.addEventListener('click', removeExistingVideo);
+        wrapper.append(video, remove);
+        vidPrev.appendChild(wrapper);
     } else {
         vidPrev.style.display = 'none';
         vidPrev.innerHTML = '';
