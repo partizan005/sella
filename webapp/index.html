@@ -4322,7 +4322,7 @@ function _shareProductData() {
     const product = window._openProduct;
     if (!product) return null;
     return {
-        url: `https://partizan005-sella-40a6.twc1.net/share/product/${product.id}`,
+        url: `https://partizan005-sella-40a6.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
         text: `${product.name} — ${Number(product.price).toLocaleString()} ₽`,
         title: product.name || 'Nevo',
     };
@@ -4358,7 +4358,7 @@ async function nativeShare() {
 function copyProductLink() {
     const product = window._openProduct;
     if (!product) return;
-    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${product.id}`;
+    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`;
     try { trackEvent(product.id, 'share'); } catch {}
     if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
@@ -4425,7 +4425,7 @@ function _shareShopData() {
     if (!slug) return null;
     const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'NEVO';
     return {
-        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${slug}`,
+        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${encodeURIComponent(String(slug || ''))}`,
         text: `${name} — магазин на NEVO`,
         title: name,
     };
@@ -4559,8 +4559,8 @@ function _shareData() {
 
                         return `
                         <div style="display:flex;align-items:center;gap:10px;padding:10px 0;">
-                            ${i.photo
-                                ? `<img src="${escHtml(i.photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.outerHTML='<div style=&quot;width:48px;height:48px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);flex-shrink:0;display:flex;align-items:center;justify-content:center;&quot;><i data-lucide=&quot;image&quot; class=&quot;lucide-action&quot; style=&quot;color:var(--accent);&quot;></i></div>'">`
+                            ${safeHttpsUrl(i.photo)
+                                ? `<img src="${escHtml(safeHttpsUrl(i.photo))}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.outerHTML='<div style=&quot;width:48px;height:48px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);flex-shrink:0;display:flex;align-items:center;justify-content:center;&quot;><i data-lucide=&quot;image&quot; class=&quot;lucide-action&quot; style=&quot;color:var(--accent);&quot;></i></div>'">`
                                 : `<div style="width:48px;height:48px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
                                     <i data-lucide="image" class="lucide-action" style="color:var(--accent);"></i>
                                    </div>`
@@ -4606,7 +4606,7 @@ function _shareData() {
 
                 // === КНОПКА ОЦЕНКИ (только в завершённых) ===
                 const rateBtn = (currentOrderTab === 'done' && group.subOrders.length)
-                    ? `<button onclick="rateOrder('${escHtml(group.subOrders[0].id)}')" style="display:block;width:calc(100% - 28px);margin:12px 14px 14px;padding:10px;background:none;border:1.5px solid var(--border);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;">
+                    ? `<button onclick="rateOrder(${inlineJsArg(group.subOrders[0].id)})" style="display:block;width:calc(100% - 28px);margin:12px 14px 14px;padding:10px;background:none;border:1.5px solid var(--border);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;">
                         Оценить покупку
                        </button>` : '';
 
@@ -4684,7 +4684,7 @@ function _shareData() {
                 const isReviewed = reviewedNames.includes(item.name);
 
                 const photoBlock = item.photo
-                    ? `<img src="${escHtml(item.photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
+                    ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
                     : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
                         <i data-lucide="image" class="lucide-action" style="color:var(--text-secondary);width:20px;height:20px;"></i>
                        </div>`;
@@ -4717,7 +4717,7 @@ function _shareData() {
                 ? `<div style="margin-top:14px;padding:12px;background:#FCEBEB;color:#A32D2D;border-radius:14px;font-size:13px;text-align:center;font-weight:600;">
                     Вы уже оставили отзыв на все товары
                    </div>`
-                : `<button onclick="submitRating('${escHtml(orderId)}')"
+                : `<button onclick="submitRating(${inlineJsArg(orderId)})"
                         style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
                         Отправить оценку
                    </button>`;
@@ -5021,7 +5021,7 @@ loadOrderHistory();
 </div>
                             <div>
                                 <div class="profile-row-title">${escHtml(sellerData.shop_name)}</div>
-                                <div class="profile-row-sub">Управление · ${planLabel[sellerData.plan] || sellerData.plan}</div>
+                                <div class="profile-row-sub">Управление · ${escHtml(planLabel[sellerData.plan] || sellerData.plan || 'Старт')}</div>
                             </div>
                         </div>
                         <div class="profile-row-arrow">›</div>
@@ -5037,7 +5037,7 @@ loadOrderHistory();
                         <div class="profile-row-arrow">›</div>
                     </div>
                      <div class="profile-row-divider"></div>
-                    <div class="profile-row" onclick="shareShopBySlug('${escHtml(sellerData.slug || '')}')">
+                    <div class="profile-row" onclick="shareShopBySlug(${inlineJsArg(sellerData.slug || '')})">
                         <div class="profile-row-left">
                             <div class="profile-row-icon">
                                 <i data-lucide="share-2" class="lucide-action" style="color:var(--accent);"></i>
@@ -5240,9 +5240,9 @@ function goBack() {
         ${list.map((item, index) => `
             <div class="search-result-card" onclick="openSearchResult(${index})">
                 <div class="search-result-img">
-    ${item.photo
-        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
-        : `<div style="font-size:44px;">${item.icon || '•'}</div>`
+    ${safeHttpsUrl(item.photo)
+        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
+        : `<div style="font-size:44px;">${escHtml(item.icon || '•')}</div>`
     }
 </div>
                 <div class="search-result-body">
@@ -5351,7 +5351,7 @@ function renderInlineResults(query) {
         const brand = item.brand ? escHtml(item.brand) : '';
         const meta = [brand, price].filter(Boolean).join(' · ');
         const img = photo
-            ? `<img src="${escHtml(photo)}" alt="" loading="lazy">`
+            ? `<img src="${escHtml(safeHttpsUrl(photo))}" alt="" loading="lazy">`
             : `<div class="inline-search-result-ph"><i data-lucide="image" class="lucide-action"></i></div>`;
         return `
             <div class="inline-search-result-item" onclick="openInlineResult(${i})">
@@ -5538,7 +5538,7 @@ async function toggleShopSubscription() {
 
 function copyShopLink(slug) {
     if (!slug) return;
-    const url = `https://t.me/nevo_app_bot/nevo?startapp=shop_${slug}`;
+    const url = `https://t.me/nevo_app_bot/nevo?startapp=shop_${encodeURIComponent(String(slug || ''))}`;
     if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
     } else {
@@ -5630,14 +5630,14 @@ function renderFavoritesPage() {
     }
 
     grid.innerHTML = items.map((item, index) => `
-        <div class="product-card" onclick="openFavProduct('${escHtml(String(item.id))}')">${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
-            <button class="fav-btn active" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="Удалить из избранного">
+        <div class="product-card" onclick="openFavProduct(${inlineJsArg(item.id)})">${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
+            <button class="fav-btn active" data-id="${escHtml(item.id)}" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="Удалить из избранного">
                 <i data-lucide="heart" class="lucide-stat"></i>
             </button>
             <div class="product-img">
-                ${item.photo
-                    ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
-                    : `<div style="font-size:48px;">${item.icon || '🛍'}</div>`
+                ${safeHttpsUrl(item.photo)
+                    ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
+                    : `<div style="font-size:48px;">${escHtml(item.icon || '🛍')}</div>`
                 }
             </div>
             <div class="product-info">
@@ -5651,7 +5651,7 @@ function renderFavoritesPage() {
     ${item.previous_price && Number(item.previous_price) > Number(item.price)
         ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
 </div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart(window._catalog.find(p=>String(p.id)==='${escHtml(String(item.id))}'))">В корзину</button>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart(window._catalog.find(p=>String(p.id)===${inlineJsArg(item.id)}))">В корзину</button>
             </div>
         </div>
     `).join('');
@@ -6033,8 +6033,9 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
     const banner = document.getElementById('shopBanner');
     if (banner) {
         const avatarEl = document.getElementById('shopBannerAvatar');
-        if (shop.logo) {
-            avatarEl.innerHTML = `<img src="${escHtml(shop.logo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+        const safeShopLogo = safeHttpsUrl(shop.logo);
+        if (safeShopLogo) {
+            avatarEl.innerHTML = `<img src="${escHtml(safeShopLogo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         } else {
             avatarEl.innerHTML = '';
             avatarEl.innerText = shop.shop_name.charAt(0).toUpperCase();
@@ -6201,7 +6202,7 @@ function renderCategoryFilters(category, allItems, filteredCount) {
     const subChips = subs.length > 0
         ? `<div class="filter-chips">
             <button class="filter-chip ${!activeFilters.subcategory ? 'active' : ''}" onclick="setFilter('subcategory','')">Все</button>
-            ${subs.map(s => `<button class="filter-chip ${activeFilters.subcategory === s ? 'active' : ''}" onclick="setFilter('subcategory','${String(s).replace(/'/g, "\\'")}')">${escHtml(s)}</button>`).join('')}
+            ${subs.map(s => `<button class="filter-chip ${activeFilters.subcategory === s ? 'active' : ''}" onclick="setFilter('subcategory',${inlineJsArg(s)})">${escHtml(s)}</button>`).join('')}
         </div>` : '';
 
     bar.innerHTML = `
@@ -6223,7 +6224,7 @@ function renderCategoryFilters(category, allItems, filteredCount) {
         </div>
         <div class="filter-meta">
             <span>Найдено: ${filteredCount}</span>
-            ${activeCount > 0 ? `<button class="filter-reset" onclick="resetFilters();loadProducts('${category}');">Сбросить фильтры (${activeCount})</button>` : ''}
+            ${activeCount > 0 ? `<button class="filter-reset" onclick="resetFilters();loadProducts(${inlineJsArg(category)});">Сбросить фильтры (${activeCount})</button>` : ''}
         </div>
     `;
 }
@@ -6239,15 +6240,15 @@ function renderProductsGrid(grid, items, category) {
         const hasStock = stk > 0 || (!item.stock && !item.size_stock);
         const lowStock = stk > 0 && stk <= 3;
         return `
-        <div class="product-card" onclick="openProductById('${category}', ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
-            <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${item.id}" onclick="onFavClick(event, '${item.id}')" aria-label="В избранное">
+        <div class="product-card" onclick="openProductById(${inlineJsArg(category)}, ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
+            <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="В избранное">
                 <i data-lucide="heart" class="lucide-stat"></i>
             </button>
             ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
             ${item.video_url ? `<div style="position:absolute;top:10px;right:50px;z-index:5;background:rgba(0,0,0,0.7);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;">▶</div>` : ''}
             <div class="product-img" style="position:relative;">
-                ${item.photo
-                    ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">`
+                ${safeHttpsUrl(item.photo)
+                    ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
                     : `<div style="font-size:48px;">🛍</div>`}
                 ${!hasStock && (item.stock !== null || item.size_stock) ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
             </div>
@@ -6270,7 +6271,7 @@ function renderProductsGrid(grid, items, category) {
                     <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
                 </div>` : ''}
                 ${hasStock
-                    ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById('${category}', ${index})"><i data-lucide="shopping-bag" style="width:12px;height:12px;margin-right:4px;vertical-align:-1px;"></i>В корзину</button>`
+                    ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById(${inlineJsArg(category)}, ${index})"><i data-lucide="shopping-bag" style="width:12px;height:12px;margin-right:4px;vertical-align:-1px;"></i>В корзину</button>`
                     : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
             </div>
         </div>`;
@@ -6342,9 +6343,9 @@ async function loadProducts(category) {
                 <div class="home-pick-card" onclick="openProductByCatalogIndex(${index})">
                     <div class="home-pick-media" style="position:relative;">
     ${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
-    ${item.photo 
-        ? `<img src="${escHtml(item.photo)}" alt="${escHtml(item.name)}">` 
-        : `<div style="font-size:44px;">${item.icon || '🛍'}</div>`
+    ${safeHttpsUrl(item.photo)
+        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">` 
+        : `<div style="font-size:44px;">${escHtml(item.icon || '🛍')}</div>`
     }
 </div>
                     <div class="home-pick-body">
@@ -6423,13 +6424,13 @@ function openProductDetail(product) {
                     if (m.type === 'video') {
                         return `
                             <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
-                                <video src="${escHtml(m.url)}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;background:#000;border-radius:inherit;"></video>
+                                <video src="${escHtml(safeHttpsUrl(m.url))}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;background:#000;border-radius:inherit;"></video>
                             </div>`;
                     }
                     const photoIdx = product.video_url ? i - 1 : i;
                     return `
                         <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
-                            <img src="${escHtml(m.url)}" alt="${escHtml(product.name)}" onclick="openFullscreen(${photoIdx})" style="cursor:zoom-in;">
+                            <img src="${escHtml(safeHttpsUrl(m.url))}" alt="${escHtml(product.name)}" onclick="openFullscreen(${photoIdx})" style="cursor:zoom-in;">
                         </div>`;
                 }).join('')}
             </div>
@@ -6826,7 +6827,7 @@ if (_outOfStock) {
         if (product.seller_telegram_id) {
             contactBtn.style.display = 'flex';
             contactBtn.onclick = () => {
-                tg.openTelegramLink(`https://t.me/nevo_app_bot?start=contact_${product.seller_telegram_id}`);
+                tg.openTelegramLink(`https://t.me/nevo_app_bot?start=contact_${encodeURIComponent(String(product.seller_telegram_id || ''))}`);
             };
         } else {
             contactBtn.style.display = 'none';
@@ -7132,8 +7133,8 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                     <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
                     <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:16px;">Ваш отзыв</div>
                     <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
-                        ${photo
-                            ? `<img src="${escHtml(photo)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
+                        ${safeHttpsUrl(photo)
+                            ? `<img src="${escHtml(safeHttpsUrl(photo))}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
                             : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`
                         }
                         <div style="flex:1;min-width:0;">
@@ -7149,7 +7150,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                     <div style="margin-top:14px;">
                         <textarea id="rateComment" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;"></textarea>
                     </div>
-                    <button onclick="submitSingleReview('${escHtml(productName)}')" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">Отправить отзыв</button>
+                    <button onclick="submitSingleReview(${inlineJsArg(productName)})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">Отправить отзыв</button>
                     <button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:8px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">Отмена</button>
                 </div>`;
             modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
@@ -7707,8 +7708,8 @@ function renderCart() {
         <div class="cart-item">
             <div class="cart-body">
                 <div class="cart-photo" onclick="openCartProduct(${index})">
-                    ${photo
-                        ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name || '')}">`
+                    ${safeHttpsUrl(photo)
+                        ? `<img src="${escHtml(safeHttpsUrl(photo))}" alt="${escHtml(item.name || '')}">`
                         : `<div style="font-size:32px;display:flex;align-items:center;justify-content:center;min-height:130px;">🛍</div>`
                     }
                 </div>
@@ -7790,7 +7791,7 @@ function renderCart() {
                 </div>`;
                 })()}
                 <div style="display:flex;gap:9px;margin-right:4px">
-                    <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${favId}');renderCart();">
+                    <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite(${inlineJsArg(favId)});renderCart();">
                         <i data-lucide="heart" style="width:15px;height:15px;color:${isFav ? '#e95b4f' : 'var(--text-secondary)'};${isFav ? 'fill:#e95b4f;' : ''}"></i>
                     </button>
                     <button class="cart-action-btn remove" onclick="event.stopPropagation();changeQty(${index}, -999)">
@@ -8251,7 +8252,7 @@ let selectedDeliveryMethod = 'pickup';
                 osShopsList.innerHTML = orders.map(o => {
                     const shortId = String(o.order_id).slice(-7);
                     const contactBtn = o.telegram_id
-                        ? `<button class="os-contact-btn" onclick="contactSellerFromOrder('${escHtml(String(o.telegram_id))}')"><i data-lucide="message-circle" style="width:13px;height:13px;"></i>Написать</button>`
+                        ? `<button class="os-contact-btn" onclick="contactSellerFromOrder(${inlineJsArg(o.telegram_id)})"><i data-lucide="message-circle" style="width:13px;height:13px;"></i>Написать</button>`
                         : '';
                     return `
                         <div class="os-shop">
@@ -8579,6 +8580,16 @@ function safeHttpsUrl(value) {
     } catch (_) {
         return '';
     }
+}
+// Safe JavaScript argument for remaining legacy inline handlers.
+function inlineJsArg(value) {
+    const json = JSON.stringify(String(value ?? ''))
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+    return escHtml(json);
 }
 // ===== TOAST =====
 let _toastTimer = null;

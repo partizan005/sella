@@ -319,6 +319,16 @@
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
     }
+    // Safe JavaScript argument for remaining legacy inline handlers.
+    function inlineJsArg(value) {
+        const json = JSON.stringify(String(value ?? ''))
+            .replace(/</g, '\\u003c')
+            .replace(/>/g, '\\u003e')
+            .replace(/&/g, '\\u0026')
+            .replace(/\u2028/g, '\\u2028')
+            .replace(/\u2029/g, '\\u2029');
+        return escHtml(json);
+    }
     // For values placed inside single-quoted JS string in onclick="fn('...')"
     function escJs(s) {
         if (s === null || s === undefined) return '';
@@ -514,11 +524,11 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
                 <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${escHtml(s.description || '—')}</span></div>
                 <div class="divider"></div>
                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-    ${s.username ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${escJs(s.username)}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escJs(s.telegram_id)}', '_blank')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>`}
+    ${safeTelegramUsername(s.username) ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${safeTelegramUsername(s.username)}', '_blank', 'noopener,noreferrer')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>`}
 
-    <button class="btn btn-msg" onclick="openSellerAdmin('${escJs(s.id)}')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="pencil" style="width:26px;height:26px;"></i>Управлять товарами</button>
+    <button class="btn btn-msg" onclick="openSellerAdmin(${inlineJsArg(s.id)})" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="pencil" style="width:26px;height:26px;"></i>Управлять товарами</button>
 
-    <select onchange="changePlan('${escJs(s.telegram_id)}', this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
+    <select onchange="changePlan(${inlineJsArg(s.telegram_id)}, this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
                         <option value="" disabled selected>Сменить тариф</option>
                         <option value="free">Free</option>
                         <option value="basic">Бизнес</option>
@@ -526,20 +536,20 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
                         <option value="vip">VIP</option>
                     </select>
                     ${s.status === 'pending' ? `
-                    <button class="btn btn-approve" onclick="approveSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
+                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="check" style="width:26px;height:26px;"></i>Одобрить
 </button>
-<button class="btn btn-reject" onclick="rejectSeller('${escJs(s.telegram_id)}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(s.telegram_id)})" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="x" style="width:26px;height:26px;"></i>Отклонить
 </button>` : ''}${s.status === 'active' ? `
-<button class="btn btn-reject" onclick="blockSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-reject" onclick="blockSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="ban" style="width:26px;height:26px;"></i>Заблокировать
 </button>` : ''}
 ${s.status === 'blocked' ? `
-<button class="btn btn-approve" onclick="unblockSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-approve" onclick="unblockSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="check" style="width:26px;height:26px;"></i>Разблокировать
 </button>` : ''}
-<button class="btn btn-reject" onclick="deleteSeller('${escJs(s.telegram_id)}', '${escJs(s.shop_name)}')" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn btn-reject" onclick="deleteSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="trash-2" style="width:26px;height:26px;"></i>Удалить
 </button>
                 </div>
@@ -551,14 +561,14 @@ ${s.status === 'blocked' ? `
         const q = query.trim().toLowerCase();
         if (!q) { renderSellers(allSellers); return; }
         renderSellers(allSellers.filter(s =>
-            s.shop_name.toLowerCase().includes(q) ||
-            s.name.toLowerCase().includes(q) ||
-            (s.username || '').toLowerCase().includes(q)
+            String(s.shop_name || '').toLowerCase().includes(q) ||
+            String(s.name || '').toLowerCase().includes(q) ||
+            String(s.username || '').toLowerCase().includes(q)
         ));
     }
 
     function openSellerAdmin(sellerId) {
-    window.location.href = `https://sella-chi.vercel.app/admin.html?seller_id=${sellerId}`;
+    window.location.href = `https://sella-chi.vercel.app/admin.html?seller_id=${encodeURIComponent(String(sellerId || ''))}`;
 }
 
     async function loadPending() {
@@ -615,8 +625,8 @@ ${s.status === 'blocked' ? `
                 <div class="row"><span class="row-label">Telegram ID</span><span class="row-value" style="font-family:monospace;">${escHtml(tid)}</span></div>
                 <div class="row"><span class="row-label">Дата заявки</span><span class="row-value">${escHtml(regDate)}</span></div>
                 <div style="display:flex;gap:8px;margin-top:12px;">
-                    <button class="btn btn-approve" onclick="approveSeller('${escJs(tid)}', '${escJs(s.shop_name)}')">Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller('${escJs(tid)}')">Отклонить</button>
+                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(tid)}, ${inlineJsArg(s.shop_name)})">Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(tid)})">Отклонить</button>
                 </div>
             </div>
         `;

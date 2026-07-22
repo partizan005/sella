@@ -882,6 +882,16 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
                 return '';
             }
         }
+        // Safe JavaScript argument for remaining legacy inline handlers.
+        function inlineJsArg(value) {
+            const json = JSON.stringify(String(value ?? ''))
+                .replace(/</g, '\\u003c')
+                .replace(/>/g, '\\u003e')
+                .replace(/&/g, '\\u0026')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
+            return escHtml(json);
+        }
 // Получаем telegram_id пользователя
 const tg = window.Telegram.WebApp;
 
@@ -1122,8 +1132,8 @@ function removeSpecRow(idx) {
 function renderSpecsList() {
     document.getElementById('specsList').innerHTML = specsRows.map((r, i) => `
         <div style="display:grid;grid-template-columns:1fr 1.5fr auto;gap:6px;">
-            <input class="form-input" placeholder="Например: Материал" value="${r.key.replace(/"/g, '&quot;')}" oninput="specsRows[${i}].key=this.value;saveDraft();updateFormProgress();">
-            <input class="form-input" placeholder="Например: 100% хлопок" value="${r.val.replace(/"/g, '&quot;')}" oninput="specsRows[${i}].val=this.value;saveDraft();updateFormProgress();">
+            <input class="form-input" placeholder="Например: Материал" value="${escHtml(r.key)}" oninput="specsRows[${i}].key=this.value;saveDraft();updateFormProgress();">
+            <input class="form-input" placeholder="Например: 100% хлопок" value="${escHtml(r.val)}" oninput="specsRows[${i}].val=this.value;saveDraft();updateFormProgress();">
             <button type="button" onclick="removeSpecRow(${i})" style="background:transparent;border:1px solid #2C2622;color:#B8ADA1;border-radius:8px;padding:0 10px;cursor:pointer;font-size:18px;">×</button>
         </div>`).join('');
 }
@@ -1281,7 +1291,7 @@ function loadDraft() {
         // Восстановить extra и size_stock после ререндера
         setTimeout(() => {
             Object.entries(d.extra || {}).forEach(([k, v]) => { const el = document.getElementById('extra_' + k); if (el) el.value = v; });
-            Object.entries(d.size_stock || {}).forEach(([k, v]) => { const el = document.querySelector(`#sizeStockGrid input[data-size="${k}"]`); if (el) el.value = v; });
+            Object.entries(d.size_stock || {}).forEach(([k, v]) => { const el = document.querySelector(`#sizeStockGrid input[data-size="${CSS.escape(String(k))}"]`); if (el) el.value = v; });
         }, 50);
         showToast('Восстановлен черновик');
     } catch (e) { console.error('Draft load failed', e); }
@@ -1505,8 +1515,8 @@ function renderProducts(items) {
         <div class="product-row">
             <div class="product-row-top">
                 <div class="product-row-photo">
-                    ${item.photo
-                        ? `<img src="${escHtml(item.photo)}" alt="">`
+                    ${safeHttpsUrl(item.photo)
+                        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="">`
                         : escHtml(item.icon || '🛍')}
                 </div>
                 <div class="product-row-info">
@@ -1539,11 +1549,11 @@ function renderProducts(items) {
                 </div>
             </div>
             <div class="product-row-actions">
-                <button class="btn-edit" onclick="editProduct('${item.id}')">
+                <button class="btn-edit" onclick="editProduct(${inlineJsArg(item.id)})">
                     <i data-lucide="pencil" class="lucide-action"></i>
                     Изменить
                 </button>
-                <button class="btn-delete" onclick="deleteProduct('${item.id}')">
+                <button class="btn-delete" onclick="deleteProduct(${inlineJsArg(item.id)})">
                     <i data-lucide="trash-2" class="lucide-action"></i>
                     Удалить
                 </button>
@@ -1906,7 +1916,12 @@ function previewLogo(input) {
     const reader = new FileReader();
     reader.onload = (e) => {
         const preview = document.getElementById('logoPreview');
-        preview.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
+        preview.replaceChildren();
+        const img = document.createElement('img');
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        img.src = String(e.target?.result || '');
+        preview.appendChild(img);
     };
     reader.readAsDataURL(file);
 }
@@ -2168,16 +2183,16 @@ async function loadOrders(page = 0) {
             </div>
             <div style="height:1px;background:#2C2622;margin-bottom:10px;"></div>
             <div class="order-status-btns">
-                <button class="btn-status ${status === '✅ Принят' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✅ Принят', this)" style="display:inline-flex;align-items:center;gap:5px;">
+                <button class="btn-status ${status === '✅ Принят' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '✅ Принят', this)" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="check-square" style="width:24px;height:24px;color:#22c55e;"></i>Принять
 </button>
-<button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '🚚 Отправлен', this)" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '🚚 Отправлен', this)" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="truck" style="width:24px;height:24px;color:#3b82f6;"></i>Отправлен
 </button>
-<button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '✔️ Выполнен', this)" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '✔️ Выполнен', this)" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="check" style="width:24px;height:24px;color:#22c55e;"></i>Выполнен
 </button>
-<button class="btn-status ${status === '❌ Отменён' ? 'active-status' : ''}" onclick="updateOrderStatus('${order.id}', '❌ Отменён', this)" style="display:inline-flex;align-items:center;gap:5px;">
+<button class="btn-status ${status === '❌ Отменён' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '❌ Отменён', this)" style="display:inline-flex;align-items:center;gap:5px;">
     <i data-lucide="x-circle" style="width:24px;height:24px;color:#e74c3c;"></i>Отменить
 </button>
             </div>
@@ -2280,7 +2295,7 @@ function editProduct(id) {
         // Остатки по размерам
         const sizeStock = product.size_stock || {};
         Object.entries(sizeStock).forEach(([k, v]) => {
-            const el = document.querySelector(`#sizeStockGrid input[data-size="${k}"]`);
+            const el = document.querySelector(`#sizeStockGrid input[data-size="${CSS.escape(String(k))}"]`);
             if (el) el.value = v;
         });
         updateFormProgress();
