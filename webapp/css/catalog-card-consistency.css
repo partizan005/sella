@@ -95,19 +95,6 @@
     color: #62697B !important;
 }
 
-/* Bottom navigation counters remain attached to their icons. */
-.bottom-nav #favBadge,
-.bottom-nav #cartBadge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.bottom-nav #favBadge[hidden],
-.bottom-nav #cartBadge[hidden] {
-    display: none !important;
-}
-
 @media (max-width: 360px) {
     .category-page {
         padding-left: 7px !important;

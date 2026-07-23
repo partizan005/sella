@@ -12,37 +12,33 @@
 .bottom-nav {
     min-height: 66px !important;
     padding: 5px !important;
-    border: 1px solid rgba(255, 255, 255, 0.76) !important;
+    border: 1px solid rgba(255, 255, 255, 0.58) !important;
     border-radius: 40px !important;
-    background: rgba(246, 248, 252, 0.68) !important;
+    background: rgba(255, 255, 255, 0.48) !important;
     background-image: none !important;
     box-shadow:
-        0 14px 38px rgba(18, 22, 41, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
-    backdrop-filter: blur(30px) saturate(1.38) !important;
-    -webkit-backdrop-filter: blur(30px) saturate(1.38) !important;
+        0 10px 32px rgba(16, 20, 38, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+    backdrop-filter: blur(40px) saturate(1.18) !important;
+    -webkit-backdrop-filter: blur(40px) saturate(1.18) !important;
 }
 
 .bottom-nav .nav-pill,
 .bottom-nav .nav-item.active .nav-pill,
 .bottom-nav .nav-item:not(.active) .nav-pill {
     min-height: 56px;
+    border: none !important;
     border-radius: 40px !important;
     background-image: none !important;
-}
-
-.bottom-nav .nav-pill {
-    border: 1px solid transparent !important;
-    background: transparent !important;
     box-shadow: none !important;
 }
 
+.bottom-nav .nav-pill {
+    background: transparent !important;
+}
+
 .bottom-nav .nav-item.active .nav-pill {
-    border-color: rgba(255, 255, 255, 0.72) !important;
-    background: rgba(255, 255, 255, 0.43) !important;
-    box-shadow:
-        0 4px 13px rgba(35, 39, 67, 0.065),
-        inset 0 1px 0 rgba(255, 255, 255, 0.82) !important;
+    background: rgba(255, 255, 255, 0.34) !important;
 }
 
 .bottom-nav .nav-icon,
@@ -62,7 +58,7 @@
 
 .bottom-nav .nav-item:not(.active) .nav-icon,
 .bottom-nav .nav-item:not(.active) .nav-label {
-    color: #707789 !important;
+    color: #6F7688 !important;
 }
 
 /* ===== PRODUCT ACTION BAR ===== */
@@ -272,6 +268,7 @@
     margin: 0 !important;
     padding: 0 !important;
     line-height: 1 !important;
+    transform: translateY(-1px);
 }
 
 .cart-item-qty button {
@@ -296,23 +293,48 @@
     pointer-events: none;
 }
 
+
+/* ===== CHECKOUT PRIMARY ACTION ===== */
+
+.order-submit {
+    border: 1px solid rgba(255, 255, 255, 0.44) !important;
+    outline: 1px solid rgba(91, 92, 226, 0.32);
+    outline-offset: 2px;
+    box-shadow:
+        0 0 0 4px rgba(91, 92, 226, 0.08),
+        0 13px 29px rgba(28, 31, 51, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+}
+
+body.delivery-pickup-mode .order-submit {
+    background: #5B5CE2 !important;
+    outline-color: rgba(91, 92, 226, 0.34);
+}
+
+body.delivery-ozon-mode .order-submit {
+    background: #2F6BDF !important;
+    outline-color: rgba(47, 107, 223, 0.34);
+    box-shadow:
+        0 0 0 4px rgba(47, 107, 223, 0.08),
+        0 13px 29px rgba(47, 107, 223, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+}
+
 /* ===== DARK THEME ===== */
 
 body.theme-dark-premium .bottom-nav {
-    border-color: rgba(255, 255, 255, 0.10) !important;
-    background: rgba(31, 36, 57, 0.72) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    background: rgba(30, 33, 42, 0.58) !important;
     background-image: none !important;
     box-shadow:
-        0 14px 38px rgba(0, 0, 0, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+        0 12px 34px rgba(0, 0, 0, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+    backdrop-filter: blur(40px) saturate(1.12) !important;
+    -webkit-backdrop-filter: blur(40px) saturate(1.12) !important;
 }
 
 body.theme-dark-premium .bottom-nav .nav-item.active .nav-pill {
-    border-color: rgba(255, 255, 255, 0.09) !important;
-    background: rgba(255, 255, 255, 0.075) !important;
-    box-shadow:
-        0 4px 14px rgba(0, 0, 0, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    background: rgba(255, 255, 255, 0.07) !important;
 }
 
 body.theme-dark-premium .bottom-nav .nav-item.active .nav-icon,
@@ -323,6 +345,11 @@ body.theme-dark-premium .bottom-nav .nav-item.active .nav-label {
 body.theme-dark-premium .bottom-nav .nav-item:not(.active) .nav-icon,
 body.theme-dark-premium .bottom-nav .nav-item:not(.active) .nav-label {
     color: #A8ADBC !important;
+}
+
+body.theme-dark-premium .order-submit {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    outline-color: rgba(183, 179, 255, 0.18);
 }
 
 body.theme-dark-premium .product-action-bar {

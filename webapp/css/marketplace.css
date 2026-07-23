@@ -2759,25 +2759,7 @@ img {
         }
         
         .loading { text-align: center; padding: 40px; color: var(--text-secondary); grid-column: 1 / -1; }
-        #cartBadge {
-            position: absolute;
-            top: 2px;
-            right: 8px;
-            min-width: 18px;
-            height: 18px;
-            padding: 0 5px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: #e95b4f;
-            color: #fff;
-            font-size: 11px;
-            line-height: 1;
-            font-weight: 700;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.16);
-        }
-        .profile-avatar {
+.profile-avatar {
     width: 64px;
     height: 64px;
     border-radius: 50%;

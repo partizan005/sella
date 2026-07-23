@@ -89,13 +89,13 @@ body.all-categories-open {
 
 .home-category-row {
     width: 100%;
-    min-height: 78px;
+    min-height: 94px;
     display: grid;
-    grid-template-columns: 62px minmax(0, 1fr) 30px;
+    grid-template-columns: 72px minmax(0, 1fr) 34px;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     box-sizing: border-box;
-    padding: 8px 11px;
+    padding: 10px 12px;
     border: none;
     color: inherit;
     background: transparent;
@@ -108,12 +108,12 @@ body.all-categories-open {
 }
 
 .home-category-image {
-    width: 62px;
-    height: 62px;
+    width: 72px;
+    height: 72px;
     display: block;
     overflow: hidden;
     border: 1px solid #E7E9EF;
-    border-radius: 16px;
+    border-radius: 19px;
     background: #F2F3F6;
 }
 
@@ -136,7 +136,7 @@ body.all-categories-open {
 .home-category-copy strong {
     color: #292E42;
     font-family: Manrope, Inter, sans-serif;
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 820;
     line-height: 1.2;
 }
@@ -146,7 +146,7 @@ body.all-categories-open {
     margin-top: 4px;
     overflow: hidden;
     color: #7D8496;
-    font-size: 9.5px;
+    font-size: 10.5px;
     font-weight: 500;
     line-height: 1.3;
     text-overflow: ellipsis;
@@ -204,22 +204,40 @@ body.all-categories-open {
 
 
 .home-subcategory-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 11px;
+    display: flex;
+    gap: 11px;
+    margin: 0 -11px;
+    padding: 12px 11px 5px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 11px;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.home-subcategory-grid::-webkit-scrollbar {
+    display: none;
+}
+
+.home-subcategory-grid::after {
+    content: "";
+    flex: 0 0 1px;
 }
 
 .home-subcategory-card {
-    min-width: 0;
+    flex: 0 0 108px;
+    width: 108px;
+    min-width: 108px;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     padding: 0;
     border: none;
     color: inherit;
     background: transparent;
-    text-align: center;
+    text-align: left;
+    scroll-snap-align: start;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -228,12 +246,12 @@ body.all-categories-open {
 }
 
 .home-subcategory-image {
-    width: 100%;
-    aspect-ratio: 1 / 1;
+    width: 108px;
+    height: 108px;
     display: block;
     overflow: hidden;
-    border: 1px solid #E6E8EE;
-    border-radius: 14px;
+    border: 1px solid #E5E8EF;
+    border-radius: 18px;
     background: #F2F3F6;
     transition: transform 150ms ease;
 }
@@ -247,99 +265,19 @@ body.all-categories-open {
 
 .home-subcategory-name {
     width: 100%;
-    min-height: 26px;
-    display: -webkit-box;
-    margin-top: 7px;
-    overflow: hidden;
-    color: #34394D;
-    font-size: 9px;
-    font-weight: 750;
-    line-height: 1.25;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.home-subcategory-count {
-    width: 100%;
-    margin-top: 2px;
-    overflow: hidden;
-    color: #969CAB;
-    font-size: 7.5px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-
-.home-category-panel-label {
-    margin: 11px 1px 9px;
-    color: #858C9E;
-    font-size: 8.5px;
-    font-weight: 850;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-}
-
-.home-category-product-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
-}
-
-.home-category-product-card {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    overflow: hidden;
-    padding: 0 0 9px;
-    border: 1px solid #E5E8EE;
-    border-radius: 15px;
-    color: inherit;
-    background: #FFFFFF;
-    text-align: left;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.home-category-product-card:active {
-    transform: scale(0.985);
-    background: #F7F8FA;
-}
-
-.home-category-product-image {
-    width: 100%;
-    aspect-ratio: 1 / 0.88;
-    display: block;
-    overflow: hidden;
-    background: #F1F2F5;
-}
-
-.home-category-product-image img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-}
-
-.home-category-product-name {
     min-height: 31px;
     display: -webkit-box;
-    margin: 8px 9px 0;
+    margin-top: 8px;
     overflow: hidden;
     color: #34394D;
     font-size: 10px;
-    font-weight: 750;
-    line-height: 1.35;
+    font-weight: 780;
+    line-height: 1.3;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
 }
 
-.home-category-product-price {
-    margin: 5px 9px 0;
-    color: #22273B;
-    font-size: 11px;
-    font-weight: 850;
-}
+
 
 .home-category-open-all {
     width: 100%;
@@ -601,23 +539,6 @@ body.theme-dark-premium .home-category-count {
 }
 
 
-body.theme-dark-premium .home-category-product-card {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: #252B43;
-}
-
-body.theme-dark-premium .home-category-product-card:active {
-    background: #2B314B;
-}
-
-body.theme-dark-premium .home-category-product-image {
-    background: #292F47;
-}
-
-body.theme-dark-premium .home-category-product-name,
-body.theme-dark-premium .home-category-product-price {
-    color: #F3F4F8;
-}
 
 body.theme-dark-premium .home-category-panel,
 body.theme-dark-premium .all-categories-header {
@@ -647,18 +568,29 @@ body.theme-dark-premium .all-categories-close {
 
 @media (max-width: 360px) {
     .home-category-row {
-        grid-template-columns: 58px minmax(0, 1fr) 28px;
-        gap: 9px;
+        grid-template-columns: 66px minmax(0, 1fr) 30px;
+        gap: 10px;
         padding-inline: 9px;
     }
 
     .home-category-image {
-        width: 58px;
-        height: 58px;
+        width: 66px;
+        height: 66px;
     }
 
     .home-subcategory-grid {
-        gap: 6px;
+        gap: 9px;
+    }
+
+    .home-subcategory-card {
+        flex-basis: 100px;
+        width: 100px;
+        min-width: 100px;
+    }
+
+    .home-subcategory-image {
+        width: 100px;
+        height: 100px;
     }
 
     .home-subcategory-name {

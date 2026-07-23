@@ -3027,10 +3027,10 @@ function getHomeCategorySubcategories(categoryKey) {
 
 function getHomeCategorySummary(categoryKey) {
     const config = HOME_CATEGORY_CONFIG[categoryKey];
-    const subcategories = getHomeCategorySubcategories(categoryKey);
+    const presets = HOME_CATEGORY_PRESETS?.[categoryKey] || [];
 
-    if (!subcategories.length) return config.summary;
-    return subcategories.slice(0, 3).map(item => item.value).join(' · ');
+    if (!presets.length) return config.summary;
+    return presets.slice(0, 3).map(item => item.label).join(' · ');
 }
 
 function getHomeCategoryElements(categoryKey) {
@@ -3046,48 +3046,94 @@ function getHomeCategoryElements(categoryKey) {
     return { item, row, panel, summary, count };
 }
 
-function getHomeCategoryPresentation(categoryKey) {
-    const products = getHomeCategoryProducts(categoryKey)
-        .slice()
-        .sort((a, b) => {
-            const aDate = new Date(a.created_at || 0).getTime() || 0;
-            const bDate = new Date(b.created_at || 0).getTime() || 0;
-            return bDate - aDate;
-        });
+const HOME_CATEGORY_PRESETS = {
+    clothes: [
+        { key: 'men', label: 'Мужская', aliases: ['муж', 'men', 'male'] },
+        { key: 'women', label: 'Женская', aliases: ['жен', 'women', 'female'] },
+        { key: 'outerwear', label: 'Верхняя одежда', aliases: ['верхн', 'куртк', 'пальто', 'пухов', 'жакет'] },
+        { key: 'homewear', label: 'Домашняя одежда', aliases: ['домаш', 'пижам', 'халат'] }
+    ],
+    shoes: [
+        { key: 'sneakers', label: 'Кроссовки', aliases: ['кроссов', 'sneaker'] },
+        { key: 'boots', label: 'Ботинки', aliases: ['ботин', 'сапог', 'boot'] },
+        { key: 'summer', label: 'Летняя обувь', aliases: ['сандал', 'босонож', 'сланц', 'летн'] },
+        { key: 'home', label: 'Домашняя обувь', aliases: ['домаш', 'тапоч'] }
+    ],
+    beauty: [
+        { key: 'care', label: 'Уход', aliases: ['уход', 'крем', 'сыворот', 'маск'] },
+        { key: 'makeup', label: 'Макияж', aliases: ['макияж', 'помад', 'туш', 'тональ'] },
+        { key: 'hair', label: 'Для волос', aliases: ['волос', 'шампун', 'бальзам'] },
+        { key: 'body', label: 'Для тела', aliases: ['тело', 'body', 'лосьон', 'скраб'] }
+    ],
+    accessories: [
+        { key: 'bags', label: 'Сумки', aliases: ['сумк', 'клатч', 'рюкзак', 'bag'] },
+        { key: 'jewelry', label: 'Украшения', aliases: ['украшен', 'кольц', 'браслет', 'серьг'] },
+        { key: 'watches', label: 'Часы', aliases: ['час', 'watch'] },
+        { key: 'glasses', label: 'Очки', aliases: ['очки', 'очк', 'glasses'] }
+    ],
+    perfume: [
+        { key: 'women', label: 'Женские', aliases: ['жен', 'women', 'female'] },
+        { key: 'men', label: 'Мужские', aliases: ['муж', 'men', 'male'] },
+        { key: 'unisex', label: 'Унисекс', aliases: ['унисекс', 'unisex'] },
+        { key: 'niche', label: 'Нишевые', aliases: ['нишев', 'niche'] }
+    ]
+};
 
-    const subcategories = getHomeCategorySubcategories(categoryKey);
-    const categorizedProducts = subcategories.reduce((sum, item) => sum + item.count, 0);
-
-    const hasUsefulSubcategories =
-        subcategories.length >= 2 &&
-        categorizedProducts >= Math.min(products.length, 2);
-
-    if (hasUsefulSubcategories) {
-        return {
-            mode: 'subcategories',
-            title: 'Подкатегории',
-            items: subcategories
-        };
-    }
-
-    return {
-        mode: 'products',
-        title: 'Товары в категории',
-        items: products.slice(0, 4)
-    };
+function normalizeHomeCategoryText(value) {
+    return String(value || '')
+        .toLowerCase()
+        .replaceAll('ё', 'е')
+        .trim();
 }
 
-function openHomeCategoryProduct(productId) {
-    const index = (window._catalog || []).findIndex(
-        item => String(item.id) === String(productId)
-    );
+function getHomePresetSearchText(product) {
+    return normalizeHomeCategoryText([
+        product?.subcategory,
+        product?.name,
+        product?.description,
+        product?.brand
+    ].filter(Boolean).join(' '));
+}
 
-    if (index < 0) {
-        showToast('Товар не найден');
+function getHomePresetMatches(categoryKey, preset) {
+    return getHomeCategoryProducts(categoryKey).filter(product => {
+        const text = getHomePresetSearchText(product);
+        return preset.aliases.some(alias => text.includes(normalizeHomeCategoryText(alias)));
+    });
+}
+
+function getHomePresetImage(categoryKey, preset) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const match = getHomePresetMatches(categoryKey, preset)[0];
+    return match ? getHomeProductImage(match, config.image) : config.image;
+}
+
+function resolveHomePresetSubcategory(categoryKey, preset) {
+    const values = [...new Set(
+        getHomePresetMatches(categoryKey, preset)
+            .map(product => String(product.subcategory || '').trim())
+            .filter(Boolean)
+    )];
+
+    return values.length === 1 ? values[0] : '';
+}
+
+function openHomeCategoryPreset(categoryKey, presetKey) {
+    const preset = (HOME_CATEGORY_PRESETS[categoryKey] || [])
+        .find(item => item.key === presetKey);
+
+    if (!preset) {
+        openCategory(categoryKey);
         return;
     }
 
-    openProductByCatalogIndex(index);
+    const subcategory = resolveHomePresetSubcategory(categoryKey, preset);
+
+    if (subcategory) {
+        openHomeSubcategory(categoryKey, subcategory);
+    } else {
+        openCategory(categoryKey);
+    }
 }
 
 function renderHomeCategoryPanel(categoryKey) {
@@ -3095,51 +3141,19 @@ function renderHomeCategoryPanel(categoryKey) {
     const { panel } = getHomeCategoryElements(categoryKey);
     if (!config || !panel) return;
 
-    const presentation = getHomeCategoryPresentation(categoryKey);
+    const presets = HOME_CATEGORY_PRESETS[categoryKey] || [];
 
-    let content = '';
-
-    if (presentation.mode === 'subcategories') {
-        content = presentation.items.map(item => `
-            <button class="home-subcategory-card" type="button" onclick="openHomeSubcategory(${inlineJsArg(categoryKey)}, ${inlineJsArg(item.value)})">
-                <span class="home-subcategory-image">
-                    <img src="${escHtml(item.image)}" alt="" loading="eager" decoding="async">
-                </span>
-                <span class="home-subcategory-name">${escHtml(item.value)}</span>
-                <span class="home-subcategory-count">${formatProductCount(item.count)}</span>
-            </button>
-        `).join('');
-    } else if (presentation.items.length) {
-        content = presentation.items.map(product => {
-            const image = getHomeProductImage(product, config.image);
-
-            return `
-                <button class="home-category-product-card" type="button" onclick="openHomeCategoryProduct(${inlineJsArg(product.id)})">
-                    <span class="home-category-product-image">
-                        <img src="${escHtml(image)}" alt="${escHtml(product.name || 'Товар')}" loading="eager" decoding="async">
-                    </span>
-                    <span class="home-category-product-name">${escHtml(product.name || 'Товар')}</span>
-                    <span class="home-category-product-price">${Number(product.price || 0).toLocaleString()} ₽</span>
-                </button>
-            `;
-        }).join('');
-    } else {
-        content = `
-            <button class="home-subcategory-card home-subcategory-card-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
-                <span class="home-subcategory-image">
-                    <img src="${escHtml(config.image)}" alt="" loading="eager" decoding="async">
-                </span>
-                <span class="home-subcategory-name">Все товары</span>
-                <span class="home-subcategory-count">Каталог пока пуст</span>
-            </button>
-        `;
-    }
+    const tiles = presets.map(preset => `
+        <button class="home-subcategory-card" type="button" onclick="openHomeCategoryPreset(${inlineJsArg(categoryKey)}, ${inlineJsArg(preset.key)})">
+            <span class="home-subcategory-image">
+                <img src="${escHtml(getHomePresetImage(categoryKey, preset))}" alt="" loading="eager" decoding="async">
+            </span>
+            <span class="home-subcategory-name">${escHtml(preset.label)}</span>
+        </button>
+    `).join('');
 
     panel.innerHTML = `
-        <div class="home-category-panel-label">${escHtml(presentation.title)}</div>
-        <div class="${presentation.mode === 'products' ? 'home-category-product-grid' : 'home-subcategory-grid'}">
-            ${content}
-        </div>
+        <div class="home-subcategory-grid">${tiles}</div>
         <button class="home-category-open-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
             <span>Смотреть всю категорию</span>
             <i data-lucide="arrow-right"></i>

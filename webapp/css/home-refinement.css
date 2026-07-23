@@ -358,7 +358,6 @@
 }
 
 /* Dark theme remains intentionally coherent */
-body.theme-dark-premium 
 body.theme-dark-premium .home-pick-card,
 body.theme-dark-premium .home-empty-state,
 body.theme-dark-premium .home-section-action {
@@ -375,6 +374,19 @@ body.theme-dark-premium .home-empty-state strong {
 body.theme-dark-premium .home-section-action {
     color: #B9B6FF;
 }
+
+body.theme-dark-premium .home-pick-body {
+    background: #20253A !important;
+}
+
+body.theme-dark-premium .home-pick-brand {
+    color: #9FA6B8 !important;
+}
+
+body.theme-dark-premium .home-pick-old-price {
+    color: #858C9E !important;
+}
+
 
 body.theme-dark-premium .home-favorite-btn {
     color: #D5D8E2;

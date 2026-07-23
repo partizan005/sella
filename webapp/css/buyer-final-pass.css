@@ -14,29 +14,6 @@ body.theme-neutral .page-content {
 }
 
 /* =========================================================
-   APP BADGES — BRAND COLOR, NOT ALERT RED
-   ========================================================= */
-
-.notification-badge,
-.nav-count-badge,
-.bottom-nav #cartBadge,
-.bottom-nav #favBadge {
-    border-color: rgba(255,255,255,0.96) !important;
-    color: #FFFFFF !important;
-    background: linear-gradient(145deg, #7475EA, #5556D5) !important;
-    box-shadow:
-        0 5px 13px rgba(91,92,226,0.28),
-        inset 0 1px 0 rgba(255,255,255,0.22) !important;
-}
-
-body.theme-dark-premium .notification-badge,
-body.theme-dark-premium .nav-count-badge,
-body.theme-dark-premium .bottom-nav #cartBadge,
-body.theme-dark-premium .bottom-nav #favBadge {
-    border-color: rgba(28,33,53,0.96) !important;
-}
-
-/* =========================================================
    HOME NEW ARRIVALS — MORE PHOTO, LESS EMPTY BODY
    ========================================================= */
 

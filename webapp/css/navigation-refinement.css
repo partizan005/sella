@@ -16,11 +16,11 @@ body.notification-open { overflow: hidden; }
     min-width: 17px;
     height: 17px;
     padding: 0 4px;
-    border: 2px solid rgba(255,255,255,0.96);
+    border: none;
     border-radius: 999px;
     color: #fff;
-    background: #EF5350;
-    box-shadow: 0 4px 10px rgba(229,67,65,0.28);
+    background: #5B5CE2;
+    box-shadow: 0 4px 10px rgba(91,92,226,0.24);
     font-size: 9px;
     font-weight: 800;
     line-height: 1;
@@ -77,9 +77,9 @@ body.notification-open { overflow: hidden; }
     min-width: 17px !important;
     height: 17px !important;
     padding: 0 4px !important;
-    border: 2px solid rgba(255,255,255,0.96) !important;
+    border: none !important;
     border-radius: 999px !important;
-    background: #EF5350 !important;
+    background: #5B5CE2 !important;
     color: #fff !important;
     box-shadow: 0 4px 10px rgba(229,67,65,0.28) !important;
     font-size: 9px !important;
@@ -97,12 +97,6 @@ body.notification-open { overflow: hidden; }
 
 .bottom-nav .nav-item.active .nav-pill { border-radius: 18px; }
 
-body.theme-dark-premium .notification-badge,
-body.theme-dark-premium .nav-count-badge,
-body.theme-dark-premium .bottom-nav #cartBadge,
-body.theme-dark-premium .bottom-nav #favBadge {
-    border-color: rgba(28,33,53,0.96) !important;
-}
 
 .notification-overlay {
     position: fixed;
