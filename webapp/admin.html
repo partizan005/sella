@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.6.1">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.6.2">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -425,6 +425,9 @@
                     <strong>Не удалось загрузить магазин</strong>
                     <small id="adminProfileLoadErrorText">
                         Проверьте соединение и повторите попытку.
+                    </small>
+                    <small class="admin-api-version" id="adminApiVersionText">
+                        Ожидаем API 3C.6.2
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -902,7 +905,7 @@
                     </header>
 
                     <div class="admin-subscription-price">
-                        <strong>100</strong>
+                        <strong>750</strong>
                         <span>⭐</span>
                         <small>/ 30 дней</small>
                     </div>
@@ -931,7 +934,7 @@
                         data-buy-plan="basic"
                         onclick="buySubscription('basic', this)"
                     >
-                        Оплатить 100 ⭐
+                        Оплатить 750 ⭐
                     </button>
                 </article>
 
@@ -951,7 +954,7 @@
                     </header>
 
                     <div class="admin-subscription-price">
-                        <strong>250</strong>
+                        <strong>1500</strong>
                         <span>⭐</span>
                         <small>/ 30 дней</small>
                     </div>
@@ -980,7 +983,7 @@
                         data-buy-plan="pro"
                         onclick="buySubscription('pro', this)"
                     >
-                        Оплатить 250 ⭐
+                        Оплатить 1500 ⭐
                     </button>
                 </article>
             </div>
@@ -1928,6 +1931,13 @@ function showSellerProfileError(message) {
     if (planName) planName.textContent = 'Не загружен';
     if (planMeta) planMeta.textContent = 'Нажмите «Повторить»';
 
+    const apiVersion = document.getElementById('adminApiVersionText');
+    if (apiVersion) {
+        apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION}`
+            : 'Ожидаем сервер API 3C.6.2';
+    }
+
     if (window.renderLucide) window.renderLucide();
 }
 
@@ -1948,10 +1958,10 @@ async function parseApiResponseJson(response) {
 }
 
 async function loadSellerProfileFromApi(urlSellerId) {
-    const response = await apiFetch('/seller-profile', {
+    const response = await apiFetch('/verify-seller', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        timeoutMs: 9000,
+        timeoutMs: 10000,
         body: JSON.stringify({
             init_data: getTelegramInitData(),
             seller_id: urlSellerId || null
@@ -1960,39 +1970,24 @@ async function loadSellerProfileFromApi(urlSellerId) {
 
     const result = await parseApiResponseJson(response);
 
-    if (!response.ok || !result.ok || !result.seller) {
+    if (!response.ok || !result.ok) {
         throw new Error(
-            result.error || `Ошибка профиля: ${response.status}`
+            result.error || `Ошибка API: ${response.status}`
         );
     }
 
-    return result.seller;
-}
-
-async function loadSellerProfileFallback(urlSellerId) {
-    const telegramUserId = getTelegramUserId();
-
-    if (!telegramUserId) {
-        throw new Error('Telegram не передал ID пользователя');
+    if (!result.seller) {
+        throw new Error(
+            result.api_version
+                ? `API ${result.api_version} не вернул магазин`
+                : 'Backend остался старой версии: обновите bot/api.py'
+        );
     }
 
-    let query = db.from('sellers').select('*');
-
-    if (
-        urlSellerId
-        && String(telegramUserId) === String(ADMIN_ID)
-    ) {
-        query = query.eq('id', urlSellerId);
-    } else {
-        query = query.eq('telegram_id', String(telegramUserId));
-    }
-
-    const { data, error } = await query.limit(1).maybeSingle();
-
-    if (error) throw error;
-    if (!data) throw new Error('Магазин не найден');
-
-    return data;
+    return {
+        seller: result.seller,
+        apiVersion: result.api_version || 'unknown'
+    };
 }
 
 async function loadCurrentSeller(options = {}) {
@@ -2010,36 +2005,25 @@ async function loadCurrentSeller(options = {}) {
     const urlSellerId = new URLSearchParams(window.location.search)
         .get('seller_id');
 
-    let apiError = null;
-
     try {
-        currentSeller = await loadSellerProfileFromApi(urlSellerId);
+        const result = await loadSellerProfileFromApi(urlSellerId);
+
+        currentSeller = result.seller;
+        window.NEVO_ADMIN_API_VERSION = result.apiVersion;
+
+        hideSellerProfileError();
+        return currentSeller;
     } catch (error) {
-        apiError = error;
-        console.warn('seller profile API fallback:', error);
+        console.error('loadCurrentSeller error:', error);
 
-        try {
-            currentSeller = await loadSellerProfileFallback(urlSellerId);
-        } catch (fallbackError) {
-            console.error(
-                'seller profile fallback error:',
-                fallbackError
-            );
+        currentSeller = null;
 
-            currentSeller = null;
+        showSellerProfileError(
+            error.message || 'Не удалось загрузить данные магазина'
+        );
 
-            showSellerProfileError(
-                apiError?.message
-                || fallbackError?.message
-                || 'Не удалось загрузить данные магазина'
-            );
-
-            return null;
-        }
+        return null;
     }
-
-    hideSellerProfileError();
-    return currentSeller;
 }
 
 async function retrySellerProfile(button) {
@@ -4021,11 +4005,11 @@ function renderSellerPlanCard() {
 const ADMIN_SUBSCRIPTION_PLANS = {
     basic: {
         name: 'Бизнес',
-        stars: 100
+        stars: 750
     },
     pro: {
         name: 'Pro',
-        stars: 250
+        stars: 1500
     }
 };
 

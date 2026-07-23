@@ -143,13 +143,13 @@ async def send_subscription_menu(message: Message):
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 			[
 				InlineKeyboardButton(
-					text="📦 Бизнес — 100 Stars/30 дней",
+					text="📦 Бизнес — 750 Stars/30 дней",
 					callback_data="subscribe_basic"
 				)
 			],
 			[
 				InlineKeyboardButton(
-					text="🚀 Pro — 250 Stars/30 дней",
+					text="🚀 Pro — 1500 Stars/30 дней",
 					callback_data="subscribe_pro"
 				)
 			],
@@ -598,11 +598,11 @@ async def sbp_paid(callback: CallbackQuery):
 async def process_subscription(callback: CallbackQuery):
 	plan = callback.data.split("_")[1]
 	if plan == "basic":
-		stars = 100
+		stars = 750
 		plan_name = "Базовый"
 		description = "Подписка Nevo Базовый на 1 месяц"
 	else:
-		stars = 250
+		stars = 1500
 		plan_name = "Pro"
 		description = "Подписка Nevo Pro на 1 месяц"
 	await callback.message.answer_invoice(

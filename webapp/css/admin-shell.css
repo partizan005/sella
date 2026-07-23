@@ -5145,3 +5145,24 @@ body.admin-theme-dark .admin-stars-note {
         text-align: left;
     }
 }
+
+
+/* =========================================================
+   PHASE 3C.6.2 — PROFILE API DIAGNOSTICS
+   ========================================================= */
+
+.admin-api-version {
+    display: block;
+    margin-top: 3px;
+    color: #9B626A !important;
+    font-size: 9px !important;
+    font-weight: 750;
+}
+
+.admin-subscription-price strong {
+    font-size: 32px !important;
+}
+
+body.admin-theme-dark .admin-api-version {
+    color: #C78F98 !important;
+}

@@ -616,20 +616,92 @@ async def send_order(request):
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 async def verify_seller(request):
+    """Проверяет Telegram initData и возвращает профиль своего магазина."""
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        if check_rate_limit(
+            f"ip:{client_ip(request)}",
+            max_calls=30,
+            window=60,
+        ):
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Too many requests",
+                    "api_version": "3C.6.2",
+                },
+                status=429,
+            )
+
         init_data = data.get("init_data", "")
-
         telegram_id, error = parse_and_verify_init_data(init_data)
-        if error:
-            print(f"[verify_seller] error: {error}, init_data[:50]: {init_data[:50]}", flush=True)
-            return web.json_response({"ok": False, "error": error}, status=403)
 
-        return web.json_response({"ok": True, "telegram_id": telegram_id})
-    except Exception as e:
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
+        if error:
+            print(
+                f"[verify_seller] auth error: {error}",
+                flush=True,
+            )
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": error,
+                    "api_version": "3C.6.2",
+                },
+                status=403,
+            )
+
+        requested_seller_id = str(
+            data.get("seller_id") or ""
+        ).strip()
+
+        query = supabase.table("sellers").select("*")
+
+        if (
+            str(telegram_id) == str(ADMIN_CHAT_ID)
+            and requested_seller_id
+        ):
+            query = query.eq("id", requested_seller_id)
+        else:
+            query = query.eq(
+                "telegram_id",
+                str(telegram_id),
+            )
+
+        result = query.limit(1).execute()
+        seller = result.data[0] if result.data else None
+
+        if not seller:
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Seller not found",
+                    "telegram_id": telegram_id,
+                    "api_version": "3C.6.2",
+                },
+                status=404,
+            )
+
+        return web.json_response({
+            "ok": True,
+            "telegram_id": telegram_id,
+            "seller": seller,
+            "api_version": "3C.6.2",
+        })
+    except Exception as error:
+        print(
+            f"[verify_seller] error: {error}",
+            flush=True,
+        )
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Internal error",
+                "api_version": "3C.6.2",
+            },
+            status=500,
+        )
+
 
 async def notify_seller(request):
     try:
@@ -1779,13 +1851,13 @@ SUBSCRIPTION_PLANS = {
         "title": "NEVO Бизнес",
         "description": "Подписка NEVO Бизнес на 30 дней",
         "label": "NEVO Бизнес",
-        "stars": 100,
+        "stars": 750,
     },
     "pro": {
         "title": "NEVO Pro",
         "description": "Подписка NEVO Pro на 30 дней",
         "label": "NEVO Pro",
-        "stars": 250,
+        "stars": 1500,
     },
 }
 
