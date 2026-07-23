@@ -3797,3 +3797,388 @@ body.admin-theme-dark .toast {
         transition: none !important;
     }
 }
+
+
+/* =========================================================
+   PHASE 3C.5.1 — TAB FIX, THEME CONTROL, LOGO AND PHOTO UX
+   ========================================================= */
+
+.admin-appearance-card {
+    margin-bottom: 14px;
+    padding: 15px;
+    border: 1px solid #DDE1E9;
+    border-radius: 21px;
+    background: #FFFFFF;
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-appearance-copy {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-appearance-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+    color: #5B5CE2;
+    background: #EEEFFF;
+}
+
+.admin-appearance-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.admin-appearance-copy > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-appearance-copy strong {
+    color: #202538;
+    font-size: 16px;
+    font-weight: 850;
+}
+
+.admin-appearance-copy small {
+    color: #667083;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.admin-theme-choice {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 13px;
+    padding: 5px;
+    border-radius: 15px;
+    background: #EEF1F5;
+}
+
+.admin-theme-choice button {
+    min-height: 42px;
+    padding: 0 7px;
+    border: none;
+    border-radius: 11px;
+    color: #667083;
+    background: transparent;
+    font-size: 10.5px;
+    font-weight: 800;
+}
+
+.admin-theme-choice button.active {
+    color: #30364A;
+    background: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(28,31,51,.09);
+}
+
+.admin-shop-initial {
+    color: #5557D3;
+    font-size: 20px;
+    font-weight: 900;
+}
+
+.admin-profile-logo-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.admin-profile-logo {
+    width: 96px;
+    height: 96px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: 0;
+    border: 2px dashed #AEB5C4;
+    border-radius: 24px;
+    color: #5557D3;
+    background: #EEEFFF;
+    cursor: pointer;
+}
+
+.admin-profile-logo img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.admin-logo-initial {
+    font-size: 32px;
+    font-weight: 900;
+}
+
+.admin-profile-logo-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.admin-profile-logo-copy #shopNameDisplay {
+    color: #202538;
+    font-size: 17px;
+    font-weight: 850;
+}
+
+.admin-profile-logo-copy #shopDescDisplay {
+    margin-top: 4px;
+    color: #667083;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.admin-logo-upload-button {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    padding: 0 12px;
+    border: 1px solid #D7DCE6;
+    border-radius: 12px;
+    color: #525B70;
+    background: #F7F8FA;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.admin-logo-upload-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.admin-profile-logo-copy > small {
+    margin-top: 7px;
+    color: #7A8396;
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+
+/* Entire photo upload zone */
+
+.admin-photo-upload-zone {
+    width: 100%;
+    min-height: 158px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px;
+    overflow: hidden;
+    border: 2px dashed #C4CAD6;
+    border-radius: 17px;
+    color: #596276;
+    background: #F8F9FC;
+    cursor: pointer;
+    transition:
+        border-color 160ms ease,
+        background 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.admin-photo-upload-zone:hover,
+.admin-photo-upload-zone:focus-visible {
+    border-color: #6B6DE0;
+    background: #F3F3FF;
+    box-shadow: 0 0 0 4px rgba(91,92,226,.08);
+    outline: none;
+}
+
+.admin-photo-upload-zone.is-empty {
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-photo-empty-state {
+    min-height: 132px;
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #667083;
+    text-align: center;
+}
+
+.admin-photo-empty-state > span {
+    width: 50px;
+    height: 50px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 10px;
+    border-radius: 16px;
+    color: #5B5CE2;
+    background: #E9EAFF;
+}
+
+.admin-photo-empty-state svg {
+    width: 24px;
+    height: 24px;
+}
+
+.admin-photo-empty-state strong {
+    color: #30364A;
+    font-size: 14px;
+    font-weight: 850;
+}
+
+.admin-photo-empty-state small {
+    margin-top: 5px;
+    color: #737D90;
+    font-size: 11px;
+}
+
+.admin-photo-upload-zone .photo-item,
+.admin-photo-upload-zone .existing-photo-item {
+    position: relative;
+    flex: 0 0 auto;
+    width: 104px;
+    height: 139px;
+    overflow: hidden;
+    border-radius: 13px;
+    background: #EEF0F4;
+}
+
+.admin-photo-upload-zone .photo-item img,
+.admin-photo-upload-zone .existing-photo-item img {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    padding: 0 !important;
+    border-radius: inherit !important;
+    object-fit: cover !important;
+}
+
+.admin-photo-add-tile {
+    flex: 0 0 auto;
+    width: 104px;
+    height: 139px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px;
+    border: 1.5px dashed #AEB5C4;
+    border-radius: 13px;
+    color: #596276;
+    background: #FFFFFF;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.admin-photo-add-tile svg {
+    width: 24px;
+    height: 24px;
+    color: #5B5CE2;
+}
+
+/* Dark theme additions */
+
+body.admin-theme-dark .admin-appearance-card {
+    border-color: #2B3140;
+    background: #191E2A;
+}
+
+body.admin-theme-dark .admin-appearance-copy strong,
+body.admin-theme-dark .admin-profile-logo-copy #shopNameDisplay,
+body.admin-theme-dark .admin-photo-empty-state strong {
+    color: #F4F6FC !important;
+}
+
+body.admin-theme-dark .admin-appearance-copy small,
+body.admin-theme-dark .admin-profile-logo-copy #shopDescDisplay,
+body.admin-theme-dark .admin-profile-logo-copy > small,
+body.admin-theme-dark .admin-photo-empty-state small {
+    color: #A9B0C0 !important;
+}
+
+body.admin-theme-dark .admin-theme-choice {
+    background: #111722;
+}
+
+body.admin-theme-dark .admin-theme-choice button {
+    color: #9EA6B7;
+}
+
+body.admin-theme-dark .admin-theme-choice button.active {
+    color: #F4F6FC;
+    background: #2A3040;
+    box-shadow: none;
+}
+
+body.admin-theme-dark .admin-profile-logo {
+    color: #C7C8FF;
+    border-color: #41495B;
+    background: #292D50;
+}
+
+body.admin-theme-dark .admin-logo-upload-button,
+body.admin-theme-dark .admin-photo-add-tile {
+    color: #C6CBD7;
+    border-color: #3A4152;
+    background: #202633;
+}
+
+body.admin-theme-dark .admin-photo-upload-zone {
+    color: #B7BECD;
+    border-color: #3B4354;
+    background: #111722;
+}
+
+body.admin-theme-dark .admin-photo-upload-zone:hover,
+body.admin-theme-dark .admin-photo-upload-zone:focus-visible {
+    border-color: #7779E6;
+    background: #171C2A;
+}
+
+body.admin-theme-dark .admin-photo-empty-state {
+    color: #A9B0C0;
+}
+
+body.admin-theme-dark .admin-photo-empty-state > span {
+    color: #C8C9FF;
+    background: #292D50;
+}
+
+body.admin-theme-dark .admin-photo-upload-zone .photo-item,
+body.admin-theme-dark .admin-photo-upload-zone .existing-photo-item {
+    background: #242A37;
+}
+
+@media (max-width: 380px) {
+    .admin-profile-logo-row {
+        grid-template-columns: 82px minmax(0, 1fr);
+    }
+
+    .admin-profile-logo {
+        width: 82px;
+        height: 82px;
+        border-radius: 21px;
+    }
+
+    .admin-theme-choice button {
+        font-size: 9.5px;
+    }
+
+    .admin-photo-upload-zone .photo-item,
+    .admin-photo-upload-zone .existing-photo-item,
+    .admin-photo-add-tile {
+        width: 94px;
+        height: 125px;
+    }
+}

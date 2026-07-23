@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.5">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.5.1">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -197,10 +197,29 @@
         <!-- Фото -->
         <div class="form-field full">
             <div class="form-label">Фото товара (до 5 штук) <span style="color:#DC143C;">*</span> <span style="font-size:11px;color:#B8ADA1;">— перетащите, чтобы изменить порядок. Первое = обложка</span></div>
-            <input type="file" id="pPhotoFile" accept="image/*" multiple style="display:none" onchange="previewPhotos(this)">
-            <button type="button" onclick="document.getElementById('pPhotoFile').click()" style="margin-top:6px;background:transparent;border:1px solid #2C2622;color:#B8ADA1;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;">+ Добавить фото</button>
-            <div id="pPhotoPreview" onclick="if(!photoFiles.length)document.getElementById('pPhotoFile').click()" style="width:100%;min-height:120px;border:2px dashed #2C2622;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#B8ADA1;font-size:13px;background:#121212;overflow:hidden;gap:8px;flex-wrap:wrap;padding:8px;margin-top:8px;">
-                <i data-lucide="camera" style="width:40px;height:40px;color:#B8ADA1;"></i>Нажмите чтобы выбрать фото
+            <input
+                type="file"
+                id="pPhotoFile"
+                accept="image/*"
+                multiple
+                style="display:none"
+                onchange="previewPhotos(this)"
+            >
+
+            <div
+                id="pPhotoPreview"
+                class="admin-photo-upload-zone"
+                role="button"
+                tabindex="0"
+                onclick="handlePhotoPreviewClick(event)"
+                onkeydown="handlePhotoPreviewKeydown(event)"
+                aria-label="Добавить фотографии товара"
+            >
+                <div class="admin-photo-empty-state">
+                    <span><i data-lucide="image-plus"></i></span>
+                    <strong>Нажмите, чтобы добавить фото</strong>
+                    <small>До 5 фотографий · первое фото станет обложкой</small>
+                </div>
             </div>
         </div>
 
@@ -313,7 +332,7 @@
             <div class="empty">Загрузка...</div>
         </div>
 
-        </div><!-- /tab-products -->
+        </section><!-- /tab-products -->
 
         <!-- ВКЛАДКА ЗАКАЗЫ -->
         <section class="tab-content admin-page" id="tab-orders">
@@ -409,16 +428,78 @@
                 </button>
             </section>
 
+            <section class="admin-appearance-card" aria-labelledby="adminAppearanceTitle">
+                <div class="admin-appearance-copy">
+                    <span class="admin-appearance-icon">
+                        <i data-lucide="moon-star"></i>
+                    </span>
+                    <div>
+                        <strong id="adminAppearanceTitle">Оформление</strong>
+                        <small>Можно оставить тему Telegram или выбрать вручную.</small>
+                    </div>
+                </div>
+
+                <div class="admin-theme-choice" id="adminThemeChoice">
+                    <button
+                        class="active"
+                        type="button"
+                        data-admin-theme-choice="system"
+                        onclick="setAdminThemePreference('system')"
+                    >
+                        Как в Telegram
+                    </button>
+                    <button
+                        type="button"
+                        data-admin-theme-choice="light"
+                        onclick="setAdminThemePreference('light')"
+                    >
+                        Светлая
+                    </button>
+                    <button
+                        type="button"
+                        data-admin-theme-choice="dark"
+                        onclick="setAdminThemePreference('dark')"
+                    >
+                        Тёмная
+                    </button>
+                </div>
+            </section>
+
             <div class="admin-profile-content">
                 <!-- ПРОФИЛЬ МАГАЗИНА -->
 <div class="form-card" style="margin-bottom:24px;">
     <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
-    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-        <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;"><i data-lucide="home" style="width:36px;height:36px;color:#7A5C43;"></i></div>
-        <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="previewLogo(this)">
-        <div style="flex:1;">
-            <div style="font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;" id="shopNameDisplay">Загрузка...</div>
-            <div style="font-size:13px;color:#B8ADA1;margin-top:4px;" id="shopDescDisplay"></div>
+    <div class="admin-profile-logo-row">
+        <button
+            id="logoPreview"
+            class="admin-profile-logo"
+            type="button"
+            onclick="document.getElementById('logoFile').click()"
+            aria-label="Добавить или изменить логотип"
+        >
+            <span class="admin-logo-initial" id="profileLogoInitial">М</span>
+        </button>
+
+        <input
+            type="file"
+            id="logoFile"
+            accept="image/*"
+            style="display:none"
+            onchange="previewLogo(this)"
+        >
+
+        <div class="admin-profile-logo-copy">
+            <div id="shopNameDisplay">Загрузка...</div>
+            <div id="shopDescDisplay"></div>
+            <button
+                class="admin-logo-upload-button"
+                type="button"
+                onclick="document.getElementById('logoFile').click()"
+            >
+                <i data-lucide="image-plus"></i>
+                Добавить логотип
+            </button>
+            <small>Необязательно, но помогает покупателям узнавать магазин.</small>
         </div>
     </div>
     <div class="form-grid">
@@ -655,11 +736,13 @@
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const ADMIN_TAB_STORAGE_KEY = 'nevo_admin_active_tab_v1';
+const ADMIN_THEME_STORAGE_KEY = 'nevo_admin_theme_v1';
 let adminCurrentTab = 'dashboard';
 let adminShellInitialized = false;
 
-function getAdminThemeScheme() {
+function getSystemAdminThemeScheme() {
     const telegramScheme = String(tg?.colorScheme || '').toLowerCase();
+
     if (telegramScheme === 'dark' || telegramScheme === 'light') {
         return telegramScheme;
     }
@@ -669,12 +752,43 @@ function getAdminThemeScheme() {
         : 'light';
 }
 
-function applyAdminTheme(scheme = getAdminThemeScheme()) {
+function getAdminThemePreference() {
+    try {
+        const saved = localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
+        return ['system', 'light', 'dark'].includes(saved)
+            ? saved
+            : 'system';
+    } catch {
+        return 'system';
+    }
+}
+
+function resolveAdminThemeScheme() {
+    const preference = getAdminThemePreference();
+    return preference === 'system'
+        ? getSystemAdminThemeScheme()
+        : preference;
+}
+
+function renderAdminThemeChoice() {
+    const preference = getAdminThemePreference();
+
+    document.querySelectorAll('[data-admin-theme-choice]').forEach(button => {
+        button.classList.toggle(
+            'active',
+            button.dataset.adminThemeChoice === preference
+        );
+    });
+}
+
+function applyAdminTheme(scheme = resolveAdminThemeScheme()) {
     const isDark = scheme === 'dark';
 
     document.body.classList.toggle('admin-theme-dark', isDark);
     document.body.classList.toggle('admin-theme-light', !isDark);
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+    renderAdminThemeChoice();
 
     try {
         tg?.setHeaderColor?.(isDark ? '#151925' : '#F9FAFD');
@@ -683,6 +797,24 @@ function applyAdminTheme(scheme = getAdminThemeScheme()) {
     } catch (error) {
         console.warn('Telegram theme color error:', error);
     }
+}
+
+function setAdminThemePreference(preference) {
+    const value = ['system', 'light', 'dark'].includes(preference)
+        ? preference
+        : 'system';
+
+    try {
+        localStorage.setItem(ADMIN_THEME_STORAGE_KEY, value);
+    } catch {
+        // Ignore restricted storage.
+    }
+
+    applyAdminTheme(
+        value === 'system'
+            ? getSystemAdminThemeScheme()
+            : value
+    );
 }
 
 function getSavedAdminTab() {
@@ -752,7 +884,11 @@ function initAdminShell() {
     applyAdminTheme();
 
     try {
-        tg?.onEvent?.('themeChanged', () => applyAdminTheme());
+        tg?.onEvent?.('themeChanged', () => {
+            if (getAdminThemePreference() === 'system') {
+                applyAdminTheme(getSystemAdminThemeScheme());
+            }
+        });
         tg?.BackButton?.onClick?.(handleAdminBack);
     } catch (error) {
         console.warn('Telegram shell setup error:', error);
@@ -1240,9 +1376,9 @@ function clearDraft(confirmFirst) {
     specsRows = [];
     videoFile = null;
     uploadedPhotos.length = 0;
-    document.getElementById('pPhotoPreview').innerHTML = '<i data-lucide="camera" style="width:40px;height:40px;color:#B8ADA1;"></i>Нажмите чтобы выбрать фото';
-    document.getElementById('pPhotoPreview').style.height = '120px';
-    document.getElementById('pPhotoPreview').style.minHeight = '120px';
+    const resetPhotoPreview = document.getElementById('pPhotoPreview');
+    resetPhotoPreview._existingPhotos = [];
+    renderEmptyPhotoState(resetPhotoPreview);
     removeVideo();
     onCategoryChange();
     renderSizes();
@@ -2200,6 +2336,95 @@ async function deleteProduct(id) {
         // uploadedPhotos хранит { blob, dataUrl } после кропа
 let uploadedPhotos = [];
 
+function getPhotoPreviewElement() {
+    return document.getElementById('pPhotoPreview');
+}
+
+function getExistingPhotoCount(preview = getPhotoPreviewElement()) {
+    return Array.isArray(preview?._existingPhotos)
+        ? preview._existingPhotos.length
+        : 0;
+}
+
+function getTotalProductPhotoCount(preview = getPhotoPreviewElement()) {
+    return getExistingPhotoCount(preview) + uploadedPhotos.length;
+}
+
+function openProductPhotoPicker() {
+    if (getTotalProductPhotoCount() >= 5) {
+        showToast('Максимум 5 фото');
+        return;
+    }
+
+    document.getElementById('pPhotoFile')?.click();
+}
+
+function handlePhotoPreviewClick(event) {
+    if (event.target.closest('.photo-item button')) return;
+    if (event.target.closest('.admin-photo-add-tile')) {
+        openProductPhotoPicker();
+        return;
+    }
+
+    const preview = getPhotoPreviewElement();
+    const clickedPhoto = event.target.closest('.photo-item, .existing-photo-item');
+
+    if (!clickedPhoto || getTotalProductPhotoCount(preview) === 0) {
+        openProductPhotoPicker();
+    }
+}
+
+function handlePhotoPreviewKeydown(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    openProductPhotoPicker();
+}
+
+function renderEmptyPhotoState(preview = getPhotoPreviewElement()) {
+    if (!preview) return;
+
+    preview.innerHTML = `
+        <div class="admin-photo-empty-state">
+            <span><i data-lucide="image-plus"></i></span>
+            <strong>Нажмите, чтобы добавить фото</strong>
+            <small>До 5 фотографий · первое фото станет обложкой</small>
+        </div>
+    `;
+
+    preview.classList.add('is-empty');
+    preview.style.height = '';
+    preview.style.minHeight = '';
+    preview.style.alignItems = '';
+    preview.style.justifyContent = '';
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+function ensurePhotoAddTile(preview = getPhotoPreviewElement()) {
+    if (!preview) return;
+
+    preview.querySelector('.admin-photo-add-tile')?.remove();
+    preview.classList.remove('is-empty');
+
+    if (getTotalProductPhotoCount(preview) >= 5) return;
+
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'admin-photo-add-tile';
+    tile.innerHTML = `
+        <i data-lucide="plus"></i>
+        <span>Добавить ещё</span>
+    `;
+    tile.addEventListener('click', event => {
+        event.stopPropagation();
+        openProductPhotoPicker();
+    });
+
+    preview.appendChild(tile);
+
+    if (window.renderLucide) window.renderLucide();
+}
+
 // Кропает File до соотношения 3:4, возвращает Promise<{ blob, dataUrl }>
 function cropTo3x4(file) {
     return new Promise((resolve) => {
@@ -2250,7 +2475,7 @@ function cropTo3x4(file) {
 async function previewPhotos(input) {
     const newFiles = Array.from(input.files);
     const preview = document.getElementById('pPhotoPreview');
-    const remaining = 5 - uploadedPhotos.length;
+    const remaining = 5 - getTotalProductPhotoCount(preview);
     const filesToAdd = newFiles.slice(0, remaining);
 
     if (filesToAdd.length === 0) {
@@ -2258,16 +2483,12 @@ async function previewPhotos(input) {
         return;
     }
 
-    if (uploadedPhotos.length === 0 && (!preview._existingPhotos || preview._existingPhotos.length === 0)) {
+    if (getTotalProductPhotoCount(preview) === 0) {
         preview.innerHTML = '';
-        preview.style.height = 'auto';
-        preview.style.minHeight = '100px';
-        preview.style.flexWrap = 'wrap';
-        preview.style.gap = '8px';
-        preview.style.padding = '8px';
-        preview.style.alignItems = 'flex-start';
-        preview.style.justifyContent = 'flex-start';
+        preview.classList.remove('is-empty');
     }
+
+    preview.querySelector('.admin-photo-add-tile')?.remove();
 
     for (const file of filesToAdd) {
         const placeholder = document.createElement('div');
@@ -2294,11 +2515,10 @@ async function previewPhotos(input) {
             const idx = Array.from(preview.querySelectorAll('.photo-item')).indexOf(wrapper);
             if (idx !== -1) uploadedPhotos.splice(idx, 1);
             wrapper.remove();
-            if (preview.querySelectorAll('.photo-item').length === 0 && (!preview._existingPhotos || preview._existingPhotos.length === 0)) {
-                preview.innerHTML = '<i data-lucide="camera" style="width:40px;height:40px;color:#B8ADA1;margin-right:8px;"></i>Нажмите чтобы выбрать фото';
-                preview.style.height = '120px';
-                preview.style.alignItems = 'center';
-                preview.style.justifyContent = 'center';
+            if (getTotalProductPhotoCount(preview) === 0) {
+                renderEmptyPhotoState(preview);
+            } else {
+                ensurePhotoAddTile(preview);
             }
         };
 
@@ -2313,6 +2533,7 @@ async function previewPhotos(input) {
         placeholder.replaceWith(wrapper);
     }
 
+    ensurePhotoAddTile(preview);
     input.value = '';
 }
 
@@ -2363,13 +2584,20 @@ async function uploadPhotos(items) {
     document.getElementById('editShopPickupAddress').value = currentSeller.pickup_address || '';
     
     const safeLogoUrl = safeHttpsUrl(currentSeller.logo);
-    if (safeLogoUrl) {
-        const preview = document.getElementById('logoPreview');
+    const preview = document.getElementById('logoPreview');
+    const profileInitial = document.getElementById('profileLogoInitial');
+    const shopInitial = String(currentSeller.shop_name || 'М')
+        .trim()
+        .charAt(0)
+        .toUpperCase() || 'М';
+
+    if (profileInitial) profileInitial.textContent = shopInitial;
+
+    if (safeLogoUrl && preview) {
         preview.replaceChildren();
         const image = document.createElement('img');
         image.src = safeLogoUrl;
         image.alt = '';
-        image.style.cssText = 'width:100%;height:100%;object-fit:cover;';
         preview.appendChild(image);
     }
 });
@@ -2530,9 +2758,10 @@ function updateAdminShopIdentity() {
             image.alt = '';
             avatar.appendChild(image);
         } else {
-            const icon = document.createElement('i');
-            icon.setAttribute('data-lucide', 'store');
-            avatar.appendChild(icon);
+            const initial = document.createElement('span');
+            initial.className = 'admin-shop-initial';
+            initial.textContent = name.trim().charAt(0).toUpperCase() || 'М';
+            avatar.appendChild(initial);
         }
     }
 
@@ -3730,16 +3959,22 @@ function editProduct(id) {
     if (safeExistingPhotos.length > 0) {
         preview.replaceChildren();
         safeExistingPhotos.forEach(url => {
+            const wrapper = document.createElement('span');
+            wrapper.className = 'existing-photo-item';
+
             const image = document.createElement('img');
             image.src = url;
             image.alt = '';
-            image.style.cssText = 'width:80px;height:80px;object-fit:contain;object-position:center;border-radius:8px;background:#1a1a1a;padding:4px;';
-            preview.appendChild(image);
+
+            wrapper.appendChild(image);
+            preview.appendChild(wrapper);
         });
+
         preview._existingPhotos = safeExistingPhotos;
+        ensurePhotoAddTile(preview);
     } else {
-        preview.innerHTML = '<i data-lucide="camera" style="width:40px;height:40px;color:#B8ADA1;margin-right:8px;"></i>Нажмите чтобы выбрать фото';
         preview._existingPhotos = [];
+        renderEmptyPhotoState(preview);
     }
 
     // Видео (если есть)
@@ -3805,8 +4040,8 @@ function cancelEdit() {
 
     // Фото-превью
     const previewEl = document.getElementById('pPhotoPreview');
-    previewEl.innerHTML = '<i data-lucide="camera" style="width:40px;height:40px;color:#B8ADA1;margin-right:8px;"></i>Нажмите чтобы выбрать фото';
     previewEl._existingPhotos = [];
+    renderEmptyPhotoState(previewEl);
     document.getElementById('pPhotoFile').value = '';
 
     // Перерендер
