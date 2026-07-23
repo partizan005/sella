@@ -991,12 +991,13 @@ async def update_product(request):
         if not product_id:
             return web.json_response({"ok": False, "error": "Missing id"}, status=400)
 
-        check = supabase.table("products").select("id, price, previous_price").eq("id", product_id).eq("seller_id", seller_id).execute()
+        check = supabase.table("products").select("id, price, previous_price, price_drop_sent").eq("id", product_id).eq("seller_id", seller_id).execute()
         if not check.data:
             return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
 
         old_price = check.data[0].get("price")
         existing_prev = check.data[0].get("previous_price")
+        existing_price_drop_sent = bool(check.data[0].get("price_drop_sent", False))
 
         import re
         def safe_url(url):
@@ -1061,7 +1062,12 @@ async def update_product(request):
         update_data = {
             "name": name,
             "price": price,
-            "previous_price": previous_price,"price_drop_sent": False,
+            "previous_price": previous_price,
+            "price_drop_sent": (
+                False
+                if old_price is not None and float(price) < float(old_price)
+                else existing_price_drop_sent
+            ),
             "category": (data.get("category") or "clothes").strip()[:50],
             "subcategory": subcategory,
             "brand": data.get("brand") or None,

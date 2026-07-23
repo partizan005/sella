@@ -2846,8 +2846,14 @@ if (_shopParam) {
     if (tsb) tsb.style.display = 'none';
 }
 
-// Читаем startapp параметр ДО loadCatalog
+// Читаем startapp и резервный URL-параметр ДО loadCatalog
 const startParam = tg?.initDataUnsafe?.start_param || null;
+const directProductParam = new URLSearchParams(window.location.search).get('product');
+
+const requestedProductId = startParam?.startsWith('product_')
+    ? startParam.slice('product_'.length)
+    : directProductParam;
+
 if (startParam?.startsWith('shop_')) {
     window._shopSlug = startParam.replace('shop_', '');
     const heroSlider = document.getElementById('heroSlider');
@@ -2864,32 +2870,40 @@ loadCatalog().then(() => {
         return;
     }
 
-    if (startParam) {
-        console.log('STARTAPP:', startParam);
+    if (requestedProductId) {
+        console.log('OPEN PRODUCT:', requestedProductId);
 
-        if (startParam.startsWith('product_')) {
-    const productId = startParam.replace('product_', '');
-    const product = (window._catalog || []).find(
-        p => String(p.id) === String(productId)
-    );
-    if (product) {
-        openProductDetail(product);
-        return;
-    } else {
-        // Товар не найден или недоступен
+        const product = (window._catalog || []).find(
+            item => String(item.id) === String(requestedProductId)
+        );
+
+        if (product) {
+            openProductDetail(product);
+            return;
+        }
+
         updatePage('homePage');
+
         setTimeout(() => {
-            window.Telegram.WebApp.showPopup({
-                title: 'Товар недоступен',
-                message: 'Этот товар был удалён или снят с продажи.',
-                buttons: [{ type: 'ok', text: 'В каталог' }]
-            });
-        }, 300);
+            const popup = window.Telegram?.WebApp?.showPopup;
+
+            if (typeof popup === 'function') {
+                popup({
+                    title: 'Товар недоступен',
+                    message: 'Он был удалён, скрыт продавцом или закончилась подписка магазина.',
+                    buttons: [{ type: 'ok', text: 'В каталог' }]
+                });
+            } else {
+                showToast('Товар сейчас недоступен');
+            }
+        }, 250);
+
         return;
     }
-}
 
-        // shop_ уже обработан до loadCatalog — просто остаёмся на главной
+    // shop_ уже обработан до loadCatalog — остаёмся на главной магазина
+    if (startParam) {
+        console.log('STARTAPP:', startParam);
     }
 });
 

@@ -377,6 +377,13 @@
                     <p>Заказы, выручка и эффективность продаж.</p>
                 </div>
             </header>
+
+            <div class="admin-analytics-period" id="adminAnalyticsPeriod">
+                <button type="button" data-analytics-days="7" onclick="setAdminAnalyticsPeriod(7)">7 дней</button>
+                <button class="active" type="button" data-analytics-days="30" onclick="setAdminAnalyticsPeriod(30)">30 дней</button>
+                <button type="button" data-analytics-days="0" onclick="setAdminAnalyticsPeriod(0)">Всё время</button>
+            </div>
+
             <div id="statsList"><div class="empty">Загрузка...</div></div>
         </section>
 
@@ -388,6 +395,20 @@
                     <p>Логотип, описание, доставка и правила возврата.</p>
                 </div>
             </header>
+            <section class="admin-plan-card" id="adminPlanCard">
+                <div class="admin-plan-card-icon">
+                    <i data-lucide="gem"></i>
+                </div>
+                <div class="admin-plan-card-copy">
+                    <span>Текущий тариф</span>
+                    <strong id="profilePlanName">Free</strong>
+                    <small id="profilePlanMeta">До 5 товаров</small>
+                </div>
+                <button type="button" onclick="openSubscriptionBot()">
+                    Управлять
+                </button>
+            </section>
+
             <div class="admin-profile-content">
                 <!-- ПРОФИЛЬ МАГАЗИНА -->
 <div class="form-card" style="margin-bottom:24px;">
@@ -1716,6 +1737,7 @@ async function uploadPhotos(items) {
     await loadProducts();
     setTimeout(initProductForm, 100);
     updateAdminShopIdentity();
+    renderSellerPlanCard();
     await loadAdminDashboard();
     // Заполняем профиль магазина
     document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
@@ -2158,6 +2180,64 @@ function openProductForm() {
     });
 }
 
+function getSellerProductLimit(plan) {
+    const value = String(plan || 'free').toLowerCase();
+
+    if (value === 'basic') return 30;
+    if (value === 'pro' || value === 'vip') return Infinity;
+    return 5;
+}
+
+function formatSellerPlanExpiry(value) {
+    if (!value) return '';
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+
+    return date.toLocaleDateString('ru-RU', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+    });
+}
+
+function renderSellerPlanCard() {
+    if (!currentSeller) return;
+
+    const plan = String(currentSeller.plan || 'free').toLowerCase();
+    const planName = formatAdminPlan(plan);
+    const limit = getSellerProductLimit(plan);
+    const expiry = formatSellerPlanExpiry(currentSeller.plan_expires_at);
+
+    const name = document.getElementById('profilePlanName');
+    const meta = document.getElementById('profilePlanMeta');
+
+    if (name) name.textContent = planName;
+
+    if (meta) {
+        const limitText = limit === Infinity
+            ? 'Без ограничения товаров'
+            : `До ${limit} товаров`;
+
+        meta.textContent = expiry
+            ? `${limitText} · до ${expiry}`
+            : limitText;
+    }
+
+    const card = document.getElementById('adminPlanCard');
+    if (card) card.dataset.plan = plan;
+}
+
+function openSubscriptionBot() {
+    const link = 'https://t.me/nevo_app_bot';
+
+    if (window.Telegram?.WebApp?.openTelegramLink) {
+        window.Telegram.WebApp.openTelegramLink(link);
+    } else {
+        window.location.href = link;
+    }
+}
+
 function switchTab(tab) {
     const validTabs = ['dashboard', 'products', 'orders', 'stats', 'profile'];
     const target = validTabs.includes(tab) ? tab : 'dashboard';
@@ -2189,75 +2269,306 @@ function switchTab(tab) {
     if (window.renderLucide) window.renderLucide();
 }
 
+let adminAnalyticsDays = 30;
+
+function setAdminAnalyticsPeriod(days) {
+    adminAnalyticsDays = Number(days) || 0;
+
+    document.querySelectorAll('[data-analytics-days]').forEach(button => {
+        button.classList.toggle(
+            'active',
+            Number(button.dataset.analyticsDays) === adminAnalyticsDays
+        );
+    });
+
+    loadStats();
+}
+
+function getAnalyticsOrders(orders) {
+    if (!adminAnalyticsDays) return [...orders];
+
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);
+    since.setDate(since.getDate() - adminAnalyticsDays + 1);
+
+    return orders.filter(order => {
+        const date = new Date(order.created_at || 0);
+        return !Number.isNaN(date.getTime()) && date >= since;
+    });
+}
+
+function getAnalyticsDayKey(value) {
+    const date = new Date(value || 0);
+    if (Number.isNaN(date.getTime())) return '';
+
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')
+    ].join('-');
+}
+
+function buildRevenueSeries(orders, maxDays = 7) {
+    const days = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let offset = maxDays - 1; offset >= 0; offset -= 1) {
+        const date = new Date(today);
+        date.setDate(today.getDate() - offset);
+
+        days.push({
+            key: getAnalyticsDayKey(date),
+            label: date.toLocaleDateString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit'
+            }),
+            value: 0
+        });
+    }
+
+    const index = new Map(days.map(day => [day.key, day]));
+
+    orders.forEach(order => {
+        const day = index.get(getAnalyticsDayKey(order.created_at));
+        if (day) day.value += Number(order.total) || 0;
+    });
+
+    return days;
+}
+
+function renderAnalyticsBars(series) {
+    const maxValue = Math.max(...series.map(item => item.value), 1);
+
+    return series.map(item => {
+        const height = item.value > 0
+            ? Math.max(10, Math.round((item.value / maxValue) * 100))
+            : 4;
+
+        return `
+            <div class="admin-analytics-bar-column">
+                <span class="admin-analytics-bar-value">
+                    ${item.value ? `${Math.round(item.value / 1000)}к` : ''}
+                </span>
+                <div class="admin-analytics-bar-track">
+                    <i style="height:${height}%"></i>
+                </div>
+                <small>${item.label}</small>
+            </div>
+        `;
+    }).join('');
+}
+
+function getTopAnalyticsProducts() {
+    return (Array.isArray(allProducts) ? allProducts : [])
+        .map(product => {
+            const stats = window._productStats?.[product.id] || {};
+            return {
+                product,
+                views: Number(stats.view) || 0,
+                favorites: Number(stats.favorite) || 0,
+                carts: Number(stats.cart) || 0,
+                orders: Number(stats.order) || 0
+            };
+        })
+        .sort((a, b) => {
+            if (b.orders !== a.orders) return b.orders - a.orders;
+            if (b.carts !== a.carts) return b.carts - a.carts;
+            return b.views - a.views;
+        })
+        .slice(0, 5);
+}
+
+function renderTopAnalyticsProducts(items) {
+    if (!items.length) {
+        return `
+            <div class="admin-analytics-empty">
+                Пока недостаточно данных по товарам.
+            </div>
+        `;
+    }
+
+    return items.map((entry, index) => {
+        const image = safeHttpsUrl(entry.product.photo);
+
+        return `
+            <article class="admin-top-product">
+                <span class="admin-top-product-rank">${index + 1}</span>
+                <span class="admin-top-product-image">
+                    ${image
+                        ? `<img src="${escHtml(image)}" alt="" loading="lazy">`
+                        : `<i data-lucide="image"></i>`
+                    }
+                </span>
+                <span class="admin-top-product-copy">
+                    <strong>${escHtml(entry.product.name || 'Товар')}</strong>
+                    <small>${entry.views} просмотров · ${entry.carts} в корзине</small>
+                </span>
+                <em>${entry.orders} заказов</em>
+            </article>
+        `;
+    }).join('');
+}
+
 async function loadStats() {
     if (!currentSeller) await loadCurrentSeller();
+
     const list = document.getElementById('statsList');
-    if (!currentSeller) { list.innerHTML = '<div class="empty">Нет доступа</div>'; return; }
 
-    const { data } = await db.from('orders')
-        .select('*')
-        .eq('seller_id', currentSeller.id);
-
-    if (!data || !data.length) {
-        list.innerHTML = '<div class="empty">Заказов пока нет</div>';
+    if (!currentSeller) {
+        list.innerHTML = '<div class="empty">Нет доступа</div>';
         return;
     }
 
-    const total = data.reduce((sum, o) => sum + (o.total || 0), 0);
-    const count = data.length;
-    const done = data.filter(o => o.status === '✔️ Выполнен').length;
-    const pending = data.filter(o => o.status === 'pending' || o.status === 'Принят').length;
-    const avgOrder = Math.round(total / count);
-
     list.innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
-            <div class="form-card" style="margin-bottom:0;text-align:center;">
-                <div style="font-size:28px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${count}</div>
-                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Всего заказов</div>
-            </div>
-            <div class="form-card" style="margin-bottom:0;text-align:center;">
-                <div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${total.toLocaleString()} ₽</div>
-                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Общая сумма</div>
-            </div>
-            <div class="form-card" style="margin-bottom:0;text-align:center;">
-                <div style="font-size:28px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${done}</div>
-                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Выполнено</div>
-            </div>
-            <div class="form-card" style="margin-bottom:0;text-align:center;">
-                <div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:800;color:#7A5C43;">${avgOrder.toLocaleString()} ₽</div>
-                <div style="font-size:12px;color:#B8ADA1;margin-top:4px;">Средний чек</div>
-            </div>
-        </div>
-        <div class="form-card">
-            <div style="font-family:'Manrope',sans-serif;font-weight:700;margin-bottom:12px;">Статусы заказов</div>
-            <div style="display:flex;flex-direction:column;gap:10px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;color:#B8ADA1;">
-                        <i data-lucide="clock" style="width:15px;height:15px;color:#B8ADA1;"></i>Новые
-                    </span>
-                    <span style="font-weight:700;color:#F3EDE6;">${pending}</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;color:#22c55e;">
-                        <i data-lucide="check-square" style="width:15px;height:15px;color:#22c55e;"></i>Принятые
-                    </span>
-                    <span style="font-weight:700;color:#F3EDE6;">${data.filter(o => o.status === '✅ Принят' || o.status === '📦 В сборке').length}</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;color:#3b82f6;">
-                        <i data-lucide="truck" style="width:15px;height:15px;color:#3b82f6;"></i>Отправлен
-                    </span>
-                    <span style="font-weight:700;color:#F3EDE6;">${data.filter(o => o.status === '🚚 Отправлен').length}</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;color:#22c55e;">
-                        <i data-lucide="check" style="width:15px;height:15px;color:#22c55e;"></i>Выполнен
-                    </span>
-                    <span style="font-weight:700;color:#F3EDE6;">${done}</span>
-                </div>
-            </div>
+        <div class="admin-orders-loading">
+            <div></div>
+            <div></div>
         </div>
     `;
+
+    let orders = Array.isArray(adminOrdersCache) && adminOrdersCache.length
+        ? adminOrdersCache
+        : [];
+
+    if (!orders.length) {
+        const { data, error } = await db.from('orders')
+            .select('*')
+            .eq('seller_id', currentSeller.id)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            list.innerHTML = '<div class="empty">Не удалось загрузить аналитику</div>';
+            return;
+        }
+
+        orders = data || [];
+        adminOrdersCache = orders;
+        _adminDashboardOrders = orders;
+    }
+
+    const periodOrders = getAnalyticsOrders(orders);
+    const revenue = periodOrders.reduce(
+        (sum, order) => sum + (Number(order.total) || 0),
+        0
+    );
+    const completed = periodOrders.filter(
+        order => getAdminOrderStatusKind(order.status) === 'done'
+    ).length;
+    const cancelled = periodOrders.filter(
+        order => getAdminOrderStatusKind(order.status) === 'cancelled'
+    ).length;
+    const average = periodOrders.length
+        ? Math.round(revenue / periodOrders.length)
+        : 0;
+
+    const views = Object.values(window._productStats || {})
+        .reduce((sum, stats) => sum + (Number(stats?.view) || 0), 0);
+    const productOrders = Object.values(window._productStats || {})
+        .reduce((sum, stats) => sum + (Number(stats?.order) || 0), 0);
+    const conversion = views > 0
+        ? ((productOrders / views) * 100).toFixed(1)
+        : '0.0';
+
+    const statuses = {
+        new: 0,
+        processing: 0,
+        shipping: 0,
+        done: 0,
+        cancelled: 0
+    };
+
+    periodOrders.forEach(order => {
+        const kind = getAdminOrderStatusKind(order.status);
+        if (Object.prototype.hasOwnProperty.call(statuses, kind)) {
+            statuses[kind] += 1;
+        }
+    });
+
+    const statusMax = Math.max(...Object.values(statuses), 1);
+    const series = buildRevenueSeries(periodOrders, 7);
+    const topProducts = getTopAnalyticsProducts();
+
+    list.innerHTML = `
+        <section class="admin-analytics-metrics">
+            <article>
+                <span><i data-lucide="shopping-bag"></i></span>
+                <small>Заказы</small>
+                <strong>${periodOrders.length.toLocaleString('ru-RU')}</strong>
+                <em>${completed} выполнено</em>
+            </article>
+            <article>
+                <span><i data-lucide="wallet-cards"></i></span>
+                <small>Выручка</small>
+                <strong>${revenue.toLocaleString('ru-RU')} ₽</strong>
+                <em>за выбранный период</em>
+            </article>
+            <article>
+                <span><i data-lucide="receipt-russian-ruble"></i></span>
+                <small>Средний чек</small>
+                <strong>${average.toLocaleString('ru-RU')} ₽</strong>
+                <em>${cancelled} отменено</em>
+            </article>
+            <article>
+                <span><i data-lucide="mouse-pointer-click"></i></span>
+                <small>Конверсия</small>
+                <strong>${conversion}%</strong>
+                <em>${views.toLocaleString('ru-RU')} просмотров</em>
+            </article>
+        </section>
+
+        <section class="admin-analytics-card">
+            <header>
+                <div>
+                    <h2>Выручка за 7 дней</h2>
+                    <p>Распределение оплаченных сумм по дням.</p>
+                </div>
+                <strong>${series.reduce((sum, item) => sum + item.value, 0).toLocaleString('ru-RU')} ₽</strong>
+            </header>
+            <div class="admin-analytics-bars">
+                ${renderAnalyticsBars(series)}
+            </div>
+        </section>
+
+        <section class="admin-analytics-card">
+            <header>
+                <div>
+                    <h2>Статусы заказов</h2>
+                    <p>Состояние продаж за выбранный период.</p>
+                </div>
+            </header>
+
+            <div class="admin-status-analytics">
+                ${[
+                    ['new', 'Новые'],
+                    ['processing', 'В работе'],
+                    ['shipping', 'Отправлены'],
+                    ['done', 'Выполнены'],
+                    ['cancelled', 'Отменены']
+                ].map(([key, label]) => `
+                    <div class="admin-status-analytics-row">
+                        <span>${label}</span>
+                        <div><i class="status-${key}" style="width:${Math.max(4, Math.round((statuses[key] / statusMax) * 100))}%"></i></div>
+                        <strong>${statuses[key]}</strong>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+
+        <section class="admin-analytics-card">
+            <header>
+                <div>
+                    <h2>Лучшие товары</h2>
+                    <p>По заказам, корзинам и просмотрам.</p>
+                </div>
+            </header>
+            <div class="admin-top-products">
+                ${renderTopAnalyticsProducts(topProducts)}
+            </div>
+        </section>
+    `;
+
+    if (window.renderLucide) window.renderLucide();
 }
 
 let ordersPage = 0;

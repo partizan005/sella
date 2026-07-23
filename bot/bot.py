@@ -119,7 +119,7 @@ async def start(message: Message, state: FSMContext):
 			result = supabase.table("products").select("*").eq("id", product_id).execute()
 			product = result.data[0] if result.data else None
 			if product:
-				product_url = f"https://sella-chi.vercel.app"
+				product_url = f"https://sella-chi.vercel.app?product={product_id}"
 				name = product.get('name', 'Товар')
 				price = product.get('price', 0)
 				brand = product.get('brand', '')
@@ -1118,7 +1118,7 @@ async def check_price_drops():
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
 									text="🛍 Открыть товар",
-									web_app=WebAppInfo(url="https://sella-chi.vercel.app")
+									url=f"https://t.me/nevo_app_bot/nevo?startapp=product_{product['id']}"
 								)]
 							])
 						)
