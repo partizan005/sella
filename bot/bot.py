@@ -1106,7 +1106,15 @@ async def check_price_drops():
 					continue
 				# Цена снизилась и уведомление ещё не отправлялось
 				favs = supabase.table("favorites").select("telegram_id").eq("product_id", product["id"]).execute()
-				for fav in favs.data or []:
+				recipients = favs.data or []
+				sent_count = 0
+				product_url = (
+					f"https://sella-chi.vercel.app"
+					f"?product={product['id']}&source=price_drop_fallback"
+					f"#product_{product['id']}"
+				)
+
+				for fav in recipients:
 					try:
 						await bot.send_message(
 							int(fav["telegram_id"]),
@@ -1114,18 +1122,24 @@ async def check_price_drops():
 							f"{product['name']}\n\n"
 							f"Было: {int(float(prev)):,} ₽\n"
 							f"Стало: {int(float(price)):,} ₽\n\n"
-							f"Успейте заказать 👇",
+							f"Откройте карточку товара 👇",
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
-									text="🛍 Открыть товар",
-									url=f"https://t.me/nevo_app_bot/nevo?startapp=product_{product['id']}"
+									text="🛍 Открыть карточку",
+									web_app=WebAppInfo(url=product_url)
 								)]
 							])
 						)
+						sent_count += 1
 					except Exception as e:
 						print(f"Не удалось отправить уведомление {fav['telegram_id']}: {e}")
-				# Помечаем что уведомление отправлено — но previous_price НЕ трогаем
-				supabase.table("products").update({"price_drop_sent": True}).eq("id", product["id"]).execute()
+
+				# Если получателей нет или хотя бы одно сообщение доставлено,
+				# считаем снижение обработанным. При полном сбое повторим через час.
+				if not recipients or sent_count > 0:
+					supabase.table("products").update(
+						{"price_drop_sent": True}
+					).eq("id", product["id"]).execute()
 		except Exception as e:
 			print(f"Price drop check error: {e}")
 		await asyncio.sleep(3600)

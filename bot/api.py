@@ -973,6 +973,99 @@ async def add_product(request):
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
+async def send_price_drop_notifications(product_id, product_name, old_price, new_price):
+    """Отправляет уведомления сразу после подтверждённого снижения цены."""
+    result = {
+        "recipients": 0,
+        "sent": 0,
+        "failed": 0,
+    }
+
+    if not BOT_TOKEN:
+        print("[price_drop] BOT_TOKEN is missing", flush=True)
+        return result
+
+    try:
+        favs = (
+            supabase.table("favorites")
+            .select("telegram_id")
+            .eq("product_id", product_id)
+            .execute()
+        )
+    except Exception as error:
+        print(f"[price_drop] favorites query failed: {error}", flush=True)
+        return result
+
+    recipients = {
+        str(row.get("telegram_id") or "").strip()
+        for row in (favs.data or [])
+        if str(row.get("telegram_id") or "").strip()
+    }
+
+    result["recipients"] = len(recipients)
+
+    if not recipients:
+        return result
+
+    encoded_id = urllib.parse.quote(str(product_id), safe="")
+    product_url = (
+        f"https://sella-chi.vercel.app"
+        f"?product={encoded_id}&source=price_drop"
+        f"#product_{encoded_id}"
+    )
+
+    text = (
+        "🔥 Цена снижена на товар из избранного!\n\n"
+        f"{product_name}\n\n"
+        f"Было: {int(float(old_price)):,} ₽\n"
+        f"Стало: {int(float(new_price)):,} ₽\n\n"
+        "Откройте карточку товара 👇"
+    )
+
+    reply_markup = {
+        "inline_keyboard": [[
+            {
+                "text": "🛍 Открыть карточку",
+                "web_app": {
+                    "url": product_url
+                }
+            }
+        ]]
+    }
+
+    timeout = aiohttp.ClientTimeout(total=12)
+
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        for telegram_id in recipients:
+            try:
+                response = await session.post(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                    json={
+                        "chat_id": telegram_id,
+                        "text": text,
+                        "reply_markup": reply_markup,
+                    },
+                )
+
+                if response.status == 200:
+                    result["sent"] += 1
+                else:
+                    response_text = await response.text()
+                    result["failed"] += 1
+                    print(
+                        f"[price_drop] Telegram {response.status} "
+                        f"for {telegram_id}: {response_text[:300]}",
+                        flush=True,
+                    )
+            except Exception as error:
+                result["failed"] += 1
+                print(
+                    f"[price_drop] send failed for {telegram_id}: {error}",
+                    flush=True,
+                )
+
+    return result
+
 async def update_product(request):
     try:
         data = await request.json()
@@ -1013,6 +1106,14 @@ async def update_product(request):
             assert 1 <= price <= 10_000_000
         except:
             return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
+
+        try:
+            price_was_reduced = (
+                old_price is not None
+                and float(price) < float(old_price)
+            )
+        except (TypeError, ValueError):
+            price_was_reduced = False
 
         # previous_price: если пришло от пользователя — берём его, иначе авто (если цена снизилась — сохраняем старую)
         previous_price = data.get("previous_price")
@@ -1065,7 +1166,7 @@ async def update_product(request):
             "previous_price": previous_price,
             "price_drop_sent": (
                 False
-                if old_price is not None and float(price) < float(old_price)
+                if price_was_reduced
                 else existing_price_drop_sent
             ),
             "category": (data.get("category") or "clothes").strip()[:50],
@@ -1086,7 +1187,40 @@ async def update_product(request):
             update_data["photos"] = photos
 
         supabase.table("products").update(update_data).eq("id", product_id).eq("seller_id", seller_id).execute()
-        return web.json_response({"ok": True})
+
+        notification_result = None
+
+        if price_was_reduced:
+            notification_result = await send_price_drop_notifications(
+                product_id=product_id,
+                product_name=name or "Товар",
+                old_price=old_price,
+                new_price=price,
+            )
+
+            # Нет получателей — уведомлять некого.
+            # Есть хотя бы одна успешная отправка — считаем снижение обработанным.
+            # Если Telegram не принял ни одного сообщения, оставляем false:
+            # резервный цикл бота повторит попытку позднее.
+            should_mark_sent = (
+                notification_result["recipients"] == 0
+                or notification_result["sent"] > 0
+            )
+
+            if should_mark_sent:
+                (
+                    supabase.table("products")
+                    .update({"price_drop_sent": True})
+                    .eq("id", product_id)
+                    .eq("seller_id", seller_id)
+                    .execute()
+                )
+
+        return web.json_response({
+            "ok": True,
+            "price_drop": price_was_reduced,
+            "notifications": notification_result,
+        })
 
     except Exception as e:
         print(f"[update_product] error: {e}", flush=True)

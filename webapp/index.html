@@ -2848,11 +2848,15 @@ if (_shopParam) {
 
 // Читаем startapp и резервный URL-параметр ДО loadCatalog
 const startParam = tg?.initDataUnsafe?.start_param || null;
-const directProductParam = new URLSearchParams(window.location.search).get('product');
+const directProductQuery = new URLSearchParams(window.location.search).get('product');
+const directProductHashMatch = window.location.hash.match(/^#product_(.+)$/);
+const directProductHash = directProductHashMatch
+    ? decodeURIComponent(directProductHashMatch[1])
+    : null;
 
 const requestedProductId = startParam?.startsWith('product_')
     ? startParam.slice('product_'.length)
-    : directProductParam;
+    : (directProductQuery || directProductHash);
 
 if (startParam?.startsWith('shop_')) {
     window._shopSlug = startParam.replace('shop_', '');
