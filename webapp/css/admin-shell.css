@@ -4182,3 +4182,520 @@ body.admin-theme-dark .admin-photo-upload-zone .existing-photo-item {
         height: 125px;
     }
 }
+
+
+/* =========================================================
+   PHASE 3C.6 — COMPLETE SELLER PROFILE
+   ========================================================= */
+
+.admin-plan-card button.is-loading,
+.admin-save-profile-button.is-loading {
+    opacity: .58;
+    pointer-events: none;
+}
+
+/* Theme choices are intentionally different from each other. */
+
+.admin-theme-choice {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px !important;
+    margin-top: 14px;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.admin-theme-option {
+    width: 100%;
+    min-height: 70px !important;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 22px;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px !important;
+    border: 1px solid #DDE1E9 !important;
+    border-radius: 16px !important;
+    color: #30364A !important;
+    background: #F9FAFC !important;
+    text-align: left;
+}
+
+.admin-theme-option.active {
+    border-color: rgba(91, 92, 226, .62) !important;
+    background: #F1F1FF !important;
+    box-shadow: 0 0 0 3px rgba(91, 92, 226, .08) !important;
+}
+
+.admin-theme-preview {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid #D9DEE8;
+    border-radius: 14px;
+}
+
+.admin-theme-preview svg {
+    width: 21px;
+    height: 21px;
+}
+
+.theme-system-preview {
+    position: relative;
+    color: #FFFFFF;
+    background:
+        linear-gradient(
+            135deg,
+            #FFFFFF 0 49%,
+            #1B202C 50% 100%
+        );
+}
+
+.theme-system-preview::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+}
+
+.theme-system-preview svg {
+    position: relative;
+    z-index: 1;
+    color: #6B6DE0;
+    fill: #FFFFFF;
+}
+
+.theme-light-preview {
+    color: #B17816;
+    background: #FFFFFF;
+}
+
+.theme-dark-preview {
+    color: #C3C6FF;
+    border-color: #343A49;
+    background: #1A1F2B;
+}
+
+.admin-theme-option-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-theme-option-copy strong {
+    color: #30364A;
+    font-size: 13px;
+    font-weight: 850;
+}
+
+.admin-theme-option-copy small {
+    color: #6C7588;
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+
+.admin-theme-check {
+    width: 20px;
+    height: 20px;
+    color: transparent;
+}
+
+.admin-theme-option.active .admin-theme-check {
+    color: #5B5CE2;
+}
+
+/* Store profile card */
+
+.admin-store-card {
+    padding: 16px;
+    border: 1px solid #DDE1E9;
+    border-radius: 22px;
+    background: #FFFFFF;
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-store-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 13px;
+    margin-bottom: 17px;
+}
+
+.admin-store-card-header h2 {
+    margin: 0;
+    color: #202538;
+    font-size: 18px;
+    font-weight: 870;
+}
+
+.admin-store-card-header p {
+    margin: 5px 0 0;
+    color: #687184;
+    font-size: 11.5px;
+}
+
+.admin-store-status {
+    flex: 0 0 auto;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 999px;
+    color: #287F5F;
+    background: #EAF7F0;
+    font-size: 9.5px;
+    font-weight: 850;
+}
+
+.admin-store-status[data-tone="pending"] {
+    color: #9A6718;
+    background: #FFF2D6;
+}
+
+.admin-store-status[data-tone="blocked"] {
+    color: #B54453;
+    background: #FCECEF;
+}
+
+.admin-store-identity {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #E8EBF1;
+}
+
+.admin-store-identity .admin-profile-logo {
+    width: 100px !important;
+    height: 100px !important;
+    border-radius: 25px !important;
+}
+
+.admin-profile-logo-copy #shopNameDisplay {
+    color: #202538;
+    font-size: 18px !important;
+    font-weight: 880;
+}
+
+.admin-profile-logo-copy #shopDescDisplay {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 4px;
+    color: #667083;
+    font-size: 12px !important;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+#logoUploadStatus[data-tone="loading"] {
+    color: #5963B9 !important;
+}
+
+#logoUploadStatus[data-tone="success"] {
+    color: #287F5F !important;
+}
+
+#logoUploadStatus[data-tone="error"] {
+    color: #B54453 !important;
+}
+
+.admin-store-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin: 15px 0;
+}
+
+.admin-store-facts > div {
+    min-height: 66px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 12px;
+    border: 1px solid #E3E6ED;
+    border-radius: 14px;
+    background: #F8F9FC;
+}
+
+.admin-store-facts span {
+    color: #747D90;
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
+.admin-store-facts strong {
+    overflow: hidden;
+    color: #30364A;
+    font-size: 12px;
+    font-weight: 820;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-store-facts button {
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 0;
+    border: none;
+    color: #5557D3;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 820;
+    text-align: left;
+}
+
+.admin-store-facts button svg {
+    width: 14px;
+    height: 14px;
+}
+
+.admin-store-form {
+    padding-top: 2px;
+}
+
+.admin-store-form textarea.form-input {
+    min-height: 104px !important;
+}
+
+.admin-pickup-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 11px;
+    padding: 12px 13px;
+    border: 1px solid #E1E5EC;
+    border-radius: 15px;
+    background: #F8F9FC;
+}
+
+.admin-pickup-heading > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-pickup-heading strong {
+    color: #30364A;
+    font-size: 13px;
+    font-weight: 850;
+}
+
+.admin-pickup-heading small {
+    color: #6E778A;
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+
+.admin-toggle {
+    position: relative;
+    flex: 0 0 auto;
+    width: 50px;
+    height: 30px;
+}
+
+.admin-toggle input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.admin-toggle span {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #D8DDE6;
+    transition: background 160ms ease;
+}
+
+.admin-toggle span::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 3px 9px rgba(28,31,51,.2);
+    transition: transform 160ms ease;
+}
+
+.admin-toggle input:checked + span {
+    background: #5B5CE2;
+}
+
+.admin-toggle input:checked + span::after {
+    transform: translateX(20px);
+}
+
+.admin-pickup-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid #DDE2EA;
+    border-radius: 16px;
+    background: #FFFFFF;
+    transition:
+        opacity 160ms ease,
+        background 160ms ease;
+}
+
+.admin-pickup-fields.is-disabled {
+    opacity: .58;
+    background: #F3F5F8;
+}
+
+.admin-pickup-location-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+
+.admin-pickup-help {
+    color: #707A8E;
+    font-size: 10.5px;
+    line-height: 1.45;
+}
+
+.admin-save-profile-button {
+    width: 100%;
+    min-height: 54px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 16px;
+    color: #FFFFFF;
+    background: #5B5CE2;
+    box-shadow: 0 13px 27px rgba(91,92,226,.23);
+    font-size: 14px;
+    font-weight: 850;
+}
+
+.admin-save-profile-button svg {
+    width: 19px;
+    height: 19px;
+}
+
+/* Dark theme contrast pass */
+
+body.admin-theme-dark .admin-store-card,
+body.admin-theme-dark .admin-appearance-card,
+body.admin-theme-dark .admin-store-facts > div,
+body.admin-theme-dark .admin-pickup-heading,
+body.admin-theme-dark .admin-pickup-fields {
+    border-color: #2F3646 !important;
+    background: #191E2A !important;
+}
+
+body.admin-theme-dark .admin-theme-option {
+    color: #E9ECF4 !important;
+    border-color: #303747 !important;
+    background: #161B26 !important;
+}
+
+body.admin-theme-dark .admin-theme-option.active {
+    border-color: #7779E6 !important;
+    background: #292D50 !important;
+    box-shadow: 0 0 0 3px rgba(119,121,230,.10) !important;
+}
+
+body.admin-theme-dark .admin-theme-option-copy strong,
+body.admin-theme-dark .admin-store-card-header h2,
+body.admin-theme-dark .admin-store-facts strong,
+body.admin-theme-dark .admin-pickup-heading strong {
+    color: #F4F6FC !important;
+}
+
+body.admin-theme-dark .admin-theme-option-copy small,
+body.admin-theme-dark .admin-store-card-header p,
+body.admin-theme-dark .admin-store-facts span,
+body.admin-theme-dark .admin-pickup-heading small,
+body.admin-theme-dark .admin-pickup-help {
+    color: #A9B0C0 !important;
+}
+
+body.admin-theme-dark .admin-store-identity {
+    border-color: #2D3443;
+}
+
+body.admin-theme-dark .admin-pickup-fields.is-disabled {
+    background: #141923 !important;
+    opacity: .66;
+}
+
+body.admin-theme-dark .admin-toggle span {
+    background: #3A4252;
+}
+
+body.admin-theme-dark .admin-store-form .form-input,
+body.admin-theme-dark .admin-store-form select.form-input,
+body.admin-theme-dark .admin-store-form textarea.form-input {
+    color: #F3F5FB !important;
+    border-color: #353D4E !important;
+    background: #111722 !important;
+}
+
+body.admin-theme-dark .admin-store-form select.form-input option,
+body.admin-theme-dark select.form-input option {
+    color: #F3F5FB !important;
+    background: #171C27 !important;
+}
+
+body.admin-theme-dark .admin-profile-logo-copy #shopNameDisplay {
+    color: #F4F6FC !important;
+}
+
+body.admin-theme-dark .admin-profile-logo-copy #shopDescDisplay {
+    color: #A9B0C0 !important;
+}
+
+body.admin-theme-dark [style*="color:#7A5C43"],
+body.admin-theme-dark [style*="color: #7A5C43"],
+body.admin-theme-dark [style*="color:#B8ADA1"],
+body.admin-theme-dark [style*="color: #B8ADA1"],
+body.admin-theme-dark [style*="color:#888"],
+body.admin-theme-dark [style*="color: #888"] {
+    color: #AEB6C7 !important;
+}
+
+body.admin-theme-dark [style*="color:#F3EDE6"],
+body.admin-theme-dark [style*="color: #F3EDE6"] {
+    color: #F4F6FC !important;
+}
+
+body.admin-theme-dark #draftSavedIndicator {
+    color: #AEB6C7 !important;
+}
+
+@media (max-width: 380px) {
+    .admin-store-identity {
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .admin-store-identity .admin-profile-logo {
+        width: 84px !important;
+        height: 84px !important;
+        border-radius: 21px !important;
+    }
+
+    .admin-store-facts {
+        grid-template-columns: 1fr;
+    }
+}

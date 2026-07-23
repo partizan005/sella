@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.5.1">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.6">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -411,146 +411,391 @@
                 <div>
                     <div class="admin-page-eyebrow">Настройки магазина</div>
                     <h1>Профиль</h1>
-                    <p>Логотип, описание, доставка и правила возврата.</p>
+                    <p>Данные магазина, оформление, самовывоз и тариф.</p>
                 </div>
             </header>
+
             <section class="admin-plan-card" id="adminPlanCard">
                 <div class="admin-plan-card-icon">
                     <i data-lucide="gem"></i>
                 </div>
                 <div class="admin-plan-card-copy">
                     <span>Текущий тариф</span>
-                    <strong id="profilePlanName">Free</strong>
-                    <small id="profilePlanMeta">До 5 товаров</small>
+                    <strong id="profilePlanName">Загрузка…</strong>
+                    <small id="profilePlanMeta">Получаем данные тарифа</small>
                 </div>
-                <button type="button" onclick="openSubscriptionBot()">
+                <button type="button" onclick="openSubscriptionBot(this)">
                     Управлять
                 </button>
             </section>
 
-            <section class="admin-appearance-card" aria-labelledby="adminAppearanceTitle">
+            <section
+                class="admin-appearance-card"
+                aria-labelledby="adminAppearanceTitle"
+            >
                 <div class="admin-appearance-copy">
                     <span class="admin-appearance-icon">
-                        <i data-lucide="moon-star"></i>
+                        <i data-lucide="palette"></i>
                     </span>
                     <div>
                         <strong id="adminAppearanceTitle">Оформление</strong>
-                        <small>Можно оставить тему Telegram или выбрать вручную.</small>
+                        <small id="adminThemeCurrentText">
+                            Определяем текущую тему…
+                        </small>
                     </div>
                 </div>
 
                 <div class="admin-theme-choice" id="adminThemeChoice">
                     <button
-                        class="active"
+                        class="admin-theme-option active"
                         type="button"
                         data-admin-theme-choice="system"
                         onclick="setAdminThemePreference('system')"
                     >
-                        Как в Telegram
+                        <span class="admin-theme-preview theme-system-preview">
+                            <i data-lucide="smartphone"></i>
+                        </span>
+                        <span class="admin-theme-option-copy">
+                            <strong>Как в Telegram</strong>
+                            <small id="adminSystemThemeState">
+                                Следует настройке приложения
+                            </small>
+                        </span>
+                        <i
+                            class="admin-theme-check"
+                            data-lucide="circle-check"
+                        ></i>
                     </button>
+
                     <button
+                        class="admin-theme-option"
                         type="button"
                         data-admin-theme-choice="light"
                         onclick="setAdminThemePreference('light')"
                     >
-                        Светлая
+                        <span class="admin-theme-preview theme-light-preview">
+                            <i data-lucide="sun"></i>
+                        </span>
+                        <span class="admin-theme-option-copy">
+                            <strong>Светлая</strong>
+                            <small>Всегда светлый интерфейс</small>
+                        </span>
+                        <i
+                            class="admin-theme-check"
+                            data-lucide="circle-check"
+                        ></i>
                     </button>
+
                     <button
+                        class="admin-theme-option"
                         type="button"
                         data-admin-theme-choice="dark"
                         onclick="setAdminThemePreference('dark')"
                     >
-                        Тёмная
+                        <span class="admin-theme-preview theme-dark-preview">
+                            <i data-lucide="moon"></i>
+                        </span>
+                        <span class="admin-theme-option-copy">
+                            <strong>Тёмная</strong>
+                            <small>Всегда тёмный интерфейс</small>
+                        </span>
+                        <i
+                            class="admin-theme-check"
+                            data-lucide="circle-check"
+                        ></i>
                     </button>
                 </div>
             </section>
 
-            <div class="admin-profile-content">
-                <!-- ПРОФИЛЬ МАГАЗИНА -->
-<div class="form-card" style="margin-bottom:24px;">
-    <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
-    <div class="admin-profile-logo-row">
-        <button
-            id="logoPreview"
-            class="admin-profile-logo"
-            type="button"
-            onclick="document.getElementById('logoFile').click()"
-            aria-label="Добавить или изменить логотип"
-        >
-            <span class="admin-logo-initial" id="profileLogoInitial">М</span>
-        </button>
+            <section class="admin-store-card">
+                <header class="admin-store-card-header">
+                    <div>
+                        <h2>Данные магазина</h2>
+                        <p>Эту информацию видят покупатели.</p>
+                    </div>
+                    <span
+                        class="admin-store-status"
+                        id="profileStoreStatus"
+                    >
+                        Загрузка…
+                    </span>
+                </header>
 
-        <input
-            type="file"
-            id="logoFile"
-            accept="image/*"
-            style="display:none"
-            onchange="previewLogo(this)"
-        >
+                <div class="admin-store-identity">
+                    <button
+                        id="logoPreview"
+                        class="admin-profile-logo"
+                        type="button"
+                        onclick="document.getElementById('logoFile').click()"
+                        aria-label="Добавить или изменить логотип"
+                    >
+                        <span
+                            class="admin-logo-initial"
+                            id="profileLogoInitial"
+                        >
+                            М
+                        </span>
+                    </button>
 
-        <div class="admin-profile-logo-copy">
-            <div id="shopNameDisplay">Загрузка...</div>
-            <div id="shopDescDisplay"></div>
-            <button
-                class="admin-logo-upload-button"
-                type="button"
-                onclick="document.getElementById('logoFile').click()"
-            >
-                <i data-lucide="image-plus"></i>
-                Добавить логотип
-            </button>
-            <small>Необязательно, но помогает покупателям узнавать магазин.</small>
-        </div>
-    </div>
-    <div class="form-grid">
-        <div class="form-field">
-            <div class="form-label">Название магазина</div>
-            <input class="form-input" id="editShopName" placeholder="Название магазина">
-        </div>
-        <div class="form-field">
-            <div class="form-label">Описание</div>
-            <input class="form-input" id="editShopDesc" placeholder="Описание магазина">
-        </div>
-        <div class="form-field">
-            <div class="form-label">Instagram</div>
-            <input class="form-input" id="editShopInstagram" placeholder="https://instagram.com/yourshop">
-        </div>
-        <div class="form-field">
-            <div class="form-label">Доставка</div>
-            <input class="form-input" id="editShopDelivery" placeholder="Например: СДЭК по всей России, 3-7 дней">
-        </div>
-        <div class="form-field full">
-            <div class="form-label">Самовывоз — точка выдачи (необязательно)</div>
-            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
-                <select class="form-input" id="editShopPickupCity">
-                    <option value="">— Без самовывоза —</option>
-                    <option value="Махачкала">Махачкала</option>
-                    <option value="Каспийск">Каспийск</option>
-                    <option value="Дербент">Дербент</option>
-                    <option value="Хасавюрт">Хасавюрт</option>
-                    <option value="Буйнакск">Буйнакск</option>
-                </select>
-                <input class="form-input" id="editShopPickupAddress" placeholder="Адрес точки выдачи (улица, дом)">
-            </div>
-            <div style="font-size:11px;color:#7A5C43;margin-top:6px;">Заполните оба поля, чтобы покупатели могли выбрать самовывоз при оформлении заказа.</div>
-        </div>
-        <div class="form-field">
-            <div class="form-label">Обмен и возврат</div>
-            <input class="form-input" id="editShopReturn" placeholder="Например: Обмен в течение 14 дней при наличии брака">
-        </div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:12px;">
-        <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <i data-lucide="save" style="width:28px;height:28px;color:#3b82f6;"></i>
-            Сохранить логотип
-        </button>
-        <button onclick="saveShopProfile()" style="background:#2C2622;color:#F3EDE6;border:1px solid #7A5C43;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <i data-lucide="pencil" style="width:28px;height:28px;"></i>
-            Сохранить профиль
-        </button>
-    </div>
-</div>
-            </div>
+                    <input
+                        type="file"
+                        id="logoFile"
+                        accept="image/jpeg,image/png,image/webp"
+                        style="display:none"
+                        onchange="previewLogo(this)"
+                    >
+
+                    <div class="admin-profile-logo-copy">
+                        <div id="shopNameDisplay">Мой магазин</div>
+                        <div id="shopDescDisplay">
+                            Описание пока не заполнено
+                        </div>
+
+                        <button
+                            class="admin-logo-upload-button"
+                            type="button"
+                            onclick="document.getElementById('logoFile').click()"
+                        >
+                            <i data-lucide="image-plus"></i>
+                            Изменить логотип
+                        </button>
+
+                        <small id="logoUploadStatus">
+                            Логотип необязателен. После выбора он сохранится
+                            автоматически.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="admin-store-facts">
+                    <div>
+                        <span>Владелец</span>
+                        <strong id="profileOwnerValue">—</strong>
+                    </div>
+                    <div>
+                        <span>Телефон</span>
+                        <strong id="profilePhoneValue">—</strong>
+                    </div>
+                    <div>
+                        <span>Telegram</span>
+                        <strong id="profileTelegramValue">—</strong>
+                    </div>
+                    <div>
+                        <span>Публичная витрина</span>
+                        <button
+                            id="profilePublicLinkButton"
+                            type="button"
+                            onclick="openStorefront()"
+                        >
+                            Открыть магазин
+                            <i data-lucide="arrow-up-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-store-form">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <div class="form-label">
+                                Название магазина
+                            </div>
+                            <input
+                                class="form-input"
+                                id="editShopName"
+                                placeholder="Название магазина"
+                                maxlength="100"
+                            >
+                        </div>
+
+                        <div class="form-field">
+                            <div class="form-label">Описание</div>
+                            <textarea
+                                class="form-input"
+                                id="editShopDesc"
+                                placeholder="Что вы продаёте и чем отличается магазин"
+                                maxlength="500"
+                            ></textarea>
+                        </div>
+
+                        <div class="form-field">
+                            <div class="form-label">Instagram</div>
+                            <input
+                                class="form-input"
+                                id="editShopInstagram"
+                                placeholder="@username или ссылка"
+                                maxlength="200"
+                            >
+                        </div>
+
+                        <div class="form-field">
+                            <div class="form-label">Доставка</div>
+                            <textarea
+                                class="form-input"
+                                id="editShopDelivery"
+                                placeholder="Например: Озон Доставка по России, 3–7 дней"
+                                maxlength="300"
+                            ></textarea>
+                        </div>
+
+                        <div class="form-field full">
+                            <div class="admin-pickup-heading">
+                                <div>
+                                    <strong>Самовывоз</strong>
+                                    <small>
+                                        Покупатель увидит адрес при оформлении
+                                        заказа.
+                                    </small>
+                                </div>
+
+                                <label class="admin-toggle">
+                                    <input
+                                        type="checkbox"
+                                        id="editShopPickupEnabled"
+                                        onchange="togglePickupFields(this.checked)"
+                                    >
+                                    <span></span>
+                                </label>
+                            </div>
+
+                            <div
+                                class="admin-pickup-fields is-disabled"
+                                id="adminPickupFields"
+                            >
+                                <div class="admin-pickup-location-grid">
+                                    <select
+                                        class="form-input"
+                                        id="editShopPickupCity"
+                                        onchange="handlePickupCityChange()"
+                                        disabled
+                                    >
+                                        <option value="">
+                                            — Выберите город —
+                                        </option>
+
+                                        <optgroup label="Дагестан">
+                                            <option value="Махачкала">
+                                                Махачкала
+                                            </option>
+                                            <option value="Каспийск">
+                                                Каспийск
+                                            </option>
+                                            <option value="Дербент">
+                                                Дербент
+                                            </option>
+                                            <option value="Хасавюрт">
+                                                Хасавюрт
+                                            </option>
+                                            <option value="Буйнакск">
+                                                Буйнакск
+                                            </option>
+                                            <option value="Избербаш">
+                                                Избербаш
+                                            </option>
+                                            <option value="Кизляр">
+                                                Кизляр
+                                            </option>
+                                            <option value="Кизилюрт">
+                                                Кизилюрт
+                                            </option>
+                                            <option value="Дагестанские Огни">
+                                                Дагестанские Огни
+                                            </option>
+                                        </optgroup>
+
+                                        <optgroup label="Чеченская Республика">
+                                            <option value="Грозный">
+                                                Грозный
+                                            </option>
+                                            <option value="Аргун">
+                                                Аргун
+                                            </option>
+                                            <option value="Гудермес">
+                                                Гудермес
+                                            </option>
+                                            <option value="Шали">
+                                                Шали
+                                            </option>
+                                            <option value="Урус-Мартан">
+                                                Урус-Мартан
+                                            </option>
+                                            <option value="Курчалой">
+                                                Курчалой
+                                            </option>
+                                            <option value="Ачхой-Мартан">
+                                                Ачхой-Мартан
+                                            </option>
+                                        </optgroup>
+
+                                        <optgroup label="Ингушетия">
+                                            <option value="Магас">
+                                                Магас
+                                            </option>
+                                            <option value="Назрань">
+                                                Назрань
+                                            </option>
+                                            <option value="Карабулак">
+                                                Карабулак
+                                            </option>
+                                            <option value="Малгобек">
+                                                Малгобек
+                                            </option>
+                                            <option value="Сунжа">
+                                                Сунжа
+                                            </option>
+                                        </optgroup>
+
+                                        <option value="__other__">
+                                            Другой город
+                                        </option>
+                                    </select>
+
+                                    <input
+                                        class="form-input"
+                                        id="editShopPickupCustomCity"
+                                        placeholder="Введите город"
+                                        maxlength="50"
+                                        hidden
+                                        disabled
+                                    >
+                                </div>
+
+                                <input
+                                    class="form-input"
+                                    id="editShopPickupAddress"
+                                    placeholder="Улица, дом, ориентир"
+                                    maxlength="200"
+                                    disabled
+                                >
+
+                                <small class="admin-pickup-help">
+                                    Пока самовывоз выключен, город и адрес
+                                    нельзя изменять.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="form-field">
+                            <div class="form-label">Обмен и возврат</div>
+                            <textarea
+                                class="form-input"
+                                id="editShopReturn"
+                                placeholder="Например: обмен в течение 14 дней при сохранении товарного вида"
+                                maxlength="300"
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <button
+                        class="admin-save-profile-button"
+                        id="saveShopProfileButton"
+                        type="button"
+                        onclick="saveShopProfile(this)"
+                    >
+                        <i data-lucide="save"></i>
+                        Сохранить изменения
+                    </button>
+                </div>
+            </section>
         </section>
     </main>
 
@@ -772,6 +1017,10 @@ function resolveAdminThemeScheme() {
 
 function renderAdminThemeChoice() {
     const preference = getAdminThemePreference();
+    const systemScheme = getSystemAdminThemeScheme();
+    const resolvedScheme = preference === 'system'
+        ? systemScheme
+        : preference;
 
     document.querySelectorAll('[data-admin-theme-choice]').forEach(button => {
         button.classList.toggle(
@@ -779,6 +1028,20 @@ function renderAdminThemeChoice() {
             button.dataset.adminThemeChoice === preference
         );
     });
+
+    const systemState = document.getElementById('adminSystemThemeState');
+    const currentText = document.getElementById('adminThemeCurrentText');
+
+    const systemLabel = systemScheme === 'dark'
+        ? 'Сейчас Telegram тёмный'
+        : 'Сейчас Telegram светлый';
+
+    const currentLabel = resolvedScheme === 'dark'
+        ? 'Сейчас используется тёмная тема'
+        : 'Сейчас используется светлая тема';
+
+    if (systemState) systemState.textContent = systemLabel;
+    if (currentText) currentText.textContent = currentLabel;
 }
 
 function applyAdminTheme(scheme = resolveAdminThemeScheme()) {
@@ -1450,56 +1713,53 @@ async function generateAIDescription() {
 
 async function loadCurrentSeller() {
     if (!hasTelegramSession()) {
-        document.getElementById('productsList').innerHTML = `<div class="empty">⛔ Откройте админку через Telegram-бота<br><small style="color:#888;font-size:10px;">initData: пустой</small></div>`;
+        document.getElementById('productsList').innerHTML = `
+            <div class="empty">
+                Откройте админку через Telegram-бота
+            </div>
+        `;
         return null;
     }
 
-    document.getElementById('productsList').innerHTML = `<div class="empty" style="color:green;">initData есть, верифицируем...</div>`;
-
     try {
-        const res = await apiFetch('/verify-seller', {
+        const urlSellerId = new URLSearchParams(window.location.search)
+            .get('seller_id');
+
+        const response = await apiFetch('/seller-profile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: getTelegramInitData() })
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                seller_id: urlSellerId || null
+            })
         });
 
-        const result = await res.json();
+        const result = await response.json();
 
-        if (!res.ok || !result.ok || !result.telegram_id) {
-            document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Доступ запрещён</div>';
+        if (!response.ok || !result.ok || !result.seller) {
+            document.getElementById('productsList').innerHTML = `
+                <div class="empty">
+                    ${escHtml(result.error || 'Продавец не найден')}
+                </div>
+            `;
             return null;
         }
 
-        const ADMIN_ID = '8730894327';
-        const verifiedTelegramId = String(result.telegram_id);
-        const urlSellerId = new URLSearchParams(window.location.search).get('seller_id');
+        currentSeller = result.seller;
+        return currentSeller;
+    } catch (error) {
+        console.error('loadCurrentSeller error:', error);
 
-        let query = db.from('sellers').select('*');
+        document.getElementById('productsList').innerHTML = `
+            <div class="empty">
+                Не удалось загрузить данные магазина
+            </div>
+        `;
 
-        // Если это ты и в ссылке есть seller_id — открываем админку выбранного продавца
-        if (verifiedTelegramId === ADMIN_ID && urlSellerId) {
-            query = query.eq('id', urlSellerId);
-        } else {
-            // Все остальные видят только свою админку
-            query = query.eq('telegram_id', verifiedTelegramId);
-        }
-
-        const { data, error } = await query.single();
-
-        if (error || !data) {
-            document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Продавец не найден</div>';
-            return null;
-        }
-
-        currentSeller = data;
-        return data;
-
-    } catch (e) {
-        console.error('loadCurrentSeller verify error:', e);
-        document.getElementById('productsList').innerHTML = '<div class="empty">⛔ Ошибка проверки доступа</div>';
         return null;
     }
 }
+
 function normalizeCategory(value) {
     const raw = String(value || '').trim().toLowerCase();
     if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw)) return 'clothes';
@@ -2572,34 +2832,7 @@ async function uploadPhotos(items) {
     renderSellerPlanCard();
     await loadAdminDashboard();
     restoreAdminTab();
-    // Заполняем профиль магазина
-    document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
-    document.getElementById('shopDescDisplay').innerText = currentSeller.description || '';
-    document.getElementById('editShopName').value = currentSeller.shop_name || '';
-    document.getElementById('editShopDesc').value = currentSeller.description || '';
-    document.getElementById('editShopInstagram').value = currentSeller.instagram || '';
-    document.getElementById('editShopDelivery').value = currentSeller.delivery_info || '';
-    document.getElementById('editShopReturn').value = currentSeller.return_policy || '';
-    document.getElementById('editShopPickupCity').value = currentSeller.pickup_city || '';
-    document.getElementById('editShopPickupAddress').value = currentSeller.pickup_address || '';
-    
-    const safeLogoUrl = safeHttpsUrl(currentSeller.logo);
-    const preview = document.getElementById('logoPreview');
-    const profileInitial = document.getElementById('profileLogoInitial');
-    const shopInitial = String(currentSeller.shop_name || 'М')
-        .trim()
-        .charAt(0)
-        .toUpperCase() || 'М';
-
-    if (profileInitial) profileInitial.textContent = shopInitial;
-
-    if (safeLogoUrl && preview) {
-        preview.replaceChildren();
-        const image = document.createElement('img');
-        image.src = safeLogoUrl;
-        image.alt = '';
-        preview.appendChild(image);
-    }
+    renderSellerProfile();
 });
 if (window.location.hash === '#add-product') {
     setTimeout(() => {
@@ -2608,74 +2841,469 @@ if (window.location.hash === '#add-product') {
     }, 700);
 }
 function checkAuth() {
-    // Защита через seller_id из Telegram — пароль не нужен
+    // Защита выполняется через Telegram initData на backend.
+}
+
+const ADMIN_PICKUP_CITIES = new Set([
+    'Махачкала',
+    'Каспийск',
+    'Дербент',
+    'Хасавюрт',
+    'Буйнакск',
+    'Избербаш',
+    'Кизляр',
+    'Кизилюрт',
+    'Дагестанские Огни',
+    'Грозный',
+    'Аргун',
+    'Гудермес',
+    'Шали',
+    'Урус-Мартан',
+    'Курчалой',
+    'Ачхой-Мартан',
+    'Магас',
+    'Назрань',
+    'Карабулак',
+    'Малгобек',
+    'Сунжа'
+]);
+
+function setProfileText(id, value, fallback = '—') {
+    const element = document.getElementById(id);
+    if (!element) return;
+
+    const text = String(value ?? '').trim();
+    element.textContent = text || fallback;
+}
+
+function formatSellerStatus(seller) {
+    const status = String(seller?.status || '').toLowerCase();
+
+    if (seller?.active === false || status === 'blocked') {
+        return {
+            label: 'Приостановлен',
+            tone: 'blocked'
+        };
+    }
+
+    if (status === 'pending') {
+        return {
+            label: 'На проверке',
+            tone: 'pending'
+        };
+    }
+
+    if (status === 'rejected') {
+        return {
+            label: 'Отклонён',
+            tone: 'blocked'
+        };
+    }
+
+    return {
+        label: 'Магазин активен',
+        tone: 'active'
+    };
+}
+
+function getStorefrontUrl() {
+    const slug = String(currentSeller?.slug || '').trim();
+
+    return slug
+        ? `https://sella-chi.vercel.app?shop=${encodeURIComponent(slug)}`
+        : 'https://sella-chi.vercel.app';
+}
+
+function openStorefront() {
+    const url = getStorefrontUrl();
+
+    try {
+        if (window.Telegram?.WebApp?.openLink) {
+            window.Telegram.WebApp.openLink(url);
+            return;
+        }
+    } catch (error) {
+        console.warn('open storefront error:', error);
+    }
+
+    window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function renderProfileLogo() {
+    const preview = document.getElementById('logoPreview');
+    if (!preview || !currentSeller) return;
+
+    const name = String(currentSeller.shop_name || 'Мой магазин').trim();
+    const initial = name.charAt(0).toUpperCase() || 'М';
+    const logo = safeHttpsUrl(currentSeller.logo);
+
+    preview.replaceChildren();
+
+    if (logo) {
+        const image = document.createElement('img');
+        image.src = logo;
+        image.alt = '';
+        preview.appendChild(image);
+    } else {
+        const span = document.createElement('span');
+        span.className = 'admin-logo-initial';
+        span.id = 'profileLogoInitial';
+        span.textContent = initial;
+        preview.appendChild(span);
+    }
+}
+
+function setupPickupFromSeller() {
+    const enabled = document.getElementById('editShopPickupEnabled');
+    const citySelect = document.getElementById('editShopPickupCity');
+    const customCity = document.getElementById(
+        'editShopPickupCustomCity'
+    );
+    const address = document.getElementById('editShopPickupAddress');
+
+    if (!enabled || !citySelect || !customCity || !address) return;
+
+    const savedCity = String(currentSeller?.pickup_city || '').trim();
+    const savedAddress = String(currentSeller?.pickup_address || '').trim();
+    const hasPickup = Boolean(savedCity || savedAddress);
+
+    enabled.checked = hasPickup;
+
+    if (savedCity && ADMIN_PICKUP_CITIES.has(savedCity)) {
+        citySelect.value = savedCity;
+        customCity.value = '';
+        customCity.hidden = true;
+    } else if (savedCity) {
+        citySelect.value = '__other__';
+        customCity.value = savedCity;
+        customCity.hidden = false;
+    } else {
+        citySelect.value = '';
+        customCity.value = '';
+        customCity.hidden = true;
+    }
+
+    address.value = savedAddress;
+    togglePickupFields(hasPickup, {
+        clear: false
+    });
+    handlePickupCityChange();
+}
+
+function togglePickupFields(enabled, options = {}) {
+    const container = document.getElementById('adminPickupFields');
+    const citySelect = document.getElementById('editShopPickupCity');
+    const customCity = document.getElementById(
+        'editShopPickupCustomCity'
+    );
+    const address = document.getElementById('editShopPickupAddress');
+    const checkbox = document.getElementById(
+        'editShopPickupEnabled'
+    );
+
+    if (checkbox) checkbox.checked = Boolean(enabled);
+    if (container) {
+        container.classList.toggle('is-disabled', !enabled);
+    }
+
+    if (citySelect) citySelect.disabled = !enabled;
+    if (address) address.disabled = !enabled;
+
+    const usingCustomCity = citySelect?.value === '__other__';
+
+    if (customCity) {
+        customCity.disabled = !enabled || !usingCustomCity;
+    }
+
+    if (!enabled && options.clear === true) {
+        if (citySelect) citySelect.value = '';
+        if (customCity) customCity.value = '';
+        if (address) address.value = '';
+    }
+}
+
+function handlePickupCityChange() {
+    const enabled = Boolean(
+        document.getElementById('editShopPickupEnabled')?.checked
+    );
+    const citySelect = document.getElementById('editShopPickupCity');
+    const customCity = document.getElementById(
+        'editShopPickupCustomCity'
+    );
+
+    if (!citySelect || !customCity) return;
+
+    const showCustom = citySelect.value === '__other__';
+    customCity.hidden = !showCustom;
+    customCity.disabled = !enabled || !showCustom;
+
+    if (showCustom && enabled) {
+        requestAnimationFrame(() => customCity.focus());
+    }
+}
+
+function getPickupCityValue() {
+    const citySelect = document.getElementById('editShopPickupCity');
+    const customCity = document.getElementById(
+        'editShopPickupCustomCity'
+    );
+
+    if (!citySelect) return '';
+
+    if (citySelect.value === '__other__') {
+        return String(customCity?.value || '').trim();
+    }
+
+    return String(citySelect.value || '').trim();
+}
+
+function renderSellerProfile() {
+    if (!currentSeller) return;
+
+    setProfileText(
+        'shopNameDisplay',
+        currentSeller.shop_name,
+        'Мой магазин'
+    );
+    setProfileText(
+        'shopDescDisplay',
+        currentSeller.description,
+        'Описание пока не заполнено'
+    );
+    setProfileText(
+        'profileOwnerValue',
+        currentSeller.name,
+        'Не указано'
+    );
+    setProfileText(
+        'profilePhoneValue',
+        currentSeller.phone,
+        'Не указан'
+    );
+
+    const username = String(currentSeller.username || '').trim();
+    const telegramValue = username
+        ? `@${username.replace(/^@/, '')}`
+        : `ID ${currentSeller.telegram_id || '—'}`;
+
+    setProfileText('profileTelegramValue', telegramValue);
+
+    const status = formatSellerStatus(currentSeller);
+    const statusElement = document.getElementById(
+        'profileStoreStatus'
+    );
+
+    if (statusElement) {
+        statusElement.textContent = status.label;
+        statusElement.dataset.tone = status.tone;
+    }
+
+    const fields = {
+        editShopName: currentSeller.shop_name,
+        editShopDesc: currentSeller.description,
+        editShopInstagram: currentSeller.instagram,
+        editShopDelivery: currentSeller.delivery_info,
+        editShopReturn: currentSeller.return_policy
+    };
+
+    Object.entries(fields).forEach(([id, value]) => {
+        const input = document.getElementById(id);
+        if (input) input.value = String(value || '');
+    });
+
+    renderProfileLogo();
+    setupPickupFromSeller();
+    renderSellerPlanCard();
+    renderAdminThemeChoice();
+    updateAdminShopIdentity();
+
+    if (window.renderLucide) window.renderLucide();
 }
 
 let uploadedLogo = null;
 
-function previewLogo(input) {
-    const file = input.files[0];
+async function previewLogo(input) {
+    const file = input.files?.[0];
     if (!file) return;
+
+    const allowedTypes = new Set([
+        'image/jpeg',
+        'image/png',
+        'image/webp'
+    ]);
+
+    if (!allowedTypes.has(file.type)) {
+        showToast('Используйте JPG, PNG или WEBP');
+        input.value = '';
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        showToast('Логотип должен быть меньше 5 МБ');
+        input.value = '';
+        return;
+    }
+
     uploadedLogo = file;
+
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = event => {
         const preview = document.getElementById('logoPreview');
+        if (!preview) return;
+
         preview.replaceChildren();
-        const img = document.createElement('img');
-        img.alt = '';
-        img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-        img.src = String(e.target?.result || '');
-        preview.appendChild(img);
+
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = String(event.target?.result || '');
+        preview.appendChild(image);
     };
     reader.readAsDataURL(file);
+
+    await saveLogo();
+    input.value = '';
+}
+
+function setLogoUploadStatus(message, tone = '') {
+    const element = document.getElementById('logoUploadStatus');
+    if (!element) return;
+
+    element.textContent = message;
+    element.dataset.tone = tone;
 }
 
 async function saveLogo() {
-    if (!uploadedLogo) { showToast('Выберите фото логотипа'); return; }
-    const fileName = `logo_${currentSeller.id}_${Date.now()}.${uploadedLogo.name.split('.').pop()}`;
-    const { data, error } = await db.storage.from('products').upload(fileName, uploadedLogo, { contentType: uploadedLogo.type });
-    if (error) { showToast('Ошибка загрузки'); return; }
-    const { data: urlData } = db.storage.from('products').getPublicUrl(fileName);
-    const logoUrl = urlData.publicUrl;
+    if (!uploadedLogo || !currentSeller) return;
 
-    // Сохраняем через бэкенд (init_data + ownership), а не прямым db.update
+    setLogoUploadStatus('Сохраняем логотип…', 'loading');
+
+    const extension = (
+        uploadedLogo.name.split('.').pop()
+        || 'jpg'
+    ).toLowerCase();
+
+    const fileName = (
+        `logo_${currentSeller.id}_${Date.now()}.${extension}`
+    );
+
     try {
-        const res = await apiFetch('/update-logo', {
+        const { error } = await db.storage
+            .from('products')
+            .upload(
+                fileName,
+                uploadedLogo,
+                {
+                    contentType: uploadedLogo.type,
+                    upsert: false
+                }
+            );
+
+        if (error) throw error;
+
+        const { data: urlData } = db.storage
+            .from('products')
+            .getPublicUrl(fileName);
+
+        const logoUrl = urlData.publicUrl;
+
+        const response = await apiFetch('/update-logo', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: getTelegramInitData(), logo: logoUrl })
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                logo: logoUrl
+            })
         });
-        const result = await res.json();
-        if (!result.ok) {
-            showToast('Ошибка: ' + (result.error || 'не удалось сохранить логотип'));
-            return;
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || 'Не удалось сохранить логотип'
+            );
         }
-    } catch (e) {
-        showToast('Ошибка сети при сохранении логотипа');
+
+        currentSeller.logo = logoUrl;
+        uploadedLogo = null;
+
+        renderProfileLogo();
+        updateAdminShopIdentity();
+
+        setLogoUploadStatus(
+            'Логотип сохранён автоматически',
+            'success'
+        );
+        showToast('Логотип обновлён');
+    } catch (error) {
+        console.error('save logo error:', error);
+
+        uploadedLogo = null;
+        renderProfileLogo();
+
+        setLogoUploadStatus(
+            'Не удалось сохранить логотип. Попробуйте ещё раз.',
+            'error'
+        );
+        showToast('Ошибка сохранения логотипа');
+    }
+}
+async function saveShopProfile(button) {
+    if (!currentSeller) {
+        showToast('Данные магазина ещё не загружены');
         return;
     }
 
-    currentSeller.logo = logoUrl;
-    uploadedLogo = null;
-    showToast('Логотип сохранён! ✅');
-}
-async function saveShopProfile() {
-    const newName = document.getElementById('editShopName').value.trim();
-    const newDesc = document.getElementById('editShopDesc').value.trim();
-    const newInstagram = document.getElementById('editShopInstagram').value.trim();
-    const newDelivery = document.getElementById('editShopDelivery')?.value.trim() || '';
-    const newReturn = document.getElementById('editShopReturn')?.value.trim() || '';
-    const newPickupCity = document.getElementById('editShopPickupCity')?.value.trim() || '';
-    const newPickupAddress = document.getElementById('editShopPickupAddress')?.value.trim() || '';
+    const newName = document.getElementById('editShopName')
+        .value
+        .trim();
+    const newDesc = document.getElementById('editShopDesc')
+        .value
+        .trim();
+    const newInstagram = document.getElementById(
+        'editShopInstagram'
+    ).value.trim();
+    const newDelivery = document.getElementById(
+        'editShopDelivery'
+    ).value.trim();
+    const newReturn = document.getElementById(
+        'editShopReturn'
+    ).value.trim();
 
-    if (!newName) { showToast('Введите название магазина'); return; }
-    if ((newPickupCity && !newPickupAddress) || (!newPickupCity && newPickupAddress)) {
-        showToast('Для самовывоза заполните и город, и адрес');
+    const pickupEnabled = Boolean(
+        document.getElementById('editShopPickupEnabled')?.checked
+    );
+
+    const newPickupCity = pickupEnabled
+        ? getPickupCityValue()
+        : '';
+
+    const newPickupAddress = pickupEnabled
+        ? document.getElementById('editShopPickupAddress')
+            .value
+            .trim()
+        : '';
+
+    if (!newName) {
+        showToast('Введите название магазина');
+        document.getElementById('editShopName').focus();
         return;
+    }
+
+    if (
+        pickupEnabled
+        && (!newPickupCity || !newPickupAddress)
+    ) {
+        showToast('Для самовывоза укажите город и адрес');
+        return;
+    }
+
+    if (button) {
+        button.disabled = true;
+        button.classList.add('is-loading');
     }
 
     try {
-        const res = await apiFetch('/update-shop', {
+        const response = await apiFetch('/update-shop', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2686,33 +3314,42 @@ async function saveShopProfile() {
                 delivery_info: newDelivery,
                 return_policy: newReturn,
                 pickup_city: newPickupCity,
-                pickup_address: newPickupAddress,
+                pickup_address: newPickupAddress
             })
         });
-        const result = await res.json();
-        if (!result.ok) {
-            showToast('Ошибка: ' + (result.error || 'не удалось сохранить'));
-            return;
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(
+                result.error || 'Не удалось сохранить профиль'
+            );
         }
 
-        currentSeller.shop_name = newName;
-        currentSeller.description = newDesc;
-        currentSeller.instagram = newInstagram || null;
-        currentSeller.delivery_info = newDelivery || null;
-        currentSeller.return_policy = newReturn || null;
-        currentSeller.pickup_city = newPickupCity || null;
-        currentSeller.pickup_address = newPickupAddress || null;
-        if (result.slug) currentSeller.slug = result.slug;
+        Object.assign(currentSeller, {
+            shop_name: newName,
+            description: newDesc || null,
+            instagram: newInstagram || null,
+            delivery_info: newDelivery || null,
+            return_policy: newReturn || null,
+            pickup_city: newPickupCity || null,
+            pickup_address: newPickupAddress || null,
+            slug: result.slug || currentSeller.slug
+        });
 
-        document.getElementById('shopNameDisplay').innerText = newName;
-        document.getElementById('shopDescDisplay').innerText = newDesc;
-        updateAdminShopIdentity();
-        showToast('Профиль обновлён! ✅');
-    } catch (e) {
-        console.error('update-shop error:', e);
-        showToast('Ошибка сети');
+        renderSellerProfile();
+        showToast('Данные магазина сохранены');
+    } catch (error) {
+        console.error('update-shop error:', error);
+        showToast(error.message || 'Ошибка сети');
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.classList.remove('is-loading');
+        }
     }
 }
+
 let _ordersLoaded = false;
 let _statsLoaded = false;
 let _adminDashboardOrders = [];
@@ -3070,13 +3707,42 @@ function renderSellerPlanCard() {
     if (card) card.dataset.plan = plan;
 }
 
-function openSubscriptionBot() {
-    const link = 'https://t.me/nevo_app_bot';
+function openSubscriptionBot(button) {
+    const link = 'https://t.me/nevo_app_bot?start=subscription';
 
-    if (window.Telegram?.WebApp?.openTelegramLink) {
-        window.Telegram.WebApp.openTelegramLink(link);
-    } else {
+    if (button) {
+        button.disabled = true;
+        button.classList.add('is-loading');
+    }
+
+    showToast('Открываем управление тарифом…');
+
+    try {
+        if (window.Telegram?.WebApp?.openTelegramLink) {
+            window.Telegram.WebApp.openTelegramLink(link);
+
+            setTimeout(() => {
+                try {
+                    window.Telegram?.WebApp?.close?.();
+                } catch {
+                    // Ignore close errors.
+                }
+            }, 420);
+
+            return;
+        }
+
         window.location.href = link;
+    } catch (error) {
+        console.warn('open subscription bot error:', error);
+        window.location.href = link;
+    } finally {
+        setTimeout(() => {
+            if (button) {
+                button.disabled = false;
+                button.classList.remove('is-loading');
+            }
+        }, 900);
     }
 }
 

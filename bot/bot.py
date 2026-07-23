@@ -73,11 +73,110 @@ def get_seller_menu(seller_id=None, is_admin=False):
 			[KeyboardButton(text="💬 Поддержка")]
 		], resize_keyboard=True)
 
+async def send_subscription_menu(message: Message):
+	result = (
+		supabase.table("sellers")
+		.select("*")
+		.eq("telegram_id", str(message.from_user.id))
+		.execute()
+	)
+
+	if not result.data:
+		await message.answer(
+			"Вы не зарегистрированы как продавец.",
+			reply_markup=get_main_menu()
+		)
+		return
+
+	seller = result.data[0]
+	plan = str(seller.get("plan") or "free").lower()
+	expires = seller.get("plan_expires_at")
+
+	if plan == "free":
+		status_text = "🆓 Старт"
+		limits_text = (
+			"• До 5 товаров\n"
+			"• Базовая витрина\n"
+			"• Корзина и заказы\n"
+			"• Чат с клиентом"
+		)
+	elif plan == "basic":
+		status_text = "📦 Бизнес"
+		limits_text = (
+			"• До 30 товаров\n"
+			"• Реферальная ссылка\n"
+			"• Приоритетный показ\n"
+			"• Всё из Старт"
+		)
+	elif plan == "pro":
+		status_text = "🚀 Pro"
+		limits_text = (
+			"• Безлимит товаров\n"
+			"• ИИ-витрина\n"
+			"• Выделение товаров\n"
+			"• Всё из Бизнес"
+		)
+	elif plan == "vip":
+		status_text = "👑 VIP"
+		limits_text = (
+			"• Настройка под ключ\n"
+			"• Персональное сопровождение\n"
+			"• Всё включено"
+		)
+	else:
+		status_text = "🆓 Старт"
+		limits_text = "• До 5 товаров"
+
+	expires_text = (
+		f"\n📅 Действует до: {str(expires)[:10]}"
+		if expires
+		else ""
+	)
+
+	await message.answer(
+		f"💎 Ваша подписка\n\n"
+		f"Магазин: {seller.get('shop_name') or 'Мой магазин'}\n"
+		f"Тариф: {status_text}\n"
+		f"{limits_text}"
+		f"{expires_text}\n\n"
+		f"Выберите тариф для оплаты:",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[
+				InlineKeyboardButton(
+					text="📦 Бизнес — 470 Stars/мес",
+					callback_data="subscribe_basic"
+				)
+			],
+			[
+				InlineKeyboardButton(
+					text="🚀 Pro — 1186 Stars/мес",
+					callback_data="subscribe_pro"
+				)
+			],
+			[
+				InlineKeyboardButton(
+					text="💳 Бизнес — 990₽ (ЮMoney)",
+					callback_data="ym_basic"
+				)
+			],
+			[
+				InlineKeyboardButton(
+					text="💳 Pro — 2490₽ (ЮMoney)",
+					callback_data="ym_pro"
+				)
+			],
+		])
+	)
+
 # ===== СТАРТ =====
 
 @dp.message(Command("start"))
 async def start(message: Message, state: FSMContext):
 	await state.clear()
+
+	if message.text and 'subscription' in message.text:
+		await send_subscription_menu(message)
+		return
 
 	if message.text and 'contact_' in message.text:
 		seller_telegram_id = message.text.split("contact_")[1]
@@ -373,44 +472,7 @@ async def reject_seller(message: Message):
 # ===== ПОДПИСКА =====
 @dp.message(F.text == "📄 Моя подписка")
 async def my_subscription(message: Message):
-	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-	if not result.data:
-		await message.answer("Вы не зарегистрированы как продавец.")
-		return
-	
-	seller = result.data[0]
-	plan = seller.get("plan", "free")
-	expires = seller.get("plan_expires_at")
-	if plan == "free":
-		status_text = "🆓 Старт"
-		limits_text = "• До 5 товаров\n• Базовая витрина\n• Корзина и заказы\n• Чат с клиентом"
-	elif plan == "basic":
-		status_text = "📦 Бизнес"
-		limits_text = "• До 30 товаров\n• Реферальная ссылка\n• Приоритетный показ\n• Всё из Старт"
-	elif plan == "pro":
-		status_text = "🚀 Pro"
-		limits_text = "• Безлимит товаров\n• ИИ-витрина\n• Выделение товаров\n• Всё из Бизнес"
-	elif plan == "vip":
-		status_text = "👑 VIP"
-		limits_text = "• Настройка под ключ\n• Персональное сопровождение\n• Всё включено"
-	else:
-		status_text = "🆓 Старт"
-		limits_text = "• До 5 товаров"
-	expires_text = f"\n📅 Действует до: {expires[:10]}" if expires else ""
-	await message.answer(
-		f"💎 Ваша подписка\n\n"
-		f"Магазин: {seller['shop_name']}\n"
-		f"Тариф: {status_text}\n"
-		f"{limits_text}"
-		f"{expires_text}\n\n"
-		f"Выберите тариф для оплаты:",
-		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="📦 Бизнес — 470 Stars/мес", callback_data="subscribe_basic")],
-			[InlineKeyboardButton(text="🚀 Pro — 1186 Stars/мес", callback_data="subscribe_pro")],
-			[InlineKeyboardButton(text="💳 Бизнес — 990₽ (ЮMoney)", callback_data="ym_basic")],
-			[InlineKeyboardButton(text="💳 Pro — 2490₽ (ЮMoney)", callback_data="ym_pro")],
-])
-	)
+	await send_subscription_menu(message)
 
 @dp.callback_query(lambda c: c.data.startswith("ym_check_"))
 async def yoomoney_check(callback: CallbackQuery):

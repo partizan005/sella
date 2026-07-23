@@ -1715,6 +1715,65 @@ setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
 
     return web.Response(text=html, content_type='text/html', charset='utf-8')
 
+async def get_seller_profile(request):
+    """Возвращает полный профиль своего магазина.
+
+    Суперадмин может передать seller_id, чтобы открыть выбранного продавца.
+    """
+    try:
+        data = await request.json()
+
+        if check_rate_limit(
+            f"ip:{client_ip(request)}",
+            max_calls=30,
+            window=60,
+        ):
+            return web.json_response(
+                {"ok": False, "error": "Too many requests"},
+                status=429,
+            )
+
+        init_data = data.get("init_data", "")
+        telegram_id, error = parse_and_verify_init_data(init_data)
+
+        if error:
+            return web.json_response(
+                {"ok": False, "error": error},
+                status=403,
+            )
+
+        requested_seller_id = str(data.get("seller_id") or "").strip()
+
+        query = supabase.table("sellers").select("*")
+
+        if (
+            str(telegram_id) == str(ADMIN_CHAT_ID)
+            and requested_seller_id
+        ):
+            query = query.eq("id", requested_seller_id)
+        else:
+            query = query.eq("telegram_id", str(telegram_id))
+
+        result = query.limit(1).execute()
+        seller = result.data[0] if result.data else None
+
+        if not seller:
+            return web.json_response(
+                {"ok": False, "error": "Seller not found"},
+                status=404,
+            )
+
+        return web.json_response({
+            "ok": True,
+            "seller": seller,
+        })
+    except Exception as error:
+        print(f"[get_seller_profile] error: {error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Internal error"},
+            status=500,
+        )
+
 async def update_shop(request):
     try:
         data = await request.json()
@@ -1827,6 +1886,8 @@ app.router.add_post("/reviews/check", check_reviews)
 app.router.add_route('OPTIONS', '/submit-review', lambda r: web.Response())
 app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
+app.router.add_post("/seller-profile", get_seller_profile)
+app.router.add_route('OPTIONS', '/seller-profile', lambda r: web.Response())
 app.router.add_post("/update-shop", update_shop)
 app.router.add_route('OPTIONS', '/update-shop', lambda r: web.Response())
 app.router.add_post("/update-logo", update_logo)
