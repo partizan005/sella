@@ -4268,7 +4268,7 @@ body.admin-theme-dark .admin-photo-upload-zone .existing-photo-item {
 }
 
 .theme-light-preview {
-    color: #B17816;
+    color: #5B5CE2;
     background: #FFFFFF;
 }
 
@@ -4697,5 +4697,451 @@ body.admin-theme-dark #draftSavedIndicator {
 
     .admin-store-facts {
         grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================================================
+   PHASE 3C.6.1 — PROFILE RELIABILITY + IN-APP SUBSCRIPTIONS
+   ========================================================= */
+
+.admin-profile-load-error {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 13px;
+    padding: 12px;
+    border: 1px solid #F0CED4;
+    border-radius: 17px;
+    background: #FFF4F5;
+}
+
+.admin-profile-load-error[hidden] {
+    display: none !important;
+}
+
+.admin-profile-load-error > span {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: #B54453;
+    background: #FCE3E7;
+}
+
+.admin-profile-load-error > span svg {
+    width: 21px;
+    height: 21px;
+}
+
+.admin-profile-load-error > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-profile-load-error strong {
+    color: #682E37;
+    font-size: 12.5px;
+}
+
+.admin-profile-load-error small {
+    color: #8F555E;
+    font-size: 10.5px;
+    line-height: 1.4;
+}
+
+.admin-profile-load-error button {
+    min-height: 39px;
+    padding: 0 11px;
+    border: 1px solid #E7B8C0;
+    border-radius: 12px;
+    color: #A23D4C;
+    background: #FFFFFF;
+    font-size: 10.5px;
+    font-weight: 820;
+}
+
+.admin-profile-load-error button.is-loading {
+    opacity: .55;
+    pointer-events: none;
+}
+
+/* Subscription modal */
+
+.admin-subscription-sheet {
+    max-height: min(92vh, 820px);
+}
+
+.admin-subscription-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 13px;
+    margin-bottom: 14px;
+}
+
+.admin-subscription-header > div {
+    min-width: 0;
+}
+
+.admin-subscription-header > div > span {
+    color: #5B5CE2;
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.admin-subscription-header h2 {
+    margin: 6px 0 0;
+    color: #202538;
+    font-size: 22px;
+    line-height: 1.15;
+    letter-spacing: -.025em;
+}
+
+.admin-subscription-header p {
+    margin: 7px 0 0;
+    color: #687184;
+    font-size: 11.5px;
+    line-height: 1.5;
+}
+
+.admin-current-plan-strip {
+    min-height: 54px;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid #DBDFF0;
+    border-radius: 15px;
+    background: #F4F4FF;
+}
+
+.admin-current-plan-strip > span {
+    color: #6C7588;
+    font-size: 10.5px;
+}
+
+.admin-current-plan-strip > strong {
+    min-height: 27px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 9px;
+    border-radius: 999px;
+    color: #5557D3;
+    background: #E5E6FF;
+    font-size: 11px;
+    font-weight: 850;
+}
+
+.admin-current-plan-strip > small {
+    justify-self: end;
+    color: #687184;
+    font-size: 10px;
+    text-align: right;
+}
+
+.admin-subscription-plans {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.admin-subscription-plan {
+    position: relative;
+    overflow: hidden;
+    padding: 14px;
+    border: 1px solid #DDE1E9;
+    border-radius: 20px;
+    background: #FFFFFF;
+}
+
+.admin-subscription-plan.pro {
+    border-color: #CCCDF4;
+    background:
+        linear-gradient(145deg, #F5F5FF 0%, #FFFFFF 68%);
+}
+
+.admin-subscription-plan.is-current {
+    border-color: #5B5CE2;
+    box-shadow: 0 0 0 3px rgba(91,92,226,.08);
+}
+
+.admin-subscription-plan.is-current::after {
+    content: "Текущий";
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 5px 10px;
+    border-radius: 0 0 0 12px;
+    color: #FFFFFF;
+    background: #5B5CE2;
+    font-size: 8px;
+    font-weight: 850;
+    text-transform: uppercase;
+}
+
+.admin-subscription-plan > header {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-plan-symbol {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 15px;
+}
+
+.admin-plan-symbol.business {
+    color: #2F6BDF;
+    background: #EAF1FF;
+}
+
+.admin-plan-symbol.pro {
+    color: #5B5CE2;
+    background: #E9EAFF;
+}
+
+.admin-plan-symbol svg {
+    width: 21px;
+    height: 21px;
+}
+
+.admin-subscription-plan header > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.admin-subscription-plan header strong {
+    color: #252A3E;
+    font-size: 16px;
+    font-weight: 880;
+}
+
+.admin-subscription-plan header small {
+    color: #6C7588;
+    font-size: 10.5px;
+}
+
+.admin-subscription-plan header em {
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 999px;
+    color: #5557D3;
+    background: #EEEFFF;
+    font-size: 8.5px;
+    font-style: normal;
+    font-weight: 850;
+}
+
+.admin-subscription-price {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    margin: 16px 0 12px;
+}
+
+.admin-subscription-price strong {
+    color: #1F2438;
+    font-size: 34px;
+    font-weight: 900;
+    line-height: .95;
+    letter-spacing: -.045em;
+}
+
+.admin-subscription-price > span {
+    font-size: 20px;
+    line-height: 1.1;
+}
+
+.admin-subscription-price small {
+    margin-left: 2px;
+    color: #6C7588;
+    font-size: 10.5px;
+}
+
+.admin-subscription-plan ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-subscription-plan li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #4E576B;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.admin-subscription-plan li svg {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    color: #39916E;
+}
+
+.admin-subscription-plan > button {
+    width: 100%;
+    min-height: 50px;
+    border: none;
+    border-radius: 15px;
+    color: #FFFFFF;
+    background: #30364A;
+    font-size: 13px;
+    font-weight: 850;
+}
+
+.admin-subscription-plan.pro > button {
+    background: #5B5CE2;
+    box-shadow: 0 11px 23px rgba(91,92,226,.2);
+}
+
+.admin-subscription-plan > button.is-loading {
+    opacity: .58;
+    pointer-events: none;
+}
+
+.admin-stars-note {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    margin-top: 12px;
+    padding: 10px 11px;
+    border: 1px solid #DDE8E2;
+    border-radius: 14px;
+    color: #536B5F;
+    background: #F2FAF5;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.admin-stars-note svg {
+    width: 18px;
+    height: 18px;
+    color: #318563;
+}
+
+/* Dark subscription and error states */
+
+body.admin-theme-dark .admin-profile-load-error {
+    border-color: #59313A;
+    background: #301E25;
+}
+
+body.admin-theme-dark .admin-profile-load-error > span {
+    color: #FFABB7;
+    background: #482730;
+}
+
+body.admin-theme-dark .admin-profile-load-error strong {
+    color: #FFD5DB;
+}
+
+body.admin-theme-dark .admin-profile-load-error small {
+    color: #D7A7AF;
+}
+
+body.admin-theme-dark .admin-profile-load-error button {
+    color: #FFD2D9;
+    border-color: #70404A;
+    background: #3A242C;
+}
+
+body.admin-theme-dark .admin-subscription-header h2,
+body.admin-theme-dark .admin-subscription-plan header strong,
+body.admin-theme-dark .admin-subscription-price strong {
+    color: #F4F6FC;
+}
+
+body.admin-theme-dark .admin-subscription-header p,
+body.admin-theme-dark .admin-subscription-plan header small,
+body.admin-theme-dark .admin-subscription-price small,
+body.admin-theme-dark .admin-subscription-plan li {
+    color: #ADB4C4;
+}
+
+body.admin-theme-dark .admin-current-plan-strip {
+    border-color: #373B61;
+    background: #242744;
+}
+
+body.admin-theme-dark .admin-current-plan-strip > small,
+body.admin-theme-dark .admin-current-plan-strip > span {
+    color: #B8BECD;
+}
+
+body.admin-theme-dark .admin-subscription-plan,
+body.admin-theme-dark .admin-subscription-plan.pro {
+    border-color: #303747;
+    background: #171C27;
+}
+
+body.admin-theme-dark .admin-subscription-plan.pro {
+    background:
+        linear-gradient(145deg, #242744 0%, #171C27 72%);
+}
+
+body.admin-theme-dark .admin-subscription-plan.is-current {
+    border-color: #7779E6;
+}
+
+body.admin-theme-dark .admin-subscription-plan > button {
+    color: #F4F6FC;
+    background: #343B4C;
+}
+
+body.admin-theme-dark .admin-subscription-plan.pro > button {
+    background: #6668DE;
+}
+
+body.admin-theme-dark .admin-stars-note {
+    color: #B6CBBF;
+    border-color: #2C4939;
+    background: #17271F;
+}
+
+@media (max-width: 380px) {
+    .admin-profile-load-error {
+        grid-template-columns: 42px minmax(0, 1fr);
+    }
+
+    .admin-profile-load-error button {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .admin-subscription-header h2 {
+        font-size: 20px;
+    }
+
+    .admin-current-plan-strip {
+        grid-template-columns: auto auto;
+    }
+
+    .admin-current-plan-strip > small {
+        grid-column: 1 / -1;
+        justify-self: start;
+        text-align: left;
     }
 }

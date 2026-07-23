@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.6">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.6.1">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -415,17 +415,34 @@
                 </div>
             </header>
 
+            <section
+                class="admin-profile-load-error"
+                id="adminProfileLoadError"
+                hidden
+            >
+                <span><i data-lucide="cloud-off"></i></span>
+                <div>
+                    <strong>Не удалось загрузить магазин</strong>
+                    <small id="adminProfileLoadErrorText">
+                        Проверьте соединение и повторите попытку.
+                    </small>
+                </div>
+                <button type="button" onclick="retrySellerProfile(this)">
+                    Повторить
+                </button>
+            </section>
+
             <section class="admin-plan-card" id="adminPlanCard">
                 <div class="admin-plan-card-icon">
                     <i data-lucide="gem"></i>
                 </div>
                 <div class="admin-plan-card-copy">
                     <span>Текущий тариф</span>
-                    <strong id="profilePlanName">Загрузка…</strong>
-                    <small id="profilePlanMeta">Получаем данные тарифа</small>
+                    <strong id="profilePlanName">Старт</strong>
+                    <small id="profilePlanMeta">До 5 товаров</small>
                 </div>
-                <button type="button" onclick="openSubscriptionBot(this)">
-                    Управлять
+                <button type="button" onclick="openSubscriptionSheet()">
+                    Тарифы
                 </button>
             </section>
 
@@ -825,6 +842,161 @@
 
     <div
         class="admin-sheet-overlay"
+        id="subscriptionOverlay"
+        hidden
+        onclick="closeSubscriptionSheet(event)"
+    >
+        <section
+            class="admin-sheet admin-subscription-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subscriptionSheetTitle"
+            onclick="event.stopPropagation()"
+        >
+            <div class="admin-sheet-handle"></div>
+
+            <header class="admin-subscription-header">
+                <div>
+                    <span>Подписка продавца</span>
+                    <h2 id="subscriptionSheetTitle">
+                        Выберите возможности магазина
+                    </h2>
+                    <p>
+                        Оплата проходит через Telegram Stars прямо внутри
+                        приложения.
+                    </p>
+                </div>
+
+                <button
+                    class="admin-sheet-close"
+                    type="button"
+                    onclick="closeSubscriptionSheet()"
+                    aria-label="Закрыть тарифы"
+                >
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+
+            <div class="admin-current-plan-strip">
+                <span>Сейчас</span>
+                <strong id="subscriptionCurrentPlan">Старт</strong>
+                <small id="subscriptionCurrentExpiry">
+                    Бесплатный тариф
+                </small>
+            </div>
+
+            <div class="admin-subscription-plans">
+                <article
+                    class="admin-subscription-plan"
+                    data-subscription-plan="basic"
+                >
+                    <header>
+                        <span class="admin-plan-symbol business">
+                            <i data-lucide="briefcase-business"></i>
+                        </span>
+                        <div>
+                            <strong>Бизнес</strong>
+                            <small>Для полноценного магазина</small>
+                        </div>
+                        <em>Популярный</em>
+                    </header>
+
+                    <div class="admin-subscription-price">
+                        <strong>100</strong>
+                        <span>⭐</span>
+                        <small>/ 30 дней</small>
+                    </div>
+
+                    <ul>
+                        <li>
+                            <i data-lucide="check"></i>
+                            До 30 товаров
+                        </li>
+                        <li>
+                            <i data-lucide="check"></i>
+                            Заказы и аналитика
+                        </li>
+                        <li>
+                            <i data-lucide="check"></i>
+                            Публичная ссылка магазина
+                        </li>
+                        <li>
+                            <i data-lucide="check"></i>
+                            Уведомления покупателям
+                        </li>
+                    </ul>
+
+                    <button
+                        type="button"
+                        data-buy-plan="basic"
+                        onclick="buySubscription('basic', this)"
+                    >
+                        Оплатить 100 ⭐
+                    </button>
+                </article>
+
+                <article
+                    class="admin-subscription-plan pro"
+                    data-subscription-plan="pro"
+                >
+                    <header>
+                        <span class="admin-plan-symbol pro">
+                            <i data-lucide="rocket"></i>
+                        </span>
+                        <div>
+                            <strong>Pro</strong>
+                            <small>Для растущего магазина</small>
+                        </div>
+                        <em>Максимум</em>
+                    </header>
+
+                    <div class="admin-subscription-price">
+                        <strong>250</strong>
+                        <span>⭐</span>
+                        <small>/ 30 дней</small>
+                    </div>
+
+                    <ul>
+                        <li>
+                            <i data-lucide="check"></i>
+                            Безлимит товаров
+                        </li>
+                        <li>
+                            <i data-lucide="check"></i>
+                            Всё из тарифа Бизнес
+                        </li>
+                        <li>
+                            <i data-lucide="check"></i>
+                            ИИ-инструменты магазина
+                        </li>
+                        <li>
+                            <i data-lucide="check"></i>
+                            Приоритетные возможности
+                        </li>
+                    </ul>
+
+                    <button
+                        type="button"
+                        data-buy-plan="pro"
+                        onclick="buySubscription('pro', this)"
+                    >
+                        Оплатить 250 ⭐
+                    </button>
+                </article>
+            </div>
+
+            <div class="admin-stars-note">
+                <i data-lucide="shield-check"></i>
+                <span>
+                    Платёж обрабатывает Telegram. Данные банковской карты
+                    NEVO не получает и не хранит.
+                </span>
+            </div>
+        </section>
+    </div>
+
+    <div
+        class="admin-sheet-overlay"
         id="quickEditOverlay"
         hidden
         onclick="closeQuickEditSheet(event)"
@@ -1097,7 +1269,8 @@ function saveAdminTab(tab) {
 }
 
 function isAdminOverlayOpen() {
-    return !document.getElementById('quickEditOverlay')?.hidden
+    return !document.getElementById('subscriptionOverlay')?.hidden
+        || !document.getElementById('quickEditOverlay')?.hidden
         || !document.getElementById('deleteProductOverlay')?.hidden;
 }
 
@@ -1118,6 +1291,11 @@ function updateAdminBackButton() {
 }
 
 function handleAdminBack() {
+    if (!document.getElementById('subscriptionOverlay')?.hidden) {
+        closeSubscriptionSheet();
+        return;
+    }
+
     if (!document.getElementById('deleteProductOverlay')?.hidden) {
         closeDeleteProductDialog();
         return;
@@ -1711,52 +1889,180 @@ async function generateAIDescription() {
     }
 }
 
-async function loadCurrentSeller() {
+function setSellerProfileLoading(loading) {
+    const status = document.getElementById('profileStoreStatus');
+    const planName = document.getElementById('profilePlanName');
+    const planMeta = document.getElementById('profilePlanMeta');
+
+    if (loading) {
+        if (status) {
+            status.textContent = 'Загрузка…';
+            status.dataset.tone = 'loading';
+        }
+        if (planName) planName.textContent = 'Загрузка…';
+        if (planMeta) planMeta.textContent = 'Получаем данные магазина';
+    }
+}
+
+function hideSellerProfileError() {
+    const block = document.getElementById('adminProfileLoadError');
+    if (block) block.hidden = true;
+}
+
+function showSellerProfileError(message) {
+    const block = document.getElementById('adminProfileLoadError');
+    const text = document.getElementById('adminProfileLoadErrorText');
+    const status = document.getElementById('profileStoreStatus');
+    const planName = document.getElementById('profilePlanName');
+    const planMeta = document.getElementById('profilePlanMeta');
+
+    if (text) {
+        text.textContent = message || 'Не удалось получить данные магазина.';
+    }
+    if (block) block.hidden = false;
+
+    if (status) {
+        status.textContent = 'Нет данных';
+        status.dataset.tone = 'blocked';
+    }
+    if (planName) planName.textContent = 'Не загружен';
+    if (planMeta) planMeta.textContent = 'Нажмите «Повторить»';
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+async function parseApiResponseJson(response) {
+    const raw = await response.text();
+
+    if (!raw) return {};
+
+    try {
+        return JSON.parse(raw);
+    } catch {
+        throw new Error(
+            response.status === 404
+                ? 'На сервере не установлен новый маршрут профиля'
+                : 'Сервер вернул некорректный ответ'
+        );
+    }
+}
+
+async function loadSellerProfileFromApi(urlSellerId) {
+    const response = await apiFetch('/seller-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        timeoutMs: 9000,
+        body: JSON.stringify({
+            init_data: getTelegramInitData(),
+            seller_id: urlSellerId || null
+        })
+    });
+
+    const result = await parseApiResponseJson(response);
+
+    if (!response.ok || !result.ok || !result.seller) {
+        throw new Error(
+            result.error || `Ошибка профиля: ${response.status}`
+        );
+    }
+
+    return result.seller;
+}
+
+async function loadSellerProfileFallback(urlSellerId) {
+    const telegramUserId = getTelegramUserId();
+
+    if (!telegramUserId) {
+        throw new Error('Telegram не передал ID пользователя');
+    }
+
+    let query = db.from('sellers').select('*');
+
+    if (
+        urlSellerId
+        && String(telegramUserId) === String(ADMIN_ID)
+    ) {
+        query = query.eq('id', urlSellerId);
+    } else {
+        query = query.eq('telegram_id', String(telegramUserId));
+    }
+
+    const { data, error } = await query.limit(1).maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new Error('Магазин не найден');
+
+    return data;
+}
+
+async function loadCurrentSeller(options = {}) {
+    const silent = Boolean(options.silent);
+
     if (!hasTelegramSession()) {
-        document.getElementById('productsList').innerHTML = `
-            <div class="empty">
-                Откройте админку через Telegram-бота
-            </div>
-        `;
+        showSellerProfileError(
+            'Откройте админку через кнопку Telegram-бота.'
+        );
         return null;
     }
 
+    if (!silent) setSellerProfileLoading(true);
+
+    const urlSellerId = new URLSearchParams(window.location.search)
+        .get('seller_id');
+
+    let apiError = null;
+
     try {
-        const urlSellerId = new URLSearchParams(window.location.search)
-            .get('seller_id');
+        currentSeller = await loadSellerProfileFromApi(urlSellerId);
+    } catch (error) {
+        apiError = error;
+        console.warn('seller profile API fallback:', error);
 
-        const response = await apiFetch('/seller-profile', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                init_data: getTelegramInitData(),
-                seller_id: urlSellerId || null
-            })
-        });
+        try {
+            currentSeller = await loadSellerProfileFallback(urlSellerId);
+        } catch (fallbackError) {
+            console.error(
+                'seller profile fallback error:',
+                fallbackError
+            );
 
-        const result = await response.json();
+            currentSeller = null;
 
-        if (!response.ok || !result.ok || !result.seller) {
-            document.getElementById('productsList').innerHTML = `
-                <div class="empty">
-                    ${escHtml(result.error || 'Продавец не найден')}
-                </div>
-            `;
+            showSellerProfileError(
+                apiError?.message
+                || fallbackError?.message
+                || 'Не удалось загрузить данные магазина'
+            );
+
             return null;
         }
+    }
 
-        currentSeller = result.seller;
-        return currentSeller;
-    } catch (error) {
-        console.error('loadCurrentSeller error:', error);
+    hideSellerProfileError();
+    return currentSeller;
+}
 
-        document.getElementById('productsList').innerHTML = `
-            <div class="empty">
-                Не удалось загрузить данные магазина
-            </div>
-        `;
+async function retrySellerProfile(button) {
+    if (button) {
+        button.disabled = true;
+        button.classList.add('is-loading');
+    }
 
-        return null;
+    try {
+        const seller = await loadCurrentSeller();
+
+        if (!seller) return;
+
+        renderSellerProfile();
+        await loadProducts();
+        await loadAdminDashboard();
+
+        showToast('Данные магазина обновлены');
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.classList.remove('is-loading');
+        }
     }
 }
 
@@ -2821,17 +3127,24 @@ async function uploadPhotos(items) {
 
         initAdminShell();
         loadCurrentSeller().then(async () => {
+    restoreAdminTab();
+
     if (!currentSeller) {
-        document.getElementById('productsList').innerHTML = '<div class="empty">Войдите через бота чтобы получить доступ</div>';
+        document.getElementById('productsList').innerHTML = `
+            <div class="empty">
+                Не удалось загрузить магазин. Откройте Профиль и нажмите
+                «Повторить».
+            </div>
+        `;
         return;
     }
+
     await loadProducts();
     setTimeout(initProductForm, 100);
     initAdminShell();
     updateAdminShopIdentity();
     renderSellerPlanCard();
     await loadAdminDashboard();
-    restoreAdminTab();
     renderSellerProfile();
 });
 if (window.location.hash === '#add-product') {
@@ -2908,25 +3221,23 @@ function formatSellerStatus(seller) {
 
 function getStorefrontUrl() {
     const slug = String(currentSeller?.slug || '').trim();
+    const url = new URL('./index.html', window.location.href);
 
-    return slug
-        ? `https://sella-chi.vercel.app?shop=${encodeURIComponent(slug)}`
-        : 'https://sella-chi.vercel.app';
+    if (slug) {
+        url.searchParams.set('shop', slug);
+    }
+
+    url.searchParams.set('source', 'seller_admin');
+    return url.href;
 }
 
 function openStorefront() {
-    const url = getStorefrontUrl();
-
-    try {
-        if (window.Telegram?.WebApp?.openLink) {
-            window.Telegram.WebApp.openLink(url);
-            return;
-        }
-    } catch (error) {
-        console.warn('open storefront error:', error);
+    if (!currentSeller) {
+        showToast('Сначала загрузите данные магазина');
+        return;
     }
 
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.location.assign(getStorefrontUrl());
 }
 
 function renderProfileLogo() {
@@ -3356,10 +3667,10 @@ let _adminDashboardOrders = [];
 
 function formatAdminPlan(plan) {
     const value = String(plan || 'free').toLowerCase();
-    if (value === 'basic') return 'Basic';
+    if (value === 'basic') return 'Бизнес';
     if (value === 'pro') return 'Pro';
     if (value === 'vip') return 'VIP';
-    return 'Free';
+    return 'Старт';
 }
 
 function updateAdminShopIdentity() {
@@ -3707,42 +4018,236 @@ function renderSellerPlanCard() {
     if (card) card.dataset.plan = plan;
 }
 
-function openSubscriptionBot(button) {
-    const link = 'https://t.me/nevo_app_bot?start=subscription';
+const ADMIN_SUBSCRIPTION_PLANS = {
+    basic: {
+        name: 'Бизнес',
+        stars: 100
+    },
+    pro: {
+        name: 'Pro',
+        stars: 250
+    }
+};
 
-    if (button) {
-        button.disabled = true;
-        button.classList.add('is-loading');
+function updateSubscriptionSheetState() {
+    const currentPlan = String(currentSeller?.plan || 'free')
+        .toLowerCase();
+    const currentName = formatAdminPlan(currentPlan);
+    const expiry = formatSellerPlanExpiry(
+        currentSeller?.plan_expires_at
+    );
+
+    const planTarget = document.getElementById(
+        'subscriptionCurrentPlan'
+    );
+    const expiryTarget = document.getElementById(
+        'subscriptionCurrentExpiry'
+    );
+
+    if (planTarget) planTarget.textContent = currentName;
+    if (expiryTarget) {
+        expiryTarget.textContent = expiry
+            ? `Действует до ${expiry}`
+            : currentPlan === 'free'
+                ? 'Бесплатный тариф'
+                : 'Срок действия не указан';
     }
 
-    showToast('Открываем управление тарифом…');
+    document.querySelectorAll('[data-subscription-plan]')
+        .forEach(card => {
+            const plan = card.dataset.subscriptionPlan;
+            const isCurrent = plan === currentPlan;
+            card.classList.toggle('is-current', isCurrent);
+
+            const button = card.querySelector('[data-buy-plan]');
+            if (!button) return;
+
+            const config = ADMIN_SUBSCRIPTION_PLANS[plan];
+            button.textContent = isCurrent
+                ? `Продлить за ${config.stars} ⭐`
+                : `Оплатить ${config.stars} ⭐`;
+        });
+}
+
+function openSubscriptionSheet() {
+    if (!currentSeller) {
+        showToast('Сначала загрузите данные магазина');
+        switchTab('profile');
+        return;
+    }
+
+    updateSubscriptionSheetState();
+    setAdminSheetOpen(
+        document.getElementById('subscriptionOverlay'),
+        true
+    );
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+function closeSubscriptionSheet(event) {
+    if (event && event.target !== event.currentTarget) return;
+
+    setAdminSheetOpen(
+        document.getElementById('subscriptionOverlay'),
+        false
+    );
+}
+
+function waitForInvoiceResult(invoiceUrl) {
+    return new Promise((resolve, reject) => {
+        const webApp = window.Telegram?.WebApp;
+
+        if (!webApp || typeof webApp.openInvoice !== 'function') {
+            reject(
+                new Error(
+                    'Оплата Stars доступна только внутри Telegram'
+                )
+            );
+            return;
+        }
+
+        let settled = false;
+
+        const finish = status => {
+            if (settled) return;
+            settled = true;
+            resolve(String(status || 'unknown'));
+        };
+
+        try {
+            const maybePromise = webApp.openInvoice(
+                invoiceUrl,
+                finish
+            );
+
+            if (
+                maybePromise
+                && typeof maybePromise.then === 'function'
+            ) {
+                maybePromise.then(finish).catch(reject);
+            }
+        } catch (error) {
+            reject(error);
+        }
+    });
+}
+
+function sleepAdmin(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function refreshSellerAfterPayment(expectedPlan) {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+        await sleepAdmin(attempt === 0 ? 850 : 1200);
+
+        const seller = await loadCurrentSeller({
+            silent: true
+        });
+
+        if (seller) {
+            renderSellerProfile();
+
+            if (
+                String(seller.plan || '').toLowerCase()
+                === expectedPlan
+            ) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+async function buySubscription(plan, button) {
+    const config = ADMIN_SUBSCRIPTION_PLANS[plan];
+
+    if (!config) {
+        showToast('Неизвестный тариф');
+        return;
+    }
+
+    if (!currentSeller) {
+        showToast('Данные магазина не загружены');
+        return;
+    }
+
+    button.disabled = true;
+    button.classList.add('is-loading');
+    button.textContent = 'Создаём счёт…';
 
     try {
-        if (window.Telegram?.WebApp?.openTelegramLink) {
-            window.Telegram.WebApp.openTelegramLink(link);
+        const response = await apiFetch('/subscription-invoice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 15000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                plan
+            })
+        });
 
-            setTimeout(() => {
-                try {
-                    window.Telegram?.WebApp?.close?.();
-                } catch {
-                    // Ignore close errors.
-                }
-            }, 420);
+        const result = await parseApiResponseJson(response);
+
+        if (
+            !response.ok
+            || !result.ok
+            || !result.invoice_url
+        ) {
+            throw new Error(
+                result.error || 'Не удалось создать счёт'
+            );
+        }
+
+        button.textContent = 'Откройте оплату…';
+
+        const status = await waitForInvoiceResult(
+            result.invoice_url
+        );
+
+        if (status === 'paid') {
+            button.textContent = 'Платёж получен ✓';
+            showToast('Платёж прошёл. Активируем тариф…');
+
+            const updated = await refreshSellerAfterPayment(plan);
+
+            if (updated) {
+                closeSubscriptionSheet();
+                showToast(
+                    `Тариф ${config.name} активирован`
+                );
+            } else {
+                showToast(
+                    'Платёж получен. Обновление тарифа может занять минуту.'
+                );
+            }
 
             return;
         }
 
-        window.location.href = link;
+        if (status === 'cancelled') {
+            showToast('Оплата отменена');
+        } else if (status === 'pending') {
+            showToast('Платёж обрабатывается Telegram');
+        } else {
+            showToast('Платёж не завершён');
+        }
     } catch (error) {
-        console.warn('open subscription bot error:', error);
-        window.location.href = link;
+        console.error('subscription payment error:', error);
+        showToast(
+            error.message || 'Не удалось открыть оплату'
+        );
     } finally {
-        setTimeout(() => {
-            if (button) {
-                button.disabled = false;
-                button.classList.remove('is-loading');
-            }
-        }, 900);
+        button.disabled = false;
+        button.classList.remove('is-loading');
+
+        const currentPlan = String(currentSeller?.plan || '')
+            .toLowerCase();
+
+        button.textContent = currentPlan === plan
+            ? `Продлить за ${config.stars} ⭐`
+            : `Оплатить ${config.stars} ⭐`;
     }
 }
 

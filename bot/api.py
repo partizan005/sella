@@ -1774,6 +1774,131 @@ async def get_seller_profile(request):
             status=500,
         )
 
+SUBSCRIPTION_PLANS = {
+    "basic": {
+        "title": "NEVO Бизнес",
+        "description": "Подписка NEVO Бизнес на 30 дней",
+        "label": "NEVO Бизнес",
+        "stars": 100,
+    },
+    "pro": {
+        "title": "NEVO Pro",
+        "description": "Подписка NEVO Pro на 30 дней",
+        "label": "NEVO Pro",
+        "stars": 250,
+    },
+}
+
+
+async def create_subscription_invoice(request):
+    """Создаёт Telegram Stars invoice link для текущего продавца."""
+    try:
+        data = await request.json()
+
+        if check_rate_limit(
+            f"subscription:{client_ip(request)}",
+            max_calls=10,
+            window=60,
+        ):
+            return web.json_response(
+                {"ok": False, "error": "Too many requests"},
+                status=429,
+            )
+
+        init_data = data.get("init_data", "")
+        telegram_id, error = parse_and_verify_init_data(init_data)
+
+        if error:
+            return web.json_response(
+                {"ok": False, "error": error},
+                status=403,
+            )
+
+        plan = str(data.get("plan") or "").strip().lower()
+        plan_config = SUBSCRIPTION_PLANS.get(plan)
+
+        if not plan_config:
+            return web.json_response(
+                {"ok": False, "error": "Invalid plan"},
+                status=400,
+            )
+
+        seller_result = (
+            supabase.table("sellers")
+            .select("id, shop_name, plan")
+            .eq("telegram_id", str(telegram_id))
+            .limit(1)
+            .execute()
+        )
+
+        if not seller_result.data:
+            return web.json_response(
+                {"ok": False, "error": "Seller not found"},
+                status=404,
+            )
+
+        if not BOT_TOKEN:
+            return web.json_response(
+                {"ok": False, "error": "Payments are unavailable"},
+                status=503,
+            )
+
+        payload = f"sub_{plan}_{telegram_id}"
+
+        telegram_payload = {
+            "title": plan_config["title"],
+            "description": plan_config["description"],
+            "payload": payload,
+            "currency": "XTR",
+            "prices": [
+                {
+                    "label": plan_config["label"],
+                    "amount": plan_config["stars"],
+                }
+            ],
+        }
+
+        timeout = aiohttp.ClientTimeout(total=15)
+
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/createInvoiceLink",
+                json=telegram_payload,
+            ) as response:
+                telegram_result = await response.json(
+                    content_type=None
+                )
+
+        if not telegram_result.get("ok"):
+            print(
+                "[subscription_invoice] Telegram error: "
+                f"{telegram_result}",
+                flush=True,
+            )
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Не удалось создать счёт Telegram Stars",
+                },
+                status=502,
+            )
+
+        return web.json_response({
+            "ok": True,
+            "plan": plan,
+            "stars": plan_config["stars"],
+            "invoice_url": telegram_result.get("result"),
+        })
+    except Exception as error:
+        print(
+            f"[subscription_invoice] error: {error}",
+            flush=True,
+        )
+        return web.json_response(
+            {"ok": False, "error": "Internal error"},
+            status=500,
+        )
+
 async def update_shop(request):
     try:
         data = await request.json()
@@ -1888,6 +2013,8 @@ app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
 app.router.add_post("/seller-profile", get_seller_profile)
 app.router.add_route('OPTIONS', '/seller-profile', lambda r: web.Response())
+app.router.add_post("/subscription-invoice", create_subscription_invoice)
+app.router.add_route('OPTIONS', '/subscription-invoice', lambda r: web.Response())
 app.router.add_post("/update-shop", update_shop)
 app.router.add_route('OPTIONS', '/update-shop', lambda r: web.Response())
 app.router.add_post("/update-logo", update_logo)

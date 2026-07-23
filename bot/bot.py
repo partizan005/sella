@@ -143,25 +143,25 @@ async def send_subscription_menu(message: Message):
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 			[
 				InlineKeyboardButton(
-					text="📦 Бизнес — 470 Stars/мес",
+					text="📦 Бизнес — 100 Stars/30 дней",
 					callback_data="subscribe_basic"
 				)
 			],
 			[
 				InlineKeyboardButton(
-					text="🚀 Pro — 1186 Stars/мес",
+					text="🚀 Pro — 250 Stars/30 дней",
 					callback_data="subscribe_pro"
 				)
 			],
 			[
 				InlineKeyboardButton(
-					text="💳 Бизнес — 990₽ (ЮMoney)",
+					text="💳 Бизнес — 150₽ (ЮMoney)",
 					callback_data="ym_basic"
 				)
 			],
 			[
 				InlineKeyboardButton(
-					text="💳 Pro — 2490₽ (ЮMoney)",
+					text="💳 Pro — 390₽ (ЮMoney)",
 					callback_data="ym_pro"
 				)
 			],
