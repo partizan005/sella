@@ -98,6 +98,70 @@ def extract_username_from_init_data(init_data: str) -> str:
     except Exception:
         return ""
 
+
+def _seller_priority(seller: dict):
+    """Choose one stable seller row when legacy duplicates exist."""
+    status = str(seller.get("status") or "").strip().lower()
+    active = seller.get("active") is True
+    status_rank = {
+        "active": 4,
+        "pending": 3,
+        "rejected": 1,
+        "blocked": 0,
+    }.get(status, 2 if active else 1)
+    completeness = sum(
+        1
+        for key in ("shop_name", "slug", "phone", "description")
+        if str(seller.get(key) or "").strip()
+    )
+    created_at = str(seller.get("created_at") or "")
+    stable_id = str(seller.get("id") or "")
+    return (
+        status_rank,
+        1 if active else 0,
+        completeness,
+        created_at,
+        stable_id,
+    )
+
+
+def _pick_canonical_seller(rows):
+    rows = [row for row in (rows or []) if isinstance(row, dict)]
+    if not rows:
+        return None
+    return max(rows, key=_seller_priority)
+
+
+def resolve_seller_for_user(telegram_id, requested_seller_id=None):
+    """Resolve the exact owned shop, or a deterministic legacy fallback."""
+    telegram_id = str(telegram_id or "").strip()
+    requested_seller_id = str(requested_seller_id or "").strip()
+
+    if requested_seller_id:
+        result = (
+            supabase.table("sellers")
+            .select("*")
+            .eq("id", requested_seller_id)
+            .limit(1)
+            .execute()
+        )
+        seller = result.data[0] if result.data else None
+        if seller and (
+            telegram_id == str(ADMIN_CHAT_ID)
+            or str(seller.get("telegram_id") or "") == telegram_id
+        ):
+            return seller, 1
+        return None, 0
+
+    result = (
+        supabase.table("sellers")
+        .select("*")
+        .eq("telegram_id", telegram_id)
+        .execute()
+    )
+    rows = result.data or []
+    return _pick_canonical_seller(rows), len(rows)
+
 async def send_order(request):
     try:
        # ===== RATE LIMIT по IP =====
@@ -629,7 +693,7 @@ async def verify_seller(request):
                 {
                     "ok": False,
                     "error": "Too many requests",
-                    "api_version": "3C.6.2",
+                    "api_version": "3C.6.3",
                 },
                 status=429,
             )
@@ -646,7 +710,7 @@ async def verify_seller(request):
                 {
                     "ok": False,
                     "error": error,
-                    "api_version": "3C.6.2",
+                    "api_version": "3C.6.3",
                 },
                 status=403,
             )
@@ -655,21 +719,10 @@ async def verify_seller(request):
             data.get("seller_id") or ""
         ).strip()
 
-        query = supabase.table("sellers").select("*")
-
-        if (
-            str(telegram_id) == str(ADMIN_CHAT_ID)
-            and requested_seller_id
-        ):
-            query = query.eq("id", requested_seller_id)
-        else:
-            query = query.eq(
-                "telegram_id",
-                str(telegram_id),
-            )
-
-        result = query.limit(1).execute()
-        seller = result.data[0] if result.data else None
+        seller, duplicate_count = resolve_seller_for_user(
+            telegram_id,
+            requested_seller_id,
+        )
 
         if not seller:
             return web.json_response(
@@ -677,7 +730,7 @@ async def verify_seller(request):
                     "ok": False,
                     "error": "Seller not found",
                     "telegram_id": telegram_id,
-                    "api_version": "3C.6.2",
+                    "api_version": "3C.6.3",
                 },
                 status=404,
             )
@@ -686,7 +739,8 @@ async def verify_seller(request):
             "ok": True,
             "telegram_id": telegram_id,
             "seller": seller,
-            "api_version": "3C.6.2",
+            "duplicate_count": duplicate_count,
+            "api_version": "3C.6.3",
         })
     except Exception as error:
         print(
@@ -697,7 +751,7 @@ async def verify_seller(request):
             {
                 "ok": False,
                 "error": "Internal error",
-                "api_version": "3C.6.2",
+                "api_version": "3C.6.3",
             },
             status=500,
         )
@@ -859,11 +913,13 @@ async def update_order_status(request):
         if status not in ALLOWED_ORDER_STATUSES:
             return web.json_response({"ok": False, "error": "Invalid status"}, status=400)
 
-        seller_check = supabase.table("sellers").select("id").eq("telegram_id", str(caller_telegram_id)).execute()
-        if not seller_check.data:
+        seller, _ = resolve_seller_for_user(
+            caller_telegram_id, data.get("seller_id")
+        )
+        if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
 
-        seller_id = seller_check.data[0]["id"]
+        seller_id = seller["id"]
 
         order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
         if not order_check.data:
@@ -917,10 +973,9 @@ async def add_product(request):
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        seller_res = supabase.table("sellers").select("*").eq("telegram_id", str(tid)).execute()
-        if not seller_res.data:
+        seller, _ = resolve_seller_for_user(tid, data.get("seller_id"))
+        if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
-        seller = seller_res.data[0]
         if seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
             # Подтянем актуальный username из initData
@@ -1147,10 +1202,10 @@ async def update_product(request):
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(tid)).execute()
-        if not seller_res.data:
+        seller, _ = resolve_seller_for_user(tid, data.get("seller_id"))
+        if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
-        seller_id = seller_res.data[0]["id"]
+        seller_id = seller["id"]
 
         product_id = data.get("id")
         if not product_id:
@@ -1308,10 +1363,10 @@ async def delete_product(request):
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(tid)).execute()
-        if not seller_res.data:
+        seller, _ = resolve_seller_for_user(tid, data.get("seller_id"))
+        if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
-        seller_id = seller_res.data[0]["id"]
+        seller_id = seller["id"]
 
         product_id = data.get("id")
         if not product_id:
@@ -1539,8 +1594,8 @@ async def generate_description(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         # Проверка что продавец активен
-        seller_res = supabase.table("sellers").select("status").eq("telegram_id", str(tid)).execute()
-        if not seller_res.data or seller_res.data[0].get("status") != "active":
+        seller, _ = resolve_seller_for_user(tid, data.get("seller_id"))
+        if not seller or seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
 
         photo_url = data.get("photo_url")
@@ -1816,18 +1871,9 @@ async def get_seller_profile(request):
 
         requested_seller_id = str(data.get("seller_id") or "").strip()
 
-        query = supabase.table("sellers").select("*")
-
-        if (
-            str(telegram_id) == str(ADMIN_CHAT_ID)
-            and requested_seller_id
-        ):
-            query = query.eq("id", requested_seller_id)
-        else:
-            query = query.eq("telegram_id", str(telegram_id))
-
-        result = query.limit(1).execute()
-        seller = result.data[0] if result.data else None
+        seller, duplicate_count = resolve_seller_for_user(
+            telegram_id, requested_seller_id
+        )
 
         if not seller:
             return web.json_response(
@@ -1838,6 +1884,8 @@ async def get_seller_profile(request):
         return web.json_response({
             "ok": True,
             "seller": seller,
+            "duplicate_count": duplicate_count,
+            "api_version": "3C.6.3",
         })
     except Exception as error:
         print(f"[get_seller_profile] error: {error}", flush=True)
@@ -1895,15 +1943,11 @@ async def create_subscription_invoice(request):
                 status=400,
             )
 
-        seller_result = (
-            supabase.table("sellers")
-            .select("id, shop_name, plan")
-            .eq("telegram_id", str(telegram_id))
-            .limit(1)
-            .execute()
+        seller, _ = resolve_seller_for_user(
+            telegram_id, data.get("seller_id")
         )
 
-        if not seller_result.data:
+        if not seller:
             return web.json_response(
                 {"ok": False, "error": "Seller not found"},
                 status=404,
@@ -1982,10 +2026,12 @@ async def update_shop(request):
         if error:
             return web.json_response({"ok": False, "error": error}, status=403)
 
-        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(telegram_id)).execute()
-        if not seller_res.data:
+        seller, _ = resolve_seller_for_user(
+            telegram_id, data.get("seller_id")
+        )
+        if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
-        seller_id = seller_res.data[0]["id"]
+        seller_id = seller["id"]
 
         shop_name = (data.get("shop_name") or "").strip()
         if not shop_name or len(shop_name) > 100:
@@ -2050,10 +2096,12 @@ async def update_logo(request):
             return web.json_response({"ok": False, "error": "Logo url too long"}, status=400)
 
         # ownership: обновляем логотип только своего магазина
-        seller_res = supabase.table("sellers").select("id").eq("telegram_id", str(telegram_id)).execute()
-        if not seller_res.data:
+        seller, _ = resolve_seller_for_user(
+            telegram_id, data.get("seller_id")
+        )
+        if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
-        seller_id = seller_res.data[0]["id"]
+        seller_id = seller["id"]
 
         supabase.table("sellers").update({"logo": logo_url}).eq("id", seller_id).execute()
         return web.json_response({"ok": True})

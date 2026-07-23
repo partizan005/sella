@@ -27,6 +27,41 @@ storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+def _seller_priority(seller):
+	status = str(seller.get("status") or "").strip().lower()
+	active = seller.get("active") is True
+	status_rank = {
+		"active": 4,
+		"pending": 3,
+		"rejected": 1,
+		"blocked": 0,
+	}.get(status, 2 if active else 1)
+	completeness = sum(
+		1
+		for key in ("shop_name", "slug", "phone", "description")
+		if str(seller.get(key) or "").strip()
+	)
+	return (
+		status_rank,
+		1 if active else 0,
+		completeness,
+		str(seller.get("created_at") or ""),
+		str(seller.get("id") or ""),
+	)
+
+def pick_canonical_seller(rows):
+	rows = [row for row in (rows or []) if isinstance(row, dict)]
+	return max(rows, key=_seller_priority) if rows else None
+
+def get_canonical_seller(telegram_id, fields="*"):
+	result = (
+		supabase.table("sellers")
+		.select(fields)
+		.eq("telegram_id", str(telegram_id))
+		.execute()
+	)
+	return pick_canonical_seller(result.data or []), result.data or []
+
 # ===== СОСТОЯНИЯ =====
 class SellerRegistration(StatesGroup):
 	waiting_shop_name = State()
@@ -74,21 +109,15 @@ def get_seller_menu(seller_id=None, is_admin=False):
 		], resize_keyboard=True)
 
 async def send_subscription_menu(message: Message):
-	result = (
-		supabase.table("sellers")
-		.select("*")
-		.eq("telegram_id", str(message.from_user.id))
-		.execute()
-	)
+	seller, seller_rows = get_canonical_seller(message.from_user.id)
 
-	if not result.data:
+	if not seller:
 		await message.answer(
 			"Вы не зарегистрированы как продавец.",
 			reply_markup=get_main_menu()
 		)
 		return
 
-	seller = result.data[0]
 	plan = str(seller.get("plan") or "free").lower()
 	expires = seller.get("plan_expires_at")
 
@@ -240,15 +269,14 @@ async def start(message: Message, state: FSMContext):
 			await message.answer("Ошибка открытия товара.", reply_markup=get_main_menu())
 		return
 
-	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-	if result.data:
-		seller = result.data[0]
+	seller, seller_rows = get_canonical_seller(message.from_user.id)
+	if seller:
 		if seller["status"] == "active":
 			await message.answer(
 				f"👋 С возвращением, {seller['name']}!\n\n"
 				f"🏪 Ваш магазин: {seller['shop_name']}\n"
 				f"✅ Статус: Активен",
-				reply_markup=get_seller_menu(seller_id=result.data[0]['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
+				reply_markup=get_seller_menu(seller_id=seller['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
 			)
 		elif seller["status"] == "pending":
 			await message.answer(
@@ -274,12 +302,13 @@ async def start(message: Message, state: FSMContext):
 
 @dp.message(F.text == "🏪 Стать продавцом")
 async def become_seller(message: Message, state: FSMContext):
-	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-	if result.data:
-		seller = result.data[0]
-		if seller["status"] == "rejected":
-			supabase.table("sellers").delete().eq("telegram_id", str(message.from_user.id)).execute()
-		elif seller["status"] == "pending":
+	seller, seller_rows = get_canonical_seller(message.from_user.id)
+	if seller:
+		status = str(seller.get("status") or "").lower()
+		if status == "rejected":
+			# Переиспользуем отклонённую запись вместо создания дубля.
+			await state.update_data(existing_seller_id=seller.get("id"))
+		elif status == "pending":
 			await message.answer("⏳ Ваша заявка уже на рассмотрении.\n\nМы проверим данные и активируем магазин в течение 24 часов.")
 			return
 		else:
@@ -364,8 +393,12 @@ async def process_phone(message: Message, state: FSMContext):
 	if not slug:
 		slug = f"shop-{message.from_user.id}"
 
-	# Проверка уникальности slug до insert
-	slug_check = supabase.table("sellers").select("id").eq("slug", slug).execute()
+	# Проверка уникальности slug. Свою переиспользуемую запись не считаем конфликтом.
+	existing_seller_id = str(data.get("existing_seller_id") or "").strip()
+	slug_query = supabase.table("sellers").select("id").eq("slug", slug)
+	if existing_seller_id:
+		slug_query = slug_query.neq("id", existing_seller_id)
+	slug_check = slug_query.execute()
 	if slug_check.data:
 		slug = f"{slug}-{message.from_user.id}"
 
@@ -382,7 +415,23 @@ async def process_phone(message: Message, state: FSMContext):
 	}
 
 	try:
-		result = supabase.table("sellers").insert(seller_data).execute()
+		# Повторная регистрация обновляет одну запись и не создаёт дубликат.
+		if not existing_seller_id:
+			existing_seller, _ = get_canonical_seller(message.from_user.id)
+			if existing_seller:
+				existing_seller_id = str(existing_seller.get("id") or "")
+
+		if existing_seller_id:
+			seller_data.update({"status": "pending", "active": False})
+			result = (
+				supabase.table("sellers")
+				.update(seller_data)
+				.eq("id", existing_seller_id)
+				.execute()
+			)
+		else:
+			result = supabase.table("sellers").insert(seller_data).execute()
+
 		if not result.data:
 			await message.answer("❌ Ошибка при создании магазина. Попробуйте ещё раз или обратитесь в поддержку.")
 			await state.clear()
@@ -627,12 +676,14 @@ async def successful_payment(message: Message):
 		return
 	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
 	stars_paid = message.successful_payment.total_amount
-	supabase.table("sellers").update({
-		"plan": plan,
-		"plan_expires_at": expires_at,
-		"stars_paid": stars_paid,
-		"active": True
-	}).eq("telegram_id", str(message.from_user.id)).execute()
+	seller, _ = get_canonical_seller(message.from_user.id)
+	if seller:
+		supabase.table("sellers").update({
+			"plan": plan,
+			"plan_expires_at": expires_at,
+			"stars_paid": stars_paid,
+			"active": True
+		}).eq("id", seller["id"]).execute()
 	await message.answer(
 		f"🎉 Оплата прошла успешно!\n\n"
 		f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
@@ -653,24 +704,27 @@ async def super_admin(message: Message):
 
 @dp.message(F.text == "⚙️ Моя админка")
 async def my_admin(message: Message):
-	result = supabase.table("sellers").select("id, shop_name, status").eq("telegram_id", str(message.from_user.id)).execute()
-	if not result.data or result.data[0]["status"] != "active":
+	seller, seller_rows = get_canonical_seller(message.from_user.id)
+	if not seller or seller.get("status") != "active":
 		await message.answer("У вас нет доступа к админке.")
 		return
+	admin_url = (
+		"https://sella-chi.vercel.app/admin.html"
+		f"?seller_id={seller['id']}"
+	)
 	await message.answer(
-		f"🏪 {result.data[0]['shop_name']}\n\nОткройте панель управления:",
+		f"🏪 {seller['shop_name']}\n\nОткройте панель управления:",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="⚙️ Открыть управление", web_app=WebAppInfo(url="https://sella-chi.vercel.app/admin.html"))]
+			[InlineKeyboardButton(text="⚙️ Открыть управление", web_app=WebAppInfo(url=admin_url))]
 		])
 	)
 # ===== ДРУГИЕ =====
 @dp.message(F.text == "🔗 Моя ссылка")
 async def my_link(message: Message):
-	result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-	if not result.data:
+	seller, seller_rows = get_canonical_seller(message.from_user.id)
+	if not seller:
 		await message.answer("Вы не зарегистрированы как продавец.")
 		return
-	seller = result.data[0]
 	slug = seller.get("slug")
 	if not slug:
 		await message.answer("Ссылка пока не создана. Обратитесь в поддержку.")

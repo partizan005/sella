@@ -1863,6 +1863,7 @@ async function generateAIDescription() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null,
                 photo_url: photoUrl,
                 category: document.getElementById('pCategory').value,
                 brand: document.getElementById('pBrand').value,
@@ -1935,7 +1936,7 @@ function showSellerProfileError(message) {
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
             ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION}`
-            : 'Ожидаем сервер API 3C.6.2';
+            : 'Ожидаем сервер API 3C.6.3';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -1986,7 +1987,8 @@ async function loadSellerProfileFromApi(urlSellerId) {
 
     return {
         seller: result.seller,
-        apiVersion: result.api_version || 'unknown'
+        apiVersion: result.api_version || 'unknown',
+        duplicateCount: Number(result.duplicate_count) || 1
     };
 }
 
@@ -2010,6 +2012,13 @@ async function loadCurrentSeller(options = {}) {
 
         currentSeller = result.seller;
         window.NEVO_ADMIN_API_VERSION = result.apiVersion;
+        window.NEVO_SELLER_RECORD_COUNT = result.duplicateCount;
+
+        if (result.duplicateCount > 1) {
+            console.warn(
+                `[seller-profile] Found ${result.duplicateCount} legacy seller records; using ${currentSeller.id}`
+            );
+        }
 
         hideSellerProfileError();
         return currentSeller;
@@ -2326,6 +2335,7 @@ function renderProducts(items) {
 function buildQuickProductPayload(product, extraFields) {
     return {
         init_data: getTelegramInitData(),
+        seller_id: currentSeller?.id || null,
         id: product.id,
         name: product.name,
         brand: product.brand || null,
@@ -2814,6 +2824,7 @@ async function addProduct() {
     // Общий пейлоад
     const payload = {
         init_data: getTelegramInitData(),
+        seller_id: currentSeller?.id || null,
         name, brand, price, category, subcategory,
         previous_price, stock,
         description, sizes, colors,
@@ -2861,6 +2872,7 @@ async function deleteProduct(id) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             init_data: getTelegramInitData(),
+            seller_id: currentSeller?.id || null,
             id
         })
     });
@@ -3506,6 +3518,7 @@ async function saveLogo() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null,
                 logo: logoUrl
             })
         });
@@ -3603,6 +3616,7 @@ async function saveShopProfile(button) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null,
                 shop_name: newName,
                 description: newDesc,
                 instagram: newInstagram,
@@ -4168,6 +4182,7 @@ async function buySubscription(plan, button) {
             timeoutMs: 15000,
             body: JSON.stringify({
                 init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null,
                 plan
             })
         });
@@ -5003,6 +5018,7 @@ async function updateOrderStatus(orderId, status, btn) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null,
                 order_id: orderId,
                 status
             })
