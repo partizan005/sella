@@ -2722,6 +2722,8 @@ function navigateToCategory(type, options = {}) {
 
     if (typeof activeFilters !== 'undefined') {
         activeFilters.subcategory = options.subcategory || '';
+        activeFilters.presetKey = options.presetKey || '';
+        activeFilters.presetLabel = options.presetLabel || '';
         activeFilters.sortBy = options.sortBy || activeFilters.sortBy || 'newest';
         activeFilters.halalOnly = Boolean(options.halalOnly);
         activeFilters.pickupOnly = Boolean(options.pickupOnly);
@@ -3049,34 +3051,34 @@ function getHomeCategoryElements(categoryKey) {
 
 const HOME_CATEGORY_PRESETS = {
     clothes: [
-        { key: 'men', label: 'Мужская', aliases: ['муж', 'men', 'male'] },
-        { key: 'women', label: 'Женская', aliases: ['жен', 'women', 'female'] },
-        { key: 'outerwear', label: 'Верхняя одежда', aliases: ['верхн', 'куртк', 'пальто', 'пухов', 'жакет'] },
-        { key: 'homewear', label: 'Домашняя одежда', aliases: ['домаш', 'пижам', 'халат'] }
+        { key: 'men', label: 'Мужская', audience: 'men' },
+        { key: 'women', label: 'Женская', audience: 'women' },
+        { key: 'outerwear', label: 'Верхняя одежда', subcategories: ['Куртки', 'Пальто', 'Пуховики'] },
+        { key: 'homewear', label: 'Домашняя одежда', subcategories: ['Домашняя одежда', 'Пижамы', 'Халаты'] }
     ],
     shoes: [
-        { key: 'sneakers', label: 'Кроссовки', aliases: ['кроссов', 'sneaker'] },
-        { key: 'boots', label: 'Ботинки', aliases: ['ботин', 'сапог', 'boot'] },
-        { key: 'summer', label: 'Летняя обувь', aliases: ['сандал', 'босонож', 'сланц', 'летн'] },
-        { key: 'home', label: 'Домашняя обувь', aliases: ['домаш', 'тапоч'] }
+        { key: 'sneakers', label: 'Кроссовки', subcategories: ['Кроссовки'] },
+        { key: 'boots', label: 'Ботинки', subcategories: ['Ботинки', 'Сапоги'] },
+        { key: 'summer', label: 'Летняя обувь', subcategories: ['Сандалии', 'Босоножки', 'Сланцы'] },
+        { key: 'home', label: 'Домашняя обувь', subcategories: ['Тапочки', 'Домашняя обувь'] }
     ],
     beauty: [
-        { key: 'care', label: 'Уход', aliases: ['уход', 'крем', 'сыворот', 'маск'] },
-        { key: 'makeup', label: 'Макияж', aliases: ['макияж', 'помад', 'туш', 'тональ'] },
-        { key: 'hair', label: 'Для волос', aliases: ['волос', 'шампун', 'бальзам'] },
-        { key: 'body', label: 'Для тела', aliases: ['тело', 'body', 'лосьон', 'скраб'] }
+        { key: 'care', label: 'Уход', subcategories: ['Уход за лицом'] },
+        { key: 'makeup', label: 'Макияж', subcategories: ['Макияж'] },
+        { key: 'hair', label: 'Для волос', subcategories: ['Уход за волосами'] },
+        { key: 'body', label: 'Для тела', subcategories: ['Уход за телом'] }
     ],
     accessories: [
-        { key: 'bags', label: 'Сумки', aliases: ['сумк', 'клатч', 'рюкзак', 'bag'] },
-        { key: 'jewelry', label: 'Украшения', aliases: ['украшен', 'кольц', 'браслет', 'серьг'] },
-        { key: 'watches', label: 'Часы', aliases: ['час', 'watch'] },
-        { key: 'glasses', label: 'Очки', aliases: ['очки', 'очк', 'glasses'] }
+        { key: 'bags', label: 'Сумки', subcategories: ['Сумки', 'Кошельки', 'Рюкзаки'] },
+        { key: 'jewelry', label: 'Украшения', subcategories: ['Украшения'] },
+        { key: 'watches', label: 'Часы', subcategories: ['Часы'] },
+        { key: 'glasses', label: 'Очки', subcategories: ['Очки'] }
     ],
     perfume: [
-        { key: 'women', label: 'Женские', aliases: ['жен', 'women', 'female'] },
-        { key: 'men', label: 'Мужские', aliases: ['муж', 'men', 'male'] },
-        { key: 'unisex', label: 'Унисекс', aliases: ['унисекс', 'unisex'] },
-        { key: 'niche', label: 'Нишевые', aliases: ['нишев', 'niche'] }
+        { key: 'women', label: 'Женские', subcategories: ['Женский'] },
+        { key: 'men', label: 'Мужские', subcategories: ['Мужской'] },
+        { key: 'unisex', label: 'Унисекс', subcategories: ['Унисекс'] },
+        { key: 'niche', label: 'Нишевые', subcategories: ['Селективная', 'Нишевые'] }
     ]
 };
 
@@ -3087,36 +3089,37 @@ function normalizeHomeCategoryText(value) {
         .trim();
 }
 
-function getHomePresetSearchText(product) {
-    return normalizeHomeCategoryText([
-        product?.subcategory,
-        product?.name,
-        product?.description,
-        product?.brand
-    ].filter(Boolean).join(' '));
+function getProductAudience(product) {
+    return String(product?.extra_fields?.audience || '').trim().toLowerCase();
+}
+
+function matchesHomeCategoryPreset(product, categoryKey, presetKey) {
+    const preset = (HOME_CATEGORY_PRESETS[categoryKey] || [])
+        .find(item => item.key === presetKey);
+
+    if (!preset || product?.category !== categoryKey) return false;
+
+    if (preset.audience) {
+        return getProductAudience(product) === preset.audience;
+    }
+
+    if (Array.isArray(preset.subcategories)) {
+        const subcategory = String(product?.subcategory || '').trim();
+        return preset.subcategories.includes(subcategory);
+    }
+
+    return false;
 }
 
 function getHomePresetMatches(categoryKey, preset) {
-    return getHomeCategoryProducts(categoryKey).filter(product => {
-        const text = getHomePresetSearchText(product);
-        return preset.aliases.some(alias => text.includes(normalizeHomeCategoryText(alias)));
-    });
+    return getHomeCategoryProducts(categoryKey)
+        .filter(product => matchesHomeCategoryPreset(product, categoryKey, preset.key));
 }
 
 function getHomePresetImage(categoryKey, preset) {
     const config = HOME_CATEGORY_CONFIG[categoryKey];
     const match = getHomePresetMatches(categoryKey, preset)[0];
     return match ? getHomeProductImage(match, config.image) : config.image;
-}
-
-function resolveHomePresetSubcategory(categoryKey, preset) {
-    const values = [...new Set(
-        getHomePresetMatches(categoryKey, preset)
-            .map(product => String(product.subcategory || '').trim())
-            .filter(Boolean)
-    )];
-
-    return values.length === 1 ? values[0] : '';
 }
 
 function openHomeCategoryPreset(categoryKey, presetKey) {
@@ -3128,13 +3131,11 @@ function openHomeCategoryPreset(categoryKey, presetKey) {
         return;
     }
 
-    const subcategory = resolveHomePresetSubcategory(categoryKey, preset);
-
-    if (subcategory) {
-        openHomeSubcategory(categoryKey, subcategory);
-    } else {
-        openCategory(categoryKey);
-    }
+    closeAllCategoriesSheet();
+    navigateToCategory(categoryKey, {
+        presetKey,
+        presetLabel: preset.label
+    });
 }
 
 function renderHomeCategoryPanel(categoryKey) {
@@ -3380,6 +3381,7 @@ const { data, error } = await query;
             const normalized = data
                 .filter(item => {
                     const s = item.sellers;
+                    if (item?.extra_fields?.is_published === false) return false;
                     if (!s) return true;
                     if (s.active === false) return false;
                     if (s.plan_expires_at && new Date(s.plan_expires_at) < now) return false;
@@ -3539,13 +3541,13 @@ const FILTERS_KEY = 'nevo_catalog_filters_v1';
 let activeFilters = (() => {
     try {
         const s = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
-        return { subcategory:'', sortBy: s.sortBy || 'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false };
-    } catch { return { subcategory:'', sortBy:'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false }; }
+        return { subcategory:'', presetKey:'', presetLabel:'', sortBy: s.sortBy || 'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false };
+    } catch { return { subcategory:'', presetKey:'', presetLabel:'', sortBy:'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false }; }
 })();
 
 function countActiveFilters() {
     let n = 0;
-    if (activeFilters.subcategory) n++;
+    if (activeFilters.subcategory || activeFilters.presetKey) n++;
     if (activeFilters.halalOnly) n++;
     if (activeFilters.pickupCity) n++;
     if (activeFilters.onlyDiscount) n++;
@@ -3555,12 +3557,18 @@ function countActiveFilters() {
 }
 
 function resetFilters() {
-    activeFilters = { subcategory:'', sortBy:'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false };
+    activeFilters = { subcategory:'', presetKey:'', presetLabel:'', sortBy:'newest', halalOnly:false, pickupOnly:false, pickupCity:'', onlyDiscount:false, inStock:false };
     try { localStorage.setItem(FILTERS_KEY, JSON.stringify({sortBy:'newest'})); } catch {}
 }
 
 function setFilter(key, value) {
     activeFilters[key] = value;
+
+    if (key === 'subcategory') {
+        activeFilters.presetKey = '';
+        activeFilters.presetLabel = '';
+    }
+
     if (key === 'sortBy') {
         try { localStorage.setItem(FILTERS_KEY, JSON.stringify({sortBy: value})); } catch {}
     }
@@ -3569,9 +3577,27 @@ function setFilter(key, value) {
     }
 }
 
+function resetCategoryPresetFilter() {
+    activeFilters.presetKey = '';
+    activeFilters.presetLabel = '';
+
+    if (currentCategory && ['clothes','beauty','shoes','accessories','perfume'].includes(currentCategory)) {
+        loadProducts(currentCategory);
+    }
+}
+
 function applyCategoryFilters(items) {
     let result = [...items];
-    if (activeFilters.subcategory) result = result.filter(i => i.subcategory === activeFilters.subcategory);
+
+    if (activeFilters.presetKey) {
+        result = result.filter(item =>
+            matchesHomeCategoryPreset(item, currentCategory, activeFilters.presetKey)
+        );
+    }
+
+    if (activeFilters.subcategory) {
+        result = result.filter(i => i.subcategory === activeFilters.subcategory);
+    }
     if (activeFilters.halalOnly) result = result.filter(i => i.is_halal);
     if (activeFilters.pickupCity) result = result.filter(i => i.pickup_city === activeFilters.pickupCity);
     if (activeFilters.onlyDiscount) result = result.filter(i => i.previous_price && Number(i.previous_price) > Number(i.price));
@@ -3608,7 +3634,10 @@ function renderCategoryFilters(category, allItems, filteredCount) {
 
     const subChips = subs.length > 0
         ? `<div class="filter-chips">
-            <button class="filter-chip ${!activeFilters.subcategory ? 'active' : ''}" onclick="setFilter('subcategory','')">Все</button>
+            ${activeFilters.presetKey
+                ? `<button class="filter-chip active" onclick="resetCategoryPresetFilter()">${escHtml(activeFilters.presetLabel)} · Сбросить</button>`
+                : `<button class="filter-chip ${!activeFilters.subcategory ? 'active' : ''}" onclick="setFilter('subcategory','')">Все</button>`
+            }
             ${subs.map(s => `<button class="filter-chip ${activeFilters.subcategory === s ? 'active' : ''}" onclick="setFilter('subcategory',${inlineJsArg(s)})">${escHtml(s)}</button>`).join('')}
         </div>` : '';
 

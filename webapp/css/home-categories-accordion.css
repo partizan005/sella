@@ -613,3 +613,18 @@ body.theme-dark-premium .all-categories-close {
         animation: none !important;
     }
 }
+
+
+/* Exact category presets: clear tap feedback */
+.home-subcategory-card {
+    border-radius: 19px;
+}
+
+.home-subcategory-card:active {
+    background: rgba(91, 92, 226, 0.06);
+}
+
+.home-subcategory-card:focus-visible {
+    outline: 2px solid rgba(91, 92, 226, 0.55);
+    outline-offset: 3px;
+}

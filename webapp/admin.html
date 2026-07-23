@@ -291,7 +291,25 @@
                 <input id="productsSearch" placeholder="Поиск товара" oninput="filterProducts(this.value)">
             </label>
         </div>
-        <div class="products-list" id="productsList">
+        <div class="admin-product-filter-rail" id="adminProductFilterRail">
+            <button class="active" type="button" data-product-filter="all" onclick="setAdminProductFilter('all')">
+                Все <span id="productFilterAllCount">0</span>
+            </button>
+            <button type="button" data-product-filter="published" onclick="setAdminProductFilter('published')">
+                В продаже <span id="productFilterPublishedCount">0</span>
+            </button>
+            <button type="button" data-product-filter="hidden" onclick="setAdminProductFilter('hidden')">
+                Скрытые <span id="productFilterHiddenCount">0</span>
+            </button>
+            <button type="button" data-product-filter="low" onclick="setAdminProductFilter('low')">
+                Заканчиваются <span id="productFilterLowCount">0</span>
+            </button>
+            <button type="button" data-product-filter="unclassified" onclick="setAdminProductFilter('unclassified')">
+                Нужно заполнить <span id="productFilterUnclassifiedCount">0</span>
+            </button>
+        </div>
+
+        <div class="products-list admin-products-list" id="productsList">
             <div class="empty">Загрузка...</div>
         </div>
 
@@ -442,9 +460,9 @@
 let currentSeller = null;
 // ============ КОНСТАНТЫ ФОРМЫ ТОВАРА ============
 const SUBCATEGORIES = {
-    clothes: ['Платья','Рубашки','Футболки','Брюки','Юбки','Куртки','Пальто','Свитеры','Худи','Костюмы','Бельё','Спортивная','Хиджабы','Абайи','Платки','Никабы','Туники'],
-    shoes: ['Кроссовки','Ботинки','Туфли','Сандалии','Сапоги','Тапочки','Балетки'],
-    accessories: ['Сумки','Кошельки','Ремни','Шапки','Шарфы','Перчатки','Украшения','Часы','Очки'],
+    clothes: ['Платья','Рубашки','Футболки','Брюки','Юбки','Куртки','Пальто','Пуховики','Свитеры','Худи','Костюмы','Бельё','Спортивная','Домашняя одежда','Пижамы','Халаты','Хиджабы','Абайи','Платки','Никабы','Туники'],
+    shoes: ['Кроссовки','Ботинки','Туфли','Сандалии','Босоножки','Сланцы','Сапоги','Тапочки','Домашняя обувь','Балетки'],
+    accessories: ['Сумки','Кошельки','Рюкзаки','Ремни','Шапки','Шарфы','Перчатки','Украшения','Часы','Очки'],
     beauty: ['Уход за лицом','Уход за телом','Макияж','Уход за волосами','Маникюр','Парфюм для тела'],
     perfume: ['Женский','Мужской','Унисекс','Селективная','Арабская']
 };
@@ -466,11 +484,57 @@ const SPEC_TEMPLATES = {
 };
 
 const CATEGORY_EXTRA = {
-    perfume: [{key:'volume_ml',label:'Объём (мл)',type:'number',ph:'50'},{key:'concentration',label:'Концентрация',type:'select',opts:['Parfum','EDP','EDT','EDC']}],
-    beauty: [{key:'volume_ml',label:'Объём (мл/г)',type:'number',ph:'100'},{key:'expiry_months',label:'Срок годности (мес)',type:'number',ph:'24'}],
-    clothes: [{key:'season',label:'Сезон',type:'select',opts:['Лето','Зима','Демисезон','Всесезон']},{key:'fit',label:'Посадка',type:'select',opts:['Slim','Regular','Oversize','Loose']}],
-    shoes: [{key:'insole_cm',label:'Стелька (см)',type:'number',ph:'25.5'},{key:'season',label:'Сезон',type:'select',opts:['Лето','Зима','Демисезон','Всесезон']}],
-    accessories: []
+    perfume: [
+        {key:'volume_ml',label:'Объём (мл)',type:'number',ph:'50'},
+        {key:'concentration',label:'Концентрация',type:'select',opts:['Parfum','EDP','EDT','EDC']}
+    ],
+    beauty: [
+        {key:'volume_ml',label:'Объём (мл/г)',type:'number',ph:'100'},
+        {key:'expiry_months',label:'Срок годности (мес)',type:'number',ph:'24'}
+    ],
+    clothes: [
+        {
+            key:'audience',
+            label:'Для кого',
+            type:'select',
+            required:true,
+            opts:[
+                {value:'men',label:'Мужская'},
+                {value:'women',label:'Женская'},
+                {value:'unisex',label:'Унисекс'},
+                {value:'kids',label:'Детская'}
+            ]
+        },
+        {key:'season',label:'Сезон',type:'select',opts:['Лето','Зима','Демисезон','Всесезон']},
+        {key:'fit',label:'Посадка',type:'select',opts:['Slim','Regular','Oversize','Loose']}
+    ],
+    shoes: [
+        {
+            key:'audience',
+            label:'Для кого',
+            type:'select',
+            opts:[
+                {value:'men',label:'Мужская'},
+                {value:'women',label:'Женская'},
+                {value:'unisex',label:'Унисекс'},
+                {value:'kids',label:'Детская'}
+            ]
+        },
+        {key:'insole_cm',label:'Стелька (см)',type:'number',ph:'25.5'},
+        {key:'season',label:'Сезон',type:'select',opts:['Лето','Зима','Демисезон','Всесезон']}
+    ],
+    accessories: [
+        {
+            key:'audience',
+            label:'Для кого',
+            type:'select',
+            opts:[
+                {value:'men',label:'Мужская'},
+                {value:'women',label:'Женская'},
+                {value:'unisex',label:'Унисекс'}
+            ]
+        }
+    ]
 };
 
 // ============ СОСТОЯНИЕ ФОРМЫ ============
@@ -519,9 +583,16 @@ function renderExtraFields(cat) {
     block.style.display = 'block';
     grid.innerHTML = fields.map(f => {
         if (f.type === 'select') {
-            return `<div><div class="form-label" style="font-size:11px;">${f.label}</div>
-                <select class="form-input" id="extra_${f.key}" onchange="saveDraft()">
-                    <option value="">—</option>${f.opts.map(o => `<option value="${o}">${o}</option>`).join('')}
+            const requiredMark = f.required ? ' <span style="color:#C84B5A;">*</span>' : '';
+            const options = f.opts.map(option => {
+                const value = typeof option === 'object' ? option.value : option;
+                const label = typeof option === 'object' ? option.label : option;
+                return `<option value="${escHtml(String(value))}">${escHtml(String(label))}</option>`;
+            }).join('');
+
+            return `<div><div class="form-label" style="font-size:11px;">${f.label}${requiredMark}</div>
+                <select class="form-input" id="extra_${f.key}" onchange="updateFormProgress();saveDraft()">
+                    <option value="">— Не выбрано —</option>${options}
                 </select></div>`;
         }
         return `<div><div class="form-label" style="font-size:11px;">${f.label}</div>
@@ -753,6 +824,11 @@ function updateFormProgress() {
         { ok: !!document.getElementById('pPrice').value, weight: 15, hint: 'Укажите цену' },
         { ok: uploadedPhotos.length > 0, weight: 20, hint: 'Добавьте хотя бы 1 фото' },
         { ok: !!document.getElementById('pDesc').value.trim(), weight: 15, hint: 'Напишите описание' },
+        {
+            ok: document.getElementById('pCategory').value !== 'clothes' || !!document.getElementById('extra_audience')?.value,
+            weight: 10,
+            hint: 'Укажите, для кого товар'
+        },
         { ok: !!document.getElementById('pSubcategory').value, weight: 10, hint: 'Выберите подкатегорию' },
         { ok: selectedSizes.length > 0 || ['beauty','perfume'].includes(document.getElementById('pCategory').value), weight: 10, hint: 'Добавьте размеры' },
         { ok: specsRows.filter(r => r.key && r.val).length >= 2, weight: 10, hint: 'Добавьте 2+ характеристики' },
@@ -1002,140 +1078,317 @@ function formatCategoryLabel(value) {
 }
 
 let allProducts = [];
+let adminProductFilter = 'all';
+let adminProductSearch = '';
+
+function isAdminProductPublished(product) {
+    return product?.extra_fields?.is_published !== false;
+}
+
+function isAdminProductClassified(product) {
+    const category = normalizeCategory(product?.category);
+    const hasSubcategory = Boolean(String(product?.subcategory || '').trim());
+
+    if (!hasSubcategory) return false;
+    if (category === 'clothes') {
+        return Boolean(String(product?.extra_fields?.audience || '').trim());
+    }
+
+    return true;
+}
+
+function getAdminAudienceLabel(value) {
+    const labels = {
+        men: 'Мужская',
+        women: 'Женская',
+        unisex: 'Унисекс',
+        kids: 'Детская'
+    };
+
+    return labels[String(value || '').toLowerCase()] || '';
+}
+
+function updateAdminProductFilterCounts() {
+    const products = Array.isArray(allProducts) ? allProducts : [];
+
+    const counts = {
+        all: products.length,
+        published: products.filter(isAdminProductPublished).length,
+        hidden: products.filter(product => !isAdminProductPublished(product)).length,
+        low: products.filter(product => {
+            const stock = getAdminProductStock(product);
+            return stock > 0 && stock <= 5;
+        }).length,
+        unclassified: products.filter(product => !isAdminProductClassified(product)).length
+    };
+
+    Object.entries(counts).forEach(([key, value]) => {
+        const id = `productFilter${key.charAt(0).toUpperCase()}${key.slice(1)}Count`;
+        const element = document.getElementById(id);
+        if (element) element.textContent = String(value);
+    });
+}
+
+function getFilteredAdminProducts() {
+    const query = adminProductSearch.trim().toLowerCase();
+
+    return (Array.isArray(allProducts) ? allProducts : []).filter(product => {
+        if (query) {
+            const haystack = [
+                product.name,
+                product.brand,
+                product.article,
+                product.subcategory
+            ].filter(Boolean).join(' ').toLowerCase();
+
+            if (!haystack.includes(query)) return false;
+        }
+
+        if (adminProductFilter === 'published') return isAdminProductPublished(product);
+        if (adminProductFilter === 'hidden') return !isAdminProductPublished(product);
+
+        if (adminProductFilter === 'low') {
+            const stock = getAdminProductStock(product);
+            return stock > 0 && stock <= 5;
+        }
+
+        if (adminProductFilter === 'unclassified') {
+            return !isAdminProductClassified(product);
+        }
+
+        return true;
+    });
+}
+
+function renderAdminProductsView() {
+    updateAdminProductFilterCounts();
+    renderProducts(getFilteredAdminProducts());
+
+    document.querySelectorAll('[data-product-filter]').forEach(button => {
+        button.classList.toggle('active', button.dataset.productFilter === adminProductFilter);
+    });
+}
 
 async function loadProducts() {
-if (!currentSeller) await loadCurrentSeller();
-if (!currentSeller) {
-document.getElementById('productsList').innerHTML = '<div class="empty">Нет доступа</div>';
-return;
-}
-const { data, error } = await db.from('products').select('*').eq('seller_id', currentSeller.id).order('created_at', { ascending: false });
-allProducts = data || [];
+    if (!currentSeller) await loadCurrentSeller();
 
-const plan = currentSeller?.plan || 'free';
-const limits = { free: 5, basic: 30, pro: Infinity, vip: Infinity };
-const limit = limits[plan] || 5;
-const count = allProducts.length;
-const counter = document.getElementById('productsCounter');
-if (counter) counter.textContent = limit === Infinity ? `${count} товаров` : `${count} / ${limit} товаров`;
+    if (!currentSeller) {
+        document.getElementById('productsList').innerHTML = '<div class="empty">Нет доступа</div>';
+        return;
+    }
 
-renderProducts(allProducts);
-updateAdminDashboardProductMetrics();
-// Загружаем аналитику
-loadProductStats(data.map(p => p.id));
-const brands = [...new Set(allProducts.map(p => p.brand).filter(Boolean))];
+    const { data, error } = await db.from('products')
+        .select('*')
+        .eq('seller_id', currentSeller.id)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        document.getElementById('productsList').innerHTML = '<div class="empty">Не удалось загрузить товары</div>';
+        return;
+    }
+
+    allProducts = data || [];
+
+    const plan = currentSeller?.plan || 'free';
+    const limits = { free: 5, basic: 30, pro: Infinity, vip: Infinity };
+    const limit = limits[plan] || 5;
+    const count = allProducts.length;
+    const counter = document.getElementById('productsCounter');
+
+    if (counter) {
+        counter.textContent = limit === Infinity
+            ? `${count} товаров`
+            : `${count} / ${limit} товаров`;
+    }
+
+    renderAdminProductsView();
+    updateAdminDashboardProductMetrics();
+
+    loadProductStats(allProducts.map(product => product.id));
+
+    const brands = [...new Set(allProducts.map(product => product.brand).filter(Boolean))];
     const datalist = document.getElementById('brandsList');
-    if (datalist) datalist.innerHTML = brands.map(b => `<option value="${escHtml(b)}">`).join('');
+    if (datalist) {
+        datalist.innerHTML = brands.map(brand => `<option value="${escHtml(brand)}">`).join('');
+    }
 }
 
 function renderProducts(items) {
     const list = document.getElementById('productsList');
+
     if (!items || items.length === 0) {
-        list.innerHTML = '<div class="empty">Товаров пока нет</div>';
+        const message = adminProductFilter === 'unclassified'
+            ? 'Все товары классифицированы'
+            : adminProductFilter === 'hidden'
+                ? 'Скрытых товаров нет'
+                : 'Товары не найдены';
+
+        list.innerHTML = `
+            <div class="admin-products-empty">
+                <i data-lucide="package-search"></i>
+                <strong>${message}</strong>
+                <span>Измените фильтр или добавьте новый товар.</span>
+            </div>
+        `;
+
+        if (window.renderLucide) window.renderLucide();
         return;
     }
+
     list.innerHTML = items.map(item => {
         const category = normalizeCategory(item.category);
         const stats = window._productStats?.[item.id] || { view: 0, favorite: 0, cart: 0, order: 0 };
+        const stock = getAdminProductStock(item);
+        const published = isAdminProductPublished(item);
+        const classified = isAdminProductClassified(item);
+        const audience = getAdminAudienceLabel(item.extra_fields?.audience);
+        const image = safeHttpsUrl(item.photo);
 
-        // В наличии / нет
-        let inStock = true;
-        if (item.stock_status === 'out_of_stock' || item.stock_status === 'archived') {
-            inStock = false;
-        } else if (typeof item.stock === 'number' && item.stock <= 0) {
-            inStock = false;
-        } else if (item.size_stock && typeof item.size_stock === 'object') {
-            const total = Object.values(item.size_stock).reduce((s, v) => s + (Number(v) || 0), 0);
-            if (total === 0 && (item.stock === null || item.stock === undefined)) {
-                inStock = false;
-            }
+        let stockTone = 'ok';
+        let stockText = `${stock} шт.`;
+
+        if (stock <= 0) {
+            stockTone = 'out';
+            stockText = 'Нет в наличии';
+        } else if (stock <= 5) {
+            stockTone = 'low';
+            stockText = `Осталось ${stock}`;
         }
 
-        const statusClass = inStock ? '' : 'inactive';
-        const statusText  = inStock ? 'В наличии' : 'Нет в наличии';
-
         return `
-        <div class="product-row">
-            <div class="product-row-top">
-                <div class="product-row-photo">
-                    ${safeHttpsUrl(item.photo)
-                        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="">`
-                        : escHtml(item.icon || '🛍')}
-                </div>
-                <div class="product-row-info">
-                    <div class="product-row-header">
-                        <div class="product-row-name">${escHtml(item.name)}</div>
-                        <div class="product-row-status ${statusClass}">
-                            <span class="dot"></span>${statusText}
+            <article class="admin-product-card ${published ? '' : 'is-hidden'}">
+                <div class="admin-product-card-main">
+                    <button class="admin-product-image" type="button" onclick="editProduct(${inlineJsArg(item.id)})" aria-label="Редактировать товар">
+                        ${image
+                            ? `<img src="${escHtml(image)}" alt="" loading="lazy">`
+                            : `<span>${escHtml(item.icon || '🛍')}</span>`
+                        }
+                    </button>
+
+                    <div class="admin-product-content">
+                        <div class="admin-product-topline">
+                            <div class="admin-product-name">${escHtml(item.name || 'Товар')}</div>
+                            <button
+                                class="admin-publish-toggle ${published ? 'active' : ''}"
+                                type="button"
+                                onclick="toggleProductPublished(${inlineJsArg(item.id)}, event)"
+                                aria-label="${published ? 'Скрыть товар' : 'Опубликовать товар'}"
+                                aria-pressed="${published}"
+                            >
+                                <span></span>
+                            </button>
+                        </div>
+
+                        <div class="admin-product-meta">
+                            ${item.subcategory ? `<span>${escHtml(item.subcategory)}</span>` : ''}
+                            ${audience ? `<span>${escHtml(audience)}</span>` : ''}
+                            ${!classified ? `<span class="needs-info">Нужно заполнить</span>` : ''}
+                        </div>
+
+                        <div class="admin-product-price-row">
+                            <strong>${Number(item.price || 0).toLocaleString('ru-RU')} ₽</strong>
+                            <em class="stock-${stockTone}">${stockText}</em>
+                        </div>
+
+                        <div class="admin-product-performance">
+                            <span><i data-lucide="eye"></i>${stats.view || 0}</span>
+                            <span><i data-lucide="heart"></i>${stats.favorite || 0}</span>
+                            <span><i data-lucide="shopping-bag"></i>${stats.cart || 0}</span>
+                            <span><i data-lucide="circle-check"></i>${stats.order || 0}</span>
                         </div>
                     </div>
-                    <div class="product-row-cat">${formatCategoryLabel(category)}${item.sizes ? ' · ' + escHtml(item.sizes) : ''}</div>
-                    <div class="product-row-price">${Number(item.price).toLocaleString()} ₽</div>
-                    <div class="product-row-stats">
-                        <span class="stat stat-view">
-                            <i data-lucide="eye" class="lucide-stat"></i>
-                            ${stats.view}
-                        </span>
-                        <span class="stat stat-fav">
-                            <i data-lucide="heart" class="lucide-stat"></i>
-                            ${stats.favorite}
-                        </span>
-                        <span class="stat stat-cart">
-                            <i data-lucide="shopping-bag" class="lucide-stat"></i>
-                            ${stats.cart}
-                        </span>
-                        <span class="stat stat-ok">
-                            <i data-lucide="check" class="lucide-stat"></i>
-                            ${stats.order}
-                        </span>
-                    </div>
                 </div>
-            </div>
-            <div class="product-row-actions">
-                <button class="btn-edit" onclick="editProduct(${inlineJsArg(item.id)})">
-                    <i data-lucide="pencil" class="lucide-action"></i>
-                    Изменить
-                </button>
-                <button class="btn-delete" onclick="deleteProduct(${inlineJsArg(item.id)})">
-                    <i data-lucide="trash-2" class="lucide-action"></i>
-                    Удалить
-                </button>
-            </div>
-        </div>`;
+
+                <footer class="admin-product-card-actions">
+                    <button type="button" onclick="editProduct(${inlineJsArg(item.id)})">
+                        <i data-lucide="pencil"></i>
+                        Изменить
+                    </button>
+                    <button type="button" onclick="deleteProduct(${inlineJsArg(item.id)})">
+                        <i data-lucide="trash-2"></i>
+                        Удалить
+                    </button>
+                </footer>
+            </article>
+        `;
     }).join('');
+
+    if (window.renderLucide) window.renderLucide();
 }
-async function loadProductStats(productIds) {
-    if (!productIds || !productIds.length) return;
+
+function buildQuickProductPayload(product, extraFields) {
+    return {
+        init_data: getTelegramInitData(),
+        id: product.id,
+        name: product.name,
+        brand: product.brand || null,
+        price: Number(product.price),
+        category: normalizeCategory(product.category),
+        subcategory: product.subcategory || null,
+        previous_price: product.previous_price || null,
+        stock: Number(product.stock) || 0,
+        description: product.description || null,
+        sizes: product.sizes || null,
+        colors: product.colors || null,
+        size_stock: product.size_stock || null,
+        specs: product.specs || null,
+        extra_fields: extraFields,
+        is_halal: Boolean(product.is_halal),
+        photo: product.photo || null,
+        photos: Array.isArray(product.photos) ? product.photos : [],
+        video_url: product.video_url || null
+    };
+}
+
+async function toggleProductPublished(id, event) {
+    event?.stopPropagation();
+
+    const product = allProducts.find(item => String(item.id) === String(id));
+    if (!product) return;
+
+    const currentState = isAdminProductPublished(product);
+    const nextState = !currentState;
+    const extraFields = {
+        ...(product.extra_fields || {}),
+        is_published: nextState
+    };
+
+    product.extra_fields = extraFields;
+    renderAdminProductsView();
+
     try {
-        const { data } = await db.from('product_events')
-            .select('product_id, event_type')
-            .in('product_id', productIds);
-
-        if (!data) return;
-
-        const stats = {};
-        productIds.forEach(id => {
-            stats[id] = { view: 0, favorite: 0, cart: 0, order: 0 };
+        const response = await apiFetch('/update-product', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildQuickProductPayload(product, extraFields))
         });
 
-        data.forEach(e => {
-            if (stats[e.product_id]) {
-                stats[e.product_id][e.event_type] = (stats[e.product_id][e.event_type] || 0) + 1;
-            }
-        });
+        const result = await response.json();
 
-        window._productStats = stats;
-        renderProducts(allProducts);
+        if (!result.ok) {
+            throw new Error(result.error || 'Не удалось обновить товар');
+        }
+
+        showToast(nextState ? 'Товар опубликован' : 'Товар скрыт');
         updateAdminDashboardProductMetrics();
-    } catch(e) {
-        console.warn('stats error:', e);
+    } catch (error) {
+        product.extra_fields = {
+            ...(product.extra_fields || {}),
+            is_published: currentState
+        };
+        renderAdminProductsView();
+        showToast('Не удалось изменить публикацию');
     }
 }
 
+function setAdminProductFilter(filter) {
+    adminProductFilter = filter;
+    renderAdminProductsView();
+}
+
 function filterProducts(query) {
-    const q = query.trim().toLowerCase();
-    if (!q) { renderProducts(allProducts); return; }
-    renderProducts(allProducts.filter(item => item.name.toLowerCase().includes(q)));
+    adminProductSearch = String(query || '');
+    renderAdminProductsView();
 }
 
 async function addProduct() {
@@ -1184,6 +1437,20 @@ async function addProduct() {
     if (!price || price <= 0) { showToast('Укажите цену'); return; }
     if (previous_price && previous_price <= price) { showToast('Старая цена должна быть больше текущей'); return; }
     if (!description) { showToast('Добавьте описание'); return; }
+
+    const requiredExtraFields = (CATEGORY_EXTRA[category] || []).filter(field => field.required);
+    for (const field of requiredExtraFields) {
+        if (!extra_fields[field.key]) {
+            showToast(`Укажите поле «${field.label}»`);
+            const target = document.getElementById(`extra_${field.key}`);
+            if (target) {
+                target.focus();
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            return;
+        }
+    }
+
     if (uploadedPhotos.length === 0 && !editingProductId) { showToast('Добавьте хотя бы 1 фото'); return; }
 
     // Загрузка фото
@@ -1658,6 +1925,7 @@ function setAdminOrderBadges(count) {
 function updateAdminDashboardProductMetrics() {
     const products = Array.isArray(allProducts) ? allProducts : [];
     const activeProducts = products.filter(product => {
+        if (!isAdminProductPublished(product)) return false;
         if (product.stock_status === 'archived' || product.stock_status === 'out_of_stock') return false;
         return getAdminProductStock(product) > 0;
     });
@@ -1690,6 +1958,7 @@ function renderAdminAttention() {
         return stock > 0 && stock <= 5;
     }).length;
     const outOfStock = products.filter(product => getAdminProductStock(product) <= 0).length;
+    const unclassified = products.filter(product => !isAdminProductClassified(product)).length;
 
     const items = [];
 
@@ -1718,8 +1987,18 @@ function renderAdminAttention() {
             icon: 'package-x',
             tone: 'danger',
             title: `${outOfStock} товаров без остатка`,
-            text: 'Обновите наличие или архивируйте',
+            text: 'Обновите наличие или скройте товар',
             action: "switchTab('products')"
+        });
+    }
+
+    if (unclassified > 0) {
+        items.push({
+            icon: 'list-checks',
+            tone: 'warning',
+            title: `${unclassified} товаров нужно классифицировать`,
+            text: 'Заполните подкатегорию и поле «Для кого»',
+            action: "setAdminProductFilter('unclassified'); switchTab('products')"
         });
     }
 
