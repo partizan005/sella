@@ -1,6 +1,6 @@
         :root {
-            --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
-            --font-display: "Manrope", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+            --font-ui: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-display: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }   
         body.theme-neutral {
             --bg: #F7F8FC;
@@ -1541,7 +1541,7 @@ letter-spacing: -0.1px;
             color: var(--text);
             background: var(--surface);
             outline: none;
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-ui);
         }
         .search-input:focus { border-color: var(--accent); }
         .search-results-grid {
@@ -2387,7 +2387,7 @@ img {
             color: var(--text);
             outline: none;
             transition: border-color 0.2s ease;
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-ui);
         }
         .order-input:focus { border-color: var(--accent); }
         .order-input::placeholder { color: var(--text-secondary); }

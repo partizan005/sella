@@ -279,7 +279,7 @@ body.theme-neutral .page-content {
     height: 50px;
     box-sizing: border-box;
     border-radius: 15px !important;
-    font-family: Inter, sans-serif;
+    font-family: var(--font-ui);
     font-size: 11px !important;
     font-weight: 800 !important;
     white-space: nowrap;

@@ -136,10 +136,7 @@ body.theme-neutral [style*="#C7A98B"] {
     border-color: #5B5CE2 !important;
 }
 
-/* Cleaner mobile rhythm closer to the concept board */
-body.theme-neutral .page-content {
-    padding-bottom: 102px;
-}
+/* Page bottom spacing is owned by individual screens. */
 
 body.theme-neutral .home-section {
     margin-top: 16px;

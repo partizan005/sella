@@ -25,7 +25,7 @@ body.all-categories-open {
 
 .home-categories-title {
     color: #22273A;
-    font-family: Manrope, Inter, sans-serif;
+    font-family: var(--font-display);
     font-size: 21px;
     font-weight: 850;
     line-height: 1.05;
@@ -47,7 +47,7 @@ body.all-categories-open {
     border-radius: 11px;
     color: #686F82;
     background: transparent;
-    font-family: Inter, sans-serif;
+    font-family: var(--font-ui);
     font-size: 10px;
     font-weight: 700;
     -webkit-tap-highlight-color: transparent;
@@ -135,7 +135,7 @@ body.all-categories-open {
 
 .home-category-copy strong {
     color: #292E42;
-    font-family: Manrope, Inter, sans-serif;
+    font-family: var(--font-display);
     font-size: 15px;
     font-weight: 820;
     line-height: 1.2;
@@ -292,7 +292,7 @@ body.all-categories-open {
     border-radius: 13px;
     color: #343A4E;
     background: #F7F8FA;
-    font-family: Inter, sans-serif;
+    font-family: var(--font-ui);
     font-size: 10.5px;
     font-weight: 780;
     -webkit-tap-highlight-color: transparent;
@@ -382,7 +382,7 @@ body.all-categories-open {
 .all-categories-header h2 {
     margin: 0;
     color: #22273B;
-    font-family: Manrope, Inter, sans-serif;
+    font-family: var(--font-display);
     font-size: 22px;
     font-weight: 850;
     letter-spacing: -0.035em;

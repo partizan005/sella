@@ -41,7 +41,7 @@
 
 .category-page .category-hero-title {
     color: var(--text) !important;
-    font-family: Manrope, Inter, sans-serif !important;
+    font-family: var(--font-display) !important;
     font-size: 27px !important;
     font-weight: 850 !important;
     line-height: 1.05 !important;
@@ -435,7 +435,7 @@
 .product-detail-brand {
     margin: 0 0 6px !important;
     color: #858C9F !important;
-    font-family: Inter, sans-serif !important;
+    font-family: var(--font-ui) !important;
     font-size: 9px !important;
     font-weight: 850 !important;
     line-height: 1.2 !important;
@@ -446,7 +446,7 @@
 .product-detail-name {
     margin: 0 !important;
     color: #202538 !important;
-    font-family: Manrope, Inter, sans-serif !important;
+    font-family: var(--font-display) !important;
     font-size: 22px !important;
     font-weight: 850 !important;
     line-height: 1.16 !important;
@@ -485,7 +485,7 @@
     color: #1C1F33 !important;
     background: transparent !important;
     box-shadow: none !important;
-    font-family: Manrope, Inter, sans-serif !important;
+    font-family: var(--font-display) !important;
     font-size: 24px !important;
     font-weight: 900 !important;
     line-height: 1.05 !important;

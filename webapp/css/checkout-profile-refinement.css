@@ -36,7 +36,7 @@
 .order-page .order-title {
     margin: 0;
     color: #1C1F33;
-    font-family: Manrope, Inter, sans-serif;
+    font-family: var(--font-display);
     font-size: 28px;
     font-weight: 850;
     line-height: 1.03;
@@ -562,7 +562,7 @@
 
 .os-title {
     color: #202538 !important;
-    font-family: Manrope, Inter, sans-serif !important;
+    font-family: var(--font-display) !important;
     font-size: 26px !important;
     font-weight: 900 !important;
     letter-spacing: -0.045em;

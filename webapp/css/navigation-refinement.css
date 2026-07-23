@@ -163,7 +163,7 @@ body.notification-open { overflow: hidden; }
 .notification-header h2 {
     margin: 0;
     color: #1C1F33;
-    font-family: Manrope, Inter, sans-serif;
+    font-family: var(--font-display);
     font-size: 22px;
     font-weight: 800;
     letter-spacing: -0.035em;
