@@ -196,23 +196,12 @@ body.all-categories-open {
 .home-category-panel {
     padding: 3px 11px 12px;
     border-top: 1px solid #ECEEF3;
-    animation: homeCategoryPanelIn 190ms ease;
 }
 
 .home-category-panel[hidden] {
     display: none !important;
 }
 
-@keyframes homeCategoryPanelIn {
-    from {
-        opacity: 0;
-        transform: translateY(-5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
 
 .home-subcategory-grid {
     display: grid;
@@ -281,6 +270,77 @@ body.all-categories-open {
     white-space: nowrap;
 }
 
+
+.home-category-panel-label {
+    margin: 11px 1px 9px;
+    color: #858C9E;
+    font-size: 8.5px;
+    font-weight: 850;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.home-category-product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.home-category-product-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+    padding: 0 0 9px;
+    border: 1px solid #E5E8EE;
+    border-radius: 15px;
+    color: inherit;
+    background: #FFFFFF;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.home-category-product-card:active {
+    transform: scale(0.985);
+    background: #F7F8FA;
+}
+
+.home-category-product-image {
+    width: 100%;
+    aspect-ratio: 1 / 0.88;
+    display: block;
+    overflow: hidden;
+    background: #F1F2F5;
+}
+
+.home-category-product-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.home-category-product-name {
+    min-height: 31px;
+    display: -webkit-box;
+    margin: 8px 9px 0;
+    overflow: hidden;
+    color: #34394D;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.home-category-product-price {
+    margin: 5px 9px 0;
+    color: #22273B;
+    font-size: 11px;
+    font-weight: 850;
+}
+
 .home-category-open-all {
     width: 100%;
     min-height: 39px;
@@ -309,56 +369,6 @@ body.all-categories-open {
 .home-category-open-all svg {
     width: 14px;
     height: 14px;
-}
-
-/* ===== SKELETON ===== */
-
-.home-category-skeleton-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 11px;
-}
-
-.home-category-skeleton-card span,
-.home-category-skeleton-card i,
-.home-category-skeleton-button {
-    display: block;
-    background:
-        linear-gradient(
-            90deg,
-            #EFF1F5 0%,
-            #F8F9FB 48%,
-            #EFF1F5 100%
-        );
-    background-size: 200% 100%;
-    animation: homeCategorySkeleton 1.05s linear infinite;
-}
-
-.home-category-skeleton-card span {
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    border-radius: 14px;
-}
-
-.home-category-skeleton-card i {
-    width: 72%;
-    height: 9px;
-    margin: 8px auto 0;
-    border-radius: 999px;
-}
-
-.home-category-skeleton-button {
-    width: 100%;
-    height: 39px;
-    margin-top: 11px;
-    border-radius: 13px;
-}
-
-@keyframes homeCategorySkeleton {
-    to {
-        background-position: -200% 0;
-    }
 }
 
 /* ===== ALL CATEGORIES SHEET ===== */
@@ -590,6 +600,25 @@ body.theme-dark-premium .home-category-count {
     background: rgba(91, 92, 226, 0.22);
 }
 
+
+body.theme-dark-premium .home-category-product-card {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: #252B43;
+}
+
+body.theme-dark-premium .home-category-product-card:active {
+    background: #2B314B;
+}
+
+body.theme-dark-premium .home-category-product-image {
+    background: #292F47;
+}
+
+body.theme-dark-premium .home-category-product-name,
+body.theme-dark-premium .home-category-product-price {
+    color: #F3F4F8;
+}
+
 body.theme-dark-premium .home-category-panel,
 body.theme-dark-premium .all-categories-header {
     border-color: rgba(255, 255, 255, 0.08);
@@ -613,18 +642,6 @@ body.theme-dark-premium .all-categories-close {
     background: #292F47;
 }
 
-body.theme-dark-premium .home-category-skeleton-card span,
-body.theme-dark-premium .home-category-skeleton-card i,
-body.theme-dark-premium .home-category-skeleton-button {
-    background:
-        linear-gradient(
-            90deg,
-            #292F47 0%,
-            #353B55 48%,
-            #292F47 100%
-        );
-    background-size: 200% 100%;
-}
 
 /* ===== SMALL PHONES ===== */
 
@@ -640,8 +657,7 @@ body.theme-dark-premium .home-category-skeleton-button {
         height: 58px;
     }
 
-    .home-subcategory-grid,
-    .home-category-skeleton-grid {
+    .home-subcategory-grid {
         gap: 6px;
     }
 
