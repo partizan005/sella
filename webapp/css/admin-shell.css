@@ -3006,3 +3006,794 @@ body.admin-app {
         display: none;
     }
 }
+
+
+/* =========================================================
+   PHASE 3C.5 — FINAL SELLER ADMIN STABILIZATION
+   ========================================================= */
+
+body.admin-sheet-open {
+    overflow: hidden;
+}
+
+/* Hidden product state */
+
+.admin-product-hidden-note {
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-bottom: 1px solid #F1DADF;
+    color: #A33E4C;
+    background: #FFF2F4;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.admin-product-hidden-note svg {
+    width: 16px;
+    height: 16px;
+}
+
+.admin-product-card.is-hidden {
+    opacity: 1 !important;
+    border-color: #E9C9D0;
+}
+
+.admin-product-card.is-hidden .admin-product-image img {
+    filter: saturate(.65);
+    opacity: .78;
+}
+
+/* Four operational actions */
+
+.admin-product-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.admin-product-actions-grid button {
+    min-height: 52px !important;
+    padding: 7px 6px !important;
+    text-align: center;
+}
+
+.admin-product-actions-grid button:nth-child(odd) {
+    border-left: none !important;
+}
+
+.admin-product-actions-grid button:nth-child(n + 3) {
+    border-top: 1px solid #ECEEF3 !important;
+}
+
+.admin-product-actions-grid button.danger {
+    color: #B54453 !important;
+}
+
+.admin-product-actions-grid button.is-loading,
+.admin-sheet-primary.is-loading,
+.admin-confirm-actions button.is-loading {
+    opacity: .58;
+    pointer-events: none;
+}
+
+/* Bottom sheets */
+
+.admin-sheet-overlay {
+    position: fixed;
+    z-index: 900;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding:
+        18px
+        12px
+        calc(12px + env(safe-area-inset-bottom));
+    background: rgba(15, 18, 29, .45);
+    opacity: 0;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 180ms ease;
+}
+
+.admin-sheet-overlay[hidden] {
+    display: none !important;
+}
+
+.admin-sheet-overlay.visible {
+    opacity: 1;
+}
+
+.admin-sheet {
+    width: min(100%, 590px);
+    max-height: min(88vh, 760px);
+    overflow-y: auto;
+    padding: 8px 16px 17px;
+    border: 1px solid #DCE1EA;
+    border-radius: 28px;
+    color: #202538;
+    background: #FFFFFF;
+    box-shadow: 0 24px 70px rgba(17, 20, 35, .28);
+    transform: translateY(16px);
+    transition: transform 190ms ease;
+}
+
+.admin-sheet-overlay.visible .admin-sheet,
+.admin-sheet-overlay.visible .admin-confirm-sheet {
+    transform: translateY(0);
+}
+
+.admin-sheet-handle {
+    width: 42px;
+    height: 5px;
+    margin: 2px auto 12px;
+    border-radius: 999px;
+    background: #D6DAE3;
+}
+
+.admin-sheet-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 17px;
+}
+
+.admin-sheet-product {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    align-items: center;
+    gap: 11px;
+}
+
+.admin-sheet-product-image {
+    width: 54px;
+    height: 66px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    color: #737B8E;
+    background: #EEF0F4;
+}
+
+.admin-sheet-product-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.admin-sheet-product-image svg {
+    width: 21px;
+    height: 21px;
+}
+
+.admin-sheet-product > span:last-child {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-sheet-product small {
+    color: #687184;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-sheet-product strong {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #202538;
+    font-size: 16px;
+    font-weight: 850;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.admin-sheet-close {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #DDE1E9;
+    border-radius: 14px;
+    color: #596276;
+    background: #F7F8FA;
+}
+
+.admin-sheet-close svg {
+    width: 19px;
+    height: 19px;
+}
+
+.admin-quick-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.admin-quick-edit-grid label,
+.admin-quick-stock label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.admin-quick-edit-grid label > span,
+.admin-quick-stock label > span {
+    color: #414A5E;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.admin-money-input {
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid #CDD3DF;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.admin-money-input:focus-within {
+    border-color: #6264DA;
+    box-shadow: 0 0 0 4px rgba(91, 92, 226, .1);
+}
+
+.admin-money-input input,
+.admin-quick-stock input,
+.admin-quick-size-grid input {
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 0 13px;
+    border: none;
+    outline: none;
+    color: #202538;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.admin-money-input em {
+    color: #737C8F;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 750;
+}
+
+.admin-quick-stock {
+    margin-top: 12px;
+}
+
+.admin-quick-stock input {
+    border: 1px solid #CDD3DF;
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.admin-quick-size-stock {
+    margin-top: 13px;
+    padding: 13px;
+    border: 1px solid #DEE2EA;
+    border-radius: 17px;
+    background: #F8F9FC;
+}
+
+.admin-quick-size-stock[hidden],
+.admin-quick-stock[hidden] {
+    display: none !important;
+}
+
+.admin-quick-size-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 11px;
+}
+
+.admin-quick-size-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.admin-quick-size-head strong {
+    color: #30364A;
+    font-size: 13px;
+}
+
+.admin-quick-size-head small {
+    color: #707A8E;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.admin-quick-size-head > span {
+    flex: 0 0 auto;
+    min-height: 27px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 9px;
+    border-radius: 999px;
+    color: #5557D3;
+    background: #E9EAFF;
+    font-size: 10px;
+    font-weight: 850;
+}
+
+.admin-quick-size-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 8px;
+}
+
+.admin-quick-size-grid label {
+    min-height: 50px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px;
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid #D8DDE6;
+    border-radius: 13px;
+    background: #FFFFFF;
+}
+
+.admin-quick-size-grid label span {
+    padding-left: 11px;
+    color: #3F485C;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.admin-quick-size-grid input {
+    min-height: 48px;
+    padding: 0 8px;
+    border-left: 1px solid #E3E6ED;
+    text-align: center;
+}
+
+.admin-sheet-note {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin: 13px 0;
+    padding: 11px;
+    border: 1px solid #DDE2F5;
+    border-radius: 15px;
+    color: #525C72;
+    background: #F2F3FF;
+    font-size: 10.5px;
+    line-height: 1.45;
+}
+
+.admin-sheet-note svg {
+    width: 18px;
+    height: 18px;
+    color: #5B5CE2;
+}
+
+.admin-sheet-primary {
+    width: 100%;
+    min-height: 54px;
+    border: none;
+    border-radius: 16px;
+    color: #FFFFFF;
+    background: #5B5CE2;
+    box-shadow: 0 13px 27px rgba(91, 92, 226, .24);
+    font-size: 14px;
+    font-weight: 850;
+}
+
+/* Delete confirmation */
+
+.admin-confirm-overlay {
+    align-items: center;
+}
+
+.admin-confirm-sheet {
+    width: min(100%, 430px);
+    padding: 22px 18px 18px;
+    border: 1px solid #E5D8DC;
+    border-radius: 25px;
+    color: #202538;
+    background: #FFFFFF;
+    box-shadow: 0 24px 70px rgba(17, 20, 35, .3);
+    text-align: center;
+    transform: translateY(12px);
+    transition: transform 190ms ease;
+}
+
+.admin-confirm-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 13px;
+    border-radius: 19px;
+    color: #B54453;
+    background: #FCECEF;
+}
+
+.admin-confirm-icon svg {
+    width: 25px;
+    height: 25px;
+}
+
+.admin-confirm-sheet h2 {
+    margin: 0;
+    color: #202538;
+    font-size: 20px;
+}
+
+.admin-confirm-sheet p {
+    margin: 9px auto 18px;
+    max-width: 330px;
+    color: #667083;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.admin-confirm-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.admin-confirm-actions button {
+    min-height: 48px;
+    border: 1px solid #DCE1EA;
+    border-radius: 14px;
+    color: #515A6D;
+    background: #F7F8FA;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.admin-confirm-actions button.danger {
+    color: #FFFFFF;
+    border-color: #C84B5A;
+    background: #C84B5A;
+}
+
+/* =========================================================
+   AUTOMATIC TELEGRAM DARK THEME
+   ========================================================= */
+
+html:has(body.admin-theme-dark) {
+    background: #0F121A;
+}
+
+body.admin-theme-dark {
+    color: #F3F5FB;
+    background:
+        radial-gradient(circle at 100% -10%, rgba(105, 107, 235, .16), transparent 31%),
+        #10131C;
+}
+
+body.admin-theme-dark .admin-topbar {
+    color: #F3F5FB;
+    border-bottom-color: rgba(255, 255, 255, .075) !important;
+    background: rgba(21, 25, 37, .92) !important;
+    box-shadow: 0 8px 27px rgba(0, 0, 0, .28);
+}
+
+body.admin-theme-dark .admin-shop-name-row strong,
+body.admin-theme-dark .admin-page-header h1,
+body.admin-theme-dark .admin-section-head h2,
+body.admin-theme-dark .admin-list-title,
+body.admin-theme-dark .admin-metric-card > strong,
+body.admin-theme-dark .admin-attention-copy strong,
+body.admin-theme-dark .admin-recent-order-copy strong,
+body.admin-theme-dark .admin-product-name,
+body.admin-theme-dark .admin-product-price-row strong,
+body.admin-theme-dark .admin-order-number,
+body.admin-theme-dark .admin-order-buyer-copy strong,
+body.admin-theme-dark .admin-order-logistics strong,
+body.admin-theme-dark .admin-order-item-copy strong,
+body.admin-theme-dark .admin-order-total-row strong,
+body.admin-theme-dark .admin-analytics-card h2,
+body.admin-theme-dark .admin-analytics-card > header > strong,
+body.admin-theme-dark .admin-analytics-metrics strong,
+body.admin-theme-dark .admin-top-product-copy strong,
+body.admin-theme-dark .admin-plan-card-copy strong,
+body.admin-theme-dark #shopNameDisplay,
+body.admin-theme-dark .admin-sheet-product strong,
+body.admin-theme-dark .admin-confirm-sheet h2 {
+    color: #F4F6FC !important;
+}
+
+body.admin-theme-dark .admin-shop-copy > span,
+body.admin-theme-dark .admin-page-header p,
+body.admin-theme-dark .admin-section-head p,
+body.admin-theme-dark .admin-metric-card > span,
+body.admin-theme-dark .admin-metric-card > small,
+body.admin-theme-dark .admin-attention-copy small,
+body.admin-theme-dark .admin-recent-order-copy small,
+body.admin-theme-dark .admin-list-counter,
+body.admin-theme-dark .admin-product-meta span,
+body.admin-theme-dark .admin-product-performance span,
+body.admin-theme-dark .admin-order-date,
+body.admin-theme-dark .admin-order-logistics small,
+body.admin-theme-dark .admin-order-item-copy small,
+body.admin-theme-dark .admin-order-overview,
+body.admin-theme-dark .admin-analytics-card p,
+body.admin-theme-dark .admin-top-product-copy small,
+body.admin-theme-dark .admin-plan-card-copy span,
+body.admin-theme-dark .admin-plan-card-copy small,
+body.admin-theme-dark #shopDescDisplay,
+body.admin-theme-dark .admin-sheet-product small,
+body.admin-theme-dark .admin-confirm-sheet p {
+    color: #A9B0C0 !important;
+}
+
+body.admin-theme-dark .admin-metric-card,
+body.admin-theme-dark .admin-dashboard-section,
+body.admin-theme-dark .admin-attention-item,
+body.admin-theme-dark .admin-recent-order,
+body.admin-theme-dark .admin-product-editor,
+body.admin-theme-dark .admin-app .form-card,
+body.admin-theme-dark .form-card,
+body.admin-theme-dark .admin-product-card,
+body.admin-theme-dark .admin-order-card,
+body.admin-theme-dark .admin-order-buyer-card,
+body.admin-theme-dark .admin-order-logistics > div,
+body.admin-theme-dark .admin-order-items,
+body.admin-theme-dark .admin-order-pagination,
+body.admin-theme-dark .admin-analytics-metrics article,
+body.admin-theme-dark .admin-analytics-card,
+body.admin-theme-dark .admin-top-product,
+body.admin-theme-dark .admin-plan-card,
+body.admin-theme-dark .admin-search-box,
+body.admin-theme-dark .admin-order-search,
+body.admin-theme-dark .admin-sheet,
+body.admin-theme-dark .admin-confirm-sheet {
+    border-color: #2B3140 !important;
+    background: #191E2A !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+}
+
+body.admin-theme-dark .admin-attention-item,
+body.admin-theme-dark .admin-recent-order,
+body.admin-theme-dark .admin-order-buyer-card,
+body.admin-theme-dark .admin-order-items,
+body.admin-theme-dark .admin-top-product {
+    background: #161B26 !important;
+}
+
+body.admin-theme-dark .admin-control-dock {
+    border-color: rgba(255, 255, 255, .08);
+    background: rgba(24, 29, 41, .95);
+    box-shadow:
+        0 18px 45px rgba(0, 0, 0, .42),
+        inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+
+body.admin-theme-dark .admin-dock-item {
+    color: #969EAE;
+}
+
+body.admin-theme-dark .admin-dock-item.active {
+    color: #C7C8FF;
+    background: #2B2F55;
+}
+
+body.admin-theme-dark .admin-top-action,
+body.admin-theme-dark .admin-icon-button,
+body.admin-theme-dark .admin-period-button,
+body.admin-theme-dark .admin-sheet-close,
+body.admin-theme-dark .admin-confirm-actions button {
+    color: #CBD0DC;
+    border-color: #313748;
+    background: #202633;
+}
+
+body.admin-theme-dark .admin-app .form-input,
+body.admin-theme-dark .form-input,
+body.admin-theme-dark .admin-money-input,
+body.admin-theme-dark .admin-quick-stock input,
+body.admin-theme-dark .admin-quick-size-grid label,
+body.admin-theme-dark .admin-search-box,
+body.admin-theme-dark .admin-order-search {
+    color: #F2F4FA !important;
+    border-color: #353B4C !important;
+    background: #111722 !important;
+}
+
+body.admin-theme-dark input,
+body.admin-theme-dark textarea,
+body.admin-theme-dark select,
+body.admin-theme-dark .admin-money-input input,
+body.admin-theme-dark .admin-quick-stock input,
+body.admin-theme-dark .admin-quick-size-grid input {
+    color: #F2F4FA !important;
+}
+
+body.admin-theme-dark input::placeholder,
+body.admin-theme-dark textarea::placeholder {
+    color: #727B8F !important;
+}
+
+body.admin-theme-dark .form-label,
+body.admin-theme-dark .admin-quick-edit-grid label > span,
+body.admin-theme-dark .admin-quick-stock label > span,
+body.admin-theme-dark .admin-quick-size-grid label span {
+    color: #CFD4DF !important;
+}
+
+body.admin-theme-dark .admin-product-filter-rail button,
+body.admin-theme-dark .admin-order-filter-rail button,
+body.admin-theme-dark .admin-analytics-period {
+    color: #AAB1C1;
+    border-color: #303747;
+    background: #1A202C;
+}
+
+body.admin-theme-dark .admin-product-filter-rail button span,
+body.admin-theme-dark .admin-order-filter-rail button span {
+    color: #AAB1C1;
+    background: #282F3D;
+}
+
+body.admin-theme-dark .admin-product-filter-rail button.active,
+body.admin-theme-dark .admin-order-filter-rail button.active {
+    color: #FFFFFF;
+    border-color: #6769DE;
+    background: #5B5CE2;
+}
+
+body.admin-theme-dark .admin-product-filter-rail button.active span,
+body.admin-theme-dark .admin-order-filter-rail button.active span {
+    color: #4C4EC4;
+    background: #FFFFFF;
+}
+
+body.admin-theme-dark .admin-analytics-period {
+    border-color: #303747;
+    background: #151A24;
+}
+
+body.admin-theme-dark .admin-analytics-period button {
+    color: #9EA6B7;
+}
+
+body.admin-theme-dark .admin-analytics-period button.active {
+    color: #F5F6FC;
+    background: #292F3E;
+    box-shadow: none;
+}
+
+body.admin-theme-dark .admin-product-card-actions button,
+body.admin-theme-dark .admin-order-action,
+body.admin-theme-dark .admin-order-pagination button {
+    color: #B6BDCC;
+    border-color: #2D3444 !important;
+    background: #171C27 !important;
+}
+
+body.admin-theme-dark .admin-product-card-actions,
+body.admin-theme-dark .admin-product-card-actions button + button,
+body.admin-theme-dark .admin-product-actions-grid button:nth-child(n + 3),
+body.admin-theme-dark .admin-order-card-header {
+    border-color: #2A3040 !important;
+}
+
+body.admin-theme-dark .admin-product-hidden-note {
+    color: #FFAFBB;
+    border-color: #53303A;
+    background: #321F28;
+}
+
+body.admin-theme-dark .admin-product-card.is-hidden {
+    border-color: #59333E !important;
+}
+
+body.admin-theme-dark .admin-quick-size-stock,
+body.admin-theme-dark .admin-sheet-note {
+    color: #BFC5D2;
+    border-color: #343A4C;
+    background: #151A25;
+}
+
+body.admin-theme-dark .admin-sheet-handle {
+    background: #3D4454;
+}
+
+body.admin-theme-dark .admin-sheet-overlay {
+    background: rgba(2, 4, 9, .68);
+}
+
+body.admin-theme-dark .admin-quick-size-head strong {
+    color: #EEF1F8;
+}
+
+body.admin-theme-dark .admin-quick-size-head small,
+body.admin-theme-dark .admin-money-input em {
+    color: #969EAF;
+}
+
+body.admin-theme-dark .admin-confirm-icon {
+    color: #FF9CAA;
+    background: #3A232B;
+}
+
+body.admin-theme-dark .admin-dashboard-empty,
+body.admin-theme-dark .admin-products-empty,
+body.admin-theme-dark .admin-orders-empty,
+body.admin-theme-dark .empty {
+    color: #9DA5B5;
+    border-color: #343A49;
+    background: #151A24;
+}
+
+body.admin-theme-dark .admin-skeleton-line,
+body.admin-theme-dark .admin-orders-loading div {
+    background:
+        linear-gradient(
+            90deg,
+            #1A202C 0%,
+            #252C3A 48%,
+            #1A202C 100%
+        );
+    background-size: 200% 100%;
+}
+
+body.admin-theme-dark .admin-analytics-bar-track,
+body.admin-theme-dark .admin-status-analytics-row > div {
+    background: #272E3B;
+}
+
+body.admin-theme-dark .admin-plan-card {
+    background:
+        linear-gradient(135deg, #27294D, #191E2A 74%) !important;
+}
+
+body.admin-theme-dark #pPhotoPreview,
+body.admin-theme-dark #sizesChips,
+body.admin-theme-dark #colorsChips,
+body.admin-theme-dark #colorPalette [data-color],
+body.admin-theme-dark #sizeStockGrid > div {
+    color: #D3D8E3 !important;
+    border-color: #353B4C !important;
+    background: #111722 !important;
+}
+
+body.admin-theme-dark .toast {
+    color: #F4F6FC !important;
+    background: #32394A !important;
+}
+
+/* Safe areas and compact devices */
+
+@media (max-width: 380px) {
+    .admin-quick-edit-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-sheet {
+        padding-inline: 13px;
+    }
+
+    .admin-product-actions-grid button {
+        font-size: 11px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-sheet-overlay,
+    .admin-sheet,
+    .admin-confirm-sheet {
+        transition: none !important;
+    }
+}

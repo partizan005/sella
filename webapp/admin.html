@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.1">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.5">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -497,6 +497,153 @@
         </button>
     </nav>
 
+    <div
+        class="admin-sheet-overlay"
+        id="quickEditOverlay"
+        hidden
+        onclick="closeQuickEditSheet(event)"
+    >
+        <section
+            class="admin-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quickEditTitle"
+            onclick="event.stopPropagation()"
+        >
+            <div class="admin-sheet-handle"></div>
+
+            <header class="admin-sheet-header">
+                <div class="admin-sheet-product">
+                    <span class="admin-sheet-product-image" id="quickEditImage">
+                        <i data-lucide="image"></i>
+                    </span>
+                    <span>
+                        <small>Быстрое редактирование</small>
+                        <strong id="quickEditTitle">Товар</strong>
+                    </span>
+                </div>
+
+                <button
+                    class="admin-sheet-close"
+                    type="button"
+                    onclick="closeQuickEditSheet()"
+                    aria-label="Закрыть"
+                >
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+
+            <div class="admin-quick-edit-grid">
+                <label>
+                    <span>Текущая цена</span>
+                    <div class="admin-money-input">
+                        <input
+                            id="quickEditPrice"
+                            type="number"
+                            inputmode="numeric"
+                            min="1"
+                            placeholder="0"
+                        >
+                        <em>₽</em>
+                    </div>
+                </label>
+
+                <label>
+                    <span>Старая цена</span>
+                    <div class="admin-money-input">
+                        <input
+                            id="quickEditPreviousPrice"
+                            type="number"
+                            inputmode="numeric"
+                            min="1"
+                            placeholder="Без скидки"
+                        >
+                        <em>₽</em>
+                    </div>
+                </label>
+            </div>
+
+            <div class="admin-quick-stock" id="quickStockBlock">
+                <label>
+                    <span>Общий остаток</span>
+                    <input
+                        id="quickEditStock"
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        placeholder="0"
+                    >
+                </label>
+            </div>
+
+            <div class="admin-quick-size-stock" id="quickSizeStockBlock" hidden>
+                <div class="admin-quick-size-head">
+                    <div>
+                        <strong>Остатки по размерам</strong>
+                        <small>Изменения применятся ко всем вариантам товара.</small>
+                    </div>
+                    <span id="quickSizeStockTotal">0 шт.</span>
+                </div>
+                <div class="admin-quick-size-grid" id="quickSizeStockGrid"></div>
+            </div>
+
+            <div class="admin-sheet-note">
+                <i data-lucide="bell-ring"></i>
+                <span>
+                    При реальном снижении цены покупатели, добавившие товар
+                    в избранное, получат уведомление.
+                </span>
+            </div>
+
+            <button
+                class="admin-sheet-primary"
+                id="quickEditSaveButton"
+                type="button"
+                onclick="saveQuickProductChanges(this)"
+            >
+                Сохранить цену и остаток
+            </button>
+        </section>
+    </div>
+
+    <div
+        class="admin-sheet-overlay admin-confirm-overlay"
+        id="deleteProductOverlay"
+        hidden
+        onclick="closeDeleteProductDialog(event)"
+    >
+        <section
+            class="admin-confirm-sheet"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="deleteProductTitle"
+            onclick="event.stopPropagation()"
+        >
+            <span class="admin-confirm-icon">
+                <i data-lucide="trash-2"></i>
+            </span>
+
+            <h2 id="deleteProductTitle">Удалить товар?</h2>
+            <p id="deleteProductMessage">
+                Карточка исчезнет из магазина. Это действие нельзя отменить.
+            </p>
+
+            <div class="admin-confirm-actions">
+                <button type="button" onclick="closeDeleteProductDialog()">
+                    Оставить
+                </button>
+                <button
+                    class="danger"
+                    id="confirmDeleteProductButton"
+                    type="button"
+                    onclick="confirmDeleteProduct(this)"
+                >
+                    Удалить
+                </button>
+            </div>
+        </section>
+    </div>
+
     <div class="toast" id="toast"></div>
 
     <script>
@@ -507,7 +654,115 @@
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const ADMIN_TAB_STORAGE_KEY = 'nevo_admin_active_tab_v1';
+let adminCurrentTab = 'dashboard';
+let adminShellInitialized = false;
 
+function getAdminThemeScheme() {
+    const telegramScheme = String(tg?.colorScheme || '').toLowerCase();
+    if (telegramScheme === 'dark' || telegramScheme === 'light') {
+        return telegramScheme;
+    }
+
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+}
+
+function applyAdminTheme(scheme = getAdminThemeScheme()) {
+    const isDark = scheme === 'dark';
+
+    document.body.classList.toggle('admin-theme-dark', isDark);
+    document.body.classList.toggle('admin-theme-light', !isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+    try {
+        tg?.setHeaderColor?.(isDark ? '#151925' : '#F9FAFD');
+        tg?.setBackgroundColor?.(isDark ? '#10131C' : '#F5F6F9');
+        tg?.setBottomBarColor?.(isDark ? '#171B27' : '#F9FAFD');
+    } catch (error) {
+        console.warn('Telegram theme color error:', error);
+    }
+}
+
+function getSavedAdminTab() {
+    try {
+        return localStorage.getItem(ADMIN_TAB_STORAGE_KEY) || 'dashboard';
+    } catch {
+        return 'dashboard';
+    }
+}
+
+function saveAdminTab(tab) {
+    try {
+        localStorage.setItem(ADMIN_TAB_STORAGE_KEY, tab);
+    } catch {
+        // Local storage can be unavailable in a restricted WebView.
+    }
+}
+
+function isAdminOverlayOpen() {
+    return !document.getElementById('quickEditOverlay')?.hidden
+        || !document.getElementById('deleteProductOverlay')?.hidden;
+}
+
+function updateAdminBackButton() {
+    const editor = document.getElementById('productEditor');
+    const shouldShow = (
+        isAdminOverlayOpen()
+        || Boolean(editor?.open)
+        || adminCurrentTab !== 'dashboard'
+    );
+
+    try {
+        if (shouldShow) tg?.BackButton?.show?.();
+        else tg?.BackButton?.hide?.();
+    } catch {
+        // Telegram BackButton is unavailable outside Telegram.
+    }
+}
+
+function handleAdminBack() {
+    if (!document.getElementById('deleteProductOverlay')?.hidden) {
+        closeDeleteProductDialog();
+        return;
+    }
+
+    if (!document.getElementById('quickEditOverlay')?.hidden) {
+        closeQuickEditSheet();
+        return;
+    }
+
+    const editor = document.getElementById('productEditor');
+    if (editor?.open) {
+        editor.open = false;
+        updateAdminBackButton();
+        return;
+    }
+
+    if (adminCurrentTab !== 'dashboard') {
+        switchTab('dashboard');
+    }
+}
+
+function initAdminShell() {
+    if (adminShellInitialized) return;
+    adminShellInitialized = true;
+
+    applyAdminTheme();
+
+    try {
+        tg?.onEvent?.('themeChanged', () => applyAdminTheme());
+        tg?.BackButton?.onClick?.(handleAdminBack);
+    } catch (error) {
+        console.warn('Telegram shell setup error:', error);
+    }
+
+    const editor = document.getElementById('productEditor');
+    editor?.addEventListener('toggle', updateAdminBackButton);
+
+    updateAdminBackButton();
+}
 
 let currentSeller = null;
 // ============ КОНСТАНТЫ ФОРМЫ ТОВАРА ============
@@ -1309,6 +1564,12 @@ function renderProducts(items) {
 
         return `
             <article class="admin-product-card ${published ? '' : 'is-hidden'}">
+                ${!published ? `
+                    <div class="admin-product-hidden-note">
+                        <i data-lucide="eye-off"></i>
+                        <span>Скрыт от покупателей</span>
+                    </div>
+                ` : ''}
                 <div class="admin-product-card-main">
                     <button class="admin-product-image" type="button" onclick="editProduct(${inlineJsArg(item.id)})" aria-label="Редактировать товар">
                         ${image
@@ -1351,12 +1612,20 @@ function renderProducts(items) {
                     </div>
                 </div>
 
-                <footer class="admin-product-card-actions">
+                <footer class="admin-product-card-actions admin-product-actions-grid">
+                    <button type="button" onclick="openQuickEditProduct(${inlineJsArg(item.id)})">
+                        <i data-lucide="badge-russian-ruble"></i>
+                        Цена и остаток
+                    </button>
                     <button type="button" onclick="editProduct(${inlineJsArg(item.id)})">
                         <i data-lucide="pencil"></i>
-                        Изменить
+                        Вся карточка
                     </button>
-                    <button type="button" onclick="deleteProduct(${inlineJsArg(item.id)})">
+                    <button type="button" onclick="duplicateProduct(${inlineJsArg(item.id)}, this)">
+                        <i data-lucide="copy-plus"></i>
+                        Создать копию
+                    </button>
+                    <button class="danger" type="button" onclick="requestDeleteProduct(${inlineJsArg(item.id)})">
                         <i data-lucide="trash-2"></i>
                         Удалить
                     </button>
@@ -1430,6 +1699,332 @@ async function toggleProductPublished(id, event) {
         };
         renderAdminProductsView();
         showToast('Не удалось изменить публикацию');
+    }
+}
+
+let quickEditProductId = null;
+let pendingDeleteProductId = null;
+
+function setAdminSheetOpen(overlay, open) {
+    if (!overlay) return;
+
+    overlay.hidden = !open;
+    document.body.classList.toggle('admin-sheet-open', isAdminOverlayOpen());
+
+    if (open) {
+        requestAnimationFrame(() => overlay.classList.add('visible'));
+    } else {
+        overlay.classList.remove('visible');
+    }
+
+    updateAdminBackButton();
+}
+
+function openQuickEditProduct(id) {
+    const product = allProducts.find(item => String(item.id) === String(id));
+    if (!product) {
+        showToast('Товар не найден');
+        return;
+    }
+
+    quickEditProductId = String(id);
+
+    const title = document.getElementById('quickEditTitle');
+    const imageBox = document.getElementById('quickEditImage');
+    const priceInput = document.getElementById('quickEditPrice');
+    const previousInput = document.getElementById('quickEditPreviousPrice');
+    const stockInput = document.getElementById('quickEditStock');
+    const stockBlock = document.getElementById('quickStockBlock');
+    const sizeBlock = document.getElementById('quickSizeStockBlock');
+    const sizeGrid = document.getElementById('quickSizeStockGrid');
+
+    title.textContent = product.name || 'Товар';
+    priceInput.value = Number(product.price) || '';
+    previousInput.value = product.previous_price || '';
+
+    const image = safeHttpsUrl(product.photo);
+    imageBox.replaceChildren();
+
+    if (image) {
+        const img = document.createElement('img');
+        img.src = image;
+        img.alt = '';
+        imageBox.appendChild(img);
+    } else {
+        const icon = document.createElement('i');
+        icon.setAttribute('data-lucide', 'image');
+        imageBox.appendChild(icon);
+    }
+
+    const sizeStock = product.size_stock && typeof product.size_stock === 'object'
+        ? product.size_stock
+        : null;
+
+    if (sizeStock && Object.keys(sizeStock).length) {
+        stockBlock.hidden = true;
+        sizeBlock.hidden = false;
+
+        sizeGrid.innerHTML = Object.entries(sizeStock).map(([size, count]) => `
+            <label>
+                <span>${escHtml(size)}</span>
+                <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    value="${Math.max(0, Number(count) || 0)}"
+                    data-quick-size="${escHtml(size)}"
+                    oninput="updateQuickSizeStockTotal()"
+                >
+            </label>
+        `).join('');
+
+        updateQuickSizeStockTotal();
+    } else {
+        stockBlock.hidden = false;
+        sizeBlock.hidden = true;
+        sizeGrid.innerHTML = '';
+        stockInput.value = Math.max(0, Number(product.stock) || 0);
+    }
+
+    setAdminSheetOpen(document.getElementById('quickEditOverlay'), true);
+
+    if (window.renderLucide) window.renderLucide();
+
+    requestAnimationFrame(() => priceInput.focus());
+}
+
+function updateQuickSizeStockTotal() {
+    const total = [...document.querySelectorAll('[data-quick-size]')]
+        .reduce((sum, input) => sum + Math.max(0, Number(input.value) || 0), 0);
+
+    const target = document.getElementById('quickSizeStockTotal');
+    if (target) target.textContent = `${total} шт.`;
+}
+
+function closeQuickEditSheet(event) {
+    if (event && event.target !== event.currentTarget) return;
+
+    quickEditProductId = null;
+    setAdminSheetOpen(document.getElementById('quickEditOverlay'), false);
+}
+
+async function saveQuickProductChanges(button) {
+    const product = allProducts.find(
+        item => String(item.id) === String(quickEditProductId)
+    );
+
+    if (!product) {
+        showToast('Товар не найден');
+        closeQuickEditSheet();
+        return;
+    }
+
+    const nextPrice = Number(document.getElementById('quickEditPrice').value);
+    const previousRaw = document.getElementById('quickEditPreviousPrice').value;
+    const nextPreviousPrice = previousRaw ? Number(previousRaw) : null;
+
+    if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        showToast('Укажите корректную цену');
+        return;
+    }
+
+    if (
+        nextPreviousPrice !== null
+        && (!Number.isFinite(nextPreviousPrice) || nextPreviousPrice <= nextPrice)
+    ) {
+        showToast('Старая цена должна быть больше текущей');
+        return;
+    }
+
+    const oldPrice = Number(product.price) || 0;
+    let nextStock = Math.max(0, Number(product.stock) || 0);
+    let nextSizeStock = product.size_stock || null;
+
+    const sizeInputs = [...document.querySelectorAll('[data-quick-size]')];
+
+    if (sizeInputs.length) {
+        nextSizeStock = {};
+
+        sizeInputs.forEach(input => {
+            nextSizeStock[input.dataset.quickSize] = Math.max(
+                0,
+                Number(input.value) || 0
+            );
+        });
+
+        nextStock = Object.values(nextSizeStock)
+            .reduce((sum, value) => sum + (Number(value) || 0), 0);
+    } else {
+        nextStock = Math.max(
+            0,
+            Number(document.getElementById('quickEditStock').value) || 0
+        );
+    }
+
+    const updatedProduct = {
+        ...product,
+        price: nextPrice,
+        previous_price: nextPreviousPrice,
+        stock: nextStock,
+        size_stock: nextSizeStock
+    };
+
+    button.disabled = true;
+    button.classList.add('is-loading');
+
+    try {
+        const response = await apiFetch('/update-product', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(
+                buildQuickProductPayload(
+                    updatedProduct,
+                    product.extra_fields || {}
+                )
+            )
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || 'Не удалось сохранить изменения');
+        }
+
+        product.price = nextPrice;
+        product.previous_price = (
+            nextPreviousPrice
+            ?? (nextPrice < oldPrice ? oldPrice : product.previous_price)
+            ?? null
+        );
+        product.stock = nextStock;
+        product.size_stock = nextSizeStock;
+
+        renderAdminProductsView();
+        updateAdminDashboardProductMetrics();
+        closeQuickEditSheet();
+
+        const sent = Number(result.notifications?.sent) || 0;
+
+        showToast(
+            sent > 0
+                ? `Сохранено · уведомлено покупателей: ${sent}`
+                : 'Цена и остаток обновлены'
+        );
+    } catch (error) {
+        console.warn('quick product update error:', error);
+        showToast(error.message || 'Не удалось сохранить изменения');
+    } finally {
+        button.disabled = false;
+        button.classList.remove('is-loading');
+    }
+}
+
+async function duplicateProduct(id, button) {
+    const product = allProducts.find(item => String(item.id) === String(id));
+
+    if (!product) {
+        showToast('Товар не найден');
+        return;
+    }
+
+    const extraFields = {
+        ...(product.extra_fields || {}),
+        is_published: false
+    };
+
+    const payload = buildQuickProductPayload(
+        {
+            ...product,
+            id: undefined,
+            name: `${product.name || 'Товар'} — копия`,
+            previous_price: null
+        },
+        extraFields
+    );
+
+    delete payload.id;
+
+    button.disabled = true;
+    button.classList.add('is-loading');
+
+    try {
+        const response = await apiFetch('/add-product', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || 'Не удалось создать копию');
+        }
+
+        await loadProducts();
+        setAdminProductFilter('hidden');
+
+        showToast('Копия создана и скрыта от покупателей');
+    } catch (error) {
+        console.warn('duplicate product error:', error);
+
+        const message = String(error.message || '');
+        showToast(
+            message.includes('Plan limit')
+                ? 'Достигнут лимит товаров вашего тарифа'
+                : (message || 'Не удалось создать копию')
+        );
+    } finally {
+        button.disabled = false;
+        button.classList.remove('is-loading');
+    }
+}
+
+function requestDeleteProduct(id) {
+    const product = allProducts.find(item => String(item.id) === String(id));
+    if (!product) {
+        showToast('Товар не найден');
+        return;
+    }
+
+    pendingDeleteProductId = String(id);
+
+    const message = document.getElementById('deleteProductMessage');
+    message.textContent = `«${product.name || 'Товар'}» исчезнет из магазина. Это действие нельзя отменить.`;
+
+    setAdminSheetOpen(
+        document.getElementById('deleteProductOverlay'),
+        true
+    );
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+function closeDeleteProductDialog(event) {
+    if (event && event.target !== event.currentTarget) return;
+
+    pendingDeleteProductId = null;
+    setAdminSheetOpen(
+        document.getElementById('deleteProductOverlay'),
+        false
+    );
+}
+
+async function confirmDeleteProduct(button) {
+    if (!pendingDeleteProductId) {
+        closeDeleteProductDialog();
+        return;
+    }
+
+    const id = pendingDeleteProductId;
+    button.disabled = true;
+    button.classList.add('is-loading');
+
+    try {
+        await deleteProduct(id);
+        closeDeleteProductDialog();
+    } finally {
+        button.disabled = false;
+        button.classList.remove('is-loading');
     }
 }
 
@@ -1578,15 +2173,29 @@ async function deleteProduct(id) {
     const res = await apiFetch('/delete-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ init_data: getTelegramInitData(), id })
+        body: JSON.stringify({
+            init_data: getTelegramInitData(),
+            id
+        })
     });
+
     const result = await res.json();
-    if (!result.ok) {
-        showToast('Ошибка при удалении: ' + (result.error || ''));
-        return;
+
+    if (!res.ok || !result.ok) {
+        const message = result.error || 'Не удалось удалить товар';
+        showToast(message);
+        throw new Error(message);
     }
+
+    allProducts = allProducts.filter(
+        product => String(product.id) !== String(id)
+    );
+
+    renderAdminProductsView();
+    updateAdminDashboardProductMetrics();
     showToast('Товар удалён');
-    loadProducts();
+
+    return true;
 }
         // uploadedPhotos хранит { blob, dataUrl } после кропа
 let uploadedPhotos = [];
@@ -1729,6 +2338,7 @@ async function uploadPhotos(items) {
             setTimeout(() => toast.style.display = 'none', 2500);
         }
 
+        initAdminShell();
         loadCurrentSeller().then(async () => {
     if (!currentSeller) {
         document.getElementById('productsList').innerHTML = '<div class="empty">Войдите через бота чтобы получить доступ</div>';
@@ -1736,9 +2346,11 @@ async function uploadPhotos(items) {
     }
     await loadProducts();
     setTimeout(initProductForm, 100);
+    initAdminShell();
     updateAdminShopIdentity();
     renderSellerPlanCard();
     await loadAdminDashboard();
+    restoreAdminTab();
     // Заполняем профиль магазина
     document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
     document.getElementById('shopDescDisplay').innerText = currentSeller.description || '';
@@ -2175,6 +2787,7 @@ function openProductForm() {
     if (!editor) return;
 
     editor.open = true;
+    updateAdminBackButton();
     requestAnimationFrame(() => {
         editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -2238,16 +2851,28 @@ function openSubscriptionBot() {
     }
 }
 
-function switchTab(tab) {
+function switchTab(tab, options = {}) {
     const validTabs = ['dashboard', 'products', 'orders', 'stats', 'profile'];
     const target = validTabs.includes(tab) ? tab : 'dashboard';
 
+    adminCurrentTab = target;
+
+    if (options.persist !== false) {
+        saveAdminTab(target);
+    }
+
     document.querySelectorAll('.admin-dock-item').forEach(button => {
-        button.classList.toggle('active', button.dataset.adminTab === target);
+        button.classList.toggle(
+            'active',
+            button.dataset.adminTab === target
+        );
     });
 
     document.querySelectorAll('.admin-page').forEach(page => {
-        page.classList.toggle('active', page.id === `tab-${target}`);
+        page.classList.toggle(
+            'active',
+            page.id === `tab-${target}`
+        );
     });
 
     if (target === 'orders' && !_ordersLoaded) {
@@ -2264,9 +2889,21 @@ function switchTab(tab) {
         updateAdminDashboardProductMetrics();
     }
 
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (options.scroll !== false) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    updateAdminBackButton();
 
     if (window.renderLucide) window.renderLucide();
+}
+
+function restoreAdminTab() {
+    const saved = getSavedAdminTab();
+    switchTab(saved, {
+        persist: false,
+        scroll: false
+    });
 }
 
 let adminAnalyticsDays = 30;
