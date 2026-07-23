@@ -16,93 +16,126 @@
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/admin.css">
+    <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body>
-
-    <div class="header">
-        <div class="logo">NEVO <span>ADMIN</span></div>
-    </div>
-
-    <div class="container">
-
-        <!-- ВКЛАДКИ -->
-        <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('products')">
-                <i data-lucide="shopping-bag" style="width:28px;height:28px;color:#7A5C43;vertical-align:-5px;margin-right:5px;"></i>Товары
-            </button>
-            <button class="tab-btn" onclick="switchTab('orders')">
-                <i data-lucide="package" style="width:28px;height:28px;color:#6366f1;vertical-align:-5px;margin-right:5px;"></i>Заказы
-            </button>
-            <button class="tab-btn" onclick="switchTab('stats')">
-                <i data-lucide="bar-chart-3" style="width:28px;height:28px;color:#3a8f5a;vertical-align:-5px;margin-right:5px;"></i>Статистика
-            </button>
-        </div>
-
-        <!-- ВКЛАДКА ТОВАРЫ -->
-        <div class="tab-content active" id="tab-products">
-
-<!-- ПРОФИЛЬ МАГАЗИНА -->
-<div class="form-card" style="margin-bottom:24px;">
-    <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
-    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-        <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;"><i data-lucide="home" style="width:36px;height:36px;color:#7A5C43;"></i></div>
-        <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="previewLogo(this)">
-        <div style="flex:1;">
-            <div style="font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;" id="shopNameDisplay">Загрузка...</div>
-            <div style="font-size:13px;color:#B8ADA1;margin-top:4px;" id="shopDescDisplay"></div>
-        </div>
-    </div>
-    <div class="form-grid">
-        <div class="form-field">
-            <div class="form-label">Название магазина</div>
-            <input class="form-input" id="editShopName" placeholder="Название магазина">
-        </div>
-        <div class="form-field">
-            <div class="form-label">Описание</div>
-            <input class="form-input" id="editShopDesc" placeholder="Описание магазина">
-        </div>
-        <div class="form-field">
-            <div class="form-label">Instagram</div>
-            <input class="form-input" id="editShopInstagram" placeholder="https://instagram.com/yourshop">
-        </div>
-        <div class="form-field">
-            <div class="form-label">Доставка</div>
-            <input class="form-input" id="editShopDelivery" placeholder="Например: СДЭК по всей России, 3-7 дней">
-        </div>
-        <div class="form-field full">
-            <div class="form-label">Самовывоз — точка выдачи (необязательно)</div>
-            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
-                <select class="form-input" id="editShopPickupCity">
-                    <option value="">— Без самовывоза —</option>
-                    <option value="Махачкала">Махачкала</option>
-                    <option value="Каспийск">Каспийск</option>
-                    <option value="Дербент">Дербент</option>
-                    <option value="Хасавюрт">Хасавюрт</option>
-                    <option value="Буйнакск">Буйнакск</option>
-                </select>
-                <input class="form-input" id="editShopPickupAddress" placeholder="Адрес точки выдачи (улица, дом)">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.1">
+    <header class="header admin-topbar">
+        <div class="admin-shop-identity">
+            <div class="admin-shop-avatar" id="adminShopAvatar">
+                <i data-lucide="store"></i>
             </div>
-            <div style="font-size:11px;color:#7A5C43;margin-top:6px;">Заполните оба поля, чтобы покупатели могли выбрать самовывоз при оформлении заказа.</div>
+            <div class="admin-shop-copy">
+                <div class="admin-shop-name-row">
+                    <strong id="adminShopName">Мой магазин</strong>
+                    <span class="admin-plan-badge" id="adminShopPlan">Free</span>
+                </div>
+                <span id="adminShopStatus">Панель продавца</span>
+            </div>
         </div>
-        <div class="form-field">
-            <div class="form-label">Обмен и возврат</div>
-            <input class="form-input" id="editShopReturn" placeholder="Например: Обмен в течение 14 дней при наличии брака">
-        </div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:12px;">
-        <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <i data-lucide="save" style="width:28px;height:28px;color:#3b82f6;"></i>
-            Сохранить логотип
-        </button>
-        <button onclick="saveShopProfile()" style="background:#2C2622;color:#F3EDE6;border:1px solid #7A5C43;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-            <i data-lucide="pencil" style="width:28px;height:28px;"></i>
-            Сохранить профиль
-        </button>
-    </div>
-</div>
 
-        <!-- ФОРМА ДОБАВЛЕНИЯ -->
-<div class="section-title">Добавить товар</div>
+        <button class="admin-top-action" type="button" onclick="switchTab('orders')" aria-label="Открыть заказы">
+            <i data-lucide="bell"></i>
+            <span class="admin-top-badge" id="adminOrderBadge" hidden>0</span>
+        </button>
+    </header>
+
+    <main class="container admin-container">
+
+        <section class="tab-content admin-page active" id="tab-dashboard">
+            <header class="admin-page-header admin-dashboard-header">
+                <div>
+                    <div class="admin-page-eyebrow">Панель продавца</div>
+                    <h1>Обзор магазина</h1>
+                    <p>Самое важное за текущий период.</p>
+                </div>
+                <button class="admin-period-button" type="button">
+                    Сегодня
+                    <i data-lucide="chevron-down"></i>
+                </button>
+            </header>
+
+            <section class="admin-metric-grid" aria-label="Показатели магазина">
+                <article class="admin-metric-card">
+                    <div class="admin-metric-icon metric-orders"><i data-lucide="package"></i></div>
+                    <span>Заказы</span>
+                    <strong id="dashboardOrders">—</strong>
+                    <small id="dashboardNewOrders">Загрузка…</small>
+                </article>
+
+                <article class="admin-metric-card">
+                    <div class="admin-metric-icon metric-revenue"><i data-lucide="wallet-cards"></i></div>
+                    <span>Выручка</span>
+                    <strong id="dashboardRevenue">—</strong>
+                    <small>по всем заказам</small>
+                </article>
+
+                <article class="admin-metric-card">
+                    <div class="admin-metric-icon metric-products"><i data-lucide="shopping-bag"></i></div>
+                    <span>Товары</span>
+                    <strong id="dashboardProducts">—</strong>
+                    <small id="dashboardActiveProducts">Загрузка…</small>
+                </article>
+
+                <article class="admin-metric-card">
+                    <div class="admin-metric-icon metric-views"><i data-lucide="eye"></i></div>
+                    <span>Просмотры</span>
+                    <strong id="dashboardViews">—</strong>
+                    <small>карточек товаров</small>
+                </article>
+            </section>
+
+            <section class="admin-dashboard-section">
+                <div class="admin-section-head">
+                    <div>
+                        <h2>Требует внимания</h2>
+                        <p>Задачи, которые лучше закрыть сейчас.</p>
+                    </div>
+                </div>
+                <div class="admin-attention-list" id="adminAttentionList">
+                    <div class="admin-skeleton-line"></div>
+                    <div class="admin-skeleton-line"></div>
+                </div>
+            </section>
+
+            <section class="admin-dashboard-section">
+                <div class="admin-section-head">
+                    <div>
+                        <h2>Последние заказы</h2>
+                        <p>Новые события магазина.</p>
+                    </div>
+                    <button type="button" onclick="switchTab('orders')">Все заказы</button>
+                </div>
+                <div class="admin-recent-orders" id="adminRecentOrders">
+                    <div class="admin-skeleton-line"></div>
+                    <div class="admin-skeleton-line"></div>
+                </div>
+            </section>
+        </section>
+
+        <section class="tab-content admin-page" id="tab-products">
+
+<!-- ФОРМА ДОБАВЛЕНИЯ -->
+<header class="admin-page-header">
+    <div>
+        <div class="admin-page-eyebrow">Каталог магазина</div>
+        <h1>Товары</h1>
+        <p>Управляйте ассортиментом, остатками и карточками.</p>
+    </div>
+    <button class="admin-add-button" type="button" onclick="openProductForm()">
+        <i data-lucide="plus"></i>
+    </button>
+</header>
+
+<details class="admin-product-editor" id="productEditor">
+    <summary>
+        <span class="admin-editor-summary-icon"><i data-lucide="plus-circle"></i></span>
+        <span>
+            <strong id="productFormTitle">Добавить товар</strong>
+            <small>Заполните карточку и опубликуйте её в каталоге</small>
+        </span>
+        <i data-lucide="chevron-down" class="admin-editor-chevron"></i>
+    </summary>
+    <div class="admin-editor-body">
 
 <!-- Прогресс заполнения -->
 <div style="background:#1a1a1a;border-radius:10px;padding:10px 14px;margin-bottom:12px;border:1px solid #2C2622;">
@@ -244,13 +277,20 @@
     </div>
     <div id="draftSavedIndicator" style="font-size:11px;color:#7A5C43;margin-top:8px;text-align:center;opacity:0;transition:opacity 0.3s;">✓ Черновик сохранён</div>
 </div>
+    </div>
+</details>
 
-        <!-- СПИСОК ТОВАРОВ -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-            <div class="section-title" style="margin-bottom:0" id="productsTitle">Все товары</div>
-            <div id="productsCounter" style="font-size:13px;color:#B8ADA1;font-family:'Manrope',sans-serif;font-weight:600;"></div>
+<!-- СПИСОК ТОВАРОВ -->
+        <div class="admin-list-toolbar">
+            <div>
+                <div class="admin-list-title" id="productsTitle">Все товары</div>
+                <div class="admin-list-counter" id="productsCounter"></div>
+            </div>
+            <label class="admin-search-box">
+                <i data-lucide="search"></i>
+                <input id="productsSearch" placeholder="Поиск товара" oninput="filterProducts(this.value)">
+            </label>
         </div>
-        <input class="form-input" id="productsSearch" placeholder="🔍 Поиск по названию..." oninput="filterProducts(this.value)" style="margin-bottom:14px;">
         <div class="products-list" id="productsList">
             <div class="empty">Загрузка...</div>
         </div>
@@ -258,16 +298,134 @@
         </div><!-- /tab-products -->
 
         <!-- ВКЛАДКА ЗАКАЗЫ -->
-        <div class="tab-content" id="tab-orders">
-            <div class="section-title">Заказы</div>
+        <section class="tab-content admin-page" id="tab-orders">
+            <header class="admin-page-header">
+                <div>
+                    <div class="admin-page-eyebrow">Продажи</div>
+                    <h1>Заказы</h1>
+                    <p>Обрабатывайте новые покупки и меняйте статусы.</p>
+                </div>
+                <button class="admin-icon-button" type="button" onclick="loadOrders(0)" aria-label="Обновить заказы">
+                    <i data-lucide="refresh-cw"></i>
+                </button>
+            </header>
+
+            <div class="admin-filter-rail" aria-label="Фильтры заказов">
+                <button class="active" type="button">Все</button>
+                <button type="button">Новые</button>
+                <button type="button">В обработке</button>
+                <button type="button">Доставлены</button>
+            </div>
+
             <div id="ordersList"><div class="empty">Загрузка...</div></div>
-        </div>
+        </section>
         <!-- ВКЛАДКА СТАТИСТИКА -->
-        <div class="tab-content" id="tab-stats">
-            <div class="section-title">Статистика</div>
-        <div id="statsList"><div class="empty">Загрузка...</div></div>
+        <section class="tab-content admin-page" id="tab-stats">
+            <header class="admin-page-header">
+                <div>
+                    <div class="admin-page-eyebrow">Данные магазина</div>
+                    <h1>Аналитика</h1>
+                    <p>Заказы, выручка и эффективность продаж.</p>
+                </div>
+            </header>
+            <div id="statsList"><div class="empty">Загрузка...</div></div>
+        </section>
+
+        <section class="tab-content admin-page" id="tab-profile">
+            <header class="admin-page-header">
+                <div>
+                    <div class="admin-page-eyebrow">Настройки магазина</div>
+                    <h1>Профиль</h1>
+                    <p>Логотип, описание, доставка и правила возврата.</p>
+                </div>
+            </header>
+            <div class="admin-profile-content">
+                <!-- ПРОФИЛЬ МАГАЗИНА -->
+<div class="form-card" style="margin-bottom:24px;">
+    <div class="section-title" style="margin-bottom:16px;">Профиль магазина</div>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+        <div id="logoPreview" onclick="document.getElementById('logoFile').click()" style="width:72px;height:72px;border-radius:50%;background:#2C2622;border:2px dashed #7A5C43;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;overflow:hidden;flex-shrink:0;"><i data-lucide="home" style="width:36px;height:36px;color:#7A5C43;"></i></div>
+        <input type="file" id="logoFile" accept="image/*" style="display:none" onchange="previewLogo(this)">
+        <div style="flex:1;">
+            <div style="font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;" id="shopNameDisplay">Загрузка...</div>
+            <div style="font-size:13px;color:#B8ADA1;margin-top:4px;" id="shopDescDisplay"></div>
         </div>
     </div>
+    <div class="form-grid">
+        <div class="form-field">
+            <div class="form-label">Название магазина</div>
+            <input class="form-input" id="editShopName" placeholder="Название магазина">
+        </div>
+        <div class="form-field">
+            <div class="form-label">Описание</div>
+            <input class="form-input" id="editShopDesc" placeholder="Описание магазина">
+        </div>
+        <div class="form-field">
+            <div class="form-label">Instagram</div>
+            <input class="form-input" id="editShopInstagram" placeholder="https://instagram.com/yourshop">
+        </div>
+        <div class="form-field">
+            <div class="form-label">Доставка</div>
+            <input class="form-input" id="editShopDelivery" placeholder="Например: СДЭК по всей России, 3-7 дней">
+        </div>
+        <div class="form-field full">
+            <div class="form-label">Самовывоз — точка выдачи (необязательно)</div>
+            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+                <select class="form-input" id="editShopPickupCity">
+                    <option value="">— Без самовывоза —</option>
+                    <option value="Махачкала">Махачкала</option>
+                    <option value="Каспийск">Каспийск</option>
+                    <option value="Дербент">Дербент</option>
+                    <option value="Хасавюрт">Хасавюрт</option>
+                    <option value="Буйнакск">Буйнакск</option>
+                </select>
+                <input class="form-input" id="editShopPickupAddress" placeholder="Адрес точки выдачи (улица, дом)">
+            </div>
+            <div style="font-size:11px;color:#7A5C43;margin-top:6px;">Заполните оба поля, чтобы покупатели могли выбрать самовывоз при оформлении заказа.</div>
+        </div>
+        <div class="form-field">
+            <div class="form-label">Обмен и возврат</div>
+            <input class="form-input" id="editShopReturn" placeholder="Например: Обмен в течение 14 дней при наличии брака">
+        </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+        <button onclick="saveLogo()" style="background:#7A5C43;color:white;border:none;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+            <i data-lucide="save" style="width:28px;height:28px;color:#3b82f6;"></i>
+            Сохранить логотип
+        </button>
+        <button onclick="saveShopProfile()" style="background:#2C2622;color:#F3EDE6;border:1px solid #7A5C43;padding:10px 16px;border-radius:8px;font-size:13px;font-family:'Manrope',sans-serif;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+            <i data-lucide="pencil" style="width:28px;height:28px;"></i>
+            Сохранить профиль
+        </button>
+    </div>
+</div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="admin-control-dock" id="adminControlDock" aria-label="Навигация продавца">
+        <button class="admin-dock-item active" type="button" data-admin-tab="dashboard" onclick="switchTab('dashboard')">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Главная</span>
+        </button>
+        <button class="admin-dock-item" type="button" data-admin-tab="products" onclick="switchTab('products')">
+            <i data-lucide="shopping-bag"></i>
+            <span>Товары</span>
+        </button>
+        <button class="admin-dock-item" type="button" data-admin-tab="orders" onclick="switchTab('orders')">
+            <i data-lucide="package"></i>
+            <span>Заказы</span>
+            <em id="adminDockOrderBadge" hidden>0</em>
+        </button>
+        <button class="admin-dock-item" type="button" data-admin-tab="stats" onclick="switchTab('stats')">
+            <i data-lucide="chart-no-axes-combined"></i>
+            <span>Аналитика</span>
+        </button>
+        <button class="admin-dock-item" type="button" data-admin-tab="profile" onclick="switchTab('profile')">
+            <i data-lucide="circle-user-round"></i>
+            <span>Профиль</span>
+        </button>
+    </nav>
 
     <div class="toast" id="toast"></div>
 
@@ -862,6 +1020,7 @@ const counter = document.getElementById('productsCounter');
 if (counter) counter.textContent = limit === Infinity ? `${count} товаров` : `${count} / ${limit} товаров`;
 
 renderProducts(allProducts);
+updateAdminDashboardProductMetrics();
 // Загружаем аналитику
 loadProductStats(data.map(p => p.id));
 const brands = [...new Set(allProducts.map(p => p.brand).filter(Boolean))];
@@ -967,6 +1126,7 @@ async function loadProductStats(productIds) {
 
         window._productStats = stats;
         renderProducts(allProducts);
+        updateAdminDashboardProductMetrics();
     } catch(e) {
         console.warn('stats error:', e);
     }
@@ -1250,13 +1410,15 @@ async function uploadPhotos(items) {
             setTimeout(() => toast.style.display = 'none', 2500);
         }
 
-        loadCurrentSeller().then(() => {
+        loadCurrentSeller().then(async () => {
     if (!currentSeller) {
         document.getElementById('productsList').innerHTML = '<div class="empty">Войдите через бота чтобы получить доступ</div>';
         return;
     }
-    loadProducts();
+    await loadProducts();
     setTimeout(initProductForm, 100);
+    updateAdminShopIdentity();
+    await loadAdminDashboard();
     // Заполняем профиль магазина
     document.getElementById('shopNameDisplay').innerText = currentSeller.shop_name || '';
     document.getElementById('shopDescDisplay').innerText = currentSeller.description || '';
@@ -1281,11 +1443,9 @@ async function uploadPhotos(items) {
 });
 if (window.location.hash === '#add-product') {
     setTimeout(() => {
-        const formTitle = document.querySelector('.section-title');
-        if (formTitle) {
-            formTitle.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    }, 1000);
+        switchTab('products');
+        openProductForm();
+    }, 700);
 }
 function checkAuth() {
     // Защита через seller_id из Telegram — пароль не нужен
@@ -1386,6 +1546,7 @@ async function saveShopProfile() {
 
         document.getElementById('shopNameDisplay').innerText = newName;
         document.getElementById('shopDescDisplay').innerText = newDesc;
+        updateAdminShopIdentity();
         showToast('Профиль обновлён! ✅');
     } catch (e) {
         console.error('update-shop error:', e);
@@ -1394,20 +1555,328 @@ async function saveShopProfile() {
 }
 let _ordersLoaded = false;
 let _statsLoaded = false;
+let _adminDashboardOrders = [];
+
+function formatAdminPlan(plan) {
+    const value = String(plan || 'free').toLowerCase();
+    if (value === 'basic') return 'Basic';
+    if (value === 'pro') return 'Pro';
+    if (value === 'vip') return 'VIP';
+    return 'Free';
+}
+
+function updateAdminShopIdentity() {
+    if (!currentSeller) return;
+
+    const name = currentSeller.shop_name || 'Мой магазин';
+    const plan = formatAdminPlan(currentSeller.plan);
+
+    const nameEl = document.getElementById('adminShopName');
+    const planEl = document.getElementById('adminShopPlan');
+    const statusEl = document.getElementById('adminShopStatus');
+    const avatar = document.getElementById('adminShopAvatar');
+
+    if (nameEl) nameEl.textContent = name;
+    if (planEl) {
+        planEl.textContent = plan;
+        planEl.dataset.plan = String(currentSeller.plan || 'free').toLowerCase();
+    }
+
+    if (statusEl) {
+        statusEl.textContent = currentSeller.active === false
+            ? 'Магазин приостановлен'
+            : 'Магазин активен';
+    }
+
+    if (avatar) {
+        const safeLogo = safeHttpsUrl(currentSeller.logo);
+        avatar.replaceChildren();
+
+        if (safeLogo) {
+            const image = document.createElement('img');
+            image.src = safeLogo;
+            image.alt = '';
+            avatar.appendChild(image);
+        } else {
+            const icon = document.createElement('i');
+            icon.setAttribute('data-lucide', 'store');
+            avatar.appendChild(icon);
+        }
+    }
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+function getAdminProductStock(product) {
+    if (product?.size_stock && typeof product.size_stock === 'object') {
+        const values = Object.values(product.size_stock);
+        if (values.length) {
+            return values.reduce((sum, value) => sum + (Number(value) || 0), 0);
+        }
+    }
+
+    return Number(product?.stock) || 0;
+}
+
+function getAdminOrderStatusKind(statusValue) {
+    const status = String(statusValue || '').toLowerCase();
+
+    if (status.includes('выполн') || status.includes('достав')) return 'done';
+    if (status.includes('отмен')) return 'cancelled';
+    if (status.includes('отправ') || status.includes('доставк')) return 'shipping';
+    if (status.includes('принят') || status.includes('сборк') || status.includes('обработ')) return 'processing';
+    return 'new';
+}
+
+function formatAdminOrderStatus(statusValue) {
+    const status = String(statusValue || '').trim();
+    if (!status || status === 'pending') return 'Новый';
+    return status.replace(/[✅📦🚚✔️❌]/g, '').trim() || 'Новый';
+}
+
+function formatAdminShortDate(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+
+    return date.toLocaleDateString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit'
+    });
+}
+
+function setAdminOrderBadges(count) {
+    ['adminOrderBadge', 'adminDockOrderBadge'].forEach(id => {
+        const badge = document.getElementById(id);
+        if (!badge) return;
+
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+    });
+}
+
+function updateAdminDashboardProductMetrics() {
+    const products = Array.isArray(allProducts) ? allProducts : [];
+    const activeProducts = products.filter(product => {
+        if (product.stock_status === 'archived' || product.stock_status === 'out_of_stock') return false;
+        return getAdminProductStock(product) > 0;
+    });
+
+    const productCount = document.getElementById('dashboardProducts');
+    const activeCount = document.getElementById('dashboardActiveProducts');
+    const viewCount = document.getElementById('dashboardViews');
+
+    if (productCount) productCount.textContent = products.length.toLocaleString('ru-RU');
+    if (activeCount) activeCount.textContent = `${activeProducts.length} активных`;
+
+    const views = Object.values(window._productStats || {})
+        .reduce((sum, stats) => sum + (Number(stats?.view) || 0), 0);
+
+    if (viewCount) viewCount.textContent = views.toLocaleString('ru-RU');
+
+    renderAdminAttention();
+}
+
+function renderAdminAttention() {
+    const list = document.getElementById('adminAttentionList');
+    if (!list) return;
+
+    const products = Array.isArray(allProducts) ? allProducts : [];
+    const orders = Array.isArray(_adminDashboardOrders) ? _adminDashboardOrders : [];
+
+    const newOrders = orders.filter(order => getAdminOrderStatusKind(order.status) === 'new').length;
+    const lowStock = products.filter(product => {
+        const stock = getAdminProductStock(product);
+        return stock > 0 && stock <= 5;
+    }).length;
+    const outOfStock = products.filter(product => getAdminProductStock(product) <= 0).length;
+
+    const items = [];
+
+    if (newOrders > 0) {
+        items.push({
+            icon: 'package-plus',
+            tone: 'info',
+            title: `${newOrders} ${newOrders === 1 ? 'новый заказ' : 'новых заказа'}`,
+            text: 'Покупатели ждут подтверждения',
+            action: "switchTab('orders')"
+        });
+    }
+
+    if (lowStock > 0) {
+        items.push({
+            icon: 'triangle-alert',
+            tone: 'warning',
+            title: `${lowStock} товаров заканчиваются`,
+            text: 'Проверьте остатки в каталоге',
+            action: "switchTab('products')"
+        });
+    }
+
+    if (outOfStock > 0) {
+        items.push({
+            icon: 'package-x',
+            tone: 'danger',
+            title: `${outOfStock} товаров без остатка`,
+            text: 'Обновите наличие или архивируйте',
+            action: "switchTab('products')"
+        });
+    }
+
+    if (!items.length) {
+        list.innerHTML = `
+            <div class="admin-attention-empty">
+                <span><i data-lucide="circle-check-big"></i></span>
+                <div>
+                    <strong>Всё под контролем</strong>
+                    <small>Срочных действий сейчас нет.</small>
+                </div>
+            </div>
+        `;
+    } else {
+        list.innerHTML = items.map(item => `
+            <button class="admin-attention-item tone-${item.tone}" type="button" onclick="${item.action}">
+                <span class="admin-attention-icon"><i data-lucide="${item.icon}"></i></span>
+                <span class="admin-attention-copy">
+                    <strong>${escHtml(item.title)}</strong>
+                    <small>${escHtml(item.text)}</small>
+                </span>
+                <i data-lucide="chevron-right" class="admin-attention-arrow"></i>
+            </button>
+        `).join('');
+    }
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+function renderAdminRecentOrders() {
+    const list = document.getElementById('adminRecentOrders');
+    if (!list) return;
+
+    const orders = Array.isArray(_adminDashboardOrders)
+        ? _adminDashboardOrders.slice(0, 4)
+        : [];
+
+    if (!orders.length) {
+        list.innerHTML = `
+            <div class="admin-dashboard-empty">
+                <i data-lucide="package-open"></i>
+                <strong>Заказов пока нет</strong>
+                <span>Новые покупки появятся в этом блоке.</span>
+            </div>
+        `;
+        if (window.renderLucide) window.renderLucide();
+        return;
+    }
+
+    list.innerHTML = orders.map(order => {
+        const statusKind = getAdminOrderStatusKind(order.status);
+        const itemCount = Array.isArray(order.items)
+            ? order.items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0)
+            : 0;
+
+        return `
+            <button class="admin-recent-order" type="button" onclick="switchTab('orders')">
+                <span class="admin-recent-order-icon"><i data-lucide="shopping-bag"></i></span>
+                <span class="admin-recent-order-copy">
+                    <strong>#${escHtml(String(order.id || '').slice(-8))}</strong>
+                    <small>${itemCount} ${itemCount === 1 ? 'товар' : 'товара'} · ${formatAdminShortDate(order.created_at)}</small>
+                </span>
+                <span class="admin-order-amount">${Number(order.total || 0).toLocaleString('ru-RU')} ₽</span>
+                <em class="admin-order-status status-${statusKind}">${escHtml(formatAdminOrderStatus(order.status))}</em>
+            </button>
+        `;
+    }).join('');
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+async function loadAdminDashboard() {
+    if (!currentSeller) return;
+
+    const ordersValue = document.getElementById('dashboardOrders');
+    const revenueValue = document.getElementById('dashboardRevenue');
+    const newOrdersLabel = document.getElementById('dashboardNewOrders');
+
+    try {
+        const { data, error } = await db.from('orders')
+            .select('id,total,status,created_at,items')
+            .eq('seller_id', currentSeller.id)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        _adminDashboardOrders = data || [];
+
+        const revenue = _adminDashboardOrders.reduce(
+            (sum, order) => sum + (Number(order.total) || 0),
+            0
+        );
+
+        const newOrders = _adminDashboardOrders.filter(
+            order => getAdminOrderStatusKind(order.status) === 'new'
+        ).length;
+
+        if (ordersValue) ordersValue.textContent = _adminDashboardOrders.length.toLocaleString('ru-RU');
+        if (revenueValue) revenueValue.textContent = `${revenue.toLocaleString('ru-RU')} ₽`;
+        if (newOrdersLabel) {
+            newOrdersLabel.textContent = newOrders
+                ? `${newOrders} требуют ответа`
+                : 'новых нет';
+        }
+
+        setAdminOrderBadges(newOrders);
+        renderAdminRecentOrders();
+        updateAdminDashboardProductMetrics();
+    } catch (error) {
+        console.warn('admin dashboard error:', error);
+        if (ordersValue) ordersValue.textContent = '—';
+        if (revenueValue) revenueValue.textContent = '—';
+        if (newOrdersLabel) newOrdersLabel.textContent = 'не удалось загрузить';
+        renderAdminAttention();
+        renderAdminRecentOrders();
+    }
+}
+
+function openProductForm() {
+    const editor = document.getElementById('productEditor');
+    if (!editor) return;
+
+    editor.open = true;
+    requestAnimationFrame(() => {
+        editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+}
 
 function switchTab(tab) {
-    document.querySelectorAll('.tab-btn').forEach((btn, i) => {
-        btn.classList.toggle('active',
-            (i === 0 && tab === 'products') ||
-            (i === 1 && tab === 'orders') ||
-            (i === 2 && tab === 'stats')
-        );
+    const validTabs = ['dashboard', 'products', 'orders', 'stats', 'profile'];
+    const target = validTabs.includes(tab) ? tab : 'dashboard';
+
+    document.querySelectorAll('.admin-dock-item').forEach(button => {
+        button.classList.toggle('active', button.dataset.adminTab === target);
     });
-    document.getElementById('tab-products').classList.toggle('active', tab === 'products');
-    document.getElementById('tab-orders').classList.toggle('active', tab === 'orders');
-    document.getElementById('tab-stats').classList.toggle('active', tab === 'stats');
-    if (tab === 'orders' && !_ordersLoaded) { _ordersLoaded = true; loadOrders(); }
-    if (tab === 'stats' && !_statsLoaded) { _statsLoaded = true; loadStats(); }
+
+    document.querySelectorAll('.admin-page').forEach(page => {
+        page.classList.toggle('active', page.id === `tab-${target}`);
+    });
+
+    if (target === 'orders' && !_ordersLoaded) {
+        _ordersLoaded = true;
+        loadOrders();
+    }
+
+    if (target === 'stats' && !_statsLoaded) {
+        _statsLoaded = true;
+        loadStats();
+    }
+
+    if (target === 'dashboard') {
+        updateAdminDashboardProductMetrics();
+    }
+
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    if (window.renderLucide) window.renderLucide();
 }
 
 async function loadStats() {
@@ -1738,8 +2207,9 @@ function editProduct(id) {
     uploadedPhotos = [];
     document.getElementById('pPhotoFile').value = '';
 
-    document.querySelector('.btn-add').textContent = '💾 Сохранить изменения';
-    document.querySelector('.section-title').textContent = '✏️ Редактировать товар';
+    document.querySelector('.btn-add').textContent = 'Сохранить изменения';
+    const formTitle = document.getElementById('productFormTitle');
+    if (formTitle) formTitle.textContent = 'Редактировать товар';
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('Измените нужные поля и нажмите Сохранить');
@@ -1781,8 +2251,12 @@ function cancelEdit() {
     updateDiscountPreview();
     updateFormProgress();
 
-    document.querySelector('.btn-add').textContent = '+ Добавить товар';
-    document.querySelector('.section-title').textContent = 'Добавить товар';
+    document.querySelector('.btn-add').textContent = 'Добавить товар';
+    const formTitle = document.getElementById('productFormTitle');
+    if (formTitle) formTitle.textContent = 'Добавить товар';
+
+    const editor = document.getElementById('productEditor');
+    if (editor) editor.open = false;
 }
     
 
