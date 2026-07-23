@@ -328,14 +328,45 @@
                 </button>
             </header>
 
-            <div class="admin-filter-rail" aria-label="Фильтры заказов">
-                <button class="active" type="button">Все</button>
-                <button type="button">Новые</button>
-                <button type="button">В обработке</button>
-                <button type="button">Доставлены</button>
+            <div class="admin-order-toolbar">
+                <label class="admin-order-search">
+                    <i data-lucide="search"></i>
+                    <input
+                        id="adminOrderSearch"
+                        type="search"
+                        placeholder="Номер, имя или телефон"
+                        oninput="setAdminOrderSearch(this.value)"
+                    >
+                </label>
+
+                <div class="admin-order-overview">
+                    <span><strong id="adminOrdersVisibleCount">0</strong> найдено</span>
+                    <span><strong id="adminOrdersVisibleTotal">0 ₽</strong> сумма</span>
+                </div>
             </div>
 
-            <div id="ordersList"><div class="empty">Загрузка...</div></div>
+            <div class="admin-order-filter-rail" id="adminOrderFilterRail" aria-label="Фильтры заказов">
+                <button class="active" type="button" data-order-filter="all" onclick="setAdminOrderFilter('all')">
+                    Все <span id="orderFilterAllCount">0</span>
+                </button>
+                <button type="button" data-order-filter="new" onclick="setAdminOrderFilter('new')">
+                    Новые <span id="orderFilterNewCount">0</span>
+                </button>
+                <button type="button" data-order-filter="processing" onclick="setAdminOrderFilter('processing')">
+                    В работе <span id="orderFilterProcessingCount">0</span>
+                </button>
+                <button type="button" data-order-filter="shipping" onclick="setAdminOrderFilter('shipping')">
+                    Отправлены <span id="orderFilterShippingCount">0</span>
+                </button>
+                <button type="button" data-order-filter="done" onclick="setAdminOrderFilter('done')">
+                    Выполнены <span id="orderFilterDoneCount">0</span>
+                </button>
+                <button type="button" data-order-filter="cancelled" onclick="setAdminOrderFilter('cancelled')">
+                    Отменены <span id="orderFilterCancelledCount">0</span>
+                </button>
+            </div>
+
+            <div id="ordersList" class="admin-orders-list"><div class="empty">Загрузка...</div></div>
         </section>
         <!-- ВКЛАДКА СТАТИСТИКА -->
         <section class="tab-content admin-page" id="tab-stats">
@@ -2230,149 +2261,457 @@ async function loadStats() {
 }
 
 let ordersPage = 0;
-const ORDERS_PER_PAGE = 20;
+const ORDERS_PER_PAGE = 8;
+let adminOrderFilter = 'all';
+let adminOrderSearch = '';
+let adminOrdersCache = [];
+
+function getAdminOrderDeliveryLabel(order) {
+    const method = String(order?.delivery_method || '').toLowerCase();
+
+    if (method === 'pickup') return 'Самовывоз';
+    if (method === 'ozon') return 'Доставка через Озон';
+    return order?.buyer_address ? 'Доставка' : 'Получение не указано';
+}
+
+function getAdminOrderPaymentLabel(order) {
+    const method = String(order?.payment_method || '').toLowerCase();
+
+    if (!method) return '';
+    if (method === 'cash') return 'При получении';
+    if (method === 'card') return 'Картой';
+    return method;
+}
+
+function formatAdminOrderDate(value) {
+    if (!value) return '';
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+
+    return date.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function getAdminOrderSearchText(order) {
+    return [
+        order?.id,
+        order?.buyer_name,
+        order?.buyer_phone,
+        order?.buyer_address,
+        ...(Array.isArray(order?.items)
+            ? order.items.map(item => item?.name)
+            : [])
+    ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+}
+
+function getFilteredAdminOrders() {
+    const query = adminOrderSearch.trim().toLowerCase();
+
+    return adminOrdersCache.filter(order => {
+        const kind = getAdminOrderStatusKind(order.status);
+
+        if (adminOrderFilter !== 'all' && kind !== adminOrderFilter) {
+            return false;
+        }
+
+        if (query && !getAdminOrderSearchText(order).includes(query)) {
+            return false;
+        }
+
+        return true;
+    });
+}
+
+function updateAdminOrderFilterCounts() {
+    const kinds = {
+        all: adminOrdersCache.length,
+        new: 0,
+        processing: 0,
+        shipping: 0,
+        done: 0,
+        cancelled: 0
+    };
+
+    adminOrdersCache.forEach(order => {
+        const kind = getAdminOrderStatusKind(order.status);
+        if (Object.prototype.hasOwnProperty.call(kinds, kind)) {
+            kinds[kind] += 1;
+        }
+    });
+
+    Object.entries(kinds).forEach(([key, value]) => {
+        const id = `orderFilter${key.charAt(0).toUpperCase()}${key.slice(1)}Count`;
+        const target = document.getElementById(id);
+        if (target) target.textContent = String(value);
+    });
+}
+
+function setAdminOrderFilter(filter) {
+    adminOrderFilter = filter;
+    ordersPage = 0;
+    renderAdminOrders();
+
+    document.querySelectorAll('[data-order-filter]').forEach(button => {
+        button.classList.toggle('active', button.dataset.orderFilter === filter);
+    });
+}
+
+function setAdminOrderSearch(value) {
+    adminOrderSearch = String(value || '');
+    ordersPage = 0;
+    renderAdminOrders();
+}
+
+function renderAdminOrderItems(order) {
+    const items = Array.isArray(order.items) ? order.items : [];
+
+    if (!items.length) {
+        return '<div class="admin-order-items-empty">Состав заказа не передан</div>';
+    }
+
+    const visible = items.slice(0, 3);
+
+    const rows = visible.map(item => {
+        const qty = Number(item.qty) || 1;
+        const details = [
+            item.size ? `Размер ${escHtml(String(item.size))}` : '',
+            item.color ? `Цвет ${escHtml(String(item.color))}` : ''
+        ].filter(Boolean).join(' · ');
+
+        return `
+            <div class="admin-order-item-row">
+                <span class="admin-order-item-qty">${qty}×</span>
+                <span class="admin-order-item-copy">
+                    <strong>${escHtml(item.name || 'Товар')}</strong>
+                    ${details ? `<small>${details}</small>` : ''}
+                </span>
+            </div>
+        `;
+    }).join('');
+
+    const extra = items.length > 3
+        ? `<div class="admin-order-more-items">Ещё ${items.length - 3}</div>`
+        : '';
+
+    return rows + extra;
+}
+
+function getAdminOrderStatusActions(order) {
+    const statusKind = getAdminOrderStatusKind(order.status);
+    const actions = [];
+
+    if (statusKind === 'new') {
+        actions.push({
+            label: 'Принять',
+            status: '✅ Принят',
+            icon: 'check',
+            tone: 'primary'
+        });
+    }
+
+    if (statusKind === 'new' || statusKind === 'processing') {
+        actions.push({
+            label: 'В сборку',
+            status: '📦 В сборке',
+            icon: 'package-check',
+            tone: 'neutral'
+        });
+        actions.push({
+            label: 'Отправлен',
+            status: '🚚 Отправлен',
+            icon: 'truck',
+            tone: 'info'
+        });
+    }
+
+    if (statusKind === 'shipping' || statusKind === 'processing') {
+        actions.push({
+            label: 'Выполнен',
+            status: '✔️ Выполнен',
+            icon: 'circle-check-big',
+            tone: 'success'
+        });
+    }
+
+    if (statusKind !== 'done' && statusKind !== 'cancelled') {
+        actions.push({
+            label: 'Отменить',
+            status: '❌ Отменён',
+            icon: 'circle-x',
+            tone: 'danger'
+        });
+    }
+
+    return actions;
+}
+
+function renderAdminOrderCard(order) {
+    const statusKind = getAdminOrderStatusKind(order.status);
+    const actions = getAdminOrderStatusActions(order);
+    const orderId = String(order.id || '');
+    const phone = String(order.buyer_phone || '').trim();
+    const address = String(order.buyer_address || '').trim();
+
+    return `
+        <article class="admin-order-card" data-order-id="${escHtml(orderId)}">
+            <header class="admin-order-card-header">
+                <div>
+                    <div class="admin-order-number">Заказ #${escHtml(orderId.slice(-8) || orderId)}</div>
+                    <div class="admin-order-date">${escHtml(formatAdminOrderDate(order.created_at))}</div>
+                </div>
+                <span class="admin-order-status-badge status-${statusKind}">
+                    ${escHtml(formatAdminOrderStatus(order.status))}
+                </span>
+            </header>
+
+            <div class="admin-order-buyer-card">
+                <span class="admin-order-buyer-icon"><i data-lucide="user-round"></i></span>
+                <span class="admin-order-buyer-copy">
+                    <strong>${escHtml(order.buyer_name || 'Покупатель')}</strong>
+                    ${phone ? `<a href="tel:${escHtml(phone)}">${escHtml(phone)}</a>` : '<small>Телефон не указан</small>'}
+                </span>
+            </div>
+
+            <div class="admin-order-logistics">
+                <div>
+                    <i data-lucide="${String(order.delivery_method).toLowerCase() === 'pickup' ? 'store' : 'truck'}"></i>
+                    <span>
+                        <strong>${escHtml(getAdminOrderDeliveryLabel(order))}</strong>
+                        <small>${address ? escHtml(address) : 'Адрес не указан'}</small>
+                    </span>
+                </div>
+                ${getAdminOrderPaymentLabel(order)
+                    ? `<div>
+                        <i data-lucide="credit-card"></i>
+                        <span>
+                            <strong>Оплата</strong>
+                            <small>${escHtml(getAdminOrderPaymentLabel(order))}</small>
+                        </span>
+                    </div>`
+                    : ''
+                }
+            </div>
+
+            <section class="admin-order-items">
+                <div class="admin-order-items-title">Состав заказа</div>
+                ${renderAdminOrderItems(order)}
+            </section>
+
+            <div class="admin-order-total-row">
+                <span>Итого</span>
+                <strong>${Number(order.total || 0).toLocaleString('ru-RU')} ₽</strong>
+            </div>
+
+            ${actions.length
+                ? `<footer class="admin-order-actions">
+                    ${actions.map(action => `
+                        <button
+                            class="admin-order-action tone-${action.tone}"
+                            type="button"
+                            onclick="updateOrderStatus(${inlineJsArg(order.id)}, ${inlineJsArg(action.status)}, this)"
+                        >
+                            <i data-lucide="${action.icon}"></i>
+                            ${escHtml(action.label)}
+                        </button>
+                    `).join('')}
+                </footer>`
+                : `<footer class="admin-order-final-state">
+                    <i data-lucide="${statusKind === 'done' ? 'circle-check-big' : 'circle-x'}"></i>
+                    <span>${statusKind === 'done' ? 'Заказ завершён' : 'Заказ отменён'}</span>
+                </footer>`
+            }
+        </article>
+    `;
+}
+
+function renderAdminOrders() {
+    const list = document.getElementById('ordersList');
+    if (!list) return;
+
+    const filtered = getFilteredAdminOrders();
+    const totalAmount = filtered.reduce(
+        (sum, order) => sum + (Number(order.total) || 0),
+        0
+    );
+
+    const countEl = document.getElementById('adminOrdersVisibleCount');
+    const totalEl = document.getElementById('adminOrdersVisibleTotal');
+
+    if (countEl) countEl.textContent = filtered.length.toLocaleString('ru-RU');
+    if (totalEl) totalEl.textContent = `${totalAmount.toLocaleString('ru-RU')} ₽`;
+
+    updateAdminOrderFilterCounts();
+
+    if (!filtered.length) {
+        list.innerHTML = `
+            <div class="admin-orders-empty">
+                <i data-lucide="package-search"></i>
+                <strong>Заказы не найдены</strong>
+                <span>Измените фильтр или поисковый запрос.</span>
+            </div>
+        `;
+
+        if (window.renderLucide) window.renderLucide();
+        return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PER_PAGE));
+    ordersPage = Math.min(ordersPage, totalPages - 1);
+
+    const start = ordersPage * ORDERS_PER_PAGE;
+    const pageItems = filtered.slice(start, start + ORDERS_PER_PAGE);
+
+    list.innerHTML = pageItems.map(renderAdminOrderCard).join('');
+
+    if (totalPages > 1) {
+        list.innerHTML += `
+            <nav class="admin-order-pagination" aria-label="Страницы заказов">
+                <button
+                    type="button"
+                    onclick="changeAdminOrderPage(-1)"
+                    ${ordersPage === 0 ? 'disabled' : ''}
+                >
+                    <i data-lucide="chevron-left"></i>
+                    Назад
+                </button>
+                <span>${ordersPage + 1} из ${totalPages}</span>
+                <button
+                    type="button"
+                    onclick="changeAdminOrderPage(1)"
+                    ${ordersPage >= totalPages - 1 ? 'disabled' : ''}
+                >
+                    Вперёд
+                    <i data-lucide="chevron-right"></i>
+                </button>
+            </nav>
+        `;
+    }
+
+    if (window.renderLucide) window.renderLucide();
+}
+
+function changeAdminOrderPage(direction) {
+    ordersPage = Math.max(0, ordersPage + Number(direction || 0));
+    renderAdminOrders();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 async function loadOrders(page = 0) {
     if (!currentSeller) await loadCurrentSeller();
+
     const list = document.getElementById('ordersList');
-    if (!currentSeller) { list.innerHTML = '<div class="empty">Нет доступа</div>'; return; }
 
-    ordersPage = page;
-    const from = page * ORDERS_PER_PAGE;
-    const to = from + ORDERS_PER_PAGE - 1;
-
-    const { data, error, count } = await db.from('orders')
-        .select('*', { count: 'exact' })
-        .eq('seller_id', currentSeller.id)
-        .order('created_at', { ascending: false })
-        .range(from, to);
-
-    if (error || !data || data.length === 0) {
-        list.innerHTML = '<div class="empty">Заказов пока нет</div>';
+    if (!currentSeller) {
+        if (list) list.innerHTML = '<div class="empty">Нет доступа</div>';
         return;
     }
 
-    const totalPages = Math.ceil(count / ORDERS_PER_PAGE);
+    ordersPage = page;
 
-    list.innerHTML = data.map(order => {
-        const items = (order.items || []).map(i => `${escHtml(i.name)} x${Number(i.qty) || 0}`).join(', ');
-        const date = order.created_at ? order.created_at.slice(0, 10) : '';
-        const status = order.status || 'pending';
-        return `
-        <div class="order-card">
-            <div class="order-card-header">
-                <span class="order-id">#${escHtml(order.id)}</span>
-                <span class="order-date">${escHtml(date)}</span>
+    if (list) {
+        list.innerHTML = `
+            <div class="admin-orders-loading">
+                <div></div>
+                <div></div>
+                <div></div>
             </div>
-            <div class="order-buyer" style="display:flex;align-items:center;gap:6px;">
-    <i data-lucide="user" style="width:28px;height:28px;color:#B8ADA1;"></i>
-    ${escHtml(order.buyer_name)}
-</div>
-<div class="order-details" style="margin-bottom:10px;">
-    <div style="display:flex;align-items:center;gap:5px;margin-bottom:8px;">
-        <i data-lucide="phone" style="width:24px;height:24px;color:#B8ADA1;"></i>
-        ${escHtml(order.buyer_phone)}
-    </div>
-    <div style="display:flex;align-items:center;gap:5px;margin-bottom:8px;">
-        <i data-lucide="map-pin" style="width:24px;height:24px;color:#B8ADA1;"></i>
-        ${escHtml(order.buyer_address)}
-    </div>
-    <div style="display:flex;align-items:center;gap:5px;">
-        <i data-lucide="shopping-bag" style="width:24px;height:24px;color:#B8ADA1;"></i>
-        ${items}
-    </div>
-</div>
-<div class="order-total" style="margin-bottom:12px;">
-    ${Number(order.total).toLocaleString()} ₽
-</div>
-            <div style="margin-bottom:10px;margin-top:4px;">
-                <span class="status-badge" style="
-                    background: ${
-                        status === '✔️ Выполнен' ? 'rgba(34,197,94,0.12)' :
-                        status === '🚚 Отправлен' ? 'rgba(59,130,246,0.12)' :
-                        status === '✅ Принят' ? 'rgba(34,197,94,0.10)' :
-                        status === '📦 В сборке' ? 'rgba(122,92,67,0.12)' :
-                        status === '❌ Отменён' ? 'rgba(231,76,60,0.12)' :
-                        'rgba(184,173,161,0.12)'
-                    };
-                    color: ${
-                        status === '✔️ Выполнен' ? '#22c55e' :
-                        status === '🚚 Отправлен' ? '#3b82f6' :
-                        status === '✅ Принят' ? '#22c55e' :
-                        status === '📦 В сборке' ? '#7A5C43' :
-                        status === '❌ Отменён' ? '#e74c3c' :
-                        '#B8ADA1'
-                    };
-                    border: 1px solid ${
-                        status === '✔️ Выполнен' ? 'rgba(34,197,94,0.25)' :
-                        status === '🚚 Отправлен' ? 'rgba(59,130,246,0.25)' :
-                        status === '✅ Принят' ? 'rgba(34,197,94,0.22)' :
-                        status === '📦 В сборке' ? 'rgba(122,92,67,0.25)' :
-                        status === '❌ Отменён' ? 'rgba(231,76,60,0.25)' :
-                        'rgba(184,173,161,0.2)'
-                    };
-                ">${escHtml(status)}</span>
-            </div>
-            <div style="height:1px;background:#2C2622;margin-bottom:10px;"></div>
-            <div class="order-status-btns">
-                <button class="btn-status ${status === '✅ Принят' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '✅ Принят', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="check-square" style="width:24px;height:24px;color:#22c55e;"></i>Принять
-</button>
-<button class="btn-status ${status === '🚚 Отправлен' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '🚚 Отправлен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="truck" style="width:24px;height:24px;color:#3b82f6;"></i>Отправлен
-</button>
-<button class="btn-status ${status === '✔️ Выполнен' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '✔️ Выполнен', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="check" style="width:24px;height:24px;color:#22c55e;"></i>Выполнен
-</button>
-<button class="btn-status ${status === '❌ Отменён' ? 'active-status' : ''}" onclick="updateOrderStatus(${inlineJsArg(order.id)}, '❌ Отменён', this)" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="x-circle" style="width:24px;height:24px;color:#e74c3c;"></i>Отменить
-</button>
-            </div>
-        </div>`;
-    }).join('');
-
-    // Пагинация
-    if (totalPages > 1) {
-        list.innerHTML += `
-        <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;align-items:center;">
-            <button class="btn-status" onclick="loadOrders(${page - 1})" ${page === 0 ? 'disabled style="opacity:0.3"' : ''}>← Назад</button>
-            <span style="font-size:13px;color:#B8ADA1;">${page + 1} / ${totalPages}</span>
-            <button class="btn-status" onclick="loadOrders(${page + 1})" ${page >= totalPages - 1 ? 'disabled style="opacity:0.3"' : ''}>Вперёд →</button>
-        </div>`;
+        `;
     }
+
+    const { data, error } = await db.from('orders')
+        .select('*')
+        .eq('seller_id', currentSeller.id)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        if (list) {
+            list.innerHTML = `
+                <div class="admin-orders-empty">
+                    <i data-lucide="wifi-off"></i>
+                    <strong>Не удалось загрузить заказы</strong>
+                    <span>Проверьте соединение и попробуйте снова.</span>
+                </div>
+            `;
+        }
+
+        if (window.renderLucide) window.renderLucide();
+        return;
+    }
+
+    adminOrdersCache = data || [];
+    _adminDashboardOrders = adminOrdersCache;
+
+    const newCount = adminOrdersCache.filter(
+        order => getAdminOrderStatusKind(order.status) === 'new'
+    ).length;
+
+    setAdminOrderBadges(newCount);
+    renderAdminRecentOrders();
+    renderAdminAttention();
+    renderAdminOrders();
 }
 
 async function updateOrderStatus(orderId, status, btn) {
-    const res = await apiFetch('/update-order-status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            init_data: getTelegramInitData(),
-            order_id: orderId,
-            status
-        })
-    });
-
-    const result = await res.json();
-
-    if (!res.ok || !result.ok) {
-        showToast('Ошибка обновления статуса');
-        return;
+    if (btn) {
+        btn.disabled = true;
+        btn.classList.add('is-loading');
     }
 
-    const card = btn.closest('.order-card');
-    if (!card) {
-        showToast('Карточка заказа не найдена');
-        return;
+    try {
+        const res = await apiFetch('/update-order-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                order_id: orderId,
+                status
+            })
+        });
+
+        const result = await res.json();
+
+        if (!res.ok || !result.ok) {
+            throw new Error(result.error || 'Ошибка обновления статуса');
+        }
+
+        const order = adminOrdersCache.find(
+            item => String(item.id) === String(orderId)
+        );
+
+        if (order) order.status = status;
+
+        const dashboardOrder = _adminDashboardOrders.find(
+            item => String(item.id) === String(orderId)
+        );
+
+        if (dashboardOrder) dashboardOrder.status = status;
+
+        const newCount = adminOrdersCache.filter(
+            item => getAdminOrderStatusKind(item.status) === 'new'
+        ).length;
+
+        setAdminOrderBadges(newCount);
+        renderAdminRecentOrders();
+        renderAdminAttention();
+        renderAdminOrders();
+        showToast('Статус заказа обновлён');
+    } catch (error) {
+        console.warn('update order status error:', error);
+        showToast('Не удалось обновить статус');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-loading');
+        }
     }
-
-    const badge = card.querySelector('.status-badge');
-    if (badge) badge.textContent = status;
-
-    card.querySelectorAll('.btn-status').forEach(b => b.classList.remove('active-status'));
-    btn.classList.add('active-status');
-
-    showToast('Статус обновлён ✅');
 }
 
 let editingProductId = null;
