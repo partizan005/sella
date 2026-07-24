@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <title>Nevo — Супер Админ</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <script id="nevoSupabaseSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js';"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
@@ -14,7 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/superadmin.css">
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script src="https://unpkg.com/lucide@0.552.0/dist/umd/lucide.min.js" async onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lucide@0.552.0/dist/umd/lucide.min.js';"></script>
+    <script src="./js/icon-fallback.js" defer></script>
 </head>
 <body>
 
@@ -78,6 +79,14 @@
 <div class="toast" id="toast"></div>
 
 <script>
+    if (!window.supabase?.createClient) {
+        document.getElementById('accessDenied').style.display = 'flex';
+        const title = document.querySelector('#accessDenied .access-denied-title');
+        const sub = document.querySelector('#accessDenied .access-denied-sub');
+        if (title) title.textContent = 'Не удалось загрузить данные';
+        if (sub) sub.textContent = 'Закройте Mini App и откройте снова. SDK автоматически переключён на резервный источник.';
+        throw new Error('Supabase SDK unavailable after CDN failover');
+    }
     const { createClient } = window.supabase;
     const db = createClient(SUPABASE_URL, SUPABASE_KEY);
     const tg = initTelegramWebApp({ expand: true });

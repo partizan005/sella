@@ -8,72 +8,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <script id="nevoSupabaseSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js';"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
     <script src="./js/telegram-auth.js"></script>
-    <script>
-    // Pinned Lucide loader with CDN failover for Telegram WebView.
-    (function () {
-        const sources = [
-            'https://cdn.jsdelivr.net/npm/lucide@0.552.0/dist/umd/lucide.min.js',
-            'https://unpkg.com/lucide@0.552.0/dist/umd/lucide.min.js'
-        ];
-        let settled = false;
-        window.__nevoLucideReady = new Promise((resolve) => {
-            let index = 0;
-            const tryNext = () => {
-                if (settled) return;
-                if (window.lucide?.createIcons) {
-                    settled = true;
-                    resolve(true);
-                    return;
-                }
-                if (index >= sources.length) {
-                    settled = true;
-                    resolve(false);
-                    return;
-                }
-
-                const script = document.createElement('script');
-                const src = sources[index++];
-                let finished = false;
-                const timer = setTimeout(() => {
-                    if (finished || settled) return;
-                    finished = true;
-                    script.remove();
-                    tryNext();
-                }, 3500);
-
-                script.src = src;
-                script.async = true;
-                script.crossOrigin = 'anonymous';
-                script.onload = () => {
-                    if (finished || settled) return;
-                    finished = true;
-                    clearTimeout(timer);
-                    if (window.lucide?.createIcons) {
-                        settled = true;
-                        resolve(true);
-                    } else {
-                        tryNext();
-                    }
-                };
-                script.onerror = () => {
-                    if (finished || settled) return;
-                    finished = true;
-                    clearTimeout(timer);
-                    script.remove();
-                    tryNext();
-                };
-                document.head.appendChild(script);
-            };
-            tryNext();
-        });
-    })();
-</script>
+    <script src="https://unpkg.com/lucide@0.552.0/dist/umd/lucide.min.js" async onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lucide@0.552.0/dist/umd/lucide.min.js';"></script>
+    <script src="./js/icon-fallback.js" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
     <link rel="stylesheet" href="./css/design-system.css">
@@ -219,14 +161,14 @@
             finish(false);
         };
         window.__nevoBootFinish = () => finish(true);
-        document.addEventListener('DOMContentLoaded', () => window.__nevoBootMark('dom'), { once: true });
+        document.addEventListener('DOMContentLoaded', () => { window.__nevoBootMark('dom'); window.__nevoBootMark('icons'); }, { once: true });
         // Never leave the buyer trapped behind the launch screen.
         setTimeout(() => finish(true), 7000);
     })();
 </script>
 
 </head>
-<body class="theme-neutral" data-ui-freeze="3C.6.11">
+<body class="theme-neutral" data-ui-freeze="3C.6.12">
     <div id="nevoSplash" role="status" aria-live="polite" aria-label="NEVO загружается">
         <div class="nevo-splash-inner">
             <div class="nevo-splash-mark" aria-hidden="true">N</div>
@@ -2237,10 +2179,32 @@ loadOrderHistory();
     // Продавец
     if (uid) {
         try {
-            const { data: sellerData } = await db.from('sellers')
-                .select('id, shop_name, plan, slug')
-                .eq('telegram_id', uid)
-                .maybeSingle();
+            let sellerData = null;
+
+            // Primary source: authenticated backend. This keeps the seller card
+            // working even when the Supabase browser SDK CDN is slow or blocked.
+            try {
+                const response = await apiFetch('/verify-seller', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    timeoutMs: 10000,
+                    body: JSON.stringify({ init_data: getTelegramInitData() })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (response.ok && result.ok && result.seller) sellerData = result.seller;
+            } catch (backendError) {
+                console.warn('[profile] seller backend lookup failed', backendError);
+            }
+
+            // Compatibility fallback for an older backend.
+            if (!sellerData && window.supabase?.createClient && typeof db !== 'undefined') {
+                const direct = await db.from('sellers')
+                    .select('id, shop_name, plan, slug')
+                    .eq('telegram_id', uid)
+                    .maybeSingle();
+                sellerData = direct?.data || null;
+            }
+
             const block = document.getElementById('profileSellerBlock');
             const card = document.getElementById('profileSellerCard');
             if (sellerData && block && card) {
@@ -6509,22 +6473,22 @@ let _toastTimer = null;
         });
     }
 
-    async function bootLucide() {
-        let loaded = Boolean(window.lucide?.createIcons);
-        if (!loaded && window.__nevoLucideReady) {
-            try { loaded = await window.__nevoLucideReady; }
-            catch (_) { loaded = false; }
-        }
-
-        if (loaded) {
-            renderLucideNow();
-            // A second pass catches DOM inserted during the first async catalog render.
-            setTimeout(renderLucideNow, 120);
-            setTimeout(renderLucideNow, 650);
-        } else {
-            console.warn('[lucide] both CDN sources were unavailable');
-        }
-        window.__nevoBootMark?.('icons');
+    function bootLucide() {
+        const attempt = () => {
+            if (renderLucideNow()) {
+                document.documentElement.classList.remove('nevo-icon-fallback');
+                setTimeout(renderLucideNow, 120);
+                setTimeout(renderLucideNow, 650);
+                return true;
+            }
+            return false;
+        };
+        if (attempt()) return;
+        let tries = 0;
+        const timer = setInterval(() => {
+            tries += 1;
+            if (attempt() || tries >= 12) clearInterval(timer);
+        }, 250);
     }
 
     if (document.readyState === 'loading') {
