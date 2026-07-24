@@ -18,6 +18,8 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
+API_VERSION = "3C.6.4"
+
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 ALLOWED_ORIGINS = {
@@ -693,7 +695,7 @@ async def verify_seller(request):
                 {
                     "ok": False,
                     "error": "Too many requests",
-                    "api_version": "3C.6.3",
+                    "api_version": API_VERSION,
                 },
                 status=429,
             )
@@ -710,7 +712,7 @@ async def verify_seller(request):
                 {
                     "ok": False,
                     "error": error,
-                    "api_version": "3C.6.3",
+                    "api_version": API_VERSION,
                 },
                 status=403,
             )
@@ -730,7 +732,7 @@ async def verify_seller(request):
                     "ok": False,
                     "error": "Seller not found",
                     "telegram_id": telegram_id,
-                    "api_version": "3C.6.3",
+                    "api_version": API_VERSION,
                 },
                 status=404,
             )
@@ -740,7 +742,7 @@ async def verify_seller(request):
             "telegram_id": telegram_id,
             "seller": seller,
             "duplicate_count": duplicate_count,
-            "api_version": "3C.6.3",
+            "api_version": API_VERSION,
         })
     except Exception as error:
         print(
@@ -751,7 +753,7 @@ async def verify_seller(request):
             {
                 "ok": False,
                 "error": "Internal error",
-                "api_version": "3C.6.3",
+                "api_version": API_VERSION,
             },
             status=500,
         )
@@ -1885,7 +1887,7 @@ async def get_seller_profile(request):
             "ok": True,
             "seller": seller,
             "duplicate_count": duplicate_count,
-            "api_version": "3C.6.3",
+            "api_version": API_VERSION,
         })
     except Exception as error:
         print(f"[get_seller_profile] error: {error}", flush=True)
@@ -1895,18 +1897,47 @@ async def get_seller_profile(request):
         )
 
 SUBSCRIPTION_PLANS = {
-    "basic": {
-        "title": "NEVO Бизнес",
+    "basic_monthly": {
+        "plan": "basic",
+        "billing_period": "monthly",
+        "days": 30,
+        "title": "NEVO Бизнес — месяц",
         "description": "Подписка NEVO Бизнес на 30 дней",
-        "label": "NEVO Бизнес",
-        "stars": 750,
+        "label": "NEVO Бизнес / месяц",
+        "stars": 1290,
     },
-    "pro": {
-        "title": "NEVO Pro",
+    "basic_yearly": {
+        "plan": "basic",
+        "billing_period": "yearly",
+        "days": 365,
+        "title": "NEVO Бизнес — год",
+        "description": "Подписка NEVO Бизнес на 365 дней",
+        "label": "NEVO Бизнес / год",
+        "stars": 12900,
+    },
+    "pro_monthly": {
+        "plan": "pro",
+        "billing_period": "monthly",
+        "days": 30,
+        "title": "NEVO Pro — месяц",
         "description": "Подписка NEVO Pro на 30 дней",
-        "label": "NEVO Pro",
-        "stars": 1500,
+        "label": "NEVO Pro / месяц",
+        "stars": 2490,
     },
+    "pro_yearly": {
+        "plan": "pro",
+        "billing_period": "yearly",
+        "days": 365,
+        "title": "NEVO Pro — год",
+        "description": "Подписка NEVO Pro на 365 дней",
+        "label": "NEVO Pro / год",
+        "stars": 24900,
+    },
+}
+
+SUBSCRIPTION_PLAN_ALIASES = {
+    "basic": "basic_monthly",
+    "pro": "pro_monthly",
 }
 
 
@@ -1935,7 +1966,17 @@ async def create_subscription_invoice(request):
             )
 
         plan = str(data.get("plan") or "").strip().lower()
-        plan_config = SUBSCRIPTION_PLANS.get(plan)
+        billing_period = str(
+            data.get("billing_period") or "monthly"
+        ).strip().lower()
+
+        requested_key = f"{plan}_{billing_period}"
+        plan_key = (
+            requested_key
+            if requested_key in SUBSCRIPTION_PLANS
+            else SUBSCRIPTION_PLAN_ALIASES.get(plan, requested_key)
+        )
+        plan_config = SUBSCRIPTION_PLANS.get(plan_key)
 
         if not plan_config:
             return web.json_response(
@@ -1959,7 +2000,10 @@ async def create_subscription_invoice(request):
                 status=503,
             )
 
-        payload = f"sub_{plan}_{telegram_id}"
+        payload = (
+            f"sub_{plan_config['plan']}_"
+            f"{plan_config['billing_period']}_{telegram_id}"
+        )
 
         telegram_payload = {
             "title": plan_config["title"],
@@ -2001,9 +2045,12 @@ async def create_subscription_invoice(request):
 
         return web.json_response({
             "ok": True,
-            "plan": plan,
+            "plan": plan_config["plan"],
+            "billing_period": plan_config["billing_period"],
+            "days": plan_config["days"],
             "stars": plan_config["stars"],
             "invoice_url": telegram_result.get("result"),
+            "api_version": API_VERSION,
         })
     except Exception as error:
         print(
@@ -2109,7 +2156,25 @@ async def update_logo(request):
         print(f"[update_logo] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+async def health(request):
+    return web.json_response({
+        "ok": True,
+        "service": "nevo-api",
+        "api_version": API_VERSION,
+        "subscription_prices": {
+            key: value["stars"]
+            for key, value in SUBSCRIPTION_PLANS.items()
+        },
+    })
+
+print(
+    f"[NEVO API] build={API_VERSION} "
+    "prices=1290/12900/2490/24900",
+    flush=True,
+)
+
 app = web.Application(middlewares=[cors_middleware])
+app.router.add_get("/health", health)
 app.router.add_post("/send-order", send_order)
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_post("/verify-seller", verify_seller)

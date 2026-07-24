@@ -5000,7 +5000,12 @@ body.admin-theme-dark #draftSavedIndicator {
     color: #39916E;
 }
 
-.admin-subscription-plan > button {
+.admin-plan-actions {
+    display: grid;
+    gap: 8px;
+}
+
+.admin-plan-actions > button {
     width: 100%;
     min-height: 50px;
     border: none;
@@ -5011,14 +5016,29 @@ body.admin-theme-dark #draftSavedIndicator {
     font-weight: 850;
 }
 
-.admin-subscription-plan.pro > button {
+.admin-subscription-plan.pro .admin-plan-actions > button:first-child {
     background: #5B5CE2;
     box-shadow: 0 11px 23px rgba(91,92,226,.2);
 }
 
-.admin-subscription-plan > button.is-loading {
+.admin-plan-actions > button.is-loading {
     opacity: .58;
     pointer-events: none;
+}
+
+
+.admin-plan-actions > button.annual {
+    color: #4B4F73;
+    border: 1px solid #D7D9EE;
+    background: #F4F4FF;
+    box-shadow: none;
+    font-size: 11px;
+}
+
+body.admin-theme-dark .admin-plan-actions > button.annual {
+    color: #D9DBFF;
+    border-color: #444A69;
+    background: #24283B;
 }
 
 .admin-stars-note {
@@ -5106,12 +5126,17 @@ body.admin-theme-dark .admin-subscription-plan.is-current {
     border-color: #7779E6;
 }
 
-body.admin-theme-dark .admin-subscription-plan > button {
+body.admin-theme-dark .admin-plan-actions {
+    display: grid;
+    gap: 8px;
+}
+
+.admin-plan-actions > button {
     color: #F4F6FC;
     background: #343B4C;
 }
 
-body.admin-theme-dark .admin-subscription-plan.pro > button {
+body.admin-theme-dark .admin-subscription-plan.pro .admin-plan-actions > button:first-child {
     background: #6668DE;
 }
 

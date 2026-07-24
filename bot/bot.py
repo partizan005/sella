@@ -22,6 +22,30 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
+BOT_BUILD = "3C.6.4"
+SUBSCRIPTION_OFFERS = {
+    ("basic", "monthly"): {
+        "stars": 1290,
+        "days": 30,
+        "name": "Бизнес",
+    },
+    ("basic", "yearly"): {
+        "stars": 12900,
+        "days": 365,
+        "name": "Бизнес",
+    },
+    ("pro", "monthly"): {
+        "stars": 2490,
+        "days": 30,
+        "name": "Pro",
+    },
+    ("pro", "yearly"): {
+        "stars": 24900,
+        "days": 365,
+        "name": "Pro",
+    },
+}
+
 bot = Bot(token=TOKEN)
 storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
@@ -170,30 +194,22 @@ async def send_subscription_menu(message: Message):
 		f"{expires_text}\n\n"
 		f"Выберите тариф для оплаты:",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[
-				InlineKeyboardButton(
-					text="📦 Бизнес — 750 Stars/30 дней",
-					callback_data="subscribe_basic"
-				)
-			],
-			[
-				InlineKeyboardButton(
-					text="🚀 Pro — 1500 Stars/30 дней",
-					callback_data="subscribe_pro"
-				)
-			],
-			[
-				InlineKeyboardButton(
-					text="💳 Бизнес — 150₽ (ЮMoney)",
-					callback_data="ym_basic"
-				)
-			],
-			[
-				InlineKeyboardButton(
-					text="💳 Pro — 390₽ (ЮMoney)",
-					callback_data="ym_pro"
-				)
-			],
+			[InlineKeyboardButton(
+				text="📦 Бизнес — 1290 ⭐ / месяц",
+				callback_data="subscribe_basic_monthly"
+			)],
+			[InlineKeyboardButton(
+				text="📦 Бизнес — 12900 ⭐ / год",
+				callback_data="subscribe_basic_yearly"
+			)],
+			[InlineKeyboardButton(
+				text="🚀 Pro — 2490 ⭐ / месяц",
+				callback_data="subscribe_pro_monthly"
+			)],
+			[InlineKeyboardButton(
+				text="🚀 Pro — 24900 ⭐ / год",
+				callback_data="subscribe_pro_yearly"
+			)],
 		])
 	)
 
@@ -643,23 +659,38 @@ async def sbp_paid(callback: CallbackQuery):
 	)
 	await callback.answer()
 
-@dp.callback_query(lambda c: c.data in ("subscribe_basic", "subscribe_pro"))
+@dp.callback_query(lambda c: c.data.startswith("subscribe_"))
 async def process_subscription(callback: CallbackQuery):
-	plan = callback.data.split("_")[1]
-	if plan == "basic":
-		stars = 750
-		plan_name = "Базовый"
-		description = "Подписка Nevo Базовый на 1 месяц"
+	parts = callback.data.split("_")
+	if len(parts) == 2:
+		plan, billing_period = parts[1], "monthly"
+	elif len(parts) == 3:
+		plan, billing_period = parts[1], parts[2]
 	else:
-		stars = 1500
-		plan_name = "Pro"
-		description = "Подписка Nevo Pro на 1 месяц"
+		await callback.answer("Неизвестный тариф", show_alert=True)
+		return
+
+	offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
+	if not offer:
+		await callback.answer("Неизвестный тариф", show_alert=True)
+		return
+
+	period_name = "месяц" if billing_period == "monthly" else "год"
 	await callback.message.answer_invoice(
-		title=f"Nevo {plan_name}",
-		description=description,
-		payload=f"sub_{plan}_{callback.from_user.id}",
+		title=f"NEVO {offer['name']} — {period_name}",
+		description=(
+			f"Подписка NEVO {offer['name']} "
+			f"на {offer['days']} дней"
+		),
+		payload=(
+			f"sub_{plan}_{billing_period}_"
+			f"{callback.from_user.id}"
+		),
 		currency="XTR",
-		prices=[{"label": f"Nevo {plan_name}", "amount": stars}]
+		prices=[{
+			"label": f"NEVO {offer['name']} / {period_name}",
+			"amount": offer["stars"],
+		}]
 	)
 	await callback.answer()
 
@@ -669,25 +700,60 @@ async def pre_checkout(pre_checkout_query):
 
 @dp.message(F.successful_payment)
 async def successful_payment(message: Message):
-	payload = message.successful_payment.invoice_payload
+	payload = message.successful_payment.invoice_payload or ""
 	parts = payload.split("_")
-	plan = parts[1]
-	if plan not in ('basic', 'pro'):
+	if len(parts) >= 4:
+		_, plan, billing_period, telegram_id = parts[:4]
+	elif len(parts) >= 3:
+		# Обратная совместимость со старыми счетами sub_basic_123
+		_, plan, telegram_id = parts[:3]
+		billing_period = "monthly"
+	else:
 		return
-	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+
+	if str(telegram_id) != str(message.from_user.id):
+		return
+
+	offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
+	if not offer:
+		return
+
 	stars_paid = message.successful_payment.total_amount
 	seller, _ = get_canonical_seller(message.from_user.id)
-	if seller:
-		supabase.table("sellers").update({
-			"plan": plan,
-			"plan_expires_at": expires_at,
-			"stars_paid": stars_paid,
-			"active": True
-		}).eq("id", seller["id"]).execute()
+	if not seller:
+		return
+
+	now = datetime.now(timezone.utc)
+	base_date = now
+	current_expiry = seller.get("plan_expires_at")
+	if current_expiry:
+		try:
+			parsed_expiry = datetime.fromisoformat(
+				str(current_expiry).replace("Z", "+00:00")
+			)
+			if parsed_expiry.tzinfo is None:
+				parsed_expiry = parsed_expiry.replace(tzinfo=timezone.utc)
+			if parsed_expiry > now:
+				base_date = parsed_expiry
+		except (TypeError, ValueError):
+			pass
+
+	expires_at = (
+		base_date + timedelta(days=offer["days"])
+	).isoformat()
+
+	supabase.table("sellers").update({
+		"plan": plan,
+		"plan_expires_at": expires_at,
+		"stars_paid": stars_paid,
+		"active": True,
+	}).eq("id", seller["id"]).execute()
+
+	period_text = "30 дней" if billing_period == "monthly" else "365 дней"
 	await message.answer(
 		f"🎉 Оплата прошла успешно!\n\n"
-		f"✅ Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован\n"
-		f"📅 Действует 30 дней\n\n"
+		f"✅ Тариф {offer['name']} активирован\n"
+		f"📅 Добавлено: {period_text}\n\n"
 		f"Спасибо за доверие! 🙏"
 	)
 
@@ -1281,7 +1347,7 @@ async def check_subscriptions():
 						f"⚠️ Ваша подписка {plan_name} истекает {expires}!\n\n"
 						f"Продлите подписку чтобы не потерять доступ к товарам 👇",
 						reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-							[InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
+							[InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic_monthly" if seller["plan"] == "basic" else "subscribe_pro_monthly")],
 						])
 					)
 					supabase.table("sellers").update({
@@ -1304,7 +1370,7 @@ async def check_subscriptions():
 						f"Товары магазина скрыты от покупателей.\n"
 						f"Продлите подписку чтобы восстановить доступ 👇",
 						reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-							[InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic" if seller["plan"] == "basic" else "subscribe_pro")],
+							[InlineKeyboardButton(text="💎 Продлить подписку", callback_data="subscribe_basic_monthly" if seller["plan"] == "basic" else "subscribe_pro_monthly")],
 						])
 					)
 				except:
@@ -1329,7 +1395,7 @@ async def main():
 	await runner.setup()
 	site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 80)))
 	await site.start()
-	print(f"API запущен на порту {os.getenv('PORT', 8080)}")
+	print(f"API запущен на порту {os.getenv('PORT', 8080)} · build {BOT_BUILD}", flush=True)
 
 	asyncio.create_task(check_subscriptions())
 	asyncio.create_task(check_price_drops())

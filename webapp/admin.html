@@ -905,9 +905,9 @@
                     </header>
 
                     <div class="admin-subscription-price">
-                        <strong>750</strong>
+                        <strong data-plan-price="basic">1290</strong>
                         <span>⭐</span>
-                        <small>/ 30 дней</small>
+                        <small data-plan-period="basic">/ месяц</small>
                     </div>
 
                     <ul>
@@ -929,13 +929,25 @@
                         </li>
                     </ul>
 
-                    <button
-                        type="button"
-                        data-buy-plan="basic"
-                        onclick="buySubscription('basic', this)"
-                    >
-                        Оплатить 750 ⭐
-                    </button>
+                    <div class="admin-plan-actions">
+                        <button
+                            type="button"
+                            data-buy-plan="basic"
+                            data-billing-period="monthly"
+                            onclick="buySubscription('basic', 'monthly', this)"
+                        >
+                            Месяц — 1290 ⭐
+                        </button>
+                        <button
+                            class="annual"
+                            type="button"
+                            data-buy-plan="basic"
+                            data-billing-period="yearly"
+                            onclick="buySubscription('basic', 'yearly', this)"
+                        >
+                            Год — 12900 ⭐ · 2 месяца в подарок
+                        </button>
+                    </div>
                 </article>
 
                 <article
@@ -954,9 +966,9 @@
                     </header>
 
                     <div class="admin-subscription-price">
-                        <strong>1500</strong>
+                        <strong data-plan-price="pro">2490</strong>
                         <span>⭐</span>
-                        <small>/ 30 дней</small>
+                        <small data-plan-period="pro">/ месяц</small>
                     </div>
 
                     <ul>
@@ -978,13 +990,25 @@
                         </li>
                     </ul>
 
-                    <button
-                        type="button"
-                        data-buy-plan="pro"
-                        onclick="buySubscription('pro', this)"
-                    >
-                        Оплатить 1500 ⭐
-                    </button>
+                    <div class="admin-plan-actions">
+                        <button
+                            type="button"
+                            data-buy-plan="pro"
+                            data-billing-period="monthly"
+                            onclick="buySubscription('pro', 'monthly', this)"
+                        >
+                            Месяц — 2490 ⭐
+                        </button>
+                        <button
+                            class="annual"
+                            type="button"
+                            data-buy-plan="pro"
+                            data-billing-period="yearly"
+                            onclick="buySubscription('pro', 'yearly', this)"
+                        >
+                            Год — 24900 ⭐ · 2 месяца в подарок
+                        </button>
+                    </div>
                 </article>
             </div>
 
@@ -1935,8 +1959,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION}`
-            : 'Ожидаем сервер API 3C.6.3';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.4'}`
+            : 'Ожидаем сервер API 3C.6.4';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -4019,13 +4043,17 @@ function renderSellerPlanCard() {
 const ADMIN_SUBSCRIPTION_PLANS = {
     basic: {
         name: 'Бизнес',
-        stars: 750
+        monthly: { stars: 1290, days: 30 },
+        yearly: { stars: 12900, days: 365 }
     },
     pro: {
         name: 'Pro',
-        stars: 1500
+        monthly: { stars: 2490, days: 30 },
+        yearly: { stars: 24900, days: 365 }
     }
 };
+
+window.NEVO_ADMIN_BUILD = '3C.6.4';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -4057,13 +4085,23 @@ function updateSubscriptionSheetState() {
             const isCurrent = plan === currentPlan;
             card.classList.toggle('is-current', isCurrent);
 
-            const button = card.querySelector('[data-buy-plan]');
-            if (!button) return;
-
             const config = ADMIN_SUBSCRIPTION_PLANS[plan];
-            button.textContent = isCurrent
-                ? `Продлить за ${config.stars} ⭐`
-                : `Оплатить ${config.stars} ⭐`;
+            card.querySelectorAll('[data-buy-plan]').forEach(button => {
+                const billingPeriod = button.dataset.billingPeriod || 'monthly';
+                const offer = config?.[billingPeriod];
+                if (!offer) return;
+
+                const periodLabel = billingPeriod === 'yearly'
+                    ? 'Год'
+                    : 'Месяц';
+                const suffix = billingPeriod === 'yearly'
+                    ? ' · 2 месяца в подарок'
+                    : '';
+
+                button.textContent = isCurrent
+                    ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
+                    : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
+            });
         });
 }
 
@@ -4158,10 +4196,11 @@ async function refreshSellerAfterPayment(expectedPlan) {
     return false;
 }
 
-async function buySubscription(plan, button) {
+async function buySubscription(plan, billingPeriod, button) {
     const config = ADMIN_SUBSCRIPTION_PLANS[plan];
+    const offer = config?.[billingPeriod];
 
-    if (!config) {
+    if (!config || !offer) {
         showToast('Неизвестный тариф');
         return;
     }
@@ -4183,7 +4222,8 @@ async function buySubscription(plan, button) {
             body: JSON.stringify({
                 init_data: getTelegramInitData(),
                 seller_id: currentSeller?.id || null,
-                plan
+                plan,
+                billing_period: billingPeriod
             })
         });
 
