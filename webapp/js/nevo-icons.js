@@ -91,6 +91,7 @@
   }
 
   function applySvg(svg, name) {
+    const iconName = normalizedName(name);
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
@@ -100,20 +101,23 @@
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
-    svg.dataset.lucide = name;
-    svg.innerHTML = iconMarkup(name);
+    svg.setAttribute('data-nevo-icon', iconName);
+    svg.removeAttribute('data-lucide');
+    svg.innerHTML = iconMarkup(iconName);
+    return svg;
   }
 
   function replacePlaceholder(node) {
-    const name = node.getAttribute('data-lucide') || 'package';
+    if (!node || node.nodeType !== 1) return null;
+
+    const name = node.getAttribute('data-lucide') || node.getAttribute('data-nevo-icon') || 'package';
     if (node.tagName && node.tagName.toLowerCase() === 'svg') {
-      applySvg(node, name);
-      return node;
+      return applySvg(node, name);
     }
 
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     for (const attr of Array.from(node.attributes || [])) {
-      if (attr.name === 'data-lucide') continue;
+      if (attr.name === 'data-lucide' || attr.name === 'data-nevo-icon') continue;
       svg.setAttribute(attr.name, attr.value);
     }
     const originalClass = node.getAttribute('class') || '';
@@ -133,36 +137,42 @@
   }
 
   let scheduled = false;
-  function scheduleRender() {
+  const nextFrame = window.requestAnimationFrame
+    ? window.requestAnimationFrame.bind(window)
+    : function (callback) { return setTimeout(callback, 16); };
+
+  function scheduleRender(root) {
     if (scheduled) return true;
     scheduled = true;
-    requestAnimationFrame(function () {
+    nextFrame(function () {
       scheduled = false;
-      render(document);
+      render(root || document);
     });
     return true;
   }
 
-  window.NEVO_ICONS = { render, scheduleRender, names: Object.keys(ICONS) };
-  window.renderLucide = scheduleRender;
+  window.NEVO_ICONS = { render, scheduleRender, names: Object.keys(ICONS), version: '1.1.0' };
   window.lucide = window.lucide || {};
   window.lucide.createIcons = function () { return render(document); };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { render(document); }, { once: true });
-  } else {
+  function initialRender() {
     render(document);
   }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialRender, { once: true });
+  } else {
+    initialRender();
+  }
+
+  // Observe only newly inserted nodes. Never observe attributes: changing an SVG
+  // during rendering must not trigger another render cycle.
   const observer = new MutationObserver(function (mutations) {
     for (const mutation of mutations) {
-      if (mutation.type === 'attributes' && mutation.target?.matches?.('svg[data-lucide]')) {
-        applySvg(mutation.target, mutation.target.getAttribute('data-lucide'));
-        continue;
-      }
       for (const node of mutation.addedNodes || []) {
-        if (node.nodeType === 1 && (node.matches?.('i[data-lucide],svg[data-lucide]') || node.querySelector?.('i[data-lucide],svg[data-lucide]'))) {
-          scheduleRender();
+        if (node.nodeType !== 1) continue;
+        if (node.matches?.('i[data-lucide],svg[data-lucide]') || node.querySelector?.('i[data-lucide],svg[data-lucide]')) {
+          scheduleRender(document);
           return;
         }
       }
@@ -170,10 +180,13 @@
   });
 
   function startObserver() {
-    if (document.documentElement) {
-      observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-lucide'] });
-    }
+    if (!document.documentElement) return;
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver, { once: true });
-  else startObserver();
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startObserver, { once: true });
+  } else {
+    startObserver();
+  }
 })();
