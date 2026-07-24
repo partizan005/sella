@@ -1929,6 +1929,16 @@ function setSellerProfileLoading(loading) {
         }
         if (planName) planName.textContent = 'Загрузка…';
         if (planMeta) planMeta.textContent = 'Получаем данные магазина';
+        return;
+    }
+
+    if (currentSeller) {
+        renderSellerPlanCard();
+        const sellerStatus = formatSellerStatus(currentSeller);
+        if (status) {
+            status.textContent = sellerStatus.label;
+            status.dataset.tone = sellerStatus.tone;
+        }
     }
 }
 
@@ -1959,8 +1969,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.4'}`
-            : 'Ожидаем сервер API 3C.6.4';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.5'}`
+            : 'Ожидаем сервер API 3C.6.5';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -1976,43 +1986,150 @@ async function parseApiResponseJson(response) {
     } catch {
         throw new Error(
             response.status === 404
-                ? 'На сервере не установлен новый маршрут профиля'
+                ? 'На сервере не установлен маршрут профиля'
                 : 'Сервер вернул некорректный ответ'
         );
     }
 }
 
 async function loadSellerProfileFromApi(urlSellerId) {
-    const response = await apiFetch('/verify-seller', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        timeoutMs: 10000,
-        body: JSON.stringify({
-            init_data: getTelegramInitData(),
-            seller_id: urlSellerId || null
-        })
-    });
+    const payload = {
+        init_data: getTelegramInitData(),
+        seller_id: urlSellerId || null
+    };
+    let lastError = null;
 
-    const result = await parseApiResponseJson(response);
+    for (const endpoint of ['/verify-seller', '/seller-profile']) {
+        try {
+            const response = await apiFetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                timeoutMs: 8000,
+                body: JSON.stringify(payload)
+            });
+            const result = await parseApiResponseJson(response);
 
-    if (!response.ok || !result.ok) {
-        throw new Error(
-            result.error || `Ошибка API: ${response.status}`
-        );
+            if (!response.ok || !result.ok) {
+                throw new Error(
+                    result.error || `Ошибка API: ${response.status}`
+                );
+            }
+
+            if (!result.seller) {
+                throw new Error(
+                    result.api_version
+                        ? `API ${result.api_version} не вернул магазин`
+                        : 'Сервер не вернул данные магазина'
+                );
+            }
+
+            return {
+                seller: result.seller,
+                apiVersion: result.api_version || 'unknown',
+                duplicateCount: Number(result.duplicate_count) || 1,
+                source: endpoint
+            };
+        } catch (error) {
+            lastError = error;
+            console.warn(`[seller-profile] ${endpoint} failed:`, error);
+        }
     }
 
-    if (!result.seller) {
-        throw new Error(
-            result.api_version
-                ? `API ${result.api_version} не вернул магазин`
-                : 'Backend остался старой версии: обновите bot/api.py'
+    throw lastError || new Error('Не удалось получить профиль через API');
+}
+
+function pickClientSeller(rows, requestedSellerId) {
+    const sellers = (Array.isArray(rows) ? rows : [])
+        .filter(row => row && typeof row === 'object');
+
+    if (!sellers.length) return null;
+
+    if (requestedSellerId) {
+        const exact = sellers.find(
+            seller => String(seller.id || '') === String(requestedSellerId)
         );
+        if (exact) return exact;
+    }
+
+    const statusRank = {
+        active: 4,
+        pending: 3,
+        rejected: 1,
+        blocked: 0
+    };
+
+    return sellers.sort((left, right) => {
+        const score = seller => {
+            const status = String(seller.status || '').toLowerCase();
+            const complete = ['shop_name', 'slug', 'phone', 'description']
+                .filter(key => String(seller[key] || '').trim()).length;
+            return [
+                statusRank[status] ?? (seller.active === true ? 2 : 1),
+                seller.active === true ? 1 : 0,
+                complete,
+                String(seller.created_at || ''),
+                String(seller.id || '')
+            ];
+        };
+        const a = score(left);
+        const b = score(right);
+        for (let index = 0; index < a.length; index += 1) {
+            if (a[index] === b[index]) continue;
+            return a[index] > b[index] ? -1 : 1;
+        }
+        return 0;
+    })[0];
+}
+
+function withAdminTimeout(promise, timeoutMs, message) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = window.setTimeout(
+            () => reject(new Error(message || 'Запрос превысил время ожидания')),
+            timeoutMs
+        );
+    });
+
+    return Promise.race([Promise.resolve(promise), timeout])
+        .finally(() => window.clearTimeout(timer));
+}
+
+async function loadSellerProfileFromSupabase(urlSellerId) {
+    const telegramId = getTelegramUserId();
+    if (!telegramId) {
+        throw new Error('Telegram не передал ID пользователя');
+    }
+
+    let query = db.from('sellers').select('*');
+    if (urlSellerId) {
+        query = query.eq('id', urlSellerId).limit(1);
+    } else {
+        query = query.eq('telegram_id', telegramId);
+    }
+
+    const result = await withAdminTimeout(
+        query,
+        7000,
+        'База данных не ответила вовремя'
+    );
+
+    if (result?.error) throw result.error;
+
+    const rows = result?.data || [];
+    const seller = pickClientSeller(rows, urlSellerId);
+    if (!seller) throw new Error('Магазин не найден в базе');
+
+    const isSuperAdmin = String(telegramId) === String(window.ADMIN_ID || '');
+    const isOwner = String(seller.telegram_id || '') === String(telegramId);
+    if (!isSuperAdmin && !isOwner) {
+        throw new Error('Этот магазин не принадлежит текущему Telegram-пользователю');
     }
 
     return {
-        seller: result.seller,
-        apiVersion: result.api_version || 'unknown',
-        duplicateCount: Number(result.duplicate_count) || 1
+        seller,
+        apiVersion: 'supabase-fallback',
+        duplicateCount: rows.length || 1,
+        source: 'supabase'
     };
 }
 
@@ -2030,31 +2147,46 @@ async function loadCurrentSeller(options = {}) {
 
     const urlSellerId = new URLSearchParams(window.location.search)
         .get('seller_id');
+    let apiError = null;
 
     try {
-        const result = await loadSellerProfileFromApi(urlSellerId);
+        let result;
+        try {
+            result = await loadSellerProfileFromApi(urlSellerId);
+        } catch (error) {
+            apiError = error;
+            result = await loadSellerProfileFromSupabase(urlSellerId);
+        }
 
         currentSeller = result.seller;
         window.NEVO_ADMIN_API_VERSION = result.apiVersion;
         window.NEVO_SELLER_RECORD_COUNT = result.duplicateCount;
+        window.NEVO_SELLER_PROFILE_SOURCE = result.source;
 
         if (result.duplicateCount > 1) {
             console.warn(
-                `[seller-profile] Found ${result.duplicateCount} legacy seller records; using ${currentSeller.id}`
+                `[seller-profile] Found ${result.duplicateCount} seller records; using ${currentSeller.id}`
+            );
+        }
+        if (apiError) {
+            console.warn(
+                '[seller-profile] API unavailable, loaded safe display fallback:',
+                apiError
             );
         }
 
         hideSellerProfileError();
+
+        // Критично: профиль и тариф рисуются сразу, не ожидая товары/заказы.
+        renderSellerProfile();
+        setSellerProfileLoading(false);
         return currentSeller;
     } catch (error) {
         console.error('loadCurrentSeller error:', error);
-
         currentSeller = null;
-
         showSellerProfileError(
             error.message || 'Не удалось загрузить данные магазина'
         );
-
         return null;
     }
 }
@@ -2067,14 +2199,19 @@ async function retrySellerProfile(button) {
 
     try {
         const seller = await loadCurrentSeller();
-
         if (!seller) return;
 
-        renderSellerProfile();
-        await loadProducts();
-        await loadAdminDashboard();
+        const results = await Promise.allSettled([
+            loadProducts(),
+            loadAdminDashboard()
+        ]);
+        const failed = results.filter(result => result.status === 'rejected');
 
-        showToast('Данные магазина обновлены');
+        showToast(
+            failed.length
+                ? 'Магазин загружен, часть статистики недоступна'
+                : 'Данные магазина обновлены'
+        );
     } finally {
         if (button) {
             button.disabled = false;
@@ -3145,28 +3282,39 @@ async function uploadPhotos(items) {
             setTimeout(() => toast.style.display = 'none', 2500);
         }
 
-        initAdminShell();
-        loadCurrentSeller().then(async () => {
-    restoreAdminTab();
+        async function bootstrapSellerAdmin() {
+            initAdminShell();
+            restoreAdminTab();
 
-    if (!currentSeller) {
-        document.getElementById('productsList').innerHTML = `
-            <div class="empty">
-                Не удалось загрузить магазин. Откройте Профиль и нажмите
-                «Повторить».
-            </div>
-        `;
-        return;
-    }
+            const seller = await loadCurrentSeller();
+            if (!seller) {
+                const productsList = document.getElementById('productsList');
+                if (productsList) {
+                    productsList.innerHTML = `
+                        <div class="empty">
+                            Не удалось загрузить магазин. Откройте Профиль и
+                            нажмите «Повторить».
+                        </div>
+                    `;
+                }
+                return;
+            }
 
-    await loadProducts();
-    setTimeout(initProductForm, 100);
-    initAdminShell();
-    updateAdminShopIdentity();
-    renderSellerPlanCard();
-    await loadAdminDashboard();
-    renderSellerProfile();
-});
+            // Профиль уже отрисован в loadCurrentSeller(). Остальные разделы
+            // загружаются независимо и больше не блокируют данные магазина.
+            setTimeout(initProductForm, 100);
+            const results = await Promise.allSettled([
+                loadProducts(),
+                loadAdminDashboard()
+            ]);
+            results.forEach(result => {
+                if (result.status === 'rejected') {
+                    console.warn('[admin-bootstrap] section failed:', result.reason);
+                }
+            });
+        }
+
+        bootstrapSellerAdmin();
 if (window.location.hash === '#add-product') {
     setTimeout(() => {
         switchTab('products');
@@ -4053,7 +4201,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.6.4';
+window.NEVO_ADMIN_BUILD = '3C.6.5';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')

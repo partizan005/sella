@@ -18,7 +18,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.6.4"
+API_VERSION = "3C.6.5"
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
@@ -726,6 +726,15 @@ async def verify_seller(request):
             requested_seller_id,
         )
 
+        print(
+            "[verify_seller] "
+            f"telegram_id={telegram_id} "
+            f"requested_seller_id={requested_seller_id or '-'} "
+            f"resolved_seller_id={(seller or {}).get('id') or '-'} "
+            f"records={duplicate_count}",
+            flush=True,
+        )
+
         if not seller:
             return web.json_response(
                 {
@@ -742,6 +751,7 @@ async def verify_seller(request):
             "telegram_id": telegram_id,
             "seller": seller,
             "duplicate_count": duplicate_count,
+            "resolved_by": "seller_id" if requested_seller_id else "telegram_id",
             "api_version": API_VERSION,
         })
     except Exception as error:
@@ -2169,7 +2179,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "prices=1290/12900/2490/24900",
+    "admin_profile=immediate-render+fallback prices=1290/12900/2490/24900",
     flush=True,
 )
 
