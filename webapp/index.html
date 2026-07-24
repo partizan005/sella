@@ -8,14 +8,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script id="nevoSupabaseSdk" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js';"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
     <script src="./js/telegram-auth.js"></script>
-    <script src="https://unpkg.com/lucide@0.552.0/dist/umd/lucide.min.js" async onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/lucide@0.552.0/dist/umd/lucide.min.js';"></script>
-    <script src="./js/icon-fallback.js" defer></script>
+    <script src="./js/nevo-icons.js" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
     <link rel="stylesheet" href="./css/design-system.css">
@@ -41,142 +40,34 @@
     })();
 </script>
 
-<style>
-    /* NEVO launch screen — covers slow Telegram WebView startup and icon CDN retries. */
-    #nevoSplash {
-        position: fixed;
-        inset: 0;
-        z-index: 2147483000;
-        display: grid;
-        place-items: center;
-        background:
-            radial-gradient(circle at 50% 38%, rgba(91, 92, 226, 0.14), transparent 34%),
-            linear-gradient(180deg, #F9FAFD 0%, #F2F4FA 100%);
-        opacity: 1;
-        visibility: visible;
-        transition: opacity .32s ease, visibility .32s ease;
-        padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
-    }
-    [data-theme-init="theme-dark-premium"] #nevoSplash,
-    body.theme-dark-premium #nevoSplash {
-        background:
-            radial-gradient(circle at 50% 38%, rgba(119, 120, 255, 0.20), transparent 34%),
-            linear-gradient(180deg, #141625 0%, #0F111D 100%);
-    }
-    .nevo-splash-inner {
-        display: flex;
-        min-height: 220px;
-        align-items: center;
-        justify-content: center;
-        flex-direction: column;
-        text-align: center;
-        transform: translateY(-2vh);
-    }
-    .nevo-splash-mark {
-        width: 74px;
-        height: 74px;
-        border-radius: 24px;
-        display: grid;
-        place-items: center;
-        color: #FFFFFF;
-        background: linear-gradient(145deg, #6F70F0, #4E50D5);
-        box-shadow: 0 18px 42px rgba(70, 72, 196, .26), inset 0 1px 0 rgba(255,255,255,.28);
-        font: 800 30px/1 Manrope, -apple-system, BlinkMacSystemFont, sans-serif;
-        letter-spacing: -.05em;
-        animation: nevoSplashFloat 1.8s ease-in-out infinite;
-    }
-    .nevo-splash-name {
-        margin-top: 20px;
-        color: #171A2B;
-        font: 800 30px/1 Manrope, -apple-system, BlinkMacSystemFont, sans-serif;
-        letter-spacing: .08em;
-    }
-    .nevo-splash-subtitle {
-        margin-top: 8px;
-        color: #8A91A5;
-        font: 600 12px/1.3 Manrope, -apple-system, BlinkMacSystemFont, sans-serif;
-        letter-spacing: .18em;
-        text-transform: uppercase;
-    }
-    .nevo-splash-loader {
-        position: relative;
-        width: 52px;
-        height: 4px;
-        margin-top: 34px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: rgba(91, 92, 226, .14);
-    }
-    .nevo-splash-loader::after {
-        content: '';
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 44%;
-        border-radius: inherit;
-        background: #5B5CE2;
-        animation: nevoSplashProgress 1.05s ease-in-out infinite;
-    }
-    [data-theme-init="theme-dark-premium"] .nevo-splash-name,
-    body.theme-dark-premium .nevo-splash-name { color: #F4F5FF; }
-    [data-theme-init="theme-dark-premium"] .nevo-splash-subtitle,
-    body.theme-dark-premium .nevo-splash-subtitle { color: #858CA4; }
-    html.nevo-app-ready #nevoSplash {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-    }
-    html:not(.nevo-app-ready) body { overflow: hidden; }
-    @keyframes nevoSplashFloat {
-        0%, 100% { transform: translateY(0) scale(1); }
-        50% { transform: translateY(-5px) scale(1.015); }
-    }
-    @keyframes nevoSplashProgress {
-        0% { transform: translateX(-115%); }
-        55% { transform: translateX(85%); }
-        100% { transform: translateX(245%); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .nevo-splash-mark, .nevo-splash-loader::after { animation: none; }
-    }
-</style>
-<script>
-    (function () {
-        const startedAt = performance.now();
-        const state = { dom: false, catalog: false, icons: false, finished: false };
-
-        function finish(force) {
-            if (state.finished) return;
-            if (!force && !(state.dom && state.catalog && state.icons)) return;
-            state.finished = true;
-            const elapsed = performance.now() - startedAt;
-            const delay = Math.max(0, 520 - elapsed);
-            setTimeout(() => {
-                document.documentElement.classList.add('nevo-app-ready');
-                setTimeout(() => document.getElementById('nevoSplash')?.remove(), 420);
-            }, delay);
-        }
-
-        window.__nevoBootMark = function (part) {
-            if (Object.prototype.hasOwnProperty.call(state, part)) state[part] = true;
-            finish(false);
-        };
-        window.__nevoBootFinish = () => finish(true);
-        document.addEventListener('DOMContentLoaded', () => { window.__nevoBootMark('dom'); window.__nevoBootMark('icons'); }, { once: true });
-        // Never leave the buyer trapped behind the launch screen.
-        setTimeout(() => finish(true), 7000);
-    })();
-</script>
-
+    <style id="nevo-local-splash-style">
+        #nevoBootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8f9ff 0%,#eef0fb 52%,#f8f7ff 100%);transition:opacity .3s ease,visibility .3s ease;font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+        #nevoBootSplash.nevo-splash-hide{opacity:0;visibility:hidden;pointer-events:none}
+        .nevo-splash-card{display:flex;flex-direction:column;align-items:center;gap:13px;transform:translateY(-4vh)}
+        .nevo-splash-mark{width:82px;height:82px;border-radius:28px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#696be8,#4f50ce);box-shadow:0 22px 50px rgba(79,80,206,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+        .nevo-splash-mark svg{width:44px;height:44px}
+        .nevo-splash-name{font-weight:900;font-size:28px;line-height:1;letter-spacing:.12em;color:#17192a;margin-left:.12em}
+        .nevo-splash-sub{font-weight:700;font-size:10px;letter-spacing:.28em;color:#8b8fa4;margin-left:.28em}
+        .nevo-splash-loader{width:78px;height:4px;border-radius:999px;overflow:hidden;background:rgba(91,92,226,.12);margin-top:8px}
+        .nevo-splash-loader::after{content:"";display:block;width:38%;height:100%;border-radius:inherit;background:#5b5ce2;animation:nevoSplashMove 1s ease-in-out infinite}
+        @keyframes nevoSplashMove{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+        @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
+    </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3C.6.12">
-    <div id="nevoSplash" role="status" aria-live="polite" aria-label="NEVO загружается">
-        <div class="nevo-splash-inner">
-            <div class="nevo-splash-mark" aria-hidden="true">N</div>
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.6.13">
+    <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
+        <div class="nevo-splash-card">
+            <div class="nevo-splash-mark">
+                <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <path d="M17 47V17l30 30V17" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
             <div class="nevo-splash-name">NEVŌ</div>
-            <div class="nevo-splash-subtitle">marketplace</div>
-            <div class="nevo-splash-loader" aria-hidden="true"></div>
+            <div class="nevo-splash-sub">MARKETPLACE</div>
+            <div class="nevo-splash-loader"></div>
         </div>
     </div>
+
 
     <div id="app">
         <div class="page-content">
@@ -2179,32 +2070,10 @@ loadOrderHistory();
     // Продавец
     if (uid) {
         try {
-            let sellerData = null;
-
-            // Primary source: authenticated backend. This keeps the seller card
-            // working even when the Supabase browser SDK CDN is slow or blocked.
-            try {
-                const response = await apiFetch('/verify-seller', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    timeoutMs: 10000,
-                    body: JSON.stringify({ init_data: getTelegramInitData() })
-                });
-                const result = await response.json().catch(() => ({}));
-                if (response.ok && result.ok && result.seller) sellerData = result.seller;
-            } catch (backendError) {
-                console.warn('[profile] seller backend lookup failed', backendError);
-            }
-
-            // Compatibility fallback for an older backend.
-            if (!sellerData && window.supabase?.createClient && typeof db !== 'undefined') {
-                const direct = await db.from('sellers')
-                    .select('id, shop_name, plan, slug')
-                    .eq('telegram_id', uid)
-                    .maybeSingle();
-                sellerData = direct?.data || null;
-            }
-
+            const { data: sellerData } = await db.from('sellers')
+                .select('id, shop_name, plan, slug')
+                .eq('telegram_id', uid)
+                .maybeSingle();
             const block = document.getElementById('profileSellerBlock');
             const card = document.getElementById('profileSellerCard');
             if (sellerData && block && card) {
@@ -3071,10 +2940,6 @@ loadCatalog().then(() => {
     if (startParam) {
         console.log('STARTAPP:', startParam);
     }
-}).catch((error) => {
-    console.error('[catalog] initial load failed', error);
-}).finally(() => {
-    window.__nevoBootMark?.('catalog');
 });
 
 
@@ -6449,80 +6314,86 @@ let _toastTimer = null;
 })();
     
 
-// ===== LUCIDE ICONS BOOTSTRAP 3C.6.11 =====
+// ===== LUCIDE ICONS BOOTSTRAP =====
 (function() {
-    let pending = false;
-
-    function renderLucideNow() {
-        if (!window.lucide?.createIcons) return false;
+    let _lucidePending = false;
+    function renderLucide() {
+        if (typeof lucide === 'undefined' || !lucide.createIcons) return;
         try {
-            window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
-            return true;
-        } catch (error) {
-            console.warn('lucide render error', error);
-            return false;
-        }
+            lucide.createIcons({
+                attrs: { 'stroke-width': 1.75 }
+            });
+        } catch (e) { console.warn('lucide render error', e); }
     }
-
     function scheduleRender() {
-        if (pending) return;
-        pending = true;
+        if (_lucidePending) return;
+        _lucidePending = true;
         requestAnimationFrame(() => {
-            pending = false;
-            renderLucideNow();
+            _lucidePending = false;
+            renderLucide();
         });
     }
-
-    function bootLucide() {
-        const attempt = () => {
-            if (renderLucideNow()) {
-                document.documentElement.classList.remove('nevo-icon-fallback');
-                setTimeout(renderLucideNow, 120);
-                setTimeout(renderLucideNow, 650);
-                return true;
-            }
-            return false;
-        };
-        if (attempt()) return;
-        let tries = 0;
-        const timer = setInterval(() => {
-            tries += 1;
-            if (attempt() || tries >= 12) clearInterval(timer);
-        }, 250);
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bootLucide, { once: true });
+    // Initial render — wait for Lucide UMD to load (deferred script)
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        if (typeof lucide !== 'undefined') renderLucide();
+        else window.addEventListener('load', renderLucide);
     } else {
-        bootLucide();
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined') renderLucide();
+            else window.addEventListener('load', renderLucide);
+        });
     }
-
-    const observer = new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-            for (const node of mutation.addedNodes || []) {
-                if (node.nodeType === 1 && (node.matches?.('i[data-lucide]') || node.querySelector?.('i[data-lucide]'))) {
-                    scheduleRender();
-                    return;
+    // Watch for dynamically inserted <i data-lucide> elements
+    const mo = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+            if (m.addedNodes && m.addedNodes.length) {
+                for (const n of m.addedNodes) {
+                    if (n.nodeType === 1 && (n.matches?.('i[data-lucide]') || n.querySelector?.('i[data-lucide]'))) {
+                        scheduleRender();
+                        return;
+                    }
                 }
             }
         }
     });
-
-    const observeBody = () => document.body && observer.observe(document.body, { childList: true, subtree: true });
-    if (document.body) observeBody();
-    else document.addEventListener('DOMContentLoaded', observeBody, { once: true });
-
-    // Telegram iOS can restore a cached WebView without rerunning the whole page.
-    // Re-render icons every time the Mini App becomes visible again.
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) setTimeout(scheduleRender, 40);
-    });
-    window.addEventListener('pageshow', () => setTimeout(scheduleRender, 40));
-
+    if (document.body) {
+        mo.observe(document.body, { childList: true, subtree: true });
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            mo.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+    // Expose for explicit calls if needed
     window.renderLucide = scheduleRender;
 })();
 
 </script>
 
+
+<script id="nevo-local-splash-boot">
+(function(){
+    const splash = document.getElementById('nevoBootSplash');
+    if (!splash) return;
+    let closed = false;
+    const openedAt = Date.now();
+    function closeSplash(){
+        if (closed) return;
+        closed = true;
+        const wait = Math.max(0, 650 - (Date.now() - openedAt));
+        setTimeout(function(){
+            splash.classList.add('nevo-splash-hide');
+            setTimeout(function(){ splash.remove(); }, 380);
+        }, wait);
+    }
+    window.nevoCloseSplash = closeSplash;
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', closeSplash, {once:true});
+    } else {
+        closeSplash();
+    }
+    window.addEventListener('load', closeSplash, {once:true});
+    setTimeout(closeSplash, 1800);
+})();
+</script>
 </body>
 </html>
