@@ -18,7 +18,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.6.5"
+API_VERSION = "3C.6.6"
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
@@ -751,7 +751,6 @@ async def verify_seller(request):
             "telegram_id": telegram_id,
             "seller": seller,
             "duplicate_count": duplicate_count,
-            "resolved_by": "seller_id" if requested_seller_id else "telegram_id",
             "api_version": API_VERSION,
         })
     except Exception as error:
@@ -2118,7 +2117,7 @@ async def update_shop(request):
             slug = slug.replace('--', '-')
         slug = slug.strip('-') or f"shop-{seller_id}"
 
-        supabase.table("sellers").update({
+        update_payload = {
             "shop_name":      shop_name,
             "description":    description,
             "instagram":      instagram,
@@ -2127,9 +2126,74 @@ async def update_shop(request):
             "pickup_city":    pickup_city,
             "pickup_address": pickup_address,
             "slug":           slug,
-        }).eq("id", seller_id).execute()
+        }
 
-        return web.json_response({"ok": True, "slug": slug})
+        supabase.table("sellers").update(update_payload).eq(
+            "id", seller_id
+        ).execute()
+
+        # Не подтверждаем сохранение только по отсутствию исключения.
+        # Перечитываем именно ту же запись и возвращаем её фронтенду.
+        saved_result = (
+            supabase.table("sellers")
+            .select("*")
+            .eq("id", seller_id)
+            .limit(1)
+            .execute()
+        )
+        saved_seller = (
+            saved_result.data[0] if saved_result.data else None
+        )
+
+        if not saved_seller:
+            print(
+                f"[update_shop] seller disappeared after update: {seller_id}",
+                flush=True,
+            )
+            return web.json_response(
+                {"ok": False, "error": "Save was not confirmed"},
+                status=500,
+            )
+
+        is_owner = str(saved_seller.get("telegram_id") or "") == str(telegram_id)
+        is_admin = str(telegram_id) == str(ADMIN_CHAT_ID)
+        if not (is_owner or is_admin):
+            return web.json_response(
+                {"ok": False, "error": "Forbidden"},
+                status=403,
+            )
+
+        # Проверяем ключевые поля, чтобы UI не показывал ложное «сохранено».
+        persisted_ok = (
+            str(saved_seller.get("shop_name") or "") == shop_name
+            and str(saved_seller.get("slug") or "") == slug
+            and (saved_seller.get("description") or None) == description
+            and (saved_seller.get("instagram") or None) == instagram
+            and (saved_seller.get("delivery_info") or None) == delivery_info
+            and (saved_seller.get("return_policy") or None) == return_policy
+            and (saved_seller.get("pickup_city") or None) == pickup_city
+            and (saved_seller.get("pickup_address") or None) == pickup_address
+        )
+        if not persisted_ok:
+            print(
+                f"[update_shop] persistence mismatch seller_id={seller_id}",
+                flush=True,
+            )
+            return web.json_response(
+                {"ok": False, "error": "Changes were not persisted"},
+                status=500,
+            )
+
+        print(
+            f"[update_shop] saved seller_id={seller_id} shop_name={shop_name}",
+            flush=True,
+        )
+        return web.json_response({
+            "ok": True,
+            "slug": slug,
+            "seller": saved_seller,
+            "api_version": API_VERSION,
+        })
     except Exception as e:
         print(f"[update_shop] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
@@ -2160,8 +2224,29 @@ async def update_logo(request):
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
         seller_id = seller["id"]
 
-        supabase.table("sellers").update({"logo": logo_url}).eq("id", seller_id).execute()
-        return web.json_response({"ok": True})
+        supabase.table("sellers").update({"logo": logo_url}).eq(
+            "id", seller_id
+        ).execute()
+        saved_result = (
+            supabase.table("sellers")
+            .select("*")
+            .eq("id", seller_id)
+            .limit(1)
+            .execute()
+        )
+        saved_seller = (
+            saved_result.data[0] if saved_result.data else None
+        )
+        if not saved_seller or str(saved_seller.get("logo") or "") != logo_url:
+            return web.json_response(
+                {"ok": False, "error": "Logo save was not confirmed"},
+                status=500,
+            )
+        return web.json_response({
+            "ok": True,
+            "seller": saved_seller,
+            "api_version": API_VERSION,
+        })
     except Exception as e:
         print(f"[update_logo] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
@@ -2179,7 +2264,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "admin_profile=immediate-render+fallback prices=1290/12900/2490/24900",
+    "admin_profile=stable-read-write prices=1290/12900/2490/24900",
     flush=True,
 )
 
