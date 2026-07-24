@@ -14,7 +14,66 @@
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
     <script src="./js/telegram-auth.js"></script>
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script>
+    // Pinned Lucide loader with CDN failover for Telegram WebView.
+    (function () {
+        const sources = [
+            'https://cdn.jsdelivr.net/npm/lucide@0.552.0/dist/umd/lucide.min.js',
+            'https://unpkg.com/lucide@0.552.0/dist/umd/lucide.min.js'
+        ];
+        let settled = false;
+        window.__nevoLucideReady = new Promise((resolve) => {
+            let index = 0;
+            const tryNext = () => {
+                if (settled) return;
+                if (window.lucide?.createIcons) {
+                    settled = true;
+                    resolve(true);
+                    return;
+                }
+                if (index >= sources.length) {
+                    settled = true;
+                    resolve(false);
+                    return;
+                }
+
+                const script = document.createElement('script');
+                const src = sources[index++];
+                let finished = false;
+                const timer = setTimeout(() => {
+                    if (finished || settled) return;
+                    finished = true;
+                    script.remove();
+                    tryNext();
+                }, 3500);
+
+                script.src = src;
+                script.async = true;
+                script.crossOrigin = 'anonymous';
+                script.onload = () => {
+                    if (finished || settled) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    if (window.lucide?.createIcons) {
+                        settled = true;
+                        resolve(true);
+                    } else {
+                        tryNext();
+                    }
+                };
+                script.onerror = () => {
+                    if (finished || settled) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    script.remove();
+                    tryNext();
+                };
+                document.head.appendChild(script);
+            };
+            tryNext();
+        });
+    })();
+</script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
     <link rel="stylesheet" href="./css/design-system.css">
@@ -39,8 +98,143 @@
         });
     })();
 </script>
+
+<style>
+    /* NEVO launch screen — covers slow Telegram WebView startup and icon CDN retries. */
+    #nevoSplash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        background:
+            radial-gradient(circle at 50% 38%, rgba(91, 92, 226, 0.14), transparent 34%),
+            linear-gradient(180deg, #F9FAFD 0%, #F2F4FA 100%);
+        opacity: 1;
+        visibility: visible;
+        transition: opacity .32s ease, visibility .32s ease;
+        padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+    }
+    [data-theme-init="theme-dark-premium"] #nevoSplash,
+    body.theme-dark-premium #nevoSplash {
+        background:
+            radial-gradient(circle at 50% 38%, rgba(119, 120, 255, 0.20), transparent 34%),
+            linear-gradient(180deg, #141625 0%, #0F111D 100%);
+    }
+    .nevo-splash-inner {
+        display: flex;
+        min-height: 220px;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        text-align: center;
+        transform: translateY(-2vh);
+    }
+    .nevo-splash-mark {
+        width: 74px;
+        height: 74px;
+        border-radius: 24px;
+        display: grid;
+        place-items: center;
+        color: #FFFFFF;
+        background: linear-gradient(145deg, #6F70F0, #4E50D5);
+        box-shadow: 0 18px 42px rgba(70, 72, 196, .26), inset 0 1px 0 rgba(255,255,255,.28);
+        font: 800 30px/1 Manrope, -apple-system, BlinkMacSystemFont, sans-serif;
+        letter-spacing: -.05em;
+        animation: nevoSplashFloat 1.8s ease-in-out infinite;
+    }
+    .nevo-splash-name {
+        margin-top: 20px;
+        color: #171A2B;
+        font: 800 30px/1 Manrope, -apple-system, BlinkMacSystemFont, sans-serif;
+        letter-spacing: .08em;
+    }
+    .nevo-splash-subtitle {
+        margin-top: 8px;
+        color: #8A91A5;
+        font: 600 12px/1.3 Manrope, -apple-system, BlinkMacSystemFont, sans-serif;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+    }
+    .nevo-splash-loader {
+        position: relative;
+        width: 52px;
+        height: 4px;
+        margin-top: 34px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(91, 92, 226, .14);
+    }
+    .nevo-splash-loader::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 44%;
+        border-radius: inherit;
+        background: #5B5CE2;
+        animation: nevoSplashProgress 1.05s ease-in-out infinite;
+    }
+    [data-theme-init="theme-dark-premium"] .nevo-splash-name,
+    body.theme-dark-premium .nevo-splash-name { color: #F4F5FF; }
+    [data-theme-init="theme-dark-premium"] .nevo-splash-subtitle,
+    body.theme-dark-premium .nevo-splash-subtitle { color: #858CA4; }
+    html.nevo-app-ready #nevoSplash {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+    html:not(.nevo-app-ready) body { overflow: hidden; }
+    @keyframes nevoSplashFloat {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-5px) scale(1.015); }
+    }
+    @keyframes nevoSplashProgress {
+        0% { transform: translateX(-115%); }
+        55% { transform: translateX(85%); }
+        100% { transform: translateX(245%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .nevo-splash-mark, .nevo-splash-loader::after { animation: none; }
+    }
+</style>
+<script>
+    (function () {
+        const startedAt = performance.now();
+        const state = { dom: false, catalog: false, icons: false, finished: false };
+
+        function finish(force) {
+            if (state.finished) return;
+            if (!force && !(state.dom && state.catalog && state.icons)) return;
+            state.finished = true;
+            const elapsed = performance.now() - startedAt;
+            const delay = Math.max(0, 520 - elapsed);
+            setTimeout(() => {
+                document.documentElement.classList.add('nevo-app-ready');
+                setTimeout(() => document.getElementById('nevoSplash')?.remove(), 420);
+            }, delay);
+        }
+
+        window.__nevoBootMark = function (part) {
+            if (Object.prototype.hasOwnProperty.call(state, part)) state[part] = true;
+            finish(false);
+        };
+        window.__nevoBootFinish = () => finish(true);
+        document.addEventListener('DOMContentLoaded', () => window.__nevoBootMark('dom'), { once: true });
+        // Never leave the buyer trapped behind the launch screen.
+        setTimeout(() => finish(true), 7000);
+    })();
+</script>
+
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16">
+<body class="theme-neutral" data-ui-freeze="3C.6.11">
+    <div id="nevoSplash" role="status" aria-live="polite" aria-label="NEVO загружается">
+        <div class="nevo-splash-inner">
+            <div class="nevo-splash-mark" aria-hidden="true">N</div>
+            <div class="nevo-splash-name">NEVŌ</div>
+            <div class="nevo-splash-subtitle">marketplace</div>
+            <div class="nevo-splash-loader" aria-hidden="true"></div>
+        </div>
+    </div>
 
     <div id="app">
         <div class="page-content">
@@ -2913,6 +3107,10 @@ loadCatalog().then(() => {
     if (startParam) {
         console.log('STARTAPP:', startParam);
     }
+}).catch((error) => {
+    console.error('[catalog] initial load failed', error);
+}).finally(() => {
+    window.__nevoBootMark?.('catalog');
 });
 
 
@@ -6287,56 +6485,76 @@ let _toastTimer = null;
 })();
     
 
-// ===== LUCIDE ICONS BOOTSTRAP =====
+// ===== LUCIDE ICONS BOOTSTRAP 3C.6.11 =====
 (function() {
-    let _lucidePending = false;
-    function renderLucide() {
-        if (typeof lucide === 'undefined' || !lucide.createIcons) return;
+    let pending = false;
+
+    function renderLucideNow() {
+        if (!window.lucide?.createIcons) return false;
         try {
-            lucide.createIcons({
-                attrs: { 'stroke-width': 1.75 }
-            });
-        } catch (e) { console.warn('lucide render error', e); }
+            window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+            return true;
+        } catch (error) {
+            console.warn('lucide render error', error);
+            return false;
+        }
     }
+
     function scheduleRender() {
-        if (_lucidePending) return;
-        _lucidePending = true;
+        if (pending) return;
+        pending = true;
         requestAnimationFrame(() => {
-            _lucidePending = false;
-            renderLucide();
+            pending = false;
+            renderLucideNow();
         });
     }
-    // Initial render — wait for Lucide UMD to load (deferred script)
-    if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        if (typeof lucide !== 'undefined') renderLucide();
-        else window.addEventListener('load', renderLucide);
+
+    async function bootLucide() {
+        let loaded = Boolean(window.lucide?.createIcons);
+        if (!loaded && window.__nevoLucideReady) {
+            try { loaded = await window.__nevoLucideReady; }
+            catch (_) { loaded = false; }
+        }
+
+        if (loaded) {
+            renderLucideNow();
+            // A second pass catches DOM inserted during the first async catalog render.
+            setTimeout(renderLucideNow, 120);
+            setTimeout(renderLucideNow, 650);
+        } else {
+            console.warn('[lucide] both CDN sources were unavailable');
+        }
+        window.__nevoBootMark?.('icons');
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootLucide, { once: true });
     } else {
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof lucide !== 'undefined') renderLucide();
-            else window.addEventListener('load', renderLucide);
-        });
+        bootLucide();
     }
-    // Watch for dynamically inserted <i data-lucide> elements
-    const mo = new MutationObserver((mutations) => {
-        for (const m of mutations) {
-            if (m.addedNodes && m.addedNodes.length) {
-                for (const n of m.addedNodes) {
-                    if (n.nodeType === 1 && (n.matches?.('i[data-lucide]') || n.querySelector?.('i[data-lucide]'))) {
-                        scheduleRender();
-                        return;
-                    }
+
+    const observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+            for (const node of mutation.addedNodes || []) {
+                if (node.nodeType === 1 && (node.matches?.('i[data-lucide]') || node.querySelector?.('i[data-lucide]'))) {
+                    scheduleRender();
+                    return;
                 }
             }
         }
     });
-    if (document.body) {
-        mo.observe(document.body, { childList: true, subtree: true });
-    } else {
-        document.addEventListener('DOMContentLoaded', () => {
-            mo.observe(document.body, { childList: true, subtree: true });
-        });
-    }
-    // Expose for explicit calls if needed
+
+    const observeBody = () => document.body && observer.observe(document.body, { childList: true, subtree: true });
+    if (document.body) observeBody();
+    else document.addEventListener('DOMContentLoaded', observeBody, { once: true });
+
+    // Telegram iOS can restore a cached WebView without rerunning the whole page.
+    // Re-render icons every time the Mini App becomes visible again.
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) setTimeout(scheduleRender, 40);
+    });
+    window.addEventListener('pageshow', () => setTimeout(scheduleRender, 40));
+
     window.renderLucide = scheduleRender;
 })();
 
