@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.6.9">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.6.10">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -443,7 +443,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.6.9
+                        Ожидаем API 3C.6.10
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -2119,8 +2119,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.9'}`
-            : 'Ожидаем сервер API 3C.6.9';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.10'}`
+            : 'Ожидаем сервер API 3C.6.10';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -2394,7 +2394,7 @@ async function loadProducts() {
     renderAdminProductsView();
     updateAdminDashboardProductMetrics();
 
-    loadProductStats(allProducts.map(product => product.id));
+    await loadProductStats(allProducts.map(product => product.id));
 
     const brands = [...new Set(allProducts.map(product => product.brand).filter(Boolean))];
     const datalist = document.getElementById('brandsList');
@@ -2518,6 +2518,71 @@ function renderProducts(items) {
     }).join('');
 
     if (window.renderLucide) window.renderLucide();
+}
+
+let _sellerAnalyticsCache = null;
+let _sellerAnalyticsPromise = null;
+
+async function fetchSellerAnalytics(force = false) {
+    if (!currentSeller) throw new Error('Нет магазина');
+    if (!force && _sellerAnalyticsCache) return _sellerAnalyticsCache;
+    if (!force && _sellerAnalyticsPromise) return _sellerAnalyticsPromise;
+
+    _sellerAnalyticsPromise = (async () => {
+        const response = await apiFetch('/seller-analytics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 12000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                seller_id: currentSeller.id
+            })
+        });
+        const result = await parseApiResponseJson(response);
+        if (!response.ok || !result?.ok) {
+            throw new Error(result?.error || `Analytics HTTP ${response.status}`);
+        }
+
+        result.orders = Array.isArray(result.orders) ? result.orders : [];
+        result.product_stats = result.product_stats && typeof result.product_stats === 'object'
+            ? result.product_stats
+            : {};
+
+        window._productStats = result.product_stats;
+        _sellerAnalyticsCache = result;
+        adminOrdersCache = result.orders;
+        _adminDashboardOrders = result.orders;
+        return result;
+    })();
+
+    try {
+        return await _sellerAnalyticsPromise;
+    } finally {
+        _sellerAnalyticsPromise = null;
+    }
+}
+
+async function loadProductStats(productIds) {
+    const ids = Array.isArray(productIds) ? productIds : [];
+    if (!ids.length) {
+        window._productStats = {};
+        updateAdminDashboardProductMetrics();
+        return;
+    }
+
+    try {
+        await fetchSellerAnalytics(false);
+    } catch (error) {
+        console.warn('product stats error:', error);
+        const fallback = {};
+        ids.forEach(id => {
+            fallback[String(id)] = { view: 0, favorite: 0, cart: 0, order: 0, units: 0 };
+        });
+        window._productStats = fallback;
+    }
+
+    renderAdminProductsView();
+    updateAdminDashboardProductMetrics();
 }
 
 function buildQuickProductPayload(product, extraFields) {
@@ -4177,20 +4242,13 @@ async function loadAdminDashboard() {
     const newOrdersLabel = document.getElementById('dashboardNewOrders');
 
     try {
-        const { data, error } = await db.from('orders')
-            .select('id,total,status,created_at,items,delivery_method')
-            .eq('seller_id', currentSeller.id)
-            .order('created_at', { ascending: false });
+        const analytics = await fetchSellerAnalytics(false);
+        _adminDashboardOrders = analytics.orders || [];
+        adminOrdersCache = _adminDashboardOrders;
 
-        if (error) throw error;
-
-        _adminDashboardOrders = data || [];
-
-        const revenue = _adminDashboardOrders.reduce(
-            (sum, order) => sum + (Number(order.total) || 0),
-            0
-        );
-
+        const revenue = _adminDashboardOrders
+            .filter(order => getAdminOrderStatusKind(order.status) !== 'cancelled')
+            .reduce((sum, order) => sum + (Number(order.total) || 0), 0);
         const newOrders = _adminDashboardOrders.filter(
             order => getAdminOrderStatusKind(order.status) === 'new'
         ).length;
@@ -4206,6 +4264,7 @@ async function loadAdminDashboard() {
         setAdminOrderBadges(newOrders);
         renderAdminRecentOrders();
         updateAdminDashboardProductMetrics();
+        renderAdminAttention();
     } catch (error) {
         console.warn('admin dashboard error:', error);
         if (ordersValue) ordersValue.textContent = '—';
@@ -4288,7 +4347,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.6.9';
+window.NEVO_ADMIN_BUILD = '3C.6.10';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -4561,6 +4620,9 @@ function switchTab(tab, options = {}) {
 
     if (target === 'dashboard') {
         updateAdminDashboardProductMetrics();
+        if (currentSeller && _sellerAnalyticsCache) {
+            loadAdminDashboard();
+        }
     }
 
     if (options.scroll !== false) {
@@ -4740,25 +4802,20 @@ async function loadStats() {
         </div>
     `;
 
-    let orders = Array.isArray(adminOrdersCache) && adminOrdersCache.length
-        ? adminOrdersCache
-        : [];
-
-    if (!orders.length) {
-        const { data, error } = await db.from('orders')
-            .select('*')
-            .eq('seller_id', currentSeller.id)
-            .order('created_at', { ascending: false });
-
-        if (error) {
-            list.innerHTML = '<div class="empty">Не удалось загрузить аналитику</div>';
-            return;
-        }
-
-        orders = data || [];
-        adminOrdersCache = orders;
-        _adminDashboardOrders = orders;
+    let analytics;
+    try {
+        analytics = await fetchSellerAnalytics(true);
+    } catch (error) {
+        console.warn('analytics page error:', error);
+        list.innerHTML = '<div class="empty">Не удалось загрузить аналитику</div>';
+        return;
     }
+
+    const orders = analytics.orders || [];
+    adminOrdersCache = orders;
+    _adminDashboardOrders = orders;
+    renderAdminProductsView();
+    updateAdminDashboardProductMetrics();
 
     const periodOrders = getAnalyticsOrders(orders);
     const revenue = periodOrders.reduce(
@@ -5323,6 +5380,7 @@ async function updateOrderStatus(orderId, status, btn) {
         );
 
         if (dashboardOrder) dashboardOrder.status = status;
+        _sellerAnalyticsCache = null;
 
         const newCount = adminOrdersCache.filter(
             item => getAdminOrderStatusKind(item.status) === 'new'

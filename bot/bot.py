@@ -22,7 +22,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.6.9"
+BOT_BUILD = "3C.6.10"
 SUBSCRIPTION_OFFERS = {
     ("basic", "monthly"): {
         "stars": 1290,

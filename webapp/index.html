@@ -6035,6 +6035,8 @@ let selectedDeliveryMethod = 'pickup';
                 } else if (/Недостаточно товара.*осталось\s+(\d+)/i.test(msg)) {
                     const left = msg.match(/осталось\s+(\d+)/i)[1];
                     prettyMsg = `Пока вы оформляли — осталось ${left} шт.`;
+                } else if (/Could not save orders|delivery insert|заказ доставки/i.test(msg)) {
+                    prettyMsg = 'Не удалось сохранить доставку. Повторите оформление';
                 } else {
                     prettyMsg = 'Не удалось оформить. Попробуйте ещё раз';
                 }
@@ -6134,13 +6136,23 @@ function initSwipe(el, total) {
 }
 async function trackEvent(productId, eventType) {
     try {
-        if (!productId) return;
-        await db.from('product_events').insert({
-            product_id: productId,
-            event_type: eventType,
-            telegram_id: tgUserId || null
+        if (!productId || !hasTelegramSession()) return;
+        const response = await apiFetch('/track-event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 5000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                product_id: productId,
+                event_type: eventType
+            })
         });
-    } catch(e) {}
+        if (!response.ok) {
+            console.warn('[analytics] event rejected', response.status);
+        }
+    } catch (error) {
+        console.warn('[analytics] event failed', error);
+    }
 }
 // ===== TOAST =====
 let _toastTimer = null;

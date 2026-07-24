@@ -19,7 +19,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.6.9"
+API_VERSION = "3C.6.10"
 
 BACKGROUND_TASKS = set()
 
@@ -379,24 +379,64 @@ async def send_order(request):
             else:
                 order_buyer_address = delivery_address
 
+            order_payload = {
+                "id": seller_order_id,
+                "buyer_telegram_id": buyer_telegram_id,
+                "buyer_name": buyer_name,
+                "buyer_phone": buyer_phone,
+                "buyer_address": order_buyer_address,
+                "delivery_method": delivery_method,
+                "payment_method": payment_method,
+                "items": items_for_db,
+                "total": seller_total,
+                "status": "pending",
+                "seller_id": sid,
+                "checkout_id": checkout_id,
+            }
+
+            stored_delivery_method = delivery_method
             try:
-                supabase.table("orders").insert({
-                    "id": seller_order_id,
-                    "buyer_telegram_id": buyer_telegram_id,
-                    "buyer_name": buyer_name,
-                    "buyer_phone": buyer_phone,
-                    "buyer_address": order_buyer_address,
-                    "delivery_method": delivery_method,
-                    "payment_method": payment_method,
-                    "items": items_for_db,
-                    "total": seller_total,
-                    "status": "pending",
-                    "seller_id": sid,
-                    "checkout_id": checkout_id,
-                }).execute()
-            except Exception as e:
-                print(f"[send_order] insert error for seller {sid}: {e}", flush=True)
-                continue
+                supabase.table("orders").insert(order_payload).execute()
+            except Exception as primary_error:
+                # На части старых баз check-constraint разрешает только pickup/cdek.
+                # Сначала убеждаемся, что insert действительно не состоялся, затем
+                # сохраняем Озон-доставку в совместимом legacy-значении cdek.
+                existing_order = None
+                try:
+                    existing_result = (
+                        supabase.table("orders")
+                        .select("id, delivery_method")
+                        .eq("id", seller_order_id)
+                        .limit(1)
+                        .execute()
+                    )
+                    existing_order = existing_result.data[0] if existing_result.data else None
+                except Exception:
+                    existing_order = None
+
+                if existing_order:
+                    stored_delivery_method = str(existing_order.get("delivery_method") or delivery_method)
+                elif delivery_method == "ozon":
+                    fallback_payload = dict(order_payload)
+                    fallback_payload["delivery_method"] = "cdek"
+                    try:
+                        supabase.table("orders").insert(fallback_payload).execute()
+                        stored_delivery_method = "cdek"
+                        print(
+                            f"[send_order] seller={sid} ozon saved as legacy cdek "
+                            f"because of database constraint: {primary_error}",
+                            flush=True,
+                        )
+                    except Exception as fallback_error:
+                        print(
+                            f"[send_order] delivery insert failed seller={sid}; "
+                            f"primary={primary_error}; fallback={fallback_error}",
+                            flush=True,
+                        )
+                        continue
+                else:
+                    print(f"[send_order] insert error for seller {sid}: {primary_error}", flush=True)
+                    continue
 
             created_orders.append({
                 "order_id": seller_order_id,
@@ -405,6 +445,7 @@ async def send_order(request):
                 "telegram_id": seller.get("telegram_id"),
                 "total": seller_total,
                 "items": seller_items,
+                "stored_delivery_method": stored_delivery_method,
             })
 
         if not created_orders:
@@ -2333,6 +2374,203 @@ async def update_logo(request):
         print(f"[update_logo] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+
+def _is_cancelled_order_status(value):
+    normalized = str(value or "").strip().lower()
+    return "cancel" in normalized or "отмен" in normalized
+
+
+async def track_product_event(request):
+    try:
+        data = await request.json()
+        telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        event_type = str(data.get("event_type") or "").strip().lower()
+        product_id = data.get("product_id")
+        if event_type not in {"view", "favorite", "cart"}:
+            return web.json_response({"ok": False, "error": "Invalid event"}, status=400)
+        if product_id in (None, ""):
+            return web.json_response({"ok": False, "error": "Product required"}, status=400)
+
+        rate_key = f"event:{telegram_id}:{product_id}:{event_type}"
+        # Просмотры не чаще раза в 10 секунд, остальные события — до 20 в минуту.
+        if check_rate_limit(
+            rate_key,
+            max_calls=1 if event_type == "view" else 20,
+            window=10 if event_type == "view" else 60,
+        ):
+            return web.json_response({"ok": True, "deduplicated": True})
+
+        product_result = (
+            supabase.table("products")
+            .select("id")
+            .eq("id", product_id)
+            .limit(1)
+            .execute()
+        )
+        if not product_result.data:
+            return web.json_response({"ok": False, "error": "Product not found"}, status=404)
+
+        supabase.table("product_events").insert({
+            "product_id": product_id,
+            "event_type": event_type,
+            "telegram_id": str(telegram_id),
+        }).execute()
+
+        return web.json_response({"ok": True, "api_version": API_VERSION})
+    except Exception as e:
+        print(f"[track_product_event] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Event was not saved"}, status=500)
+
+
+async def seller_analytics(request):
+    try:
+        data = await request.json()
+        telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
+        if not seller:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+
+        seller_id = seller["id"]
+        products_result = (
+            supabase.table("products")
+            .select("id, name")
+            .eq("seller_id", seller_id)
+            .execute()
+        )
+        products = products_result.data or []
+        product_ids = [product.get("id") for product in products if product.get("id") is not None]
+        product_name_to_id = {
+            str(product.get("name") or "").strip().lower(): str(product.get("id"))
+            for product in products
+            if product.get("id") is not None and str(product.get("name") or "").strip()
+        }
+        product_stats = {
+            str(product_id): {
+                "view": 0,
+                "favorite": 0,
+                "cart": 0,
+                "order": 0,
+                "units": 0,
+            }
+            for product_id in product_ids
+        }
+
+        # События просмотра/корзины. Ошибка этой таблицы не должна ломать заказы.
+        if product_ids:
+            try:
+                events_result = (
+                    supabase.table("product_events")
+                    .select("product_id, event_type")
+                    .in_("product_id", product_ids)
+                    .execute()
+                )
+                for event in events_result.data or []:
+                    key = str(event.get("product_id"))
+                    event_type = str(event.get("event_type") or "").strip().lower()
+                    if key in product_stats and event_type in {"view", "favorite", "cart"}:
+                        product_stats[key][event_type] += 1
+            except Exception as events_error:
+                print(f"[seller_analytics] product_events failed: {events_error}", flush=True)
+
+            # Сердца считаем по текущей таблице favorites, а не по историческим кликам.
+            try:
+                favorites_result = (
+                    supabase.table("favorites")
+                    .select("product_id")
+                    .in_("product_id", product_ids)
+                    .execute()
+                )
+                favorite_counts = defaultdict(int)
+                for favorite in favorites_result.data or []:
+                    favorite_counts[str(favorite.get("product_id"))] += 1
+                for key, count in favorite_counts.items():
+                    if key in product_stats:
+                        product_stats[key]["favorite"] = count
+            except Exception as favorites_error:
+                print(f"[seller_analytics] favorites failed: {favorites_error}", flush=True)
+
+        orders_result = (
+            supabase.table("orders")
+            .select("*")
+            .eq("seller_id", seller_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        orders = orders_result.data or []
+
+        # Количество заказов товара берём из реальных orders.items. Раньше order
+        # ожидался в product_events, но при оформлении туда такое событие не писалось.
+        for order in orders:
+            if _is_cancelled_order_status(order.get("status")):
+                continue
+            seen_in_order = set()
+            items = order.get("items") if isinstance(order.get("items"), list) else []
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                raw_product_id = item.get("id") or item.get("product_id")
+                key = str(raw_product_id) if raw_product_id not in (None, "") else ""
+                if key not in product_stats:
+                    key = product_name_to_id.get(
+                        str(item.get("name") or "").strip().lower(),
+                        "",
+                    )
+                if key not in product_stats:
+                    continue
+                try:
+                    qty = max(1, int(item.get("qty") or 1))
+                except (TypeError, ValueError):
+                    qty = 1
+                product_stats[key]["units"] += qty
+                if key not in seen_in_order:
+                    product_stats[key]["order"] += 1
+                    seen_in_order.add(key)
+
+        active_orders = [
+            order for order in orders
+            if not _is_cancelled_order_status(order.get("status"))
+        ]
+        revenue = 0
+        for order in active_orders:
+            try:
+                revenue += int(float(order.get("total") or 0))
+            except (TypeError, ValueError):
+                pass
+
+        summary = {
+            "orders": len(orders),
+            "active_orders": len(active_orders),
+            "revenue": revenue,
+            "views": sum(item["view"] for item in product_stats.values()),
+            "favorites": sum(item["favorite"] for item in product_stats.values()),
+            "carts": sum(item["cart"] for item in product_stats.values()),
+        }
+
+        print(
+            f"[seller_analytics] seller_id={seller_id} products={len(product_ids)} "
+            f"orders={len(orders)} views={summary['views']}",
+            flush=True,
+        )
+
+        return web.json_response({
+            "ok": True,
+            "seller_id": seller_id,
+            "orders": orders,
+            "product_stats": product_stats,
+            "summary": summary,
+            "api_version": API_VERSION,
+        })
+    except Exception as e:
+        print(f"[seller_analytics] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Analytics unavailable"}, status=500)
+
+
 async def health(request):
     return web.json_response({
         "ok": True,
@@ -2346,13 +2584,17 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "admin_profile=stable-read-write prices=1290/12900/2490/24900",
+    "analytics=server-backed delivery=compat prices=1290/12900/2490/24900",
     flush=True,
 )
 
 app = web.Application(middlewares=[cors_middleware])
 app.router.add_get("/health", health)
 app.router.add_post("/send-order", send_order)
+app.router.add_post("/track-event", track_product_event)
+app.router.add_route('OPTIONS', '/track-event', lambda r: web.Response())
+app.router.add_post("/seller-analytics", seller_analytics)
+app.router.add_route('OPTIONS', '/seller-analytics', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
