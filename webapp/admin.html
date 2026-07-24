@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.6.2">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.6.9">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -443,7 +443,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.6.2
+                        Ожидаем API 3C.6.9
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -2119,8 +2119,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.8'}`
-            : 'Ожидаем сервер API 3C.6.6+';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.9'}`
+            : 'Ожидаем сервер API 3C.6.9';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -3346,6 +3346,7 @@ async function uploadPhotos(items) {
     updateAdminShopIdentity();
     renderSellerPlanCard();
     await loadAdminDashboard();
+    startAdminOrderPolling();
 });
 if (window.location.hash === '#add-product') {
     setTimeout(() => {
@@ -3932,9 +3933,9 @@ function getAdminProductStock(product) {
 function getAdminOrderStatusKind(statusValue) {
     const status = String(statusValue || '').toLowerCase();
 
-    if (status.includes('выполн') || status.includes('достав')) return 'done';
+    if (status.includes('выполн') || status.includes('доставлен')) return 'done';
     if (status.includes('отмен')) return 'cancelled';
-    if (status.includes('отправ') || status.includes('доставк')) return 'shipping';
+    if (status.includes('отправ') || status.includes('готов к выдаче')) return 'shipping';
     if (status.includes('принят') || status.includes('сборк') || status.includes('обработ')) return 'processing';
     return 'new';
 }
@@ -3942,7 +3943,7 @@ function getAdminOrderStatusKind(statusValue) {
 function formatAdminOrderStatus(statusValue) {
     const status = String(statusValue || '').trim();
     if (!status || status === 'pending') return 'Новый';
-    return status.replace(/[✅📦🚚✔️❌]/g, '').trim() || 'Новый';
+    return status.replace(/[✅📦🚚✔️❌🏪]/g, '').trim() || 'Новый';
 }
 
 function formatAdminShortDate(value) {
@@ -4109,12 +4110,15 @@ function renderAdminRecentOrders() {
             ? order.items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0)
             : 0;
 
+        const isPickup = String(order.delivery_method || '').toLowerCase() === 'pickup';
+        const deliveryShort = isPickup ? 'Самовывоз' : 'Доставка';
+
         return `
             <button class="admin-recent-order" type="button" onclick="switchTab('orders')">
-                <span class="admin-recent-order-icon"><i data-lucide="shopping-bag"></i></span>
+                <span class="admin-recent-order-icon"><i data-lucide="${isPickup ? 'store' : 'truck'}"></i></span>
                 <span class="admin-recent-order-copy">
                     <strong>#${escHtml(String(order.id || '').slice(-8))}</strong>
-                    <small>${itemCount} ${itemCount === 1 ? 'товар' : 'товара'} · ${formatAdminShortDate(order.created_at)}</small>
+                    <small>${deliveryShort} · ${itemCount} ${itemCount === 1 ? 'товар' : 'товара'} · ${formatAdminShortDate(order.created_at)}</small>
                 </span>
                 <span class="admin-order-amount">${Number(order.total || 0).toLocaleString('ru-RU')} ₽</span>
                 <em class="admin-order-status status-${statusKind}">${escHtml(formatAdminOrderStatus(order.status))}</em>
@@ -4123,6 +4127,46 @@ function renderAdminRecentOrders() {
     }).join('');
 
     if (window.renderLucide) window.renderLucide();
+}
+
+let _adminOrderPollTimer = null;
+
+async function refreshAdminOrdersSilently() {
+    if (!currentSeller || document.visibilityState === 'hidden') return;
+
+    try {
+        const { data, error } = await db.from('orders')
+            .select('*')
+            .eq('seller_id', currentSeller.id)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        adminOrdersCache = data || [];
+        _adminDashboardOrders = adminOrdersCache;
+
+        const newCount = adminOrdersCache.filter(
+            order => getAdminOrderStatusKind(order.status) === 'new'
+        ).length;
+
+        setAdminOrderBadges(newCount);
+        renderAdminRecentOrders();
+        renderAdminAttention();
+
+        if (adminCurrentTab === 'orders') {
+            renderAdminOrders();
+        }
+    } catch (error) {
+        console.warn('silent order refresh error:', error);
+    }
+}
+
+function startAdminOrderPolling() {
+    if (_adminOrderPollTimer) return;
+    _adminOrderPollTimer = window.setInterval(refreshAdminOrdersSilently, 30000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshAdminOrdersSilently();
+    });
 }
 
 async function loadAdminDashboard() {
@@ -4134,7 +4178,7 @@ async function loadAdminDashboard() {
 
     try {
         const { data, error } = await db.from('orders')
-            .select('id,total,status,created_at,items')
+            .select('id,total,status,created_at,items,delivery_method')
             .eq('seller_id', currentSeller.id)
             .order('created_at', { ascending: false });
 
@@ -4244,7 +4288,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.6.8';
+window.NEVO_ADMIN_BUILD = '3C.6.9';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -4529,8 +4573,10 @@ function switchTab(tab, options = {}) {
 }
 
 function restoreAdminTab() {
-    const saved = getSavedAdminTab();
-    switchTab(saved, {
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    const validTabs = ['dashboard', 'products', 'orders', 'stats', 'profile'];
+    const target = validTabs.includes(requested) ? requested : getSavedAdminTab();
+    switchTab(target, {
         persist: false,
         scroll: false
     });
@@ -4984,33 +5030,32 @@ function renderAdminOrderItems(order) {
 
 function getAdminOrderStatusActions(order) {
     const statusKind = getAdminOrderStatusKind(order.status);
+    const isPickup = String(order.delivery_method || '').toLowerCase() === 'pickup';
     const actions = [];
 
     if (statusKind === 'new') {
         actions.push({
-            label: 'Принять',
-            status: '✅ Принят',
-            icon: 'check',
-            tone: 'primary'
-        });
-    }
-
-    if (statusKind === 'new' || statusKind === 'processing') {
-        actions.push({
             label: 'В сборку',
             status: '📦 В сборке',
             icon: 'package-check',
-            tone: 'neutral'
+            tone: 'primary'
         });
-        actions.push({
-            label: 'Отправлен',
-            status: '🚚 Отправлен',
-            icon: 'truck',
-            tone: 'info'
-        });
-    }
-
-    if (statusKind === 'shipping' || statusKind === 'processing') {
+    } else if (statusKind === 'processing') {
+        actions.push(isPickup
+            ? {
+                label: 'Готово к выдаче',
+                status: '🏪 Готов к выдаче',
+                icon: 'store',
+                tone: 'info'
+            }
+            : {
+                label: 'Отправлен',
+                status: '🚚 Отправлен',
+                icon: 'truck',
+                tone: 'info'
+            }
+        );
+    } else if (statusKind === 'shipping') {
         actions.push({
             label: 'Выполнен',
             status: '✔️ Выполнен',
@@ -5045,9 +5090,15 @@ function renderAdminOrderCard(order) {
                     <div class="admin-order-number">Заказ #${escHtml(orderId.slice(-8) || orderId)}</div>
                     <div class="admin-order-date">${escHtml(formatAdminOrderDate(order.created_at))}</div>
                 </div>
-                <span class="admin-order-status-badge status-${statusKind}">
-                    ${escHtml(formatAdminOrderStatus(order.status))}
-                </span>
+                <div class="admin-order-header-badges">
+                    <span class="admin-order-delivery-badge ${String(order.delivery_method).toLowerCase() === 'pickup' ? 'is-pickup' : 'is-delivery'}">
+                        <i data-lucide="${String(order.delivery_method).toLowerCase() === 'pickup' ? 'store' : 'truck'}"></i>
+                        ${String(order.delivery_method).toLowerCase() === 'pickup' ? 'Самовывоз' : 'Доставка'}
+                    </span>
+                    <span class="admin-order-status-badge status-${statusKind}">
+                        ${escHtml(formatAdminOrderStatus(order.status))}
+                    </span>
+                </div>
             </header>
 
             <div class="admin-order-buyer-card">

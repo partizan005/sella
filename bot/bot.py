@@ -22,7 +22,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.6.4"
+BOT_BUILD = "3C.6.9"
 SUBSCRIPTION_OFFERS = {
     ("basic", "monthly"): {
         "stars": 1290,
@@ -902,6 +902,49 @@ async def forward_to_buyer(message: Message, state: FSMContext):
 	await message.answer("✅ Ответ отправлен покупателю!")
 	await state.clear()
 
+def _bot_order_is_cancelled(status):
+	value = str(status or "").lower()
+	return "отмен" in value or "cancel" in value
+
+
+def _bot_restore_order_stock(order):
+	items = order.get("items") or []
+	product_ids = list({item.get("id") for item in items if item.get("id")})
+	if not product_ids:
+		return
+
+	try:
+		products = supabase.table("products").select("id, stock, size_stock").in_("id", product_ids).execute()
+	except Exception as error:
+		print(f"❌ restore stock fetch failed: {error}")
+		return
+
+	by_id = {str(product.get("id")): product for product in (products.data or [])}
+	for item in items:
+		product = by_id.get(str(item.get("id")))
+		if not product:
+			continue
+		try:
+			qty = max(0, int(item.get("qty") or 0))
+		except (TypeError, ValueError):
+			qty = 0
+		if qty <= 0:
+			continue
+
+		size = str(item.get("size") or "").strip()
+		size_stock = product.get("size_stock") if isinstance(product.get("size_stock"), dict) else None
+		try:
+			if size_stock and size and size in size_stock:
+				updated = dict(size_stock)
+				updated[size] = int(updated.get(size) or 0) + qty
+				supabase.table("products").update({"size_stock": updated}).eq("id", item.get("id")).execute()
+			else:
+				stock = int(product.get("stock") or 0) + qty
+				supabase.table("products").update({"stock": stock}).eq("id", item.get("id")).execute()
+		except Exception as error:
+			print(f"❌ restore stock failed for {item.get('id')}: {error}")
+
+
 @dp.callback_query(lambda c: c.data.startswith("order_status_"))
 async def update_order_status(callback: CallbackQuery):
 	parts = callback.data.split("_")
@@ -914,19 +957,24 @@ async def update_order_status(callback: CallbackQuery):
 		return
 
 	seller_id = seller_check.data[0]["id"]
-	order_check = supabase.table("orders").select("id").eq("id", order_id).eq("seller_id", seller_id).execute()
+	order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
 	if not order_check.data:
 		await callback.answer("⛔ Это не ваш заказ")
 		return
+	order_snapshot = order_check.data[0]
 
 	status_map = {
 		"accepted": "✅ Принят",
 		"assembly": "📦 В сборке",
 		"shipped": "🚚 Отправлен",
+		"ready": "🏪 Готов к выдаче",
 		"done": "✔️ Выполнен",
 		"cancelled": "❌ Отменён",
 	}
 	status_text = status_map.get(status, status)
+
+	if status == "cancelled" and not _bot_order_is_cancelled(order_snapshot.get("status")):
+		_bot_restore_order_stock(order_snapshot)
 
 	supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
 
@@ -979,6 +1027,13 @@ async def update_order_status(callback: CallbackQuery):
 				f"🆔 #{short_id}\n\n"
 				f"Продавец готовит товары к отправке."
 			),
+			"ready": (
+				f"🏪 Заказ готов к выдаче!\n\n"
+				f"🏪 {shop_name}\n"
+				f"🆔 #{short_id}\n\n"
+				f"📍 Адрес: {buyer_address}\n\n"
+				f"Свяжитесь с продавцом перед поездкой."
+			),
 			"shipped": (
 				(
 					f"🏪 Заказ готов к выдаче!\n\n"
@@ -1019,36 +1074,42 @@ async def update_order_status(callback: CallbackQuery):
 
 		buyer_text = buyer_messages.get(status, f"🛍 Заказ #{short_id} — {status_text}")
 
-		if buyer_id:
+		if buyer_id and status != "assembly":
 			try:
 				await bot.send_message(
 					int(buyer_id),
 					buyer_text,
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-						InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))
+						InlineKeyboardButton(text="📦 Мои покупки", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=orders"))
 					]])
 				)
 			except Exception as e:
 				print(f"❌ Не удалось отправить уведомление покупателю {buyer_id}: {e}")
 
-	# Меняем клавиатуру в зависимости от нового статуса.
-	# Новый flow: assembly → shipped → done
-	next_buttons_map = {
-		"assembly": [
-			[InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order_id}_shipped")],
-		],
-		"shipped": [
-			[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order_id}_done")],
-		],
-	}
+	# Меняем клавиатуру по типу получения.
+	delivery_method = (order_data.get("delivery_method") or "") if order_res.data else ""
+	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}&tab=orders"
+	open_admin_row = [InlineKeyboardButton(text="📋 Открыть заказы", web_app=WebAppInfo(url=admin_url))]
+	cancel_row = [InlineKeyboardButton(text="❌ Отменить", callback_data=f"order_status_{order_id}_cancelled")]
+
+	if status == "assembly":
+		next_status_button = (
+			InlineKeyboardButton(text="🏪 Готов к выдаче", callback_data=f"order_status_{order_id}_ready")
+			if delivery_method == "pickup"
+			else InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order_id}_shipped")
+		)
+		next_rows = [[next_status_button], cancel_row, open_admin_row]
+	elif status in {"ready", "shipped"}:
+		next_rows = [[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order_id}_done")], cancel_row, open_admin_row]
+	elif status in {"done", "cancelled"}:
+		next_rows = [open_admin_row]
+	else:
+		next_rows = [open_admin_row]
 
 	try:
-		if status == "done":
-			await callback.message.edit_reply_markup(reply_markup=None)
-		elif status in next_buttons_map:
-			await callback.message.edit_reply_markup(
-				reply_markup=InlineKeyboardMarkup(inline_keyboard=next_buttons_map[status])
-			)
+		await callback.message.edit_reply_markup(
+			reply_markup=InlineKeyboardMarkup(inline_keyboard=next_rows)
+		)
 	except Exception as e:
 		print(f"❌ edit_reply_markup failed: {e}")
 
@@ -1175,10 +1236,13 @@ async def my_orders(message: Message):
 			raw_status = order.get("status") or ""
 			# Легаси статусы → новые
 			legacy_to_new = {
-				"pending":  "📦 В сборке",
+				"pending":  "Новый",
 				"Принят":   "📦 В сборке",
 				"✅ Принят": "📦 В сборке",
 				"accepted": "📦 В сборке",
+				"ready":    "🏪 Готов к выдаче",
+				"Готов к выдаче": "🏪 Готов к выдаче",
+				"🏪 Готов к выдаче": "🏪 Готов к выдаче",
 				"shipped":  "🚚 Отправлен",
 				"Отправлен": "🚚 Отправлен",
 				"done":     "✔️ Выполнен",
@@ -1199,16 +1263,23 @@ async def my_orders(message: Message):
 				"on_delivery": "💵 При получении",
 				"ask_seller":  "❓ Уточнить у продавца",
 			}.get(payment_method, "—")
-			shipped_btn_text = "🏪 Готов к выдаче" if delivery_method == "pickup" else "🚚 Отправлен"
+			admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller['id']}&tab=orders"
+			open_admin_row = [InlineKeyboardButton(text="📋 Открыть заказы", web_app=WebAppInfo(url=admin_url))]
+			cancel_row = [InlineKeyboardButton(text="❌ Отменить", callback_data=f"order_status_{order['id']}_cancelled")]
 
-			# Клавиатура зависит от текущего статуса.
-			# Завершённые/отменённые заказы — без кнопок.
-			if status == "📦 В сборке":
-				kb_rows = [[InlineKeyboardButton(text=shipped_btn_text, callback_data=f"order_status_{order['id']}_shipped")]]
-			elif status == "🚚 Отправлен":
-				kb_rows = [[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done")]]
+			if status == "Новый":
+				kb_rows = [[InlineKeyboardButton(text="📦 В сборку", callback_data=f"order_status_{order['id']}_assembly")], cancel_row, open_admin_row]
+			elif status == "📦 В сборке":
+				next_button = (
+					InlineKeyboardButton(text="🏪 Готов к выдаче", callback_data=f"order_status_{order['id']}_ready")
+					if delivery_method == "pickup"
+					else InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped")
+				)
+				kb_rows = [[next_button], cancel_row, open_admin_row]
+			elif status in {"🚚 Отправлен", "🏪 Готов к выдаче"}:
+				kb_rows = [[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done")], cancel_row, open_admin_row]
 			else:
-				kb_rows = None  # done / cancelled / прочие финальные — без кнопок
+				kb_rows = [open_admin_row]
 
 			await message.answer(
 				f"🆔 #{order['id']}\n"

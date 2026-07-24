@@ -1,6 +1,7 @@
 from aiohttp import web
 from aiohttp.web_middlewares import middleware
 import os
+import asyncio
 import aiohttp
 from supabase import create_client
 from collections import defaultdict
@@ -18,7 +19,15 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.6.6"
+API_VERSION = "3C.6.9"
+
+BACKGROUND_TASKS = set()
+
+def spawn_background_task(coro):
+    task = asyncio.create_task(coro)
+    BACKGROUND_TASKS.add(task)
+    task.add_done_callback(BACKGROUND_TASKS.discard)
+    return task
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
@@ -381,7 +390,7 @@ async def send_order(request):
                     "payment_method": payment_method,
                     "items": items_for_db,
                     "total": seller_total,
-                    "status": "📦 В сборке",
+                    "status": "pending",
                     "seller_id": sid,
                     "checkout_id": checkout_id,
                 }).execute()
@@ -476,197 +485,216 @@ async def send_order(request):
             full = f"{city}, {addr}" if city else addr
             return f"{prefix} {full}\n"
 
-        async with aiohttp.ClientSession() as session:
-            # --- Дедупликация: если ВСЕ заказы идут единственному продавцу,
-            # и этот продавец = админ (как Hamza тестит сам себя),
-            # то админская сводка дублирует уведомление продавцу. Пропускаем её.
-            seller_tids = {
-                str((sellers_by_id.get(o["seller_id"]) or {}).get("telegram_id") or "")
-                for o in created_orders
-            }
-            seller_tids.discard("")
-            skip_admin_summary = (
-                len(seller_tids) == 1
-                and next(iter(seller_tids)) == str(ADMIN_CHAT_ID)
-            )
-
-            # --- Админу — сводное ---
-            if not skip_admin_summary:
-                admin_blocks = []
-                for o in created_orders:
-                    lines = "\n".join(
-                        f"  • {vi['name']}"
-                        + (f" [{vi['size']}]" if vi['size'] else "")
-                        + (f" [{vi['color']}]" if vi['color'] else "")
-                        + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
-                        for vi in o["items"]
-                    )
-                    pickup_line = ""
-                    if delivery_method == "pickup":
-                        pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]))
-                    admin_blocks.append(
-                        f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n"
-                        f"{pickup_line}{lines}"
+        async def _dispatch_order_notifications():
+            try:
+                async with aiohttp.ClientSession() as session:
+                    # --- Дедупликация: если ВСЕ заказы идут единственному продавцу,
+                    # и этот продавец = админ (как Hamza тестит сам себя),
+                    # то админская сводка дублирует уведомление продавцу. Пропускаем её.
+                    seller_tids = {
+                        str((sellers_by_id.get(o["seller_id"]) or {}).get("telegram_id") or "")
+                        for o in created_orders
+                    }
+                    seller_tids.discard("")
+                    skip_admin_summary = (
+                        len(seller_tids) == 1
+                        and next(iter(seller_tids)) == str(ADMIN_CHAT_ID)
                     )
 
-                if delivery_method == "ozon":
-                    cdek_top_line = f"📦 Озон → город: {delivery_address}\n📞 Тел. покупателя: {buyer_phone}\n"
-                elif delivery_method == "cdek":
-                    cdek_top_line = f"📍 СДЭК (легаси): {delivery_address}\n"
-                else:
-                    cdek_top_line = ""
+                    # --- Админу — сводное ---
+                    if not skip_admin_summary:
+                        admin_blocks = []
+                        for o in created_orders:
+                            lines = "\n".join(
+                                f"  • {vi['name']}"
+                                + (f" [{vi['size']}]" if vi['size'] else "")
+                                + (f" [{vi['color']}]" if vi['color'] else "")
+                                + f" × {vi['qty']} — {vi['price'] * vi['qty']:,} ₽"
+                                for vi in o["items"]
+                            )
+                            pickup_line = ""
+                            if delivery_method == "pickup":
+                                pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]))
+                            admin_blocks.append(
+                                f"🏪 {o['shop_name']} (#{o['order_id']}) — {o['total']:,} ₽\n"
+                                f"{pickup_line}{lines}"
+                            )
 
-                admin_text = (
-                    f"🛍 Новый заказ Nevo!\n\n"
-                    f"👤 {buyer_name}\n"
-                    f"📞 {buyer_phone}\n"
-                    f"{delivery_label}\n"
-                    f"{payment_label}\n"
-                    f"{cdek_top_line}\n"
-                    + "\n\n".join(admin_blocks)
-                    + f"\n\n💰 Итого: {total_calculated:,} ₽"
-                )
-                try:
-                    await session.post(
-                        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                        json={"chat_id": ADMIN_CHAT_ID, "text": admin_text}
-                    )
-                except Exception as e:
-                    print(f"[send_order] admin notify failed: {e}", flush=True)
+                        if delivery_method == "ozon":
+                            cdek_top_line = f"📦 Озон → город: {delivery_address}\n📞 Тел. покупателя: {buyer_phone}\n"
+                        elif delivery_method == "cdek":
+                            cdek_top_line = f"📍 СДЭК (легаси): {delivery_address}\n"
+                        else:
+                            cdek_top_line = ""
 
-            # --- Каждому продавцу — отдельное сообщение ---
-            for o in created_orders:
-                seller_lines = "\n\n".join(
-                    f"📦 {vi['name']}"
-                    + (f"\n   {', '.join(filter(None, [('Размер: '+vi['size']) if vi['size'] else None, ('Цвет: '+vi['color']) if vi['color'] else None]))}" if (vi['size'] or vi['color']) else "")
-                    + f"\n   × {vi['qty']} шт   —   {vi['price'] * vi['qty']:,} ₽"
-                    for vi in o["items"]
-                )
-                short_id = o['order_id'][-7:]
+                        admin_text = (
+                            f"🛍 Новый заказ Nevo!\n\n"
+                            f"👤 {buyer_name}\n"
+                            f"📞 {buyer_phone}\n"
+                            f"{delivery_label}\n"
+                            f"{payment_label}\n"
+                            f"{cdek_top_line}\n"
+                            + "\n\n".join(admin_blocks)
+                            + f"\n\n💰 Итого: {total_calculated:,} ₽"
+                        )
+                        try:
+                            await session.post(
+                                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                                json={"chat_id": ADMIN_CHAT_ID, "text": admin_text}
+                            )
+                        except Exception as e:
+                            print(f"[send_order] admin notify failed: {e}", flush=True)
 
-                if delivery_method == "pickup":
-                    addr_block = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍 Самовывоз:")
-                elif delivery_method == "ozon":
-                    addr_block = (
-                        f"📦 Озон → город: {delivery_address}\n"
-                        f"📞 Тел. покупателя: {buyer_phone}\n\n"
-                        f"Как отправить:\n"
-                        f"1. Откройте Озон → «Доставка заказов»\n"
-                        f"2. Введите телефон: {buyer_phone}\n"
-                        f"3. Выберите «Адрес укажет клиент»\n"
-                        f"4. Отнесите посылку в любой ПВЗ Озон\n"
-                    )
-                else:
-                    addr_block = f"📍 СДЭК (легаси): {delivery_address}\n"
+                    # --- Каждому продавцу — отдельное сообщение ---
+                    for o in created_orders:
+                        seller_lines = "\n\n".join(
+                            f"📦 {vi['name']}"
+                            + (f"\n   {', '.join(filter(None, [('Размер: '+vi['size']) if vi['size'] else None, ('Цвет: '+vi['color']) if vi['color'] else None]))}" if (vi['size'] or vi['color']) else "")
+                            + f"\n   × {vi['qty']} шт   —   {vi['price'] * vi['qty']:,} ₽"
+                            for vi in o["items"]
+                        )
+                        short_id = o['order_id'][-7:]
 
-                seller_text = (
-                    f"🛍 Новый заказ\n\n"
-                    f"🆔 #{short_id}\n\n"
-                    f"👤 {buyer_name}\n"
-                    f"📞 {buyer_phone}\n"
-                    f"{delivery_label}\n"
-                    f"{payment_label}\n"
-                    f"{addr_block}\n"
-                    f"━━━━━━━━━━━━\n\n"
-                    f"{seller_lines}\n\n"
-                    f"━━━━━━━━━━━━\n\n"
-                    f"💵 К получению: {o['total']:,} ₽"
-                )
-                keyboard = {
-                    "inline_keyboard": [
-                        [
-                            {"text": "🚚 Отправлен", "callback_data": f"order_status_{o['order_id']}_shipped"},
-                        ],
-                    ]
-                }
-                if o.get("telegram_id"):
+                        if delivery_method == "pickup":
+                            addr_block = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="📍 Самовывоз:")
+                        elif delivery_method == "ozon":
+                            addr_block = (
+                                f"📦 Озон → город: {delivery_address}\n"
+                                f"📞 Тел. покупателя: {buyer_phone}\n\n"
+                                f"Как отправить:\n"
+                                f"1. Откройте Озон → «Доставка заказов»\n"
+                                f"2. Введите телефон: {buyer_phone}\n"
+                                f"3. Выберите «Адрес укажет клиент»\n"
+                                f"4. Отнесите посылку в любой ПВЗ Озон\n"
+                            )
+                        else:
+                            addr_block = f"📍 СДЭК (легаси): {delivery_address}\n"
+
+                        seller_text = (
+                            f"🛍 Новый заказ\n\n"
+                            f"🆔 #{short_id}\n\n"
+                            f"👤 {buyer_name}\n"
+                            f"📞 {buyer_phone}\n"
+                            f"{delivery_label}\n"
+                            f"{payment_label}\n"
+                            f"{addr_block}\n"
+                            f"━━━━━━━━━━━━\n\n"
+                            f"{seller_lines}\n\n"
+                            f"━━━━━━━━━━━━\n\n"
+                            f"💵 К получению: {o['total']:,} ₽"
+                        )
+                        admin_orders_url = (
+                            "https://sella-chi.vercel.app/admin.html"
+                            f"?seller_id={o['seller_id']}&tab=orders"
+                        )
+                        keyboard = {
+                            "inline_keyboard": [
+                                [
+                                    {"text": "📦 В сборку", "callback_data": f"order_status_{o['order_id']}_assembly"},
+                                ],
+                                [
+                                    {"text": "📋 Открыть заказы", "web_app": {"url": admin_orders_url}},
+                                ],
+                            ]
+                        }
+                        if o.get("telegram_id"):
+                            try:
+                                await session.post(
+                                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                                    json={
+                                        "chat_id": o["telegram_id"],
+                                        "text": seller_text,
+                                        "reply_markup": keyboard,
+                                    }
+                                )
+                            except Exception as e:
+                                print(f"[send_order] seller notify failed: {e}", flush=True)
+
+                    # --- Покупателю ---
+                    if len(created_orders) == 1:
+                        only = created_orders[0]
+                        only_short = only['order_id'][-7:]
+                        if delivery_method == "pickup":
+                            buyer_addr_block = _shop_pickup_line(sellers_by_id.get(only["seller_id"]), prefix="📍 Забрать:")
+                        elif delivery_method == "ozon":
+                            buyer_addr_block = f"📦 Озон → {delivery_address}\nПВЗ выберете в приложении Озон, когда придёт уведомление\n"
+                        else:
+                            buyer_addr_block = f"📍 СДЭК: {delivery_address}\n"
+
+                        inline_keyboard = [[
+                            {"text": "📦 Мои покупки",
+                             "web_app": {"url": "https://sella-chi.vercel.app?page=orders"}}
+                        ]]
+                        if only.get("telegram_id"):
+                            inline_keyboard.append([
+                                {"text": "💬 Написать продавцу",
+                                 "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
+                            ])
+                        buyer_text = (
+                            f"Заказ оформлен\n\n"
+                            f"{only['shop_name']}\n"
+                            f"Номер заказа: #{only_short}\n\n"
+                            f"{delivery_label_clean}\n"
+                            f"{payment_label_clean}\n"
+                            f"{buyer_addr_block}\n"
+                            f"К оплате: {only['total']:,} ₽\n\n"
+                            f"Продавец свяжется с вами для подтверждения и согласования оплаты.\n"
+                            f"Статус заказа — в разделе «Мои заказы»."
+                        )
+                    else:
+                        breakdown_parts = []
+                        for o in created_orders:
+                            pickup_line = ""
+                            if delivery_method == "pickup":
+                                pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="Пункт выдачи:")
+                            breakdown_parts.append(
+                                f"{o['shop_name']}\n#{o['order_id'][-7:]} · {o['total']:,} ₽\n{pickup_line}".rstrip()
+                            )
+
+                        if delivery_method == "ozon":
+                            cdek_top = f"Доставка Озон → {delivery_address}\nПВЗ выберете в приложении Озон\n\n"
+                        elif delivery_method == "cdek":
+                            cdek_top = f"Доставка СДЭК: {delivery_address}\n\n"
+                        else:
+                            cdek_top = ""
+                            
+                        buyer_text = (
+                            f"Заказ оформлен\n\n"
+                            f"Магазинов: {len(created_orders)}\n\n"
+                            f"{delivery_label_clean}\n"
+                            f"{payment_label_clean}\n\n"
+                            f"{cdek_top}"
+                            + "\n\n".join(breakdown_parts)
+                            + f"\n\nК оплате: {total_calculated:,} ₽\n\n"
+                            f"Каждый продавец свяжется с вами отдельно для подтверждения и согласования оплаты.\n"
+                            f"Статус заказа — в разделе «Мои заказы»."
+                        )
+                        inline_keyboard = [[
+                            {"text": "📦 Мои покупки",
+                             "web_app": {"url": "https://sella-chi.vercel.app?page=orders"}}
+                        ]]
+
                     try:
                         await session.post(
                             f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                             json={
-                                "chat_id": o["telegram_id"],
-                                "text": seller_text,
-                                "reply_markup": keyboard,
+                                "chat_id": buyer_telegram_id,
+                                "text": buyer_text,
+                                "reply_markup": {"inline_keyboard": inline_keyboard}
                             }
                         )
                     except Exception as e:
-                        print(f"[send_order] seller notify failed: {e}", flush=True)
+                        print(f"[send_order] buyer notify failed: {e}", flush=True)
 
-            # --- Покупателю ---
-            if len(created_orders) == 1:
-                only = created_orders[0]
-                only_short = only['order_id'][-7:]
-                if delivery_method == "pickup":
-                    buyer_addr_block = _shop_pickup_line(sellers_by_id.get(only["seller_id"]), prefix="📍 Забрать:")
-                elif delivery_method == "ozon":
-                    buyer_addr_block = f"📦 Озон → {delivery_address}\nПВЗ выберете в приложении Озон, когда придёт уведомление\n"
-                else:
-                    buyer_addr_block = f"📍 СДЭК: {delivery_address}\n"
-
-                inline_keyboard = [[
-                    {"text": "📦 Мои заказы",
-                     "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
-                ]]
-                if only.get("telegram_id"):
-                    inline_keyboard.append([
-                        {"text": "💬 Написать продавцу",
-                         "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
-                    ])
-                buyer_text = (
-                    f"Заказ оформлен\n\n"
-                    f"{only['shop_name']}\n"
-                    f"Номер заказа: #{only_short}\n\n"
-                    f"{delivery_label_clean}\n"
-                    f"{payment_label_clean}\n"
-                    f"{buyer_addr_block}\n"
-                    f"К оплате: {only['total']:,} ₽\n\n"
-                    f"Продавец свяжется с вами для подтверждения и согласования оплаты.\n"
-                    f"Статус заказа — в разделе «Мои заказы»."
+            except Exception as notify_error:
+                print(
+                    f"[send_order] background notifications failed: {notify_error}",
+                    flush=True,
                 )
-            else:
-                breakdown_parts = []
-                for o in created_orders:
-                    pickup_line = ""
-                    if delivery_method == "pickup":
-                        pickup_line = _shop_pickup_line(sellers_by_id.get(o["seller_id"]), prefix="Пункт выдачи:")
-                    breakdown_parts.append(
-                        f"{o['shop_name']}\n#{o['order_id'][-7:]} · {o['total']:,} ₽\n{pickup_line}".rstrip()
-                    )
 
-                if delivery_method == "ozon":
-                    cdek_top = f"Доставка Озон → {delivery_address}\nПВЗ выберете в приложении Озон\n\n"
-                elif delivery_method == "cdek":
-                    cdek_top = f"Доставка СДЭК: {delivery_address}\n\n"
-                else:
-                    cdek_top = ""
-                    
-                buyer_text = (
-                    f"Заказ оформлен\n\n"
-                    f"Магазинов: {len(created_orders)}\n\n"
-                    f"{delivery_label_clean}\n"
-                    f"{payment_label_clean}\n\n"
-                    f"{cdek_top}"
-                    + "\n\n".join(breakdown_parts)
-                    + f"\n\nК оплате: {total_calculated:,} ₽\n\n"
-                    f"Каждый продавец свяжется с вами отдельно для подтверждения и согласования оплаты.\n"
-                    f"Статус заказа — в разделе «Мои заказы»."
-                )
-                inline_keyboard = [[
-                    {"text": "📦 Мои заказы",
-                     "web_app": {"url": "https://sella-chi.vercel.app?page=profile"}}
-                ]]
-
-            try:
-                await session.post(
-                    f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                    json={
-                        "chat_id": buyer_telegram_id,
-                        "text": buyer_text,
-                        "reply_markup": {"inline_keyboard": inline_keyboard}
-                    }
-                )
-            except Exception as e:
-                print(f"[send_order] buyer notify failed: {e}", flush=True)
+        # Заказ уже сохранён. Ответ покупателю возвращаем сразу, а Telegram-
+        # уведомления отправляем в фоне, чтобы фронт не падал по таймауту.
+        spawn_background_task(_dispatch_order_notifications())
 
         return web.json_response({
             "ok": True,
@@ -822,7 +850,7 @@ async def notify_seller(request):
 # но новый код их не использует.
 ALLOWED_ORDER_STATUSES = {
     # актуальные значения нового flow
-    "📦 В сборке", "🚚 Отправлен", "✔️ Выполнен",
+    "pending", "📦 В сборке", "🏪 Готов к выдаче", "🚚 Отправлен", "✔️ Выполнен", "❌ Отменён",
     # легаси значения уже в БД (для админских ручных корректировок)
     "pending", "accepted", "shipped", "done", "cancelled",
     "Принят", "Отправлен", "Выполнен", "Отменён",
@@ -905,7 +933,6 @@ def _adjust_stock_for_order(order: dict, direction: int) -> None:
 async def update_order_status(request):
     try:
         data = await request.json()
-        # C5: rate limit
         if check_rate_limit(f"ip:{client_ip(request)}", max_calls=30, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
@@ -920,7 +947,6 @@ async def update_order_status(request):
         if not order_id or not status:
             return web.json_response({"ok": False, "error": "Missing order_id or status"}, status=400)
 
-        # C5: reject arbitrary status strings
         if status not in ALLOWED_ORDER_STATUSES:
             return web.json_response({"ok": False, "error": "Invalid status"}, status=400)
 
@@ -931,8 +957,13 @@ async def update_order_status(request):
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
 
         seller_id = seller["id"]
-
-        order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
+        order_check = (
+            supabase.table("orders")
+            .select("*")
+            .eq("id", order_id)
+            .eq("seller_id", seller_id)
+            .execute()
+        )
         if not order_check.data:
             return web.json_response({"ok": False, "error": "Order not found or not yours"}, status=403)
 
@@ -943,12 +974,10 @@ async def update_order_status(request):
             return web.json_response({
                 "ok": True,
                 "unchanged": True,
-                "message": "Status already set"
+                "message": "Status already set",
+                "status": status,
             })
 
-        # === АВТО-РЕГУЛИРОВКА ОСТАТКОВ ===
-        # Если статус ушёл в "отмену" — возвращаем товары на склад.
-        # Если уходим из отмены в любой активный статус — снова списываем.
         old_was_cancelled = _is_cancelled_status(old_status)
         new_is_cancelled = _is_cancelled_status(status)
 
@@ -957,20 +986,73 @@ async def update_order_status(request):
         elif old_was_cancelled and not new_is_cancelled:
             _adjust_stock_for_order(order, direction=-1)
 
-        supabase.table("orders").update({"status": status}).eq("id", order_id).eq("seller_id", seller_id).execute()
-        buyer_id = order.get("buyer_telegram_id")
+        (
+            supabase.table("orders")
+            .update({"status": status})
+            .eq("id", order_id)
+            .eq("seller_id", seller_id)
+            .execute()
+        )
 
-        if buyer_id:
+        # «В сборку» — внутренний рабочий статус. Покупателя не беспокоим.
+        buyer_id = order.get("buyer_telegram_id")
+        should_notify = status not in {"pending", "📦 В сборке"}
+
+        if buyer_id and should_notify:
+            shop_name = seller.get("shop_name") or "Магазин"
+            short_id = str(order_id)[-7:]
+            delivery_method = str(order.get("delivery_method") or "")
+            buyer_address = str(order.get("buyer_address") or "").strip()
+
+            if status == "🏪 Готов к выдаче":
+                text = (
+                    f"🏪 Заказ готов к выдаче\n\n"
+                    f"{shop_name}\n"
+                    f"Заказ #{short_id}\n\n"
+                    f"📍 {buyer_address or 'Адрес уточните у продавца'}\n\n"
+                    f"Свяжитесь с продавцом перед поездкой."
+                )
+            elif status == "🚚 Отправлен":
+                delivery_name = "Озоном" if delivery_method == "ozon" else "службой доставки"
+                text = (
+                    f"🚚 Заказ отправлен {delivery_name}\n\n"
+                    f"{shop_name}\n"
+                    f"Заказ #{short_id}\n\n"
+                    f"Пункт или город получения: {buyer_address or 'уточняется'}"
+                )
+            elif status == "✔️ Выполнен":
+                text = (
+                    f"✔️ Заказ выполнен\n\n"
+                    f"{shop_name}\n"
+                    f"Заказ #{short_id}\n\n"
+                    f"Спасибо, что выбрали Nevo!"
+                )
+            elif status == "❌ Отменён":
+                text = (
+                    f"❌ Заказ отменён\n\n"
+                    f"{shop_name}\n"
+                    f"Заказ #{short_id}\n\n"
+                    f"Свяжитесь с продавцом, чтобы уточнить причину."
+                )
+            else:
+                text = f"🛍 Заказ #{short_id}\n\nСтатус: {status}"
+
             async with aiohttp.ClientSession() as session:
                 await session.post(
                     f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
                     json={
                         "chat_id": buyer_id,
-                        "text": f"🛍 Обновление заказа #{order_id}\n\nСтатус изменён: {status}\n\nСпасибо что выбрали Nevo! 🙏"
-                    }
+                        "text": text,
+                        "reply_markup": {
+                            "inline_keyboard": [[{
+                                "text": "📦 Мои покупки",
+                                "web_app": {"url": "https://sella-chi.vercel.app?page=orders"},
+                            }]]
+                        },
+                    },
                 )
 
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "status": status})
     except Exception as e:
         print(f"[update_order_status] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)

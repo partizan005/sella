@@ -1828,6 +1828,41 @@ body.admin-app {
     font-size: 10.5px;
 }
 
+
+.admin-order-header-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.admin-order-delivery-badge {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+.admin-order-delivery-badge svg {
+    width: 13px;
+    height: 13px;
+}
+
+.admin-order-delivery-badge.is-pickup {
+    color: #166534;
+    background: #DCFCE7;
+}
+
+.admin-order-delivery-badge.is-delivery {
+    color: #3730A3;
+    background: #E0E7FF;
+}
+
 .admin-order-status-badge {
     min-height: 28px;
     display: inline-flex;
@@ -5190,4 +5225,15 @@ body.admin-theme-dark .admin-stars-note {
 
 body.admin-theme-dark .admin-api-version {
     color: #C78F98 !important;
+}
+
+
+body.admin-theme-dark .admin-order-delivery-badge.is-pickup {
+    color: #86EFAC;
+    background: rgba(22, 101, 52, 0.28);
+}
+
+body.admin-theme-dark .admin-order-delivery-badge.is-delivery {
+    color: #A5B4FC;
+    background: rgba(55, 48, 163, 0.3);
 }

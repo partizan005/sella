@@ -2873,6 +2873,10 @@ loadCatalog().then(() => {
         openProfile();
         return;
     }
+    if (pageParam === 'orders') {
+        openOrders();
+        return;
+    }
 
     if (requestedProductId) {
         console.log('OPEN PRODUCT:', requestedProductId);
@@ -5911,6 +5915,9 @@ let selectedDeliveryMethod = 'pickup';
                 submitBtn.textContent = 'Подтверждаем...';
             }
 
+            let orderWasCreated = false;
+            let createdOrderResult = null;
+
             try {
                 syncCartWithCatalog();
 
@@ -5959,6 +5966,11 @@ let selectedDeliveryMethod = 'pickup';
                     throw new Error(result?.error || `HTTP ${response.status}`);
                 }
 
+                // С этого момента заказ уже создан на сервере. Любая локальная ошибка
+                // не должна показывать покупателю ложное «не удалось оформить».
+                orderWasCreated = true;
+                createdOrderResult = result;
+
                 // История: собираем человекочитаемый адрес для локального отображения
                 const paymentLabels = {
                     ask_seller:  'Уточнить у продавца',
@@ -6000,9 +6012,23 @@ let selectedDeliveryMethod = 'pickup';
 
             } catch (e) {
                 console.error('order error:', e);
-                const msg = e?.message || String(e);
 
-                // Дружелюбные тексты для конкретных ошибок остатка
+                if (orderWasCreated && createdOrderResult?.ok) {
+                    console.error('post-order UI error after successful server response:', e);
+                    try {
+                        showOrderSuccess(createdOrderResult, {
+                            method: methodValue,
+                            deliveryAddress: deliveryAddressValue,
+                            pickupShops: pickupShopsCache
+                        });
+                    } catch (_) {
+                        showToast('Заказ оформлен ✅');
+                        openOrders();
+                    }
+                    return;
+                }
+
+                const msg = e?.message || String(e);
                 let prettyMsg;
                 if (/больше нет в наличии/i.test(msg)) {
                     prettyMsg = 'Пока вы оформляли — товар закончился';
