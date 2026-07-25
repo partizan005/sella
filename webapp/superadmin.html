@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <title>Nevo — Супер Админ</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
@@ -14,9 +13,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/superadmin.css">
-    <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
+    <script src="./js/nevo-icons.js?v=3C.6.15" defer></script>
 </head>
-<body data-build="3C.6.13">
+<body data-build="3C.6.15">
 
 <div class="header">
     <div class="header-logo">NEVO <span>HQ</span></div>
@@ -78,65 +77,73 @@
 <div class="toast" id="toast"></div>
 
 <script>
-    const { createClient } = window.supabase;
-    const db = createClient(SUPABASE_URL, SUPABASE_KEY);
     const tg = initTelegramWebApp({ expand: true });
     const topInset = getTelegramSafeAreaTop();
     document.querySelector('.header').style.paddingTop = (16 + topInset) + 'px';
 
-
-    async function checkAccess() {
-    if (!hasTelegramSession()) {
-        document.getElementById('accessDenied').style.display = 'flex';
-        return;
-    }
-
-    try {
-        const res = await apiFetch('/verify-seller', {
+    async function superadminRequest(section) {
+        const res = await apiFetch('/superadmin-data', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: getTelegramInitData() })
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                section
+            })
         });
 
-        const result = await res.json();
-
-        if (res.ok && result.ok && String(result.telegram_id) === String(ADMIN_ID)) {
-            document.getElementById('mainContent').style.display = 'block';
-                loadOverview();
-            return;
+        let result = {};
+        try {
+            result = await res.json();
+        } catch (e) {
+            result = { ok: false, error: 'Некорректный ответ сервера' };
         }
-    } catch (e) {
-        console.error('superadmin verify failed:', e);
+
+        if (!res.ok || !result.ok) {
+            const error = new Error(result.error || `HTTP ${res.status}`);
+            error.status = res.status;
+            throw error;
+        }
+        return result;
     }
 
-    document.getElementById('accessDenied').style.display = 'flex';
-}
+    let allSellers = [];
+    let onlineInterval = null;
+
+    async function checkAccess() {
+        if (!hasTelegramSession()) {
+            document.getElementById('accessDenied').style.display = 'flex';
+            return;
+        }
+
+        try {
+            await superadminRequest('access');
+            document.getElementById('accessDenied').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+            await Promise.allSettled([loadOverview(), loadOnlineCount()]);
+            if (!onlineInterval) {
+                onlineInterval = setInterval(loadOnlineCount, 15000);
+            }
+            return;
+        } catch (e) {
+            console.error('superadmin access failed:', e);
+        }
+
+        document.getElementById('mainContent').style.display = 'none';
+        document.getElementById('accessDenied').style.display = 'flex';
+    }
+
+    const loadOnlineCount = async () => {
+        try {
+            const result = await superadminRequest('online');
+            const el = document.getElementById('statOnline');
+            if (el) el.innerText = Number(result.count || 0);
+        } catch (e) {
+            console.warn('[online]', e);
+        }
+    };
 
     checkAccess();
 
-    let allSellers = [];
-
-    function countPresenceUsers(state) {
-    return Object.values(state).reduce((sum, entries) => {
-        return sum + (Array.isArray(entries) ? entries.length : 0);
-    }, 0);
-}
-
-const loadOnlineCount = async () => {
-    try {
-        const cutoff = new Date(Date.now() - 40000).toISOString();
-        const { count } = await db
-            .from('online_users')
-            .select('*', { count: 'exact', head: true })
-            .gte('last_seen', cutoff);
-        const el = document.getElementById('statOnline');
-        if (el) el.innerText = count || 0;
-    } catch (e) { console.warn('[online]', e); }
-};
-loadOnlineCount();
-if (!window._onlineInterval) {
-    window._onlineInterval = setInterval(loadOnlineCount, 15000);
-}
     let _sellersLoaded = false;
     let _pendingLoaded = false;
     let _allOrdersLoaded = false;
@@ -159,58 +166,58 @@ if (!window._onlineInterval) {
     }
 
     async function loadOverview() {
-        const [sellersRes, ordersRes] = await Promise.all([
-            db.from('sellers').select('*'),
-            db.from('orders').select('*')
-        ]);
-
-        const sellers = sellersRes.data || [];
-        const orders = ordersRes.data || [];
-
-        const activeSellers = sellers.filter(s => s.status === 'active').length;
-        const pendingCount = sellers.filter(s => s.status === 'pending').length;
-        const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
-
-        document.getElementById('statSellers').innerText = activeSellers;
-        document.getElementById('statOrders').innerText = orders.length;
-        document.getElementById('statRevenue').innerText = totalRevenue >= 1000 ? `${Math.round(totalRevenue/1000)}K` : totalRevenue;
-        document.getElementById('statPending').innerText = pendingCount;
-
-        // Топ продавцов
-        const sellerOrderCounts = {};
-        orders.forEach(o => {
-            if (o.seller_id) sellerOrderCounts[o.seller_id] = (sellerOrderCounts[o.seller_id] || 0) + 1;
-        });
-
-        const top = sellers
-            .filter(s => s.status === 'active')
-            .map(s => ({ ...s, orderCount: sellerOrderCounts[s.id] || 0 }))
-            .sort((a, b) => b.orderCount - a.orderCount)
-            .slice(0, 5);
-
         const topEl = document.getElementById('topSellers');
-        if (!top.length) { topEl.innerHTML = '<div class="empty">Нет данных</div>'; return; }
-        topEl.innerHTML = top.map((s, i) => `
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <div class="card-title">${i+1}. ${escHtml(s.shop_name)}</div>
-                        <div class="card-sub">${escHtml(s.name)}</div>
+        try {
+            const result = await superadminRequest('overview');
+            const stats = result.stats || {};
+            const top = Array.isArray(result.top_sellers) ? result.top_sellers : [];
+
+            document.getElementById('statSellers').innerText = Number(stats.active_sellers || 0);
+            document.getElementById('statOrders').innerText = Number(stats.orders || 0);
+            const revenue = Number(stats.revenue || 0);
+            document.getElementById('statRevenue').innerText = revenue >= 1000
+                ? `${Math.round(revenue / 1000)}K`
+                : revenue.toLocaleString('ru-RU');
+            document.getElementById('statPending').innerText = Number(stats.pending || 0);
+
+            if (!top.length) {
+                topEl.innerHTML = '<div class="empty">Нет данных</div>';
+                return;
+            }
+
+            topEl.innerHTML = top.map((s, i) => `
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">${i + 1}. ${escHtml(s.shop_name || 'Магазин')}</div>
+                            <div class="card-sub">${escHtml(s.name || '—')}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:20px;font-weight:900;color:#7A5C43;">${Number(s.order_count || 0)}</div>
+                            <div style="font-size:11px;color:#666;">заказов</div>
+                        </div>
                     </div>
-                    <div style="text-align:right;">
-                        <div style="font-size:20px;font-weight:900;color:#7A5C43;">${s.orderCount}</div>
-                        <div style="font-size:11px;color:#666;">заказов</div>
-                    </div>
+                    <div class="row"><span class="row-label">Тариф</span><span class="row-value">${escHtml(s.plan || 'free')}</span></div>
                 </div>
-                <div class="row"><span class="row-label">Тариф</span><span class="row-value">${escHtml(s.plan || 'free')}</span></div>
-            </div>
-        `).join('');
+            `).join('');
+        } catch (e) {
+            console.error('[overview]', e);
+            topEl.innerHTML = '<div class="empty">Не удалось загрузить обзор</div>';
+            showToast('Не удалось загрузить данные HQ');
+        }
     }
 
     async function loadSellers() {
-        const { data } = await db.from('sellers').select('*').order('created_at', { ascending: false });
-        allSellers = data || [];
-        renderSellers(allSellers);
+        const list = document.getElementById('sellersList');
+        try {
+            const result = await superadminRequest('sellers');
+            allSellers = Array.isArray(result.sellers) ? result.sellers : [];
+            renderSellers(allSellers);
+        } catch (e) {
+            console.error('[sellers]', e);
+            list.innerHTML = '<div class="empty">Не удалось загрузить продавцов</div>';
+            showToast('Ошибка загрузки продавцов');
+        }
     }
 
     function renderSellers(sellers) {
@@ -289,28 +296,20 @@ ${s.status === 'blocked' ? `
 }
 
     async function loadPending() {
-        const { data } = await db.from('sellers').select('*').eq('status', 'pending').order('created_at', { ascending: true });
         const list = document.getElementById('pendingList');
-        if (!data || !data.length) { list.innerHTML = '<div class="empty">Новых заявок нет</div>'; return; }
-
-        // Проверка истории: есть ли заблокированные/отклонённые с тем же telegram_id
-        const ids = [...new Set(data.map(s => String(s.telegram_id)).filter(Boolean))];
+        let data = [];
         let flaggedIds = {};
         try {
-            if (ids.length) {
-                const { data: history } = await db.from('sellers')
-                    .select('telegram_id, status, shop_name')
-                    .in('telegram_id', ids)
-                    .in('status', ['blocked', 'rejected']);
-                if (history) {
-                    history.forEach(h => {
-                        const tid = String(h.telegram_id);
-                        if (!flaggedIds[tid]) flaggedIds[tid] = [];
-                        flaggedIds[tid].push(h.status);
-                    });
-                }
-            }
-        } catch(e) {}
+            const result = await superadminRequest('pending');
+            data = Array.isArray(result.sellers) ? result.sellers : [];
+            flaggedIds = result.flagged && typeof result.flagged === 'object' ? result.flagged : {};
+        } catch (e) {
+            console.error('[pending]', e);
+            list.innerHTML = '<div class="empty">Не удалось загрузить заявки</div>';
+            showToast('Ошибка загрузки заявок');
+            return;
+        }
+        if (!data.length) { list.innerHTML = '<div class="empty">Новых заявок нет</div>'; return; }
 
         list.innerHTML = data.map(s => {
             const tid = String(s.telegram_id || '');
@@ -351,11 +350,23 @@ ${s.status === 'blocked' ? `
     }
 
     async function loadAllOrders() {
-        const { data } = await db.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
         const list = document.getElementById('allOrdersList');
         list.replaceChildren();
+        let data = [];
+        try {
+            const result = await superadminRequest('orders');
+            data = Array.isArray(result.orders) ? result.orders : [];
+        } catch (e) {
+            console.error('[orders]', e);
+            const error = document.createElement('div');
+            error.className = 'empty';
+            error.textContent = 'Не удалось загрузить заказы';
+            list.appendChild(error);
+            showToast('Ошибка загрузки заказов');
+            return;
+        }
 
-        if (!data || !data.length) {
+        if (!data.length) {
             const empty = document.createElement('div');
             empty.className = 'empty';
             empty.textContent = 'Заказов нет';
@@ -444,6 +455,8 @@ async function approveSeller(telegramId, shopName) {
     });
 
     showToast(`${shopName} одобрен`);
+    _pendingLoaded = true;
+    _sellersLoaded = true;
     loadPending();
     loadOverview();
     loadSellers();
@@ -469,6 +482,8 @@ async function rejectSeller(telegramId) {
     });
 
     showToast('Отклонён');
+    _pendingLoaded = true;
+    _sellersLoaded = true;
     loadPending();
     loadOverview();
     loadSellers();

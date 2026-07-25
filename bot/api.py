@@ -5,7 +5,7 @@ import asyncio
 import aiohttp
 from supabase import create_client
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import time
 import hmac
 import hashlib
@@ -19,7 +19,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.6.10"
+API_VERSION = "3C.6.15"
 
 BACKGROUND_TASKS = set()
 
@@ -1646,6 +1646,216 @@ async def my_orders(request):
         print(f"[my_orders] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+
+async def superadmin_data(request):
+    """Возвращает данные HQ только подтверждённому суперадмину.
+
+    Важно: sellers/orders больше не читаются из браузера через публичный
+    Supabase anon key. Каждый запрос подписан Telegram initData и проверяется
+    на сервере по ADMIN_CHAT_ID.
+    """
+    try:
+        data = await request.json()
+
+        if check_rate_limit(
+            f"superadmin:{client_ip(request)}",
+            max_calls=60,
+            window=60,
+        ):
+            return web.json_response(
+                {"ok": False, "error": "Too many requests"},
+                status=429,
+            )
+
+        telegram_id, error = parse_and_verify_init_data(
+            data.get("init_data", "")
+        )
+        if error or str(telegram_id) != str(ADMIN_CHAT_ID):
+            return web.json_response(
+                {"ok": False, "error": "Forbidden"},
+                status=403,
+            )
+
+        section = str(data.get("section") or "access").strip().lower()
+        allowed = {"access", "overview", "sellers", "pending", "orders", "online"}
+        if section not in allowed:
+            return web.json_response(
+                {"ok": False, "error": "Invalid section"},
+                status=400,
+            )
+
+        if section == "access":
+            return web.json_response({
+                "ok": True,
+                "telegram_id": str(telegram_id),
+                "api_version": API_VERSION,
+            })
+
+        if section == "online":
+            cutoff = (datetime.now(timezone.utc) - timedelta(seconds=40)).isoformat()
+            online_res = (
+                supabase.table("online_users")
+                .select("telegram_id")
+                .gte("last_seen", cutoff)
+                .execute()
+            )
+            return web.json_response({
+                "ok": True,
+                "count": len(online_res.data or []),
+                "api_version": API_VERSION,
+            })
+
+        seller_fields = (
+            "id,telegram_id,shop_name,name,username,logo,description,status,"
+            "active,plan,plan_expires_at,created_at,slug,phone,"
+            "pickup_city,pickup_address"
+        )
+
+        if section == "overview":
+            sellers_res = (
+                supabase.table("sellers")
+                .select(seller_fields)
+                .execute()
+            )
+            orders_res = (
+                supabase.table("orders")
+                .select("id,seller_id,total,status")
+                .execute()
+            )
+            sellers = sellers_res.data or []
+            orders = orders_res.data or []
+
+            active_sellers = sum(
+                1 for seller in sellers
+                if str(seller.get("status") or "").lower() == "active"
+            )
+            pending_count = sum(
+                1 for seller in sellers
+                if str(seller.get("status") or "").lower() == "pending"
+            )
+
+            total_revenue = 0.0
+            seller_order_counts = {}
+            for order in orders:
+                status = str(order.get("status") or "").lower()
+                if "отмен" not in status and "cancel" not in status:
+                    try:
+                        total_revenue += float(order.get("total") or 0)
+                    except (TypeError, ValueError):
+                        pass
+
+                seller_id = order.get("seller_id")
+                if seller_id is not None:
+                    key = str(seller_id)
+                    seller_order_counts[key] = seller_order_counts.get(key, 0) + 1
+
+            top_sellers = []
+            for seller in sellers:
+                if str(seller.get("status") or "").lower() != "active":
+                    continue
+                item = {
+                    "id": seller.get("id"),
+                    "shop_name": seller.get("shop_name"),
+                    "name": seller.get("name"),
+                    "plan": seller.get("plan") or "free",
+                    "order_count": seller_order_counts.get(str(seller.get("id")), 0),
+                }
+                top_sellers.append(item)
+
+            top_sellers.sort(
+                key=lambda item: item.get("order_count", 0),
+                reverse=True,
+            )
+
+            return web.json_response({
+                "ok": True,
+                "stats": {
+                    "active_sellers": active_sellers,
+                    "orders": len(orders),
+                    "revenue": round(total_revenue, 2),
+                    "pending": pending_count,
+                },
+                "top_sellers": top_sellers[:5],
+                "api_version": API_VERSION,
+            })
+
+        if section == "sellers":
+            sellers_res = (
+                supabase.table("sellers")
+                .select(seller_fields)
+                .order("created_at", desc=True)
+                .execute()
+            )
+            return web.json_response({
+                "ok": True,
+                "sellers": sellers_res.data or [],
+                "api_version": API_VERSION,
+            })
+
+        if section == "pending":
+            pending_res = (
+                supabase.table("sellers")
+                .select(seller_fields)
+                .eq("status", "pending")
+                .order("created_at", desc=False)
+                .execute()
+            )
+            pending = pending_res.data or []
+            ids = sorted({
+                str(seller.get("telegram_id") or "").strip()
+                for seller in pending
+                if str(seller.get("telegram_id") or "").strip()
+            })
+            flagged = {}
+            if ids:
+                history_res = (
+                    supabase.table("sellers")
+                    .select("telegram_id,status,shop_name")
+                    .in_("telegram_id", ids)
+                    .in_("status", ["blocked", "rejected"])
+                    .execute()
+                )
+                for row in history_res.data or []:
+                    key = str(row.get("telegram_id") or "")
+                    flagged.setdefault(key, []).append(
+                        str(row.get("status") or "")
+                    )
+
+            return web.json_response({
+                "ok": True,
+                "sellers": pending,
+                "flagged": flagged,
+                "api_version": API_VERSION,
+            })
+
+        if section == "orders":
+            orders_res = (
+                supabase.table("orders")
+                .select(
+                    "id,seller_id,buyer_name,buyer_phone,items,total,status,"
+                    "created_at,delivery_method,payment_method"
+                )
+                .order("created_at", desc=True)
+                .limit(50)
+                .execute()
+            )
+            return web.json_response({
+                "ok": True,
+                "orders": orders_res.data or [],
+                "api_version": API_VERSION,
+            })
+
+        return web.json_response(
+            {"ok": False, "error": "Unhandled section"},
+            status=400,
+        )
+    except Exception as error:
+        print(f"[superadmin_data] error: {error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Internal error"},
+            status=500,
+        )
+
 async def seller_action(request):
     try:
         data = await request.json()
@@ -2584,7 +2794,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed delivery=compat prices=1290/12900/2490/24900",
+    "analytics=server-backed superadmin=server-only prices=1290/12900/2490/24900",
     flush=True,
 )
 
@@ -2625,6 +2835,8 @@ app.router.add_post("/update-logo", update_logo)
 app.router.add_route('OPTIONS', '/update-logo', lambda r: web.Response())
 app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
+app.router.add_post("/superadmin-data", superadmin_data)
+app.router.add_route('OPTIONS', '/superadmin-data', lambda r: web.Response())
 app.router.add_post("/seller-action", seller_action)
 app.router.add_route('OPTIONS', '/seller-action', lambda r: web.Response())
 app.router.add_post("/generate-description", generate_description)
