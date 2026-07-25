@@ -19,7 +19,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.7.1"
+API_VERSION = "3C.7.2"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -2339,6 +2339,18 @@ SUBSCRIPTION_PLANS = {
         "recurring": False,
         "subscription_period": None,
     },
+    "basic_test": {
+        "plan": "basic",
+        "billing_period": "monthly",
+        "days": 0,
+        "title": "NEVO — тест оплаты",
+        "description": "Проверка полного цикла оплаты NEVO за 1 Star",
+        "label": "Тест NEVO",
+        "stars": 1,
+        "recurring": False,
+        "subscription_period": None,
+        "test_mode": True,
+    },
 }
 
 SUBSCRIPTION_PLAN_ALIASES = {
@@ -2540,6 +2552,15 @@ async def create_subscription_invoice(request):
                 status=404,
             )
 
+        if (
+            plan_config.get("test_mode")
+            and str(telegram_id) != str(ADMIN_CHAT_ID)
+        ):
+            return web.json_response(
+                {"ok": False, "error": "Test payment is owner-only"},
+                status=403,
+            )
+
         if not BOT_TOKEN:
             return web.json_response(
                 {"ok": False, "error": "Payments are unavailable"},
@@ -2562,7 +2583,8 @@ async def create_subscription_invoice(request):
             or (existing_recurring or {}).get("applied_expires_at")
         )
         if (
-            existing_recurring
+            not plan_config.get("test_mode")
+            and existing_recurring
             and existing_recurring.get("auto_renew_enabled") is True
             and recurring_expiry
             and recurring_expiry > datetime.now(timezone.utc)
@@ -2579,9 +2601,13 @@ async def create_subscription_invoice(request):
                 status=409,
             )
 
+        payload_marker = (
+            "test1" if plan_config.get("test_mode") else "t1"
+        )
         payload = (
             f"sub_{plan_config['plan']}_"
-            f"{plan_config['billing_period']}_{telegram_id}_t1"
+            f"{plan_config['billing_period']}_{telegram_id}_"
+            f"{payload_marker}"
         )
 
         telegram_payload = {
@@ -2629,7 +2655,11 @@ async def create_subscription_invoice(request):
         return web.json_response({
             "ok": True,
             "plan": plan_config["plan"],
-            "billing_period": plan_config["billing_period"],
+            "billing_period": (
+                "test"
+                if plan_config.get("test_mode")
+                else plan_config["billing_period"]
+            ),
             "days": plan_config["days"],
             "stars": plan_config["stars"],
             "recurring": bool(plan_config.get("recurring")),

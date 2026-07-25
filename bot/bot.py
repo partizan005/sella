@@ -22,7 +22,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.7.1"
+BOT_BUILD = "3C.7.2"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"
@@ -68,6 +68,15 @@ SUBSCRIPTION_OFFERS = {
     },
 }
 
+# Owner-only live payment smoke test. It verifies Telegram checkout and
+# subscription_payments persistence without changing the seller tariff.
+TEST_SUBSCRIPTION_OFFER = {
+    "stars": 1,
+    "days": 0,
+    "name": "Бизнес · тест",
+    "recurring": False,
+}
+
 bot = Bot(token=TOKEN)
 storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
@@ -91,7 +100,16 @@ def parse_subscription_payload(payload):
     else:
         return None
 
-    offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
+    marker = parts[4] if len(parts) >= 5 else ""
+    is_test = marker == "test1"
+
+    if is_test:
+        if plan != "basic" or billing_period != "monthly":
+            return None
+        offer = TEST_SUBSCRIPTION_OFFER
+    else:
+        offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
+
     if not offer:
         return None
 
@@ -100,6 +118,7 @@ def parse_subscription_payload(payload):
         "billing_period": billing_period,
         "telegram_id": str(telegram_id),
         "offer": offer,
+        "test_mode": is_test,
     }
 
 
@@ -917,6 +936,14 @@ async def pre_checkout(pre_checkout_query):
 		)
 		return
 
+	if parsed.get("test_mode") and pre_checkout_query.from_user.id != ADMIN_CHAT_ID:
+		await bot.answer_pre_checkout_query(
+			pre_checkout_query.id,
+			ok=False,
+			error_message="Тестовый счёт доступен только владельцу NEVO",
+		)
+		return
+
 	offer = parsed["offer"]
 	if (
 		pre_checkout_query.currency != "XTR"
@@ -952,8 +979,11 @@ async def successful_payment(message: Message):
 	billing_period = parsed["billing_period"]
 	offer = parsed["offer"]
 	telegram_id = parsed["telegram_id"]
+	is_test = bool(parsed.get("test_mode"))
 
 	if telegram_id != str(message.from_user.id):
+		return
+	if is_test and message.from_user.id != ADMIN_CHAT_ID:
 		return
 	if payment.currency != "XTR" or payment.total_amount != offer["stars"]:
 		await bot.send_message(
@@ -975,7 +1005,7 @@ async def successful_payment(message: Message):
 	# The explicit fallback keeps compatibility with aiogram 3.13, which may not
 	# expose the newer SuccessfulPayment flags as model attributes.
 	is_recurring = (
-		billing_period == "monthly"
+		(billing_period == "monthly" and not is_test)
 		or bool(payment_field(payment, "is_recurring", False))
 	)
 	is_first_recurring = bool(
@@ -1031,6 +1061,12 @@ async def successful_payment(message: Message):
 		(existing_payment or {}).get("applied_expires_at")
 	)
 
+	if is_test and not applied_expiry:
+		applied_expiry = (
+			parse_utc_datetime(seller.get("plan_expires_at"))
+			or now
+		)
+
 	if not applied_expiry:
 		if is_recurring and subscription_expiry_dt:
 			applied_expiry = subscription_expiry_dt
@@ -1058,7 +1094,11 @@ async def successful_payment(message: Message):
 		"stars": offer["stars"],
 		"currency": payment.currency,
 		"invoice_payload": payment.invoice_payload,
-		"terms_version": SUBSCRIPTION_TERMS_VERSION,
+		"terms_version": (
+			f"{SUBSCRIPTION_TERMS_VERSION}-test"
+			if is_test
+			else SUBSCRIPTION_TERMS_VERSION
+		),
 		"telegram_payment_charge_id": charge_id,
 		"provider_payment_charge_id": provider_charge_id or None,
 		"is_recurring": is_recurring,
@@ -1086,17 +1126,18 @@ async def successful_payment(message: Message):
 		else:
 			supabase.table("subscription_payments").insert(row).execute()
 
-		(
-			supabase.table("sellers")
-			.update({
-				"plan": plan,
-				"plan_expires_at": applied_expiry.isoformat(),
-				"stars_paid": offer["stars"],
-				"active": True,
-			})
-			.eq("id", seller["id"])
-			.execute()
-		)
+		if not is_test:
+			(
+				supabase.table("sellers")
+				.update({
+					"plan": plan,
+					"plan_expires_at": applied_expiry.isoformat(),
+					"stars_paid": offer["stars"],
+					"active": True,
+				})
+				.eq("id", seller["id"])
+				.execute()
+			)
 
 		(
 			supabase.table("subscription_payments")
@@ -1135,18 +1176,26 @@ async def successful_payment(message: Message):
 		)
 		return
 
-	period_text = (
-		"30 дней · автопродление включено"
-		if is_recurring
-		else "365 дней · разовая оплата"
-	)
-	await message.answer(
-		f"🎉 Оплата прошла успешно!\n\n"
-		f"✅ Тариф {offer['name']} активирован\n"
-		f"📅 {period_text}\n"
-		f"Действует до: {applied_expiry.strftime('%d.%m.%Y')}\n\n"
-		f"Спасибо за доверие! 🙏"
-	)
+	if is_test:
+		await message.answer(
+			"🧪 Тестовый платёж NEVO прошёл успешно!\n\n"
+			"✅ Telegram подтвердил оплату 1 ⭐\n"
+			"✅ Платёж записан в subscription_payments\n"
+			"ℹ️ Текущий тариф магазина не изменён."
+		)
+	else:
+		period_text = (
+			"30 дней · автопродление включено"
+			if is_recurring
+			else "365 дней · разовая оплата"
+		)
+		await message.answer(
+			f"🎉 Оплата прошла успешно!\n\n"
+			f"✅ Тариф {offer['name']} активирован\n"
+			f"📅 {period_text}\n"
+			f"Действует до: {applied_expiry.strftime('%d.%m.%Y')}\n\n"
+			f"Спасибо за доверие! 🙏"
+		)
 
 
 @dp.message(F.text == "🛠 Супер Админ")

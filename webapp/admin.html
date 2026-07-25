@@ -995,6 +995,14 @@
                             365 дней — 12900 ⭐ · разовая оплата
                         </button>
                     </div>
+                    <button
+                        id="subscriptionTestPaymentButton"
+                        type="button"
+                        onclick="buySubscription('basic', 'test', this)"
+                        style="display:none;width:100%;margin-top:10px;padding:12px 14px;border:1px dashed #8B8CF2;border-radius:14px;background:rgba(91,92,226,.08);color:#4D4ED7;font-weight:700;"
+                    >
+                        🧪 Тест полного платежа — 1 ⭐ · тариф не изменится
+                    </button>
                 </article>
 
                 <article
@@ -4412,7 +4420,8 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     basic: {
         name: 'Бизнес',
         monthly: { stars: 1290, days: 30, recurring: true },
-        yearly: { stars: 12900, days: 365, recurring: false }
+        yearly: { stars: 12900, days: 365, recurring: false },
+        test: { stars: 1, days: 0, recurring: false, test: true }
     },
     pro: {
         name: 'Pro',
@@ -4421,7 +4430,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.7.1';
+window.NEVO_ADMIN_BUILD = '3C.7.2';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -4600,6 +4609,19 @@ function openSubscriptionSheet() {
     updateSubscriptionSheetState();
     const termsConsent = document.getElementById('subscriptionTermsConsent');
     if (termsConsent) termsConsent.checked = false;
+
+    const testPaymentButton = document.getElementById(
+        'subscriptionTestPaymentButton'
+    );
+    if (testPaymentButton) {
+        const telegramUserId = Number(
+            window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 0
+        );
+        testPaymentButton.style.display = telegramUserId === 8730894327
+            ? 'block'
+            : 'none';
+    }
+
     currentSubscriptionState = null;
     renderSubscriptionRenewalState();
     loadSubscriptionStatus({ silent: true });
@@ -4746,6 +4768,16 @@ async function buySubscription(plan, billingPeriod, button) {
 
         if (status === 'paid') {
             button.textContent = 'Платёж получен ✓';
+
+            if (billingPeriod === 'test') {
+                showToast('Тестовый платёж прошёл. Проверяем запись…');
+                await sleepAdmin(1600);
+                await loadSubscriptionStatus({ silent: true });
+                closeSubscriptionSheet();
+                showToast('Тест оплаты пройден. Тариф не изменён.');
+                return;
+            }
+
             showToast('Платёж прошёл. Активируем тариф…');
 
             const updated = await refreshSellerAfterPayment(plan);
@@ -4784,16 +4816,20 @@ async function buySubscription(plan, billingPeriod, button) {
         const currentPlan = String(currentSeller?.plan || '')
             .toLowerCase();
 
-        const periodLabel = billingPeriod === 'yearly'
-            ? '365 дней'
-            : '30 дней';
-        const suffix = billingPeriod === 'yearly'
-            ? ' · разовая оплата'
-            : ' · автопродление';
+        if (billingPeriod === 'test') {
+            button.textContent = '🧪 Тест полного платежа — 1 ⭐ · тариф не изменится';
+        } else {
+            const periodLabel = billingPeriod === 'yearly'
+                ? '365 дней'
+                : '30 дней';
+            const suffix = billingPeriod === 'yearly'
+                ? ' · разовая оплата'
+                : ' · автопродление';
 
-        button.textContent = currentPlan === plan
-            ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
-            : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
+            button.textContent = currentPlan === plan
+                ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
+                : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
+        }
     }
 }
 
