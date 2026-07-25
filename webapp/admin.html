@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/admin.css">
     <link rel="stylesheet" href="./css/admin-shell.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.6.13">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.7.1">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -443,7 +443,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.6.10
+                        Ожидаем API 3C.7.1
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -904,6 +904,37 @@
                 </small>
             </div>
 
+            <div
+                id="subscriptionRenewalPanel"
+                hidden
+                style="margin:12px 0 4px;padding:14px 15px;border:1px solid var(--border,#E7E9F2);border-radius:16px;background:var(--surface,#fff);align-items:center;justify-content:space-between;gap:12px;"
+            >
+                <div style="min-width:0;">
+                    <strong id="subscriptionRenewalTitle" style="display:block;font-size:14px;">
+                        Автопродление
+                    </strong>
+                    <small id="subscriptionRenewalText" style="display:block;margin-top:3px;color:var(--text-secondary,#7A8194);line-height:1.4;">
+                        Проверяем статус…
+                    </small>
+                </div>
+                <button
+                    id="subscriptionRenewalButton"
+                    type="button"
+                    onclick="toggleSubscriptionRenewal(this)"
+                    style="flex:0 0 auto;border:0;border-radius:12px;padding:10px 12px;font-weight:800;background:#EEF0FF;color:#4F51D8;"
+                >
+                    Управлять
+                </button>
+            </div>
+
+            <div
+                id="subscriptionMigrationWarning"
+                hidden
+                style="margin:12px 0;padding:12px 14px;border-radius:14px;background:#FFF7E8;color:#8A5A00;font-size:13px;line-height:1.45;"
+            >
+                Система платежей ещё не подготовлена на сервере.
+            </div>
+
             <div class="admin-subscription-plans">
                 <article
                     class="admin-subscription-plan"
@@ -952,7 +983,7 @@
                             data-billing-period="monthly"
                             onclick="buySubscription('basic', 'monthly', this)"
                         >
-                            Месяц — 1290 ⭐
+                            30 дней — 1290 ⭐ · автопродление
                         </button>
                         <button
                             class="annual"
@@ -961,7 +992,7 @@
                             data-billing-period="yearly"
                             onclick="buySubscription('basic', 'yearly', this)"
                         >
-                            Год — 12900 ⭐ · 2 месяца в подарок
+                            365 дней — 12900 ⭐ · разовая оплата
                         </button>
                     </div>
                 </article>
@@ -998,11 +1029,11 @@
                         </li>
                         <li>
                             <i data-lucide="check"></i>
-                            ИИ-инструменты магазина
+                            ИИ-описание товаров
                         </li>
                         <li>
                             <i data-lucide="check"></i>
-                            Приоритетные возможности
+                            Максимальные лимиты магазина
                         </li>
                     </ul>
 
@@ -1013,7 +1044,7 @@
                             data-billing-period="monthly"
                             onclick="buySubscription('pro', 'monthly', this)"
                         >
-                            Месяц — 2490 ⭐
+                            30 дней — 2490 ⭐ · автопродление
                         </button>
                         <button
                             class="annual"
@@ -1022,11 +1053,28 @@
                             data-billing-period="yearly"
                             onclick="buySubscription('pro', 'yearly', this)"
                         >
-                            Год — 24900 ⭐ · 2 месяца в подарок
+                            365 дней — 24900 ⭐ · разовая оплата
                         </button>
                     </div>
                 </article>
             </div>
+
+            <label
+                id="subscriptionTermsConsentRow"
+                style="display:flex;align-items:flex-start;gap:10px;margin:14px 2px 10px;padding:12px 14px;border:1px solid var(--border,#E7E9F2);border-radius:14px;background:var(--surface,#fff);font-size:13px;line-height:1.45;color:var(--text-secondary,#697086);"
+            >
+                <input
+                    id="subscriptionTermsConsent"
+                    type="checkbox"
+                    style="margin-top:2px;width:18px;height:18px;accent-color:#5B5CE2;flex:0 0 auto;"
+                >
+                <span>
+                    Я принимаю условия подписки: месячный тариф
+                    продлевается каждые 30 дней; автопродление можно
+                    отключить; доступ сохранится до конца оплаченного
+                    периода. Платёжная поддержка — /paysupport.
+                </span>
+            </label>
 
             <div class="admin-stars-note">
                 <i data-lucide="shield-check"></i>
@@ -1385,6 +1433,7 @@ function initAdminShell() {
 }
 
 let currentSeller = null;
+let currentSubscriptionState = null;
 // ============ КОНСТАНТЫ ФОРМЫ ТОВАРА ============
 const SUBCATEGORIES = {
     clothes: ['Платья','Рубашки','Футболки','Брюки','Юбки','Куртки','Пальто','Пуховики','Свитеры','Худи','Костюмы','Бельё','Спортивная','Домашняя одежда','Пижамы','Халаты','Хиджабы','Абайи','Платки','Никабы','Туники'],
@@ -2119,8 +2168,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.6.10'}`
-            : 'Ожидаем сервер API 3C.6.10';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.7.1'}`
+            : 'Ожидаем сервер API 3C.7.1';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -2636,7 +2685,12 @@ async function toggleProductPublished(id, event) {
         const result = await response.json();
 
         if (!result.ok) {
-            throw new Error(result.error || 'Не удалось обновить товар');
+            const errorText = String(result.error || 'Не удалось обновить товар');
+            if (errorText.includes('Plan publish limit reached')) {
+                openSubscriptionSheet();
+                throw new Error('Достигнут лимит опубликованных товаров');
+            }
+            throw new Error(errorText);
         }
 
         showToast(nextState ? 'Товар опубликован' : 'Товар скрыт');
@@ -3124,7 +3178,16 @@ async function addProduct() {
         body: JSON.stringify(payload)
     });
     const result = await res.json();
-    if (!result.ok) { showToast('Ошибка: ' + (result.error || '')); return; }
+    if (!result.ok) {
+        const errorText = String(result.error || 'неизвестно');
+        if (errorText.includes('Plan limit reached')) {
+            showToast('Достигнут лимит товаров текущего тарифа');
+            openSubscriptionSheet();
+        } else {
+            showToast('Ошибка: ' + errorText);
+        }
+        return;
+    }
     showToast('Товар добавлен ✅');
     clearDraft(false);
     cancelEdit();
@@ -4279,6 +4342,17 @@ function openProductForm() {
     const editor = document.getElementById('productEditor');
     if (!editor) return;
 
+    const limit = getSellerProductLimit(currentSeller?.plan || 'free');
+    if (
+        !editingProductId
+        && Number.isFinite(limit)
+        && (Array.isArray(allProducts) ? allProducts.length : 0) >= limit
+    ) {
+        showToast(`Лимит тарифа: ${limit} товаров`);
+        openSubscriptionSheet();
+        return;
+    }
+
     editor.open = true;
     updateAdminBackButton();
     requestAnimationFrame(() => {
@@ -4337,17 +4411,17 @@ function renderSellerPlanCard() {
 const ADMIN_SUBSCRIPTION_PLANS = {
     basic: {
         name: 'Бизнес',
-        monthly: { stars: 1290, days: 30 },
-        yearly: { stars: 12900, days: 365 }
+        monthly: { stars: 1290, days: 30, recurring: true },
+        yearly: { stars: 12900, days: 365, recurring: false }
     },
     pro: {
         name: 'Pro',
-        monthly: { stars: 2490, days: 30 },
-        yearly: { stars: 24900, days: 365 }
+        monthly: { stars: 2490, days: 30, recurring: true },
+        yearly: { stars: 24900, days: 365, recurring: false }
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.6.10';
+window.NEVO_ADMIN_BUILD = '3C.7.1';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -4386,17 +4460,134 @@ function updateSubscriptionSheetState() {
                 if (!offer) return;
 
                 const periodLabel = billingPeriod === 'yearly'
-                    ? 'Год'
-                    : 'Месяц';
+                    ? '365 дней'
+                    : '30 дней';
                 const suffix = billingPeriod === 'yearly'
-                    ? ' · 2 месяца в подарок'
-                    : '';
+                    ? ' · разовая оплата'
+                    : ' · автопродление';
 
                 button.textContent = isCurrent
                     ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
                     : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
             });
         });
+}
+
+function renderSubscriptionRenewalState() {
+    const panel = document.getElementById('subscriptionRenewalPanel');
+    const warning = document.getElementById('subscriptionMigrationWarning');
+    const title = document.getElementById('subscriptionRenewalTitle');
+    const text = document.getElementById('subscriptionRenewalText');
+    const button = document.getElementById('subscriptionRenewalButton');
+
+    if (warning) {
+        warning.hidden = currentSubscriptionState?.migration_ready !== false;
+    }
+
+    const recurring = currentSubscriptionState?.recurring || null;
+    if (!panel) return;
+
+    if (!recurring) {
+        panel.hidden = true;
+        panel.style.display = 'none';
+        return;
+    }
+
+    panel.hidden = false;
+    panel.style.display = 'flex';
+    const enabled = Boolean(recurring.auto_renew_enabled);
+    if (title) {
+        title.textContent = enabled
+            ? 'Автопродление включено'
+            : 'Автопродление отключено';
+    }
+    if (text) {
+        text.textContent = enabled
+            ? `Telegram спишет ${recurring.stars} ⭐ через 30 дней. Отключение не отменяет уже оплаченный период.`
+            : 'Тариф действует до указанной даты, нового списания не будет.';
+    }
+    if (button) {
+        button.dataset.action = enabled ? 'cancel' : 'enable';
+        button.textContent = enabled
+            ? 'Отключить'
+            : 'Включить';
+    }
+}
+
+async function loadSubscriptionStatus(options = {}) {
+    if (!currentSeller) return null;
+
+    try {
+        const response = await apiFetch('/subscription-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 12000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null
+            })
+        });
+        const result = await parseApiResponseJson(response);
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || 'Не удалось получить подписку');
+        }
+
+        currentSubscriptionState = result;
+        renderSubscriptionRenewalState();
+        return result;
+    } catch (error) {
+        console.warn('subscription status error:', error);
+        if (!options.silent) {
+            showToast(error.message || 'Не удалось проверить подписку');
+        }
+        return null;
+    }
+}
+
+async function toggleSubscriptionRenewal(button) {
+    if (!currentSeller || !currentSubscriptionState?.recurring) return;
+
+    const action = button?.dataset.action || 'cancel';
+    const disabling = action === 'cancel';
+    const question = disabling
+        ? 'Отключить автоматическое продление? Тариф останется активным до конца оплаченного периода.'
+        : 'Снова включить автоматическое продление через Telegram Stars?';
+
+    if (!confirm(question)) return;
+
+    button.disabled = true;
+    const oldText = button.textContent;
+    button.textContent = 'Сохраняем…';
+
+    try {
+        const response = await apiFetch('/subscription-renewal', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 15000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                seller_id: currentSeller?.id || null,
+                action
+            })
+        });
+        const result = await parseApiResponseJson(response);
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || 'Не удалось изменить автопродление');
+        }
+
+        await loadSubscriptionStatus({ silent: true });
+        showToast(
+            result.auto_renew_enabled
+                ? 'Автопродление включено'
+                : 'Автопродление отключено'
+        );
+    } catch (error) {
+        console.error('renewal management error:', error);
+        showToast(error.message || 'Не удалось изменить автопродление');
+        button.textContent = oldText;
+    } finally {
+        button.disabled = false;
+    }
 }
 
 function openSubscriptionSheet() {
@@ -4407,6 +4598,11 @@ function openSubscriptionSheet() {
     }
 
     updateSubscriptionSheetState();
+    const termsConsent = document.getElementById('subscriptionTermsConsent');
+    if (termsConsent) termsConsent.checked = false;
+    currentSubscriptionState = null;
+    renderSubscriptionRenewalState();
+    loadSubscriptionStatus({ silent: true });
     setAdminSheetOpen(
         document.getElementById('subscriptionOverlay'),
         true
@@ -4504,6 +4700,14 @@ async function buySubscription(plan, billingPeriod, button) {
         return;
     }
 
+    const termsConsent = document.getElementById('subscriptionTermsConsent');
+    if (!termsConsent?.checked) {
+        showToast('Подтвердите условия подписки');
+        document.getElementById('subscriptionTermsConsentRow')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
     button.disabled = true;
     button.classList.add('is-loading');
     button.textContent = 'Создаём счёт…';
@@ -4517,7 +4721,8 @@ async function buySubscription(plan, billingPeriod, button) {
                 init_data: getTelegramInitData(),
                 seller_id: currentSeller?.id || null,
                 plan,
-                billing_period: billingPeriod
+                billing_period: billingPeriod,
+                terms_accepted: true
             })
         });
 
@@ -4544,6 +4749,7 @@ async function buySubscription(plan, billingPeriod, button) {
             showToast('Платёж прошёл. Активируем тариф…');
 
             const updated = await refreshSellerAfterPayment(plan);
+            await loadSubscriptionStatus({ silent: true });
 
             if (updated) {
                 closeSubscriptionSheet();
@@ -4578,9 +4784,16 @@ async function buySubscription(plan, billingPeriod, button) {
         const currentPlan = String(currentSeller?.plan || '')
             .toLowerCase();
 
+        const periodLabel = billingPeriod === 'yearly'
+            ? '365 дней'
+            : '30 дней';
+        const suffix = billingPeriod === 'yearly'
+            ? ' · разовая оплата'
+            : ' · автопродление';
+
         button.textContent = currentPlan === plan
-            ? `Продлить за ${config.stars} ⭐`
-            : `Оплатить ${config.stars} ⭐`;
+            ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
+            : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
     }
 }
 

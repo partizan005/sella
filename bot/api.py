@@ -19,7 +19,8 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.6.15"
+API_VERSION = "3C.7.1"
+SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
 
@@ -315,7 +316,7 @@ async def send_order(request):
 
         # ===== ПРОВЕРКА КАЖДОГО ПРОДАВЦА (active + plan_expires_at) =====
         sellers_res = supabase.table("sellers").select(
-            "id, telegram_id, shop_name, active, plan_expires_at, pickup_city, pickup_address"
+            "id, telegram_id, shop_name, active, plan, plan_expires_at, pickup_city, pickup_address"
         ).in_("id", seller_ids).execute()
 
         if not sellers_res.data or len(sellers_res.data) != len(seller_ids):
@@ -324,13 +325,31 @@ async def send_order(request):
         for seller in sellers_res.data:
             if not seller.get("active"):
                 return web.json_response({"ok": False, "error": "Seller inactive"}, status=403)
-            expires = seller.get("plan_expires_at")
-            if expires:
-                exp_dt = datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
-                if exp_dt.tzinfo is None:
-                    exp_dt = exp_dt.replace(tzinfo=timezone.utc)
-                if exp_dt < datetime.now(timezone.utc):
-                    return web.json_response({"ok": False, "error": "Seller subscription expired"}, status=403)
+            expires = parse_utc_datetime(seller.get("plan_expires_at"))
+            stored_plan = str(seller.get("plan") or "free").lower()
+            if (
+                stored_plan != "free"
+                and expires
+                and expires <= datetime.now(timezone.utc)
+            ):
+                # Expiry must not close the shop. It falls back to Start.
+                try:
+                    (
+                        supabase.table("sellers")
+                        .update({"plan": "free", "plan_expires_at": None})
+                        .eq("id", seller["id"])
+                        .execute()
+                    )
+                    seller["plan"] = "free"
+                    seller["plan_expires_at"] = None
+                    hide_products_over_limit(
+                        seller["id"], PRODUCT_LIMITS["free"]
+                    )
+                except Exception as downgrade_error:
+                    print(
+                        f"[send_order] inline downgrade failed: {downgrade_error}",
+                        flush=True,
+                    )
 
         sellers_by_id = {s["id"]: s for s in sellers_res.data}
         # Если самовывоз — у каждого магазина в корзине должен быть pickup_address
@@ -1121,9 +1140,9 @@ async def add_product(request):
             except Exception:
                 pass
 
-        # Лимиты по плану
-        limits = {"free": 5, "basic": 30, "pro": 999999, "vip": 999999}
-        limit = limits.get(seller.get("plan", "free"), 5)
+        # Server-side product limit uses the effective plan.
+        # An expired paid plan immediately behaves as Start/Free.
+        limit = product_limit_for_seller(seller)
         count_res = supabase.table("products") \
             .select("id", count="exact") \
             .eq("seller_id", seller["id"]) \
@@ -1345,7 +1364,9 @@ async def update_product(request):
         if not product_id:
             return web.json_response({"ok": False, "error": "Missing id"}, status=400)
 
-        check = supabase.table("products").select("id, price, previous_price, price_drop_sent").eq("id", product_id).eq("seller_id", seller_id).execute()
+        check = supabase.table("products").select(
+            "id, price, previous_price, price_drop_sent, extra_fields"
+        ).eq("id", product_id).eq("seller_id", seller_id).execute()
         if not check.data:
             return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
 
@@ -1406,6 +1427,30 @@ async def update_product(request):
         extra_fields = data.get("extra_fields")
         if extra_fields is not None and not isinstance(extra_fields, dict):
             extra_fields = None
+
+        existing_extra_fields = check.data[0].get("extra_fields")
+        if not isinstance(existing_extra_fields, dict):
+            existing_extra_fields = {}
+        was_published = existing_extra_fields.get("is_published") is not False
+        will_be_published = (
+            not isinstance(extra_fields, dict)
+            or extra_fields.get("is_published") is not False
+        )
+        if will_be_published and not was_published:
+            limit = product_limit_for_seller(seller)
+            published_count = published_product_count(
+                seller_id,
+                exclude_product_id=product_id,
+            )
+            if published_count >= limit:
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "error": f"Plan publish limit reached: {limit}",
+                    },
+                    status=403,
+                )
+
         specs = data.get("specs")
         if specs is not None and not isinstance(specs, dict):
             specs = None
@@ -1911,12 +1956,18 @@ async def seller_action(request):
             plan = data.get("plan")
             if plan not in ("free", "basic", "pro", "vip"):
                 return web.json_response({"ok": False, "error": "Invalid plan"}, status=400)
-            update_data = {"plan": plan, "active": plan != "free"}
+            update_data = {"plan": plan, "active": True}
             if plan in ("basic", "pro", "vip"):
-                update_data["plan_expires_at"] = (datetime.now(timezone.utc).replace(year=datetime.now().year + 1)).isoformat()
+                update_data["plan_expires_at"] = (
+                    datetime.now(timezone.utc) + timedelta(days=365)
+                ).isoformat()
             else:
                 update_data["plan_expires_at"] = None
             supabase.table("sellers").update(update_data).eq("telegram_id", telegram_id).execute()
+            if plan == "free":
+                hide_products_over_limit(
+                    seller["id"], PRODUCT_LIMITS["free"]
+                )
 
         else:
             return web.json_response({"ok": False, "error": "Unknown action"}, status=400)
@@ -1937,10 +1988,15 @@ async def generate_description(request):
         if err:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        # Проверка что продавец активен
+        # Проверка что продавец активен и имеет Pro/VIP.
         seller, _ = resolve_seller_for_user(tid, data.get("seller_id"))
         if not seller or seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+        if seller_effective_plan(seller) not in {"pro", "vip"}:
+            return web.json_response(
+                {"ok": False, "error": "AI description requires Pro"},
+                status=403,
+            )
 
         photo_url = data.get("photo_url")
         category = (data.get("category") or "").strip()
@@ -2247,6 +2303,8 @@ SUBSCRIPTION_PLANS = {
         "description": "Подписка NEVO Бизнес на 30 дней",
         "label": "NEVO Бизнес / месяц",
         "stars": 1290,
+        "recurring": True,
+        "subscription_period": 2592000,
     },
     "basic_yearly": {
         "plan": "basic",
@@ -2256,6 +2314,8 @@ SUBSCRIPTION_PLANS = {
         "description": "Подписка NEVO Бизнес на 365 дней",
         "label": "NEVO Бизнес / год",
         "stars": 12900,
+        "recurring": False,
+        "subscription_period": None,
     },
     "pro_monthly": {
         "plan": "pro",
@@ -2265,6 +2325,8 @@ SUBSCRIPTION_PLANS = {
         "description": "Подписка NEVO Pro на 30 дней",
         "label": "NEVO Pro / месяц",
         "stars": 2490,
+        "recurring": True,
+        "subscription_period": 2592000,
     },
     "pro_yearly": {
         "plan": "pro",
@@ -2274,6 +2336,8 @@ SUBSCRIPTION_PLANS = {
         "description": "Подписка NEVO Pro на 365 дней",
         "label": "NEVO Pro / год",
         "stars": 24900,
+        "recurring": False,
+        "subscription_period": None,
     },
 }
 
@@ -2281,6 +2345,136 @@ SUBSCRIPTION_PLAN_ALIASES = {
     "basic": "basic_monthly",
     "pro": "pro_monthly",
 }
+
+PRODUCT_LIMITS = {
+    "free": 5,
+    "basic": 30,
+    "pro": 999999,
+    "vip": 999999,
+}
+
+
+def parse_utc_datetime(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def seller_effective_plan(seller):
+    plan = str((seller or {}).get("plan") or "free").strip().lower()
+    if plan not in PRODUCT_LIMITS:
+        return "free"
+
+    if plan != "free":
+        expires_at = parse_utc_datetime((seller or {}).get("plan_expires_at"))
+        if expires_at and expires_at <= datetime.now(timezone.utc):
+            return "free"
+
+    return plan
+
+
+def product_limit_for_seller(seller):
+    return PRODUCT_LIMITS.get(seller_effective_plan(seller), 5)
+
+
+def hide_products_over_limit(seller_id, limit=5):
+    """Preserves product rows and hides published products above the plan limit."""
+    try:
+        result = (
+            supabase.table("products")
+            .select("id,extra_fields,created_at")
+            .eq("seller_id", seller_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        published_seen = 0
+        hidden_count = 0
+        for product in result.data or []:
+            extra = product.get("extra_fields")
+            if not isinstance(extra, dict):
+                extra = {}
+            if extra.get("is_published") is False:
+                continue
+
+            published_seen += 1
+            if published_seen <= limit:
+                continue
+
+            (
+                supabase.table("products")
+                .update({
+                    "extra_fields": {**extra, "is_published": False}
+                })
+                .eq("id", product["id"])
+                .eq("seller_id", seller_id)
+                .execute()
+            )
+            hidden_count += 1
+        return hidden_count
+    except Exception as error:
+        print(f"[subscription] product hide failed: {error}", flush=True)
+        return 0
+
+
+def published_product_count(seller_id, exclude_product_id=None):
+    try:
+        result = (
+            supabase.table("products")
+            .select("id,extra_fields")
+            .eq("seller_id", seller_id)
+            .execute()
+        )
+        count = 0
+        for product in result.data or []:
+            if (
+                exclude_product_id is not None
+                and str(product.get("id")) == str(exclude_product_id)
+            ):
+                continue
+            extra = product.get("extra_fields")
+            if not isinstance(extra, dict) or extra.get("is_published") is not False:
+                count += 1
+        return count
+    except Exception as error:
+        print(f"[subscription] published count failed: {error}", flush=True)
+        return 0
+
+
+def subscription_table_ready():
+    try:
+        supabase.table("subscription_payments").select("id").limit(1).execute()
+        return True
+    except Exception as error:
+        print(f"[subscription] migration unavailable: {error}", flush=True)
+        return False
+
+
+def get_latest_recurring_payment(seller_id):
+    try:
+        result = (
+            supabase.table("subscription_payments")
+            .select(
+                "id,plan,billing_period,stars,telegram_payment_charge_id,"
+                "is_recurring,auto_renew_enabled,subscription_expiration_date,"
+                "applied_expires_at,paid_at,status"
+            )
+            .eq("seller_id", seller_id)
+            .eq("is_recurring", True)
+            .eq("status", "applied")
+            .order("paid_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        return result.data[0] if result.data else None
+    except Exception as error:
+        print(f"[subscription] latest recurring query failed: {error}", flush=True)
+        return None
 
 
 async def create_subscription_invoice(request):
@@ -2326,6 +2520,16 @@ async def create_subscription_invoice(request):
                 status=400,
             )
 
+        if data.get("terms_accepted") is not True:
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Подтвердите условия подписки",
+                    "code": "TERMS_NOT_ACCEPTED",
+                },
+                status=400,
+            )
+
         seller, _ = resolve_seller_for_user(
             telegram_id, data.get("seller_id")
         )
@@ -2342,15 +2546,49 @@ async def create_subscription_invoice(request):
                 status=503,
             )
 
+        if not subscription_table_ready():
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Сначала примените SQL-миграцию подписок",
+                    "code": "SUBSCRIPTION_MIGRATION_REQUIRED",
+                },
+                status=503,
+            )
+
+        existing_recurring = get_latest_recurring_payment(seller["id"])
+        recurring_expiry = parse_utc_datetime(
+            (existing_recurring or {}).get("subscription_expiration_date")
+            or (existing_recurring or {}).get("applied_expires_at")
+        )
+        if (
+            existing_recurring
+            and existing_recurring.get("auto_renew_enabled") is True
+            and recurring_expiry
+            and recurring_expiry > datetime.now(timezone.utc)
+        ):
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": (
+                        "У вас уже включено автопродление. "
+                        "Сначала отключите его в управлении подпиской."
+                    ),
+                    "code": "ACTIVE_RECURRING_SUBSCRIPTION",
+                },
+                status=409,
+            )
+
         payload = (
             f"sub_{plan_config['plan']}_"
-            f"{plan_config['billing_period']}_{telegram_id}"
+            f"{plan_config['billing_period']}_{telegram_id}_t1"
         )
 
         telegram_payload = {
             "title": plan_config["title"],
             "description": plan_config["description"],
             "payload": payload,
+            "provider_token": "",
             "currency": "XTR",
             "prices": [
                 {
@@ -2359,6 +2597,9 @@ async def create_subscription_invoice(request):
                 }
             ],
         }
+
+        if plan_config.get("recurring"):
+            telegram_payload["subscription_period"] = 2592000
 
         timeout = aiohttp.ClientTimeout(total=15)
 
@@ -2391,6 +2632,8 @@ async def create_subscription_invoice(request):
             "billing_period": plan_config["billing_period"],
             "days": plan_config["days"],
             "stars": plan_config["stars"],
+            "recurring": bool(plan_config.get("recurring")),
+            "terms_version": SUBSCRIPTION_TERMS_VERSION,
             "invoice_url": telegram_result.get("result"),
             "api_version": API_VERSION,
         })
@@ -2403,6 +2646,228 @@ async def create_subscription_invoice(request):
             {"ok": False, "error": "Internal error"},
             status=500,
         )
+
+async def subscription_status(request):
+    """Returns the seller plan and recurring Stars subscription state."""
+    try:
+        data = await request.json()
+        if check_rate_limit(
+            f"subscription-status:{client_ip(request)}",
+            max_calls=30,
+            window=60,
+        ):
+            return web.json_response(
+                {"ok": False, "error": "Too many requests"},
+                status=429,
+            )
+
+        telegram_id, error = parse_and_verify_init_data(
+            data.get("init_data", "")
+        )
+        if error:
+            return web.json_response(
+                {"ok": False, "error": error},
+                status=403,
+            )
+
+        seller, _ = resolve_seller_for_user(
+            telegram_id, data.get("seller_id")
+        )
+        if not seller:
+            return web.json_response(
+                {"ok": False, "error": "Seller not found"},
+                status=404,
+            )
+
+        recurring = None
+        migration_ready = subscription_table_ready()
+        if migration_ready:
+            recurring = get_latest_recurring_payment(seller["id"])
+
+        # A canceled monthly subscription should remain manageable only while
+        # it is the current paid period. After a later annual purchase, hide
+        # the old recurring record from the seller UI.
+        if recurring and recurring.get("auto_renew_enabled") is not True:
+            seller_expiry = parse_utc_datetime(seller.get("plan_expires_at"))
+            recurring_expiry = parse_utc_datetime(
+                recurring.get("subscription_expiration_date")
+                or recurring.get("applied_expires_at")
+            )
+            same_plan = (
+                str(recurring.get("plan") or "").lower()
+                == str(seller.get("plan") or "").lower()
+            )
+            same_period = (
+                seller_expiry
+                and recurring_expiry
+                and abs((seller_expiry - recurring_expiry).total_seconds())
+                <= 172800
+            )
+            if not (same_plan and same_period):
+                recurring = None
+
+        return web.json_response({
+            "ok": True,
+            "plan": seller_effective_plan(seller),
+            "stored_plan": str(seller.get("plan") or "free").lower(),
+            "plan_expires_at": seller.get("plan_expires_at"),
+            "product_limit": product_limit_for_seller(seller),
+            "migration_ready": migration_ready,
+            "recurring": ({
+                "plan": recurring.get("plan"),
+                "billing_period": recurring.get("billing_period"),
+                "stars": recurring.get("stars"),
+                "auto_renew_enabled": bool(
+                    recurring.get("auto_renew_enabled")
+                ),
+                "subscription_expiration_date": (
+                    recurring.get("subscription_expiration_date")
+                    or recurring.get("applied_expires_at")
+                ),
+                "paid_at": recurring.get("paid_at"),
+            } if recurring else None),
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[subscription_status] error: {error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Internal error"},
+            status=500,
+        )
+
+
+async def manage_subscription_renewal(request):
+    """Cancels or re-enables recurring Telegram Stars renewal."""
+    try:
+        data = await request.json()
+        if check_rate_limit(
+            f"subscription-manage:{client_ip(request)}",
+            max_calls=10,
+            window=60,
+        ):
+            return web.json_response(
+                {"ok": False, "error": "Too many requests"},
+                status=429,
+            )
+
+        telegram_id, error = parse_and_verify_init_data(
+            data.get("init_data", "")
+        )
+        if error:
+            return web.json_response(
+                {"ok": False, "error": error},
+                status=403,
+            )
+
+        seller, _ = resolve_seller_for_user(
+            telegram_id, data.get("seller_id")
+        )
+        if not seller:
+            return web.json_response(
+                {"ok": False, "error": "Seller not found"},
+                status=404,
+            )
+
+        action = str(data.get("action") or "").strip().lower()
+        if action not in {"cancel", "enable"}:
+            return web.json_response(
+                {"ok": False, "error": "Invalid action"},
+                status=400,
+            )
+
+        if not subscription_table_ready():
+            return web.json_response(
+                {"ok": False, "error": "Subscription migration required"},
+                status=503,
+            )
+
+        recurring = get_latest_recurring_payment(seller["id"])
+        if not recurring:
+            return web.json_response(
+                {"ok": False, "error": "Recurring subscription not found"},
+                status=404,
+            )
+
+        if action == "enable":
+            seller_expiry = parse_utc_datetime(seller.get("plan_expires_at"))
+            recurring_expiry = parse_utc_datetime(
+                recurring.get("subscription_expiration_date")
+                or recurring.get("applied_expires_at")
+            )
+            if (
+                str(recurring.get("plan") or "").lower()
+                != str(seller.get("plan") or "").lower()
+                or not seller_expiry
+                or not recurring_expiry
+                or abs((seller_expiry - recurring_expiry).total_seconds())
+                > 172800
+            ):
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "error": "Эта подписка больше не является текущей",
+                    },
+                    status=409,
+                )
+
+        charge_id = str(
+            recurring.get("telegram_payment_charge_id") or ""
+        ).strip()
+        if not charge_id:
+            return web.json_response(
+                {"ok": False, "error": "Subscription charge is missing"},
+                status=409,
+            )
+
+        is_canceled = action == "cancel"
+        timeout = aiohttp.ClientTimeout(total=15)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.post(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/editUserStarSubscription",
+                json={
+                    "user_id": int(telegram_id),
+                    "telegram_payment_charge_id": charge_id,
+                    "is_canceled": is_canceled,
+                },
+            ) as response:
+                telegram_result = await response.json(content_type=None)
+
+        if not telegram_result.get("ok"):
+            print(
+                f"[subscription_manage] Telegram error: {telegram_result}",
+                flush=True,
+            )
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Telegram не изменил автопродление",
+                },
+                status=502,
+            )
+
+        (
+            supabase.table("subscription_payments")
+            .update({
+                "auto_renew_enabled": not is_canceled,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            })
+            .eq("telegram_payment_charge_id", charge_id)
+            .execute()
+        )
+
+        return web.json_response({
+            "ok": True,
+            "auto_renew_enabled": not is_canceled,
+            "plan_expires_at": seller.get("plan_expires_at"),
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[subscription_manage] error: {error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Internal error"},
+            status=500,
+        )
+
 
 async def update_shop(request):
     try:
@@ -2794,7 +3259,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only prices=1290/12900/2490/24900",
+    "analytics=server-backed superadmin=server-only stars=recurring-monthly+annual",
     flush=True,
 )
 
@@ -2829,6 +3294,10 @@ app.router.add_post("/seller-profile", get_seller_profile)
 app.router.add_route('OPTIONS', '/seller-profile', lambda r: web.Response())
 app.router.add_post("/subscription-invoice", create_subscription_invoice)
 app.router.add_route('OPTIONS', '/subscription-invoice', lambda r: web.Response())
+app.router.add_post("/subscription-status", subscription_status)
+app.router.add_route('OPTIONS', '/subscription-status', lambda r: web.Response())
+app.router.add_post("/subscription-renewal", manage_subscription_renewal)
+app.router.add_route('OPTIONS', '/subscription-renewal', lambda r: web.Response())
 app.router.add_post("/update-shop", update_shop)
 app.router.add_route('OPTIONS', '/update-shop', lambda r: web.Response())
 app.router.add_post("/update-logo", update_logo)
