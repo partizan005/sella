@@ -4430,7 +4430,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.7.2';
+window.NEVO_ADMIN_BUILD = '3C.7.3';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -4757,6 +4757,26 @@ async function buySubscription(plan, billingPeriod, button) {
         ) {
             throw new Error(
                 result.error || 'Не удалось создать счёт'
+            );
+        }
+
+        const returnedStars = Number(result.stars);
+        const returnedPeriod = String(result.billing_period || '');
+        if (
+            returnedStars !== Number(offer.stars)
+            || returnedPeriod !== billingPeriod
+        ) {
+            console.error('invoice amount mismatch', {
+                requested: {
+                    plan,
+                    billingPeriod,
+                    stars: offer.stars
+                },
+                returned: result
+            });
+            throw new Error(
+                `Счёт заблокирован: ожидалось ${offer.stars} ⭐, `
+                + `сервер вернул ${Number.isFinite(returnedStars) ? returnedStars : '?'} ⭐`
             );
         }
 

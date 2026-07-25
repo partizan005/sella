@@ -19,7 +19,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.7.2"
+API_VERSION = "3C.7.3"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -2518,12 +2518,17 @@ async def create_subscription_invoice(request):
             data.get("billing_period") or "monthly"
         ).strip().lower()
 
-        requested_key = f"{plan}_{billing_period}"
-        plan_key = (
-            requested_key
-            if requested_key in SUBSCRIPTION_PLANS
-            else SUBSCRIPTION_PLAN_ALIASES.get(plan, requested_key)
-        )
+        allowed_billing_periods = {"monthly", "yearly", "test"}
+        if billing_period not in allowed_billing_periods:
+            return web.json_response(
+                {"ok": False, "error": "Invalid billing period"},
+                status=400,
+            )
+
+        # Use an exact plan + billing period match. Never silently fall back
+        # from an unknown period (for example, "test") to a paid monthly
+        # offer, because that could create an invoice for the wrong amount.
+        plan_key = f"{plan}_{billing_period}"
         plan_config = SUBSCRIPTION_PLANS.get(plan_key)
 
         if not plan_config:
