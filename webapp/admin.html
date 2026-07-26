@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./css/admin-shell.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.7.1">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.8.0">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -444,7 +444,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.7.1
+                        Ожидаем API 3C.8.0
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -2177,8 +2177,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.7.1'}`
-            : 'Ожидаем сервер API 3C.7.1';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.8.0'}`
+            : 'Ожидаем сервер API 3C.8.0';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -4268,18 +4268,54 @@ function renderAdminRecentOrders() {
 
 let _adminOrderPollTimer = null;
 
+async function requestSellerOrdersPage({ limit = 100, offset = 0 } = {}) {
+    const response = await apiFetch('/seller-orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        timeoutMs: 12000,
+        body: JSON.stringify({
+            init_data: getTelegramInitData(),
+            seller_id: currentSeller?.id || null,
+            limit,
+            offset
+        })
+    });
+    const result = await parseApiResponseJson(response);
+    if (!response.ok || !result?.ok) {
+        throw new Error(result?.error || `Orders HTTP ${response.status}`);
+    }
+    return {
+        orders: Array.isArray(result.orders) ? result.orders : [],
+        hasMore: result.pagination?.has_more === true
+    };
+}
+
+async function fetchSellerOrders({ all = false, pageSize = 100, maxOrders = 2000 } = {}) {
+    const safePageSize = Math.max(1, Math.min(200, Number(pageSize) || 100));
+    const safeMaxOrders = Math.max(safePageSize, Math.min(10000, Number(maxOrders) || 2000));
+    const collected = [];
+    let offset = 0;
+
+    do {
+        const page = await requestSellerOrdersPage({ limit: safePageSize, offset });
+        collected.push(...page.orders);
+        offset += page.orders.length;
+
+        if (!all || !page.hasMore || page.orders.length === 0 || collected.length >= safeMaxOrders) {
+            break;
+        }
+    } while (true);
+
+    return collected.slice(0, safeMaxOrders);
+}
+
 async function refreshAdminOrdersSilently() {
     if (!currentSeller || document.visibilityState === 'hidden') return;
 
     try {
-        const { data, error } = await db.from('orders')
-            .select('*')
-            .eq('seller_id', currentSeller.id)
-            .order('created_at', { ascending: false });
+        const data = await fetchSellerOrders({ all: false, pageSize: 200, maxOrders: 200 });
 
-        if (error) throw error;
-
-        adminOrdersCache = data || [];
+        adminOrdersCache = data;
         _adminDashboardOrders = adminOrdersCache;
 
         const newCount = adminOrdersCache.filter(
@@ -4431,7 +4467,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.7.3';
+window.NEVO_ADMIN_BUILD = '3C.8.0';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -5582,12 +5618,11 @@ async function loadOrders(page = 0) {
         `;
     }
 
-    const { data, error } = await db.from('orders')
-        .select('*')
-        .eq('seller_id', currentSeller.id)
-        .order('created_at', { ascending: false });
-
-    if (error) {
+    let data;
+    try {
+        data = await fetchSellerOrders({ all: true, pageSize: 200, maxOrders: 2000 });
+    } catch (error) {
+        console.warn('orders load error:', error);
         if (list) {
             list.innerHTML = `
                 <div class="admin-orders-empty">
@@ -5602,7 +5637,7 @@ async function loadOrders(page = 0) {
         return;
     }
 
-    adminOrdersCache = data || [];
+    adminOrdersCache = data;
     _adminDashboardOrders = adminOrdersCache;
 
     const newCount = adminOrdersCache.filter(

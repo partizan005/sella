@@ -19,7 +19,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.7.3"
+API_VERSION = "3C.8.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -1671,24 +1671,202 @@ async def heartbeat(request):
     except Exception as e:
         return web.json_response({"ok": False}, status=500)
 
+BUYER_ORDER_FIELDS = (
+    "id,checkout_id,seller_id,items,total,status,created_at,"
+    "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method"
+)
+
+SELLER_ORDER_FIELDS = (
+    "id,checkout_id,seller_id,items,total,status,created_at,"
+    "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method"
+)
+
+COMPLETED_ORDER_STATUSES = ["✔️ Выполнен", "done", "Выполнен"]
+
+
+def _bounded_int(value, *, default, minimum, maximum):
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        parsed = default
+    return max(minimum, min(maximum, parsed))
+
+
 async def my_orders(request):
+    """Return only the authenticated buyer's own order history.
+
+    The browser never supplies a trusted Telegram ID. Identity is derived from
+    verified Telegram initData, and an explicit field projection prevents new
+    private database columns from leaking accidentally in future migrations.
+    """
     try:
         data = await request.json()
         if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
         buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        orders = supabase.table("orders").select("*") \
-            .eq("buyer_telegram_id", str(buyer_telegram_id)) \
-            .order("created_at", desc=True) \
-            .limit(50) \
-            .execute()
+        limit = _bounded_int(data.get("limit"), default=100, minimum=1, maximum=200)
+        offset = _bounded_int(data.get("offset"), default=0, minimum=0, maximum=10000)
 
-        return web.json_response({"ok": True, "orders": orders.data or []})
+        result = (
+            supabase.table("orders")
+            .select(BUYER_ORDER_FIELDS)
+            .eq("buyer_telegram_id", str(buyer_telegram_id))
+            .order("created_at", desc=True)
+            .range(offset, offset + limit - 1)
+            .execute()
+        )
+        rows = result.data or []
+
+        seller_ids = list({row.get("seller_id") for row in rows if row.get("seller_id") is not None})
+        seller_names = {}
+        if seller_ids:
+            sellers_result = (
+                supabase.table("sellers")
+                .select("id,shop_name")
+                .in_("id", seller_ids)
+                .execute()
+            )
+            seller_names = {
+                str(item.get("id")): str(item.get("shop_name") or "Магазин")
+                for item in sellers_result.data or []
+            }
+        for row in rows:
+            row["shop_name"] = seller_names.get(str(row.get("seller_id")), "Магазин")
+
+        return web.json_response({
+            "ok": True,
+            "orders": rows,
+            "pagination": {
+                "limit": limit,
+                "offset": offset,
+                "has_more": len(rows) == limit,
+            },
+            "api_version": API_VERSION,
+        })
     except Exception as e:
         print(f"[my_orders] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def seller_orders(request):
+    """Return orders only for the Telegram-authenticated seller's shop."""
+    try:
+        data = await request.json()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"seller-orders:{telegram_id}", max_calls=60, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
+        if not seller:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+
+        limit = _bounded_int(data.get("limit"), default=100, minimum=1, maximum=200)
+        offset = _bounded_int(data.get("offset"), default=0, minimum=0, maximum=10000)
+
+        result = (
+            supabase.table("orders")
+            .select(SELLER_ORDER_FIELDS)
+            .eq("seller_id", seller["id"])
+            .order("created_at", desc=True)
+            .range(offset, offset + limit - 1)
+            .execute()
+        )
+        rows = result.data or []
+        shop_name = str(seller.get("shop_name") or "Магазин")
+        for row in rows:
+            row["shop_name"] = shop_name
+
+        return web.json_response({
+            "ok": True,
+            "seller_id": seller["id"],
+            "orders": rows,
+            "pagination": {
+                "limit": limit,
+                "offset": offset,
+                "has_more": len(rows) == limit,
+            },
+            "api_version": API_VERSION,
+        })
+    except Exception as e:
+        print(f"[seller_orders] error: {e}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def review_eligibility(request):
+    """Check purchase eligibility without exposing the buyer's orders to JS."""
+    try:
+        data = await request.json()
+        buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"review-eligibility:{buyer_telegram_id}", max_calls=30, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        product_id = str(data.get("product_id") or "").strip()
+        if not product_id:
+            return web.json_response({"ok": False, "error": "Missing product_id"}, status=400)
+
+        product_result = (
+            supabase.table("products")
+            .select("id,name")
+            .eq("id", product_id)
+            .limit(1)
+            .execute()
+        )
+        product = product_result.data[0] if product_result.data else None
+        if not product:
+            return web.json_response({"ok": False, "error": "Product not found"}, status=404)
+
+        product_name = str(product.get("name") or "").strip()
+        orders_result = (
+            supabase.table("orders")
+            .select("id,items,status")
+            .eq("buyer_telegram_id", str(buyer_telegram_id))
+            .in_("status", COMPLETED_ORDER_STATUSES)
+            .order("created_at", desc=True)
+            .limit(200)
+            .execute()
+        )
+
+        eligible = False
+        matched_order_id = None
+        for order in orders_result.data or []:
+            for item in order.get("items") or []:
+                item_id = str(item.get("id") or "").strip()
+                legacy_name_match = not item_id and str(item.get("name") or "").strip() == product_name
+                if item_id == product_id or legacy_name_match:
+                    eligible = True
+                    matched_order_id = order.get("id")
+                    break
+            if eligible:
+                break
+
+        existing_result = (
+            supabase.table("reviews")
+            .select("id")
+            .eq("buyer_telegram_id", str(buyer_telegram_id))
+            .eq("product_name", product_name)
+            .limit(1)
+            .execute()
+        )
+
+        return web.json_response({
+            "ok": True,
+            "eligible": eligible,
+            "already_reviewed": bool(existing_result.data),
+            "order_id": matched_order_id,
+            "api_version": API_VERSION,
+        })
+    except Exception as e:
+        print(f"[review_eligibility] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -3339,6 +3517,10 @@ app.router.add_post("/update-logo", update_logo)
 app.router.add_route('OPTIONS', '/update-logo', lambda r: web.Response())
 app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
+app.router.add_post("/seller-orders", seller_orders)
+app.router.add_route('OPTIONS', '/seller-orders', lambda r: web.Response())
+app.router.add_post("/reviews/eligibility", review_eligibility)
+app.router.add_route('OPTIONS', '/reviews/eligibility', lambda r: web.Response())
 app.router.add_post("/superadmin-data", superadmin_data)
 app.router.add_route('OPTIONS', '/superadmin-data', lambda r: web.Response())
 app.router.add_post("/seller-action", seller_action)

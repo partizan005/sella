@@ -4711,25 +4711,33 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
         showToast('Войдите через Telegram чтобы оставить отзыв');
         return;
     }
-    // Проверяем есть ли завершённый заказ с этим товаром
+    // Проверка покупки выполняется только на backend. Браузер не читает таблицу orders.
     try {
-        const { data } = await db.from('orders')
-            .select('id, items, status')
-            .eq('buyer_telegram_id', uid)
-            .in('status', ['✔️ Выполнен', 'done', 'Выполнен']);
-        const hasBought = (data || []).some(order => {
-            const items = Array.isArray(order.items) ? order.items : [];
-            return items.some(item =>
-                String(item.id) === String(product.id) ||
-                item.name === product.name
-            );
+        const response = await apiFetch('/reviews/eligibility', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 10000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                product_id: product.id
+            })
         });
-        if (!hasBought) {
+        const result = await response.json();
+        if (!response.ok || !result?.ok) {
+            throw new Error(result?.error || 'Не удалось проверить покупку');
+        }
+        if (result.already_reviewed) {
+            showToast('Вы уже оставили отзыв на этот товар');
+            return;
+        }
+        if (!result.eligible) {
             showToast('Отзыв можно оставить только после получения товара');
             return;
         }
     } catch(e) {
-        // Если ошибка проверки — разрешаем оставить отзыв
+        console.warn('[review eligibility]', e);
+        showToast('Не удалось проверить заказ. Попробуйте позже');
+        return;
     }
     openSingleReviewModal(product.name, product.photo || (Array.isArray(product.photos) ? product.photos[0] : null));
 }
