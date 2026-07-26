@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-5: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-5.1: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 and reviews are tied to verified completed orders.
@@ -22,6 +22,7 @@ STAGE4_SQL = ROOT / "sql" / "20260726_stage4_atomic_reservations.sql"
 STAGE4_1_SQL = ROOT / "sql" / "20260726_stage4_1_strict_variants.sql"
 STAGE4_2_SQL = ROOT / "sql" / "20260726_stage4_2_exact_sku_inventory.sql"
 STAGE5_SQL = ROOT / "sql" / "20260726_stage5_verified_reviews.sql"
+STAGE5_1_SQL = ROOT / "sql" / "20260726_stage5_1_item_reviews_shared_stock.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -215,11 +216,38 @@ for required in (
     if required not in index_text:
         violations.append(f"webapp/index.html: verified review UI missing: {required}")
 
-if "product_name: item.name" in index_text or "product_names:" in index_text:
-    violations.append("webapp/index.html: review identity still depends on product names")
+# product_name is sent only as a rolling-deploy compatibility field. The trusted
+# identity must still include exact order_id + product_id.
+if "product_names:" not in index_text:
+    violations.append("webapp/index.html: rolling review compatibility payload is missing")
+if "openOrderItemReview" not in index_text or "Оценить товар" not in index_text:
+    violations.append("webapp/index.html: completed orders are not reviewed per product")
+if "product_name: String(productName" not in index_text:
+    violations.append("webapp/index.html: old backend compatibility for product_name is missing")
 
-if 'API_VERSION = "3C.13.0"' not in api_text:
-    violations.append("bot/api.py: Stage 5 API version is not 3C.13.0")
+if not STAGE5_1_SQL.exists():
+    violations.append("sql/20260726_stage5_1_item_reviews_shared_stock.sql: migration missing")
+else:
+    stage5_1_sql = STAGE5_1_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "stock_pool_id uuid",
+        "product_variant_catalog",
+        "stock_source_snapshot",
+        "legacy shared stock pool",
+        "revoke all on table public.product_variants from anon, authenticated",
+    ):
+        if required not in stage5_1_sql:
+            violations.append(f"Stage 5.1 SQL: shared-pool rule missing: {required}")
+
+if ".from('product_variants')" in index_text or '.from("product_variants")' in index_text:
+    violations.append("webapp/index.html: buyer bypasses sanitized product_variant_catalog")
+if ".from('product_variant_catalog')" not in index_text:
+    violations.append("webapp/index.html: public SKU catalog does not resolve shared pools")
+if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
+    violations.append("bot/api.py: checkout precheck does not resolve shared pools")
+
+if 'API_VERSION = "3C.13.1"' not in api_text:
+    violations.append("bot/api.py: Stage 5.1 API version is not 3C.13.1")
 
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
@@ -229,5 +257,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU inventory, verified purchase reviews, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, and Python deployment compile are enforced."
 )

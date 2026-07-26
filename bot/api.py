@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.13.0"
+API_VERSION = "3C.13.1"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -908,8 +908,9 @@ def _fetch_product_variant_rows(
     offset = 0
 
     while True:
-        query = supabase.table("product_variants").select(
-            "id,product_id,size,color,stock,is_unassigned"
+        source_name = "product_variants" if include_unassigned else "product_variant_catalog"
+        query = supabase.table(source_name).select(
+            "id,product_id,size,color,stock,is_unassigned,stock_pool_id"
         )
         if normalized_ids:
             query = query.in_("product_id", normalized_ids)
@@ -5006,11 +5007,11 @@ async def health(request):
             "mode": "atomic-postgres-exact-sku",
         },
         "inventory": {
-            "mode": "size-color-sku-matrix",
+            "mode": "size-color-sku-matrix+legacy-shared-pools",
             "max_variants_per_product": MAX_PRODUCT_VARIANTS,
         },
         "reviews": {
-            "mode": "verified-order-product-seller",
+            "mode": "verified-order-item-review",
             "public_reads": "sanitized-backend",
             "editing": "owner-upsert",
         },
@@ -5018,7 +5019,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix reviews=verified-order-linked stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked stars=recurring-monthly+annual",
     flush=True,
 )
 
