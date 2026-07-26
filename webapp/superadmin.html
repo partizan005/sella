@@ -13,37 +13,50 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/superadmin.css">
-    <script src="./js/nevo-icons.js?v=3C.6.15" defer></script>
+    <script src="./js/nevo-icons.js?v=3C.6.16" defer></script>
 </head>
-<body data-build="3C.6.15">
+<body data-build="3C.6.16-superadmin-design">
 
 <div class="header">
-    <div class="header-logo">NEVO <span>HQ</span></div>
-    <div class="header-badge">ADMIN</div>
+    <div class="brand-lockup">
+        <div class="brand-mark"><i data-lucide="command"></i></div>
+        <div class="header-logo">NEVO <span>Control Center</span></div>
+    </div>
+    <div class="header-badge">Система активна</div>
 </div>
 
 <div class="container" id="mainContent" style="display:none;">
+    <div class="page-intro">
+        <div>
+            <div class="page-eyebrow">Superadmin workspace</div>
+            <h1 class="page-title">Центр управления</h1>
+            <p class="page-subtitle">Продавцы, заявки, заказы и состояние платформы в одном месте.</p>
+        </div>
+    </div>
+
     <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('overview')">
-            <i data-lucide="bar-chart-3" style="width:28px;height:28px;color:#3a8f5a;vertical-align:-5px;margin-right:5px;"></i>Обзор
+            <i data-lucide="layout-dashboard"></i>Обзор
         </button>
         <button class="tab-btn" onclick="switchTab('sellers')">
-            <i data-lucide="store" style="width:28px;height:28px;color:#7A5C43;vertical-align:-5px;margin-right:5px;"></i>Продавцы
+            <i data-lucide="store"></i>Продавцы
         </button>
-        <button class="tab-btn" onclick="switchTab('pending')"><i data-lucide="clock" style="width:28px;height:28px;color:#eab308;vertical-align:-5px;margin-right:5px;"></i>Заявки</button>
+        <button class="tab-btn" onclick="switchTab('pending')">
+            <i data-lucide="user-round-check"></i>Заявки
+        </button>
         <button class="tab-btn" onclick="switchTab('orders')">
-            <i data-lucide="package" style="width:28px;height:28px;color:#6366f1;vertical-align:-5px;margin-right:5px;"></i>Заказы
+            <i data-lucide="package-check"></i>Заказы
         </button>
     </div>
 
     <!-- ОБЗОР -->
     <div class="tab-content active" id="tab-overview">
         <div class="stats-grid" id="overviewStats">
-            <div class="stat-card"><div class="stat-value" id="statSellers">—</div><div class="stat-label">Продавцов</div></div>
-            <div class="stat-card"><div class="stat-value" id="statOrders">—</div><div class="stat-label">Заказов</div></div>
-            <div class="stat-card"><div class="stat-value" id="statRevenue">—</div><div class="stat-label">Оборот ₽</div></div>
-            <div class="stat-card"><div class="stat-value" id="statPending">—</div><div class="stat-label">Заявок</div></div>
-            <div class="stat-card"><div class="stat-value" id="statOnline">0</div><div class="stat-label">Онлайн сейчас</div></div>
+            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="store"></i></div></div><div class="stat-value" id="statSellers">—</div><div class="stat-label">Активных продавцов</div></div>
+            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="package-check"></i></div></div><div class="stat-value" id="statOrders">—</div><div class="stat-label">Всего заказов</div></div>
+            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="chart-no-axes-combined"></i></div></div><div class="stat-value" id="statRevenue">—</div><div class="stat-label">Оборот, ₽</div></div>
+            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="user-round-plus"></i></div></div><div class="stat-value" id="statPending">—</div><div class="stat-label">Новых заявок</div></div>
+            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="radio"></i></div></div><div class="stat-value" id="statOnline">0</div><div class="stat-label">Онлайн сейчас</div></div>
         </div>
         <div class="section-title">Топ продавцов по заказам</div>
         <div id="topSellers"><div class="empty">Загрузка...</div></div>
@@ -68,7 +81,7 @@
 
 <div id="accessDenied" style="display:none;">
     <div class="access-denied">
-        <div class="access-denied-icon">🔒</div>
+        <div class="access-denied-icon"><i data-lucide="shield-alert"></i></div>
         <div class="access-denied-title">Доступ запрещён</div>
         <div class="access-denied-sub">Эта страница только для администратора</div>
     </div>
@@ -193,8 +206,8 @@
                             <div class="card-sub">${escHtml(s.name || '—')}</div>
                         </div>
                         <div style="text-align:right;">
-                            <div style="font-size:20px;font-weight:900;color:#7A5C43;">${Number(s.order_count || 0)}</div>
-                            <div style="font-size:11px;color:#666;">заказов</div>
+                            <div style="font-size:21px;font-weight:900;color:#8B8DF8;">${Number(s.order_count || 0)}</div>
+                            <div style="font-size:11px;color:#8E99B5;">заказов</div>
                         </div>
                     </div>
                     <div class="row"><span class="row-label">Тариф</span><span class="row-value">${escHtml(s.plan || 'free')}</span></div>
@@ -232,7 +245,7 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
             <div class="card">
                 <div class="card-header">
                     <div style="display:flex;align-items:center;gap:10px;">
-                        ${safeHttpsUrl(s.logo) ? `<img src="${escHtml(safeHttpsUrl(s.logo))}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#7A5C43;">${escHtml((s.shop_name||'?').charAt(0))}</div>`}
+                        ${safeHttpsUrl(s.logo) ? `<img src="${escHtml(safeHttpsUrl(s.logo))}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#1D2742;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#8B8DF8;">${escHtml((s.shop_name||'?').charAt(0))}</div>`}
                         <div>
                             <div class="card-title">${escHtml(s.shop_name)}</div>
                             <div class="card-sub">${escHtml(s.name)} · @${escHtml(s.username || '—')}</div>
@@ -252,7 +265,7 @@ const statusText = s.status === 'active' ? 'Активен' : s.status === 'pend
 
     <button class="btn btn-msg" onclick="openSellerAdmin(${inlineJsArg(s.id)})" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="pencil" style="width:26px;height:26px;"></i>Управлять товарами</button>
 
-    <select onchange="changePlan(${inlineJsArg(s.telegram_id)}, this.value, this)" style="background:#222;color:#F3EDE6;border:1px solid #333;border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
+    <select onchange="changePlan(${inlineJsArg(s.telegram_id)}, this.value, this)" style="border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
                         <option value="" disabled selected>Сменить тариф</option>
                         <option value="free">Free</option>
                         <option value="basic">Бизнес</option>
@@ -324,8 +337,8 @@ ${s.status === 'blocked' ? `
             }
             const safeUsername = safeTelegramUsername(s.username);
             const usernameHtml = safeUsername
-                ? `<a href="https://t.me/${safeUsername}" target="_blank" rel="noopener noreferrer" style="color:#7A5C43;text-decoration:none;">@${escHtml(safeUsername)}</a>`
-                : '<span style="color:#666;">без username</span>';
+                ? `<a href="https://t.me/${safeUsername}" target="_blank" rel="noopener noreferrer" style="color:#8B8DF8;text-decoration:none;">@${escHtml(safeUsername)}</a>`
+                : '<span style="color:#8E99B5;">без username</span>';
             return `
             <div class="card"${(wasBlocked || wasRejected) ? ' style="border-color:rgba(231,76,60,0.4);"' : ''}>
                 <div class="card-header">
@@ -395,10 +408,10 @@ ${s.status === 'blocked' ? `
             const header = document.createElement('div');
             header.className = 'card-header';
             const id = document.createElement('span');
-            id.style.cssText = 'font-size:13px;font-weight:700;color:#7A5C43;';
+            id.style.cssText = 'font-size:13px;font-weight:700;color:#8B8DF8;';
             id.textContent = `#${String(order.id ?? '').slice(0, 100)}`;
             const date = document.createElement('span');
-            date.style.cssText = 'font-size:12px;color:#666;';
+            date.style.cssText = 'font-size:12px;color:#8E99B5;';
             date.textContent = order.created_at ? String(order.created_at).slice(0, 10) : '';
             header.append(id, date);
             card.appendChild(header);
@@ -414,7 +427,7 @@ ${s.status === 'blocked' ? `
             card.appendChild(makeRow('Покупатель', String(order.buyer_name ?? '').slice(0, 200)));
             card.appendChild(makeRow('Телефон', String(order.buyer_phone ?? '').slice(0, 50)));
             card.appendChild(makeRow('Товары', items.slice(0, 2000), 'max-width:180px;text-align:right;font-size:12px;'));
-            card.appendChild(makeRow('Сумма', `${Number(order.total || 0).toLocaleString()} ₽`, 'color:#7A5C43;'));
+            card.appendChild(makeRow('Сумма', `${Number(order.total || 0).toLocaleString()} ₽`, 'color:#8B8DF8;'));
             card.appendChild(makeRow('Статус', String(order.status || 'pending').slice(0, 100)));
             list.appendChild(card);
         });
