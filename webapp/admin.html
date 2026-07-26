@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./css/admin-shell.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.12.0">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.13.0">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -445,7 +445,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.12.0
+                        Ожидаем API 3C.13.0
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -2452,8 +2452,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.12.0'}`
-            : 'Ожидаем сервер API 3C.12.0';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.13.0'}`
+            : 'Ожидаем сервер API 3C.13.0';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -4909,7 +4909,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.12.0';
+window.NEVO_ADMIN_BUILD = '3C.13.0';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')

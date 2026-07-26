@@ -5,9 +5,10 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-4.2: private data and media stay behind the backend,
+introduced in Stages 1-5: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
-and checkout uses one exact size × color SKU row for every stock change.
+checkout uses one exact size × color SKU row for every stock change,
+and reviews are tied to verified completed orders.
 """
 from pathlib import Path
 import re
@@ -20,6 +21,7 @@ BOT_PATH = ROOT / "bot" / "bot.py"
 STAGE4_SQL = ROOT / "sql" / "20260726_stage4_atomic_reservations.sql"
 STAGE4_1_SQL = ROOT / "sql" / "20260726_stage4_1_strict_variants.sql"
 STAGE4_2_SQL = ROOT / "sql" / "20260726_stage4_2_exact_sku_inventory.sql"
+STAGE5_SQL = ROOT / "sql" / "20260726_stage5_verified_reviews.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -32,6 +34,10 @@ FORBIDDEN = {
     ),
     "direct browser access to shop subscriptions": re.compile(
         r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]shop_subscriptions['\"]\s*\)",
+        re.IGNORECASE,
+    ),
+    "direct browser access to reviews": re.compile(
+        r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]reviews['\"]\s*\)",
         re.IGNORECASE,
     ),
     "direct browser access to Supabase Storage": re.compile(
@@ -172,6 +178,49 @@ if "collectVariantInventory" not in admin_text or "variantStockDraft" not in adm
 if "validateCartAvailability" not in index_text or "checkout-summary-card" not in index_text:
     violations.append("webapp/index.html: checkout variant validation/summary is missing")
 
+if not STAGE5_SQL.exists():
+    violations.append("sql/20260726_stage5_verified_reviews.sql: migration missing")
+else:
+    review_sql = STAGE5_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "nevo_save_verified_review",
+        "nevo_delete_verified_review",
+        "reviews_verified_order_product_uidx",
+        "verified_purchase boolean",
+        "source_order_id text",
+        "nevo_recalculate_review_aggregates",
+        "revoke all on table public.reviews from anon, authenticated",
+    ):
+        if required not in review_sql:
+            violations.append(f"Stage 5 SQL: required verified-review rule missing: {required}")
+
+for required in (
+    "async def public_reviews(request):",
+    "async def delete_review(request):",
+    "nevo_save_verified_review",
+    "nevo_delete_verified_review",
+    'app.router.add_post("/reviews/public", public_reviews)',
+    'app.router.add_post("/reviews/delete", delete_review)',
+):
+    if required not in api_text:
+        violations.append(f"bot/api.py: verified review backend missing: {required}")
+
+for required in (
+    "fetchReviewBundle",
+    "applyReviewSummaries",
+    "product_id: productId",
+    "order_id: orderId",
+    "Покупка подтверждена",
+):
+    if required not in index_text:
+        violations.append(f"webapp/index.html: verified review UI missing: {required}")
+
+if "product_name: item.name" in index_text or "product_names:" in index_text:
+    violations.append("webapp/index.html: review identity still depends on product names")
+
+if 'API_VERSION = "3C.13.0"' not in api_text:
+    violations.append("bot/api.py: Stage 5 API version is not 3C.13.0")
+
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
     for item in violations:
@@ -179,6 +228,6 @@ if violations:
     raise SystemExit(1)
 
 print(
-    "Security regression check passed: backend-only data/media, atomic checkout, "
-    "exact size-color SKU inventory, and Python deployment compile are enforced."
+    "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
+    "exact SKU inventory, verified purchase reviews, and Python deployment compile are enforced."
 )

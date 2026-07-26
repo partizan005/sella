@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="./css/home-refinement.css">
     <link rel="stylesheet" href="./css/catalog-product-refinement.css">
     <link rel="stylesheet" href="./css/catalog-card-consistency.css">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.12.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.13.0">
     <link rel="stylesheet" href="./css/buyer-final-pass.css">
     <link rel="stylesheet" href="./css/final-interface.css">
     <link rel="stylesheet" href="./css/home-categories-accordion.css">
@@ -1567,7 +1567,7 @@ function _shareData() {
                        </div>` : '';
 
                 // === КНОПКА ОЦЕНКИ (только в завершённых) ===
-                const rateBtn = (currentOrderTab === 'done' && group.subOrders.length)
+                const rateBtn = (currentOrderTab === 'done' && group.items.some(item => item._reviewCompleted))
                     ? `<button onclick="rateOrder(${inlineJsArg(group.subOrders[0].id)})" style="display:block;width:calc(100% - 28px);margin:12px 14px 14px;padding:10px;background:none;border:1.5px solid var(--border);border-radius:12px;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all 0.2s;">
                         Оценить покупку
                        </button>` : '';
@@ -1603,177 +1603,171 @@ function _shareData() {
             if (window.lucide) lucide.createIcons();
         }
 
+        function resolveReviewProductId(item) {
+            const directId = String(item?.id || item?.product_id || '').trim();
+            if (directId) return directId;
+
+            const productName = String(item?.name || '').trim().toLocaleLowerCase('ru-RU');
+            if (!productName) return null;
+            const matches = (window._catalog || []).filter(product =>
+                String(product?.name || '').trim().toLocaleLowerCase('ru-RU') === productName
+            );
+            return matches.length === 1 ? String(matches[0].id) : null;
+        }
+
+        function buildReviewItems(group) {
+            const result = [];
+            const seen = new Set();
+            for (const item of (group?.items || [])) {
+                if (item?._reviewCompleted === false) continue;
+                const orderId = String(item?._orderId || group?.id || '').trim();
+                const productId = resolveReviewProductId(item);
+                if (!orderId || !productId) continue;
+                const key = `${orderId}:${productId}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                result.push({ ...item, _reviewOrderId: orderId, _reviewProductId: productId, _reviewKey: key });
+            }
+            return result;
+        }
+
         async function rateOrder(orderId) {
-            // Ищем группу (родительский заказ) — может быть с этим orderId как первый sub-order
-            let group = orderHistory.find(o => o.id === orderId);
+            let group = orderHistory.find(order => order.id === orderId);
             if (!group) {
-                // Или этот orderId сидит в одном из sub-orders
-                group = orderHistory.find(o => (o.subOrders || []).some(s => s.id === orderId));
+                group = orderHistory.find(order => (order.subOrders || []).some(sub => sub.id === orderId));
             }
             if (!group) return;
 
-            const items = group.items || [];
-            if (!items.length) { showToast('В заказе нет товаров'); return; }
+            const items = buildReviewItems(group);
+            if (!items.length) {
+                showToast('Не удалось связать товары с заказом');
+                return;
+            }
 
-            const existingModal = document.getElementById('rateModal');
-            if (existingModal) existingModal.remove();
+            document.getElementById('rateModal')?.remove();
+            window._ratingData = {};
 
-            // === ПРЕД-ПРОВЕРКА: какие товары уже оценены? ===
-            let reviewedNames = [];
+            const reviewedByKey = new Map();
             if (hasTelegramSession()) {
                 try {
-                    const productNames = items.map(i => i.name).filter(Boolean);
-                    const res = await apiFetch('/reviews/check', {
+                    const { response, data, ok } = await apiJson('/reviews/check', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
+                        json: {
                             init_data: getTelegramInitData(),
-                            product_names: productNames
-                        })
+                            items: items.map(item => ({
+                                order_id: item._reviewOrderId,
+                                product_id: item._reviewProductId
+                            }))
+                        }
                     });
-                    const data = await res.json();
-                    if (data && data.ok) reviewedNames = data.reviewed || [];
-                } catch(e) {
-                    console.warn('[rateOrder] check failed', e);
-                    // Не блокируем — модал откроется, ошибка вылезет на submit
+                    if (!ok) throw new Error(data?.error || `Review check failed: ${response.status}`);
+                    (data?.reviews || []).forEach(review => {
+                        reviewedByKey.set(`${review.order_id}:${review.product_id}`, review);
+                    });
+                } catch (error) {
+                    console.warn('[rateOrder] review check failed', error);
+                    showToast('Не удалось проверить отзывы. Попробуйте позже');
+                    return;
                 }
             }
 
-            const allReviewed = items.length > 0 && items.every(i => reviewedNames.includes(i.name));
+            const allReviewed = items.every(item => reviewedByKey.has(item._reviewKey));
+            const itemsHtml = items.map((item, index) => {
+                const existingReview = reviewedByKey.get(item._reviewKey);
+                const isReviewed = Boolean(existingReview);
+                const photoUrl = safeHttpsUrl(item.photo || (Array.isArray(item.photos) ? item.photos[0] : null));
+                const photoBlock = photoUrl
+                    ? `<img src="${escHtml(photoUrl)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
+                    : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`;
 
-            // === РЕНДЕР ITEMS ===
-            const itemsHtml = items.map((item, idx) => {
-                const isReviewed = reviewedNames.includes(item.name);
+                const reviewControl = isReviewed
+                    ? `<div style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#EAF3DE;color:#3B6D11;font-size:12px;font-weight:600;"><i data-lucide="badge-check" style="width:14px;height:14px;"></i>${Number(existingReview.stars || 0)} ★ · Уже оценено</div>`
+                    : `<div class="rate-stars" data-idx="${index}" style="display:flex;gap:4px;">${[1,2,3,4,5].map(star => `<button onclick="setStarRating(${index}, ${star})" data-star="${star}" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;"><i data-lucide="star" class="star-svg" style="width:26px;height:26px;color:var(--border);"></i></button>`).join('')}</div>`;
 
-                const photoBlock = item.photo
-                    ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
-                    : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                        <i data-lucide="image" class="lucide-action" style="color:var(--text-secondary);width:20px;height:20px;"></i>
-                       </div>`;
-
-                const rightBlock = isReviewed
-                    ? `<div style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#EAF3DE;color:#3B6D11;font-size:12px;font-weight:600;">
-                        <i data-lucide="check" style="width:14px;height:14px;"></i>
-                        Уже оценено
-                       </div>`
-                    : `<div class="rate-stars" data-idx="${idx}" style="display:flex;gap:4px;">
-                        ${[1,2,3,4,5].map(s => `
-                            <button onclick="setStarRating(${idx}, ${s})" data-star="${s}"
-                                style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
-                                <i data-lucide="star" class="star-svg" style="width:26px;height:26px;color:var(--border);"></i>
-                            </button>`).join('')}
-                       </div>`;
-
-                return `
-                <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);${isReviewed ? 'opacity:0.7;' : ''}">
-                    ${photoBlock}
-                    <div style="flex:1;min-width:0;">
-                        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(item.name)}</div>
-                        ${rightBlock}
-                    </div>
-                </div>`;
+                const variant = [item.size, item.color].filter(Boolean).map(escHtml).join(' · ');
+                return `<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);${isReviewed ? 'opacity:0.75;' : ''}">${photoBlock}<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:${variant ? '2px' : '6px'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(item.name || 'Товар')}</div>${variant ? `<div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">${variant}</div>` : ''}${reviewControl}</div></div>`;
             }).join('');
 
-            // === КНОПКА / БАННЕР ===
             const submitButton = allReviewed
-                ? `<div style="margin-top:14px;padding:12px;background:#FCEBEB;color:#A32D2D;border-radius:14px;font-size:13px;text-align:center;font-weight:600;">
-                    Вы уже оставили отзыв на все товары
-                   </div>`
-                : `<button onclick="submitRating(${inlineJsArg(orderId)})"
-                        style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                        Отправить оценку
-                   </button>`;
+                ? `<div style="margin-top:14px;padding:12px;background:#EAF3DE;color:#3B6D11;border-radius:14px;font-size:13px;text-align:center;font-weight:600;">Все товары уже оценены · изменить отзыв можно в карточке товара</div>`
+                : `<button onclick="submitRating(${inlineJsArg(orderId)})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">Отправить отзывы</button>`;
 
             const modal = document.createElement('div');
             modal.id = 'rateModal';
-            modal.style.cssText = `position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);`;
-            modal.innerHTML = `
-                <div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;">
-                    <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
-                    <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">Оценить покупку</div>
-                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Заказ ${escHtml(orderId)}</div>
-                    <div id="rateItemsList">${itemsHtml}</div>
-                    ${!allReviewed ? `
-                    <div style="margin-top:12px;">
-                        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;">Комментарий (необязательно)</div>
-                        <textarea id="rateComment" placeholder="Поделитесь впечатлением..."
-                            style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:80px;outline:none;"></textarea>
-                    </div>` : ''}
-                    ${submitButton}
-                    <button onclick="document.getElementById('rateModal').remove()"
-                        style="width:100%;margin-top:8px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                        ${allReviewed ? 'Закрыть' : 'Отмена'}
-                    </button>
-                </div>`;
-            modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);';
+            modal.innerHTML = `<div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;"><div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div><div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">Оценить покупку</div><div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">Только товары из выполненного заказа</div><div id="rateItemsList">${itemsHtml}</div>${!allReviewed ? `<div style="margin-top:12px;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;">Комментарий для выбранных товаров</div><textarea id="rateComment" maxlength="2000" placeholder="Поделитесь впечатлением..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:80px;outline:none;"></textarea></div>` : ''}${submitButton}<button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:8px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">${allReviewed ? 'Закрыть' : 'Отмена'}</button></div>`;
+            modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
             document.body.appendChild(modal);
             if (window.lucide) lucide.createIcons();
         }
 
-        // Рейтинги по товарам {itemIdx: stars}
         window._ratingData = {};
 
         function setStarRating(itemIdx, stars) {
             window._ratingData[itemIdx] = stars;
             const group = document.querySelector(`.rate-stars[data-idx="${itemIdx}"]`);
             if (!group) return;
-            group.querySelectorAll('button').forEach(btn => {
-                const s = parseInt(btn.dataset.star);
-                const svg = btn.querySelector('svg');
-                if (s <= stars) {
+            group.querySelectorAll('button').forEach(button => {
+                const value = parseInt(button.dataset.star, 10);
+                const svg = button.querySelector('svg');
+                if (!svg) return;
+                if (value <= stars) {
                     svg.style.fill = '#F59E0B';
                     svg.style.stroke = '#F59E0B';
-                    btn.style.transform = 'scale(1.15)';
+                    button.style.transform = 'scale(1.15)';
                 } else {
                     svg.style.fill = 'none';
                     svg.style.stroke = 'var(--border)';
-                    btn.style.transform = 'scale(1)';
+                    button.style.transform = 'scale(1)';
                 }
             });
         }
 
         async function submitRating(orderId) {
-            const comment = document.getElementById('rateComment')?.value?.trim() || '';
-            const order = orderHistory.find(o => o.id === orderId);
-            if (!order) return;
-            const ratings = window._ratingData || {};
-            const items = order.items || [];
-
+            let group = orderHistory.find(order => order.id === orderId);
+            if (!group) group = orderHistory.find(order => (order.subOrders || []).some(sub => sub.id === orderId));
+            if (!group) return;
             if (!hasTelegramSession()) {
                 showToast('Войдите через Telegram');
                 return;
             }
 
-            const promises = items.map((item, idx) => {
-                const stars = ratings[idx];
-                if (!stars) return null;
-                return apiFetch('/submit-review', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        init_data: getTelegramInitData(),
-                        product_name: item.name,
-                        stars,
-                        comment: comment || null,
-                        order_id: orderId,
-                    })
-                }).then(r => r.json());
-            }).filter(Boolean);
+            const reviewItems = buildReviewItems(group);
+            const ratings = window._ratingData || {};
+            const selected = reviewItems
+                .map((item, index) => ({ item, stars: Number(ratings[index] || 0) }))
+                .filter(entry => entry.stars >= 1 && entry.stars <= 5);
+            if (!selected.length) {
+                showToast('Поставьте оценку хотя бы одному товару');
+                return;
+            }
 
+            const comment = document.getElementById('rateComment')?.value?.trim().slice(0, 2000) || '';
             try {
-                const results = await Promise.all(promises);
-                const failed = results.find(r => !r.ok);
+                const results = await Promise.all(selected.map(async ({ item, stars }) => {
+                    const { response, data, ok } = await apiJson('/submit-review', {
+                        method: 'POST',
+                        json: {
+                            init_data: getTelegramInitData(),
+                            order_id: item._reviewOrderId,
+                            product_id: item._reviewProductId,
+                            stars,
+                            comment: comment || null
+                        }
+                    });
+                    return { response, data, ok };
+                }));
+                const failed = results.find(result => !result.ok);
                 if (failed) {
-                    if (failed.error === 'Purchase required') showToast('Отзыв только после получения товара');
-                    else if (failed.error === 'Already reviewed') showToast('Вы уже оставили отзыв на этот товар');
-                    else showToast('Ошибка: ' + (failed.error || ''));
+                    showToast(failed.data?.error || 'Не удалось сохранить отзыв');
                     return;
                 }
                 document.getElementById('rateModal')?.remove();
                 window._ratingData = {};
-                showToast('Спасибо за отзыв! ⭐');
-            } catch(e) {
-                showToast('Ошибка при отправке');
+                showToast('Отзывы опубликованы ⭐');
+            } catch (error) {
+                console.warn('[submitRating]', error);
+                showToast('Ошибка при отправке отзывов');
             }
         }
 
@@ -2229,11 +2223,17 @@ async function loadOrdersFromSupabase() {
         for (const order of result.orders) {
             const key = order.checkout_id || `legacy_${order.id}`;
 
+            const reviewCompleted = ['done', 'Выполнен', '✔️ Выполнен'].includes(String(order.status || ''));
             const subOrder = {
                 id:        order.id,
                 sellerId:  order.seller_id,
                 shopName:  order.shop_name || (order.items?.[0]?.shop_name) || 'Магазин',
-                items:     order.items || [],
+                items:     (order.items || []).map(item => ({
+                    ...item,
+                    _orderId: String(order.id || ''),
+                    _sellerId: String(order.seller_id || ''),
+                    _reviewCompleted: reviewCompleted
+                })),
                 total:     order.total,
                 status:    statusMap[order.status] || order.status || '📦 В сборке',
                 rawStatus: order.status
@@ -2720,6 +2720,62 @@ function copyShopLink(slug) {
     }
 }
 
+async function fetchReviewBundle({ productIds = [], sellerId = null, includeReviews = false, limit = 50, offset = 0 } = {}) {
+    const normalizedIds = [...new Set((productIds || []).map(id => String(id || '').trim()).filter(Boolean))];
+    const summaries = {};
+    let sellerSummary = null;
+    let reviews = [];
+
+    const chunks = [];
+    for (let index = 0; index < normalizedIds.length; index += 100) {
+        chunks.push(normalizedIds.slice(index, index + 100));
+    }
+    if (!chunks.length) chunks.push([]);
+
+    for (let index = 0; index < chunks.length; index += 1) {
+        const chunk = chunks[index];
+        const { response, data, ok } = await apiJson('/reviews/public', {
+            method: 'POST',
+            timeoutMs: 12000,
+            json: {
+                product_ids: chunk,
+                seller_id: index === 0 ? sellerId : null,
+                include_reviews: includeReviews && normalizedIds.length === 1 && index === 0,
+                limit,
+                offset
+            }
+        });
+        if (!ok) throw new Error(data?.error || `Reviews unavailable: ${response.status}`);
+        Object.assign(summaries, data?.summaries || {});
+        if (index === 0) {
+            sellerSummary = data?.seller_summary || null;
+            reviews = Array.isArray(data?.reviews) ? data.reviews : [];
+        }
+    }
+
+    return { summaries, sellerSummary, reviews };
+}
+
+async function applyReviewSummaries(products, sellerId = null) {
+    const list = Array.isArray(products) ? products : [];
+    if (!list.length && !sellerId) return { sellerSummary: null };
+
+    const bundle = await fetchReviewBundle({
+        productIds: list.map(product => product.id),
+        sellerId,
+        includeReviews: false
+    });
+
+    list.forEach(product => {
+        const summary = bundle.summaries[String(product.id)] || null;
+        const count = Number(summary?.reviews_count || 0);
+        product._reviewCount = count;
+        product._avgStars = count > 0 ? Number(summary.rating_avg || 0).toFixed(1) : null;
+    });
+
+    return bundle;
+}
+
 // Статистика магазина: три мини-блока (рейтинг / отзывов / на платформе)
 function renderShopStats(shop, totalStars, totalCount) {
     const statsBlock = document.getElementById('shopBannerStats');
@@ -2734,6 +2790,8 @@ function renderShopStats(shop, totalStars, totalCount) {
 
     const ratingEl = document.getElementById('shopStatRating');
     const ratingValEl = document.getElementById('shopStatRatingValue');
+    const bannerRatingEl = document.getElementById('shopBannerRating');
+    const bannerRatingValEl = document.getElementById('shopBannerRatingValue');
     const reviewsEl = document.getElementById('shopStatReviews');
     const reviewsValEl = document.getElementById('shopStatReviewsValue');
     const reviewsLabelEl = document.getElementById('shopStatReviewsLabel');
@@ -2744,12 +2802,15 @@ function renderShopStats(shop, totalStars, totalCount) {
         const avg = (totalStars / totalCount).toFixed(1);
         if (ratingValEl) ratingValEl.innerText = avg;
         if (ratingEl) ratingEl.style.display = 'block';
+        if (bannerRatingValEl) bannerRatingValEl.innerText = `${avg} ★ · ${totalCount} ${pluralRev(totalCount)}`;
+        if (bannerRatingEl) bannerRatingEl.style.display = 'block';
         if (reviewsValEl) reviewsValEl.innerText = totalCount;
         if (reviewsLabelEl) reviewsLabelEl.innerText = pluralRev(totalCount);
         if (reviewsEl) reviewsEl.style.display = 'block';
         if (reviewsDivider) reviewsDivider.style.display = 'block';
     } else {
         if (ratingEl) ratingEl.style.display = 'none';
+        if (bannerRatingEl) bannerRatingEl.style.display = 'none';
         if (reviewsEl) reviewsEl.style.display = 'none';
         if (reviewsDivider) reviewsDivider.style.display = 'none';
     }
@@ -3701,10 +3762,8 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
         if (returnEl) {
             returnEl.innerText = shop.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ. Условия уточняйте перед оформлением заказа.';
         }
-        if (shop.rating && ratingBlock && ratingVal) {
-            ratingVal.innerText = `${shop.rating} ★`;
-            ratingBlock.style.display = 'block';
-        }
+        if (ratingBlock) ratingBlock.style.display = 'none';
+        if (ratingVal) ratingVal.innerText = '';
         if (infoBlock) infoBlock.style.display = 'block';
         loadShopSubscription(shop.id);
         banner.style.display = 'block';
@@ -3713,45 +3772,30 @@ if (shopSubtitle) shopSubtitle.innerText = shop.description || '';
         if (hero) hero.style.display = 'none';
     }
 }
-            // Предзагрузка рейтингов для всех товаров
+            // Verified rating summaries are served by the backend; the browser never reads reviews directly.
             try {
-                const allNames = normalized.map(p => p.name);
-                if (allNames.length) {
-                    const { data: reviewData } = await db.from('reviews')
-                        .select('product_name, stars')
-                        .in('product_name', allNames);
+                const sellerId = window._shopSlug && window._currentShop
+                    ? window._currentShop.id
+                    : null;
+                const reviewBundle = await applyReviewSummaries(normalized, sellerId);
 
-                    // --- Статистика магазина (только когда открыт конкретный магазин) ---
-                    if (window._shopSlug && window._currentShop) {
-                        let totalStars = 0, totalCount = 0;
-                        if (reviewData && reviewData.length) {
-                            reviewData.forEach(r => {
-                                if (typeof r.stars === 'number') { totalStars += r.stars; totalCount++; }
-                            });
-                        }
-                        renderShopStats(window._currentShop, totalStars, totalCount);
-                    }
+                window._catalog = normalized;
+                Object.keys(window._products || {}).forEach(cat => {
+                    window._products[cat] = normalized.filter(item => item.category === cat);
+                });
 
-                    if (reviewData && reviewData.length) {
-                        const ratingMap = {};
-                        reviewData.forEach(r => {
-                            if (!ratingMap[r.product_name]) ratingMap[r.product_name] = [];
-                            ratingMap[r.product_name].push(r.stars);
-                        });
-                        normalized.forEach(p => {
-                            const arr = ratingMap[p.name];
-                            if (arr) {
-                                p._avgStars = (arr.reduce((s,v)=>s+v,0)/arr.length).toFixed(1);
-                                p._reviewCount = arr.length;
-                            }
-                        });
-                        window._catalog = normalized;
-                        Object.keys(window._products || {}).forEach(cat => {
-                            window._products[cat] = normalized.filter(i => i.category === cat);
-                        });
-                    }
+                if (window._shopSlug && window._currentShop) {
+                    const count = Number(reviewBundle.sellerSummary?.reviews_count || 0);
+                    const average = Number(reviewBundle.sellerSummary?.rating_avg || 0);
+                    renderShopStats(window._currentShop, average * count, count);
                 }
-            } catch(e) {}
+            } catch (error) {
+                console.warn('[reviews] catalog summaries unavailable', error);
+                normalized.forEach(product => {
+                    product._avgStars = null;
+                    product._reviewCount = 0;
+                });
+            }
 
             // Фолбэк: магазин открыт, но товаров/отзывов нет — показать хотя бы «На платформе»
             if (window._shopSlug && window._currentShop) {
@@ -3971,29 +4015,11 @@ async function loadProducts(category) {
 
         async function fetchAndApplyRatings(products, category) {
             try {
-                const names = products.map(p => p.name);
-                const { data } = await db.from('reviews')
-                    .select('product_name, stars')
-                    .in('product_name', names);
-                if (!data || !data.length) return;
-
-                // Считаем средний рейтинг по каждому товару
-                const ratingMap = {};
-                data.forEach(r => {
-                    if (!ratingMap[r.product_name]) ratingMap[r.product_name] = [];
-                    ratingMap[r.product_name].push(r.stars);
-                });
-
-                // Обновляем _products чтобы при открытии карточки рейтинг тоже был
-                products.forEach(p => {
-                    const arr = ratingMap[p.name];
-                    if (arr) p._avgStars = (arr.reduce((s,v)=>s+v,0)/arr.length).toFixed(1);
-                });
+                await applyReviewSummaries(products);
                 if (window._products) window._products[category] = products;
-
-                // Перерисовываем только звёзды не трогая остальное
-                // (звёзды скрыты если _avgStars нет, появятся при след. открытии категории)
-            } catch(e) {}
+            } catch (error) {
+                console.warn('[reviews] category summaries unavailable', error);
+            }
         }
 
         function renderHomePicks(items) {
@@ -4736,7 +4762,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
     });
 
     // Загружаем отзывы по названию товара
-    loadProductReviews(product.name);
+    loadProductReviews(product.id);
 }
 
         let _currentReviewProduct = null;
@@ -4748,7 +4774,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             const rp = document.getElementById('reviewsPage');
             if (rp) rp.style.display = 'block';
             window.scrollTo({ top: 0, behavior: 'auto' });
-            loadReviewsPage(p.name);
+            loadReviewsPage(p.id);
             // Нативная кнопка "назад" Telegram ведёт обратно к товару
             try {
                 if (tg.BackButton) {
@@ -4771,23 +4797,20 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             } catch(e) {}
         }
 
-        // Загрузка кратких данных отзывов для верхнего блока карточки (рейтинг + кол-во)
-        async function loadProductReviews(productName) {
+        // Verified review summary for the product header.
+        async function loadProductReviews(productId) {
             try {
-                const { data } = await db.from('reviews')
-                    .select('stars')
-                    .eq('product_name', productName);
-                if (window._openProduct && data && data.length) {
-                    const avg = data.reduce((s, r) => s + r.stars, 0) / data.length;
-                    window._openProduct._avgStars = avg.toFixed(1);
-                    window._openProduct._reviewCount = data.length;
-                } else if (window._openProduct) {
-                    window._openProduct._avgStars = null;
-                    window._openProduct._reviewCount = 0;
+                const bundle = await fetchReviewBundle({ productIds: [productId], includeReviews: false });
+                const summary = bundle.summaries[String(productId)] || null;
+                if (window._openProduct && String(window._openProduct.id) === String(productId)) {
+                    const count = Number(summary?.reviews_count || 0);
+                    window._openProduct._avgStars = count > 0 ? Number(summary.rating_avg || 0).toFixed(1) : null;
+                    window._openProduct._reviewCount = count;
                 }
-                // перерисовать верхний блок звёзд
                 _refreshStarsRow();
-            } catch(e) {}
+            } catch (error) {
+                console.warn('[reviews] product summary unavailable', error);
+            }
         }
 
         function _refreshStarsRow() {
@@ -4796,8 +4819,8 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             if (!starsEl || !product) return;
             if (product._avgStars) {
                 const stars = Array.from({length:5},(_,i)=>`<i data-lucide="star" style="width:14px;height:14px;color:${i<Math.round(product._avgStars)?'#F59E0B':'var(--border)'};${i<Math.round(product._avgStars)?'fill:#F59E0B;':''}"></i>`).join('');
-                const cnt = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
-                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${cnt}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
+                const count = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${count}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
             } else {
                 starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
             }
@@ -4805,84 +4828,54 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             if (window.renderLucide) window.renderLucide();
         }
 
-        async function loadReviewsPage(productName) {
+        async function loadReviewsPage(productId) {
             const listEl = document.getElementById('reviewsPageList');
             const summaryEl = document.getElementById('reviewsPageSummary');
             if (!listEl) return;
             listEl.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);padding:8px 0;">Загрузка...</div>`;
 
             try {
-                const { data, error } = await db.from('reviews')
-                    .select('stars, comment, buyer_telegram_id, created_at')
-                    .eq('product_name', productName)
-                    .order('created_at', { ascending: false })
-                    .limit(50);
+                const bundle = await fetchReviewBundle({
+                    productIds: [productId],
+                    includeReviews: true,
+                    limit: 100,
+                    offset: 0
+                });
+                const summary = bundle.summaries[String(productId)] || { rating_avg: 0, reviews_count: 0 };
+                const reviews = bundle.reviews || [];
+                const totalCount = Number(summary.reviews_count || 0);
+                const average = Number(summary.rating_avg || 0);
+                const distribution = summary.distribution || {1:0,2:0,3:0,4:0,5:0};
 
-                if (error || !data || !data.length) {
+                if (!totalCount) {
                     if (summaryEl) summaryEl.innerHTML = '';
-                    listEl.innerHTML = `
-                        <div style="text-align:center;padding:40px 8px;">
-                            <div style="display:inline-flex;gap:3px;margin-bottom:12px;">
-                                ${Array.from({length:5},()=>`<i data-lucide="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}
-                            </div>
-                            <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div>
-                            <div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:260px;margin:0 auto;">Купите этот товар и поделитесь впечатлением — ваш отзыв увидят другие покупатели</div>
-                        </div>`;
+                    listEl.innerHTML = `<div style="text-align:center;padding:40px 8px;"><div style="display:inline-flex;gap:3px;margin-bottom:12px;">${Array.from({length:5},()=>`<i data-lucide="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}</div><div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:280px;margin:0 auto;">После выполненного заказа покупатель сможет оставить подтверждённый отзыв</div></div>`;
                     if (window.renderLucide) window.renderLucide();
                     return;
                 }
 
-                const avg = (data.reduce((s, r) => s + r.stars, 0) / data.length);
-                const avgStr = avg.toFixed(1);
-                const dist = [0,0,0,0,0];
-                data.forEach(r => { if (r.stars >= 1 && r.stars <= 5) dist[r.stars-1]++; });
-
                 if (summaryEl) {
-                    const bigStars = Array.from({length:5}, (_, i) =>
-                        `<i data-lucide="star" style="width:18px;height:18px;color:${i < Math.round(avg) ? '#F59E0B' : 'var(--border)'};${i < Math.round(avg) ? 'fill:#F59E0B;' : ''}"></i>`
-                    ).join('');
+                    const bigStars = Array.from({length:5}, (_, index) => `<i data-lucide="star" style="width:18px;height:18px;color:${index < Math.round(average) ? '#F59E0B' : 'var(--border)'};${index < Math.round(average) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
                     const bars = [5,4,3,2,1].map(star => {
-                        const count = dist[star-1];
-                        const pct = data.length ? Math.round(count/data.length*100) : 0;
-                        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
-                            <span style="font-size:12px;color:var(--text-secondary);width:8px;">${star}</span>
-                            <div style="flex:1;height:6px;background:var(--border);border-radius:999px;overflow:hidden;">
-                                <div style="width:${pct}%;height:100%;background:#F59E0B;border-radius:999px;"></div>
-                            </div>
-                        </div>`;
+                        const count = Number(distribution[String(star)] ?? distribution[star] ?? 0);
+                        const percent = totalCount ? Math.round(count / totalCount * 100) : 0;
+                        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><span style="font-size:12px;color:var(--text-secondary);width:8px;">${star}</span><div style="flex:1;height:6px;background:var(--border);border-radius:999px;overflow:hidden;"><div style="width:${percent}%;height:100%;background:#F59E0B;border-radius:999px;"></div></div></div>`;
                     }).join('');
-                    summaryEl.innerHTML = `
-                        <div style="display:flex;gap:20px;align-items:center;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--border);">
-                            <div style="text-align:center;flex-shrink:0;">
-                                <div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--text);line-height:1;">${avgStr}</div>
-                                <div style="display:flex;gap:2px;margin:8px 0 5px;">${bigStars}</div>
-                                <div style="font-size:12px;color:var(--text-secondary);">${data.length} ${pluralReviews(data.length)}</div>
-                            </div>
-                            <div style="flex:1;">${bars}</div>
-                        </div>`;
+                    summaryEl.innerHTML = `<div style="display:flex;gap:20px;align-items:center;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--border);"><div style="text-align:center;flex-shrink:0;"><div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--text);line-height:1;">${average.toFixed(1)}</div><div style="display:flex;gap:2px;margin:8px 0 5px;">${bigStars}</div><div style="font-size:12px;color:var(--text-secondary);">${totalCount} ${pluralReviews(totalCount)}</div></div><div style="flex:1;">${bars}</div></div>`;
                 }
 
-                listEl.innerHTML = data.map(r => {
-                    const stars = Array.from({length: 5}, (_, i) =>
-                        `<i data-lucide="star" style="width:13px;height:13px;color:${i < r.stars ? '#F59E0B' : 'var(--border)'};${i < r.stars ? 'fill:#F59E0B;' : ''}"></i>`
-                    ).join('');
-                    const date = new Date(r.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-                    return `
-                        <div style="padding:14px 0;border-bottom:1px solid var(--border);">
-                            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-                                <div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                    <i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i>
-                                </div>
-                                <div style="flex:1;min-width:0;">
-                                    <div style="display:flex;gap:2px;">${stars}</div>
-                                </div>
-                                <span style="font-size:11px;color:var(--text-secondary);">${date}</span>
-                            </div>
-                            ${r.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(r.comment)}</div>` : ''}
-                        </div>`;
+                listEl.innerHTML = reviews.map(review => {
+                    const stars = Array.from({length: 5}, (_, index) => `<i data-lucide="star" style="width:13px;height:13px;color:${index < review.stars ? '#F59E0B' : 'var(--border)'};${index < review.stars ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+                    const date = new Date(review.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+                    return `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(review.author_name || 'Покупатель NEVO')}</div><div style="display:flex;align-items:center;gap:5px;"><div style="display:flex;gap:2px;">${stars}</div><span style="font-size:10px;color:#3B6D11;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="badge-check" style="width:11px;height:11px;"></i>Покупка подтверждена</span></div></div><span style="font-size:11px;color:var(--text-secondary);">${date}</span></div>${review.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(review.comment)}</div>` : ''}</div>`;
                 }).join('');
+                if (reviews.length < totalCount) {
+                    listEl.insertAdjacentHTML('beforeend', `<div style="padding:14px 0;text-align:center;font-size:12px;color:var(--text-secondary);">Показаны последние ${reviews.length} из ${totalCount}</div>`);
+                }
                 if (window.renderLucide) window.renderLucide();
-            } catch(e) {
+            } catch (error) {
+                console.warn('[reviews page]', error);
+                if (summaryEl) summaryEl.innerHTML = '';
                 listEl.innerHTML = '<div style="padding:8px 0;color:var(--text-secondary);">Не удалось загрузить отзывы</div>';
             }
         }
@@ -4894,119 +4887,121 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             return 'отзывов';
         }
 
-        // Оставить отзыв для текущего открытого товара
         async function openReviewForCurrentProduct() {
-    const product = window._openProduct;
-    if (!product) return;
-    const uid = tgUserId || getTelegramUserId();
-    if (!uid) {
-        showToast('Войдите через Telegram чтобы оставить отзыв');
-        return;
-    }
-    // Проверка покупки выполняется только на backend. Браузер не читает таблицу orders.
-    try {
-        const response = await apiFetch('/reviews/eligibility', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            timeoutMs: 10000,
-            body: JSON.stringify({
-                init_data: getTelegramInitData(),
-                product_id: product.id
-            })
-        });
-        const result = await response.json();
-        if (!response.ok || !result?.ok) {
-            throw new Error(result?.error || 'Не удалось проверить покупку');
-        }
-        if (result.already_reviewed) {
-            showToast('Вы уже оставили отзыв на этот товар');
-            return;
-        }
-        if (!result.eligible) {
-            showToast('Отзыв можно оставить только после получения товара');
-            return;
-        }
-    } catch(e) {
-        console.warn('[review eligibility]', e);
-        showToast('Не удалось проверить заказ. Попробуйте позже');
-        return;
-    }
-    openSingleReviewModal(product.name, product.photo || (Array.isArray(product.photos) ? product.photos[0] : null));
-}
+            const product = window._openProduct;
+            if (!product) return;
+            if (!hasTelegramSession()) {
+                showToast('Войдите через Telegram, чтобы оставить отзыв');
+                return;
+            }
 
-        // Универсальный модал отзыва на один товар
-        function openSingleReviewModal(productName, photo) {
+            try {
+                const { response, data, ok } = await apiJson('/reviews/eligibility', {
+                    method: 'POST',
+                    timeoutMs: 10000,
+                    json: {
+                        init_data: getTelegramInitData(),
+                        product_id: product.id
+                    }
+                });
+                if (!ok) throw new Error(data?.error || `Eligibility failed: ${response.status}`);
+                if (!data.eligible || !data.order_id) {
+                    showToast('Отзыв можно оставить только после получения товара');
+                    return;
+                }
+                openSingleReviewModal({
+                    product,
+                    orderId: data.order_id,
+                    existingReview: data.review || null
+                });
+            } catch (error) {
+                console.warn('[review eligibility]', error);
+                showToast('Не удалось проверить заказ. Попробуйте позже');
+            }
+        }
+
+        function openSingleReviewModal({ product, orderId, existingReview = null }) {
             document.getElementById('rateModal')?.remove();
-            window._ratingData = {};
+            const initialStars = Number(existingReview?.stars || 0);
+            window._ratingData = initialStars ? { 0: initialStars } : {};
+            const photo = product.photo || (Array.isArray(product.photos) ? product.photos[0] : null);
+            const photoUrl = safeHttpsUrl(photo);
+            const editing = Boolean(existingReview?.review_id);
 
             const modal = document.createElement('div');
             modal.id = 'rateModal';
-            modal.style.cssText = `position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);`;
-            modal.innerHTML = `
-                <div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;">
-                    <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div>
-                    <div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:16px;">Ваш отзыв</div>
-                    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
-                        ${safeHttpsUrl(photo)
-                            ? `<img src="${escHtml(safeHttpsUrl(photo))}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">`
-                            : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`
-                        }
-                        <div style="flex:1;min-width:0;">
-                            <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(productName)}</div>
-                            <div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">
-                                ${[1,2,3,4,5].map(s => `
-                                    <button onclick="setStarRating(0, ${s})" data-star="${s}" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;">
-                                        <i data-lucide="star" style="width:28px;height:28px;color:var(--border);"></i>
-                                    </button>`).join('')}
-                            </div>
-                        </div>
-                    </div>
-                    <div style="margin-top:14px;">
-                        <textarea id="rateComment" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;"></textarea>
-                    </div>
-                    <button onclick="submitSingleReview(${inlineJsArg(productName)})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">Отправить отзыв</button>
-                    <button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:8px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">Отмена</button>
-                </div>`;
-            modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);';
+            modal.innerHTML = `<div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;"><div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div><div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">${editing ? 'Изменить отзыв' : 'Ваш отзыв'}</div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;display:flex;align-items:center;gap:5px;"><i data-lucide="badge-check" style="width:13px;height:13px;color:#3B6D11;"></i>Подтверждённая покупка</div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">${photoUrl ? `<img src="${escHtml(photoUrl)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">` : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`}<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(product.name)}</div><div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">${[1,2,3,4,5].map(star => `<button onclick="setStarRating(0, ${star})" data-star="${star}" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;"><i data-lucide="star" style="width:28px;height:28px;color:var(--border);"></i></button>`).join('')}</div></div></div><div style="margin-top:14px;"><textarea id="rateComment" maxlength="2000" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;">${escHtml(existingReview?.comment || '')}</textarea></div><button onclick="submitSingleReview(${inlineJsArg(String(product.id))}, ${inlineJsArg(String(orderId))})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">${editing ? 'Сохранить изменения' : 'Опубликовать отзыв'}</button>${editing ? `<button onclick="deleteSingleReview(${inlineJsArg(String(existingReview.review_id))}, ${inlineJsArg(String(product.id))})" style="width:100%;margin-top:6px;padding:11px;background:none;border:none;font-family:var(--font-ui);font-size:13px;font-weight:600;color:#A32D2D;cursor:pointer;">Удалить отзыв</button>` : ''}<button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:4px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;">Отмена</button></div>`;
+            modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
             document.body.appendChild(modal);
+            if (window.lucide) lucide.createIcons();
+            if (initialStars) requestAnimationFrame(() => setStarRating(0, initialStars));
         }
 
-        async function submitSingleReview(productName) {
-            const stars = (window._ratingData || {})[0];
-            if (!stars) { showToast('Поставьте оценку звёздами'); return; }
-            const comment = document.getElementById('rateComment')?.value?.trim() || '';
-
+        async function submitSingleReview(productId, orderId) {
+            const stars = Number((window._ratingData || {})[0] || 0);
+            if (!stars) {
+                showToast('Поставьте оценку звёздами');
+                return;
+            }
+            const comment = document.getElementById('rateComment')?.value?.trim().slice(0, 2000) || '';
             if (!hasTelegramSession()) {
                 showToast('Войдите через Telegram');
                 return;
             }
 
             try {
-                const res = await apiFetch('/submit-review', {
+                const { response, data, ok } = await apiJson('/submit-review', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                    json: {
                         init_data: getTelegramInitData(),
-                        product_name: productName,
+                        product_id: productId,
+                        order_id: orderId,
                         stars,
-                        comment: comment || null,
-                    })
+                        comment: comment || null
+                    }
                 });
-                const result = await res.json();
-                if (!result.ok) {
-                    if (result.error === 'Purchase required') showToast('Отзыв только после получения товара');
-                    else if (result.error === 'Already reviewed') showToast('Вы уже оставили отзыв');
-                    else showToast('Ошибка: ' + (result.error || ''));
+                if (!ok) {
+                    showToast(data?.error || `Ошибка: ${response.status}`);
                     return;
                 }
                 document.getElementById('rateModal')?.remove();
                 window._ratingData = {};
-                showToast('Спасибо за отзыв! ⭐');
-                if (window._openProduct && window._openProduct.name === productName) {
-                    loadProductReviews(productName);
+                showToast(data?.review?.created ? 'Отзыв опубликован ⭐' : 'Отзыв обновлён ✓');
+                await loadProductReviews(productId);
+                if (document.getElementById('reviewsPage')?.style.display !== 'none') {
+                    await loadReviewsPage(productId);
                 }
-            } catch(e) {
-                showToast('Ошибка при отправке');
+            } catch (error) {
+                console.warn('[submitSingleReview]', error);
+                showToast('Ошибка при отправке отзыва');
+            }
+        }
+
+        async function deleteSingleReview(reviewId, productId) {
+            if (!window.confirm('Удалить ваш отзыв?')) return;
+            try {
+                const { response, data, ok } = await apiJson('/reviews/delete', {
+                    method: 'POST',
+                    json: {
+                        init_data: getTelegramInitData(),
+                        review_id: reviewId
+                    }
+                });
+                if (!ok) {
+                    showToast(data?.error || `Ошибка: ${response.status}`);
+                    return;
+                }
+                document.getElementById('rateModal')?.remove();
+                window._ratingData = {};
+                showToast('Отзыв удалён');
+                await loadProductReviews(productId);
+                if (document.getElementById('reviewsPage')?.style.display !== 'none') {
+                    await loadReviewsPage(productId);
+                }
+            } catch (error) {
+                console.warn('[deleteSingleReview]', error);
+                showToast('Не удалось удалить отзыв');
             }
         }
 

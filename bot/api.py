@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.12.0"
+API_VERSION = "3C.13.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -2446,93 +2446,303 @@ async def delete_product(request):
         print(f"[delete_product] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
+def _review_rpc_error(error):
+    raw = str(error or "")
+    marker = "NEVO_ERROR:"
+    token = raw.split(marker, 1)[1].split("\n", 1)[0] if marker in raw else ""
+    code = token.split(":", 1)[0]
+    messages = {
+        "INVALID_REVIEW_TARGET": (400, "Некорректный товар или заказ"),
+        "INVALID_STARS": (400, "Оценка должна быть от 1 до 5"),
+        "PURCHASE_REQUIRED": (403, "Отзыв можно оставить только после получения товара"),
+        "PRODUCT_NOT_IN_ORDER": (403, "Этот товар не найден в завершённом заказе"),
+        "REVIEW_NOT_FOUND": (404, "Отзыв не найден"),
+    }
+    return messages.get(code, (500, "Не удалось безопасно сохранить отзыв"))
+
+
+def _public_review_row(row):
+    return {
+        "id": str(row.get("id") or ""),
+        "stars": int(row.get("stars") or 0),
+        "comment": row.get("comment") or None,
+        "author_name": str(row.get("author_name") or "Покупатель NEVO")[:80],
+        "verified_purchase": bool(row.get("verified_purchase")),
+        "created_at": row.get("created_at"),
+        "updated_at": row.get("updated_at"),
+    }
+
+
 async def check_reviews(request):
+    """Return the authenticated buyer's review state for exact order/product pairs."""
     try:
         data = await request.json()
-        init_data = data.get("init_data", "")
-        buyer_telegram_id, auth_error = parse_and_verify_init_data(init_data)
+        buyer_telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
         if auth_error or not buyer_telegram_id:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        product_names = data.get("product_names") or []
-        if not isinstance(product_names, list) or not product_names:
-            return web.json_response({"ok": True, "reviewed": []})
+        if check_rate_limit(f"reviews-check:{buyer_telegram_id}", max_calls=30, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
-        # Ограничим максимум 50 имён за один запрос
-        product_names = [str(n)[:300] for n in product_names[:50]]
+        raw_targets = data.get("items") or []
+        if not isinstance(raw_targets, list):
+            return web.json_response({"ok": False, "error": "Invalid items"}, status=400)
 
-        existing = supabase.table("reviews").select("product_name") \
-            .eq("buyer_telegram_id", str(buyer_telegram_id)) \
-            .in_("product_name", product_names) \
+        targets = []
+        seen = set()
+        for raw in raw_targets[:100]:
+            if not isinstance(raw, dict):
+                continue
+            order_id, order_error = _normalize_relation_id(raw.get("order_id"), "order_id")
+            product_id, product_error = _normalize_relation_id(raw.get("product_id"), "product_id")
+            if order_error or product_error:
+                continue
+            key = (order_id, product_id)
+            if key in seen:
+                continue
+            seen.add(key)
+            targets.append(key)
+
+        if not targets:
+            return web.json_response({"ok": True, "reviews": [], "api_version": API_VERSION})
+
+        order_ids = sorted({item[0] for item in targets})
+        product_ids = sorted({item[1] for item in targets})
+        result = (
+            supabase.table("reviews")
+            .select("id,source_order_id,product_id,stars,comment,created_at,updated_at")
+            .eq("buyer_telegram_id", str(buyer_telegram_id))
+            .eq("verified_purchase", True)
+            .in_("source_order_id", order_ids)
+            .in_("product_id", product_ids)
             .execute()
+        )
+        target_set = set(targets)
+        reviews = []
+        for row in result.data or []:
+            key = (str(row.get("source_order_id") or ""), str(row.get("product_id") or ""))
+            if key not in target_set:
+                continue
+            reviews.append({
+                "review_id": str(row.get("id") or ""),
+                "order_id": key[0],
+                "product_id": key[1],
+                "stars": int(row.get("stars") or 0),
+                "comment": row.get("comment") or None,
+                "created_at": row.get("created_at"),
+                "updated_at": row.get("updated_at"),
+            })
 
-        reviewed = list({r["product_name"] for r in (existing.data or [])})
-        return web.json_response({"ok": True, "reviewed": reviewed})
-
-    except Exception as e:
-        print(f"[check_reviews] error: {e}", flush=True)
+        return web.json_response({"ok": True, "reviews": reviews, "api_version": API_VERSION})
+    except Exception as error:
+        print(f"[check_reviews] error: {error}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 
 async def submit_review(request):
+    """Create or edit one verified review through an atomic PostgreSQL RPC."""
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
-        buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
-        if error:
+        buyer_telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error or not buyer_telegram_id:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
-        buyer_telegram_id = str(buyer_telegram_id)
 
-        product_name = (data.get("product_name") or "").strip()[:300]
-        stars = data.get("stars")
-        comment = (data.get("comment") or "").strip()[:2000] or None
-        order_id = (data.get("order_id") or None)
+        if check_rate_limit(f"review-save:{buyer_telegram_id}", max_calls=15, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
-        if not product_name:
-            return web.json_response({"ok": False, "error": "Missing product_name"}, status=400)
+        order_id, order_error = _normalize_relation_id(data.get("order_id"), "order_id")
+        product_id, product_error = _normalize_relation_id(data.get("product_id"), "product_id")
+        if order_error or product_error:
+            return web.json_response({"ok": False, "error": "Invalid review target"}, status=400)
+
         try:
-            stars = int(stars)
-            assert 1 <= stars <= 5
-        except:
+            stars = int(data.get("stars"))
+        except (TypeError, ValueError):
+            stars = 0
+        if not 1 <= stars <= 5:
             return web.json_response({"ok": False, "error": "Invalid stars"}, status=400)
 
-        # Проверяем что покупатель реально купил этот товар
-        orders = supabase.table("orders").select("id, items, status") \
-            .eq("buyer_telegram_id", buyer_telegram_id) \
-            .in_("status", ["✔️ Выполнен", "done", "Выполнен"]) \
-            .execute()
+        comment = str(data.get("comment") or "").strip()[:2000] or None
 
-        has_bought = False
-        for order in (orders.data or []):
-            for item in (order.get("items") or []):
-                if item.get("name") == product_name:
-                    has_bought = True
-                    break
+        try:
+            response = supabase.rpc(
+                "nevo_save_verified_review",
+                {
+                    "p_buyer_telegram_id": str(buyer_telegram_id),
+                    "p_order_id": order_id,
+                    "p_product_id": product_id,
+                    "p_stars": stars,
+                    "p_comment": comment,
+                },
+            ).execute()
+            payload = _rpc_json_payload(response)
+        except Exception as rpc_error:
+            status, message = _review_rpc_error(rpc_error)
+            print(f"[submit_review] rpc error: {rpc_error}", flush=True)
+            return web.json_response({"ok": False, "error": message}, status=status)
 
-        if not has_bought:
-            return web.json_response({"ok": False, "error": "Purchase required"}, status=403)
-
-        # Проверяем нет ли уже отзыва от этого покупателя на этот товар
-        existing = supabase.table("reviews").select("id") \
-            .eq("buyer_telegram_id", buyer_telegram_id) \
-            .eq("product_name", product_name) \
-            .execute()
-        if existing.data:
-            return web.json_response({"ok": False, "error": "Already reviewed"}, status=409)
-
-        supabase.table("reviews").insert({
-            "product_name": product_name,
-            "buyer_telegram_id": buyer_telegram_id,
-            "stars": stars,
-            "comment": comment,
-            "order_id": order_id,
-        }).execute()
-
-        return web.json_response({"ok": True})
-
-    except Exception as e:
-        print(f"[submit_review] error: {e}", flush=True)
+        return web.json_response({
+            "ok": True,
+            "review": payload,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[submit_review] error: {error}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def delete_review(request):
+    """Delete only the authenticated buyer's own verified review."""
+    try:
+        data = await request.json()
+        buyer_telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error or not buyer_telegram_id:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"review-delete:{buyer_telegram_id}", max_calls=10, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        review_id, review_error = _normalize_relation_id(data.get("review_id"), "review_id")
+        if review_error:
+            return web.json_response({"ok": False, "error": "Invalid review_id"}, status=400)
+
+        try:
+            response = supabase.rpc(
+                "nevo_delete_verified_review",
+                {
+                    "p_buyer_telegram_id": str(buyer_telegram_id),
+                    "p_review_id": review_id,
+                },
+            ).execute()
+            payload = _rpc_json_payload(response)
+        except Exception as rpc_error:
+            status, message = _review_rpc_error(rpc_error)
+            print(f"[delete_review] rpc error: {rpc_error}", flush=True)
+            return web.json_response({"ok": False, "error": message}, status=status)
+
+        return web.json_response({"ok": True, "review": payload, "api_version": API_VERSION})
+    except Exception as error:
+        print(f"[delete_review] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def public_reviews(request):
+    """Return sanitized public reviews and aggregate ratings without Telegram ids."""
+    try:
+        if check_rate_limit(f"reviews-public:{client_ip(request)}", max_calls=120, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        data = await request.json()
+        raw_product_ids = data.get("product_ids")
+        if raw_product_ids is None and data.get("product_id") not in (None, ""):
+            raw_product_ids = [data.get("product_id")]
+        if raw_product_ids is None:
+            raw_product_ids = []
+        if not isinstance(raw_product_ids, list):
+            return web.json_response({"ok": False, "error": "Invalid product_ids"}, status=400)
+
+        product_ids = []
+        seen = set()
+        for raw_id in raw_product_ids[:100]:
+            product_id, product_error = _normalize_relation_id(raw_id, "product_id")
+            if product_error or product_id in seen:
+                continue
+            seen.add(product_id)
+            product_ids.append(product_id)
+
+        seller_id = None
+        if data.get("seller_id") not in (None, ""):
+            seller_id, seller_error = _normalize_relation_id(data.get("seller_id"), "seller_id")
+            if seller_error:
+                return web.json_response({"ok": False, "error": "Invalid seller_id"}, status=400)
+
+        summaries = {}
+        if product_ids:
+            product_result = (
+                supabase.table("products")
+                .select("id,seller_id,rating_avg,reviews_count")
+                .in_("id", product_ids)
+                .execute()
+            )
+            for product in product_result.data or []:
+                pid = str(product.get("id") or "")
+                summaries[pid] = {
+                    "product_id": pid,
+                    "seller_id": str(product.get("seller_id") or ""),
+                    "rating_avg": float(product.get("rating_avg") or 0),
+                    "reviews_count": int(product.get("reviews_count") or 0),
+                }
+
+        seller_summary = None
+        if seller_id:
+            seller_result = (
+                supabase.table("sellers")
+                .select("id,rating_avg,reviews_count")
+                .eq("id", seller_id)
+                .limit(1)
+                .execute()
+            )
+            if seller_result.data:
+                seller = seller_result.data[0]
+                seller_summary = {
+                    "seller_id": str(seller.get("id") or ""),
+                    "rating_avg": float(seller.get("rating_avg") or 0),
+                    "reviews_count": int(seller.get("reviews_count") or 0),
+                }
+
+        reviews = []
+        single_product_id = product_ids[0] if len(product_ids) == 1 else None
+        include_reviews = bool(data.get("include_reviews", single_product_id is not None))
+        if single_product_id and include_reviews:
+            limit = _bounded_int(data.get("limit"), default=50, minimum=1, maximum=100)
+            offset = _bounded_int(data.get("offset"), default=0, minimum=0, maximum=10000)
+            review_result = (
+                supabase.table("reviews")
+                .select("id,stars,comment,author_name,verified_purchase,created_at,updated_at")
+                .eq("product_id", single_product_id)
+                .eq("verified_purchase", True)
+                .eq("is_visible", True)
+                .order("created_at", desc=True)
+                .range(offset, offset + limit - 1)
+                .execute()
+            )
+            reviews = [_public_review_row(row) for row in (review_result.data or [])]
+
+            distribution = {str(star): 0 for star in range(1, 6)}
+            page_size = 1000
+            page_offset = 0
+            while page_offset < 50_000:
+                stars_result = (
+                    supabase.table("reviews")
+                    .select("stars")
+                    .eq("product_id", single_product_id)
+                    .eq("verified_purchase", True)
+                    .eq("is_visible", True)
+                    .range(page_offset, page_offset + page_size - 1)
+                    .execute()
+                )
+                star_rows = stars_result.data or []
+                for row in star_rows:
+                    star = int(row.get("stars") or 0)
+                    if 1 <= star <= 5:
+                        distribution[str(star)] += 1
+                if len(star_rows) < page_size:
+                    break
+                page_offset += page_size
+            if single_product_id in summaries:
+                summaries[single_product_id]["distribution"] = distribution
+
+        return web.json_response({
+            "ok": True,
+            "summaries": summaries,
+            "seller_summary": seller_summary,
+            "reviews": reviews,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[public_reviews] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 
 async def heartbeat(request):
     try:
@@ -2952,23 +3162,29 @@ async def seller_orders(request):
 
 
 async def review_eligibility(request):
-    """Check purchase eligibility without exposing the buyer's orders to JS."""
+    """Resolve a completed purchase and any editable review for one product."""
     try:
         data = await request.json()
         buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
-        if error:
+        if error or not buyer_telegram_id:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"review-eligibility:{buyer_telegram_id}", max_calls=30, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
-        product_id = str(data.get("product_id") or "").strip()
-        if not product_id:
+        product_id, product_error = _normalize_relation_id(data.get("product_id"), "product_id")
+        if product_error:
             return web.json_response({"ok": False, "error": "Missing product_id"}, status=400)
+
+        requested_order_id = None
+        if data.get("order_id") not in (None, ""):
+            requested_order_id, order_error = _normalize_relation_id(data.get("order_id"), "order_id")
+            if order_error:
+                return web.json_response({"ok": False, "error": "Invalid order_id"}, status=400)
 
         product_result = (
             supabase.table("products")
-            .select("id,name")
+            .select("id,name,seller_id")
             .eq("id", product_id)
             .limit(1)
             .execute()
@@ -2977,48 +3193,90 @@ async def review_eligibility(request):
         if not product:
             return web.json_response({"ok": False, "error": "Product not found"}, status=404)
 
-        product_name = str(product.get("name") or "").strip()
-        orders_result = (
+        order_query = (
             supabase.table("orders")
-            .select("id,items,status")
+            .select("id,seller_id,items,status,created_at")
             .eq("buyer_telegram_id", str(buyer_telegram_id))
             .in_("status", COMPLETED_ORDER_STATUSES)
-            .order("created_at", desc=True)
-            .limit(200)
-            .execute()
         )
+        if requested_order_id:
+            order_query = order_query.eq("id", requested_order_id)
+        orders_result = order_query.order("created_at", desc=True).limit(200).execute()
 
-        eligible = False
-        matched_order_id = None
+        product_name = str(product.get("name") or "").strip()
+        product_seller_id = str(product.get("seller_id") or "")
+        eligible_orders = []
         for order in orders_result.data or []:
+            if str(order.get("seller_id") or "") != product_seller_id:
+                continue
+            matched = False
             for item in order.get("items") or []:
                 item_id = str(item.get("id") or "").strip()
                 legacy_name_match = not item_id and str(item.get("name") or "").strip() == product_name
                 if item_id == product_id or legacy_name_match:
-                    eligible = True
-                    matched_order_id = order.get("id")
+                    matched = True
                     break
-            if eligible:
-                break
+            if matched:
+                eligible_orders.append(str(order.get("id") or ""))
 
-        existing_result = (
+        if not eligible_orders:
+            return web.json_response({
+                "ok": True,
+                "eligible": False,
+                "already_reviewed": False,
+                "can_create": False,
+                "order_id": None,
+                "review": None,
+                "api_version": API_VERSION,
+            })
+
+        reviews_result = (
             supabase.table("reviews")
-            .select("id")
+            .select("id,source_order_id,stars,comment,created_at,updated_at")
             .eq("buyer_telegram_id", str(buyer_telegram_id))
-            .eq("product_name", product_name)
-            .limit(1)
+            .eq("product_id", product_id)
+            .eq("verified_purchase", True)
+            .in_("source_order_id", eligible_orders)
             .execute()
         )
+        reviews_by_order = {
+            str(row.get("source_order_id") or ""): row
+            for row in (reviews_result.data or [])
+        }
+
+        target_order_id = None
+        target_review = None
+        for order_id in eligible_orders:
+            if order_id not in reviews_by_order:
+                target_order_id = order_id
+                break
+        if target_order_id is None:
+            target_order_id = eligible_orders[0]
+            target_review = reviews_by_order.get(target_order_id)
+
+        review_payload = None
+        if target_review:
+            review_payload = {
+                "review_id": str(target_review.get("id") or ""),
+                "order_id": target_order_id,
+                "product_id": product_id,
+                "stars": int(target_review.get("stars") or 0),
+                "comment": target_review.get("comment") or None,
+                "created_at": target_review.get("created_at"),
+                "updated_at": target_review.get("updated_at"),
+            }
 
         return web.json_response({
             "ok": True,
-            "eligible": eligible,
-            "already_reviewed": bool(existing_result.data),
-            "order_id": matched_order_id,
+            "eligible": True,
+            "already_reviewed": bool(target_review),
+            "can_create": target_review is None,
+            "order_id": target_order_id,
+            "review": review_payload,
             "api_version": API_VERSION,
         })
-    except Exception as e:
-        print(f"[review_eligibility] error: {e}", flush=True)
+    except Exception as error:
+        print(f"[review_eligibility] error: {error}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -4751,11 +5009,16 @@ async def health(request):
             "mode": "size-color-sku-matrix",
             "max_variants_per_product": MAX_PRODUCT_VARIANTS,
         },
+        "reviews": {
+            "mode": "verified-order-product-seller",
+            "public_reads": "sanitized-backend",
+            "editing": "owner-upsert",
+        },
     })
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix reviews=verified-order-linked stars=recurring-monthly+annual",
     flush=True,
 )
 
@@ -4793,8 +5056,13 @@ app.router.add_route('OPTIONS', '/update-product', lambda r: web.Response())
 app.router.add_post("/delete-product", delete_product)
 app.router.add_route('OPTIONS', '/delete-product', lambda r: web.Response())
 app.router.add_post("/submit-review", submit_review)
-app.router.add_post("/reviews/check", check_reviews)
 app.router.add_route('OPTIONS', '/submit-review', lambda r: web.Response())
+app.router.add_post("/reviews/check", check_reviews)
+app.router.add_route('OPTIONS', '/reviews/check', lambda r: web.Response())
+app.router.add_post("/reviews/public", public_reviews)
+app.router.add_route('OPTIONS', '/reviews/public', lambda r: web.Response())
+app.router.add_post("/reviews/delete", delete_review)
+app.router.add_route('OPTIONS', '/reviews/delete', lambda r: web.Response())
 app.router.add_post("/heartbeat", heartbeat)
 app.router.add_route('OPTIONS', '/heartbeat', lambda r: web.Response())
 app.router.add_post("/seller-profile", get_seller_profile)
