@@ -13,81 +13,126 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/superadmin.css">
-    <script src="./js/nevo-icons.js?v=3C.6.16" defer></script>
+    <script src="./js/nevo-icons.js?v=3C.6.17" defer></script>
 </head>
-<body data-build="3C.6.16-superadmin-design">
+<body data-build="3C.6.17-superadmin-light">
 
 <div class="header">
     <div class="brand-lockup">
-        <div class="brand-mark"><i data-lucide="command"></i></div>
-        <div class="header-logo">NEVO <span>Control Center</span></div>
-    </div>
-    <div class="header-badge">Система активна</div>
-</div>
-
-<div class="container" id="mainContent" style="display:none;">
-    <div class="page-intro">
-        <div>
-            <div class="page-eyebrow">Superadmin workspace</div>
-            <h1 class="page-title">Центр управления</h1>
-            <p class="page-subtitle">Продавцы, заявки, заказы и состояние платформы в одном месте.</p>
+        <div class="brand-mark" aria-hidden="true"><i data-lucide="shield-check"></i></div>
+        <div class="header-copy">
+            <div class="header-logo">NEVO</div>
+            <div class="header-caption">Суперадминка</div>
         </div>
     </div>
+    <button class="header-action" type="button" onclick="switchTab('pending')" aria-label="Открыть заявки">
+        <i data-lucide="bell"></i>
+        <span class="header-action-badge" id="headerPendingBadge" hidden>0</span>
+    </button>
+</div>
 
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('overview')">
-            <i data-lucide="layout-dashboard"></i>Обзор
-        </button>
-        <button class="tab-btn" onclick="switchTab('sellers')">
-            <i data-lucide="store"></i>Продавцы
-        </button>
-        <button class="tab-btn" onclick="switchTab('pending')">
-            <i data-lucide="user-round-check"></i>Заявки
-        </button>
-        <button class="tab-btn" onclick="switchTab('orders')">
-            <i data-lucide="package-check"></i>Заказы
-        </button>
-    </div>
+<main class="container" id="mainContent" style="display:none;">
+    <header class="page-intro">
+        <div>
+            <div class="page-eyebrow" id="pageEyebrow">Панель управления</div>
+            <h1 class="page-title" id="pageTitle">Обзор</h1>
+            <p class="page-subtitle" id="pageSubtitle">Главные показатели и состояние платформы.</p>
+        </div>
+    </header>
 
     <!-- ОБЗОР -->
-    <div class="tab-content active" id="tab-overview">
+    <section class="tab-content active" id="tab-overview" aria-labelledby="pageTitle">
         <div class="stats-grid" id="overviewStats">
-            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="store"></i></div></div><div class="stat-value" id="statSellers">—</div><div class="stat-label">Активных продавцов</div></div>
-            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="package-check"></i></div></div><div class="stat-value" id="statOrders">—</div><div class="stat-label">Всего заказов</div></div>
-            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="chart-no-axes-combined"></i></div></div><div class="stat-value" id="statRevenue">—</div><div class="stat-label">Оборот, ₽</div></div>
-            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="user-round-plus"></i></div></div><div class="stat-value" id="statPending">—</div><div class="stat-label">Новых заявок</div></div>
-            <div class="stat-card"><div class="stat-top"><div class="stat-icon"><i data-lucide="radio"></i></div></div><div class="stat-value" id="statOnline">0</div><div class="stat-label">Онлайн сейчас</div></div>
+            <article class="stat-card">
+                <div class="stat-icon"><i data-lucide="store"></i></div>
+                <div class="stat-value" id="statSellers">—</div>
+                <div class="stat-label">Продавцы</div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon"><i data-lucide="package-check"></i></div>
+                <div class="stat-value" id="statOrders">—</div>
+                <div class="stat-label">Заказы</div>
+            </article>
+            <article class="stat-card stat-card-wide">
+                <div class="stat-icon"><i data-lucide="chart-no-axes-combined"></i></div>
+                <div class="stat-value" id="statRevenue">—</div>
+                <div class="stat-label">Оборот, ₽</div>
+            </article>
+            <article class="stat-card stat-card-attention" onclick="switchTab('pending')" role="button" tabindex="0">
+                <div class="stat-icon"><i data-lucide="user-round-plus"></i></div>
+                <div class="stat-value" id="statPending">—</div>
+                <div class="stat-label">Новые заявки</div>
+            </article>
         </div>
-        <div class="section-title">Топ продавцов по заказам</div>
-        <div id="topSellers"><div class="empty">Загрузка...</div></div>
-    </div>
+
+        <button class="system-strip" type="button" onclick="loadOnlineCount()">
+            <span class="system-strip-icon"><i data-lucide="radio"></i></span>
+            <span class="system-strip-copy">
+                <strong>Платформа работает</strong>
+                <small>Онлайн сейчас</small>
+            </span>
+            <span class="system-strip-value" id="statOnline">0</span>
+        </button>
+
+        <div class="section-heading">
+            <div>
+                <div class="section-title">Топ продавцов</div>
+                <div class="section-subtitle">По количеству заказов</div>
+            </div>
+            <button class="section-link" type="button" onclick="switchTab('sellers')">Все</button>
+        </div>
+        <div class="list-surface" id="topSellers"><div class="empty">Загрузка...</div></div>
+    </section>
 
     <!-- ПРОДАВЦЫ -->
-    <div class="tab-content" id="tab-sellers">
-        <input class="search-input" id="sellersSearch" placeholder="Поиск по магазину или имени..." oninput="filterSellers(this.value)">
+    <section class="tab-content" id="tab-sellers" aria-labelledby="pageTitle">
+        <label class="search-box" for="sellersSearch">
+            <i data-lucide="search"></i>
+            <input class="search-input" id="sellersSearch" placeholder="Магазин, имя или username" oninput="filterSellers(this.value)">
+        </label>
         <div id="sellersList"><div class="empty">Загрузка...</div></div>
-    </div>
-
-    <!-- ЗАЯВКИ -->
-    <div class="tab-content" id="tab-pending">
-        <div id="pendingList"><div class="empty">Загрузка...</div></div>
-    </div>
+    </section>
 
     <!-- ЗАКАЗЫ -->
-    <div class="tab-content" id="tab-orders">
+    <section class="tab-content" id="tab-orders" aria-labelledby="pageTitle">
         <div id="allOrdersList"><div class="empty">Загрузка...</div></div>
-    </div>
-</div>
+    </section>
+
+    <!-- ЗАЯВКИ -->
+    <section class="tab-content" id="tab-pending" aria-labelledby="pageTitle">
+        <div class="attention-note">
+            <i data-lucide="circle-alert"></i>
+            <span>Перед одобрением проверь описание магазина и Telegram-профиль продавца.</span>
+        </div>
+        <div id="pendingList"><div class="empty">Загрузка...</div></div>
+    </section>
+</main>
+
+<nav class="bottom-tabs" id="bottomTabs" aria-label="Навигация суперадминки" hidden>
+    <button class="tab-btn active" data-tab="overview" type="button" onclick="switchTab('overview')">
+        <i data-lucide="layout-dashboard"></i><span>Обзор</span>
+    </button>
+    <button class="tab-btn" data-tab="sellers" type="button" onclick="switchTab('sellers')">
+        <i data-lucide="store"></i><span>Продавцы</span>
+    </button>
+    <button class="tab-btn" data-tab="orders" type="button" onclick="switchTab('orders')">
+        <i data-lucide="package"></i><span>Заказы</span>
+    </button>
+    <button class="tab-btn" data-tab="pending" type="button" onclick="switchTab('pending')">
+        <i data-lucide="user-round-check"></i><span>Заявки</span>
+        <em class="nav-badge" id="navPendingBadge" hidden>0</em>
+    </button>
+</nav>
 
 <div id="accessDenied" style="display:none;">
     <div class="access-denied">
         <div class="access-denied-icon"><i data-lucide="shield-alert"></i></div>
         <div class="access-denied-title">Доступ запрещён</div>
-        <div class="access-denied-sub">Эта страница только для администратора</div>
+        <div class="access-denied-sub">Эта страница доступна только суперадминистратору NEVO.</div>
     </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
     const tg = initTelegramWebApp({ expand: true });
@@ -132,6 +177,7 @@
             await superadminRequest('access');
             document.getElementById('accessDenied').style.display = 'none';
             document.getElementById('mainContent').style.display = 'block';
+            document.getElementById('bottomTabs').hidden = false;
             await Promise.allSettled([loadOverview(), loadOnlineCount()]);
             if (!onlineInterval) {
                 onlineInterval = setInterval(loadOnlineCount, 15000);
@@ -142,6 +188,7 @@
         }
 
         document.getElementById('mainContent').style.display = 'none';
+        document.getElementById('bottomTabs').hidden = true;
         document.getElementById('accessDenied').style.display = 'flex';
     }
 
@@ -161,21 +208,58 @@
     let _pendingLoaded = false;
     let _allOrdersLoaded = false;
 
+const TAB_COPY = {
+        overview: ['Панель управления', 'Обзор', 'Главные показатели и состояние платформы.'],
+        sellers: ['Управление', 'Продавцы', 'Магазины, тарифы и статусы продавцов.'],
+        orders: ['Операции', 'Заказы', 'Все заказы платформы в одном списке.'],
+        pending: ['Проверка', 'Заявки', 'Новые магазины, ожидающие решения.']
+    };
+
     function switchTab(tab) {
-        document.querySelectorAll('.tab-btn').forEach((btn, i) => {
-            btn.classList.toggle('active',
-                (i === 0 && tab === 'overview') ||
-                (i === 1 && tab === 'sellers') ||
-                (i === 2 && tab === 'pending') ||
-                (i === 3 && tab === 'orders')
-            );
+        const safeTab = TAB_COPY[tab] ? tab : 'overview';
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === safeTab);
         });
-        ['overview','sellers','pending','orders'].forEach(t => {
-            document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+        Object.keys(TAB_COPY).forEach(name => {
+            const panel = document.getElementById(`tab-${name}`);
+            if (panel) panel.classList.toggle('active', name === safeTab);
         });
-        if (tab === 'sellers' && !_sellersLoaded) { _sellersLoaded = true; loadSellers(); }
-        if (tab === 'pending' && !_pendingLoaded) { _pendingLoaded = true; loadPending(); }
-        if (tab === 'orders' && !_allOrdersLoaded) { _allOrdersLoaded = true; loadAllOrders(); }
+
+        const [eyebrow, title, subtitle] = TAB_COPY[safeTab];
+        document.getElementById('pageEyebrow').textContent = eyebrow;
+        document.getElementById('pageTitle').textContent = title;
+        document.getElementById('pageSubtitle').textContent = subtitle;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (safeTab === 'sellers' && !_sellersLoaded) { _sellersLoaded = true; loadSellers(); }
+        if (safeTab === 'pending' && !_pendingLoaded) { _pendingLoaded = true; loadPending(); }
+        if (safeTab === 'orders' && !_allOrdersLoaded) { _allOrdersLoaded = true; loadAllOrders(); }
+    }
+
+function formatPlan(plan) {
+        if (plan === 'pro') return 'Pro';
+        if (plan === 'basic') return 'Business';
+        if (plan === 'vip') return 'VIP';
+        return 'Free';
+    }
+
+    function formatOrderStatus(status) {
+        const key = String(status || 'pending').toLowerCase();
+        const map = {
+            pending: ['Новый', 'status-new'],
+            new: ['Новый', 'status-new'],
+            processing: ['В сборке', 'status-processing'],
+            assembling: ['В сборке', 'status-processing'],
+            ready: ['Готов', 'status-ready'],
+            shipped: ['Отправлен', 'status-shipped'],
+            delivered: ['Выполнен', 'status-done'],
+            completed: ['Выполнен', 'status-done'],
+            done: ['Выполнен', 'status-done'],
+            cancelled: ['Отменён', 'status-cancelled'],
+            canceled: ['Отменён', 'status-cancelled'],
+            refunded: ['Возврат', 'status-refund']
+        };
+        return map[key] || [key || 'Новый', 'status-processing'];
     }
 
     async function loadOverview() {
@@ -191,7 +275,14 @@
             document.getElementById('statRevenue').innerText = revenue >= 1000
                 ? `${Math.round(revenue / 1000)}K`
                 : revenue.toLocaleString('ru-RU');
-            document.getElementById('statPending').innerText = Number(stats.pending || 0);
+            const pendingCount = Number(stats.pending || 0);
+            document.getElementById('statPending').innerText = pendingCount;
+            ['headerPendingBadge', 'navPendingBadge'].forEach(id => {
+                const badge = document.getElementById(id);
+                if (!badge) return;
+                badge.textContent = pendingCount > 99 ? '99+' : String(pendingCount);
+                badge.hidden = pendingCount < 1;
+            });
 
             if (!top.length) {
                 topEl.innerHTML = '<div class="empty">Нет данных</div>';
@@ -199,24 +290,23 @@
             }
 
             topEl.innerHTML = top.map((s, i) => `
-                <div class="card">
-                    <div class="card-header">
-                        <div>
-                            <div class="card-title">${i + 1}. ${escHtml(s.shop_name || 'Магазин')}</div>
-                            <div class="card-sub">${escHtml(s.name || '—')}</div>
-                        </div>
-                        <div style="text-align:right;">
-                            <div style="font-size:21px;font-weight:900;color:#8B8DF8;">${Number(s.order_count || 0)}</div>
-                            <div style="font-size:11px;color:#8E99B5;">заказов</div>
-                        </div>
+                <article class="rank-row">
+                    <div class="rank-number">${i + 1}</div>
+                    <div class="rank-avatar">${escHtml((s.shop_name || '?').charAt(0).toUpperCase())}</div>
+                    <div class="rank-copy">
+                        <div class="rank-name">${escHtml(s.shop_name || 'Магазин')}</div>
+                        <div class="rank-meta">${escHtml(s.name || '—')} · ${escHtml(formatPlan(s.plan))}</div>
                     </div>
-                    <div class="row"><span class="row-label">Тариф</span><span class="row-value">${escHtml(s.plan || 'free')}</span></div>
-                </div>
+                    <div class="rank-result">
+                        <strong>${Number(s.order_count || 0)}</strong>
+                        <span>заказов</span>
+                    </div>
+                </article>
             `).join('');
         } catch (e) {
             console.error('[overview]', e);
             topEl.innerHTML = '<div class="empty">Не удалось загрузить обзор</div>';
-            showToast('Не удалось загрузить данные HQ');
+            showToast('Не удалось загрузить обзор');
         }
     }
 
@@ -233,66 +323,81 @@
         }
     }
 
-    function renderSellers(sellers) {
+function renderSellers(sellers) {
         const list = document.getElementById('sellersList');
-        if (!sellers.length) { list.innerHTML = '<div class="empty">Продавцов нет</div>'; return; }
+        if (!sellers.length) {
+            list.innerHTML = '<div class="empty">Продавцов нет</div>';
+            return;
+        }
+
         list.innerHTML = sellers.map(s => {
-            const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : s.status === 'blocked' ? 'badge-rejected' : 'badge-rejected';
-const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : s.status === 'blocked' ? 'Заблокирован' : 'Отклонён';
-            const planBadge = s.plan === 'pro' ? 'badge-pro' : s.plan === 'basic' ? 'badge-basic' : 'badge-free';
-            const planText = s.plan === 'pro' ? 'Pro' : s.plan === 'basic' ? 'Бизнес' : s.plan === 'vip' ? 'VIP' : 'Free';
+            const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : 'badge-rejected';
+            const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : s.status === 'blocked' ? 'Заблокирован' : 'Отклонён';
+            const planBadge = s.plan === 'pro' || s.plan === 'vip' ? 'badge-pro' : s.plan === 'basic' ? 'badge-basic' : 'badge-free';
+            const logo = safeHttpsUrl(s.logo);
+            const username = safeTelegramUsername(s.username);
+            const telegramId = inlineJsArg(s.telegram_id);
+            const shopName = inlineJsArg(s.shop_name);
+
             return `
-            <div class="card">
-                <div class="card-header">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                        ${safeHttpsUrl(s.logo) ? `<img src="${escHtml(safeHttpsUrl(s.logo))}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">` : `<div style="width:40px;height:40px;border-radius:50%;background:#1D2742;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#8B8DF8;">${escHtml((s.shop_name||'?').charAt(0))}</div>`}
-                        <div>
-                            <div class="card-title">${escHtml(s.shop_name)}</div>
-                            <div class="card-sub">${escHtml(s.name)} · @${escHtml(s.username || '—')}</div>
+            <article class="seller-card">
+                <div class="seller-main">
+                    ${logo
+                        ? `<img class="seller-avatar" src="${escHtml(logo)}" alt="">`
+                        : `<div class="seller-avatar seller-avatar-fallback">${escHtml((s.shop_name || '?').charAt(0).toUpperCase())}</div>`}
+                    <div class="seller-copy">
+                        <div class="seller-title">${escHtml(s.shop_name || 'Магазин')}</div>
+                        <div class="seller-meta">${escHtml(s.name || '—')}${username ? ` · @${escHtml(username)}` : ''}</div>
+                    </div>
+                    <div class="seller-badges">
+                        <span class="badge ${statusBadge}">${statusText}</span>
+                        <span class="badge ${planBadge}">${escHtml(formatPlan(s.plan))}</span>
+                    </div>
+                </div>
+
+                <div class="seller-facts">
+                    <div><span>Telegram ID</span><strong>${escHtml(s.telegram_id)}</strong></div>
+                    <div><span>Описание</span><strong>${escHtml(s.description || '—')}</strong></div>
+                </div>
+
+                <details class="seller-controls">
+                    <summary>
+                        <span><i data-lucide="settings-2"></i>Управление магазином</span>
+                        <i data-lucide="chevron-down"></i>
+                    </summary>
+                    <div class="seller-controls-body">
+                        <div class="control-grid">
+                            ${username
+                                ? `<button class="btn btn-secondary" onclick="window.open('https://t.me/${username}', '_blank', 'noopener,noreferrer')"><i data-lucide="message-square"></i>Написать</button>`
+                                : `<button class="btn btn-secondary" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')"><i data-lucide="message-square"></i>Написать</button>`}
+                            <button class="btn btn-primary-soft" onclick="openSellerAdmin(${inlineJsArg(s.id)})"><i data-lucide="external-link"></i>Открыть админку</button>
+                        </div>
+
+                        <label class="plan-control">
+                            <span>Изменить тариф</span>
+                            <select onchange="changePlan(${telegramId}, this.value, this)">
+                                <option value="" disabled selected>Выберите тариф</option>
+                                <option value="free">Free</option>
+                                <option value="basic">Business</option>
+                                <option value="pro">Pro</option>
+                                <option value="vip">VIP</option>
+                            </select>
+                        </label>
+
+                        <div class="control-grid control-grid-danger">
+                            ${s.status === 'pending' ? `
+                                <button class="btn btn-approve" onclick="approveSeller(${telegramId}, ${shopName})"><i data-lucide="check"></i>Одобрить</button>
+                                <button class="btn btn-reject" onclick="rejectSeller(${telegramId})"><i data-lucide="x"></i>Отклонить</button>` : ''}
+                            ${s.status === 'active' ? `<button class="btn btn-reject" onclick="blockSeller(${telegramId}, ${shopName})"><i data-lucide="ban"></i>Заблокировать</button>` : ''}
+                            ${s.status === 'blocked' ? `<button class="btn btn-approve" onclick="unblockSeller(${telegramId}, ${shopName})"><i data-lucide="check"></i>Разблокировать</button>` : ''}
+                            <button class="btn btn-danger-ghost" onclick="deleteSeller(${telegramId}, ${shopName})"><i data-lucide="trash-2"></i>Удалить</button>
                         </div>
                     </div>
-                    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
-                        <span class="badge ${statusBadge}">${statusText}</span>
-                        <span class="badge ${planBadge}">${planText}</span>
-                    </div>
-                </div>
-                <div class="divider"></div>
-                <div class="row"><span class="row-label">Telegram ID</span><span class="row-value">${escHtml(s.telegram_id)}</span></div>
-                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${escHtml(s.description || '—')}</span></div>
-                <div class="divider"></div>
-               <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-    ${safeTelegramUsername(s.username) ? `<button class="btn btn-msg" onclick="window.open('https://t.me/${safeTelegramUsername(s.username)}', '_blank', 'noopener,noreferrer')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>` : `<button class="btn btn-msg" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="message-square" style="width:26px;height:26px;"></i>Написать</button>`}
-
-    <button class="btn btn-msg" onclick="openSellerAdmin(${inlineJsArg(s.id)})" style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="pencil" style="width:26px;height:26px;"></i>Управлять товарами</button>
-
-    <select onchange="changePlan(${inlineJsArg(s.telegram_id)}, this.value, this)" style="border-radius:8px;padding:7px 10px;font-size:12px;font-family:'Manrope',sans-serif;cursor:pointer;">
-                        <option value="" disabled selected>Сменить тариф</option>
-                        <option value="free">Free</option>
-                        <option value="basic">Бизнес</option>
-                        <option value="pro">Pro (вечный)</option>
-                        <option value="vip">VIP</option>
-                    </select>
-                    ${s.status === 'pending' ? `
-                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="check" style="width:26px;height:26px;"></i>Одобрить
-</button>
-<button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(s.telegram_id)})" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="x" style="width:26px;height:26px;"></i>Отклонить
-</button>` : ''}${s.status === 'active' ? `
-<button class="btn btn-reject" onclick="blockSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="ban" style="width:26px;height:26px;"></i>Заблокировать
-</button>` : ''}
-${s.status === 'blocked' ? `
-<button class="btn btn-approve" onclick="unblockSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="check" style="width:26px;height:26px;"></i>Разблокировать
-</button>` : ''}
-<button class="btn btn-reject" onclick="deleteSeller(${inlineJsArg(s.telegram_id)}, ${inlineJsArg(s.shop_name)})" style="display:inline-flex;align-items:center;gap:5px;">
-    <i data-lucide="trash-2" style="width:26px;height:26px;"></i>Удалить
-</button>
-                </div>
-            </div>`;
+                </details>
+            </article>`;
         }).join('');
-    }   
+        if (window.renderLucide) window.renderLucide();
+    }
 
     function filterSellers(query) {
         const q = query.trim().toLowerCase();
@@ -326,40 +431,38 @@ ${s.status === 'blocked' ? `
 
         list.innerHTML = data.map(s => {
             const tid = String(s.telegram_id || '');
-            const regDate = s.created_at ? new Date(s.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+            const regDate = s.created_at ? new Date(s.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' }) : '—';
             const flags = flaggedIds[tid] || [];
             const wasBlocked = flags.includes('blocked');
             const wasRejected = flags.includes('rejected');
-            let warningHtml = '';
-            if (wasBlocked || wasRejected) {
-                const label = wasBlocked ? 'РАНЕЕ БЛОКИРОВАЛСЯ' : 'РАНЕЕ ОТКЛОНЁН';
-                warningHtml = `<div style="margin:10px 0;padding:8px 10px;border-radius:8px;background:rgba(231,76,60,0.15);border:1px solid rgba(231,76,60,0.4);color:#e74c3c;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;"><i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>${label} (тот же Telegram ID)</div>`;
-            }
             const safeUsername = safeTelegramUsername(s.username);
-            const usernameHtml = safeUsername
-                ? `<a href="https://t.me/${safeUsername}" target="_blank" rel="noopener noreferrer" style="color:#8B8DF8;text-decoration:none;">@${escHtml(safeUsername)}</a>`
-                : '<span style="color:#8E99B5;">без username</span>';
+            const warningHtml = (wasBlocked || wasRejected)
+                ? `<div class="history-warning"><i data-lucide="triangle-alert"></i>${wasBlocked ? 'Этот Telegram ID уже блокировался' : 'Этот Telegram ID уже отклонялся'}</div>`
+                : '';
+
             return `
-            <div class="card"${(wasBlocked || wasRejected) ? ' style="border-color:rgba(231,76,60,0.4);"' : ''}>
-                <div class="card-header">
-                    <div>
-                        <div class="card-title">${escHtml(s.shop_name)}</div>
-                        <div class="card-sub">${escHtml(s.name)} · ${usernameHtml}</div>
+            <article class="application-card ${wasBlocked || wasRejected ? 'application-card-warning' : ''}">
+                <div class="seller-main">
+                    <div class="seller-avatar seller-avatar-fallback">${escHtml((s.shop_name || '?').charAt(0).toUpperCase())}</div>
+                    <div class="seller-copy">
+                        <div class="seller-title">${escHtml(s.shop_name || 'Магазин')}</div>
+                        <div class="seller-meta">${escHtml(s.name || '—')}${safeUsername ? ` · @${escHtml(safeUsername)}` : ''}</div>
                     </div>
                     <span class="badge badge-pending">Ожидает</span>
                 </div>
                 ${warningHtml}
-                <div class="divider"></div>
-                <div class="row"><span class="row-label">Описание</span><span class="row-value" style="max-width:200px;text-align:right;font-size:12px;">${escHtml(s.description || '—')}</span></div>
-                <div class="row"><span class="row-label">Telegram ID</span><span class="row-value" style="font-family:monospace;">${escHtml(tid)}</span></div>
-                <div class="row"><span class="row-label">Дата заявки</span><span class="row-value">${escHtml(regDate)}</span></div>
-                <div style="display:flex;gap:8px;margin-top:12px;">
-                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(tid)}, ${inlineJsArg(s.shop_name)})">Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(tid)})">Отклонить</button>
+                <div class="seller-facts">
+                    <div><span>Описание</span><strong>${escHtml(s.description || '—')}</strong></div>
+                    <div><span>Дата заявки</span><strong>${escHtml(regDate)}</strong></div>
+                    <div><span>Telegram ID</span><strong>${escHtml(tid)}</strong></div>
                 </div>
-            </div>
-        `;
+                <div class="application-actions">
+                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(tid)}, ${inlineJsArg(s.shop_name)})"><i data-lucide="check"></i>Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(tid)})"><i data-lucide="x"></i>Отклонить</button>
+                </div>
+            </article>`;
         }).join('');
+        if (window.renderLucide) window.renderLucide();
     }
 
     async function loadAllOrders() {
@@ -402,33 +505,51 @@ ${s.status === 'blocked' ? `
         };
 
         data.forEach(order => {
-            const card = document.createElement('div');
-            card.className = 'card';
+            const [statusText, statusClass] = formatOrderStatus(order.status);
+            const card = document.createElement('article');
+            card.className = 'order-card';
 
             const header = document.createElement('div');
-            header.className = 'card-header';
-            const id = document.createElement('span');
-            id.style.cssText = 'font-size:13px;font-weight:700;color:#8B8DF8;';
+            header.className = 'order-header';
+            const id = document.createElement('strong');
+            id.className = 'order-id';
             id.textContent = `#${String(order.id ?? '').slice(0, 100)}`;
-            const date = document.createElement('span');
-            date.style.cssText = 'font-size:12px;color:#8E99B5;';
-            date.textContent = order.created_at ? String(order.created_at).slice(0, 10) : '';
-            header.append(id, date);
+            const status = document.createElement('span');
+            status.className = `order-status ${statusClass}`;
+            status.textContent = statusText;
+            header.append(id, status);
             card.appendChild(header);
 
             const items = Array.isArray(order.items)
                 ? order.items.map(item => {
                     const name = String(item?.name ?? 'Товар').slice(0, 200);
                     const qty = Math.max(0, Number(item?.qty) || 0);
-                    return `${name} x${qty}`;
+                    return `${name} × ${qty}`;
                 }).join(', ')
                 : '';
 
-            card.appendChild(makeRow('Покупатель', String(order.buyer_name ?? '').slice(0, 200)));
-            card.appendChild(makeRow('Телефон', String(order.buyer_phone ?? '').slice(0, 50)));
-            card.appendChild(makeRow('Товары', items.slice(0, 2000), 'max-width:180px;text-align:right;font-size:12px;'));
-            card.appendChild(makeRow('Сумма', `${Number(order.total || 0).toLocaleString()} ₽`, 'color:#8B8DF8;'));
-            card.appendChild(makeRow('Статус', String(order.status || 'pending').slice(0, 100)));
+            const buyer = document.createElement('div');
+            buyer.className = 'order-buyer';
+            const buyerName = document.createElement('strong');
+            buyerName.textContent = String(order.buyer_name || 'Покупатель').slice(0, 200);
+            const date = document.createElement('span');
+            date.textContent = order.created_at ? new Date(order.created_at).toLocaleDateString('ru-RU') : '';
+            buyer.append(buyerName, date);
+            card.appendChild(buyer);
+
+            const itemsEl = document.createElement('p');
+            itemsEl.className = 'order-items';
+            itemsEl.textContent = items.slice(0, 2000) || 'Состав заказа не указан';
+            card.appendChild(itemsEl);
+
+            const footer = document.createElement('div');
+            footer.className = 'order-footer';
+            const phone = document.createElement('span');
+            phone.textContent = String(order.buyer_phone || 'Телефон не указан').slice(0, 50);
+            const total = document.createElement('strong');
+            total.textContent = `${Number(order.total || 0).toLocaleString('ru-RU')} ₽`;
+            footer.append(phone, total);
+            card.appendChild(footer);
             list.appendChild(card);
         });
     }
