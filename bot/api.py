@@ -12,6 +12,7 @@ import hashlib
 import json
 import urllib.parse
 import uuid
+import tempfile
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
@@ -19,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.9.0"
+API_VERSION = "3C.10.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -31,6 +32,55 @@ def spawn_background_task(coro):
     return task
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+
+def _env_megabytes(name: str, default_mb: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default_mb)))
+        return max(1, value) * 1024 * 1024
+    except (TypeError, ValueError):
+        return default_mb * 1024 * 1024
+
+
+PRODUCT_IMAGE_MAX_BYTES = _env_megabytes("PRODUCT_IMAGE_MAX_MB", 3)
+PRODUCT_VIDEO_MAX_BYTES = _env_megabytes("PRODUCT_VIDEO_MAX_MB", 25)
+SHOP_LOGO_MAX_BYTES = _env_megabytes("SHOP_LOGO_MAX_MB", 4)
+SELLER_MEDIA_DAILY_MAX_BYTES = _env_megabytes("SELLER_MEDIA_DAILY_MAX_MB", 250)
+SELLER_MEDIA_TOTAL_MAX_BYTES = _env_megabytes("SELLER_MEDIA_TOTAL_MAX_MB", 1024)
+try:
+    PRODUCT_VIDEO_MAX_SECONDS = max(
+        1, int(os.getenv("PRODUCT_VIDEO_MAX_SECONDS", "30"))
+    )
+except (TypeError, ValueError):
+    PRODUCT_VIDEO_MAX_SECONDS = 30
+MEDIA_REQUEST_OVERHEAD_BYTES = 1024 * 1024
+
+MEDIA_KINDS = {
+    "product_image": {
+        "bucket": "products",
+        "folder": "product-images",
+        "extension": "jpg",
+        "mime_type": "image/jpeg",
+        "max_bytes": PRODUCT_IMAGE_MAX_BYTES,
+        "dimensions": (900, 1200),
+    },
+    "shop_logo": {
+        "bucket": "products",
+        "folder": "shop-logos",
+        "extension": "png",
+        "mime_type": "image/png",
+        "max_bytes": SHOP_LOGO_MAX_BYTES,
+        "dimensions": (800, 800),
+    },
+    "product_video": {
+        "bucket": "product-videos",
+        "folder": "product-videos",
+        "extension": "mp4",
+        "mime_type": "video/mp4",
+        "max_bytes": PRODUCT_VIDEO_MAX_BYTES,
+        "max_seconds": PRODUCT_VIDEO_MAX_SECONDS,
+    },
+}
 
 ALLOWED_ORIGINS = {
     "https://sella-chi.vercel.app",
@@ -48,7 +98,9 @@ async def cors_middleware(request, handler):
     allowed = origin if origin in ALLOWED_ORIGINS else 'https://sella-chi.vercel.app'
     response.headers['Access-Control-Allow-Origin'] = allowed
     response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+    response.headers['Access-Control-Allow-Headers'] = (
+        'Content-Type, X-Telegram-Init-Data, X-Seller-Id, X-Media-Kind'
+    )
     return response
 
 _rate_limit = defaultdict(list)
@@ -173,6 +225,501 @@ def resolve_seller_for_user(telegram_id, requested_seller_id=None):
     )
     rows = result.data or []
     return _pick_canonical_seller(rows), len(rows)
+
+
+def _storage_public_url(bucket: str, object_path: str) -> str:
+    bucket_part = urllib.parse.quote(str(bucket), safe="")
+    path_part = urllib.parse.quote(str(object_path), safe="/")
+    return f"{SUPABASE_URL}/storage/v1/object/public/{bucket_part}/{path_part}"
+
+
+def _parse_storage_public_url(url: str):
+    try:
+        parsed = urllib.parse.urlparse(str(url or "").strip())
+        base = urllib.parse.urlparse(SUPABASE_URL)
+        prefix = "/storage/v1/object/public/"
+        if parsed.scheme != "https" or parsed.netloc != base.netloc:
+            return None
+        if not parsed.path.startswith(prefix) or parsed.query or parsed.fragment:
+            return None
+        remainder = urllib.parse.unquote(parsed.path[len(prefix):])
+        bucket, object_path = remainder.split("/", 1)
+        if not bucket or not object_path or ".." in object_path.split("/"):
+            return None
+        return bucket, object_path
+    except Exception:
+        return None
+
+
+def _owned_media_url(url: str, seller_id, expected_kind: str | None = None) -> bool:
+    parsed = _parse_storage_public_url(url)
+    if not parsed:
+        return False
+    bucket, object_path = parsed
+    kinds = [expected_kind] if expected_kind else list(MEDIA_KINDS)
+    seller_prefix = f"sellers/{seller_id}/"
+    if not object_path.startswith(seller_prefix):
+        return False
+    for kind in kinds:
+        config = MEDIA_KINDS.get(kind)
+        if not config or bucket != config["bucket"]:
+            continue
+        expected_prefix = f"{seller_prefix}{config['folder']}/"
+        expected_suffix = f".{config['extension']}"
+        if object_path.startswith(expected_prefix) and object_path.endswith(expected_suffix):
+            return True
+    return False
+
+
+def _jpeg_dimensions(data: bytes):
+    if len(data) < 4 or not data.startswith(b"\xff\xd8\xff"):
+        return None
+    offset = 2
+    sof_markers = {
+        0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+        0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
+    }
+    while offset + 4 <= len(data):
+        if data[offset] != 0xFF:
+            offset += 1
+            continue
+        while offset < len(data) and data[offset] == 0xFF:
+            offset += 1
+        if offset >= len(data):
+            return None
+        marker = data[offset]
+        offset += 1
+        if marker in {0x01, 0xD8, 0xD9} or 0xD0 <= marker <= 0xD7:
+            continue
+        if offset + 2 > len(data):
+            return None
+        segment_length = int.from_bytes(data[offset:offset + 2], "big")
+        if segment_length < 2 or offset + segment_length > len(data):
+            return None
+        if marker in sof_markers:
+            if segment_length < 7:
+                return None
+            height = int.from_bytes(data[offset + 3:offset + 5], "big")
+            width = int.from_bytes(data[offset + 5:offset + 7], "big")
+            return width, height
+        offset += segment_length
+    return None
+
+
+def _png_dimensions(data: bytes):
+    signature = b"\x89PNG\r\n\x1a\n"
+    if len(data) < 24 or not data.startswith(signature) or data[12:16] != b"IHDR":
+        return None
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    return width, height
+
+
+def _read_box_header(file_obj, offset: int, boundary: int):
+    if offset < 0 or offset + 8 > boundary:
+        return None
+    file_obj.seek(offset)
+    raw = file_obj.read(8)
+    if len(raw) != 8:
+        return None
+    size = int.from_bytes(raw[:4], "big")
+    box_type = raw[4:8]
+    header_size = 8
+    if size == 1:
+        large = file_obj.read(8)
+        if len(large) != 8:
+            return None
+        size = int.from_bytes(large, "big")
+        header_size = 16
+    elif size == 0:
+        size = boundary - offset
+    if size < header_size or offset + size > boundary:
+        return None
+    return size, box_type, header_size
+
+
+def _mp4_duration_seconds(file_obj, file_size: int):
+    moov = None
+    offset = 0
+    while offset + 8 <= file_size:
+        header = _read_box_header(file_obj, offset, file_size)
+        if not header:
+            return None
+        size, box_type, header_size = header
+        if box_type == b"moov":
+            moov = (offset + header_size, offset + size)
+            break
+        offset += size
+    if not moov:
+        return None
+
+    offset, boundary = moov
+    while offset + 8 <= boundary:
+        header = _read_box_header(file_obj, offset, boundary)
+        if not header:
+            return None
+        size, box_type, header_size = header
+        if box_type == b"mvhd":
+            file_obj.seek(offset + header_size)
+            version_flags = file_obj.read(4)
+            if len(version_flags) != 4:
+                return None
+            version = version_flags[0]
+            if version == 0:
+                raw = file_obj.read(16)
+                if len(raw) != 16:
+                    return None
+                timescale = int.from_bytes(raw[8:12], "big")
+                duration = int.from_bytes(raw[12:16], "big")
+            elif version == 1:
+                raw = file_obj.read(28)
+                if len(raw) != 28:
+                    return None
+                timescale = int.from_bytes(raw[16:20], "big")
+                duration = int.from_bytes(raw[20:28], "big")
+            else:
+                return None
+            if timescale <= 0 or duration <= 0:
+                return None
+            return duration / timescale
+        offset += size
+    return None
+
+
+def _is_mp4_container(file_obj, file_size: int) -> bool:
+    offset = 0
+    for _ in range(4):
+        header = _read_box_header(file_obj, offset, file_size)
+        if not header:
+            return False
+        size, box_type, _ = header
+        if box_type == b"ftyp":
+            return True
+        offset += size
+        if offset > min(file_size, 65536):
+            break
+    return False
+
+
+def _validate_uploaded_media(file_obj, size_bytes: int, kind: str):
+    config = MEDIA_KINDS[kind]
+    file_obj.seek(0)
+    if kind == "product_image":
+        data = file_obj.read(size_bytes)
+        dimensions = _jpeg_dimensions(data)
+        if dimensions != config["dimensions"]:
+            return False, "Фото должно быть JPEG 900×1200"
+    elif kind == "shop_logo":
+        data = file_obj.read(size_bytes)
+        dimensions = _png_dimensions(data)
+        if dimensions != config["dimensions"]:
+            return False, "Логотип должен быть PNG 800×800"
+    elif kind == "product_video":
+        if not _is_mp4_container(file_obj, size_bytes):
+            return False, "Видео должно быть настоящим MP4-файлом"
+        duration = _mp4_duration_seconds(file_obj, size_bytes)
+        if duration is None:
+            return False, "Не удалось проверить длительность MP4"
+        if duration > config["max_seconds"] + 0.5:
+            return False, f"Видео должно быть не длиннее {config['max_seconds']} секунд"
+    file_obj.seek(0)
+    return True, None
+
+
+def _parse_iso_datetime(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except Exception:
+        return None
+
+
+def _media_usage_for_seller(seller_id):
+    result = (
+        supabase.table("media_assets")
+        .select("size_bytes,created_at,deleted_at")
+        .eq("seller_id", str(seller_id))
+        .execute()
+    )
+    now = datetime.now(timezone.utc)
+    day_start = now - timedelta(hours=24)
+    total = 0
+    daily = 0
+    for row in result.data or []:
+        if row.get("deleted_at") not in (None, ""):
+            continue
+        try:
+            size = max(0, int(row.get("size_bytes") or 0))
+        except (TypeError, ValueError):
+            size = 0
+        total += size
+        created = _parse_iso_datetime(row.get("created_at"))
+        if created and created >= day_start:
+            daily += size
+    return total, daily
+
+
+async def _upload_storage_object(bucket: str, object_path: str, file_obj, size_bytes: int, mime_type: str):
+    if not SUPABASE_KEY:
+        raise RuntimeError("SUPABASE_KEY is missing")
+    bucket_part = urllib.parse.quote(bucket, safe="")
+    path_part = urllib.parse.quote(object_path, safe="/")
+    url = f"{SUPABASE_URL}/storage/v1/object/{bucket_part}/{path_part}"
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": mime_type,
+        "Content-Length": str(size_bytes),
+        "x-upsert": "false",
+    }
+    file_obj.seek(0)
+    timeout = aiohttp.ClientTimeout(total=120)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.post(url, data=file_obj, headers=headers) as response:
+            body = await response.text()
+            if response.status not in {200, 201}:
+                raise RuntimeError(f"Storage upload failed ({response.status}): {body[:300]}")
+
+
+async def _remove_storage_object(bucket: str, object_path: str):
+    await asyncio.to_thread(
+        lambda: supabase.storage.from_(bucket).remove([object_path])
+    )
+
+
+def _media_url_is_referenced(seller_id, url: str) -> bool:
+    seller_result = (
+        supabase.table("sellers")
+        .select("logo")
+        .eq("id", seller_id)
+        .limit(1)
+        .execute()
+    )
+    if seller_result.data and str(seller_result.data[0].get("logo") or "") == url:
+        return True
+
+    products = (
+        supabase.table("products")
+        .select("photo,photos,video_url")
+        .eq("seller_id", seller_id)
+        .execute()
+    )
+    for product in products.data or []:
+        if str(product.get("photo") or "") == url:
+            return True
+        if str(product.get("video_url") or "") == url:
+            return True
+        photos = product.get("photos") if isinstance(product.get("photos"), list) else []
+        if url in [str(item) for item in photos]:
+            return True
+    return False
+
+
+async def media_upload(request):
+    spool = None
+    uploaded_bucket = None
+    uploaded_path = None
+    try:
+        kind = str(request.headers.get("X-Media-Kind") or "").strip()
+        config = MEDIA_KINDS.get(kind)
+        if not config:
+            return web.json_response({"ok": False, "error": "Invalid media kind"}, status=400)
+
+        init_data = request.headers.get("X-Telegram-Init-Data", "")
+        telegram_id, auth_error = parse_and_verify_init_data(init_data)
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        seller, _ = resolve_seller_for_user(
+            telegram_id, request.headers.get("X-Seller-Id")
+        )
+        if not seller:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+        if kind != "shop_logo" and seller.get("status") != "active":
+            return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+
+        seller_id = seller["id"]
+        if (
+            check_rate_limit(f"media-minute:{seller_id}", max_calls=20, window=60)
+            or check_rate_limit(f"media-hour:{seller_id}", max_calls=120, window=3600)
+        ):
+            return web.json_response({"ok": False, "error": "Upload rate limit reached"}, status=429)
+
+        content_length = request.content_length
+        if content_length and content_length > config["max_bytes"] + MEDIA_REQUEST_OVERHEAD_BYTES:
+            return web.json_response({"ok": False, "error": "File is too large"}, status=413)
+        if not request.content_type.startswith("multipart/form-data"):
+            return web.json_response({"ok": False, "error": "Multipart upload required"}, status=415)
+
+        reader = await request.multipart()
+        file_part = None
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if part.name == "file" and file_part is None:
+                file_part = part
+                break
+        if file_part is None or not file_part.filename:
+            return web.json_response({"ok": False, "error": "File required"}, status=400)
+
+        spool = tempfile.SpooledTemporaryFile(max_size=4 * 1024 * 1024, mode="w+b")
+        size_bytes = 0
+        while True:
+            chunk = await file_part.read_chunk(size=256 * 1024)
+            if not chunk:
+                break
+            size_bytes += len(chunk)
+            if size_bytes > config["max_bytes"]:
+                return web.json_response({"ok": False, "error": "File is too large"}, status=413)
+            spool.write(chunk)
+        if size_bytes <= 0:
+            return web.json_response({"ok": False, "error": "Empty file"}, status=400)
+
+        valid, validation_error = _validate_uploaded_media(spool, size_bytes, kind)
+        if not valid:
+            return web.json_response({"ok": False, "error": validation_error}, status=400)
+
+        try:
+            total_usage, daily_usage = _media_usage_for_seller(seller_id)
+        except Exception as quota_error:
+            print(f"[media_upload] quota table unavailable: {quota_error}", flush=True)
+            return web.json_response(
+                {"ok": False, "error": "Media storage migration is not applied"},
+                status=503,
+            )
+        if daily_usage + size_bytes > SELLER_MEDIA_DAILY_MAX_BYTES:
+            return web.json_response({"ok": False, "error": "Daily media limit reached"}, status=413)
+        if total_usage + size_bytes > SELLER_MEDIA_TOTAL_MAX_BYTES:
+            return web.json_response({"ok": False, "error": "Seller storage limit reached"}, status=413)
+
+        object_path = (
+            f"sellers/{seller_id}/{config['folder']}/"
+            f"{uuid.uuid4().hex}.{config['extension']}"
+        )
+        await _upload_storage_object(
+            config["bucket"], object_path, spool, size_bytes, config["mime_type"]
+        )
+        uploaded_bucket = config["bucket"]
+        uploaded_path = object_path
+        public_url = _storage_public_url(config["bucket"], object_path)
+
+        try:
+            record = (
+                supabase.table("media_assets")
+                .insert({
+                    "seller_id": str(seller_id),
+                    "bucket": config["bucket"],
+                    "object_path": object_path,
+                    "kind": kind,
+                    "mime_type": config["mime_type"],
+                    "size_bytes": size_bytes,
+                })
+                .execute()
+            )
+        except Exception:
+            await _remove_storage_object(config["bucket"], object_path)
+            uploaded_bucket = None
+            uploaded_path = None
+            raise
+
+        asset_id = record.data[0].get("id") if record.data else None
+        return web.json_response({
+            "ok": True,
+            "url": public_url,
+            "asset_id": asset_id,
+            "kind": kind,
+            "size_bytes": size_bytes,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        if uploaded_bucket and uploaded_path:
+            try:
+                await _remove_storage_object(uploaded_bucket, uploaded_path)
+            except Exception:
+                pass
+        print(f"[media_upload] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Media upload failed"}, status=500)
+    finally:
+        if spool is not None:
+            spool.close()
+
+
+async def media_delete(request):
+    try:
+        data = await request.json()
+        telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+        seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
+        if not seller:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+
+        url = str(data.get("url") or "").strip()
+        parsed = _parse_storage_public_url(url)
+        if not parsed or not _owned_media_url(url, seller["id"]):
+            return web.json_response({"ok": False, "error": "Invalid media url"}, status=400)
+        if _media_url_is_referenced(seller["id"], url):
+            return web.json_response({"ok": False, "error": "Media is still in use"}, status=409)
+
+        bucket, object_path = parsed
+        await _remove_storage_object(bucket, object_path)
+        (
+            supabase.table("media_assets")
+            .update({"deleted_at": datetime.now(timezone.utc).isoformat()})
+            .eq("seller_id", str(seller["id"]))
+            .eq("bucket", bucket)
+            .eq("object_path", object_path)
+            .execute()
+        )
+        return web.json_response({"ok": True, "api_version": API_VERSION})
+    except Exception as error:
+        print(f"[media_delete] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Media delete failed"}, status=500)
+
+
+def _validated_product_media(seller_id, photo, photos, video_url, existing=None):
+    existing = existing or {}
+    existing_photos = set()
+    legacy = existing.get("photos") if isinstance(existing.get("photos"), list) else []
+    existing_photos.update(str(url) for url in legacy if url)
+    if existing.get("photo"):
+        existing_photos.add(str(existing["photo"]))
+    existing_video = str(existing.get("video_url") or "")
+
+    if not isinstance(photos, list):
+        return None, None, None, "Invalid photos"
+    if len(photos) > 5:
+        return None, None, None, "Maximum 5 product photos"
+    normalized_photos = []
+    for raw_url in photos:
+        url = str(raw_url or "").strip()
+        if not url or url in normalized_photos:
+            continue
+        if not _owned_media_url(url, seller_id, "product_image") and url not in existing_photos:
+            return None, None, None, "Invalid product photo"
+        normalized_photos.append(url)
+    if len(normalized_photos) > 5:
+        return None, None, None, "Maximum 5 product photos"
+
+    photo = str(photo or "").strip()
+    if photo and photo not in normalized_photos:
+        if _owned_media_url(photo, seller_id, "product_image") or photo in existing_photos:
+            normalized_photos.insert(0, photo)
+        else:
+            return None, None, None, "Invalid cover photo"
+    if len(normalized_photos) > 5:
+        return None, None, None, "Maximum 5 product photos"
+    if not normalized_photos:
+        return None, None, None, "At least one product photo is required"
+    photo = normalized_photos[0]
+
+    video_url = str(video_url or "").strip() or None
+    if video_url:
+        if not _owned_media_url(video_url, seller_id, "product_video") and video_url != existing_video:
+            return None, None, None, "Invalid product video"
+
+    return photo, normalized_photos, video_url, None
+
 
 async def send_order(request):
     try:
@@ -1207,21 +1754,17 @@ async def add_product(request):
         if specs is not None and not isinstance(specs, dict):
             specs = None
 
-        # Фото — только с нашего Supabase Storage
-        import re
-        def safe_url(url):
-            if not url: return None
-            if re.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/', str(url)):
-                return url
-            return None
-
-        video_url = data.get("video_url") or None
-        if video_url:
-            import re as _re
-            if not _re.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/v1/object/public/product-videos/', str(video_url)):
-                video_url = None
-        photo = safe_url(photo)
-        photos = [u for u in (photos or []) if safe_url(u)]
+        photo, photos, video_url, media_error = _validated_product_media(
+            seller["id"],
+            photo,
+            photos,
+            data.get("video_url"),
+        )
+        if media_error:
+            return web.json_response(
+                {"ok": False, "error": media_error},
+                status=400,
+            )
 
         result = supabase.table("products").insert({
             "name": name,
@@ -1239,7 +1782,8 @@ async def add_product(request):
             "stock": stock,
             "is_halal": is_halal,
             "photo": photo,
-            "photos": photos,"video_url": video_url,
+            "photos": photos,
+            "video_url": video_url,
             "icon": "🛍",
             "seller_id": seller["id"],
             "seller_telegram_id": seller["telegram_id"],
@@ -1365,62 +1909,57 @@ async def update_product(request):
             return web.json_response({"ok": False, "error": "Missing id"}, status=400)
 
         check = supabase.table("products").select(
-            "id, price, previous_price, price_drop_sent, extra_fields"
+            "id, price, previous_price, price_drop_sent, extra_fields,"
+            "photo, photos, video_url"
         ).eq("id", product_id).eq("seller_id", seller_id).execute()
         if not check.data:
             return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
 
-        old_price = check.data[0].get("price")
-        existing_prev = check.data[0].get("previous_price")
-        existing_price_drop_sent = bool(check.data[0].get("price_drop_sent", False))
-
-        import re
-        def safe_url(url):
-            if not url: return None
-            if re.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/', str(url)):
-                return url
-            return None
+        existing_product = check.data[0]
+        old_price = existing_product.get("price")
+        existing_prev = existing_product.get("previous_price")
+        existing_price_drop_sent = bool(existing_product.get("price_drop_sent", False))
 
         name = (data.get("name") or "").strip()[:200]
+        if not name:
+            return web.json_response({"ok": False, "error": "Name required"}, status=400)
+
         price = data.get("price")
         try:
             price = int(price)
             assert 1 <= price <= 10_000_000
-        except:
+        except Exception:
             return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
 
         try:
-            price_was_reduced = (
-                old_price is not None
-                and float(price) < float(old_price)
-            )
+            price_was_reduced = old_price is not None and float(price) < float(old_price)
         except (TypeError, ValueError):
             price_was_reduced = False
 
-        # previous_price: если пришло от пользователя — берём его, иначе авто (если цена снизилась — сохраняем старую)
         previous_price = data.get("previous_price")
         if previous_price is not None and previous_price != "":
             try:
                 previous_price = float(previous_price)
                 if previous_price <= price or previous_price > 10_000_000:
                     previous_price = None
-            except:
+            except (TypeError, ValueError):
                 previous_price = None
         else:
-            # авто-режим: если цена упала и юзер ничего не указал — сохраняем старую как previous_price
             try:
-                previous_price = float(old_price) if old_price and price < float(old_price) else existing_prev
-            except:
+                previous_price = (
+                    float(old_price)
+                    if old_price and price < float(old_price)
+                    else existing_prev
+                )
+            except (TypeError, ValueError):
                 previous_price = existing_prev
 
-        # stock
         stock = data.get("stock")
         try:
             stock = max(0, int(stock)) if stock is not None else 0
-        except:
+        except (TypeError, ValueError):
             stock = 0
 
-        # JSON-поля
         size_stock = data.get("size_stock")
         if size_stock is not None and not isinstance(size_stock, dict):
             size_stock = None
@@ -1428,7 +1967,7 @@ async def update_product(request):
         if extra_fields is not None and not isinstance(extra_fields, dict):
             extra_fields = None
 
-        existing_extra_fields = check.data[0].get("extra_fields")
+        existing_extra_fields = existing_product.get("extra_fields")
         if not isinstance(existing_extra_fields, dict):
             existing_extra_fields = {}
         was_published = existing_extra_fields.get("is_published") is not False
@@ -1444,10 +1983,7 @@ async def update_product(request):
             )
             if published_count >= limit:
                 return web.json_response(
-                    {
-                        "ok": False,
-                        "error": f"Plan publish limit reached: {limit}",
-                    },
+                    {"ok": False, "error": f"Plan publish limit reached: {limit}"},
                     status=403,
                 )
 
@@ -1455,26 +1991,25 @@ async def update_product(request):
         if specs is not None and not isinstance(specs, dict):
             specs = None
 
-        video_url = data.get("video_url") or None
-        if video_url:
-            import re as _re2
-            if not _re2.match(r'^https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/v1/object/public/product-videos/', str(video_url)):
-                video_url = None
-        photo = safe_url(data.get("photo"))
-        photos = [u for u in (data.get("photos") or []) if safe_url(u)]
+        photo, photos, video_url, media_error = _validated_product_media(
+            seller_id,
+            data.get("photo"),
+            data.get("photos") or [],
+            data.get("video_url"),
+            existing=existing_product,
+        )
+        if media_error:
+            return web.json_response({"ok": False, "error": media_error}, status=400)
 
         subcategory = data.get("subcategory") or None
-        if subcategory: subcategory = str(subcategory).strip()[:50] or None
+        if subcategory:
+            subcategory = str(subcategory).strip()[:50] or None
 
         update_data = {
             "name": name,
             "price": price,
             "previous_price": previous_price,
-            "price_drop_sent": (
-                False
-                if price_was_reduced
-                else existing_price_drop_sent
-            ),
+            "price_drop_sent": False if price_was_reduced else existing_price_drop_sent,
             "category": (data.get("category") or "clothes").strip()[:50],
             "subcategory": subcategory,
             "brand": data.get("brand") or None,
@@ -1487,15 +2022,15 @@ async def update_product(request):
             "stock": stock,
             "is_halal": bool(data.get("is_halal", False)),
             "video_url": video_url,
+            "photo": photo,
+            "photos": photos,
         }
-        if photo:
-            update_data["photo"] = photo
-            update_data["photos"] = photos
 
-        supabase.table("products").update(update_data).eq("id", product_id).eq("seller_id", seller_id).execute()
+        supabase.table("products").update(update_data).eq(
+            "id", product_id
+        ).eq("seller_id", seller_id).execute()
 
         notification_result = None
-
         if price_was_reduced:
             notification_result = await send_price_drop_notifications(
                 product_id=product_id,
@@ -1503,16 +2038,10 @@ async def update_product(request):
                 old_price=old_price,
                 new_price=price,
             )
-
-            # Нет получателей — уведомлять некого.
-            # Есть хотя бы одна успешная отправка — считаем снижение обработанным.
-            # Если Telegram не принял ни одного сообщения, оставляем false:
-            # резервный цикл бота повторит попытку позднее.
             should_mark_sent = (
                 notification_result["recipients"] == 0
                 or notification_result["sent"] > 0
             )
-
             if should_mark_sent:
                 (
                     supabase.table("products")
@@ -1527,9 +2056,8 @@ async def update_product(request):
             "price_drop": price_was_reduced,
             "notifications": notification_result,
         })
-
-    except Exception as e:
-        print(f"[update_product] error: {e}", flush=True)
+    except Exception as error:
+        print(f"[update_product] error: {error}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -1551,12 +2079,54 @@ async def delete_product(request):
         if not product_id:
             return web.json_response({"ok": False, "error": "Missing id"}, status=400)
 
-        check = supabase.table("products").select("id").eq("id", product_id).eq("seller_id", seller_id).execute()
+        check = supabase.table("products").select(
+            "id,photo,photos,video_url"
+        ).eq("id", product_id).eq("seller_id", seller_id).execute()
         if not check.data:
             return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
 
-        supabase.table("products").delete().eq("id", product_id).eq("seller_id", seller_id).execute()
-        return web.json_response({"ok": True})
+        product = check.data[0]
+        media_urls = []
+        if product.get("photo"):
+            media_urls.append(str(product["photo"]))
+        if isinstance(product.get("photos"), list):
+            media_urls.extend(str(url) for url in product["photos"] if url)
+        if product.get("video_url"):
+            media_urls.append(str(product["video_url"]))
+
+        supabase.table("products").delete().eq(
+            "id", product_id
+        ).eq("seller_id", seller_id).execute()
+
+        cleanup_failed = 0
+        for media_url in dict.fromkeys(media_urls):
+            if not _owned_media_url(media_url, seller_id):
+                continue
+            parsed = _parse_storage_public_url(media_url)
+            if not parsed:
+                continue
+            bucket, object_path = parsed
+            try:
+                await _remove_storage_object(bucket, object_path)
+                (
+                    supabase.table("media_assets")
+                    .update({"deleted_at": datetime.now(timezone.utc).isoformat()})
+                    .eq("seller_id", str(seller_id))
+                    .eq("bucket", bucket)
+                    .eq("object_path", object_path)
+                    .execute()
+                )
+            except Exception as cleanup_error:
+                cleanup_failed += 1
+                print(
+                    f"[delete_product] media cleanup failed: {cleanup_error}",
+                    flush=True,
+                )
+
+        return web.json_response({
+            "ok": True,
+            "media_cleanup_failed": cleanup_failed,
+        })
 
     except Exception as e:
         print(f"[delete_product] error: {e}", flush=True)
@@ -2445,7 +3015,29 @@ async def generate_description(request):
         brand = (data.get("brand") or "").strip()
         product_name = (data.get("name") or "").strip()
 
-        if not photo_url or not photo_url.startswith("https://afuqlhopqxuxiyrmckwo.supabase.co/storage/"):
+        photo_is_owned = _owned_media_url(
+            photo_url, seller["id"], "product_image"
+        )
+        if not photo_is_owned:
+            products = (
+                supabase.table("products")
+                .select("photo,photos")
+                .eq("seller_id", seller["id"])
+                .execute()
+            )
+            photo_is_owned = any(
+                str(row.get("photo") or "") == str(photo_url)
+                or str(photo_url) in [
+                    str(item)
+                    for item in (
+                        row.get("photos")
+                        if isinstance(row.get("photos"), list)
+                        else []
+                    )
+                ]
+                for row in (products.data or [])
+            )
+        if not photo_is_owned:
             return web.json_response({"ok": False, "error": "Invalid photo"}, status=400)
 
         api_key = os.getenv("GEMINI_API_KEY")
@@ -2458,8 +3050,15 @@ async def generate_description(request):
             async with session.get(photo_url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
                 if resp.status != 200:
                     return web.json_response({"ok": False, "error": "Cannot fetch photo"}, status=400)
-                img_bytes = await resp.read()
-        img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+                content_type = str(resp.headers.get("Content-Type") or "").lower()
+                if not content_type.startswith("image/"):
+                    return web.json_response({"ok": False, "error": "Invalid image response"}, status=400)
+                img_bytes = bytearray()
+                async for chunk in resp.content.iter_chunked(128 * 1024):
+                    img_bytes.extend(chunk)
+                    if len(img_bytes) > PRODUCT_IMAGE_MAX_BYTES:
+                        return web.json_response({"ok": False, "error": "Image is too large"}, status=400)
+        img_b64 = base64.b64encode(bytes(img_bytes)).decode("utf-8")
 
         category_hint = {
             "clothes": "одежда",
@@ -3484,13 +4083,6 @@ async def update_logo(request):
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        logo_url = (data.get("logo") or "").strip()
-        # принимаем только публичный URL из нашего Supabase Storage
-        if not logo_url or not logo_url.startswith(f"{SUPABASE_URL}/storage/v1/object/public/"):
-            return web.json_response({"ok": False, "error": "Invalid logo url"}, status=400)
-        if len(logo_url) > 500:
-            return web.json_response({"ok": False, "error": "Logo url too long"}, status=400)
-
         # ownership: обновляем логотип только своего магазина
         seller, _ = resolve_seller_for_user(
             telegram_id, data.get("seller_id")
@@ -3498,6 +4090,12 @@ async def update_logo(request):
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
         seller_id = seller["id"]
+
+        logo_url = (data.get("logo") or "").strip()
+        if len(logo_url) > 500 or not _owned_media_url(
+            logo_url, seller_id, "shop_logo"
+        ):
+            return web.json_response({"ok": False, "error": "Invalid logo url"}, status=400)
 
         supabase.table("sellers").update({"logo": logo_url}).eq(
             "id", seller_id
@@ -3732,16 +4330,32 @@ async def health(request):
             key: value["stars"]
             for key, value in SUBSCRIPTION_PLANS.items()
         },
+        "media_limits": {
+            "product_images": 5,
+            "product_image_max_mb": PRODUCT_IMAGE_MAX_BYTES // (1024 * 1024),
+            "product_video_max_mb": PRODUCT_VIDEO_MAX_BYTES // (1024 * 1024),
+            "product_video_max_seconds": PRODUCT_VIDEO_MAX_SECONDS,
+            "shop_logo_max_mb": SHOP_LOGO_MAX_BYTES // (1024 * 1024),
+            "seller_daily_max_mb": SELLER_MEDIA_DAILY_MAX_BYTES // (1024 * 1024),
+            "seller_total_max_mb": SELLER_MEDIA_TOTAL_MAX_BYTES // (1024 * 1024),
+        },
     })
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only stars=recurring-monthly+annual",
     flush=True,
 )
 
-app = web.Application(middlewares=[cors_middleware])
+app = web.Application(
+    middlewares=[cors_middleware],
+    client_max_size=PRODUCT_VIDEO_MAX_BYTES + MEDIA_REQUEST_OVERHEAD_BYTES,
+)
 app.router.add_get("/health", health)
+app.router.add_post("/media/upload", media_upload)
+app.router.add_route('OPTIONS', '/media/upload', lambda r: web.Response())
+app.router.add_post("/media/delete", media_delete)
+app.router.add_route('OPTIONS', '/media/delete', lambda r: web.Response())
 app.router.add_post("/send-order", send_order)
 app.router.add_post("/track-event", track_product_event)
 app.router.add_route('OPTIONS', '/track-event', lambda r: web.Response())

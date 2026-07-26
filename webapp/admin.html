@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./css/admin-shell.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.9.0">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.10.0">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -211,7 +211,7 @@
             <input
                 type="file"
                 id="pPhotoFile"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 multiple
                 style="display:none"
                 onchange="previewPhotos(this)"
@@ -236,8 +236,8 @@
 
         <!-- Видео -->
         <div class="form-field full">
-            <div class="form-label">Видео-обзор (15 сек, необязательно) <span style="font-size:11px;color:#B8ADA1;">— как Reels, формат MP4</span></div>
-            <input type="file" id="pVideoFile" accept="video/mp4,video/quicktime" style="display:none" onchange="previewVideo(this)">
+            <div class="form-label">Видео-обзор (до 30 сек, необязательно) <span style="font-size:11px;color:#B8ADA1;">— MP4, до 25 МБ</span></div>
+            <input type="file" id="pVideoFile" accept="video/mp4" style="display:none" onchange="previewVideo(this)">
             <button type="button" onclick="document.getElementById('pVideoFile').click()" style="background:transparent;border:1px solid #2C2622;color:#B8ADA1;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Manrope',sans-serif;">+ Загрузить видео</button>
             <div id="pVideoPreview" style="margin-top:8px;display:none;"></div>
         </div>
@@ -444,7 +444,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.9.0
+                        Ожидаем API 3C.10.0
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -598,8 +598,8 @@
                         </button>
 
                         <small id="logoUploadStatus">
-                            Логотип необязателен. После выбора он сохранится
-                            автоматически.
+                            JPG, PNG или WEBP до 8 МБ. Сохраним безопасно
+                            в формате 800×800.
                         </small>
                     </div>
                 </div>
@@ -1527,6 +1527,7 @@ let selectedSizes = [];
 let selectedColors = [];
 let specsRows = [];
 let videoFile = null;
+let uploadedVideoUrl = null;
 let productFormInitialized = false;
 const DRAFT_KEY = 'nevo_draft_product';
 const AUDIENCE_CATEGORIES = new Set(['clothes', 'shoes', 'accessories']);
@@ -1818,41 +1819,167 @@ function renderSpecsList() {
         </div>`).join('');
 }
 
-// ============ ВИДЕО ПРЕВЬЮ ============
-async function uploadVideo(file) {
-    const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.mp4`;
-    const { error } = await db.storage.from('product-videos').upload(fileName, file, { contentType: file.type || 'video/mp4' });
-    if (error) {
-        console.error('Video upload error:', error);
-        return null;
+// ============ БЕЗОПАСНАЯ ЗАГРУЗКА МЕДИА ============
+const MEDIA_LIMITS = Object.freeze({
+    productImageOriginalBytes: 12 * 1024 * 1024,
+    productImageProcessedBytes: 3 * 1024 * 1024,
+    productVideoBytes: 25 * 1024 * 1024,
+    productVideoSeconds: 30,
+    shopLogoOriginalBytes: 8 * 1024 * 1024,
+    shopLogoProcessedBytes: 4 * 1024 * 1024
+});
+
+async function uploadMediaToBackend(blob, kind, filename) {
+    if (!blob || !currentSeller) throw new Error('Магазин или файл не загружен');
+    const formData = new FormData();
+    formData.append('file', blob, filename);
+    const response = await apiFetch('/media/upload', {
+        method: 'POST',
+        headers: {
+            'X-Telegram-Init-Data': getTelegramInitData(),
+            'X-Seller-Id': String(currentSeller.id),
+            'X-Media-Kind': kind
+        },
+        body: formData,
+        timeoutMs: 120000
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok || !result.url) {
+        throw new Error(result?.error || 'Не удалось загрузить файл');
     }
-    const { data } = db.storage.from('product-videos').getPublicUrl(fileName);
-    return data.publicUrl;
+    return result;
 }
 
-function previewVideo(input) {
-    const f = input.files[0];
-    if (!f) return;
-    if (f.size > 30 * 1024 * 1024) { showToast('Видео больше 30 МБ'); input.value = ''; return; }
-    videoFile = f;
-    const url = URL.createObjectURL(f);
-    document.getElementById('pVideoPreview').style.display = 'block';
-    document.getElementById('pVideoPreview').innerHTML = `
-        <div style="position:relative;display:inline-block;">
-            <video src="${url}" controls style="max-width:200px;max-height:280px;border-radius:10px;"></video>
-            <button type="button" onclick="removeVideo()" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;cursor:pointer;">×</button>
-        </div>`;
+async function deleteMediaFromBackend(url) {
+    const safeUrl = safeHttpsUrl(url);
+    if (!safeUrl || !currentSeller) return false;
+    try {
+        const response = await apiFetch('/media/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                seller_id: currentSeller.id,
+                url: safeUrl
+            }),
+            timeoutMs: 30000
+        });
+        const result = await response.json().catch(() => null);
+        return Boolean(response.ok && result?.ok);
+    } catch (error) {
+        console.warn('Media cleanup failed:', error);
+        return false;
+    }
+}
+
+function cleanupMediaUrls(urls) {
+    const uniqueUrls = [...new Set((urls || []).map(safeHttpsUrl).filter(Boolean))];
+    uniqueUrls.forEach(url => void deleteMediaFromBackend(url));
+}
+
+function readVideoDuration(file) {
+    return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        const objectUrl = URL.createObjectURL(file);
+        let settled = false;
+        const finish = (callback, value) => {
+            if (settled) return;
+            settled = true;
+            URL.revokeObjectURL(objectUrl);
+            video.removeAttribute('src');
+            video.load();
+            callback(value);
+        };
+        const timer = setTimeout(() => finish(reject, new Error('Не удалось прочитать длительность видео')), 10000);
+        video.preload = 'metadata';
+        video.onloadedmetadata = () => {
+            clearTimeout(timer);
+            const duration = Number(video.duration);
+            if (!Number.isFinite(duration) || duration <= 0) {
+                finish(reject, new Error('Некорректная длительность видео'));
+                return;
+            }
+            finish(resolve, duration);
+        };
+        video.onerror = () => {
+            clearTimeout(timer);
+            finish(reject, new Error('Файл не распознан как MP4'));
+        };
+        video.src = objectUrl;
+    });
+}
+
+async function uploadVideo(file) {
+    if (uploadedVideoUrl) return uploadedVideoUrl;
+    const result = await uploadMediaToBackend(file, 'product_video', `product-video-${Date.now()}.mp4`);
+    uploadedVideoUrl = result.url;
+    return result.url;
+}
+
+async function previewVideo(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.type !== 'video/mp4') {
+        showToast('Используйте видео в формате MP4');
+        input.value = '';
+        return;
+    }
+    if (file.size > MEDIA_LIMITS.productVideoBytes) {
+        showToast('Видео должно быть не больше 25 МБ');
+        input.value = '';
+        return;
+    }
+    try {
+        const duration = await readVideoDuration(file);
+        if (duration > MEDIA_LIMITS.productVideoSeconds + 0.5) {
+            showToast('Видео должно быть не длиннее 30 секунд');
+            input.value = '';
+            return;
+        }
+    } catch (error) {
+        showToast(error.message || 'Не удалось проверить видео');
+        input.value = '';
+        return;
+    }
+    if (uploadedVideoUrl) {
+        void deleteMediaFromBackend(uploadedVideoUrl);
+        uploadedVideoUrl = null;
+    }
+    videoFile = file;
+    const url = URL.createObjectURL(file);
+    const preview = document.getElementById('pVideoPreview');
+    preview.style.display = 'block';
+    preview.replaceChildren();
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'position:relative;display:inline-block;';
+    const video = document.createElement('video');
+    video.src = url;
+    video.controls = true;
+    video.style.cssText = 'max-width:200px;max-height:280px;border-radius:10px;';
+    video.addEventListener('loadeddata', () => URL.revokeObjectURL(url), { once: true });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.style.cssText = 'position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;cursor:pointer;';
+    remove.addEventListener('click', removeVideo);
+    wrapper.append(video, remove);
+    preview.appendChild(wrapper);
     saveDraft();
 }
 
 function removeExistingVideo() {
     const previewEl = document.getElementById('pPhotoPreview');
+    previewEl._removedExistingVideoUrl = previewEl._existingVideoUrl || null;
     previewEl._existingVideoUrl = null;
     document.getElementById('pVideoPreview').style.display = 'none';
     document.getElementById('pVideoPreview').innerHTML = '';
 }
 
 function removeVideo() {
+    if (uploadedVideoUrl) {
+        void deleteMediaFromBackend(uploadedVideoUrl);
+        uploadedVideoUrl = null;
+    }
     videoFile = null;
     document.getElementById('pVideoFile').value = '';
     document.getElementById('pVideoPreview').style.display = 'none';
@@ -2047,6 +2174,11 @@ function loadDraft() {
 
 function clearDraft(confirmFirst) {
     if (confirmFirst && !confirm('Очистить форму?')) return;
+    cleanupMediaUrls([
+        ...uploadedPhotos.map(item => item.uploadedUrl),
+        uploadedVideoUrl
+    ]);
+    uploadedVideoUrl = null;
     localStorage.removeItem(DRAFT_KEY);
     document.getElementById('pBrand').value = '';
     document.getElementById('pName').value = '';
@@ -2081,11 +2213,14 @@ async function generateAIDescription() {
     if (uploadedPhotos.length > 0) {
         // Только что выбрано фото — нужно сначала загрузить в Storage
         showToast('Загружаем фото для анализа...');
-        const urls = await uploadPhotos([uploadedPhotos[0]]);
-        if (urls.length === 0) { showToast('Ошибка загрузки фото'); return; }
-        photoUrl = urls[0];
-        // Заменяем blob на URL чтобы при сабмите товара повторно не грузить
-        uploadedPhotos[0] = { blob: uploadedPhotos[0].blob, dataUrl: uploadedPhotos[0].dataUrl, uploadedUrl: urls[0] };
+        try {
+            const urls = await uploadPhotos([uploadedPhotos[0]]);
+            if (urls.length === 0) { showToast('Ошибка загрузки фото'); return; }
+            photoUrl = urls[0];
+        } catch (error) {
+            showToast(error.message || 'Ошибка загрузки фото');
+            return;
+        }
     } else {
         const preview = document.getElementById('pPhotoPreview');
         const existing = preview._existingPhotos || [];
@@ -2177,8 +2312,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.9.0'}`
-            : 'Ожидаем сервер API 3C.9.0';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.10.0'}`
+            : 'Ожидаем сервер API 3C.10.0';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -3124,29 +3259,41 @@ async function addProduct() {
 
     if (uploadedPhotos.length === 0 && !editingProductId) { showToast('Добавьте хотя бы 1 фото'); return; }
 
-    // Загрузка фото
+    const mediaPreview = document.getElementById('pPhotoPreview');
+    const previousExistingPhotos = Array.isArray(mediaPreview?._existingPhotos)
+        ? [...mediaPreview._existingPhotos]
+        : [];
+    const previousExistingVideo = mediaPreview?._existingVideoUrl || null;
+    const removedExistingVideo = mediaPreview?._removedExistingVideoUrl || null;
+
     let photo = null;
     let photos = [];
-    if (uploadedPhotos.length > 0) {
-        photos = await uploadPhotos(uploadedPhotos);
-        if (photos.length > 0) photo = photos[0];
-    } else if (editingProductId) {
-        const preview = document.getElementById('pPhotoPreview');
-        const existing = preview._existingPhotos || [];
-        if (existing.length > 0) {
-            photos = existing;
-            photo = existing[0];
-        }
-    }
-    // Видео
     let video_url = null;
-    if (videoFile) {
-        showToast('Загружаем видео...');
-        video_url = await uploadVideo(videoFile);
-        if (!video_url) { showToast('Ошибка загрузки видео'); return; }
-    } else if (editingProductId) {
-        const preview = document.getElementById('pPhotoPreview');
-        video_url = preview._existingVideoUrl || null;
+    try {
+        if (uploadedPhotos.length > 0) {
+            const newPhotoUrls = await uploadPhotos(uploadedPhotos);
+            photos = editingProductId
+                ? [...previousExistingPhotos, ...newPhotoUrls].slice(0, 5)
+                : newPhotoUrls;
+            if (photos.length > 0) photo = photos[0];
+        } else if (editingProductId) {
+            const existing = mediaPreview._existingPhotos || [];
+            if (existing.length > 0) {
+                photos = existing;
+                photo = existing[0];
+            }
+        }
+
+        if (videoFile) {
+            showToast('Загружаем видео...');
+            video_url = await uploadVideo(videoFile);
+            if (!video_url) { showToast('Ошибка загрузки видео'); return; }
+        } else if (editingProductId) {
+            video_url = mediaPreview._existingVideoUrl || null;
+        }
+    } catch (error) {
+        showToast(error.message || 'Ошибка загрузки медиа');
+        return;
     }
 
     // Общий пейлоад
@@ -3175,6 +3322,16 @@ async function addProduct() {
         const result = await res.json();
         if (!result.ok) { showToast('Ошибка при сохранении: ' + (result.error || '')); return; }
         showToast('Товар обновлён ✅');
+        const staleMedia = [
+            ...previousExistingPhotos.filter(url => !photos.includes(url)),
+            removedExistingVideo,
+            videoFile && previousExistingVideo !== video_url
+                ? previousExistingVideo
+                : null
+        ];
+        uploadedPhotos.length = 0;
+        uploadedVideoUrl = null;
+        cleanupMediaUrls(staleMedia);
         clearDraft(false);
         cancelEdit();
         loadProducts();
@@ -3198,6 +3355,8 @@ async function addProduct() {
         return;
     }
     showToast('Товар добавлен ✅');
+    uploadedPhotos.length = 0;
+    uploadedVideoUrl = null;
     clearDraft(false);
     cancelEdit();
     loadProducts();
@@ -3324,114 +3483,132 @@ function ensurePhotoAddTile(preview = getPhotoPreviewElement()) {
     if (window.renderLucide) window.renderLucide();
 }
 
-// Кропает File до соотношения 3:4, возвращает Promise<{ blob, dataUrl }>
+// Кропает File до соотношения 3:4 и удаляет EXIF/метаданные.
 function cropTo3x4(file) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
+        reader.onerror = () => reject(new Error('Не удалось прочитать фото'));
+        reader.onload = event => {
+            const image = new Image();
+            image.onerror = () => reject(new Error('Файл не распознан как изображение'));
+            image.onload = () => {
                 const TARGET_W = 900;
-                const TARGET_H = 1200; // 3:4
-
-                const srcW = img.naturalWidth;
-                const srcH = img.naturalHeight;
-                const srcRatio = srcW / srcH;
-                const tgtRatio = TARGET_W / TARGET_H;
-
-                let cropX, cropY, cropW, cropH;
-
-                if (srcRatio > tgtRatio) {
-                    // Фото шире — обрезаем по бокам
-                    cropH = srcH;
-                    cropW = srcH * tgtRatio;
-                    cropX = (srcW - cropW) / 2;
-                    cropY = 0;
-                } else {
-                    // Фото выше — обрезаем снизу, сохраняем верх
-                    cropW = srcW;
-                    cropH = srcW / tgtRatio;
-                    cropX = 0;
-                    cropY = 0;
+                const TARGET_H = 1200;
+                const srcW = image.naturalWidth;
+                const srcH = image.naturalHeight;
+                if (!srcW || !srcH) {
+                    reject(new Error('У фото некорректный размер'));
+                    return;
                 }
-
+                const srcRatio = srcW / srcH;
+                const targetRatio = TARGET_W / TARGET_H;
+                let cropX = 0;
+                let cropY = 0;
+                let cropW = srcW;
+                let cropH = srcH;
+                if (srcRatio > targetRatio) {
+                    cropW = srcH * targetRatio;
+                    cropX = (srcW - cropW) / 2;
+                } else {
+                    cropH = srcW / targetRatio;
+                }
                 const canvas = document.createElement('canvas');
-                canvas.width  = TARGET_W;
+                canvas.width = TARGET_W;
                 canvas.height = TARGET_H;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, TARGET_W, TARGET_H);
-
-                canvas.toBlob((blob) => {
-                    resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.92) });
-                }, 'image/jpeg', 0.92);
+                const context = canvas.getContext('2d', { alpha: false });
+                if (!context) {
+                    reject(new Error('Не удалось обработать фото'));
+                    return;
+                }
+                context.fillStyle = '#ffffff';
+                context.fillRect(0, 0, TARGET_W, TARGET_H);
+                context.drawImage(image, cropX, cropY, cropW, cropH, 0, 0, TARGET_W, TARGET_H);
+                canvas.toBlob(blob => {
+                    if (!blob) {
+                        reject(new Error('Не удалось сжать фото'));
+                        return;
+                    }
+                    if (blob.size > MEDIA_LIMITS.productImageProcessedBytes) {
+                        reject(new Error('После обработки фото всё ещё больше 3 МБ'));
+                        return;
+                    }
+                    resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.9) });
+                }, 'image/jpeg', 0.9);
             };
-            img.src = e.target.result;
+            image.src = String(event.target?.result || '');
         };
         reader.readAsDataURL(file);
     });
 }
 
 async function previewPhotos(input) {
-    const newFiles = Array.from(input.files);
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    const selectedFiles = Array.from(input.files || []);
+    const validFiles = selectedFiles.filter(file => {
+        if (!allowedTypes.has(file.type)) {
+            showToast('Фото: только JPG, PNG или WEBP');
+            return false;
+        }
+        if (file.size > MEDIA_LIMITS.productImageOriginalBytes) {
+            showToast('Исходное фото должно быть не больше 12 МБ');
+            return false;
+        }
+        return true;
+    });
     const preview = document.getElementById('pPhotoPreview');
     const remaining = 5 - getTotalProductPhotoCount(preview);
-    const filesToAdd = newFiles.slice(0, remaining);
-
+    const filesToAdd = validFiles.slice(0, remaining);
     if (filesToAdd.length === 0) {
-        showToast('Максимум 5 фото');
+        if (remaining <= 0) showToast('Максимум 5 фото');
+        input.value = '';
         return;
     }
-
+    if (validFiles.length > remaining) {
+        showToast(`Добавлено ${remaining} фото — максимум 5`);
+    }
     if (getTotalProductPhotoCount(preview) === 0) {
         preview.innerHTML = '';
         preview.classList.remove('is-empty');
     }
-
     preview.querySelector('.admin-photo-add-tile')?.remove();
-
     for (const file of filesToAdd) {
         const placeholder = document.createElement('div');
         placeholder.style = 'width:80px;height:107px;border-radius:8px;background:#1E1A17;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
         placeholder.innerHTML = '<i data-lucide="refresh-cw" style="width:24px;height:24px;color:#7A5C43;"></i>';
         preview.appendChild(placeholder);
-
-        const { blob, dataUrl } = await cropTo3x4(file);
-        uploadedPhotos.push({ blob, dataUrl });
-
-        const wrapper = document.createElement('div');
-        wrapper.style = 'position:relative;flex-shrink:0;';
-
-        const img = document.createElement('img');
-        img.src = dataUrl;
-        img.style = 'width:80px;height:107px;object-fit:cover;object-position:center top;border-radius:8px;display:block;';
-
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.style = 'position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;';
-        del.innerHTML = '✕';
-        del.onclick = (ev) => {
-            ev.stopPropagation();
-            const idx = Array.from(preview.querySelectorAll('.photo-item')).indexOf(wrapper);
-            if (idx !== -1) uploadedPhotos.splice(idx, 1);
-            wrapper.remove();
-            if (getTotalProductPhotoCount(preview) === 0) {
-                renderEmptyPhotoState(preview);
-            } else {
-                ensurePhotoAddTile(preview);
-            }
-        };
-
-        const badge = document.createElement('div');
-        badge.style = 'position:absolute;bottom:3px;left:3px;background:rgba(34,197,94,0.85);color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-family:Manrope,sans-serif;font-weight:700;pointer-events:none;';
-        badge.textContent = '3:4';
-
-        wrapper.className = 'photo-item';
-        wrapper.appendChild(img);
-        wrapper.appendChild(del);
-        wrapper.appendChild(badge);
-        placeholder.replaceWith(wrapper);
+        try {
+            const { blob, dataUrl } = await cropTo3x4(file);
+            const mediaItem = { blob, dataUrl, uploadedUrl: null, assetId: null };
+            uploadedPhotos.push(mediaItem);
+            const wrapper = document.createElement('div');
+            wrapper.style = 'position:relative;flex-shrink:0;';
+            wrapper.className = 'photo-item';
+            const image = document.createElement('img');
+            image.src = dataUrl;
+            image.style = 'width:80px;height:107px;object-fit:cover;object-position:center top;border-radius:8px;display:block;';
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.style = 'position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(0,0,0,0.7);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;';
+            remove.innerHTML = '✕';
+            remove.onclick = event => {
+                event.stopPropagation();
+                const itemIndex = uploadedPhotos.indexOf(mediaItem);
+                if (itemIndex !== -1) uploadedPhotos.splice(itemIndex, 1);
+                if (mediaItem.uploadedUrl) void deleteMediaFromBackend(mediaItem.uploadedUrl);
+                wrapper.remove();
+                if (getTotalProductPhotoCount(preview) === 0) renderEmptyPhotoState(preview);
+                else ensurePhotoAddTile(preview);
+            };
+            const badge = document.createElement('div');
+            badge.style = 'position:absolute;bottom:3px;left:3px;background:rgba(34,197,94,0.85);color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-family:Manrope,sans-serif;font-weight:700;pointer-events:none;';
+            badge.textContent = '3:4';
+            wrapper.append(image, remove, badge);
+            placeholder.replaceWith(wrapper);
+        } catch (error) {
+            placeholder.remove();
+            showToast(error.message || 'Не удалось обработать фото');
+        }
     }
-
     ensurePhotoAddTile(preview);
     input.value = '';
 }
@@ -3439,15 +3616,19 @@ async function previewPhotos(input) {
 async function uploadPhotos(items) {
     const urls = [];
     for (const item of items) {
-        const blob = item.blob || item;
-        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
-        const { data, error } = await db.storage
-            .from('products')
-            .upload(fileName, blob, { contentType: 'image/jpeg' });
-        if (!error) {
-            const { data: urlData } = db.storage.from('products').getPublicUrl(fileName);
-            urls.push(urlData.publicUrl);
+        if (item.uploadedUrl) {
+            urls.push(item.uploadedUrl);
+            continue;
         }
+        const blob = item.blob || item;
+        const result = await uploadMediaToBackend(
+            blob,
+            'product_image',
+            `product-photo-${Date.now()}-${urls.length + 1}.jpg`
+        );
+        item.uploadedUrl = result.url;
+        item.assetId = result.asset_id || null;
+        urls.push(result.url);
     }
     return urls;
 }
@@ -3771,46 +3952,79 @@ function renderSellerProfile() {
 
 let uploadedLogo = null;
 
+function normalizeLogo(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Не удалось прочитать логотип'));
+        reader.onload = event => {
+            const image = new Image();
+            image.onerror = () => reject(new Error('Файл не распознан как изображение'));
+            image.onload = () => {
+                const SIZE = 800;
+                const canvas = document.createElement('canvas');
+                canvas.width = SIZE;
+                canvas.height = SIZE;
+                const context = canvas.getContext('2d');
+                if (!context) {
+                    reject(new Error('Не удалось обработать логотип'));
+                    return;
+                }
+                context.clearRect(0, 0, SIZE, SIZE);
+                const scale = Math.min(SIZE / image.naturalWidth, SIZE / image.naturalHeight);
+                const width = Math.max(1, Math.round(image.naturalWidth * scale));
+                const height = Math.max(1, Math.round(image.naturalHeight * scale));
+                const x = Math.round((SIZE - width) / 2);
+                const y = Math.round((SIZE - height) / 2);
+                context.drawImage(image, x, y, width, height);
+                canvas.toBlob(blob => {
+                    if (!blob) {
+                        reject(new Error('Не удалось подготовить логотип'));
+                        return;
+                    }
+                    if (blob.size > MEDIA_LIMITS.shopLogoProcessedBytes) {
+                        reject(new Error('После обработки логотип больше 4 МБ'));
+                        return;
+                    }
+                    resolve({ blob, dataUrl: canvas.toDataURL('image/png') });
+                }, 'image/png');
+            };
+            image.src = String(event.target?.result || '');
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
 async function previewLogo(input) {
     const file = input.files?.[0];
     if (!file) return;
-
-    const allowedTypes = new Set([
-        'image/jpeg',
-        'image/png',
-        'image/webp'
-    ]);
-
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     if (!allowedTypes.has(file.type)) {
         showToast('Используйте JPG, PNG или WEBP');
         input.value = '';
         return;
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-        showToast('Логотип должен быть меньше 5 МБ');
+    if (file.size > MEDIA_LIMITS.shopLogoOriginalBytes) {
+        showToast('Исходный логотип должен быть не больше 8 МБ');
         input.value = '';
         return;
     }
-
-    uploadedLogo = file;
-
-    const reader = new FileReader();
-    reader.onload = event => {
+    try {
+        const normalized = await normalizeLogo(file);
+        uploadedLogo = normalized;
         const preview = document.getElementById('logoPreview');
-        if (!preview) return;
-
-        preview.replaceChildren();
-
-        const image = document.createElement('img');
-        image.alt = '';
-        image.src = String(event.target?.result || '');
-        preview.appendChild(image);
-    };
-    reader.readAsDataURL(file);
-
-    await saveLogo();
-    input.value = '';
+        if (preview) {
+            preview.replaceChildren();
+            const image = document.createElement('img');
+            image.alt = '';
+            image.src = normalized.dataUrl;
+            preview.appendChild(image);
+        }
+        await saveLogo();
+    } catch (error) {
+        showToast(error.message || 'Не удалось обработать логотип');
+    } finally {
+        input.value = '';
+    }
 }
 
 function setLogoUploadStatus(message, tone = '') {
@@ -3825,36 +4039,15 @@ async function saveLogo() {
     if (!uploadedLogo || !currentSeller) return;
 
     setLogoUploadStatus('Сохраняем логотип…', 'loading');
-
-    const extension = (
-        uploadedLogo.name.split('.').pop()
-        || 'jpg'
-    ).toLowerCase();
-
-    const fileName = (
-        `logo_${currentSeller.id}_${Date.now()}.${extension}`
-    );
+    const previousLogo = safeHttpsUrl(currentSeller.logo);
 
     try {
-        const { error } = await db.storage
-            .from('products')
-            .upload(
-                fileName,
-                uploadedLogo,
-                {
-                    contentType: uploadedLogo.type,
-                    upsert: false
-                }
-            );
-
-        if (error) throw error;
-
-        const { data: urlData } = db.storage
-            .from('products')
-            .getPublicUrl(fileName);
-
-        const logoUrl = urlData.publicUrl;
-
+        const upload = await uploadMediaToBackend(
+            uploadedLogo.blob,
+            'shop_logo',
+            `shop-logo-${Date.now()}.png`
+        );
+        const logoUrl = upload.url;
         const response = await apiFetch('/update-logo', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3864,43 +4057,33 @@ async function saveLogo() {
                 logo: logoUrl
             })
         });
-
         const result = await response.json();
-
         if (!response.ok || !result.ok) {
-            throw new Error(
-                result.error || 'Не удалось сохранить логотип'
-            );
+            void deleteMediaFromBackend(logoUrl);
+            throw new Error(result.error || 'Не удалось сохранить логотип');
         }
-
         if (!result.seller || !result.seller.id) {
+            void deleteMediaFromBackend(logoUrl);
             throw new Error('Сервер не подтвердил сохранение логотипа');
         }
-
         currentSeller = result.seller;
         uploadedLogo = null;
-
         renderProfileLogo();
         updateAdminShopIdentity();
-
-        setLogoUploadStatus(
-            'Логотип сохранён автоматически',
-            'success'
-        );
+        setLogoUploadStatus('Логотип сохранён', 'success');
         showToast('Логотип обновлён');
+        if (previousLogo && previousLogo !== logoUrl) {
+            void deleteMediaFromBackend(previousLogo);
+        }
     } catch (error) {
-        console.error('save logo error:', error);
-
+        console.error('Logo save failed:', error);
         uploadedLogo = null;
         renderProfileLogo();
-
-        setLogoUploadStatus(
-            'Не удалось сохранить логотип. Попробуйте ещё раз.',
-            'error'
-        );
-        showToast('Ошибка сохранения логотипа');
+        setLogoUploadStatus(error.message || 'Не удалось сохранить логотип', 'error');
+        showToast(error.message || 'Ошибка сохранения логотипа');
     }
 }
+
 async function saveShopProfile(button) {
     if (!currentSeller) {
         showToast('Данные магазина ещё не загружены');
@@ -4467,7 +4650,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.9.0';
+window.NEVO_ADMIN_BUILD = '3C.10.0';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -5797,7 +5980,9 @@ function editProduct(id) {
     // Видео (если есть)
     const previewVideoEl = document.getElementById('pPhotoPreview');
     previewVideoEl._existingVideoUrl = product.video_url || null;
+    previewVideoEl._removedExistingVideoUrl = null;
     videoFile = null;
+    uploadedVideoUrl = null;
     document.getElementById('pVideoFile').value = '';
     const vidPrev = document.getElementById('pVideoPreview');
     const safeVideoUrl = safeHttpsUrl(product.video_url);
@@ -5834,6 +6019,11 @@ function editProduct(id) {
 }
 
 function cancelEdit() {
+    cleanupMediaUrls([
+        ...uploadedPhotos.map(item => item.uploadedUrl),
+        uploadedVideoUrl
+    ]);
+    uploadedVideoUrl = null;
     editingProductId = null;
 
     // Базовые поля
@@ -5857,6 +6047,8 @@ function cancelEdit() {
     // Фото-превью
     const previewEl = document.getElementById('pPhotoPreview');
     previewEl._existingPhotos = [];
+    previewEl._existingVideoUrl = null;
+    previewEl._removedExistingVideoUrl = null;
     renderEmptyPhotoState(previewEl);
     document.getElementById('pPhotoFile').value = '';
 
