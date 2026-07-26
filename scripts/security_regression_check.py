@@ -5,10 +5,10 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-5.1: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-5.2: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
-and reviews are tied to verified completed orders.
+reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
 """
 from pathlib import Path
 import re
@@ -234,6 +234,8 @@ else:
         "product_variant_catalog",
         "stock_source_snapshot",
         "legacy shared stock pool",
+        "left join lateral",
+        "size_option.option_key",
         "revoke all on table public.product_variants from anon, authenticated",
     ):
         if required not in stage5_1_sql:
@@ -246,8 +248,29 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.13.1"' not in api_text:
-    violations.append("bot/api.py: Stage 5.1 API version is not 3C.13.1")
+if 'API_VERSION = "3C.13.2"' not in api_text:
+    violations.append("bot/api.py: Stage 5.2 API version is not 3C.13.2")
+
+
+for required in (
+    "function setStarRating(index, stars)",
+    "hapticSelection();",
+    "hapticImpact('soft');",
+    'data-quick-variant="1"',
+    "admin-quick-matrix",
+    "quickEditInventoryDirty",
+    "interactive-stars",
+    "size-color-matrix",
+    "restrained-telegram-native",
+):
+    haystack = index_text if required in ("function setStarRating(index, stars)", "hapticSelection();", "hapticImpact('soft');") else (admin_text + api_text)
+    if required not in haystack:
+        violations.append(f"Stage 5.2 UX: required behavior missing: {required}")
+
+if "quickEditInventoryLocked = colors.length > 0" in admin_text:
+    violations.append("webapp/admin.html: color SKU inventory is still locked out of quick edit")
+if "style=\"${compact ? 'width:72px;' : 'width:100%;'}background:#0a0a0a" in admin_text:
+    violations.append("webapp/admin.html: exact inventory inputs still hardcode unreadable dark colors")
 
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
@@ -257,5 +280,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, interactive ratings, quick SKU editing, restrained haptics, and Python deployment compile are enforced."
 )

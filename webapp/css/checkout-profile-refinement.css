@@ -1101,3 +1101,28 @@ body.theme-dark-premium .checkout-summary-variant,
 body.theme-dark-premium .checkout-summary-price-row {
     color: #9AA1B3;
 }
+
+
+/* Stage 5.2 — responsive verified-review rating control. */
+.rate-stars button {
+    min-width: 34px;
+    min-height: 36px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 10px;
+    touch-action: manipulation;
+}
+
+.rate-stars button:active {
+    transform: scale(.88);
+}
+
+.rate-stars button.is-active svg,
+.rate-stars button.is-active i {
+    color: #F59E0B !important;
+    fill: #F59E0B !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rate-stars button { transition: none !important; }
+}

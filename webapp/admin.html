@@ -11,15 +11,15 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
-    <script src="./js/telegram-auth.js"></script>
+    <script src="./js/telegram-auth.js?v=3C.13.2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/admin.css">
-    <link rel="stylesheet" href="./css/admin-shell.css">
+    <link rel="stylesheet" href="./css/admin-shell.css?v=3C.13.2">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.13.1">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.13.2">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -445,7 +445,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.13.1
+                        Ожидаем API 3C.13.2
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -1170,7 +1170,9 @@
                         type="number"
                         inputmode="numeric"
                         min="0"
+                        max="1000000"
                         placeholder="0"
+                        oninput="markQuickInventoryDirty();updateQuickVariantStockTotal()"
                     >
                 </label>
             </div>
@@ -1178,11 +1180,12 @@
             <div class="admin-quick-size-stock" id="quickSizeStockBlock" hidden>
                 <div class="admin-quick-size-head">
                     <div>
-                        <strong>Остатки по размерам</strong>
-                        <small>Изменения применятся ко всем вариантам товара.</small>
+                        <strong id="quickInventoryTitle">Остатки по вариантам</strong>
+                        <small id="quickInventoryHint">Размер, цвет и точное количество.</small>
                     </div>
                     <span id="quickSizeStockTotal">0 шт.</span>
                 </div>
+                <div class="admin-quick-inventory-notice" id="quickInventoryNotice" hidden></div>
                 <div class="admin-quick-size-grid" id="quickSizeStockGrid"></div>
             </div>
 
@@ -1200,7 +1203,7 @@
                 type="button"
                 onclick="saveQuickProductChanges(this)"
             >
-                Сохранить цену и остаток
+                Сохранить изменения
             </button>
         </section>
     </div>
@@ -1712,11 +1715,12 @@ function renderVariantStockInput(size, color, compact = false) {
     const value = variantStockValue(size, color);
     const sizeAttr = escHtml(String(size || ''));
     const colorAttr = escHtml(String(color || ''));
-    return `<input type="number" min="0" max="1000000" step="1" inputmode="numeric"
+    return `<input class="admin-variant-stock-input${compact ? ' is-compact' : ''}"
+        type="number" min="0" max="1000000" step="1" inputmode="numeric"
         data-variant-stock="1" data-size="${sizeAttr}" data-color="${colorAttr}"
         value="${value}" placeholder="0"
-        oninput="captureVariantStockGrid();saveDraft()"
-        style="${compact ? 'width:72px;' : 'width:100%;'}background:#0a0a0a;border:1px solid #2C2622;outline:none;color:#F3EDE6;border-radius:7px;padding:8px 9px;font-family:'Manrope',sans-serif;font-size:13px;text-align:center;">`;
+        aria-label="Остаток ${sizeAttr || 'без размера'} ${colorAttr || 'без цвета'}"
+        oninput="captureVariantStockGrid();saveDraft()">`;
 }
 
 function updateSizeStockGrid() {
@@ -1760,18 +1764,18 @@ function updateSizeStockGrid() {
 
     if (selectedSizes.length && selectedColors.length) {
         const header = selectedColors.map(color => `
-            <th style="min-width:92px;padding:8px 6px;color:#B8ADA1;font-size:11px;font-weight:600;text-align:center;">${escHtml(color)}</th>
+            <th class="admin-variant-color-head">${escHtml(color)}</th>
         `).join('');
         const rows = selectedSizes.map(size => `
             <tr>
-                <th style="position:sticky;left:0;background:#11100F;z-index:1;padding:8px;color:#F3EDE6;font-size:12px;text-align:left;white-space:nowrap;">${escHtml(size)}</th>
-                ${selectedColors.map(color => `<td style="padding:5px;">${renderVariantStockInput(size, color, true)}</td>`).join('')}
+                <th class="admin-variant-size-head">${escHtml(size)}</th>
+                ${selectedColors.map(color => `<td>${renderVariantStockInput(size, color, true)}</td>`).join('')}
             </tr>
         `).join('');
         grid.innerHTML = `
-            <div style="overflow:auto;border:1px solid #2C2622;border-radius:10px;background:#11100F;">
-                <table style="width:100%;border-collapse:separate;border-spacing:0;">
-                    <thead><tr><th style="position:sticky;left:0;background:#11100F;z-index:2;padding:8px;color:#B8ADA1;font-size:11px;text-align:left;">Размер / цвет</th>${header}</tr></thead>
+            <div class="admin-variant-matrix-scroll">
+                <table class="admin-variant-matrix-table">
+                    <thead><tr><th class="admin-variant-corner">Размер / цвет</th>${header}</tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>`;
@@ -1780,12 +1784,12 @@ function updateSizeStockGrid() {
 
     const cards = combinations.map(({ size, color }) => {
         const label = size || color || 'Общий остаток';
-        return `<label style="display:flex;align-items:center;gap:8px;background:#0a0a0a;border:1px solid #2C2622;border-radius:8px;padding:7px 9px;">
-            <span style="color:#F3EDE6;font-size:12px;min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(label)}</span>
+        return `<label class="admin-variant-stock-card">
+            <span>${escHtml(label)}</span>
             ${renderVariantStockInput(size, color)}
         </label>`;
     }).join('');
-    grid.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;">${cards}</div>`;
+    grid.innerHTML = `<div class="admin-variant-stock-cards">${cards}</div>`;
 }
 
 function collectVariantInventory() {
@@ -2452,8 +2456,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.13.1'}`
-            : 'Ожидаем сервер API 3C.13.1';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.13.2'}`
+            : 'Ожидаем сервер API 3C.13.2';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -3034,7 +3038,9 @@ async function toggleProductPublished(id, event) {
 }
 
 let quickEditProductId = null;
-let quickEditInventoryLocked = false;
+let quickEditInventoryDirty = false;
+let quickEditUnassignedStock = 0;
+let quickEditUnassignedBySize = new Map();
 let pendingDeleteProductId = null;
 
 function setAdminSheetOpen(overlay, open) {
@@ -3045,11 +3051,100 @@ function setAdminSheetOpen(overlay, open) {
 
     if (open) {
         requestAnimationFrame(() => overlay.classList.add('visible'));
+        hapticImpact('soft');
     } else {
         overlay.classList.remove('visible');
     }
 
     updateAdminBackButton();
+}
+
+function quickInventoryKey(size, color) {
+    return JSON.stringify([String(size || ''), String(color || '')]);
+}
+
+function markQuickInventoryDirty() {
+    quickEditInventoryDirty = true;
+}
+
+function quickVariantInput(size, color, value) {
+    const sizeAttr = escHtml(String(size || ''));
+    const colorAttr = escHtml(String(color || ''));
+    return `<input class="admin-quick-variant-input" type="number" inputmode="numeric"
+        min="0" max="1000000" step="1" value="${Math.max(0, Number(value) || 0)}"
+        data-quick-variant="1" data-size="${sizeAttr}" data-color="${colorAttr}"
+        aria-label="Остаток ${sizeAttr || 'без размера'} ${colorAttr || 'без цвета'}"
+        oninput="markQuickInventoryDirty();updateQuickVariantStockTotal()">`;
+}
+
+function updateQuickVariantStockTotal() {
+    const variantInputs = [...document.querySelectorAll('[data-quick-variant]')];
+    const total = variantInputs.length
+        ? variantInputs.reduce((sum, input) => sum + Math.max(0, Number(input.value) || 0), 0)
+        : Math.max(0, Number(document.getElementById('quickEditStock')?.value) || 0);
+
+    const target = document.getElementById('quickSizeStockTotal');
+    if (target) target.textContent = `${total} шт.`;
+}
+
+function renderQuickVariantInventory(product, sizes, colors, exactVariants) {
+    const stockBlock = document.getElementById('quickStockBlock');
+    const sizeBlock = document.getElementById('quickSizeStockBlock');
+    const grid = document.getElementById('quickSizeStockGrid');
+    const title = document.getElementById('quickInventoryTitle');
+    const hint = document.getElementById('quickInventoryHint');
+    const notice = document.getElementById('quickInventoryNotice');
+
+    const variantMap = new Map(
+        exactVariants.map(variant => [
+            quickInventoryKey(variant.size || '', variant.color || ''),
+            Math.max(0, Number(variant.stock) || 0)
+        ])
+    );
+
+    stockBlock.hidden = true;
+    sizeBlock.hidden = false;
+    notice.hidden = true;
+    notice.textContent = '';
+
+    if (sizes.length && colors.length) {
+        title.textContent = 'Остатки по размеру и цвету';
+        hint.textContent = 'Каждая ячейка — отдельный продаваемый вариант.';
+        const header = colors.map(color => `<th>${escHtml(color)}</th>`).join('');
+        const rows = sizes.map(size => `
+            <tr>
+                <th>${escHtml(size)}</th>
+                ${colors.map(color => `<td>${quickVariantInput(size, color, variantMap.get(quickInventoryKey(size, color)) || 0)}</td>`).join('')}
+            </tr>
+        `).join('');
+        grid.innerHTML = `<div class="admin-quick-matrix-scroll"><table class="admin-quick-matrix"><thead><tr><th>Размер / цвет</th>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    } else {
+        title.textContent = sizes.length ? 'Остатки по размерам' : 'Остатки по цветам';
+        hint.textContent = 'Количество можно изменить прямо здесь.';
+        const options = sizes.length ? sizes.map(size => ({ size, color: null, label: size })) : colors.map(color => ({ size: null, color, label: color }));
+        grid.innerHTML = options.map(option => `
+            <label class="admin-quick-variant-card">
+                <span>${escHtml(option.label)}</span>
+                ${quickVariantInput(option.size, option.color, variantMap.get(quickInventoryKey(option.size, option.color)) || 0)}
+            </label>
+        `).join('');
+    }
+
+    if (quickEditUnassignedStock > 0) {
+        const breakdown = [...quickEditUnassignedBySize.entries()]
+            .filter(([, stock]) => Number(stock) > 0)
+            .map(([size, stock]) => `${size || 'Без размера'} — ${stock} шт.`)
+            .join('; ');
+        notice.hidden = false;
+        notice.textContent = `Нераспределённый старый остаток: ${breakdown || `${quickEditUnassignedStock} шт.`}. Укажите точное количество по вариантам — после сохранения общий пул станет точной матрицей.`;
+    }
+
+    const physicalTotal = exactVariants
+        .filter(variant => !variant.stock_pool_id)
+        .reduce((sum, variant) => sum + Math.max(0, Number(variant.stock) || 0), 0)
+        + quickEditUnassignedStock;
+    const totalTarget = document.getElementById('quickSizeStockTotal');
+    if (totalTarget) totalTarget.textContent = `${physicalTotal} шт.`;
 }
 
 function openQuickEditProduct(id) {
@@ -3064,6 +3159,9 @@ function openQuickEditProduct(id) {
     }
 
     quickEditProductId = String(id);
+    quickEditInventoryDirty = false;
+    quickEditUnassignedStock = 0;
+    quickEditUnassignedBySize = new Map();
 
     const title = document.getElementById('quickEditTitle');
     const imageBox = document.getElementById('quickEditImage');
@@ -3073,6 +3171,7 @@ function openQuickEditProduct(id) {
     const stockBlock = document.getElementById('quickStockBlock');
     const sizeBlock = document.getElementById('quickSizeStockBlock');
     const sizeGrid = document.getElementById('quickSizeStockGrid');
+    const notice = document.getElementById('quickInventoryNotice');
 
     title.textContent = product.name || 'Товар';
     priceInput.value = Number(product.price) || '';
@@ -3094,44 +3193,27 @@ function openQuickEditProduct(id) {
 
     const sizes = product.sizes ? product.sizes.split(',').map(value => value.trim()).filter(Boolean) : [];
     const colors = product.colors ? product.colors.split(',').map(value => value.trim()).filter(Boolean) : [];
-    const exactVariants = Array.isArray(product.variants)
-        ? product.variants.filter(variant => !variant.is_unassigned)
-        : [];
-    quickEditInventoryLocked = colors.length > 0;
+    const productVariants = Array.isArray(product.variants) ? product.variants : [];
+    const exactVariants = productVariants.filter(variant => !variant.is_unassigned);
 
-    if (quickEditInventoryLocked) {
-        stockBlock.hidden = true;
-        sizeBlock.hidden = false;
-        sizeGrid.innerHTML = '<div style="padding:10px;border:1px solid #2C2622;border-radius:8px;color:#B8ADA1;font-size:12px;line-height:1.45;">Остатки по цветам меняются в полной форме товара, чтобы не нарушить точную SKU-матрицу.</div>';
-        const total = exactVariants.reduce((sum, variant) => sum + Math.max(0, Number(variant.stock) || 0), 0);
-        const target = document.getElementById('quickSizeStockTotal');
-        if (target) target.textContent = `${total} шт.`;
-    } else if (sizes.length) {
-        stockBlock.hidden = true;
-        sizeBlock.hidden = false;
-        sizeGrid.innerHTML = sizes.map(size => {
-            const variant = exactVariants.find(item => String(item.size || '') === size && !item.color);
-            const count = variant ? variant.stock : (product.size_stock?.[size] || 0);
-            return `
-            <label>
-                <span>${escHtml(size)}</span>
-                <input
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    value="${Math.max(0, Number(count) || 0)}"
-                    data-quick-size="${escHtml(size)}"
-                    oninput="updateQuickSizeStockTotal()"
-                >
-            </label>`;
-        }).join('');
-        updateQuickSizeStockTotal();
+    productVariants.filter(variant => variant.is_unassigned).forEach(variant => {
+        const size = String(variant.size || '');
+        const stock = Math.max(0, Number(variant.stock) || 0);
+        quickEditUnassignedStock += stock;
+        quickEditUnassignedBySize.set(size, (quickEditUnassignedBySize.get(size) || 0) + stock);
+    });
+
+    if (sizes.length || colors.length) {
+        renderQuickVariantInventory(product, sizes, colors, exactVariants);
     } else {
         stockBlock.hidden = false;
         sizeBlock.hidden = true;
         sizeGrid.innerHTML = '';
+        if (notice) notice.hidden = true;
         const generalVariant = exactVariants.find(variant => !variant.size && !variant.color);
         stockInput.value = Math.max(0, Number(generalVariant?.stock ?? product.stock) || 0);
+        const totalTarget = document.getElementById('quickSizeStockTotal');
+        if (totalTarget) totalTarget.textContent = `${stockInput.value || 0} шт.`;
     }
 
     setAdminSheetOpen(document.getElementById('quickEditOverlay'), true);
@@ -3141,19 +3223,13 @@ function openQuickEditProduct(id) {
     requestAnimationFrame(() => priceInput.focus());
 }
 
-function updateQuickSizeStockTotal() {
-    const total = [...document.querySelectorAll('[data-quick-size]')]
-        .reduce((sum, input) => sum + Math.max(0, Number(input.value) || 0), 0);
-
-    const target = document.getElementById('quickSizeStockTotal');
-    if (target) target.textContent = `${total} шт.`;
-}
-
 function closeQuickEditSheet(event) {
     if (event && event.target !== event.currentTarget) return;
 
     quickEditProductId = null;
-    quickEditInventoryLocked = false;
+    quickEditInventoryDirty = false;
+    quickEditUnassignedStock = 0;
+    quickEditUnassignedBySize = new Map();
     setAdminSheetOpen(document.getElementById('quickEditOverlay'), false);
 }
 
@@ -3173,6 +3249,7 @@ async function saveQuickProductChanges(button) {
     const nextPreviousPrice = previousRaw ? Number(previousRaw) : null;
 
     if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        hapticNotification('warning');
         showToast('Укажите корректную цену');
         return;
     }
@@ -3181,6 +3258,7 @@ async function saveQuickProductChanges(button) {
         nextPreviousPrice !== null
         && (!Number.isFinite(nextPreviousPrice) || nextPreviousPrice <= nextPrice)
     ) {
+        hapticNotification('warning');
         showToast('Старая цена должна быть больше текущей');
         return;
     }
@@ -3190,21 +3268,54 @@ async function saveQuickProductChanges(button) {
     let nextSizeStock = product.size_stock || null;
     let quickVariants = null;
 
-    const sizeInputs = [...document.querySelectorAll('[data-quick-size]')];
+    const sizes = product.sizes ? product.sizes.split(',').map(value => value.trim()).filter(Boolean) : [];
+    const variantInputs = [...document.querySelectorAll('[data-quick-variant]')];
 
-    if (!quickEditInventoryLocked && sizeInputs.length) {
-        nextSizeStock = {};
-        quickVariants = sizeInputs.map(input => {
-            const count = Math.max(0, Number(input.value) || 0);
-            nextSizeStock[input.dataset.quickSize] = count;
-            return { size: input.dataset.quickSize, color: null, stock: count };
-        });
-        nextStock = 0;
-    } else if (!quickEditInventoryLocked) {
-        nextStock = Math.max(
-            0,
-            Number(document.getElementById('quickEditStock').value) || 0
-        );
+    if (quickEditInventoryDirty && variantInputs.length) {
+        quickVariants = variantInputs.map(input => ({
+            size: input.dataset.size || null,
+            color: input.dataset.color || null,
+            stock: Math.max(0, Math.min(1000000, Number(input.value) || 0))
+        }));
+        const total = quickVariants.reduce((sum, variant) => sum + variant.stock, 0);
+        if (sizes.length) {
+            nextStock = 0;
+            nextSizeStock = Object.fromEntries(sizes.map(size => [
+                size,
+                quickVariants
+                    .filter(variant => String(variant.size || '') === size)
+                    .reduce((sum, variant) => sum + variant.stock, 0)
+            ]));
+        } else {
+            nextStock = total;
+            nextSizeStock = null;
+        }
+
+        if (quickEditUnassignedStock > 0) {
+            const assignedBySize = new Map();
+            quickVariants.forEach(variant => {
+                const key = String(variant.size || '');
+                assignedBySize.set(key, (assignedBySize.get(key) || 0) + variant.stock);
+            });
+            const differences = [...quickEditUnassignedBySize.entries()]
+                .map(([size, oldStock]) => ({
+                    size,
+                    oldStock: Number(oldStock) || 0,
+                    newStock: Number(assignedBySize.get(size)) || 0
+                }))
+                .filter(item => item.oldStock !== item.newStock);
+            if (differences.length) {
+                const details = differences
+                    .map(item => `${item.size || 'Без размера'}: было ${item.oldStock}, указано ${item.newStock}`)
+                    .join('\n');
+                hapticNotification('warning');
+                const confirmed = window.confirm(`Проверьте распределение старого остатка:\n${details}\n\nПродолжить с новым количеством?`);
+                if (!confirmed) return;
+            }
+        }
+    } else if (quickEditInventoryDirty) {
+        nextStock = Math.max(0, Number(document.getElementById('quickEditStock').value) || 0);
+        nextSizeStock = null;
         quickVariants = [{ size: null, color: null, stock: nextStock }];
     }
 
@@ -3244,15 +3355,16 @@ async function saveQuickProductChanges(button) {
             ?? (nextPrice < oldPrice ? oldPrice : product.previous_price)
             ?? null
         );
-        product.stock = nextStock;
-        product.size_stock = nextSizeStock;
         if (Array.isArray(quickVariants)) {
+            product.stock = nextStock;
+            product.size_stock = nextSizeStock;
             product.variants = quickVariants.map(variant => ({
                 product_id: String(product.id),
                 size: variant.size,
                 color: variant.color,
                 stock: variant.stock,
-                is_unassigned: false
+                is_unassigned: false,
+                stock_pool_id: null
             }));
         }
 
@@ -3261,14 +3373,15 @@ async function saveQuickProductChanges(button) {
         closeQuickEditSheet();
 
         const sent = Number(result.notifications?.sent) || 0;
-
+        hapticNotification('success');
         showToast(
             sent > 0
                 ? `Сохранено · уведомлено покупателей: ${sent}`
-                : (Array.isArray(quickVariants) ? 'Цена и остаток обновлены' : 'Цена обновлена')
+                : (Array.isArray(quickVariants) ? 'Цена и остатки обновлены' : 'Цена обновлена')
         );
     } catch (error) {
         console.warn('quick product update error:', error);
+        hapticNotification('error');
         showToast(error.message || 'Не удалось сохранить изменения');
     } finally {
         button.disabled = false;
@@ -4909,7 +5022,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.13.1';
+window.NEVO_ADMIN_BUILD = '3C.13.2';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')

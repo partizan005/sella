@@ -5237,3 +5237,258 @@ body.admin-theme-dark .admin-order-delivery-badge.is-delivery {
     color: #A5B4FC;
     background: rgba(55, 48, 163, 0.3);
 }
+
+
+/* Stage 5.2 — readable exact inventory matrix in both Telegram themes. */
+#sizeStockGrid .admin-variant-matrix-scroll {
+    width: 100%;
+    overflow: auto;
+    border: 1px solid #D8DDE6 !important;
+    border-radius: 14px;
+    background: #F8F9FC !important;
+    -webkit-overflow-scrolling: touch;
+}
+
+#sizeStockGrid .admin-variant-matrix-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+#sizeStockGrid .admin-variant-matrix-table th,
+#sizeStockGrid .admin-variant-matrix-table td {
+    min-width: 96px;
+    padding: 7px;
+    border-right: 1px solid #E5E8EF;
+    border-bottom: 1px solid #E5E8EF;
+    background: #FFFFFF !important;
+}
+
+#sizeStockGrid .admin-variant-matrix-table tr:last-child th,
+#sizeStockGrid .admin-variant-matrix-table tr:last-child td { border-bottom: 0; }
+#sizeStockGrid .admin-variant-matrix-table th:last-child,
+#sizeStockGrid .admin-variant-matrix-table td:last-child { border-right: 0; }
+
+#sizeStockGrid .admin-variant-corner,
+#sizeStockGrid .admin-variant-size-head {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 92px;
+    color: #30364A !important;
+    background: #F2F4F8 !important;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 11px !important;
+    font-weight: 850;
+}
+
+#sizeStockGrid .admin-variant-corner { top: 0; z-index: 4; }
+#sizeStockGrid .admin-variant-color-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    color: #4A5367 !important;
+    background: #F2F4F8 !important;
+    text-align: center;
+    font-size: 11px !important;
+    font-weight: 800;
+}
+
+#sizeStockGrid .admin-variant-stock-input {
+    width: 100% !important;
+    min-width: 72px;
+    height: 44px;
+    padding: 0 8px !important;
+    border: 1px solid #CBD1DD !important;
+    border-radius: 11px;
+    outline: none;
+    color: #202538 !important;
+    background: #FFFFFF !important;
+    text-align: center;
+    font-family: Manrope, sans-serif;
+    font-size: 14px !important;
+    font-weight: 800;
+    -webkit-text-fill-color: #202538;
+}
+
+#sizeStockGrid .admin-variant-stock-input:focus {
+    border-color: #6264DA !important;
+    box-shadow: 0 0 0 3px rgba(91, 92, 226, .12);
+}
+
+#sizeStockGrid .admin-variant-stock-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 9px;
+    background: transparent !important;
+}
+
+#sizeStockGrid .admin-variant-stock-card {
+    min-height: 54px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 12px;
+    border: 1px solid #D8DDE6;
+    border-radius: 13px;
+    color: #30364A;
+    background: #FFFFFF;
+}
+
+#sizeStockGrid .admin-variant-stock-card > span {
+    overflow: hidden;
+    color: #3F485C !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px !important;
+    font-weight: 800;
+}
+
+.admin-quick-inventory-notice {
+    margin-bottom: 10px;
+    padding: 10px 11px;
+    border: 1px solid #E2C997;
+    border-radius: 13px;
+    color: #785A25;
+    background: #FFF8E8;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.admin-quick-inventory-notice[hidden] { display: none !important; }
+
+.admin-quick-matrix-scroll {
+    width: 100%;
+    overflow: auto;
+    border: 1px solid #D8DDE6;
+    border-radius: 13px;
+    background: #FFFFFF;
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-quick-matrix {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.admin-quick-matrix th,
+.admin-quick-matrix td {
+    min-width: 88px;
+    padding: 6px;
+    border-right: 1px solid #E5E8EF;
+    border-bottom: 1px solid #E5E8EF;
+    color: #3F485C;
+    background: #FFFFFF;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.admin-quick-matrix th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #F2F4F8;
+    text-align: left;
+}
+
+.admin-quick-matrix thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #F2F4F8;
+}
+
+.admin-quick-matrix thead th:first-child { z-index: 3; }
+.admin-quick-matrix tr:last-child th,
+.admin-quick-matrix tr:last-child td { border-bottom: 0; }
+.admin-quick-matrix th:last-child,
+.admin-quick-matrix td:last-child { border-right: 0; }
+
+.admin-quick-variant-input {
+    width: 68px;
+    height: 42px;
+    padding: 0 6px;
+    border: 1px solid #CBD1DD;
+    border-radius: 10px;
+    outline: none;
+    color: #202538 !important;
+    background: #FFFFFF !important;
+    text-align: center;
+    font-family: Manrope, sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    -webkit-text-fill-color: #202538;
+}
+
+.admin-quick-variant-input:focus {
+    border-color: #6264DA;
+    box-shadow: 0 0 0 3px rgba(91, 92, 226, .12);
+}
+
+.admin-quick-variant-card {
+    min-height: 50px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 11px;
+    border: 1px solid #D8DDE6;
+    border-radius: 13px;
+    color: #3F485C;
+    background: #FFFFFF;
+}
+
+.admin-quick-variant-card > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+body.admin-theme-dark #sizeStockGrid .admin-variant-matrix-scroll,
+body.admin-theme-dark #sizeStockGrid .admin-variant-matrix-table th,
+body.admin-theme-dark #sizeStockGrid .admin-variant-matrix-table td,
+body.admin-theme-dark #sizeStockGrid .admin-variant-stock-card,
+body.admin-theme-dark .admin-quick-matrix-scroll,
+body.admin-theme-dark .admin-quick-matrix th,
+body.admin-theme-dark .admin-quick-matrix td,
+body.admin-theme-dark .admin-quick-variant-card {
+    border-color: #353B4C !important;
+    color: #E5E8F0 !important;
+    background: #151B26 !important;
+}
+
+body.admin-theme-dark #sizeStockGrid .admin-variant-corner,
+body.admin-theme-dark #sizeStockGrid .admin-variant-size-head,
+body.admin-theme-dark #sizeStockGrid .admin-variant-color-head,
+body.admin-theme-dark .admin-quick-matrix th:first-child,
+body.admin-theme-dark .admin-quick-matrix thead th {
+    color: #D8DDE8 !important;
+    background: #202633 !important;
+}
+
+body.admin-theme-dark #sizeStockGrid .admin-variant-stock-input,
+body.admin-theme-dark .admin-quick-variant-input {
+    border-color: #41495D !important;
+    color: #F4F6FC !important;
+    background: #0F141D !important;
+    -webkit-text-fill-color: #F4F6FC !important;
+}
+
+body.admin-theme-dark #sizeStockGrid .admin-variant-stock-card > span,
+body.admin-theme-dark .admin-quick-variant-card > span {
+    color: #D8DDE8 !important;
+}
+
+body.admin-theme-dark .admin-quick-inventory-notice {
+    border-color: #6A5733;
+    color: #F0D79F;
+    background: #2A2418;
+}

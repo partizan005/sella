@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.13.1"
+API_VERSION = "3C.13.2"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -5015,11 +5015,16 @@ async def health(request):
             "public_reads": "sanitized-backend",
             "editing": "owner-upsert",
         },
+        "ui": {
+            "review_rating": "interactive-stars",
+            "quick_inventory": "size-color-matrix",
+            "haptics": "restrained-telegram-native",
+        },
     })
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked ui=interactive-stars+quick-sku+haptics stars=recurring-monthly+annual",
     flush=True,
 )
 

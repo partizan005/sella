@@ -42,6 +42,41 @@
         return Number.isFinite(inset) && inset > 0 ? inset : 0;
     }
 
+
+    function triggerTelegramHaptic(kind, value) {
+        const haptic = webApp?.HapticFeedback;
+        if (!haptic) return false;
+        try {
+            if (kind === 'impact' && typeof haptic.impactOccurred === 'function') {
+                haptic.impactOccurred(value || 'light');
+                return true;
+            }
+            if (kind === 'notification' && typeof haptic.notificationOccurred === 'function') {
+                haptic.notificationOccurred(value || 'success');
+                return true;
+            }
+            if (kind === 'selection' && typeof haptic.selectionChanged === 'function') {
+                haptic.selectionChanged();
+                return true;
+            }
+        } catch (error) {
+            console.warn('[telegram-auth] Haptic feedback warning:', error);
+        }
+        return false;
+    }
+
+    function hapticImpact(style = 'light') {
+        return triggerTelegramHaptic('impact', style);
+    }
+
+    function hapticSelection() {
+        return triggerTelegramHaptic('selection');
+    }
+
+    function hapticNotification(type = 'success') {
+        return triggerTelegramHaptic('notification', type);
+    }
+
     function initTelegramWebApp(options = {}) {
         if (!webApp) {
             console.warn('[telegram-auth] Telegram WebApp SDK is unavailable');
@@ -77,7 +112,10 @@
         getUserId: getTelegramUserId,
         hasSession: hasTelegramSession,
         getSafeAreaTop: getTelegramSafeAreaTop,
-        parseUserFromInitData: parseTelegramUserFromInitData
+        parseUserFromInitData: parseTelegramUserFromInitData,
+        hapticImpact,
+        hapticSelection,
+        hapticNotification
     });
 
     window.NEVO_TELEGRAM = api;
@@ -87,6 +125,9 @@
         getTelegramUser,
         getTelegramUserId,
         hasTelegramSession,
-        getTelegramSafeAreaTop
+        getTelegramSafeAreaTop,
+        hapticImpact,
+        hapticSelection,
+        hapticNotification
     });
 })();

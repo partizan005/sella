@@ -103,43 +103,56 @@ begin
     end;
 
     if trim(coalesce(product_sizes, '')) <> '' then
+        -- Build one canonical row per declared size first. PostgreSQL does not
+        -- allow a correlated subquery to reference the raw, ungrouped size_item
+        -- from the same grouped SELECT, so stock is resolved through LATERAL.
         select coalesce(
-            jsonb_object_agg(option_size, to_jsonb(option_stock) order by option_order),
+            jsonb_object_agg(
+                size_option.option_size,
+                to_jsonb(coalesce(stock_total.option_stock, 0))
+                order by size_option.option_order
+            ),
             '{}'::jsonb
         )
         into size_totals
         from (
             select
-                trim(size_item) as option_size,
-                min(size_ord) as option_order,
-                coalesce((
-                    select sum(source_stock)::integer
-                    from (
-                        select exact_variant.id as source_id, exact_variant.stock as source_stock
-                        from public.product_variants exact_variant
-                        where exact_variant.product_id = p_product_id
-                          and exact_variant.is_unassigned = false
-                          and exact_variant.stock_pool_id is null
-                          and exact_variant.size_key = lower(trim(size_item))
-                        union all
-                        select pool.id as source_id, pool.stock as source_stock
-                        from public.product_variants pool
-                        where pool.product_id = p_product_id
-                          and pool.is_unassigned = true
-                          and pool.size_key = lower(trim(size_item))
-                          and exists (
-                              select 1
-                              from public.product_variants exact_variant
-                              where exact_variant.stock_pool_id = pool.id
-                                and exact_variant.is_unassigned = false
-                                and exact_variant.size_key = lower(trim(size_item))
-                          )
-                    ) size_sources
-                ), 0) as option_stock
-            from regexp_split_to_table(product_sizes, '\s*,\s*') with ordinality as s(size_item, size_ord)
-            where trim(size_item) <> ''
-            group by lower(trim(size_item)), trim(size_item)
-        ) totals;
+                trim(s.size_item) as option_size,
+                lower(trim(s.size_item)) as option_key,
+                min(s.size_ord) as option_order
+            from regexp_split_to_table(product_sizes, '\s*,\s*')
+                with ordinality as s(size_item, size_ord)
+            where trim(s.size_item) <> ''
+            group by lower(trim(s.size_item)), trim(s.size_item)
+        ) size_option
+        left join lateral (
+            select coalesce(sum(size_sources.source_stock), 0)::integer as option_stock
+            from (
+                select exact_variant.id as source_id,
+                       exact_variant.stock as source_stock
+                from public.product_variants exact_variant
+                where exact_variant.product_id = p_product_id
+                  and exact_variant.is_unassigned = false
+                  and exact_variant.stock_pool_id is null
+                  and exact_variant.size_key = size_option.option_key
+
+                union all
+
+                select pool.id as source_id,
+                       pool.stock as source_stock
+                from public.product_variants pool
+                where pool.product_id = p_product_id
+                  and pool.is_unassigned = true
+                  and pool.size_key = size_option.option_key
+                  and exists (
+                      select 1
+                      from public.product_variants exact_variant
+                      where exact_variant.stock_pool_id = pool.id
+                        and exact_variant.is_unassigned = false
+                        and exact_variant.size_key = size_option.option_key
+                  )
+            ) size_sources
+        ) stock_total on true;
 
         update public.products
         set stock = 0,
