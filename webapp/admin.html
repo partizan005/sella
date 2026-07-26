@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./css/admin-shell.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.11.1">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.12.0">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -196,8 +196,8 @@
                 <option value="kids">Детский</option>
             </select>
         </div>
-        <div class="form-field">
-            <div class="form-label">Остаток на складе (шт)</div>
+        <div class="form-field" id="generalStockField">
+            <div class="form-label">Общий остаток на складе (шт)</div>
             <input class="form-input" id="pStock" type="number" min="0" placeholder="10" oninput="updateFormProgress();saveDraft();">
         </div>
         <div class="form-field">
@@ -262,10 +262,11 @@
             </div>
         </div>
 
-        <!-- Остатки по размерам -->
+        <!-- Точные остатки по вариантам -->
         <div class="form-field full" id="sizeStockBlock" style="display:none;">
-            <div class="form-label">Остатки по размерам <span style="font-size:11px;color:#B8ADA1;">— каждый размер без количества считается недоступным</span></div>
-            <div id="sizeStockGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;"></div>
+            <div class="form-label">Остатки по вариантам <span style="font-size:11px;color:#B8ADA1;">— отдельное количество для каждой комбинации размера и цвета</span></div>
+            <div id="variantInventoryNotice" style="display:none;margin-bottom:8px;padding:10px 12px;border:1px solid #8A6A43;background:rgba(138,106,67,.12);border-radius:9px;color:#E8D7C3;font-size:12px;line-height:1.45;"></div>
+            <div id="sizeStockGrid"></div>
         </div>
 
         <!-- Цвета — палитра -->
@@ -444,7 +445,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.11.1
+                        Ожидаем API 3C.12.0
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -1525,6 +1526,9 @@ const CATEGORY_EXTRA = {
 // ============ СОСТОЯНИЕ ФОРМЫ ============
 let selectedSizes = [];
 let selectedColors = [];
+let variantStockDraft = new Map();
+let variantUnassignedStock = 0;
+let variantUnassignedBySize = new Map();
 let specsRows = [];
 let videoFile = null;
 let uploadedVideoUrl = null;
@@ -1679,23 +1683,137 @@ function renderSizes() {
     updateFormProgress();
 }
 
+function variantInventoryKey(size, color) {
+    return JSON.stringify([String(size || ''), String(color || '')]);
+}
+
+function captureVariantStockGrid() {
+    document.querySelectorAll('#sizeStockGrid input[data-variant-stock]').forEach(input => {
+        const size = input.dataset.size || '';
+        const color = input.dataset.color || '';
+        variantStockDraft.set(
+            variantInventoryKey(size, color),
+            Math.max(0, Math.min(1000000, parseInt(input.value, 10) || 0))
+        );
+    });
+}
+
+function getVariantCombinations() {
+    const sizes = selectedSizes.length ? selectedSizes : [null];
+    const colors = selectedColors.length ? selectedColors : [null];
+    return sizes.flatMap(size => colors.map(color => ({ size, color })));
+}
+
+function variantStockValue(size, color) {
+    return Math.max(0, Number(variantStockDraft.get(variantInventoryKey(size, color))) || 0);
+}
+
+function renderVariantStockInput(size, color, compact = false) {
+    const value = variantStockValue(size, color);
+    const sizeAttr = escHtml(String(size || ''));
+    const colorAttr = escHtml(String(color || ''));
+    return `<input type="number" min="0" max="1000000" step="1" inputmode="numeric"
+        data-variant-stock="1" data-size="${sizeAttr}" data-color="${colorAttr}"
+        value="${value}" placeholder="0"
+        oninput="captureVariantStockGrid();saveDraft()"
+        style="${compact ? 'width:72px;' : 'width:100%;'}background:#0a0a0a;border:1px solid #2C2622;outline:none;color:#F3EDE6;border-radius:7px;padding:8px 9px;font-family:'Manrope',sans-serif;font-size:13px;text-align:center;">`;
+}
+
 function updateSizeStockGrid() {
+    captureVariantStockGrid();
+
     const block = document.getElementById('sizeStockBlock');
     const grid = document.getElementById('sizeStockGrid');
-    if (!selectedSizes.length) { block.style.display = 'none'; return; }
+    const notice = document.getElementById('variantInventoryNotice');
+    const generalStockField = document.getElementById('generalStockField');
+    if (!block || !grid) return;
+
+    if (!selectedSizes.length && !selectedColors.length) {
+        if (generalStockField) generalStockField.style.display = '';
+        block.style.display = 'none';
+        grid.replaceChildren();
+        if (notice) notice.style.display = 'none';
+        return;
+    }
+
+    const combinations = getVariantCombinations();
+    if (generalStockField) generalStockField.style.display = 'none';
     block.style.display = 'block';
-    const existing = {};
-    grid.querySelectorAll('input').forEach(i => { existing[i.dataset.size] = i.value; });
-    grid.innerHTML = selectedSizes.map(s => {
-        const savedValue = Object.prototype.hasOwnProperty.call(existing, s)
-            ? existing[s]
-            : '0';
-        return `
-        <div style="display:flex;align-items:center;gap:6px;background:#0a0a0a;border:1px solid #2C2622;border-radius:8px;padding:6px 10px;">
-            <span style="color:#F3EDE6;font-size:13px;min-width:30px;">${escHtml(s)}</span>
-            <input type="number" min="0" max="1000000" step="1" inputmode="numeric" data-size="${escHtml(s)}" value="${escHtml(savedValue)}" placeholder="0" oninput="saveDraft()" style="background:transparent;border:none;outline:none;color:#F3EDE6;width:100%;font-family:'Manrope',sans-serif;font-size:13px;">
-        </div>`;
+
+    if (combinations.length > 200) {
+        grid.innerHTML = '<div style="padding:12px;border:1px solid #7A3434;background:rgba(122,52,52,.12);border-radius:9px;color:#F0CACA;font-size:12px;">Слишком много комбинаций. Максимум — 200 вариантов на один товар.</div>';
+        return;
+    }
+
+    if (notice) {
+        if (variantUnassignedStock > 0) {
+            const breakdown = [...variantUnassignedBySize.entries()]
+                .filter(([, stock]) => Number(stock) > 0)
+                .map(([size, stock]) => `${size || 'Без размера'} — ${stock} шт.`)
+                .join('; ');
+            notice.textContent = `Нужно распределить ${variantUnassignedStock} шт. старого остатка по точным вариантам${breakdown ? `: ${breakdown}` : ''}. Пока они не распределены, эти единицы не доступны покупателям.`;
+            notice.style.display = 'block';
+        } else {
+            notice.style.display = 'none';
+        }
+    }
+
+    if (selectedSizes.length && selectedColors.length) {
+        const header = selectedColors.map(color => `
+            <th style="min-width:92px;padding:8px 6px;color:#B8ADA1;font-size:11px;font-weight:600;text-align:center;">${escHtml(color)}</th>
+        `).join('');
+        const rows = selectedSizes.map(size => `
+            <tr>
+                <th style="position:sticky;left:0;background:#11100F;z-index:1;padding:8px;color:#F3EDE6;font-size:12px;text-align:left;white-space:nowrap;">${escHtml(size)}</th>
+                ${selectedColors.map(color => `<td style="padding:5px;">${renderVariantStockInput(size, color, true)}</td>`).join('')}
+            </tr>
+        `).join('');
+        grid.innerHTML = `
+            <div style="overflow:auto;border:1px solid #2C2622;border-radius:10px;background:#11100F;">
+                <table style="width:100%;border-collapse:separate;border-spacing:0;">
+                    <thead><tr><th style="position:sticky;left:0;background:#11100F;z-index:2;padding:8px;color:#B8ADA1;font-size:11px;text-align:left;">Размер / цвет</th>${header}</tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>`;
+        return;
+    }
+
+    const cards = combinations.map(({ size, color }) => {
+        const label = size || color || 'Общий остаток';
+        return `<label style="display:flex;align-items:center;gap:8px;background:#0a0a0a;border:1px solid #2C2622;border-radius:8px;padding:7px 9px;">
+            <span style="color:#F3EDE6;font-size:12px;min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(label)}</span>
+            ${renderVariantStockInput(size, color)}
+        </label>`;
     }).join('');
+    grid.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;">${cards}</div>`;
+}
+
+function collectVariantInventory() {
+    captureVariantStockGrid();
+    if (!selectedSizes.length && !selectedColors.length) {
+        return [{
+            size: null,
+            color: null,
+            stock: Math.max(0, parseInt(document.getElementById('pStock').value, 10) || 0)
+        }];
+    }
+    return getVariantCombinations().map(({ size, color }) => ({
+        size,
+        color,
+        stock: variantStockValue(size, color)
+    }));
+}
+
+function legacyInventoryFromVariants(variants) {
+    const total = variants.reduce((sum, item) => sum + (Number(item.stock) || 0), 0);
+    if (!selectedSizes.length) return { stock: total, size_stock: null };
+    const sizeStock = Object.fromEntries(selectedSizes.map(size => [size, 0]));
+    variants.forEach(item => {
+        if (item.size && Object.prototype.hasOwnProperty.call(sizeStock, item.size)) {
+            sizeStock[item.size] += Number(item.stock) || 0;
+        }
+    });
+    return { stock: 0, size_stock: sizeStock };
 }
 
 // ============ ПАЛИТРА ЦВЕТОВ ============
@@ -1775,6 +1893,7 @@ function renderSelectedColors() {
         hint.style.cssText = 'color:#B8ADA1;font-size:12px;padding:0 4px;';
         hint.textContent = 'Цвета пока не добавлены';
         container.appendChild(hint);
+        updateSizeStockGrid();
         return;
     }
 
@@ -1799,6 +1918,7 @@ function renderSelectedColors() {
         chip.appendChild(remove);
         container.appendChild(chip);
     });
+    updateSizeStockGrid();
 }
 
 // ============ ХАРАКТЕРИСТИКИ — ПАРНЫЕ ПОЛЯ ============
@@ -2117,6 +2237,7 @@ function updateDiscountPreview() {
 // ============ ЧЕРНОВИК (автосохранение) ============
 let _draftTimer = null;
 function saveDraft() {
+    captureVariantStockGrid();
     clearTimeout(_draftTimer);
     _draftTimer = setTimeout(() => {
         const draft = {
@@ -2134,12 +2255,9 @@ function saveDraft() {
             specs: specsRows,
             is_halal: document.getElementById('pIsHalal').checked,
             extra: {},
-            size_stock: {}
+            variants: collectVariantInventory()
         };
         document.querySelectorAll('[id^="extra_"]').forEach(el => { draft.extra[el.id.replace('extra_','')] = el.value; });
-        document.querySelectorAll('#sizeStockGrid input').forEach(el => {
-            draft.size_stock[el.dataset.size] = Math.max(0, parseInt(el.value, 10) || 0);
-        });
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
         renderAdminAttention();
         const ind = document.getElementById('draftSavedIndicator');
@@ -2164,16 +2282,28 @@ function loadDraft() {
         document.getElementById('pDesc').value = d.description || '';
         selectedSizes = d.sizes || [];
         selectedColors = d.colors || [];
+        variantStockDraft = new Map();
+        variantUnassignedStock = 0;
+        variantUnassignedBySize = new Map();
+        const draftVariants = Array.isArray(d.variants)
+            ? d.variants
+            : Object.entries(d.size_stock || {}).map(([size, stock]) => ({ size, color: null, stock }));
+        draftVariants.forEach(item => {
+            variantStockDraft.set(
+                variantInventoryKey(item.size || '', item.color || ''),
+                Math.max(0, parseInt(item.stock, 10) || 0)
+            );
+        });
         specsRows = (d.specs && d.specs.length) ? d.specs : [];
         if (d.is_halal) document.getElementById('pIsHalal').checked = true;
         renderSizes();
         renderSelectedColors();
         renderSpecsList();
         updateDiscountPreview();
-        // Восстановить extra и size_stock после ререндера
+        // Восстановить категорийные поля после динамического рендера.
         setTimeout(() => {
             Object.entries(d.extra || {}).forEach(([k, v]) => { const el = document.getElementById('extra_' + k); if (el) el.value = v; });
-            Object.entries(d.size_stock || {}).forEach(([k, v]) => { const el = document.querySelector(`#sizeStockGrid input[data-size="${CSS.escape(String(k))}"]`); if (el) el.value = v; });
+            updateSizeStockGrid();
         }, 50);
         showToast('Восстановлен черновик');
     } catch (e) { console.error('Draft load failed', e); }
@@ -2198,6 +2328,9 @@ function clearDraft(confirmFirst) {
     document.getElementById('pIsHalal').checked = false;
     selectedSizes = [];
     selectedColors = [];
+    variantStockDraft = new Map();
+    variantUnassignedStock = 0;
+    variantUnassignedBySize = new Map();
     specsRows = [];
     videoFile = null;
     uploadedPhotos.length = 0;
@@ -2319,8 +2452,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.11.1'}`
-            : 'Ожидаем сервер API 3C.11.1';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.12.0'}`
+            : 'Ожидаем сервер API 3C.12.0';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -2577,7 +2710,42 @@ async function loadProducts() {
         return;
     }
 
-    allProducts = data || [];
+    const productRows = data || [];
+    let variantRows = [];
+    let variantsLoaded = productRows.length === 0;
+    if (productRows.length) {
+        try {
+            const response = await apiFetch('/seller-product-variants', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                timeoutMs: 12000,
+                body: JSON.stringify({
+                    init_data: getTelegramInitData(),
+                    seller_id: currentSeller.id
+                })
+            });
+            const result = await parseApiResponseJson(response);
+            if (!response.ok || !result?.ok) {
+                throw new Error(result?.error || `Inventory HTTP ${response.status}`);
+            }
+            variantRows = Array.isArray(result.variants) ? result.variants : [];
+            variantsLoaded = true;
+        } catch (variantError) {
+            console.warn('secure product variants load failed:', variantError);
+            showToast('Не удалось загрузить точные остатки');
+        }
+    }
+    const variantsByProduct = new Map();
+    variantRows.forEach(variant => {
+        const key = String(variant.product_id);
+        if (!variantsByProduct.has(key)) variantsByProduct.set(key, []);
+        variantsByProduct.get(key).push(variant);
+    });
+    allProducts = productRows.map(product => ({
+        ...product,
+        variants: variantsByProduct.get(String(product.id)) || [],
+        _variantsLoaded: variantsLoaded
+    }));
 
     const plan = currentSeller?.plan || 'free';
     const limits = { free: 5, basic: 30, pro: Infinity, vip: Infinity };
@@ -2629,6 +2797,7 @@ function renderProducts(items) {
         const category = normalizeCategory(item.category);
         const stats = window._productStats?.[item.id] || { view: 0, favorite: 0, cart: 0, order: 0 };
         const stock = getAdminProductStock(item);
+        const unassignedStock = getAdminUnassignedStock(item);
         const published = isAdminProductPublished(item);
         const classified = isAdminProductClassified(item);
         const audience = getAdminAudienceLabel(item.extra_fields?.audience);
@@ -2637,7 +2806,10 @@ function renderProducts(items) {
         let stockTone = 'ok';
         let stockText = `${stock} шт.`;
 
-        if (stock <= 0) {
+        if (unassignedStock > 0) {
+            stockTone = 'low';
+            stockText = `Распределить ${unassignedStock} шт.`;
+        } else if (stock <= 0) {
             stockTone = 'out';
             stockText = 'Нет в наличии';
         } else if (stock <= 5) {
@@ -2786,7 +2958,7 @@ async function loadProductStats(productIds) {
 }
 
 function buildQuickProductPayload(product, extraFields) {
-    return {
+    const payload = {
         init_data: getTelegramInitData(),
         seller_id: currentSeller?.id || null,
         id: product.id,
@@ -2808,7 +2980,12 @@ function buildQuickProductPayload(product, extraFields) {
         photos: Array.isArray(product.photos) ? product.photos : [],
         video_url: product.video_url || null
     };
+    if (Array.isArray(product._quickVariants)) {
+        payload.variants = product._quickVariants;
+    }
+    return payload;
 }
+
 
 async function toggleProductPublished(id, event) {
     event?.stopPropagation();
@@ -2857,6 +3034,7 @@ async function toggleProductPublished(id, event) {
 }
 
 let quickEditProductId = null;
+let quickEditInventoryLocked = false;
 let pendingDeleteProductId = null;
 
 function setAdminSheetOpen(overlay, open) {
@@ -2878,6 +3056,10 @@ function openQuickEditProduct(id) {
     const product = allProducts.find(item => String(item.id) === String(id));
     if (!product) {
         showToast('Товар не найден');
+        return;
+    }
+    if (product._variantsLoaded !== true) {
+        showToast('Точные остатки не загружены. Обновите админку');
         return;
     }
 
@@ -2910,15 +3092,27 @@ function openQuickEditProduct(id) {
         imageBox.appendChild(icon);
     }
 
-    const sizeStock = product.size_stock && typeof product.size_stock === 'object'
-        ? product.size_stock
-        : null;
+    const sizes = product.sizes ? product.sizes.split(',').map(value => value.trim()).filter(Boolean) : [];
+    const colors = product.colors ? product.colors.split(',').map(value => value.trim()).filter(Boolean) : [];
+    const exactVariants = Array.isArray(product.variants)
+        ? product.variants.filter(variant => !variant.is_unassigned)
+        : [];
+    quickEditInventoryLocked = colors.length > 0;
 
-    if (sizeStock && Object.keys(sizeStock).length) {
+    if (quickEditInventoryLocked) {
         stockBlock.hidden = true;
         sizeBlock.hidden = false;
-
-        sizeGrid.innerHTML = Object.entries(sizeStock).map(([size, count]) => `
+        sizeGrid.innerHTML = '<div style="padding:10px;border:1px solid #2C2622;border-radius:8px;color:#B8ADA1;font-size:12px;line-height:1.45;">Остатки по цветам меняются в полной форме товара, чтобы не нарушить точную SKU-матрицу.</div>';
+        const total = exactVariants.reduce((sum, variant) => sum + Math.max(0, Number(variant.stock) || 0), 0);
+        const target = document.getElementById('quickSizeStockTotal');
+        if (target) target.textContent = `${total} шт.`;
+    } else if (sizes.length) {
+        stockBlock.hidden = true;
+        sizeBlock.hidden = false;
+        sizeGrid.innerHTML = sizes.map(size => {
+            const variant = exactVariants.find(item => String(item.size || '') === size && !item.color);
+            const count = variant ? variant.stock : (product.size_stock?.[size] || 0);
+            return `
             <label>
                 <span>${escHtml(size)}</span>
                 <input
@@ -2929,15 +3123,15 @@ function openQuickEditProduct(id) {
                     data-quick-size="${escHtml(size)}"
                     oninput="updateQuickSizeStockTotal()"
                 >
-            </label>
-        `).join('');
-
+            </label>`;
+        }).join('');
         updateQuickSizeStockTotal();
     } else {
         stockBlock.hidden = false;
         sizeBlock.hidden = true;
         sizeGrid.innerHTML = '';
-        stockInput.value = Math.max(0, Number(product.stock) || 0);
+        const generalVariant = exactVariants.find(variant => !variant.size && !variant.color);
+        stockInput.value = Math.max(0, Number(generalVariant?.stock ?? product.stock) || 0);
     }
 
     setAdminSheetOpen(document.getElementById('quickEditOverlay'), true);
@@ -2959,6 +3153,7 @@ function closeQuickEditSheet(event) {
     if (event && event.target !== event.currentTarget) return;
 
     quickEditProductId = null;
+    quickEditInventoryLocked = false;
     setAdminSheetOpen(document.getElementById('quickEditOverlay'), false);
 }
 
@@ -2993,26 +3188,24 @@ async function saveQuickProductChanges(button) {
     const oldPrice = Number(product.price) || 0;
     let nextStock = Math.max(0, Number(product.stock) || 0);
     let nextSizeStock = product.size_stock || null;
+    let quickVariants = null;
 
     const sizeInputs = [...document.querySelectorAll('[data-quick-size]')];
 
-    if (sizeInputs.length) {
+    if (!quickEditInventoryLocked && sizeInputs.length) {
         nextSizeStock = {};
-
-        sizeInputs.forEach(input => {
-            nextSizeStock[input.dataset.quickSize] = Math.max(
-                0,
-                Number(input.value) || 0
-            );
+        quickVariants = sizeInputs.map(input => {
+            const count = Math.max(0, Number(input.value) || 0);
+            nextSizeStock[input.dataset.quickSize] = count;
+            return { size: input.dataset.quickSize, color: null, stock: count };
         });
-
-        nextStock = Object.values(nextSizeStock)
-            .reduce((sum, value) => sum + (Number(value) || 0), 0);
-    } else {
+        nextStock = 0;
+    } else if (!quickEditInventoryLocked) {
         nextStock = Math.max(
             0,
             Number(document.getElementById('quickEditStock').value) || 0
         );
+        quickVariants = [{ size: null, color: null, stock: nextStock }];
     }
 
     const updatedProduct = {
@@ -3020,7 +3213,8 @@ async function saveQuickProductChanges(button) {
         price: nextPrice,
         previous_price: nextPreviousPrice,
         stock: nextStock,
-        size_stock: nextSizeStock
+        size_stock: nextSizeStock,
+        _quickVariants: quickVariants
     };
 
     button.disabled = true;
@@ -3052,6 +3246,15 @@ async function saveQuickProductChanges(button) {
         );
         product.stock = nextStock;
         product.size_stock = nextSizeStock;
+        if (Array.isArray(quickVariants)) {
+            product.variants = quickVariants.map(variant => ({
+                product_id: String(product.id),
+                size: variant.size,
+                color: variant.color,
+                stock: variant.stock,
+                is_unassigned: false
+            }));
+        }
 
         renderAdminProductsView();
         updateAdminDashboardProductMetrics();
@@ -3062,7 +3265,7 @@ async function saveQuickProductChanges(button) {
         showToast(
             sent > 0
                 ? `Сохранено · уведомлено покупателей: ${sent}`
-                : 'Цена и остаток обновлены'
+                : (Array.isArray(quickVariants) ? 'Цена и остаток обновлены' : 'Цена обновлена')
         );
     } catch (error) {
         console.warn('quick product update error:', error);
@@ -3201,18 +3404,23 @@ async function addProduct() {
     const brand = document.getElementById('pBrand').value.trim() || null;
     const description = document.getElementById('pDesc').value.trim() || null;
     const previous_price = parseFloat(document.getElementById('pPrevPrice').value) || null;
-    const stock = parseInt(document.getElementById('pStock').value) || 0;
+    const rawStock = parseInt(document.getElementById('pStock').value) || 0;
 
     // Размеры и цвета из чипсов
     const sizes = selectedSizes.length ? selectedSizes.join(',') : null;
     const colors = selectedColors.length ? selectedColors.join(',') : null;
 
-    // Остатки по размерам
-    const size_stock = {};
-    document.querySelectorAll('#sizeStockGrid input').forEach(el => {
-        size_stock[el.dataset.size] = Math.max(0, parseInt(el.value, 10) || 0);
-    });
-    const sizeStockData = selectedSizes.length ? size_stock : null;
+    // Точная SKU-матрица: размер × цвет × количество.
+    const variants = collectVariantInventory();
+    if (variants.length > 200) {
+        showToast('Максимум 200 вариантов на один товар');
+        return;
+    }
+    const legacyInventory = legacyInventoryFromVariants(variants);
+    const stock = selectedSizes.length || selectedColors.length
+        ? legacyInventory.stock
+        : Math.max(0, rawStock);
+    const sizeStockData = legacyInventory.size_stock;
 
     // Характеристики из парных полей
     const specs = {};
@@ -3264,8 +3472,37 @@ async function addProduct() {
         }
     }
 
-    if (selectedSizes.length && !Object.values(size_stock).some(value => Number(value) > 0)) {
-        showToast('Все размеры имеют нулевой остаток — товар будет отображаться как законченный');
+    if (!variants.some(item => Number(item.stock) > 0)) {
+        showToast('Все варианты имеют нулевой остаток — товар сохранится как законченный');
+    }
+
+    if (variantUnassignedStock > 0) {
+        const assignedBySize = new Map();
+        variants.forEach(item => {
+            const key = String(item.size || '');
+            assignedBySize.set(key, (assignedBySize.get(key) || 0) + (Number(item.stock) || 0));
+        });
+        const differences = [...variantUnassignedBySize.entries()]
+            .filter(([, oldStock]) => Number(oldStock) > 0)
+            .map(([size, oldStock]) => ({
+                size,
+                oldStock: Number(oldStock) || 0,
+                newStock: Number(assignedBySize.get(size)) || 0
+            }))
+            .filter(item => item.oldStock !== item.newStock);
+
+        if (differences.length) {
+            const details = differences
+                .map(item => `${item.size || 'Без размера'}: было ${item.oldStock}, указано ${item.newStock}`)
+                .join('\n');
+            const confirmed = confirm(
+                `Проверьте распределение старого остатка:
+${details}
+
+Продолжить с новым количеством?`
+            );
+            if (!confirmed) return;
+        }
     }
 
     if (uploadedPhotos.length === 0 && !editingProductId) { showToast('Добавьте хотя бы 1 фото'); return; }
@@ -3314,6 +3551,7 @@ async function addProduct() {
         name, brand, price, category, subcategory,
         previous_price, stock,
         description, sizes, colors,
+        variants,
         size_stock: sizeStockData,
         specs: specsData,
         extra_fields: extraFieldsData,
@@ -4251,14 +4489,24 @@ function updateAdminShopIdentity() {
 }
 
 function getAdminProductStock(product) {
-    if (product?.size_stock && typeof product.size_stock === 'object') {
-        const values = Object.values(product.size_stock);
-        if (values.length) {
-            return values.reduce((sum, value) => sum + (Number(value) || 0), 0);
-        }
+    if (Array.isArray(product?.variants)) {
+        return product.variants
+            .filter(variant => !variant.is_unassigned)
+            .reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
     }
-
+    if (product?.size_stock && typeof product.size_stock === 'object') {
+        return Object.values(product.size_stock)
+            .reduce((sum, value) => sum + (Number(value) || 0), 0);
+    }
     return Number(product?.stock) || 0;
+}
+
+function getAdminUnassignedStock(product) {
+    return Array.isArray(product?.variants)
+        ? product.variants
+            .filter(variant => variant.is_unassigned)
+            .reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0)
+        : 0;
 }
 
 function getAdminOrderStatusKind(statusValue) {
@@ -4661,7 +4909,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.11.1';
+window.NEVO_ADMIN_BUILD = '3C.12.0';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
@@ -5920,6 +6168,10 @@ function editProduct(id) {
         showToast('Товар не найден');
         return;
     }
+    if (product._variantsLoaded !== true) {
+        showToast('Точные остатки не загружены. Обновите админку');
+        return;
+    }
 
     // Базовые поля
     document.getElementById('pBrand').value = product.brand || '';
@@ -5939,6 +6191,35 @@ function editProduct(id) {
     selectedSizes = product.sizes ? product.sizes.split(',').map(s => s.trim()).filter(Boolean) : [];
     // Цвета из строки → чипсы
     selectedColors = product.colors ? product.colors.split(',').map(s => s.trim()).filter(Boolean) : [];
+    variantStockDraft = new Map();
+    variantUnassignedStock = 0;
+    variantUnassignedBySize = new Map();
+    const productVariants = Array.isArray(product.variants) ? product.variants : [];
+    productVariants.forEach(variant => {
+        const stock = Math.max(0, parseInt(variant.stock, 10) || 0);
+        if (variant.is_unassigned) {
+            const sizeKey = String(variant.size || '');
+            variantUnassignedStock += stock;
+            variantUnassignedBySize.set(
+                sizeKey,
+                (variantUnassignedBySize.get(sizeKey) || 0) + stock
+            );
+            return;
+        }
+        variantStockDraft.set(
+            variantInventoryKey(variant.size || '', variant.color || ''),
+            stock
+        );
+    });
+    // Совместимость до применения Stage 4.2: берём старые размерные остатки.
+    if (!productVariants.length && product.size_stock && typeof product.size_stock === 'object') {
+        Object.entries(product.size_stock).forEach(([size, stock]) => {
+            variantStockDraft.set(
+                variantInventoryKey(size, selectedColors.length === 1 ? selectedColors[0] : ''),
+                Math.max(0, parseInt(stock, 10) || 0)
+            );
+        });
+    }
     // Характеристики из объекта → парные поля
     specsRows = product.specs && typeof product.specs === 'object'
         ? Object.entries(product.specs).map(([k, v]) => ({ key: k, val: String(v) }))
@@ -5960,12 +6241,7 @@ function editProduct(id) {
             const el = document.getElementById('extra_' + k);
             if (el) el.value = v;
         });
-        // Остатки по размерам
-        const sizeStock = product.size_stock || {};
-        Object.entries(sizeStock).forEach(([k, v]) => {
-            const el = document.querySelector(`#sizeStockGrid input[data-size="${CSS.escape(String(k))}"]`);
-            if (el) el.value = v;
-        });
+        updateSizeStockGrid();
         updateFormProgress();
     }, 100);
 
@@ -6060,6 +6336,9 @@ function cancelEdit() {
     // Состояния
     selectedSizes = [];
     selectedColors = [];
+    variantStockDraft = new Map();
+    variantUnassignedStock = 0;
+    variantUnassignedBySize = new Map();
     specsRows = [];
     uploadedPhotos = [];
     videoFile = null;

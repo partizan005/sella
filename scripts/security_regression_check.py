@@ -5,9 +5,9 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-4.1: private data and media stay behind the backend,
+introduced in Stages 1-4.2: private data and media stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
-and declared product variants never fall back to unrelated stock.
+and checkout uses one exact size × color SKU row for every stock change.
 """
 from pathlib import Path
 import re
@@ -19,6 +19,7 @@ API_PATH = ROOT / "bot" / "api.py"
 BOT_PATH = ROOT / "bot" / "bot.py"
 STAGE4_SQL = ROOT / "sql" / "20260726_stage4_atomic_reservations.sql"
 STAGE4_1_SQL = ROOT / "sql" / "20260726_stage4_1_strict_variants.sql"
+STAGE4_2_SQL = ROOT / "sql" / "20260726_stage4_2_exact_sku_inventory.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -79,8 +80,10 @@ if 'table("orders").insert' in send_order_body or "table('orders').insert" in se
     violations.append("bot/api.py: send_order inserts orders outside PostgreSQL transaction")
 if "stock decrement" in send_order_body.lower():
     violations.append("bot/api.py: legacy non-atomic stock decrement returned")
-if "if allowed_sizes:" not in send_order_body or "if size not in size_stock_map:" not in send_order_body:
-    violations.append("bot/api.py: declared sizes can fall back to general stock")
+if "_fetch_product_variant_rows(" not in send_order_body:
+    violations.append("bot/api.py: checkout does not load the complete exact SKU inventory")
+if "variants_by_key" not in send_order_body or "variant_key = (pid, size.casefold(), color.casefold())" not in send_order_body:
+    violations.append("bot/api.py: checkout can fall back outside the exact size/color SKU")
 if "canonical_color" not in send_order_body:
     violations.append("bot/api.py: selected color is not canonicalized and checked")
 
@@ -121,6 +124,51 @@ else:
         if required not in strict_sql:
             violations.append(f"Stage 4.1 SQL: required strict-variant rule missing: {required}")
 
+if not STAGE4_2_SQL.exists():
+    violations.append("sql/20260726_stage4_2_exact_sku_inventory.sql: migration missing")
+else:
+    sku_sql = STAGE4_2_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "create table if not exists public.product_variants",
+        "nevo_replace_product_variants",
+        "nevo_refresh_product_inventory",
+        "stock_scope_value := 'variant'",
+        "is_unassigned boolean",
+        "product_variants_public_read",
+        "using (is_unassigned = false)",
+        "where variant_inventory_status = 'legacy'",
+        "Compatibility for an old active order",
+    ):
+        if required not in sku_sql:
+            violations.append(f"Stage 4.2 SQL: required exact-SKU rule missing: {required}")
+
+if re.search(
+    r"\.from\s*\(\s*['\"]product_variants['\"]\s*\)\s*\.\s*(?:insert|update|upsert|delete)\s*\(",
+    index_text + "\n" + (WEBAPP / "admin.html").read_text(encoding="utf-8", errors="replace"),
+    re.IGNORECASE,
+):
+    violations.append("webapp: browser can write product_variants directly")
+
+admin_text = (WEBAPP / "admin.html").read_text(encoding="utf-8", errors="replace")
+if ".from('product_variants')" in admin_text or '.from("product_variants")' in admin_text:
+    violations.append("webapp/admin.html: seller inventory bypasses authenticated backend")
+if "/seller-product-variants" not in admin_text or "seller_product_variants" not in api_text:
+    violations.append("Stage 4.2: secure seller variant inventory endpoint is missing")
+
+if "getExactProductVariant" not in index_text or "variantOptionStock" not in index_text:
+    violations.append("webapp/index.html: exact SKU availability helpers are missing")
+if "loadPublicProductVariants" not in index_text or ".range(offset, offset + pageSize - 1)" not in index_text:
+    violations.append("webapp/index.html: public SKU reads are not safely paginated")
+if "Fail closed: a catalog without exact SKU data" not in index_text:
+    violations.append("webapp/index.html: SKU read failure can fall back to shared stock")
+if "def _fetch_product_variant_rows(" not in api_text or ".range(offset, offset + page_size - 1)" not in api_text:
+    violations.append("bot/api.py: SKU reads are not safely paginated")
+if "getInventoryScopeKey(productId, canonicalSize, canonicalColor)" not in index_text:
+    violations.append("webapp/index.html: cart quantity scope does not include color")
+
+if "collectVariantInventory" not in admin_text or "variantStockDraft" not in admin_text:
+    violations.append("webapp/admin.html: seller SKU matrix editor is missing")
+
 if "validateCartAvailability" not in index_text or "checkout-summary-card" not in index_text:
     violations.append("webapp/index.html: checkout variant validation/summary is missing")
 
@@ -132,5 +180,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media, atomic checkout, "
-    "strict variants, and Python deployment compile are all enforced."
+    "exact size-color SKU inventory, and Python deployment compile are enforced."
 )

@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="./css/home-refinement.css">
     <link rel="stylesheet" href="./css/catalog-product-refinement.css">
     <link rel="stylesheet" href="./css/catalog-card-consistency.css">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.11.1">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.12.0">
     <link rel="stylesheet" href="./css/buyer-final-pass.css">
     <link rel="stylesheet" href="./css/final-interface.css">
     <link rel="stylesheet" href="./css/home-categories-accordion.css">
@@ -3479,21 +3479,81 @@ function computeDiscount(price, prev) {
     return Math.round((1 - p / o) * 100);
 }
 
-function totalStock(item) {
-    // Если продавец объявил размеры, общий stock не используется как fallback.
-    // Пустой или нулевой size_stock означает, что доступных размеров нет.
+function exactProductVariants(item) {
+    return Array.isArray(item?.variants)
+        ? item.variants.filter(variant => !variant.is_unassigned)
+        : [];
+}
+
+function canonicalVariantKey(value) {
+    return String(value || '').trim().toLocaleLowerCase('ru-RU');
+}
+
+function getExactProductVariant(item, size, color) {
+    const sizeKey = canonicalVariantKey(size);
+    const colorKey = canonicalVariantKey(color);
+    return exactProductVariants(item).find(variant =>
+        canonicalVariantKey(variant.size) === sizeKey
+        && canonicalVariantKey(variant.color) === colorKey
+    ) || null;
+}
+
+function variantOptionStock(item, size = undefined, color = undefined) {
+    const variants = exactProductVariants(item);
+    if (item?._variantsLoaded) {
+        return variants.reduce((sum, variant) => {
+            if (size !== undefined && canonicalVariantKey(variant.size) !== canonicalVariantKey(size)) return sum;
+            if (color !== undefined && canonicalVariantKey(variant.color) !== canonicalVariantKey(color)) return sum;
+            return sum + Math.max(0, Number(variant.stock) || 0);
+        }, 0);
+    }
+
+    // Compatibility only while the Stage 4.2 migration is rolling out.
     const sizes = normalizeSizes(item?.sizes);
     if (sizes.length) {
         const sizeStock = item?.size_stock && typeof item.size_stock === 'object'
             ? item.size_stock
             : {};
-        return sizes.reduce(
-            (sum, size) => sum + Math.max(0, parseInt(sizeStock[size], 10) || 0),
-            0
-        );
+        if (size !== undefined) return Math.max(0, Number(sizeStock[size]) || 0);
+        return sizes.reduce((sum, option) => sum + Math.max(0, Number(sizeStock[option]) || 0), 0);
     }
-    return Math.max(0, parseInt(item?.stock, 10) || 0);
+    return Math.max(0, Number(item?.stock) || 0);
 }
+
+function totalStock(item) {
+    return variantOptionStock(item);
+}
+
+async function loadPublicProductVariants(productIds) {
+    const ids = [...new Set((productIds || []).map(value => String(value)).filter(Boolean))];
+    if (!ids.length) return [];
+
+    const rows = [];
+    const idBatchSize = 100;
+    const pageSize = 1000;
+    for (let batchStart = 0; batchStart < ids.length; batchStart += idBatchSize) {
+        const batch = ids.slice(batchStart, batchStart + idBatchSize);
+        let offset = 0;
+        while (true) {
+            const { data, error } = await db
+                .from('product_variants')
+                .select('id,product_id,size,color,stock,is_unassigned')
+                .in('product_id', batch)
+                .eq('is_unassigned', false)
+                .order('product_id', { ascending: true })
+                .order('id', { ascending: true })
+                .range(offset, offset + pageSize - 1);
+            if (error) throw error;
+            const page = data || [];
+            rows.push(...page);
+            if (rows.length > 50000) throw new Error('Каталог вариантов слишком большой');
+            if (page.length < pageSize) break;
+            offset += pageSize;
+        }
+    }
+    return rows;
+}
+
 
 async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
@@ -3521,6 +3581,27 @@ const { data, error } = await query;
                 return [];
             }
 
+            let variantRows = [];
+            let variantsLoaded = false;
+            try {
+                variantRows = await loadPublicProductVariants(
+                    data.map(product => String(product.id))
+                );
+                variantsLoaded = true;
+            } catch (variantError) {
+                console.warn('product variants load failed:', variantError);
+                // Fail closed: a catalog without exact SKU data must not advertise
+                // legacy/shared stock that the atomic backend would reject.
+                variantsLoaded = true;
+                window._variantInventoryUnavailable = true;
+            }
+            const variantsByProduct = new Map();
+            variantRows.forEach(variant => {
+                const key = String(variant.product_id);
+                if (!variantsByProduct.has(key)) variantsByProduct.set(key, []);
+                variantsByProduct.get(key).push(variant);
+            });
+
             const now = new Date();
             const normalized = data
                 .filter(item => {
@@ -3536,6 +3617,8 @@ const { data, error } = await query;
                     return {
                         ...item,
                         category: normalizeCategory(item.category),
+                        variants: variantsByProduct.get(String(item.id)) || [],
+                        _variantsLoaded: variantsLoaded,
                         pickup_city:    s.pickup_city    || null,
                         pickup_address: s.pickup_address || null,
                     };
@@ -3747,7 +3830,9 @@ function applyCategoryFilters(items) {
     if (activeFilters.onlyDiscount) result = result.filter(i => i.previous_price && Number(i.previous_price) > Number(i.price));
     if (activeFilters.inStock) result = result.filter(i => {
         const stk = totalStock(i);
-        return stk > 0 || (i.stock === null && !i.size_stock) || (i.stock === undefined && !i.size_stock);
+        return i._variantsLoaded
+            ? stk > 0
+            : (stk > 0 || (i.stock === null && !i.size_stock) || (i.stock === undefined && !i.size_stock));
     });
     switch (activeFilters.sortBy) {
         case 'price_asc': result.sort((a,b) => (a.price||0) - (b.price||0)); break;
@@ -3817,7 +3902,9 @@ function renderProductsGrid(grid, items, category) {
     grid.innerHTML = items.map((item, index) => {
         const discount = computeDiscount(item.price, item.previous_price);
         const stk = totalStock(item);
-        const hasStock = stk > 0 || (!item.stock && !item.size_stock);
+        const hasStock = item._variantsLoaded
+            ? stk > 0
+            : (stk > 0 || (!item.stock && !item.size_stock));
         const lowStock = stk > 0 && stk <= 3;
         return `
         <div class="product-card" onclick="openProductById(${inlineJsArg(category)}, ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
@@ -3830,7 +3917,7 @@ function renderProductsGrid(grid, items, category) {
                 ${safeHttpsUrl(item.photo)
                     ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
                     : `<div style="font-size:48px;">🛍</div>`}
-                ${!hasStock && (item.stock !== null || item.size_stock) ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
+                ${!hasStock ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
             </div>
             <div class="product-info">
                 <div class="card-meta">
@@ -4255,7 +4342,7 @@ priceEl.innerHTML = `
     const stockEl = document.getElementById('productStock');
 if (stockEl) {
     const _stk = totalStock(product);
-    const _hasField = (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
+    const _hasField = product._variantsLoaded || (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
 
     let cls, label;
     if (_hasField && _stk === 0) {
@@ -4286,42 +4373,39 @@ if (stockEl) {
 
     if (sizesEl && sizesTitle) {
         if (sizes.length > 0) {
-            const _sizeStock = product.size_stock && typeof product.size_stock === 'object' ? product.size_stock : null;
-sizesEl.replaceChildren();
-sizes.forEach(rawSize => {
-    const size = String(rawSize ?? '').trim().slice(0, 50);
-    if (!size) return;
+            sizesEl.replaceChildren();
+            sizes.forEach(rawSize => {
+                const size = String(rawSize ?? '').trim().slice(0, 50);
+                if (!size) return;
 
-    const hasExplicitStock = Boolean(
-        _sizeStock && Object.prototype.hasOwnProperty.call(_sizeStock, size)
-    );
-    const st = hasExplicitStock ? Math.max(0, Number(_sizeStock[size]) || 0) : 0;
-    const isOut = !hasExplicitStock || st <= 0;
-    const isLow = st > 0 && st <= 2;
+                const stockForSize = variantOptionStock(product, size, undefined);
+                const isOut = stockForSize <= 0;
+                const isLow = stockForSize > 0 && stockForSize <= 2;
 
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `size-btn${isOut ? ' sold-out' : ''}`;
-    button.disabled = isOut;
-    button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
-    button.title = isOut ? 'Нет в наличии' : `Осталось: ${st}`;
-    button.append(document.createTextNode(size));
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+                button.dataset.variantSize = size;
+                button.disabled = isOut;
+                button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
+                button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForSize}`;
+                button.append(document.createTextNode(size));
 
-    if (isLow) {
-        const sup = document.createElement('sup');
-        sup.className = 'size-stock-sup';
-        sup.textContent = String(Number(st) || 0);
-        button.appendChild(sup);
-    }
+                if (isLow) {
+                    const sup = document.createElement('sup');
+                    sup.className = 'size-stock-sup';
+                    sup.textContent = String(stockForSize);
+                    button.appendChild(sup);
+                }
 
-    if (!isOut) button.addEventListener('click', () => selectSize(button, size));
-    sizesEl.appendChild(button);
-});
+                if (!isOut) button.addEventListener('click', () => selectSize(button, size));
+                sizesEl.appendChild(button);
+            });
 
             sizesEl.style.display = 'flex';
             sizesTitle.style.display = 'block';
         } else {
-            sizesEl.innerHTML = '';
+            sizesEl.replaceChildren();
             sizesEl.style.display = 'none';
             sizesTitle.style.display = 'none';
         }
@@ -4329,49 +4413,53 @@ sizes.forEach(rawSize => {
 
     const colorsEl = document.getElementById('productColors');
     const colorsTitle = document.getElementById('colorsTitle');
-
-    const colors = String(product.colors || '')
-        .split(',')
-        .map(color => color.trim())
-        .filter(Boolean);
+    const colors = normalizeProductColors(product);
 
     if (colorsEl && colorsTitle) {
         if (colors.length > 0) {
             colorsEl.replaceChildren();
-colors.forEach(rawColor => {
-    const color = String(rawColor ?? '').trim().slice(0, 50);
-    if (!color) return;
+            colors.forEach(rawColor => {
+                const color = String(rawColor ?? '').trim().slice(0, 50);
+                if (!color) return;
 
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'size-btn';
-    button.style.display = 'inline-flex';
-    button.style.alignItems = 'center';
-    button.style.gap = '6px';
+                const stockForColor = variantOptionStock(product, undefined, color);
+                const isOut = stockForColor <= 0;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+                button.dataset.variantColor = color;
+                button.disabled = isOut;
+                button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
+                button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForColor}`;
+                button.style.display = 'inline-flex';
+                button.style.alignItems = 'center';
+                button.style.gap = '6px';
 
-    const swatch = document.createElement('span');
-    swatch.style.width = '14px';
-    swatch.style.height = '14px';
-    swatch.style.borderRadius = '50%';
-    swatch.style.background = COLOR_HEX[color] || '#bbb';
-    swatch.style.border = '1.5px solid #fff';
-    swatch.style.boxShadow = '0 0 0 1px rgba(0,0,0,0.12)';
-    swatch.style.flexShrink = '0';
+                const swatch = document.createElement('span');
+                swatch.style.width = '14px';
+                swatch.style.height = '14px';
+                swatch.style.borderRadius = '50%';
+                swatch.style.background = COLOR_HEX[color] || '#bbb';
+                swatch.style.border = '1.5px solid #fff';
+                swatch.style.boxShadow = '0 0 0 1px rgba(0,0,0,0.12)';
+                swatch.style.flexShrink = '0';
 
-    button.appendChild(swatch);
-    button.append(document.createTextNode(color));
-    button.addEventListener('click', () => selectColor(button, color));
-    colorsEl.appendChild(button);
-});
+                button.appendChild(swatch);
+                button.append(document.createTextNode(color));
+                if (!isOut) button.addEventListener('click', () => selectColor(button, color));
+                colorsEl.appendChild(button);
+            });
 
             colorsEl.style.display = 'flex';
             colorsTitle.style.display = 'block';
         } else {
-            colorsEl.innerHTML = '';
+            colorsEl.replaceChildren();
             colorsEl.style.display = 'none';
             colorsTitle.style.display = 'none';
         }
     }
+
+    refreshProductVariantButtons();
 
     const specsEl = document.getElementById('productSpecs');
     const specsRows = document.getElementById('productSpecsRows');
@@ -4511,7 +4599,7 @@ if (_allRows.length > 0) {
     const buyNowBtn = document.getElementById('productBuyNowBtn');
 
     const stockForButtons = totalStock(product);
-    const hasStockField = (
+    const hasStockField = product._variantsLoaded || (
         product.stock !== null &&
         product.stock !== undefined
     ) || (
@@ -4922,34 +5010,24 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             }
         }
 
-        function selectSize(btn, size) {
-            document.querySelectorAll('#productSizes .size-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            selectedSize = size;
-            const t = document.getElementById('sizesTitle');
-            if (t) t.classList.remove('select-required');
-            updateProductStockForSize(size);
-        }
-
-        function updateProductStockForSize(size) {
+        function updateProductVariantStockLabel() {
             const stockEl = document.getElementById('productStock');
             if (!stockEl || !currentProduct) return;
 
-            // Если у товара нет размерной матрицы — оставляем общий статус как есть
-            const sizeStock = (currentProduct.size_stock && typeof currentProduct.size_stock === 'object')
-                ? currentProduct.size_stock : null;
-            if (!sizeStock) return;
+            const hasSizes = normalizeSizes(currentProduct.sizes).length > 0;
+            const hasColors = normalizeProductColors(currentProduct).length > 0;
+            const sizeFilter = hasSizes && selectedSize ? selectedSize : undefined;
+            const colorFilter = hasColors && selectedColor ? selectedColor : undefined;
+            const stock = variantOptionStock(currentProduct, sizeFilter, colorFilter);
 
-            const stk = Number(sizeStock[size]);
-            if (isNaN(stk)) return;
-
-            let cls, label;
-            if (stk === 0) {
-                cls = 'last-item'; label = 'Закончилось';
-            } else if (stk <= 5) {
-                cls = 'low-stock'; label = `Осталось только ${stk}`;
-            } else {
-                cls = 'in-stock'; label = 'В наличии';
+            let cls = 'in-stock';
+            let label = 'В наличии';
+            if (stock <= 0) {
+                cls = 'last-item';
+                label = 'Нет в наличии';
+            } else if (stock <= 5) {
+                cls = 'low-stock';
+                label = `Осталось ${stock} шт`;
             }
 
             stockEl.className = `product-stock ${cls}`;
@@ -4957,12 +5035,66 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             stockEl.style.display = 'inline-flex';
         }
 
+        function refreshProductVariantButtons() {
+            if (!currentProduct) return;
+
+            document.querySelectorAll('#productSizes [data-variant-size]').forEach(button => {
+                const size = button.dataset.variantSize || '';
+                const stock = variantOptionStock(
+                    currentProduct,
+                    size,
+                    selectedColor || undefined
+                );
+                const unavailable = stock <= 0;
+                button.disabled = unavailable;
+                button.classList.toggle('sold-out', unavailable);
+                button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
+                button.title = unavailable ? 'Нет в наличии' : `Доступно: ${stock}`;
+                if (unavailable && button.classList.contains('active')) {
+                    button.classList.remove('active');
+                    selectedSize = null;
+                }
+            });
+
+            document.querySelectorAll('#productColors [data-variant-color]').forEach(button => {
+                const color = button.dataset.variantColor || '';
+                const stock = variantOptionStock(
+                    currentProduct,
+                    selectedSize || undefined,
+                    color
+                );
+                const unavailable = stock <= 0;
+                button.disabled = unavailable;
+                button.classList.toggle('sold-out', unavailable);
+                button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
+                button.title = unavailable ? 'Нет в наличии' : `Доступно: ${stock}`;
+                if (unavailable && button.classList.contains('active')) {
+                    button.classList.remove('active');
+                    selectedColor = null;
+                }
+            });
+
+            updateProductVariantStockLabel();
+        }
+
+        function selectSize(btn, size) {
+            if (btn.disabled) return;
+            document.querySelectorAll('#productSizes .size-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedSize = size;
+            const t = document.getElementById('sizesTitle');
+            if (t) t.classList.remove('select-required');
+            refreshProductVariantButtons();
+        }
+
         function selectColor(btn, color) {
+            if (btn.disabled) return;
             document.querySelectorAll('#productColors .size-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             selectedColor = color;
             const t = document.getElementById('colorsTitle');
             if (t) t.classList.remove('select-required');
+            refreshProductVariantButtons();
         }
         function toggleDelivery() {
             document.getElementById('productDelivery').classList.toggle('open');
@@ -5268,8 +5400,12 @@ function getCatalogProduct(productId) {
     ) || null;
 }
 
-function getInventoryScopeKey(productId, canonicalSize) {
-    return `${String(productId)}::${String(canonicalSize || '__total__').toLocaleLowerCase('ru-RU')}`;
+function getInventoryScopeKey(productId, canonicalSize, canonicalColor) {
+    return [
+        String(productId),
+        String(canonicalSize || '__no_size__').toLocaleLowerCase('ru-RU'),
+        String(canonicalColor || '__no_color__').toLocaleLowerCase('ru-RU')
+    ].join('::');
 }
 
 function getVariantAvailability(product, selectedSize, selectedColor) {
@@ -5288,26 +5424,14 @@ function getVariantAvailability(product, selectedSize, selectedColor) {
     const colors = normalizeProductColors(product);
     let size = null;
     let color = null;
-    let maxQty = 0;
 
     if (sizes.length) {
         size = findCanonicalOption(sizes, selectedSize);
         if (!size) {
             return { ok: false, error: `Выберите доступный размер товара «${product.name || 'Товар'}»`, maxQty: 0 };
         }
-
-        const sizeStock = product.size_stock && typeof product.size_stock === 'object'
-            ? product.size_stock
-            : {};
-        if (!Object.prototype.hasOwnProperty.call(sizeStock, size)) {
-            return { ok: false, error: `Размер ${size} товара «${product.name || 'Товар'}» отсутствует`, maxQty: 0 };
-        }
-        maxQty = Math.max(0, Number(sizeStock[size]) || 0);
-    } else {
-        if (String(selectedSize || '').trim()) {
-            return { ok: false, error: 'У этого товара нет размеров', maxQty: 0 };
-        }
-        maxQty = Math.max(0, Number(product.stock) || 0);
+    } else if (String(selectedSize || '').trim()) {
+        return { ok: false, error: 'У этого товара нет размеров', maxQty: 0 };
     }
 
     if (colors.length) {
@@ -5319,13 +5443,42 @@ function getVariantAvailability(product, selectedSize, selectedColor) {
         return { ok: false, error: 'У этого товара нет вариантов цвета', maxQty: 0 };
     }
 
+    let maxQty = 0;
+    if (product._variantsLoaded) {
+        const variant = getExactProductVariant(product, size, color);
+        if (!variant) {
+            return {
+                ok: false,
+                error: `Вариант товара «${product.name || 'Товар'}» больше недоступен`,
+                maxQty: 0,
+                size,
+                color
+            };
+        }
+        maxQty = Math.max(0, Number(variant.stock) || 0);
+    } else if (sizes.length) {
+        const sizeStock = product.size_stock && typeof product.size_stock === 'object'
+            ? product.size_stock
+            : {};
+        maxQty = Math.max(0, Number(sizeStock[size]) || 0);
+    } else {
+        maxQty = Math.max(0, Number(product.stock) || 0);
+    }
+
     if (maxQty <= 0) {
-        const variant = size ? ` размера ${size}` : '';
-        return { ok: false, error: `Товар «${product.name || 'Товар'}»${variant} закончился`, maxQty: 0, size, color };
+        const variantLabel = [size, color].filter(Boolean).join(' / ');
+        return {
+            ok: false,
+            error: `Товар «${product.name || 'Товар'}»${variantLabel ? ` (${variantLabel})` : ''} закончился`,
+            maxQty: 0,
+            size,
+            color
+        };
     }
 
     return { ok: true, maxQty, size, color };
 }
+
 
 function validateCartAvailability({ notify = true } = {}) {
     if (!Array.isArray(cart) || !cart.length) {
@@ -5351,7 +5504,7 @@ function validateCartAvailability({ notify = true } = {}) {
             return false;
         }
 
-        const scopeKey = getInventoryScopeKey(product.id, availability.size);
+        const scopeKey = getInventoryScopeKey(product.id, availability.size, availability.color);
         quantityByScope.set(scopeKey, (quantityByScope.get(scopeKey) || 0) + quantity);
         maxByScope.set(scopeKey, availability.maxQty);
         itemNameByScope.set(scopeKey, product.name || item.name || 'Товар');
@@ -5393,8 +5546,7 @@ function addToCart(product, options = {}) {
     const shopName = product.sellers?.shop_name || product.seller_username || 'Магазин';
     const shopSlug = product.sellers?.slug || null;
 
-    // Остаток сейчас общий для товара без размеров либо для выбранного размера.
-    // Поэтому разные цвета не могут суммарно превысить этот же остаток.
+    // Остаток относится к одной точной комбинации размера и цвета.
     const existing = cart.find(item =>
         String(item.product_id) === String(product.id) &&
         (item.size || null) === size &&
@@ -5403,7 +5555,8 @@ function addToCart(product, options = {}) {
     const currentInScope = cart
         .filter(item =>
             String(item.product_id) === String(product.id) &&
-            (item.size || null) === size
+            (item.size || null) === size &&
+            (item.color || null) === color
         )
         .reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
 
@@ -5614,14 +5767,9 @@ function renderCart() {
                         // Остаток: показываем только когда мало (≤5), под характеристиками, без эмодзи
                         const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
                         if (!fresh) return '';
-                        let stockLeft = null;
-                        const sel = (item.size || '').trim();
-                        if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
-                            stockLeft = Number(fresh.size_stock[sel]);
-                        } else if (fresh.stock != null) {
-                            stockLeft = Number(fresh.stock);
-                        }
-                        if (stockLeft == null || isNaN(stockLeft) || stockLeft <= 0 || stockLeft > 5) return '';
+                        const availability = getVariantAvailability(fresh, item.size, item.color);
+                        const stockLeft = availability.ok ? availability.maxQty : 0;
+                        if (stockLeft <= 0 || stockLeft > 5) return '';
                         const label = `Осталось только ${stockLeft}`;
                         return `<div class="cart-stock-left">${label}</div>`;
                     })()}
@@ -5632,12 +5780,8 @@ function renderCart() {
                     const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
                     let maxQty = Infinity;
                     if (fresh) {
-                        const sel = (item.size || '').trim();
-                        if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
-                            maxQty = Number(fresh.size_stock[sel]) || 0;
-                        } else if (fresh.stock != null) {
-                            maxQty = Number(fresh.stock) || 0;
-                        }
+                        const availability = getVariantAvailability(fresh, item.size, item.color);
+                        maxQty = availability.ok ? availability.maxQty : 0;
                     }
                     const minusDisabled = qty <= 1 ? 'disabled' : '';
                     const plusDisabled  = qty >= maxQty ? 'disabled' : '';
@@ -5710,13 +5854,8 @@ function renderCart() {
     const overstockItems = cart.filter(item => {
         const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
         if (!fresh) return false;
-        let maxQty = Infinity;
-        const sel = (item.size || '').trim();
-        if (fresh.size_stock && typeof fresh.size_stock === 'object' && sel && fresh.size_stock[sel] != null) {
-            maxQty = Number(fresh.size_stock[sel]) || 0;
-        } else if (fresh.stock != null) {
-            maxQty = Number(fresh.stock) || 0;
-        }
+        const availability = getVariantAvailability(fresh, item.size, item.color);
+        const maxQty = availability.ok ? availability.maxQty : 0;
         return (Number(item.qty) || 0) > maxQty;
     });
     const hasOverstock = overstockItems.length > 0;

@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.11.1"
+API_VERSION = "3C.12.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -780,6 +780,161 @@ def _normalize_size_stock(size_options, raw_size_stock):
     return result
 
 
+MAX_PRODUCT_VARIANTS = 200
+
+
+def _normalize_variant_inventory(
+    size_options,
+    color_options,
+    raw_variants,
+    *,
+    legacy_stock=0,
+    legacy_size_stock=None,
+):
+    """Build the complete size × color SKU matrix with explicit quantities.
+
+    Every sellable combination is persisted, including zero-stock rows. Products
+    with colors must send an explicit matrix; guessing a color distribution from
+    the legacy shared stock would create false availability.
+    """
+    sizes = list(size_options or [])
+    colors = list(color_options or [])
+    combinations = [
+        (size, color)
+        for size in (sizes or [None])
+        for color in (colors or [None])
+    ]
+    if len(combinations) > MAX_PRODUCT_VARIANTS:
+        raise ValueError(
+            f"Слишком много вариантов товара: максимум {MAX_PRODUCT_VARIANTS}"
+        )
+
+    size_lookup = {value.casefold(): value for value in sizes}
+    color_lookup = {value.casefold(): value for value in colors}
+    source = {}
+
+    if isinstance(raw_variants, list):
+        for raw in raw_variants:
+            if not isinstance(raw, dict):
+                raise ValueError("Некорректная матрица остатков")
+            raw_size = str(raw.get("size") or "").strip()
+            raw_color = str(raw.get("color") or "").strip()
+            size = size_lookup.get(raw_size.casefold()) if sizes else None
+            color = color_lookup.get(raw_color.casefold()) if colors else None
+            if sizes and not size:
+                raise ValueError("В матрице указан неизвестный размер")
+            if not sizes and raw_size:
+                raise ValueError("У товара нет размеров")
+            if colors and not color:
+                raise ValueError("В матрице указан неизвестный цвет")
+            if not colors and raw_color:
+                raise ValueError("У товара нет цветов")
+            try:
+                stock = int(raw.get("stock", 0) or 0)
+            except (TypeError, ValueError):
+                raise ValueError("Количество варианта должно быть целым числом")
+            if stock < 0 or stock > 1_000_000:
+                raise ValueError("Количество варианта вне допустимого диапазона")
+            key = ((size or "").casefold(), (color or "").casefold())
+            if key in source:
+                raise ValueError("В матрице есть повторяющийся вариант")
+            source[key] = stock
+    elif colors:
+        raise ValueError("Распределите остатки по каждому цвету")
+    elif sizes:
+        legacy_map = _normalize_size_stock(sizes, legacy_size_stock) or {}
+        source = {
+            (size.casefold(), ""): int(legacy_map.get(size, 0) or 0)
+            for size in sizes
+        }
+    else:
+        try:
+            general_stock = max(0, min(int(legacy_stock or 0), 1_000_000))
+        except (TypeError, ValueError):
+            general_stock = 0
+        source[("", "")] = general_stock
+
+    variants = []
+    for size, color in combinations:
+        key = ((size or "").casefold(), (color or "").casefold())
+        variants.append({
+            "size": size,
+            "color": color,
+            "stock": int(source.get(key, 0) or 0),
+        })
+
+    total_stock = sum(item["stock"] for item in variants)
+    size_stock = None
+    stock = total_stock
+    if sizes:
+        size_stock = {
+            size: sum(
+                item["stock"]
+                for item in variants
+                if item.get("size") == size
+            )
+            for size in sizes
+        }
+        stock = 0
+
+    return variants, stock, size_stock
+
+
+def _replace_product_variants(product_id, seller_id, sizes, colors, variants):
+    response = supabase.rpc(
+        "nevo_replace_product_variants",
+        {
+            "p_product_id": str(product_id),
+            "p_seller_id": str(seller_id),
+            "p_sizes": sizes,
+            "p_colors": colors,
+            "p_variants": variants,
+        },
+    ).execute()
+    return _rpc_json_payload(response)
+
+
+def _fetch_product_variant_rows(
+    *,
+    product_ids=None,
+    seller_id=None,
+    include_unassigned=False,
+    max_rows=50_000,
+):
+    """Read all matching SKU rows without PostgREST's per-request row cap."""
+    normalized_ids = [str(value) for value in (product_ids or []) if str(value)]
+    rows = []
+    page_size = 1000
+    offset = 0
+
+    while True:
+        query = supabase.table("product_variants").select(
+            "id,product_id,size,color,stock,is_unassigned"
+        )
+        if normalized_ids:
+            query = query.in_("product_id", normalized_ids)
+        if seller_id not in (None, ""):
+            query = query.eq("seller_id", str(seller_id))
+        if not include_unassigned:
+            query = query.eq("is_unassigned", False)
+
+        response = (
+            query.order("product_id")
+            .order("id")
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        page = response.data or []
+        rows.extend(page)
+        if len(rows) > max_rows:
+            raise RuntimeError("Too many product variant rows")
+        if len(page) < page_size:
+            break
+        offset += page_size
+
+    return rows
+
+
 def _checkout_rpc_error(error):
     raw = str(error or "")
     marker = "NEVO_ERROR:"
@@ -797,6 +952,7 @@ def _checkout_rpc_error(error):
         "SELLER_INACTIVE": (409, "Магазин временно не принимает заказы"),
         "INVALID_SIZE": (409, "Выбранный размер больше недоступен"),
         "INVALID_COLOR": (409, "Выбранный цвет больше недоступен"),
+        "INVALID_VARIANT": (409, "Выбранная комбинация размера и цвета больше недоступна"),
         "INSUFFICIENT_STOCK": (409, "Один из товаров уже закончился или его осталось меньше"),
         "PICKUP_UNAVAILABLE": (409, "Самовывоз для одного из магазинов недоступен"),
         "ORDER_NOT_FOUND": (404, "Заказ не найден"),
@@ -898,6 +1054,20 @@ async def send_order(request):
 
         products_by_id = {str(p["id"]): p for p in products_res.data}
 
+        variant_rows = _fetch_product_variant_rows(
+            product_ids=product_ids,
+            include_unassigned=False,
+            max_rows=10_000,
+        )
+        variants_by_key = {}
+        for variant in variant_rows:
+            key = (
+                str(variant.get("product_id") or ""),
+                str(variant.get("size") or "").strip().casefold(),
+                str(variant.get("color") or "").strip().casefold(),
+            )
+            variants_by_key[key] = variant
+
         verified_items = []
         total_calculated = 0
         seller_ids_set = set()
@@ -967,37 +1137,29 @@ async def send_order(request):
             elif color:
                 return web.json_response({"ok": False, "error": "Invalid color"}, status=400)
 
-            # Размерный товар НИКОГДА не использует общий stock как запасной путь.
-            # Если продавец объявил размер, но не указал остаток, этот размер равен 0.
-            # Цвет всегда проверяется по разрешённому списку, а количество — по
-            # конкретному размеру либо по общему остатку у безразмерного товара.
-            size_stock_map = p.get("size_stock") if isinstance(p.get("size_stock"), dict) else {}
-            if allowed_sizes:
-                if size not in size_stock_map:
-                    return web.json_response({
-                        "ok": False,
-                        "error": f'Размер товара "{p["name"]}" недоступен'
-                    }, status=409)
-                try:
-                    effective_stock = int(size_stock_map.get(size) or 0)
-                except (TypeError, ValueError):
-                    effective_stock = 0
-                stock_label = f'размера "{size}"'
-            else:
-                try:
-                    effective_stock = int(p.get("stock") or 0)
-                except (TypeError, ValueError):
-                    effective_stock = 0
-                stock_label = ""
-
-            if effective_stock <= 0:
-                suffix = f" {stock_label}" if stock_label else ""
+            # Exact SKU inventory is the only source of availability. The
+            # selected size and color must point to one concrete variant row.
+            variant_key = (pid, size.casefold(), color.casefold())
+            variant = variants_by_key.get(variant_key)
+            if not variant:
                 return web.json_response({
                     "ok": False,
-                    "error": f'Товара "{p["name"]}"{suffix} больше нет в наличии'
+                    "error": f'Выбранный вариант товара "{p["name"]}" недоступен'
+                }, status=409)
+            try:
+                effective_stock = max(0, int(variant.get("stock") or 0))
+            except (TypeError, ValueError):
+                effective_stock = 0
+
+            variant_label = " / ".join(value for value in (size, color) if value)
+            if effective_stock <= 0:
+                suffix = f' ({variant_label})' if variant_label else ""
+                return web.json_response({
+                    "ok": False,
+                    "error": f'Товар "{p["name"]}"{suffix} закончился'
                 }, status=409)
             if qty > effective_stock:
-                suffix = f" {stock_label}" if stock_label else ""
+                suffix = f' ({variant_label})' if variant_label else ""
                 return web.json_response({
                     "ok": False,
                     "error": f'Недостаточно товара "{p["name"]}"{suffix}: осталось {effective_stock} шт.'
@@ -1785,7 +1947,6 @@ async def add_product(request):
         # Новые поля
         previous_price = data.get("previous_price")
         stock = data.get("stock") or 0
-        size_stock = _normalize_size_stock(size_options, data.get("size_stock"))
         extra_fields = data.get("extra_fields") or None
         is_halal = bool(data.get("is_halal", False))
 
@@ -1815,10 +1976,21 @@ async def add_product(request):
         except:
             stock = 0
 
-        # JSON-поля — только dict. Для размерного товара все размеры уже
-        # нормализованы выше и имеют явный остаток, включая нулевой.
-        if size_options:
-            stock = 0
+        try:
+            variants, stock, size_stock = _normalize_variant_inventory(
+                size_options,
+                color_options,
+                data.get("variants"),
+                legacy_stock=stock,
+                legacy_size_stock=data.get("size_stock"),
+            )
+        except ValueError as variant_error:
+            return web.json_response(
+                {"ok": False, "error": str(variant_error)},
+                status=400,
+            )
+
+        # JSON-поля — только dict.
         if extra_fields is not None and not isinstance(extra_fields, dict):
             extra_fields = None
         if specs is not None and not isinstance(specs, dict):
@@ -1860,10 +2032,27 @@ async def add_product(request):
             "seller_username": seller.get("username", ""),
         }).execute()
 
-        return web.json_response({"ok": True, "id": result.data[0]["id"] if result.data else None})
+        product_id = result.data[0]["id"] if result.data else None
+        if not product_id:
+            raise RuntimeError("Product insert returned no id")
+        try:
+            _replace_product_variants(product_id, seller["id"], sizes, colors, variants)
+        except Exception:
+            # Compensating cleanup keeps half-created products out of the catalog.
+            supabase.table("products").delete().eq("id", product_id).eq(
+                "seller_id", seller["id"]
+            ).execute()
+            raise
+
+        return web.json_response({"ok": True, "id": product_id})
 
     except Exception as e:
         print(f"[add_product] error: {e}", flush=True)
+        if "nevo_replace_product_variants" in str(e) or "product_variants" in str(e):
+            return web.json_response(
+                {"ok": False, "error": "Миграция матрицы вариантов не применена"},
+                status=503,
+            )
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -1980,7 +2169,7 @@ async def update_product(request):
 
         check = supabase.table("products").select(
             "id, price, previous_price, price_drop_sent, extra_fields,"
-            "photo, photos, video_url"
+            "photo, photos, video_url, stock, size_stock, sizes, colors"
         ).eq("id", product_id).eq("seller_id", seller_id).execute()
         if not check.data:
             return web.json_response({"ok": False, "error": "Not found or not yours"}, status=403)
@@ -2024,20 +2213,44 @@ async def update_product(request):
             except (TypeError, ValueError):
                 previous_price = existing_prev
 
-        size_options = _normalize_csv_options(data.get("sizes"))
-        color_options = _normalize_csv_options(data.get("colors"))
-        normalized_sizes = ",".join(size_options) or None
-        normalized_colors = ",".join(color_options) or None
+        replace_inventory = "variants" in data
+        if replace_inventory:
+            size_options = _normalize_csv_options(data.get("sizes"))
+            color_options = _normalize_csv_options(data.get("colors"))
+            normalized_sizes = ",".join(size_options) or None
+            normalized_colors = ",".join(color_options) or None
 
-        stock = data.get("stock")
-        try:
-            stock = max(0, int(stock)) if stock is not None else 0
-        except (TypeError, ValueError):
-            stock = 0
+            stock = data.get("stock")
+            try:
+                stock = max(0, int(stock)) if stock is not None else 0
+            except (TypeError, ValueError):
+                stock = 0
 
-        size_stock = _normalize_size_stock(size_options, data.get("size_stock"))
-        if size_options:
-            stock = 0
+            try:
+                variants, stock, size_stock = _normalize_variant_inventory(
+                    size_options,
+                    color_options,
+                    data.get("variants"),
+                    legacy_stock=stock,
+                    legacy_size_stock=data.get("size_stock"),
+                )
+            except ValueError as variant_error:
+                return web.json_response(
+                    {"ok": False, "error": str(variant_error)},
+                    status=400,
+                )
+        else:
+            # Quick metadata edits (publish, price) must never redistribute or
+            # erase inventory. Exact SKUs stay untouched unless the full product
+            # form explicitly sends a variants matrix.
+            size_options = _normalize_csv_options(existing_product.get("sizes"))
+            color_options = _normalize_csv_options(existing_product.get("colors"))
+            normalized_sizes = existing_product.get("sizes") or None
+            normalized_colors = existing_product.get("colors") or None
+            stock = existing_product.get("stock") or 0
+            size_stock = existing_product.get("size_stock")
+            variants = None
+
         extra_fields = data.get("extra_fields")
         if extra_fields is not None and not isinstance(extra_fields, dict):
             extra_fields = None
@@ -2080,6 +2293,18 @@ async def update_product(request):
         if subcategory:
             subcategory = str(subcategory).strip()[:50] or None
 
+        # Inventory and option labels are replaced in one PostgreSQL
+        # transaction before metadata is updated. Active reserved SKUs cannot be
+        # removed by this RPC.
+        if replace_inventory:
+            _replace_product_variants(
+                product_id,
+                seller_id,
+                normalized_sizes,
+                normalized_colors,
+                variants,
+            )
+
         update_data = {
             "name": name,
             "price": price,
@@ -2089,12 +2314,8 @@ async def update_product(request):
             "subcategory": subcategory,
             "brand": data.get("brand") or None,
             "description": ((data.get("description") or "").strip()[:2000] or None),
-            "sizes": normalized_sizes,
-            "colors": normalized_colors,
             "specs": specs,
-            "size_stock": size_stock,
             "extra_fields": extra_fields,
-            "stock": stock,
             "is_halal": bool(data.get("is_halal", False)),
             "video_url": video_url,
             "photo": photo,
@@ -2136,8 +2357,13 @@ async def update_product(request):
         if "NEVO_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED" in str(error):
             return web.json_response({
                 "ok": False,
-                "error": "Нельзя удалить размер, пока по нему есть активный резерв",
+                "error": "Нельзя удалить размер или цвет, пока по этому варианту есть активный резерв",
             }, status=409)
+        if "nevo_replace_product_variants" in str(error) or "product_variants" in str(error):
+            return web.json_response(
+                {"ok": False, "error": "Миграция матрицы вариантов не применена"},
+                status=503,
+            )
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -4267,6 +4493,46 @@ async def track_product_event(request):
         return web.json_response({"ok": False, "error": "Event was not saved"}, status=500)
 
 
+async def seller_product_variants(request):
+    """Return exact and legacy-unassigned SKU rows only to the owning seller."""
+    try:
+        data = await request.json()
+        telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(
+            f"seller-variants:{telegram_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
+        if not seller:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+
+        seller_id = str(seller["id"])
+        variants = _fetch_product_variant_rows(
+            seller_id=seller_id,
+            include_unassigned=True,
+            max_rows=50_000,
+        )
+
+        return web.json_response({
+            "ok": True,
+            "seller_id": seller_id,
+            "variants": variants,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[seller_product_variants] error: {error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Inventory unavailable"},
+            status=500,
+        )
+
+
 async def seller_analytics(request):
     try:
         data = await request.json()
@@ -4479,13 +4745,17 @@ async def health(request):
         "order_reservations": {
             "hours": ORDER_RESERVATION_HOURS,
             "sweep_seconds": RESERVATION_SWEEP_SECONDS,
-            "mode": "atomic-postgres",
+            "mode": "atomic-postgres-exact-sku",
+        },
+        "inventory": {
+            "mode": "size-color-sku-matrix",
+            "max_variants_per_product": MAX_PRODUCT_VARIANTS,
         },
     })
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+strict-variants stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix stars=recurring-monthly+annual",
     flush=True,
 )
 
@@ -4505,6 +4775,8 @@ app.router.add_post("/track-event", track_product_event)
 app.router.add_route('OPTIONS', '/track-event', lambda r: web.Response())
 app.router.add_post("/seller-analytics", seller_analytics)
 app.router.add_route('OPTIONS', '/seller-analytics', lambda r: web.Response())
+app.router.add_post("/seller-product-variants", seller_product_variants)
+app.router.add_route('OPTIONS', '/seller-product-variants', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
