@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.11.0"
+API_VERSION = "3C.11.1"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -738,6 +738,48 @@ def _rpc_json_payload(response):
     return data if isinstance(data, dict) else {}
 
 
+def _normalize_csv_options(value, *, max_items=50, max_length=50):
+    """Return unique, trimmed option labels while preserving seller-facing case."""
+    if isinstance(value, (list, tuple)):
+        raw_values = value
+    else:
+        raw_values = str(value or "").split(",")
+
+    result = []
+    seen = set()
+    for raw in raw_values:
+        item = str(raw or "").strip()[:max_length]
+        key = item.casefold()
+        if not item or key in seen:
+            continue
+        seen.add(key)
+        result.append(item)
+        if len(result) >= max_items:
+            break
+    return result
+
+
+def _normalize_size_stock(size_options, raw_size_stock):
+    """Every declared size is persisted with an explicit non-negative quantity."""
+    if not size_options:
+        return None
+
+    source = raw_size_stock if isinstance(raw_size_stock, dict) else {}
+    folded_source = {
+        str(key or "").strip().casefold(): value
+        for key, value in source.items()
+        if str(key or "").strip()
+    }
+    result = {}
+    for size in size_options:
+        try:
+            quantity = int(folded_source.get(size.casefold(), 0) or 0)
+        except (TypeError, ValueError):
+            quantity = 0
+        result[size] = max(0, min(quantity, 1_000_000))
+    return result
+
+
 def _checkout_rpc_error(error):
     raw = str(error or "")
     marker = "NEVO_ERROR:"
@@ -764,7 +806,7 @@ def _checkout_rpc_error(error):
 
 async def send_order(request):
     try:
-       # ===== RATE LIMIT по IP =====
+        # ===== RATE LIMIT по IP =====
         if check_rate_limit(f"ip:{client_ip(request)}", max_calls=5, window=60):
             return web.json_response({"ok": False, "error": "Too many requests"}, status=429)  
 
@@ -789,7 +831,7 @@ async def send_order(request):
             return web.json_response({"ok": False, "error": "Invalid name"}, status=400)
         if not buyer_phone or len(buyer_phone) > 30:
             return web.json_response({"ok": False, "error": "Invalid phone"}, status=400)
-# cdek оставляем в whitelist как легаси — старые клиенты с устаревшим фронтом не должны падать
+        # cdek оставляем в whitelist как легаси — старые клиенты с устаревшим фронтом не должны падать
         if delivery_method not in ("pickup", "ozon", "cdek"):
             return web.json_response({"ok": False, "error": "Invalid delivery method"}, status=400)
         if payment_method not in ("online", "on_delivery", "ask_seller"):
@@ -900,33 +942,42 @@ async def send_order(request):
                 for value in str(p.get("colors") or "").split(",")
                 if value.strip()
             ]
-            allowed_sizes_folded = {value.casefold() for value in allowed_sizes}
-            allowed_colors_folded = {value.casefold() for value in allowed_colors}
+            size_lookup = {value.casefold(): value for value in allowed_sizes}
+            color_lookup = {value.casefold(): value for value in allowed_colors}
 
-            if allowed_sizes and (not size or size.casefold() not in allowed_sizes_folded):
-                return web.json_response({
-                    "ok": False,
-                    "error": f'Выберите доступный размер товара "{p["name"]}"'
-                }, status=400)
-            if not allowed_sizes and size:
+            if allowed_sizes:
+                canonical_size = size_lookup.get(size.casefold()) if size else None
+                if not canonical_size:
+                    return web.json_response({
+                        "ok": False,
+                        "error": f'Выберите доступный размер товара "{p["name"]}"'
+                    }, status=400)
+                size = canonical_size
+            elif size:
                 return web.json_response({"ok": False, "error": "Invalid size"}, status=400)
-            if allowed_colors and (not color or color.casefold() not in allowed_colors_folded):
-                return web.json_response({
-                    "ok": False,
-                    "error": f'Выберите доступный цвет товара "{p["name"]}"'
-                }, status=400)
-            if not allowed_colors and color:
+
+            if allowed_colors:
+                canonical_color = color_lookup.get(color.casefold()) if color else None
+                if not canonical_color:
+                    return web.json_response({
+                        "ok": False,
+                        "error": f'Выберите доступный цвет товара "{p["name"]}"'
+                    }, status=400)
+                color = canonical_color
+            elif color:
                 return web.json_response({"ok": False, "error": "Invalid color"}, status=400)
 
-            # Предварительная проверка остатка. PostgreSQL повторит её под блокировкой
-            # строки и только затем атомарно создаст резерв.
-            size_stock_map = p.get("size_stock") if isinstance(p.get("size_stock"), dict) else None
-            if size_stock_map:
-                if not size or size not in size_stock_map:
+            # Размерный товар НИКОГДА не использует общий stock как запасной путь.
+            # Если продавец объявил размер, но не указал остаток, этот размер равен 0.
+            # Цвет всегда проверяется по разрешённому списку, а количество — по
+            # конкретному размеру либо по общему остатку у безразмерного товара.
+            size_stock_map = p.get("size_stock") if isinstance(p.get("size_stock"), dict) else {}
+            if allowed_sizes:
+                if size not in size_stock_map:
                     return web.json_response({
                         "ok": False,
                         "error": f'Размер товара "{p["name"]}" недоступен'
-                    }, status=400)
+                    }, status=409)
                 try:
                     effective_stock = int(size_stock_map.get(size) or 0)
                 except (TypeError, ValueError):
@@ -1723,8 +1774,10 @@ async def add_product(request):
         if brand: brand = str(brand).strip()[:100] or None
         description = (data.get("description") or None)
         if description: description = str(description).strip()[:2000] or None
-        sizes = (data.get("sizes") or None)
-        colors = (data.get("colors") or None)
+        size_options = _normalize_csv_options(data.get("sizes"))
+        color_options = _normalize_csv_options(data.get("colors"))
+        sizes = ",".join(size_options) or None
+        colors = ",".join(color_options) or None
         specs = data.get("specs") or None
         photo = (data.get("photo") or None)
         photos = data.get("photos") or []
@@ -1732,7 +1785,7 @@ async def add_product(request):
         # Новые поля
         previous_price = data.get("previous_price")
         stock = data.get("stock") or 0
-        size_stock = data.get("size_stock") or None
+        size_stock = _normalize_size_stock(size_options, data.get("size_stock"))
         extra_fields = data.get("extra_fields") or None
         is_halal = bool(data.get("is_halal", False))
 
@@ -1762,9 +1815,10 @@ async def add_product(request):
         except:
             stock = 0
 
-        # JSON-поля — только dict
-        if size_stock is not None and not isinstance(size_stock, dict):
-            size_stock = None
+        # JSON-поля — только dict. Для размерного товара все размеры уже
+        # нормализованы выше и имеют явный остаток, включая нулевой.
+        if size_options:
+            stock = 0
         if extra_fields is not None and not isinstance(extra_fields, dict):
             extra_fields = None
         if specs is not None and not isinstance(specs, dict):
@@ -1970,15 +2024,20 @@ async def update_product(request):
             except (TypeError, ValueError):
                 previous_price = existing_prev
 
+        size_options = _normalize_csv_options(data.get("sizes"))
+        color_options = _normalize_csv_options(data.get("colors"))
+        normalized_sizes = ",".join(size_options) or None
+        normalized_colors = ",".join(color_options) or None
+
         stock = data.get("stock")
         try:
             stock = max(0, int(stock)) if stock is not None else 0
         except (TypeError, ValueError):
             stock = 0
 
-        size_stock = data.get("size_stock")
-        if size_stock is not None and not isinstance(size_stock, dict):
-            size_stock = None
+        size_stock = _normalize_size_stock(size_options, data.get("size_stock"))
+        if size_options:
+            stock = 0
         extra_fields = data.get("extra_fields")
         if extra_fields is not None and not isinstance(extra_fields, dict):
             extra_fields = None
@@ -2030,8 +2089,8 @@ async def update_product(request):
             "subcategory": subcategory,
             "brand": data.get("brand") or None,
             "description": ((data.get("description") or "").strip()[:2000] or None),
-            "sizes": data.get("sizes") or None,
-            "colors": data.get("colors") or None,
+            "sizes": normalized_sizes,
+            "colors": normalized_colors,
             "specs": specs,
             "size_stock": size_stock,
             "extra_fields": extra_fields,
@@ -4426,7 +4485,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+strict-variants stars=recurring-monthly+annual",
     flush=True,
 )
 

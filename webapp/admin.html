@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./css/admin-shell.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.11.0">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.11.1">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -264,7 +264,7 @@
 
         <!-- Остатки по размерам -->
         <div class="form-field full" id="sizeStockBlock" style="display:none;">
-            <div class="form-label">Остатки по размерам (опционально) <span style="font-size:11px;color:#B8ADA1;">— укажите количество для каждого размера</span></div>
+            <div class="form-label">Остатки по размерам <span style="font-size:11px;color:#B8ADA1;">— каждый размер без количества считается недоступным</span></div>
             <div id="sizeStockGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;"></div>
         </div>
 
@@ -444,7 +444,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.11.0
+                        Ожидаем API 3C.11.1
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -1686,11 +1686,16 @@ function updateSizeStockGrid() {
     block.style.display = 'block';
     const existing = {};
     grid.querySelectorAll('input').forEach(i => { existing[i.dataset.size] = i.value; });
-    grid.innerHTML = selectedSizes.map(s => `
+    grid.innerHTML = selectedSizes.map(s => {
+        const savedValue = Object.prototype.hasOwnProperty.call(existing, s)
+            ? existing[s]
+            : '0';
+        return `
         <div style="display:flex;align-items:center;gap:6px;background:#0a0a0a;border:1px solid #2C2622;border-radius:8px;padding:6px 10px;">
             <span style="color:#F3EDE6;font-size:13px;min-width:30px;">${escHtml(s)}</span>
-            <input type="number" min="0" data-size="${escHtml(s)}" value="${escHtml(existing[s] || '')}" placeholder="шт" oninput="saveDraft()" style="background:transparent;border:none;outline:none;color:#F3EDE6;width:100%;font-family:'Manrope',sans-serif;font-size:13px;">
-        </div>`).join('');
+            <input type="number" min="0" max="1000000" step="1" inputmode="numeric" data-size="${escHtml(s)}" value="${escHtml(savedValue)}" placeholder="0" oninput="saveDraft()" style="background:transparent;border:none;outline:none;color:#F3EDE6;width:100%;font-family:'Manrope',sans-serif;font-size:13px;">
+        </div>`;
+    }).join('');
 }
 
 // ============ ПАЛИТРА ЦВЕТОВ ============
@@ -2132,7 +2137,9 @@ function saveDraft() {
             size_stock: {}
         };
         document.querySelectorAll('[id^="extra_"]').forEach(el => { draft.extra[el.id.replace('extra_','')] = el.value; });
-        document.querySelectorAll('#sizeStockGrid input').forEach(el => { if (el.value) draft.size_stock[el.dataset.size] = parseInt(el.value); });
+        document.querySelectorAll('#sizeStockGrid input').forEach(el => {
+            draft.size_stock[el.dataset.size] = Math.max(0, parseInt(el.value, 10) || 0);
+        });
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
         renderAdminAttention();
         const ind = document.getElementById('draftSavedIndicator');
@@ -2312,8 +2319,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.11.0'}`
-            : 'Ожидаем сервер API 3C.11.0';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.11.1'}`
+            : 'Ожидаем сервер API 3C.11.1';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -3203,9 +3210,9 @@ async function addProduct() {
     // Остатки по размерам
     const size_stock = {};
     document.querySelectorAll('#sizeStockGrid input').forEach(el => {
-        if (el.value) size_stock[el.dataset.size] = parseInt(el.value);
+        size_stock[el.dataset.size] = Math.max(0, parseInt(el.value, 10) || 0);
     });
-    const sizeStockData = Object.keys(size_stock).length ? size_stock : null;
+    const sizeStockData = selectedSizes.length ? size_stock : null;
 
     // Характеристики из парных полей
     const specs = {};
@@ -3255,6 +3262,10 @@ async function addProduct() {
             }
             return;
         }
+    }
+
+    if (selectedSizes.length && !Object.values(size_stock).some(value => Number(value) > 0)) {
+        showToast('Все размеры имеют нулевой остаток — товар будет отображаться как законченный');
     }
 
     if (uploadedPhotos.length === 0 && !editingProductId) { showToast('Добавьте хотя бы 1 фото'); return; }
@@ -4650,7 +4661,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.11.0';
+window.NEVO_ADMIN_BUILD = '3C.11.1';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
