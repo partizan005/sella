@@ -19,7 +19,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.8.0"
+API_VERSION = "3C.9.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -1690,6 +1690,270 @@ def _bounded_int(value, *, default, minimum, maximum):
     except (TypeError, ValueError):
         parsed = default
     return max(minimum, min(maximum, parsed))
+
+
+RELATION_ID_MAX_LENGTH = 100
+
+
+def _normalize_relation_id(value, field_name):
+    """Accept numeric/UUID-like public ids without trusting arbitrary payloads."""
+    normalized = str(value or "").strip()
+    if not normalized or len(normalized) > RELATION_ID_MAX_LENGTH:
+        return None, f"Invalid {field_name}"
+    if not all(char.isalnum() or char in "-_" for char in normalized):
+        return None, f"Invalid {field_name}"
+    return normalized, None
+
+
+async def favorites_list(request):
+    """Return favorites belonging only to the Telegram-authenticated buyer."""
+    try:
+        data = await request.json()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"favorites-list:{telegram_id}", max_calls=30, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        limit = _bounded_int(data.get("limit"), default=200, minimum=1, maximum=500)
+        offset = _bounded_int(data.get("offset"), default=0, minimum=0, maximum=10000)
+
+        result = (
+            supabase.table("favorites")
+            .select("product_id")
+            .eq("telegram_id", str(telegram_id))
+            .order("product_id")
+            .range(offset, offset + limit - 1)
+            .execute()
+        )
+        product_ids = [
+            str(row.get("product_id"))
+            for row in (result.data or [])
+            if row.get("product_id") is not None
+        ]
+
+        return web.json_response({
+            "ok": True,
+            "product_ids": product_ids,
+            "pagination": {
+                "limit": limit,
+                "offset": offset,
+                "has_more": len(product_ids) == limit,
+            },
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[favorites_list] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def favorite_set(request):
+    """Set one favorite to an explicit state; never trust a client user id."""
+    try:
+        data = await request.json()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"favorite-set:{telegram_id}", max_calls=60, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        product_id, validation_error = _normalize_relation_id(
+            data.get("product_id"), "product_id"
+        )
+        if validation_error:
+            return web.json_response({"ok": False, "error": validation_error}, status=400)
+
+        is_favorite = data.get("is_favorite")
+        if type(is_favorite) is not bool:
+            return web.json_response({"ok": False, "error": "Invalid is_favorite"}, status=400)
+
+        if is_favorite:
+            product_result = (
+                supabase.table("products")
+                .select("id,extra_fields")
+                .eq("id", product_id)
+                .limit(1)
+                .execute()
+            )
+            product = product_result.data[0] if product_result.data else None
+            if not product:
+                return web.json_response({"ok": False, "error": "Product not found"}, status=404)
+
+            extra_fields = product.get("extra_fields")
+            if isinstance(extra_fields, dict) and extra_fields.get("is_published") is False:
+                return web.json_response({"ok": False, "error": "Product unavailable"}, status=409)
+
+            existing_result = (
+                supabase.table("favorites")
+                .select("id")
+                .eq("telegram_id", str(telegram_id))
+                .eq("product_id", product_id)
+                .limit(1)
+                .execute()
+            )
+            if not existing_result.data:
+                try:
+                    (
+                        supabase.table("favorites")
+                        .insert({
+                            "telegram_id": str(telegram_id),
+                            "product_id": product_id,
+                        })
+                        .execute()
+                    )
+                except Exception:
+                    # A concurrent retry may have inserted the same relation.
+                    concurrent_result = (
+                        supabase.table("favorites")
+                        .select("id")
+                        .eq("telegram_id", str(telegram_id))
+                        .eq("product_id", product_id)
+                        .limit(1)
+                        .execute()
+                    )
+                    if not concurrent_result.data:
+                        raise
+        else:
+            (
+                supabase.table("favorites")
+                .delete()
+                .eq("telegram_id", str(telegram_id))
+                .eq("product_id", product_id)
+                .execute()
+            )
+
+        return web.json_response({
+            "ok": True,
+            "product_id": product_id,
+            "is_favorite": is_favorite,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[favorite_set] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def shop_subscription_status(request):
+    """Return subscription state for the authenticated user and one shop."""
+    try:
+        data = await request.json()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"shop-subscription-status:{telegram_id}", max_calls=60, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        seller_id, validation_error = _normalize_relation_id(
+            data.get("seller_id"), "seller_id"
+        )
+        if validation_error:
+            return web.json_response({"ok": False, "error": validation_error}, status=400)
+
+        result = (
+            supabase.table("shop_subscriptions")
+            .select("id")
+            .eq("telegram_id", str(telegram_id))
+            .eq("seller_id", seller_id)
+            .limit(1)
+            .execute()
+        )
+        return web.json_response({
+            "ok": True,
+            "seller_id": seller_id,
+            "subscribed": bool(result.data),
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[shop_subscription_status] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+
+async def shop_subscription_set(request):
+    """Set one shop subscription to an explicit state on the trusted backend."""
+    try:
+        data = await request.json()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        if check_rate_limit(f"shop-subscription-set:{telegram_id}", max_calls=40, window=60):
+            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+
+        seller_id, validation_error = _normalize_relation_id(
+            data.get("seller_id"), "seller_id"
+        )
+        if validation_error:
+            return web.json_response({"ok": False, "error": validation_error}, status=400)
+
+        subscribed = data.get("subscribed")
+        if type(subscribed) is not bool:
+            return web.json_response({"ok": False, "error": "Invalid subscribed"}, status=400)
+
+        if subscribed:
+            seller_result = (
+                supabase.table("sellers")
+                .select("id,status,active")
+                .eq("id", seller_id)
+                .limit(1)
+                .execute()
+            )
+            seller = seller_result.data[0] if seller_result.data else None
+            if not seller:
+                return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+            if str(seller.get("status") or "").lower() not in {"", "active"} or seller.get("active") is False:
+                return web.json_response({"ok": False, "error": "Seller unavailable"}, status=409)
+
+            existing_result = (
+                supabase.table("shop_subscriptions")
+                .select("id")
+                .eq("telegram_id", str(telegram_id))
+                .eq("seller_id", seller_id)
+                .limit(1)
+                .execute()
+            )
+            if not existing_result.data:
+                try:
+                    (
+                        supabase.table("shop_subscriptions")
+                        .insert({
+                            "telegram_id": str(telegram_id),
+                            "seller_id": seller_id,
+                        })
+                        .execute()
+                    )
+                except Exception:
+                    # Treat an idempotent concurrent insert as success.
+                    concurrent_result = (
+                        supabase.table("shop_subscriptions")
+                        .select("id")
+                        .eq("telegram_id", str(telegram_id))
+                        .eq("seller_id", seller_id)
+                        .limit(1)
+                        .execute()
+                    )
+                    if not concurrent_result.data:
+                        raise
+        else:
+            (
+                supabase.table("shop_subscriptions")
+                .delete()
+                .eq("telegram_id", str(telegram_id))
+                .eq("seller_id", seller_id)
+                .execute()
+            )
+
+        return web.json_response({
+            "ok": True,
+            "seller_id": seller_id,
+            "subscribed": subscribed,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[shop_subscription_set] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
 async def my_orders(request):
@@ -3515,6 +3779,14 @@ app.router.add_post("/update-shop", update_shop)
 app.router.add_route('OPTIONS', '/update-shop', lambda r: web.Response())
 app.router.add_post("/update-logo", update_logo)
 app.router.add_route('OPTIONS', '/update-logo', lambda r: web.Response())
+app.router.add_post("/favorites/list", favorites_list)
+app.router.add_route('OPTIONS', '/favorites/list', lambda r: web.Response())
+app.router.add_post("/favorites/set", favorite_set)
+app.router.add_route('OPTIONS', '/favorites/set', lambda r: web.Response())
+app.router.add_post("/shop-subscriptions/status", shop_subscription_status)
+app.router.add_route('OPTIONS', '/shop-subscriptions/status', lambda r: web.Response())
+app.router.add_post("/shop-subscriptions/set", shop_subscription_set)
+app.router.add_route('OPTIONS', '/shop-subscriptions/set', lambda r: web.Response())
 app.router.add_post("/my-orders", my_orders)
 app.router.add_route('OPTIONS', '/my-orders', lambda r: web.Response())
 app.router.add_post("/seller-orders", seller_orders)

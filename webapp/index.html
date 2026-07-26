@@ -1070,40 +1070,51 @@ const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
 const CART_STORAGE_KEY = 'nevo_cart_v1';
 const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
 
+function readCachedFavorites() {
+    try {
+        const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+        const parsed = stored ? JSON.parse(stored) : [];
+        return Array.isArray(parsed) ? [...new Set(parsed.map(String))] : [];
+    } catch (_) {
+        return [];
+    }
+}
+
 async function loadFavorites() {
-    const tgId = getTelegramUserId();
+    const initData = getTelegramInitData();
 
-    if (!tgId) {
-        try {
-            const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
-            favorites = stored ? JSON.parse(stored) : [];
-            if (!Array.isArray(favorites)) favorites = [];
-        } catch (e) {
-            favorites = [];
-        }
-
+    if (!initData) {
+        favorites = readCachedFavorites();
         updateFavBadge();
         updateProfileFavCount();
         return;
     }
 
     try {
-        const { data, error } = await db.from('favorites')
-            .select('product_id')
-            .eq('telegram_id', tgId);
+        const loaded = [];
+        const pageSize = 200;
+        let offset = 0;
+        let hasMore = true;
 
-        if (error) throw error;
-
-        favorites = (data || []).map(row => String(row.product_id));
-        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-    } catch (e) {
-        try {
-            const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
-            favorites = stored ? JSON.parse(stored) : [];
-            if (!Array.isArray(favorites)) favorites = [];
-        } catch (_) {
-            favorites = [];
+        while (hasMore && offset <= 10000) {
+            const { response, data, ok } = await apiJson('/favorites/list', {
+                method: 'POST',
+                json: { init_data: initData, limit: pageSize, offset }
+            });
+            if (!ok) {
+                throw new Error(data?.error || `Favorites request failed: ${response.status}`);
+            }
+            const pageIds = Array.isArray(data?.product_ids) ? data.product_ids.map(String) : [];
+            loaded.push(...pageIds);
+            hasMore = Boolean(data?.pagination?.has_more);
+            offset += pageSize;
         }
+
+        favorites = [...new Set(loaded)];
+        saveFavorites();
+    } catch (error) {
+        console.warn('[favorites] backend load failed:', error);
+        favorites = readCachedFavorites();
     }
 
     updateFavBadge();
@@ -1118,35 +1129,81 @@ function isFavorite(productId) {
     return favorites.includes(String(productId));
 }
 
-async function toggleFavorite(productId) {
+function setFavoriteLocal(productId, enabled) {
     const id = String(productId);
-    const tgId = getTelegramUserId();
-    const wasFav = isFavorite(id);
-
-    // Обновляем локально сразу — UI реагирует мгновенно
-    if (wasFav) {
-        favorites = favorites.filter(f => f !== id);
-    } else {
-        favorites.push(id);
-        trackEvent(id, 'favorite');
-    }
+    const current = new Set(favorites.map(String));
+    if (enabled) current.add(id);
+    else current.delete(id);
+    favorites = [...current];
     saveFavorites();
     updateFavBadge();
+    updateProfileFavCount();
+}
 
-    // Синхронизируем с Supabase в фоне
-    if (!tgId) return;
-    try {
-        if (wasFav) {
-            await db.from('favorites')
-                .delete()
-                .eq('telegram_id', tgId)
-                .eq('product_id', id);
-        } else {
-            await db.from('favorites')
-                .upsert({ telegram_id: tgId, product_id: id });
+function refreshFavoriteControls(productId) {
+    const id = String(productId);
+    const active = isFavorite(id);
+    document.querySelectorAll('[data-id]').forEach(button => {
+        if (String(button.dataset.id || '') !== id) return;
+        if (button.classList.contains('fav-btn') || button.classList.contains('home-favorite-btn')) {
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
         }
-    } catch(e) {
-        console.warn('[favorites] sync error:', e);
+    });
+    const productButton = document.getElementById('productFavBtn');
+    if (productButton && String(window._openProduct?.id || '') === id) {
+        productButton.classList.toggle('active', active);
+        productButton.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
+    }
+}
+
+const favoriteMutations = new Set();
+
+async function toggleFavorite(productId) {
+    const id = String(productId || '').trim();
+    if (!id || favoriteMutations.has(id)) return;
+
+    const initData = getTelegramInitData();
+    const wasFavorite = isFavorite(id);
+    const desiredState = !wasFavorite;
+
+    favoriteMutations.add(id);
+    setFavoriteLocal(id, desiredState);
+    refreshFavoriteControls(id);
+
+    if (!initData) {
+        favoriteMutations.delete(id);
+        if (desiredState) trackEvent(id, 'favorite');
+        return;
+    }
+
+    try {
+        const { response, data, ok } = await apiJson('/favorites/set', {
+            method: 'POST',
+            json: {
+                init_data: initData,
+                product_id: id,
+                is_favorite: desiredState
+            }
+        });
+        if (!ok) {
+            throw new Error(data?.error || `Favorite update failed: ${response.status}`);
+        }
+
+        const confirmedState = Boolean(data?.is_favorite);
+        setFavoriteLocal(id, confirmedState);
+        refreshFavoriteControls(id);
+        if (confirmedState && !wasFavorite) trackEvent(id, 'favorite');
+    } catch (error) {
+        console.warn('[favorites] backend update failed:', error);
+        setFavoriteLocal(id, wasFavorite);
+        refreshFavoriteControls(id);
+        showToast('Не удалось обновить избранное');
+    } finally {
+        favoriteMutations.delete(id);
+        if (document.getElementById('favoritesPage')?.style.display === 'block') {
+            renderFavoritesPage();
+        }
     }
 }
 
@@ -2557,25 +2614,37 @@ function addToHomeScreen() {
 
 let _shopSubscribed = false;
 let _shopSellerId = null;
+let _shopSubscriptionMutation = false;
 
 async function loadShopSubscription(sellerId) {
     _shopSellerId = sellerId;
+    _shopSubscribed = false;
+    updateSubscribeBtn();
+
     // Блок действий (поделиться всегда доступно) показываем когда открыт магазин
     const actionsBlock = document.getElementById('shopActionsBlock');
     if (actionsBlock) actionsBlock.style.display = 'block';
-    const uid = tgUserId;
-    if (!uid || !sellerId) return;
+
+    const initData = getTelegramInitData();
+    if (!initData || !sellerId) return;
+
     const block = document.getElementById('shopSubscribeBlock');
     if (block) block.style.display = 'block';
+
     try {
-        const { data } = await db.from('shop_subscriptions')
-            .select('id')
-            .eq('telegram_id', uid)
-            .eq('seller_id', sellerId)
-            .maybeSingle();
-        _shopSubscribed = !!data;
+        const { response, data, ok } = await apiJson('/shop-subscriptions/status', {
+            method: 'POST',
+            json: { init_data: initData, seller_id: String(sellerId) }
+        });
+        if (!ok) {
+            throw new Error(data?.error || `Subscription status failed: ${response.status}`);
+        }
+        if (String(_shopSellerId) !== String(sellerId)) return;
+        _shopSubscribed = Boolean(data?.subscribed);
         updateSubscribeBtn();
-    } catch(e) {}
+    } catch (error) {
+        console.warn('[shop-subscriptions] status failed:', error);
+    }
 }
 
 function updateSubscribeBtn() {
@@ -2583,37 +2652,55 @@ function updateSubscribeBtn() {
     const text = document.getElementById('shopSubscribeText');
     const icon = document.getElementById('shopSubscribeIcon');
     if (!btn || !text || !icon) return;
+
+    btn.disabled = _shopSubscriptionMutation;
+    btn.style.opacity = _shopSubscriptionMutation ? '0.65' : '1';
+
     if (_shopSubscribed) {
         btn.style.background = 'color-mix(in srgb, var(--accent) 12%, transparent)';
-        text.innerText = 'Вы подписаны';
+        text.innerText = _shopSubscriptionMutation ? 'Обновляем…' : 'Вы подписаны';
         icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
     } else {
         btn.style.background = 'none';
-        text.innerText = 'Подписаться на магазин';
+        text.innerText = _shopSubscriptionMutation ? 'Обновляем…' : 'Подписаться на магазин';
         icon.innerHTML = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>';
     }
 }
 
 async function toggleShopSubscription() {
-    const uid = tgUserId;
-    if (!uid || !_shopSellerId) return;
+    const initData = getTelegramInitData();
+    if (!initData || !_shopSellerId || _shopSubscriptionMutation) return;
+
+    const sellerId = String(_shopSellerId);
+    const previousState = _shopSubscribed;
+    const desiredState = !previousState;
+
+    _shopSubscriptionMutation = true;
+    _shopSubscribed = desiredState;
+    updateSubscribeBtn();
+
     try {
-        if (_shopSubscribed) {
-            await db.from('shop_subscriptions')
-                .delete()
-                .eq('telegram_id', uid)
-                .eq('seller_id', _shopSellerId);
-            _shopSubscribed = false;
-            showToast('Вы отписались от магазина');
-        } else {
-            await db.from('shop_subscriptions')
-                .upsert({ telegram_id: uid, seller_id: _shopSellerId });
-            _shopSubscribed = true;
-            showToast('Вы подписались на магазин ✓');
+        const { response, data, ok } = await apiJson('/shop-subscriptions/set', {
+            method: 'POST',
+            json: {
+                init_data: initData,
+                seller_id: sellerId,
+                subscribed: desiredState
+            }
+        });
+        if (!ok) {
+            throw new Error(data?.error || `Subscription update failed: ${response.status}`);
         }
-        updateSubscribeBtn();
-    } catch(e) {
+        if (String(_shopSellerId) !== sellerId) return;
+        _shopSubscribed = Boolean(data?.subscribed);
+        showToast(_shopSubscribed ? 'Вы подписались на магазин ✓' : 'Вы отписались от магазина');
+    } catch (error) {
+        console.warn('[shop-subscriptions] update failed:', error);
+        if (String(_shopSellerId) === sellerId) _shopSubscribed = previousState;
         showToast('Ошибка, попробуйте ещё раз');
+    } finally {
+        _shopSubscriptionMutation = false;
+        updateSubscribeBtn();
     }
 }
 

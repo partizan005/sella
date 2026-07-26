@@ -5,8 +5,8 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full security audit. It prevents the most important
-Stage 1 regression: reading private orders directly with the public Supabase
-browser client.
+Stage 1/2 regressions: accessing private orders or user-owned relationship
+tables directly with the public Supabase browser client.
 """
 from pathlib import Path
 import re
@@ -18,6 +18,14 @@ WEBAPP = ROOT / "webapp"
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
         r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]orders['\"]\s*\)",
+        re.IGNORECASE,
+    ),
+    "direct browser access to favorites": re.compile(
+        r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]favorites['\"]\s*\)",
+        re.IGNORECASE,
+    ),
+    "direct browser access to shop subscriptions": re.compile(
+        r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]shop_subscriptions['\"]\s*\)",
         re.IGNORECASE,
     ),
 }
@@ -38,4 +46,4 @@ if violations:
         print(f"- {item}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Security regression check passed: private orders are backend-only.")
+print("Security regression check passed: orders, favorites and shop subscriptions are backend-only.")
