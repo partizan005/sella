@@ -1,0 +1,269 @@
+/* Stage 5.3 — shared launch, viewport and cross-theme stability. */
+html,
+body {
+    overscroll-behavior-y: none;
+}
+
+html.nevo-runtime-booting body > :not(#nevoBootSplash) {
+    visibility: hidden !important;
+}
+
+#nevoBootSplash {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #f8f9ff 0%, #eef0fb 52%, #f8f7ff 100%);
+    transition: opacity .3s ease, visibility .3s ease;
+    font-family: Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#nevoBootSplash.nevo-splash-hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.nevo-runtime-splash-card,
+#nevoBootSplash .nevo-splash-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+    transform: translateY(-4vh);
+}
+
+.nevo-runtime-splash-mark,
+#nevoBootSplash .nevo-splash-mark {
+    width: 82px;
+    height: 82px;
+    display: grid;
+    place-items: center;
+    border-radius: 28px;
+    color: #fff;
+    background: linear-gradient(145deg, #696be8, #4f50ce);
+    box-shadow: 0 22px 50px rgba(79, 80, 206, .25), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+
+.nevo-runtime-splash-mark svg,
+#nevoBootSplash .nevo-splash-mark svg {
+    width: 44px;
+    height: 44px;
+}
+
+.nevo-runtime-splash-card > strong,
+#nevoBootSplash .nevo-splash-name {
+    margin-left: .12em;
+    color: #17192a;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: .12em;
+    line-height: 1;
+}
+
+.nevo-runtime-splash-card > span,
+#nevoBootSplash .nevo-splash-sub {
+    margin-left: .28em;
+    color: #8b8fa4;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .22em;
+}
+
+.nevo-runtime-splash-loader,
+#nevoBootSplash .nevo-splash-loader {
+    width: 78px;
+    height: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+    border-radius: 999px;
+    background: rgba(91, 92, 226, .12);
+}
+
+.nevo-runtime-splash-loader i,
+#nevoBootSplash .nevo-splash-loader::after {
+    content: "";
+    display: block;
+    width: 38%;
+    height: 100%;
+    border-radius: inherit;
+    background: #5b5ce2;
+    animation: nevoRuntimeSplashMove 1s ease-in-out infinite;
+}
+
+@keyframes nevoRuntimeSplashMove {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(290%); }
+}
+
+/* The no-liquid-glass file is intentionally loaded before this file.
+   These rules therefore keep the seller dock genuinely dark. */
+body.admin-theme-dark .admin-topbar {
+    color: #F3F5FA !important;
+    border-color: #2B3140 !important;
+    background: #151925 !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .24) !important;
+}
+
+body.admin-theme-dark .admin-control-dock {
+    border-color: #303646 !important;
+    background: #191E2A !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .36) !important;
+}
+
+body.admin-theme-dark .admin-dock-item {
+    color: #9DA5B6 !important;
+}
+
+body.admin-theme-dark .admin-dock-item.active {
+    color: #C9CAFF !important;
+    background: #2B2F55 !important;
+}
+
+body.admin-theme-dark .admin-page-header h1,
+body.admin-theme-dark .admin-page-header p,
+body.admin-theme-dark .admin-page-header strong,
+body.admin-theme-dark .admin-section-head h2,
+body.admin-theme-dark .admin-list-title,
+body.admin-theme-dark .form-label,
+body.admin-theme-dark .admin-product-editor summary strong,
+body.admin-theme-dark .admin-product-card strong,
+body.admin-theme-dark .admin-order-card strong,
+body.admin-theme-dark .admin-sheet h2,
+body.admin-theme-dark .admin-sheet strong,
+body.admin-theme-dark .admin-confirm-sheet h2,
+body.admin-theme-dark label,
+body.admin-theme-dark legend {
+    color: #F2F4FA !important;
+}
+
+body.admin-theme-dark .admin-page-header p,
+body.admin-theme-dark .admin-product-editor summary small,
+body.admin-theme-dark .admin-section-head p,
+body.admin-theme-dark .form-hint,
+body.admin-theme-dark small {
+    color: #A9B0C0 !important;
+}
+
+body.admin-theme-dark [style*="color:#B8ADA1"],
+body.admin-theme-dark [style*="color: #B8ADA1"],
+body.admin-theme-dark [style*="color:#888"],
+body.admin-theme-dark [style*="color: #888"] {
+    color: #AEB6C8 !important;
+}
+
+body.admin-theme-dark [style*="color:#7A5C43"],
+body.admin-theme-dark [style*="color: #7A5C43"] {
+    color: #B9BAFF !important;
+}
+
+body.admin-theme-light [style*="background:#1a1a1a"],
+body.admin-theme-light [style*="background: #1a1a1a"] {
+    color: #252A3E !important;
+    border-color: #E1E4EC !important;
+    background: #FFFFFF !important;
+}
+
+body.admin-theme-light [style*="background:#0a0a0a"],
+body.admin-theme-light [style*="background: #0a0a0a"] {
+    background: #EEF0F5 !important;
+}
+
+body.admin-theme-dark [style*="background:#1a1a1a"],
+body.admin-theme-dark [style*="background: #1a1a1a"] {
+    color: #F2F4FA !important;
+    border-color: #303748 !important;
+    background: #191E2A !important;
+}
+
+body.admin-theme-dark [style*="background:#0a0a0a"],
+body.admin-theme-dark [style*="background: #0a0a0a"] {
+    background: #10151F !important;
+}
+
+/* Superadmin follows the Telegram/system scheme. */
+body.superadmin-theme-dark {
+    --sa-bg: #10131C;
+    --sa-surface: #191E2A;
+    --sa-surface-soft: #151A25;
+    --sa-border: #2B3140;
+    --sa-border-strong: #353C4E;
+    --sa-text: #F2F4FA;
+    --sa-text-soft: #CDD2DE;
+    --sa-muted: #9EA6B7;
+    --sa-accent-soft: #2B2F55;
+    color: var(--sa-text);
+    background: var(--sa-bg);
+}
+
+body.superadmin-theme-dark .header,
+body.superadmin-theme-dark .bottom-tabs,
+body.superadmin-theme-dark .header-action,
+body.superadmin-theme-dark .stat-card,
+body.superadmin-theme-dark .list-surface,
+body.superadmin-theme-dark .seller-card,
+body.superadmin-theme-dark .application-card,
+body.superadmin-theme-dark .order-card,
+body.superadmin-theme-dark .search-box,
+body.superadmin-theme-dark select,
+body.superadmin-theme-dark .btn-secondary,
+body.superadmin-theme-dark .btn-danger-ghost {
+    color: var(--sa-text);
+    border-color: var(--sa-border) !important;
+    background: var(--sa-surface) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+}
+
+body.superadmin-theme-dark .stat-card-attention,
+body.superadmin-theme-dark .system-strip,
+body.superadmin-theme-dark .seller-facts,
+body.superadmin-theme-dark .order-items,
+body.superadmin-theme-dark .empty {
+    color: var(--sa-text-soft);
+    border-color: var(--sa-border) !important;
+    background: var(--sa-surface-soft) !important;
+}
+
+body.superadmin-theme-dark .rank-row,
+body.superadmin-theme-dark .seller-controls {
+    border-color: var(--sa-border) !important;
+}
+
+body.superadmin-theme-dark .tab-btn {
+    color: var(--sa-muted);
+}
+
+body.superadmin-theme-dark .tab-btn.active {
+    color: #C9CAFF;
+    background: #2B2F55;
+}
+
+body.superadmin-theme-dark input,
+body.superadmin-theme-dark select {
+    color: var(--sa-text) !important;
+    background: #111722 !important;
+}
+
+body.superadmin-theme-dark .access-denied-title,
+body.superadmin-theme-dark .page-title,
+body.superadmin-theme-dark .section-title,
+body.superadmin-theme-dark .rank-name,
+body.superadmin-theme-dark .seller-title {
+    color: var(--sa-text) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    #nevoBootSplash {
+        background: linear-gradient(145deg, #151727, #111321);
+    }
+    .nevo-runtime-splash-card > strong,
+    #nevoBootSplash .nevo-splash-name {
+        color: #FFFFFF;
+    }
+    .nevo-runtime-splash-card > span,
+    #nevoBootSplash .nevo-splash-sub {
+        color: #858AA4;
+    }
+}

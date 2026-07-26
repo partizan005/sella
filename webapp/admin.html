@@ -11,15 +11,17 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
-    <script src="./js/telegram-auth.js?v=3C.13.2"></script>
+    <script src="./js/telegram-auth.js?v=3C.13.3"></script>
+    <script src="./js/runtime-stability.js?v=3C.13.3"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/admin.css">
-    <link rel="stylesheet" href="./css/admin-shell.css?v=3C.13.2">
+    <link rel="stylesheet" href="./css/admin-shell.css?v=3C.13.3">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.13.3">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.13.2">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.13.3">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -445,7 +447,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.13.2
+                        Ожидаем API 3C.13.3
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -1249,7 +1251,7 @@
     <div class="toast" id="toast"></div>
 
     <script>
-        const tg = initTelegramWebApp({ expand: true });
+        const tg = initTelegramWebApp({ expand: true, disableVerticalSwipes: true });
         const headerEl = document.querySelector('.header');
         const topInset = getTelegramSafeAreaTop();
         headerEl.style.paddingTop = (16 + topInset) + 'px';
@@ -2456,8 +2458,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.13.2'}`
-            : 'Ожидаем сервер API 3C.13.2';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.13.3'}`
+            : 'Ожидаем сервер API 3C.13.3';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -2479,13 +2481,13 @@ async function parseApiResponseJson(response) {
     }
 }
 
-async function loadSellerProfileFromApi(urlSellerId) {
+async function loadSellerProfileFromApi(urlSellerId, initData = getTelegramInitData()) {
     const response = await apiFetch('/verify-seller', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         timeoutMs: 10000,
         body: JSON.stringify({
-            init_data: getTelegramInitData(),
+            init_data: initData,
             seller_id: urlSellerId || null
         })
     });
@@ -2516,9 +2518,10 @@ async function loadSellerProfileFromApi(urlSellerId) {
 async function loadCurrentSeller(options = {}) {
     const silent = Boolean(options.silent);
 
-    if (!hasTelegramSession()) {
+    const initData = await waitForTelegramSession({ timeoutMs: 5000 });
+    if (!initData) {
         showSellerProfileError(
-            'Откройте админку через кнопку Telegram-бота.'
+            'Не удалось получить сессию Telegram. Закройте и заново откройте админку из бота.'
         );
         return null;
     }
@@ -2529,7 +2532,7 @@ async function loadCurrentSeller(options = {}) {
         .get('seller_id');
 
     try {
-        const result = await loadSellerProfileFromApi(urlSellerId);
+        const result = await loadSellerProfileFromApi(urlSellerId, initData);
 
         currentSeller = result.seller;
         window.NEVO_ADMIN_API_VERSION = result.apiVersion;
@@ -4006,28 +4009,36 @@ async function uploadPhotos(items) {
         // должны работать даже когда API/товары загружаются медленно.
         initProductForm();
 
-        loadCurrentSeller().then(async () => {
-    restoreAdminTab();
+        (async function bootAdminApp() {
+    const runtimeReady = window.NEVO_RUNTIME?.begin({
+        sessionTimeoutMs: 5000,
+        minVisibleMs: 700
+    });
+    try {
+        await runtimeReady;
+        await loadCurrentSeller();
+        restoreAdminTab();
 
-    if (!currentSeller) {
-        document.getElementById('productsList').innerHTML = `
-            <div class="empty">
-                Не удалось загрузить магазин. Откройте Профиль и нажмите
-                «Повторить».
-            </div>
-        `;
-        return;
+        if (!currentSeller) {
+            document.getElementById('productsList').innerHTML = `
+                <div class="empty">
+                    Не удалось загрузить магазин. Откройте Профиль и нажмите
+                    «Повторить».
+                </div>
+            `;
+            return;
+        }
+
+        await loadProducts();
+        initAdminShell();
+        updateAdminShopIdentity();
+        renderSellerPlanCard();
+        await loadAdminDashboard();
+        startAdminOrderPolling();
+    } finally {
+        window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
     }
-
-    // Сохраняем прежний рабочий порядок товаров и тарифов.
-    // Профиль уже отрисован в loadCurrentSeller().
-    await loadProducts();
-    initAdminShell();
-    updateAdminShopIdentity();
-    renderSellerPlanCard();
-    await loadAdminDashboard();
-    startAdminOrderPolling();
-});
+})();
 if (window.location.hash === '#add-product') {
     setTimeout(() => {
         switchTab('products');
@@ -5022,7 +5033,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.13.2';
+window.NEVO_ADMIN_BUILD = '3C.13.3';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')

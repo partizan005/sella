@@ -4,10 +4,18 @@
 (function () {
     'use strict';
 
-    const webApp = window.Telegram?.WebApp || null;
+    let cachedWebApp = window.Telegram?.WebApp || null;
+    let viewportListenersInstalled = false;
+    let sessionWaitPromise = null;
+
+    function getWebApp() {
+        const current = window.Telegram?.WebApp || cachedWebApp || null;
+        if (current) cachedWebApp = current;
+        return current;
+    }
 
     function getTelegramInitData() {
-        return String(webApp?.initData || '');
+        return String(getWebApp()?.initData || '');
     }
 
     function parseTelegramUserFromInitData(initData = getTelegramInitData()) {
@@ -23,6 +31,7 @@
     }
 
     function getTelegramUser() {
+        const webApp = getWebApp();
         const unsafeUser = webApp?.initDataUnsafe?.user;
         if (unsafeUser && typeof unsafeUser === 'object') return unsafeUser;
         return parseTelegramUserFromInitData();
@@ -38,13 +47,57 @@
     }
 
     function getTelegramSafeAreaTop() {
-        const inset = Number(webApp?.safeAreaInset?.top || 0);
+        const inset = Number(getWebApp()?.safeAreaInset?.top || 0);
         return Number.isFinite(inset) && inset > 0 ? inset : 0;
     }
 
+    function sleep(ms) {
+        return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
+    async function waitForTelegramSession(options = {}) {
+        if (hasTelegramSession()) return getTelegramInitData();
+        if (sessionWaitPromise) return sessionWaitPromise;
+
+        const timeoutMs = Math.max(250, Number(options.timeoutMs || 5000));
+        const intervalMs = Math.max(30, Number(options.intervalMs || 60));
+        const startedAt = Date.now();
+
+        sessionWaitPromise = (async () => {
+            while (Date.now() - startedAt < timeoutMs) {
+                const webApp = getWebApp();
+                try {
+                    webApp?.ready?.();
+                    webApp?.expand?.();
+                    webApp?.disableVerticalSwipes?.();
+                } catch (_) {}
+
+                const initData = getTelegramInitData();
+                if (initData) return initData;
+                await sleep(intervalMs);
+            }
+            return getTelegramInitData();
+        })();
+
+        try {
+            return await sessionWaitPromise;
+        } finally {
+            sessionWaitPromise = null;
+        }
+    }
+
+    async function ensureTelegramSession(options = {}) {
+        const initData = await waitForTelegramSession(options);
+        if (!initData) {
+            const error = new Error('Telegram session is unavailable');
+            error.code = 'TELEGRAM_SESSION_MISSING';
+            throw error;
+        }
+        return initData;
+    }
 
     function triggerTelegramHaptic(kind, value) {
-        const haptic = webApp?.HapticFeedback;
+        const haptic = getWebApp()?.HapticFeedback;
         if (!haptic) return false;
         try {
             if (kind === 'impact' && typeof haptic.impactOccurred === 'function') {
@@ -77,7 +130,40 @@
         return triggerTelegramHaptic('notification', type);
     }
 
+    function stabilizeTelegramViewport() {
+        const webApp = getWebApp();
+        if (!webApp) return null;
+
+        try {
+            webApp.expand?.();
+            webApp.disableVerticalSwipes?.();
+        } catch (error) {
+            console.warn('[telegram-auth] Viewport stabilization warning:', error);
+        }
+
+        if (!viewportListenersInstalled) {
+            viewportListenersInstalled = true;
+            try {
+                webApp.onEvent?.('viewportChanged', event => {
+                    if (event?.isStateStable === false) return;
+                    window.setTimeout(() => {
+                        try {
+                            const current = getWebApp();
+                            if (current && current.isExpanded === false) current.expand?.();
+                            current?.disableVerticalSwipes?.();
+                        } catch (_) {}
+                    }, 40);
+                });
+            } catch (error) {
+                console.warn('[telegram-auth] viewportChanged listener warning:', error);
+            }
+        }
+
+        return webApp;
+    }
+
     function initTelegramWebApp(options = {}) {
+        const webApp = getWebApp();
         if (!webApp) {
             console.warn('[telegram-auth] Telegram WebApp SDK is unavailable');
             return null;
@@ -86,7 +172,7 @@
         const {
             ready = true,
             expand = true,
-            disableVerticalSwipes = false,
+            disableVerticalSwipes = true,
             hideBackButton = false
         } = options;
 
@@ -101,30 +187,37 @@
             console.warn('[telegram-auth] WebApp initialization warning:', error);
         }
 
+        stabilizeTelegramViewport();
         return webApp;
     }
 
-    const api = Object.freeze({
-        webApp,
+    const api = {
+        get webApp() { return getWebApp(); },
         init: initTelegramWebApp,
         getInitData: getTelegramInitData,
         getUser: getTelegramUser,
         getUserId: getTelegramUserId,
         hasSession: hasTelegramSession,
+        waitForSession: waitForTelegramSession,
+        ensureSession: ensureTelegramSession,
+        stabilizeViewport: stabilizeTelegramViewport,
         getSafeAreaTop: getTelegramSafeAreaTop,
         parseUserFromInitData: parseTelegramUserFromInitData,
         hapticImpact,
         hapticSelection,
         hapticNotification
-    });
+    };
 
-    window.NEVO_TELEGRAM = api;
+    window.NEVO_TELEGRAM = Object.freeze(api);
     Object.assign(window, {
         initTelegramWebApp,
         getTelegramInitData,
         getTelegramUser,
         getTelegramUserId,
         hasTelegramSession,
+        waitForTelegramSession,
+        ensureTelegramSession,
+        stabilizeTelegramViewport,
         getTelegramSafeAreaTop,
         hapticImpact,
         hapticSelection,

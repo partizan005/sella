@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.13.2"
+API_VERSION = "3C.13.3"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -2458,8 +2458,19 @@ def _review_rpc_error(error):
         "PURCHASE_REQUIRED": (403, "Отзыв можно оставить только после получения товара"),
         "PRODUCT_NOT_IN_ORDER": (403, "Этот товар не найден в завершённом заказе"),
         "REVIEW_NOT_FOUND": (404, "Отзыв не найден"),
+        "REVIEW_STORAGE": (503, "Хранилище отзывов обновляется. Повторите через минуту"),
     }
-    return messages.get(code, (500, "Не удалось безопасно сохранить отзыв"))
+    if code in messages:
+        return messages[code]
+
+    lowered = raw.lower()
+    if (
+        "buyer_telegram_id" in lowered
+        or "invalid input syntax for type bigint" in lowered
+        or "null value in column" in lowered
+    ):
+        return (503, "Нужно применить SQL Stage 5.3 для совместимости отзывов")
+    return (500, "Не удалось безопасно сохранить отзыв")
 
 
 def _public_review_row(row):
@@ -5014,17 +5025,21 @@ async def health(request):
             "mode": "verified-order-item-review",
             "public_reads": "sanitized-backend",
             "editing": "owner-upsert",
+            "identity_storage": "telegram-id-text",
         },
         "ui": {
             "review_rating": "interactive-stars",
             "quick_inventory": "size-color-matrix",
             "haptics": "restrained-telegram-native",
+            "telegram_session": "awaited-boot-context",
+            "viewport": "vertical-swipes-disabled",
+            "theme_audit": "buyer-admin-superadmin",
         },
     })
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked ui=interactive-stars+quick-sku+haptics stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked+text-identity ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )
 

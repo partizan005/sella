@@ -13,7 +13,8 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
-    <script src="./js/telegram-auth.js?v=3C.13.2"></script>
+    <script src="./js/telegram-auth.js?v=3C.13.3"></script>
+    <script src="./js/runtime-stability.js?v=3C.13.3"></script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
@@ -24,11 +25,12 @@
     <link rel="stylesheet" href="./css/home-refinement.css">
     <link rel="stylesheet" href="./css/catalog-product-refinement.css">
     <link rel="stylesheet" href="./css/catalog-card-consistency.css">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.13.2">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.13.3">
     <link rel="stylesheet" href="./css/buyer-final-pass.css">
     <link rel="stylesheet" href="./css/final-interface.css">
     <link rel="stylesheet" href="./css/home-categories-accordion.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.13.3">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -64,7 +66,7 @@
                 </svg>
             </div>
             <div class="nevo-splash-name">NEVŌ</div>
-            <div class="nevo-splash-sub">MARKETPLACE</div>
+            <div class="nevo-splash-sub" id="nevoBootStatus">MARKETPLACE</div>
             <div class="nevo-splash-loader"></div>
         </div>
     </div>
@@ -1043,21 +1045,16 @@ function updateTelegramBackButton(pageId) {
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
         
         // Heartbeat — онлайн через таблицу
-setTimeout(() => {
+setTimeout(async () => {
     try {
-        // C1: heartbeat теперь требует валидный initData на бэке.
-        // Анонимы (без Telegram-сессии) в online не учитываются — это норм.
-        const initData = getTelegramInitData();
-        if (!initData) {
-            // нет Telegram-сессии — не шлём heartbeat
-            return;
-        }
+        const initData = await waitForTelegramSession({ timeoutMs: 5000 });
+        if (!initData) return;
         const heartbeat = async () => {
             try {
                 await apiFetch('/heartbeat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ init_data: initData })
+                    body: JSON.stringify({ init_data: getTelegramInitData() || initData })
                 });
             } catch (e) { console.warn('[heartbeat]', e); }
         };
@@ -1081,7 +1078,8 @@ function readCachedFavorites() {
 }
 
 async function loadFavorites() {
-    const initData = getTelegramInitData();
+    const initData = getTelegramInitData()
+        || await waitForTelegramSession({ timeoutMs: 3000 });
 
     if (!initData) {
         favorites = readCachedFavorites();
@@ -1632,8 +1630,9 @@ function _shareData() {
                 showToast('Не удалось найти товар в заказе');
                 return;
             }
-            if (!hasTelegramSession()) {
-                showToast('Войдите через Telegram');
+            const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+            if (!reviewInitData) {
+                showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
                 return;
             }
 
@@ -1642,7 +1641,7 @@ function _shareData() {
                 const { response, data, ok } = await apiJson('/reviews/check', {
                     method: 'POST',
                     json: {
-                        init_data: getTelegramInitData(),
+                        init_data: reviewInitData,
                         items: [{ order_id: String(orderId), product_id: String(productId) }],
                         // Backward compatibility during a rolling backend deployment.
                         product_names: [String(target.item.name || 'Товар')]
@@ -4795,8 +4794,9 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
         async function openReviewForCurrentProduct() {
             const product = window._openProduct;
             if (!product) return;
-            if (!hasTelegramSession()) {
-                showToast('Войдите через Telegram, чтобы оставить отзыв');
+            const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+            if (!reviewInitData) {
+                showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
                 return;
             }
 
@@ -4805,7 +4805,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                     method: 'POST',
                     timeoutMs: 10000,
                     json: {
-                        init_data: getTelegramInitData(),
+                        init_data: reviewInitData,
                         product_id: product.id
                     }
                 });
@@ -4861,7 +4861,7 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             const modal = document.createElement('div');
             modal.id = 'rateModal';
             modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);';
-            modal.innerHTML = `<div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;"><div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div><div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">${editing ? 'Изменить отзыв' : 'Ваш отзыв'}</div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;display:flex;align-items:center;gap:5px;"><i data-lucide="badge-check" style="width:13px;height:13px;color:#3B6D11;"></i>Подтверждённая покупка</div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">${photoUrl ? `<img src="${escHtml(photoUrl)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">` : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`}<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(product.name)}</div><div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">${[1,2,3,4,5].map(star => `<button type="button" onclick="setStarRating(0, ${star})" data-star="${star}" aria-label="${star} из 5" aria-pressed="false" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;"><i data-lucide="star" style="width:28px;height:28px;color:var(--border);"></i></button>`).join('')}</div></div></div><div style="margin-top:14px;"><textarea id="rateComment" maxlength="2000" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;">${escHtml(existingReview?.comment || '')}</textarea></div><button onclick="submitSingleReview(${inlineJsArg(String(product.id))}, ${inlineJsArg(String(orderId))}, ${inlineJsArg(String(product.name || 'Товар'))})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">${editing ? 'Сохранить изменения' : 'Опубликовать отзыв'}</button>${editing ? `<button onclick="deleteSingleReview(${inlineJsArg(String(existingReview.review_id))}, ${inlineJsArg(String(product.id))})" style="width:100%;margin-top:6px;padding:11px;background:none;border:none;font-family:var(--font-ui);font-size:13px;font-weight:600;color:#A32D2D;cursor:pointer;">Удалить отзыв</button>` : ''}<button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:4px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;">Отмена</button></div>`;
+            modal.innerHTML = `<div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;"><div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div><div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">${editing ? 'Изменить отзыв' : 'Ваш отзыв'}</div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;display:flex;align-items:center;gap:5px;"><i data-lucide="badge-check" style="width:13px;height:13px;color:#3B6D11;"></i>Подтверждённая покупка</div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">${photoUrl ? `<img src="${escHtml(photoUrl)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">` : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`}<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(product.name)}</div><div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">${[1,2,3,4,5].map(star => `<button type="button" onclick="setStarRating(0, ${star})" data-star="${star}" aria-label="${star} из 5" aria-pressed="false" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;"><i data-lucide="star" style="width:28px;height:28px;color:var(--border);"></i></button>`).join('')}</div></div></div><div style="margin-top:14px;"><textarea id="rateComment" maxlength="2000" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;">${escHtml(existingReview?.comment || '')}</textarea></div><button id="submitReviewButton" onclick="submitSingleReview(${inlineJsArg(String(product.id))}, ${inlineJsArg(String(orderId))}, ${inlineJsArg(String(product.name || 'Товар'))})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">${editing ? 'Сохранить изменения' : 'Опубликовать отзыв'}</button>${editing ? `<button onclick="deleteSingleReview(${inlineJsArg(String(existingReview.review_id))}, ${inlineJsArg(String(product.id))})" style="width:100%;margin-top:6px;padding:11px;background:none;border:none;font-family:var(--font-ui);font-size:13px;font-weight:600;color:#A32D2D;cursor:pointer;">Удалить отзыв</button>` : ''}<button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:4px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;">Отмена</button></div>`;
             modal.addEventListener('click', event => { if (event.target === modal) modal.remove(); });
             document.body.appendChild(modal);
             hapticImpact('soft');
@@ -4877,16 +4877,25 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                 return;
             }
             const comment = document.getElementById('rateComment')?.value?.trim().slice(0, 2000) || '';
-            if (!hasTelegramSession()) {
-                showToast('Войдите через Telegram');
+            const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+            if (!reviewInitData) {
+                showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
                 return;
+            }
+
+            const submitButton = document.getElementById('submitReviewButton');
+            if (submitButton?.disabled) return;
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.dataset.originalText = submitButton.textContent || '';
+                submitButton.textContent = 'Сохраняем…';
             }
 
             try {
                 const { response, data, ok } = await apiJson('/submit-review', {
                     method: 'POST',
                     json: {
-                        init_data: getTelegramInitData(),
+                        init_data: reviewInitData,
                         product_id: productId,
                         order_id: orderId,
                         product_name: String(productName || '').trim().slice(0, 300),
@@ -4916,16 +4925,27 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
                 console.warn('[submitSingleReview]', error);
                 hapticNotification('error');
                 showToast('Ошибка при отправке отзыва');
+            } finally {
+                const currentButton = document.getElementById('submitReviewButton');
+                if (currentButton) {
+                    currentButton.disabled = false;
+                    currentButton.textContent = currentButton.dataset.originalText || 'Опубликовать отзыв';
+                }
             }
         }
 
         async function deleteSingleReview(reviewId, productId) {
             if (!window.confirm('Удалить ваш отзыв?')) return;
+            const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+            if (!reviewInitData) {
+                showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
+                return;
+            }
             try {
                 const { response, data, ok } = await apiJson('/reviews/delete', {
                     method: 'POST',
                     json: {
-                        init_data: getTelegramInitData(),
+                        init_data: reviewInitData,
                         review_id: reviewId
                     }
                 });
@@ -6361,8 +6381,9 @@ let selectedDeliveryMethod = 'pickup';
                 tgUserId = getTelegramUserId();
                 applyTheme();
 
-                if (!hasTelegramSession()) {
-                    showToast('Откройте магазин через Telegram чтобы оформить заказ');
+                const checkoutInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+                if (!checkoutInitData) {
+                    showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
                     if (submitBtn) {
                         submitBtn.classList.remove('is-loading');
                         updateSubmitButtonState();
@@ -6388,7 +6409,7 @@ let selectedDeliveryMethod = 'pickup';
                 const checkoutId = getStableCheckoutId(checkoutSignature);
 
                 const body = {
-                    init_data:       getTelegramInitData(),
+                    init_data:       checkoutInitData,
                     checkout_id:     checkoutId,
                     buyer_name:      nameValue,
                     buyer_phone:     normalizedPhone,
@@ -6800,29 +6821,16 @@ let _toastTimer = null;
 </script>
 
 
-<script id="nevo-local-splash-boot">
+<script id="nevo-runtime-page-boot">
 (function(){
-    const splash = document.getElementById('nevoBootSplash');
-    if (!splash) return;
-    let closed = false;
-    const openedAt = Date.now();
-    function closeSplash(){
-        if (closed) return;
-        closed = true;
-        const wait = Math.max(0, 650 - (Date.now() - openedAt));
-        setTimeout(function(){
-            splash.classList.add('nevo-splash-hide');
-            setTimeout(function(){ splash.remove(); }, 380);
-        }, wait);
-    }
-    window.nevoCloseSplash = closeSplash;
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', closeSplash, {once:true});
-    } else {
-        closeSplash();
-    }
-    window.addEventListener('load', closeSplash, {once:true});
-    setTimeout(closeSplash, 1800);
+    const windowLoaded = document.readyState === 'complete'
+        ? Promise.resolve()
+        : new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    window.NEVO_RUNTIME?.finishAfter(windowLoaded, {
+        hideBackButton: true,
+        sessionTimeoutMs: 5000,
+        minVisibleMs: 700
+    });
 })();
 </script>
 </body>

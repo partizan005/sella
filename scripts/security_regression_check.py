@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-5.2: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-5.3: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -23,6 +23,7 @@ STAGE4_1_SQL = ROOT / "sql" / "20260726_stage4_1_strict_variants.sql"
 STAGE4_2_SQL = ROOT / "sql" / "20260726_stage4_2_exact_sku_inventory.sql"
 STAGE5_SQL = ROOT / "sql" / "20260726_stage5_verified_reviews.sql"
 STAGE5_1_SQL = ROOT / "sql" / "20260726_stage5_1_item_reviews_shared_stock.sql"
+STAGE5_3_SQL = ROOT / "sql" / "20260726_stage5_3_review_runtime_stability.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -248,8 +249,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.13.2"' not in api_text:
-    violations.append("bot/api.py: Stage 5.2 API version is not 3C.13.2")
+if 'API_VERSION = "3C.13.3"' not in api_text:
+    violations.append("bot/api.py: Stage 5.3 API version is not 3C.13.3")
 
 
 for required in (
@@ -272,6 +273,50 @@ if "quickEditInventoryLocked = colors.length > 0" in admin_text:
 if "style=\"${compact ? 'width:72px;' : 'width:100%;'}background:#0a0a0a" in admin_text:
     violations.append("webapp/admin.html: exact inventory inputs still hardcode unreadable dark colors")
 
+
+if not STAGE5_3_SQL.exists():
+    violations.append("sql/20260726_stage5_3_review_runtime_stability.sql: migration missing")
+else:
+    stage5_3_sql = STAGE5_3_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "alter column buyer_telegram_id type text",
+        "NEVO_ERROR:REVIEW_STORAGE",
+        "set row_security = off",
+        "nevo_save_verified_review",
+    ):
+        if required not in stage5_3_sql:
+            violations.append(f"Stage 5.3 SQL: review compatibility rule missing: {required}")
+
+runtime_js = (WEBAPP / "js" / "runtime-stability.js").read_text(encoding="utf-8", errors="replace")
+runtime_css = (WEBAPP / "css" / "runtime-stability.css").read_text(encoding="utf-8", errors="replace")
+telegram_auth_text = (WEBAPP / "js" / "telegram-auth.js").read_text(encoding="utf-8", errors="replace")
+superadmin_text = (WEBAPP / "superadmin.html").read_text(encoding="utf-8", errors="replace")
+for required in (
+    "waitForTelegramSession",
+    "disableVerticalSwipes",
+    "stabilizeTelegramViewport",
+):
+    if required not in telegram_auth_text:
+        violations.append(f"Stage 5.3 Telegram runtime missing: {required}")
+for required in (
+    "NEVO_RUNTIME",
+    "nevo-runtime-booting",
+    "applySuperadminTheme",
+):
+    if required not in runtime_js:
+        violations.append(f"Stage 5.3 boot runtime missing: {required}")
+for required in (
+    "body.admin-theme-dark .admin-control-dock",
+    "body.superadmin-theme-dark",
+    "overscroll-behavior-y: none",
+):
+    if required not in runtime_css:
+        violations.append(f"Stage 5.3 theme/viewport CSS missing: {required}")
+if "superadmin-app" not in superadmin_text or "disableVerticalSwipes: true" not in superadmin_text:
+    violations.append("webapp/superadmin.html: stable Telegram runtime is not enabled")
+if "submitReviewButton" not in index_text or "waitForTelegramSession({ timeoutMs: 5000 })" not in index_text:
+    violations.append("webapp/index.html: review save does not await Telegram session or lock duplicate submits")
+
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
     for item in violations:
@@ -280,5 +325,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, interactive ratings, quick SKU editing, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

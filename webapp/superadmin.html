@@ -9,13 +9,15 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
-    <script src="./js/telegram-auth.js"></script>
+    <script src="./js/telegram-auth.js?v=3C.13.3"></script>
+    <script src="./js/runtime-stability.js?v=3C.13.3"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
-    <link rel="stylesheet" href="./css/superadmin.css">
+    <link rel="stylesheet" href="./css/superadmin.css?v=3C.13.3">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.13.3">
     <script src="./js/nevo-icons.js?v=3C.6.17" defer></script>
 </head>
-<body data-build="3C.6.17-superadmin-light">
+<body class="superadmin-app superadmin-theme-light" data-build="3C.13.3-superadmin">
 
 <div class="header">
     <div class="brand-lockup">
@@ -135,9 +137,13 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-    const tg = initTelegramWebApp({ expand: true });
+    const tg = initTelegramWebApp({ expand: true, disableVerticalSwipes: true });
     const topInset = getTelegramSafeAreaTop();
     document.querySelector('.header').style.paddingTop = (16 + topInset) + 'px';
+    window.NEVO_RUNTIME?.applySuperadminTheme();
+    try {
+        tg?.onEvent?.('themeChanged', () => window.NEVO_RUNTIME?.applySuperadminTheme());
+    } catch (_) {}
 
     async function superadminRequest(section) {
         const res = await apiFetch('/superadmin-data', {
@@ -168,8 +174,11 @@
     let onlineInterval = null;
 
     async function checkAccess() {
-        if (!hasTelegramSession()) {
+        await window.NEVO_RUNTIME?.begin({ sessionTimeoutMs: 5000, minVisibleMs: 700 });
+        const initData = await waitForTelegramSession({ timeoutMs: 5000 });
+        if (!initData) {
             document.getElementById('accessDenied').style.display = 'flex';
+            window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
             return;
         }
 
@@ -182,6 +191,7 @@
             if (!onlineInterval) {
                 onlineInterval = setInterval(loadOnlineCount, 15000);
             }
+            window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
             return;
         } catch (e) {
             console.error('superadmin access failed:', e);
@@ -190,6 +200,7 @@
         document.getElementById('mainContent').style.display = 'none';
         document.getElementById('bottomTabs').hidden = true;
         document.getElementById('accessDenied').style.display = 'flex';
+        window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
     }
 
     const loadOnlineCount = async () => {
