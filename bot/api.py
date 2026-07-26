@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.10.0"
+API_VERSION = "3C.11.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -54,6 +54,16 @@ try:
 except (TypeError, ValueError):
     PRODUCT_VIDEO_MAX_SECONDS = 30
 MEDIA_REQUEST_OVERHEAD_BYTES = 1024 * 1024
+
+try:
+    ORDER_RESERVATION_HOURS = max(1, min(int(os.getenv("ORDER_RESERVATION_HOURS", "24")), 72))
+except (TypeError, ValueError):
+    ORDER_RESERVATION_HOURS = 24
+try:
+    RESERVATION_SWEEP_SECONDS = max(60, int(os.getenv("RESERVATION_SWEEP_SECONDS", "300")))
+except (TypeError, ValueError):
+    RESERVATION_SWEEP_SECONDS = 300
+
 
 MEDIA_KINDS = {
     "product_image": {
@@ -721,6 +731,37 @@ def _validated_product_media(seller_id, photo, photos, video_url, existing=None)
     return photo, normalized_photos, video_url, None
 
 
+def _rpc_json_payload(response):
+    data = getattr(response, "data", response)
+    if isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict):
+        return data[0]
+    return data if isinstance(data, dict) else {}
+
+
+def _checkout_rpc_error(error):
+    raw = str(error or "")
+    marker = "NEVO_ERROR:"
+    token = raw.split(marker, 1)[1].split('\n', 1)[0] if marker in raw else ""
+    code = token.split(':', 1)[0]
+    messages = {
+        "AUTH_REQUIRED": (403, "Откройте NEVO через Telegram"),
+        "INVALID_CHECKOUT_ID": (400, "Некорректный идентификатор оформления"),
+        "CHECKOUT_ID_CONFLICT": (409, "Оформление уже принадлежит другому пользователю"),
+        "INVALID_ITEMS": (400, "Корзина содержит некорректные товары"),
+        "INVALID_QUANTITY": (400, "Некорректное количество товара"),
+        "PRODUCT_NOT_FOUND": (409, "Один из товаров больше недоступен"),
+        "PRODUCT_UNAVAILABLE": (409, "Один из товаров временно скрыт"),
+        "SELLER_NOT_FOUND": (409, "Магазин больше недоступен"),
+        "SELLER_INACTIVE": (409, "Магазин временно не принимает заказы"),
+        "INVALID_SIZE": (409, "Выбранный размер больше недоступен"),
+        "INVALID_COLOR": (409, "Выбранный цвет больше недоступен"),
+        "INSUFFICIENT_STOCK": (409, "Один из товаров уже закончился или его осталось меньше"),
+        "PICKUP_UNAVAILABLE": (409, "Самовывоз для одного из магазинов недоступен"),
+        "ORDER_NOT_FOUND": (404, "Заказ не найден"),
+    }
+    return messages.get(code, (500, "Не удалось безопасно оформить заказ"))
+
+
 async def send_order(request):
     try:
        # ===== RATE LIMIT по IP =====
@@ -760,17 +801,54 @@ async def send_order(request):
         if not isinstance(items_input, list) or not items_input or len(items_input) > 50:
             return web.json_response({"ok": False, "error": "Invalid items"}, status=400)
 
-        # ===== ПРОВЕРКА ТОВАРОВ И ПОДСЧЁТ ИТОГА НА СЕРВЕРЕ =====
-        # Собираем id товаров, запрашиваем одним запросом
-        product_ids = []
-        for it in items_input:
-            pid = it.get("id")
+        # checkout_id создаётся на клиенте и повторно используется при сетевом retry.
+        # Старый frontend без checkout_id остаётся совместимым, но не получает
+        # межзапросную идемпотентность.
+        checkout_id = str(data.get("checkout_id") or "").strip()
+        if checkout_id:
+            try:
+                checkout_id = str(uuid.UUID(checkout_id))
+            except (ValueError, AttributeError, TypeError):
+                return web.json_response({"ok": False, "error": "Invalid checkout_id"}, status=400)
+        else:
+            checkout_id = str(uuid.uuid4())
+
+        # Объединяем одинаковые строки корзины ДО проверки остатков. Это закрывает
+        # обход, когда один товар передавали несколькими строками по qty <= stock.
+        aggregated_items = {}
+        for raw_item in items_input:
+            if not isinstance(raw_item, dict):
+                return web.json_response({"ok": False, "error": "Invalid item"}, status=400)
+            pid = str(raw_item.get("id") or "").strip()
             if not pid:
                 return web.json_response({"ok": False, "error": "Item missing id"}, status=400)
-            product_ids.append(str(pid))
+            try:
+                qty = int(raw_item.get("qty", 0))
+            except (TypeError, ValueError):
+                return web.json_response({"ok": False, "error": "Invalid qty"}, status=400)
+            if qty < 1 or qty > 100:
+                return web.json_response({"ok": False, "error": "Bad qty"}, status=400)
+            size = str(raw_item.get("size") or "").strip()[:30]
+            color = str(raw_item.get("color") or "").strip()[:30]
+            key = (pid, size.casefold(), color.casefold())
+            if key not in aggregated_items:
+                aggregated_items[key] = {
+                    "id": pid,
+                    "qty": 0,
+                    "size": size or None,
+                    "color": color or None,
+                }
+            aggregated_items[key]["qty"] += qty
+            if aggregated_items[key]["qty"] > 100:
+                return web.json_response({"ok": False, "error": "Bad qty"}, status=400)
 
+        items_input = list(aggregated_items.values())
+        product_ids = sorted({item["id"] for item in items_input})
+
+        # Предварительная проверка нужна для понятных ошибок. Финальная проверка и
+        # списание выполняются атомарно внутри PostgreSQL RPC.
         products_res = supabase.table("products").select(
-            "id, name, price, seller_id, stock, size_stock, photo"
+            "id, name, price, seller_id, stock, size_stock, photo, sizes, colors, extra_fields"
         ).in_("id", product_ids).execute()
 
         if not products_res.data or len(products_res.data) != len(set(product_ids)):
@@ -802,43 +880,77 @@ async def send_order(request):
             if price_int < 0 or price_int > 10_000_000:
                 return web.json_response({"ok": False, "error": "Suspicious price"}, status=400)
 
-            # ===== ПРОВЕРКА ОСТАТКА =====
-            # Если у товара есть size_stock и покупатель выбрал размер —
-            # проверяем остаток по размеру. Иначе — общий stock.
-            size_raw = (it.get("size") or "").strip()
-            size_stock_map = p.get("size_stock") if isinstance(p.get("size_stock"), dict) else None
+            extra_fields = p.get("extra_fields") if isinstance(p.get("extra_fields"), dict) else {}
+            if extra_fields.get("is_published") is False:
+                return web.json_response({
+                    "ok": False,
+                    "error": f'Товар "{p["name"]}" временно недоступен'
+                }, status=409)
 
-            if size_stock_map and size_raw and size_raw in size_stock_map:
+            size = str(it.get("size") or "").strip()[:30]
+            color = str(it.get("color") or "").strip()[:30]
+
+            allowed_sizes = [
+                value.strip()
+                for value in str(p.get("sizes") or "").split(",")
+                if value.strip()
+            ]
+            allowed_colors = [
+                value.strip()
+                for value in str(p.get("colors") or "").split(",")
+                if value.strip()
+            ]
+            allowed_sizes_folded = {value.casefold() for value in allowed_sizes}
+            allowed_colors_folded = {value.casefold() for value in allowed_colors}
+
+            if allowed_sizes and (not size or size.casefold() not in allowed_sizes_folded):
+                return web.json_response({
+                    "ok": False,
+                    "error": f'Выберите доступный размер товара "{p["name"]}"'
+                }, status=400)
+            if not allowed_sizes and size:
+                return web.json_response({"ok": False, "error": "Invalid size"}, status=400)
+            if allowed_colors and (not color or color.casefold() not in allowed_colors_folded):
+                return web.json_response({
+                    "ok": False,
+                    "error": f'Выберите доступный цвет товара "{p["name"]}"'
+                }, status=400)
+            if not allowed_colors and color:
+                return web.json_response({"ok": False, "error": "Invalid color"}, status=400)
+
+            # Предварительная проверка остатка. PostgreSQL повторит её под блокировкой
+            # строки и только затем атомарно создаст резерв.
+            size_stock_map = p.get("size_stock") if isinstance(p.get("size_stock"), dict) else None
+            if size_stock_map:
+                if not size or size not in size_stock_map:
+                    return web.json_response({
+                        "ok": False,
+                        "error": f'Размер товара "{p["name"]}" недоступен'
+                    }, status=400)
                 try:
-                    effective_stock = int(size_stock_map.get(size_raw) or 0)
+                    effective_stock = int(size_stock_map.get(size) or 0)
                 except (TypeError, ValueError):
                     effective_stock = 0
-                stock_label = f'размера "{size_raw}"'
-                stock_scope = "size"
+                stock_label = f'размера "{size}"'
             else:
                 try:
                     effective_stock = int(p.get("stock") or 0)
                 except (TypeError, ValueError):
                     effective_stock = 0
                 stock_label = ""
-                stock_scope = "total"
 
             if effective_stock <= 0:
                 suffix = f" {stock_label}" if stock_label else ""
                 return web.json_response({
                     "ok": False,
                     "error": f'Товара "{p["name"]}"{suffix} больше нет в наличии'
-                }, status=400)
+                }, status=409)
             if qty > effective_stock:
                 suffix = f" {stock_label}" if stock_label else ""
                 return web.json_response({
                     "ok": False,
                     "error": f'Недостаточно товара "{p["name"]}"{suffix}: осталось {effective_stock} шт.'
-                }, status=400)
-
-            # ===== ВОССТАНОВЛЕННЫЙ БЛОК: сохранение item и регистрация продавца =====
-            size  = (it.get("size")  or "")[:30]
-            color = (it.get("color") or "")[:30]
+                }, status=409)
 
             line_total = price_int * qty
             total_calculated += line_total
@@ -912,147 +1024,86 @@ async def send_order(request):
                     "error": f"Самовывоз недоступен для: {', '.join(missing_shops)}"
                 }, status=400)
 
-       # ===== ГРУППИРУЕМ ITEMS ПО ПРОДАВЦАМ =====
-        items_by_seller = {}
-        for vi in verified_items:
-            sid = vi["seller_id"]
-            items_by_seller.setdefault(sid, []).append(vi)
+       # ===== АТОМАРНОЕ ОФОРМЛЕНИЕ И РЕЗЕРВ =====
+        # PostgreSQL в одной транзакции блокирует товары, повторно проверяет
+        # варианты и остатки, создаёт все заказы и резервирует товар на 24 часа.
+        try:
+            rpc_response = supabase.rpc(
+                "nevo_create_checkout_reservation",
+                {
+                    "p_buyer_telegram_id": buyer_telegram_id,
+                    "p_checkout_id": checkout_id,
+                    "p_buyer_name": buyer_name,
+                    "p_buyer_phone": buyer_phone,
+                    "p_delivery_method": delivery_method,
+                    "p_payment_method": payment_method,
+                    "p_delivery_address": delivery_address,
+                    "p_items": items_input,
+                    "p_reservation_hours": ORDER_RESERVATION_HOURS,
+                },
+            ).execute()
+            checkout_result = _rpc_json_payload(rpc_response)
+        except Exception as checkout_error:
+            status_code, message = _checkout_rpc_error(checkout_error)
+            print(f"[send_order] atomic checkout failed: {checkout_error}", flush=True)
+            return web.json_response(
+                {"ok": False, "error": message},
+                status=status_code,
+            )
 
-        # Общий идентификатор всего оформления (один на все заказы из одного checkout).
-        # Используется на фронте для группировки заказов по магазинам в одну карточку.
-        checkout_id = str(uuid.uuid4())
+        if not checkout_result.get("ok"):
+            return web.json_response(
+                {"ok": False, "error": "Не удалось создать резерв"},
+                status=500,
+            )
 
+        rpc_orders = checkout_result.get("orders")
+        if not isinstance(rpc_orders, list) or not rpc_orders:
+            return web.json_response(
+                {"ok": False, "error": "Заказы не были созданы"},
+                status=500,
+            )
+
+        sellers_by_id_text = {str(key): value for key, value in sellers_by_id.items()}
         created_orders = []
-        for sid in seller_ids:
-            seller = sellers_by_id.get(sid)
-            seller_items = items_by_seller.get(sid, [])
-            if not seller or not seller_items:
+        for rpc_order in rpc_orders:
+            if not isinstance(rpc_order, dict):
                 continue
-
-            seller_total = sum(vi["price"] * vi["qty"] for vi in seller_items)
-            seller_order_id = f"NV-{uuid.uuid4().hex[:10].upper()}"
-
-            items_for_db = [
-                {k: v for k, v in vi.items() if k != "seller_id"}
-                for vi in seller_items
-            ]
-
-            # Адрес: для самовывоза — snapshot магазина, для cdek — то что ввёл покупатель
-            if delivery_method == "pickup":
-                city_part = (seller.get("pickup_city") or "").strip()
-                addr_part = (seller.get("pickup_address") or "").strip()
-                order_buyer_address = f"{city_part}, {addr_part}" if city_part else addr_part
-            else:
-                order_buyer_address = delivery_address
-
-            order_payload = {
-                "id": seller_order_id,
-                "buyer_telegram_id": buyer_telegram_id,
-                "buyer_name": buyer_name,
-                "buyer_phone": buyer_phone,
-                "buyer_address": order_buyer_address,
-                "delivery_method": delivery_method,
-                "payment_method": payment_method,
-                "items": items_for_db,
-                "total": seller_total,
-                "status": "pending",
-                "seller_id": sid,
-                "checkout_id": checkout_id,
-            }
-
-            stored_delivery_method = delivery_method
+            sid_text = str(rpc_order.get("seller_id") or "")
+            seller = sellers_by_id_text.get(sid_text)
+            if not seller:
+                continue
+            order_items = rpc_order.get("items") if isinstance(rpc_order.get("items"), list) else []
             try:
-                supabase.table("orders").insert(order_payload).execute()
-            except Exception as primary_error:
-                # На части старых баз check-constraint разрешает только pickup/cdek.
-                # Сначала убеждаемся, что insert действительно не состоялся, затем
-                # сохраняем Озон-доставку в совместимом legacy-значении cdek.
-                existing_order = None
-                try:
-                    existing_result = (
-                        supabase.table("orders")
-                        .select("id, delivery_method")
-                        .eq("id", seller_order_id)
-                        .limit(1)
-                        .execute()
-                    )
-                    existing_order = existing_result.data[0] if existing_result.data else None
-                except Exception:
-                    existing_order = None
-
-                if existing_order:
-                    stored_delivery_method = str(existing_order.get("delivery_method") or delivery_method)
-                elif delivery_method == "ozon":
-                    fallback_payload = dict(order_payload)
-                    fallback_payload["delivery_method"] = "cdek"
-                    try:
-                        supabase.table("orders").insert(fallback_payload).execute()
-                        stored_delivery_method = "cdek"
-                        print(
-                            f"[send_order] seller={sid} ozon saved as legacy cdek "
-                            f"because of database constraint: {primary_error}",
-                            flush=True,
-                        )
-                    except Exception as fallback_error:
-                        print(
-                            f"[send_order] delivery insert failed seller={sid}; "
-                            f"primary={primary_error}; fallback={fallback_error}",
-                            flush=True,
-                        )
-                        continue
-                else:
-                    print(f"[send_order] insert error for seller {sid}: {primary_error}", flush=True)
-                    continue
-
+                seller_total = int(float(rpc_order.get("total") or 0))
+            except (TypeError, ValueError):
+                seller_total = 0
             created_orders.append({
-                "order_id": seller_order_id,
-                "seller_id": sid,
+                "order_id": str(rpc_order.get("order_id") or ""),
+                "seller_id": seller.get("id"),
                 "shop_name": seller.get("shop_name", "Магазин"),
                 "telegram_id": seller.get("telegram_id"),
                 "total": seller_total,
-                "items": seller_items,
-                "stored_delivery_method": stored_delivery_method,
+                "items": order_items,
+                "stored_delivery_method": delivery_method,
+                "reservation_expires_at": rpc_order.get("reservation_expires_at"),
+                "inventory_state": rpc_order.get("inventory_state") or "reserved",
             })
 
         if not created_orders:
-            return web.json_response({"ok": False, "error": "Could not save orders"}, status=500)
+            return web.json_response(
+                {"ok": False, "error": "Не удалось получить созданные заказы"},
+                status=500,
+            )
 
-        # ===== ДЕКРЕМЕНТ ОСТАТКОВ =====
-        # Если товар размерный (есть size_stock и выбран размер) — уменьшаем
-        # ячейку size_stock[size]. Иначе — общий stock.
-        # Race condition при низком трафике пренебрежимо мал; при росте — заменить на RPC.
-        for o in created_orders:
-            for vi in o["items"]:
-                pid = vi["id"]
-                qty_to_subtract = int(vi.get("qty") or 0)
-                product_snapshot = products_by_id.get(str(pid), {}) or {}
-                size_raw = (vi.get("size") or "").strip() if vi.get("size") else ""
-                size_stock_map = product_snapshot.get("size_stock") if isinstance(product_snapshot.get("size_stock"), dict) else None
-
-                try:
-                    if size_stock_map and size_raw and size_raw in size_stock_map:
-                        # Размерный товар — обновляем ячейку матрицы
-                        updated_map = dict(size_stock_map)
-                        try:
-                            current_in_size = int(updated_map.get(size_raw) or 0)
-                        except (TypeError, ValueError):
-                            current_in_size = 0
-                        updated_map[size_raw] = max(0, current_in_size - qty_to_subtract)
-                        supabase.table("products").update(
-                            {"size_stock": updated_map}
-                        ).eq("id", pid).execute()
-                    else:
-                        # Обычный товар — уменьшаем общий stock
-                        try:
-                            current_stock = int(product_snapshot.get("stock") or 0)
-                        except (TypeError, ValueError):
-                            current_stock = 0
-                        new_stock = max(0, current_stock - qty_to_subtract)
-                        supabase.table("products").update(
-                            {"stock": new_stock}
-                        ).eq("id", pid).execute()
-                except Exception as e:
-                    print(f"[send_order] stock decrement failed for {pid}: {e}", flush=True)
+        try:
+            total_calculated = int(float(checkout_result.get("total") or total_calculated))
+        except (TypeError, ValueError):
+            pass
+        checkout_reused = bool(checkout_result.get("reused"))
+        reservation_expires_at = checkout_result.get("reservation_expires_at")
+        if not reservation_expires_at:
+            reservation_expires_at = created_orders[0].get("reservation_expires_at")
 
         # ===== РАССЫЛКА =====
         DELIVERY_LABELS = {
@@ -1188,7 +1239,8 @@ async def send_order(request):
                             f"━━━━━━━━━━━━\n\n"
                             f"{seller_lines}\n\n"
                             f"━━━━━━━━━━━━\n\n"
-                            f"💵 К получению: {o['total']:,} ₽"
+                            f"💵 К получению: {o['total']:,} ₽\n\n"
+                            f"⏳ Подтвердите заказ в течение {ORDER_RESERVATION_HOURS} часов"
                         )
                         admin_orders_url = (
                             "https://sella-chi.vercel.app/admin.html"
@@ -1245,6 +1297,7 @@ async def send_order(request):
                             f"{payment_label_clean}\n"
                             f"{buyer_addr_block}\n"
                             f"К оплате: {only['total']:,} ₽\n\n"
+                            f"Товар зарезервирован на {ORDER_RESERVATION_HOURS} часа.\n"
                             f"Продавец свяжется с вами для подтверждения и согласования оплаты.\n"
                             f"Статус заказа — в разделе «Мои заказы»."
                         )
@@ -1273,6 +1326,7 @@ async def send_order(request):
                             f"{cdek_top}"
                             + "\n\n".join(breakdown_parts)
                             + f"\n\nК оплате: {total_calculated:,} ₽\n\n"
+                            f"Товары зарезервированы на {ORDER_RESERVATION_HOURS} часа.\n"
                             f"Каждый продавец свяжется с вами отдельно для подтверждения и согласования оплаты.\n"
                             f"Статус заказа — в разделе «Мои заказы»."
                         )
@@ -1299,18 +1353,31 @@ async def send_order(request):
                     flush=True,
                 )
 
-        # Заказ уже сохранён. Ответ покупателю возвращаем сразу, а Telegram-
-        # уведомления отправляем в фоне, чтобы фронт не падал по таймауту.
-        spawn_background_task(_dispatch_order_notifications())
+        # Повторный запрос с тем же checkout_id возвращает уже созданные
+        # заказы и не отправляет дубли уведомлений.
+        if not checkout_reused:
+            spawn_background_task(_dispatch_order_notifications())
 
         return web.json_response({
             "ok": True,
+            "reused": checkout_reused,
+            "checkout_id": checkout_id,
+            "reservation_expires_at": reservation_expires_at,
+            "reservation_hours": ORDER_RESERVATION_HOURS,
             "orders": [
-                {"order_id": o["order_id"], "seller_id": o["seller_id"], "shop_name": o["shop_name"], "total": o["total"], "telegram_id": o.get("telegram_id")}
+                {
+                    "order_id": o["order_id"],
+                    "seller_id": o["seller_id"],
+                    "shop_name": o["shop_name"],
+                    "total": o["total"],
+                    "telegram_id": o.get("telegram_id"),
+                    "inventory_state": o.get("inventory_state"),
+                    "reservation_expires_at": o.get("reservation_expires_at"),
+                }
                 for o in created_orders
             ],
             "total": total_calculated,
-            "order_id": created_orders[0]["order_id"]  # для обратной совместимости с фронтом
+            "order_id": created_orders[0]["order_id"],
         })
     except Exception as e:
         print(f"[send_order] fatal: {e}", flush=True)
@@ -1470,73 +1537,6 @@ def _is_cancelled_status(s: str) -> bool:
     return "отмен" in s_low or "cancel" in s_low
 
 
-def _adjust_stock_for_order(order: dict, direction: int) -> None:
-    """
-    direction = +1 → возвращаем остатки на склад (отмена заказа)
-    direction = -1 → снова списываем (отмена отмены)
-    Молча игнорируем ошибки по конкретным товарам — лог пишем.
-    """
-    items = order.get("items") or []
-    if not items:
-        return
-
-    product_ids = list({i.get("id") for i in items if i.get("id")})
-    if not product_ids:
-        return
-
-    try:
-        prod_res = supabase.table("products").select(
-            "id, stock, size_stock"
-        ).in_("id", product_ids).execute()
-    except Exception as e:
-        print(f"[_adjust_stock] fetch products failed: {e}", flush=True)
-        return
-
-    products_by_id = {str(p["id"]): p for p in (prod_res.data or [])}
-
-    for it in items:
-        pid = it.get("id")
-        if not pid:
-            continue
-        snapshot = products_by_id.get(str(pid))
-        if not snapshot:
-            continue
-
-        try:
-            qty = int(it.get("qty") or 0)
-        except (TypeError, ValueError):
-            qty = 0
-        if qty <= 0:
-            continue
-
-        delta = qty * direction
-        size_raw = (it.get("size") or "").strip() if it.get("size") else ""
-        size_stock_map = snapshot.get("size_stock") if isinstance(snapshot.get("size_stock"), dict) else None
-
-        try:
-            if size_stock_map and size_raw and size_raw in size_stock_map:
-                # Размерный товар — двигаем только ячейку нужного размера
-                updated_map = dict(size_stock_map)
-                try:
-                    current = int(updated_map.get(size_raw) or 0)
-                except (TypeError, ValueError):
-                    current = 0
-                updated_map[size_raw] = max(0, current + delta)
-                supabase.table("products").update(
-                    {"size_stock": updated_map}
-                ).eq("id", pid).execute()
-            else:
-                try:
-                    current = int(snapshot.get("stock") or 0)
-                except (TypeError, ValueError):
-                    current = 0
-                new_stock = max(0, current + delta)
-                supabase.table("products").update(
-                    {"stock": new_stock}
-                ).eq("id", pid).execute()
-        except Exception as e:
-            print(f"[_adjust_stock] update failed for {pid}: {e}", flush=True)
-
 async def update_order_status(request):
     try:
         data = await request.json()
@@ -1585,21 +1585,32 @@ async def update_order_status(request):
                 "status": status,
             })
 
-        old_was_cancelled = _is_cancelled_status(old_status)
-        new_is_cancelled = _is_cancelled_status(status)
+        try:
+            transition_response = supabase.rpc(
+                "nevo_transition_order_status",
+                {
+                    "p_order_id": str(order_id),
+                    "p_seller_id": str(seller_id),
+                    "p_new_status": status,
+                },
+            ).execute()
+            transition_result = _rpc_json_payload(transition_response)
+        except Exception as transition_error:
+            status_code, message = _checkout_rpc_error(transition_error)
+            print(
+                f"[update_order_status] atomic transition failed: {transition_error}",
+                flush=True,
+            )
+            return web.json_response(
+                {"ok": False, "error": message},
+                status=status_code,
+            )
 
-        if not old_was_cancelled and new_is_cancelled:
-            _adjust_stock_for_order(order, direction=+1)
-        elif old_was_cancelled and not new_is_cancelled:
-            _adjust_stock_for_order(order, direction=-1)
-
-        (
-            supabase.table("orders")
-            .update({"status": status})
-            .eq("id", order_id)
-            .eq("seller_id", seller_id)
-            .execute()
-        )
+        if not transition_result.get("ok"):
+            return web.json_response(
+                {"ok": False, "error": "Не удалось изменить статус заказа"},
+                status=500,
+            )
 
         # «В сборку» — внутренний рабочий статус. Покупателя не беспокоим.
         buyer_id = order.get("buyer_telegram_id")
@@ -1659,7 +1670,12 @@ async def update_order_status(request):
                     },
                 )
 
-        return web.json_response({"ok": True, "status": status})
+        return web.json_response({
+            "ok": True,
+            "status": status,
+            "inventory_state": transition_result.get("inventory_state"),
+            "reservation_expires_at": transition_result.get("reservation_expires_at"),
+        })
     except Exception as e:
         print(f"[update_order_status] error: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
@@ -2058,6 +2074,11 @@ async def update_product(request):
         })
     except Exception as error:
         print(f"[update_product] error: {error}", flush=True)
+        if "NEVO_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED" in str(error):
+            return web.json_response({
+                "ok": False,
+                "error": "Нельзя удалить размер, пока по нему есть активный резерв",
+            }, status=409)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -2094,9 +2115,17 @@ async def delete_product(request):
         if product.get("video_url"):
             media_urls.append(str(product["video_url"]))
 
-        supabase.table("products").delete().eq(
-            "id", product_id
-        ).eq("seller_id", seller_id).execute()
+        try:
+            supabase.table("products").delete().eq(
+                "id", product_id
+            ).eq("seller_id", seller_id).execute()
+        except Exception as delete_error:
+            if "NEVO_ERROR:PRODUCT_HAS_ACTIVE_RESERVATION" in str(delete_error):
+                return web.json_response({
+                    "ok": False,
+                    "error": "Нельзя удалить товар, пока по нему есть активный заказ",
+                }, status=409)
+            raise
 
         cleanup_failed = 0
         for media_url in dict.fromkeys(media_urls):
@@ -2243,12 +2272,16 @@ async def heartbeat(request):
 
 BUYER_ORDER_FIELDS = (
     "id,checkout_id,seller_id,items,total,status,created_at,"
-    "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method"
+    "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method,"
+    "reservation_expires_at,inventory_state,reservation_confirmed_at,"
+    "inventory_released_at,inventory_release_reason"
 )
 
 SELLER_ORDER_FIELDS = (
     "id,checkout_id,seller_id,items,total,status,created_at,"
-    "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method"
+    "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method,"
+    "reservation_expires_at,inventory_state,reservation_confirmed_at,"
+    "inventory_released_at,inventory_release_reason"
 )
 
 COMPLETED_ORDER_STATUSES = ["✔️ Выполнен", "done", "Выполнен"]
@@ -4321,6 +4354,51 @@ async def seller_analytics(request):
         return web.json_response({"ok": False, "error": "Analytics unavailable"}, status=500)
 
 
+def _release_expired_reservations_sync():
+    # Separate client avoids sharing a mutable HTTP session with request handlers
+    # while the blocking SDK call runs in a worker thread.
+    cleanup_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+    response = cleanup_client.rpc(
+        "nevo_release_expired_reservations",
+        {"p_limit": 100},
+    ).execute()
+    return _rpc_json_payload(response)
+
+
+async def reservation_expiry_worker(app):
+    while True:
+        try:
+            result = await asyncio.to_thread(_release_expired_reservations_sync)
+            released_count = int(result.get("released_count") or 0) if isinstance(result, dict) else 0
+            if released_count:
+                print(
+                    f"[reservation_worker] released expired reservations: {released_count}",
+                    flush=True,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            # During a rolling deploy the SQL migration may not exist yet. The API
+            # remains available and retries automatically on the next sweep.
+            print(f"[reservation_worker] sweep failed: {error}", flush=True)
+        await asyncio.sleep(RESERVATION_SWEEP_SECONDS)
+
+
+async def start_reservation_worker(app):
+    app["reservation_worker"] = asyncio.create_task(reservation_expiry_worker(app))
+
+
+async def stop_reservation_worker(app):
+    task = app.get("reservation_worker")
+    if not task:
+        return
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+
+
 async def health(request):
     return web.json_response({
         "ok": True,
@@ -4339,11 +4417,16 @@ async def health(request):
             "seller_daily_max_mb": SELLER_MEDIA_DAILY_MAX_BYTES // (1024 * 1024),
             "seller_total_max_mb": SELLER_MEDIA_TOTAL_MAX_BYTES // (1024 * 1024),
         },
+        "order_reservations": {
+            "hours": ORDER_RESERVATION_HOURS,
+            "sweep_seconds": RESERVATION_SWEEP_SECONDS,
+            "mode": "atomic-postgres",
+        },
     })
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve stars=recurring-monthly+annual",
     flush=True,
 )
 
@@ -4351,6 +4434,8 @@ app = web.Application(
     middlewares=[cors_middleware],
     client_max_size=PRODUCT_VIDEO_MAX_BYTES + MEDIA_REQUEST_OVERHEAD_BYTES,
 )
+app.on_startup.append(start_reservation_worker)
+app.on_cleanup.append(stop_reservation_worker)
 app.router.add_get("/health", health)
 app.router.add_post("/media/upload", media_upload)
 app.router.add_route('OPTIONS', '/media/upload', lambda r: web.Response())

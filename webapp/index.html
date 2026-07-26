@@ -5984,6 +5984,49 @@ let selectedDeliveryMethod = 'pickup';
             openProfile();
         }
 
+        const PENDING_CHECKOUT_KEY = 'nevo_pending_checkout_v1';
+        const PENDING_CHECKOUT_TTL_MS = 30 * 60 * 1000;
+
+        function createCheckoutUuid() {
+            if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+                const random = Math.random() * 16 | 0;
+                const value = char === 'x' ? random : (random & 0x3 | 0x8);
+                return value.toString(16);
+            });
+        }
+
+        function getStableCheckoutId(signature) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(PENDING_CHECKOUT_KEY) || 'null');
+                if (saved?.id && saved.signature === signature
+                    && Date.now() - Number(saved.createdAt || 0) < PENDING_CHECKOUT_TTL_MS) {
+                    return saved.id;
+                }
+            } catch (_) {}
+
+            const id = createCheckoutUuid();
+            try {
+                localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
+                    id,
+                    signature,
+                    createdAt: Date.now(),
+                }));
+            } catch (_) {}
+            return id;
+        }
+
+        function clearStableCheckoutId(checkoutId) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(PENDING_CHECKOUT_KEY) || 'null');
+                if (!checkoutId || saved?.id === checkoutId) {
+                    localStorage.removeItem(PENDING_CHECKOUT_KEY);
+                }
+            } catch (_) {
+                try { localStorage.removeItem(PENDING_CHECKOUT_KEY); } catch (_) {}
+            }
+        }
+
         async function confirmOrder() {
             const submitBtn = document.querySelector('.order-submit');
             const name           = document.getElementById('orderName');
@@ -6064,8 +6107,19 @@ let selectedDeliveryMethod = 'pickup';
                     color: item.color || null,
                 }));
 
+                const checkoutSignature = JSON.stringify({
+                    buyer_name: nameValue,
+                    buyer_phone: normalizedPhone,
+                    delivery_method: methodValue,
+                    payment_method: paymentValue,
+                    delivery_address: methodValue === 'ozon' ? deliveryAddressValue : '',
+                    items: orderItems,
+                });
+                const checkoutId = getStableCheckoutId(checkoutSignature);
+
                 const body = {
                     init_data:       getTelegramInitData(),
+                    checkout_id:     checkoutId,
                     buyer_name:      nameValue,
                     buyer_phone:     normalizedPhone,
                     delivery_method: methodValue,
@@ -6086,8 +6140,14 @@ let selectedDeliveryMethod = 'pickup';
                 try { result = await response.json(); } catch (_) { result = null; }
 
                 if (!response.ok || !result?.ok) {
+                    // Сервер вернул однозначный отказ: транзакция не была создана.
+                    // Сетевой обрыв сюда не попадает, поэтому при нём checkout_id
+                    // сохранится и следующий запрос вернёт тот же заказ.
+                    clearStableCheckoutId(checkoutId);
                     throw new Error(result?.error || `HTTP ${response.status}`);
                 }
+
+                clearStableCheckoutId(checkoutId);
 
                 // С этого момента заказ уже создан на сервере. Любая локальная ошибка
                 // не должна показывать покупателю ложное «не удалось оформить».
@@ -6153,11 +6213,15 @@ let selectedDeliveryMethod = 'pickup';
 
                 const msg = e?.message || String(e);
                 let prettyMsg;
-                if (/больше нет в наличии/i.test(msg)) {
-                    prettyMsg = 'Пока вы оформляли — товар закончился';
+                if (/больше нет в наличии|уже закончился|осталось меньше/i.test(msg)) {
+                    prettyMsg = 'Пока вы оформляли — товара уже не осталось';
                 } else if (/Недостаточно товара.*осталось\s+(\d+)/i.test(msg)) {
                     const left = msg.match(/осталось\s+(\d+)/i)[1];
                     prettyMsg = `Пока вы оформляли — осталось ${left} шт.`;
+                } else if (/размер.*недоступ|цвет.*недоступ/i.test(msg)) {
+                    prettyMsg = 'Выбранный вариант товара уже недоступен';
+                } else if (/магазин.*не принимает|магазин.*недоступ/i.test(msg)) {
+                    prettyMsg = 'Один из магазинов временно не принимает заказы';
                 } else if (/Could not save orders|delivery insert|заказ доставки/i.test(msg)) {
                     prettyMsg = 'Не удалось сохранить доставку. Повторите оформление';
                 } else {
