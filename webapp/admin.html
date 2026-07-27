@@ -2334,8 +2334,10 @@ function loadDraft() {
 
 function clearDraft(confirmFirst) {
     if (confirmFirst && !confirm('Очистить форму?')) return;
+    const draftPreview = document.getElementById('pPhotoPreview');
     cleanupMediaUrls([
         ...uploadedPhotos.map(item => item.uploadedUrl),
+        ...(draftPreview?._aiTemporaryMediaUrls || []),
         uploadedVideoUrl
     ]);
     uploadedVideoUrl = null;
@@ -2359,6 +2361,7 @@ function clearDraft(confirmFirst) {
     uploadedPhotos.length = 0;
     const resetPhotoPreview = document.getElementById('pPhotoPreview');
     resetPhotoPreview._existingPhotos = [];
+    resetPhotoPreview._aiTemporaryMediaUrls = [];
     renderEmptyPhotoState(resetPhotoPreview);
     removeVideo();
     onCategoryChange();
@@ -2370,6 +2373,77 @@ function clearDraft(confirmFirst) {
 }
 
 // ============ AI-ОПИСАНИЕ ПО ОБЛОЖКЕ ============
+async function requestAIDescription(photoUrl) {
+    const response = await apiFetch('/generate-description', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            init_data: getTelegramInitData(),
+            seller_id: currentSeller?.id || null,
+            photo_url: photoUrl,
+            category: document.getElementById('pCategory').value,
+            brand: document.getElementById('pBrand').value,
+            name: document.getElementById('pName').value
+        }),
+        timeoutMs: 45000
+    });
+    const result = await response.json().catch(() => null);
+    return { response, result };
+}
+
+async function prepareExistingCoverForAI(coverEntry, preview) {
+    const sourceUrl = safeHttpsUrl(coverEntry?.url);
+    if (!sourceUrl || !coverEntry?.image) {
+        throw new Error('Не удалось определить первое фото-обложку');
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    let response;
+    try {
+        response = await fetch(sourceUrl, {
+            method: 'GET',
+            mode: 'cors',
+            credentials: 'omit',
+            redirect: 'error',
+            cache: 'no-store',
+            signal: controller.signal
+        });
+    } catch (_) {
+        throw new Error('Старая обложка недоступна. Замените первое фото');
+    } finally {
+        clearTimeout(timer);
+    }
+
+    if (!response.ok) {
+        throw new Error('Не удалось подготовить старую обложку. Замените первое фото');
+    }
+    const sourceBlob = await response.blob();
+    if (!String(sourceBlob.type || '').toLowerCase().startsWith('image/')) {
+        throw new Error('Обложка имеет неподдерживаемый формат. Замените первое фото');
+    }
+    if (!Number.isFinite(sourceBlob.size) || sourceBlob.size <= 0 || sourceBlob.size > MEDIA_LIMITS.productImageOriginalBytes) {
+        throw new Error('Старая обложка слишком большая или повреждена. Замените первое фото');
+    }
+
+    const { blob } = await cropTo3x4(sourceBlob);
+    const uploaded = await uploadMediaToBackend(
+        blob,
+        'product_image',
+        `ai-cover-${Date.now()}.jpg`
+    );
+
+    coverEntry.image.src = uploaded.url;
+    preview._aiTemporaryMediaUrls = Array.isArray(preview._aiTemporaryMediaUrls)
+        ? preview._aiTemporaryMediaUrls
+        : [];
+    if (!preview._aiTemporaryMediaUrls.includes(uploaded.url)) {
+        preview._aiTemporaryMediaUrls.push(uploaded.url);
+    }
+    updateProductPhotoCoverBadge(preview);
+    return uploaded.url;
+}
+
 async function generateAIDescription() {
     // Gemini всегда анализирует ровно первое фото в визуальном порядке — обложку товара.
     const preview = document.getElementById('pPhotoPreview');
@@ -2398,24 +2472,25 @@ async function generateAIDescription() {
     btn.textContent = '⏳ Генерируем...';
 
     try {
-        const res = await apiFetch('/generate-description', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                init_data: getTelegramInitData(),
-                seller_id: currentSeller?.id || null,
-                photo_url: photoUrl,
-                category: document.getElementById('pCategory').value,
-                brand: document.getElementById('pBrand').value,
-                name: document.getElementById('pName').value
-            }),
-            timeoutMs: 45000
-        });
-        const result = await res.json().catch(() => null);
-        if (!res.ok || !result?.ok) {
+        let { response, result } = await requestAIDescription(photoUrl);
+
+        if (
+            !response.ok &&
+            result?.code === 'AI_COVER_REVERIFY_REQUIRED' &&
+            coverEntry?.kind === 'existing'
+        ) {
+            showToast('Подготавливаем старую обложку для AI...');
+            photoUrl = await prepareExistingCoverForAI(coverEntry, preview);
+            ({ response, result } = await requestAIDescription(photoUrl));
+        }
+
+        if (!response.ok || !result?.ok) {
             const aiMessages = {
-                AI_PHOTO_REUPLOAD_REQUIRED: 'Для AI загрузите фото заново через админку',
-                AI_IMAGE_INTEGRITY_FAILED: 'Фото изменилось после загрузки. Загрузите его заново',
+                AI_COVER_REQUIRED: 'Сначала добавьте первое фото-обложку',
+                AI_COVER_REVERIFY_REQUIRED: 'Обложку не удалось подготовить. Замените первое фото',
+                AI_COVER_REPLACE_REQUIRED: 'Эта обложка загружена раньше. Замените первое фото',
+                AI_PHOTO_REUPLOAD_REQUIRED: 'Эта обложка не прошла проверку. Замените первое фото',
+                AI_IMAGE_INTEGRITY_FAILED: 'Фото изменилось после загрузки. Замените первое фото',
                 AI_IMAGE_TOO_LARGE: 'Фото превышает безопасный размер для AI',
                 AI_REQUEST_TOO_LARGE: 'Слишком большой запрос к AI',
                 AI_INCOMPLETE_RESPONSE: 'Gemini не закончил текст. Нажмите генерацию ещё раз'
@@ -2425,7 +2500,7 @@ async function generateAIDescription() {
             const ta = document.getElementById('pDesc');
             const existing = ta.value.trim();
             if (existing && !confirm('Заменить текущее описание сгенерированным?')) {
-                // оставляем
+                // оставляем текущий текст
             } else {
                 ta.value = result.description;
                 updateFormProgress();
@@ -2433,8 +2508,8 @@ async function generateAIDescription() {
                 showToast('Описание сгенерировано ✨');
             }
         }
-    } catch (e) {
-        showToast('Сетевая ошибка');
+    } catch (error) {
+        showToast(error.message || 'Сетевая ошибка');
     } finally {
         btn.disabled = false;
         btn.textContent = oldText;
@@ -3716,6 +3791,7 @@ ${details}
         ];
         uploadedPhotos.length = 0;
         uploadedVideoUrl = null;
+        mediaPreview._aiTemporaryMediaUrls = [];
         cleanupMediaUrls(staleMedia);
         clearDraft(false);
         cancelEdit();
@@ -6446,9 +6522,11 @@ function editProduct(id) {
         });
 
         preview._existingPhotos = safeExistingPhotos;
+        preview._aiTemporaryMediaUrls = [];
         ensurePhotoAddTile(preview);
     } else {
         preview._existingPhotos = [];
+        preview._aiTemporaryMediaUrls = [];
         renderEmptyPhotoState(preview);
     }
 
@@ -6494,8 +6572,10 @@ function editProduct(id) {
 }
 
 function cancelEdit() {
+    const previewBeforeReset = document.getElementById('pPhotoPreview');
     cleanupMediaUrls([
         ...uploadedPhotos.map(item => item.uploadedUrl),
+        ...(previewBeforeReset?._aiTemporaryMediaUrls || []),
         uploadedVideoUrl
     ]);
     uploadedVideoUrl = null;
@@ -6525,6 +6605,7 @@ function cancelEdit() {
     // Фото-превью
     const previewEl = document.getElementById('pPhotoPreview');
     previewEl._existingPhotos = [];
+    previewEl._aiTemporaryMediaUrls = [];
     previewEl._existingVideoUrl = null;
     previewEl._removedExistingVideoUrl = null;
     renderEmptyPhotoState(previewEl);

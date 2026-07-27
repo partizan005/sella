@@ -642,12 +642,11 @@
                 <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
                 <div id="productStarsRow" style="display:none;"></div>
                 <div id="productStock" class="product-stock" style="display:none;"></div>
-                <div class="product-delivery open" id="productDescription" style="display:none;" onclick="this.classList.toggle('open')">
-                    <div class="product-delivery-header">Описание</div>
-                    <div class="product-delivery-body">
-                        <div id="productDescriptionText" style="font-size:13px;color:var(--text-secondary);line-height:1.65;padding:8px 0 2px;white-space:pre-line;overflow-wrap:anywhere;"></div>
-                    </div>
-                </div>
+                <section class="product-description-card" id="productDescription" style="display:none;" aria-labelledby="productDescriptionTitle">
+                    <div class="product-description-title" id="productDescriptionTitle">Описание</div>
+                    <div class="product-description-text" id="productDescriptionText"></div>
+                    <button class="product-description-toggle" id="productDescriptionToggle" type="button" onclick="toggleProductDescription()" style="display:none;">Показать полностью</button>
+                </section>
                 <div class="sizes-title-row" id="sizesTitleRow" style="display:flex;align-items:center;justify-content:space-between;">
                     <div class="sizes-title" id="sizesTitle" style="margin-bottom:0;">Размер</div>
                     <button type="button" id="sizeGuideLink" onclick="openSizeGuide()" style="display:none;align-items:center;gap:5px;background:none;border:none;color:var(--accent);font-size:12px;font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;">
@@ -658,22 +657,25 @@
                 <div class="sizes" id="productSizes" style="margin-top:10px;"></div>
                 <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
                 <div class="sizes" id="productColors"></div>
-                <div class="product-delivery" id="productSpecs" onclick="toggleDetails()" style="display:none;">
-                    <div class="product-delivery-header">Детали</div>
-                    <div class="product-delivery-body" id="productSpecsRows"></div>
-                </div>
+                <section class="product-info-tabs" id="productInfoTabs" aria-label="Информация о товаре">
+                    <div class="product-info-tablist" role="tablist" aria-label="Детали, доставка и возврат">
+                        <button class="product-info-tab is-active" id="productInfoTabDetails" type="button" role="tab" aria-selected="true" aria-controls="productInfoPanelDetails" data-product-info-tab="details" onclick="activateProductInfoTab('details')">Детали</button>
+                        <button class="product-info-tab" id="productInfoTabDelivery" type="button" role="tab" aria-selected="false" aria-controls="productInfoPanelDelivery" data-product-info-tab="delivery" onclick="activateProductInfoTab('delivery')">Доставка</button>
+                        <button class="product-info-tab" id="productInfoTabReturns" type="button" role="tab" aria-selected="false" aria-controls="productInfoPanelReturns" data-product-info-tab="returns" onclick="activateProductInfoTab('returns')">Возврат</button>
+                    </div>
+                    <div class="product-info-panel is-active" id="productInfoPanelDetails" role="tabpanel" aria-labelledby="productInfoTabDetails" data-product-info-panel="details">
+                        <div id="productSpecsRows"></div>
+                        <div class="product-info-empty" id="productSpecsEmpty">Характеристики пока не указаны продавцом.</div>
+                    </div>
+                    <div class="product-info-panel" id="productInfoPanelDelivery" role="tabpanel" aria-labelledby="productInfoTabDelivery" data-product-info-panel="delivery" hidden>
+                        <div id="productDeliveryBody"></div>
+                    </div>
+                    <div class="product-info-panel" id="productInfoPanelReturns" role="tabpanel" aria-labelledby="productInfoTabReturns" data-product-info-panel="returns" hidden>
+                        <div class="product-return-text" id="productReturnText">Условия обмена и возврата уточняйте у продавца перед оформлением заказа.</div>
+                    </div>
+                </section>
                 <!-- Таблица размеров — всплывающая модалка (см. #sizeGuideModal внизу) -->
                 <div class="product-delivery" id="productSizeGuide" style="display:none;"></div>
-                <div class="product-delivery" id="productDelivery" onclick="toggleDelivery()">
-                    <div class="product-delivery-header">Доставка и получение</div>
-                    <div class="product-delivery-body" id="productDeliveryBody"></div>
-                </div>
-                <div class="product-delivery" id="productReturnPolicy" style="display:none;" onclick="this.classList.toggle('open')">
-                    <div class="product-delivery-header">Обмен и возврат</div>
-                    <div class="product-delivery-body">
-                        <div id="productReturnText" style="font-size:13px;color:var(--text-secondary);line-height:1.6;padding:4px 0;"></div>
-                    </div>
-                </div>
                 <div id="productReviewsBlock" style="display:none;">
                     <div id="productReviewsSummary"></div>
                     <div id="productReviewsList"></div>
@@ -4305,17 +4307,24 @@ if (stockEl) {
 
     const descriptionBlock = document.getElementById('productDescription');
     const descriptionText = document.getElementById('productDescriptionText');
+    const descriptionToggle = document.getElementById('productDescriptionToggle');
     const productDescription = String(product.description || '').trim();
 
-    if (descriptionBlock && descriptionText) {
+    if (descriptionBlock && descriptionText && descriptionToggle) {
+        descriptionBlock.classList.remove('is-expanded');
+        descriptionToggle.textContent = 'Показать полностью';
         if (productDescription) {
             descriptionText.textContent = productDescription;
             descriptionBlock.style.display = 'block';
-            descriptionBlock.classList.add('open');
+            descriptionToggle.style.display = 'none';
+            requestAnimationFrame(() => {
+                const needsToggle = descriptionText.scrollHeight > descriptionText.clientHeight + 2;
+                descriptionToggle.style.display = needsToggle ? 'inline-flex' : 'none';
+            });
         } else {
             descriptionText.textContent = '';
             descriptionBlock.style.display = 'none';
-            descriptionBlock.classList.remove('open');
+            descriptionToggle.style.display = 'none';
         }
     }
 
@@ -4413,59 +4422,62 @@ if (stockEl) {
 
     refreshProductVariantButtons();
 
-    const specsEl = document.getElementById('productSpecs');
     const specsRows = document.getElementById('productSpecsRows');
+    const specsEmpty = document.getElementById('productSpecsEmpty');
+    let hasProductDetails = false;
 
-    if (specsEl && specsRows) {
+    if (specsRows && specsEmpty) {
         let specs = product.specs;
-
         if (typeof specs === 'string') {
             try {
                 specs = JSON.parse(specs);
-            } catch (e) {
+            } catch (_) {
                 specs = null;
             }
         }
 
-const _extras = product.extra_fields && typeof product.extra_fields === 'object' ? product.extra_fields : {};
-const _extraLabels = {
-    volume_ml: 'Объём (мл)', concentration: 'Концентрация',
-    season: 'Сезон', fit: 'Посадка',
-    insole_cm: 'Стелька (см)', expiry_months: 'Срок годности (мес)'
-};
-const _allRows = [];
-if (specs && typeof specs === 'object') Object.entries(specs).forEach(([k, v]) => _allRows.push([k, v]));
-Object.entries(_extras).forEach(([k, v]) => { if (v) _allRows.push([_extraLabels[k] || k, v]); });
+        const extras = product.extra_fields && typeof product.extra_fields === 'object'
+            ? product.extra_fields
+            : {};
+        const extraLabels = {
+            volume_ml: 'Объём (мл)', concentration: 'Концентрация',
+            season: 'Сезон', fit: 'Посадка',
+            insole_cm: 'Стелька (см)', expiry_months: 'Срок годности (мес)'
+        };
+        const rows = [];
+        if (specs && typeof specs === 'object') {
+            Object.entries(specs).forEach(([key, value]) => {
+                if (value !== null && value !== undefined && String(value).trim()) rows.push([key, value]);
+            });
+        }
+        Object.entries(extras).forEach(([key, value]) => {
+            if (value !== null && value !== undefined && String(value).trim()) {
+                rows.push([extraLabels[key] || key, value]);
+            }
+        });
 
-if (_allRows.length > 0) {
-    specsRows.innerHTML = _allRows.map(([key, value]) => `
-        <div class="product-specs-row">
-            <span class="product-specs-label">${escHtml(key)}</span>
-            <span class="product-specs-value">${escHtml(value)}</span>
-        </div>
-    `).join('');
-    specsEl.style.display = 'block';
-    specsEl.classList.remove('open');
-} else {
-    specsRows.innerHTML = '';
-    specsEl.style.display = 'none';
-    specsEl.classList.remove('open');
-}
+        hasProductDetails = rows.length > 0;
+        specsRows.innerHTML = hasProductDetails
+            ? rows.map(([key, value]) => `
+                <div class="product-specs-row">
+                    <span class="product-specs-label">${escHtml(key)}</span>
+                    <span class="product-specs-value">${escHtml(value)}</span>
+                </div>
+            `).join('')
+            : '';
+        specsEmpty.style.display = hasProductDetails ? 'none' : 'block';
     }
 
-    const deliveryBlock = document.getElementById('productDelivery');
     const deliveryBody = document.getElementById('productDeliveryBody');
-
-    if (deliveryBlock && deliveryBody) {
+    if (deliveryBody) {
         const hasPickup = !!product.pickup_address;
         const pickupCity = product.pickup_city || '';
         const pickupAddr = product.pickup_address || '';
-
         deliveryBody.replaceChildren();
 
-        const createDeliveryRow = (iconName, title, bodyText) => {
+        const createDeliveryRow = (iconName, title, bodyText, extraClass = '') => {
             const row = document.createElement('div');
-            row.className = 'product-delivery-row';
+            row.className = `product-delivery-row ${extraClass}`.trim();
 
             const icon = document.createElement('span');
             icon.className = 'product-delivery-icon';
@@ -4511,9 +4523,14 @@ if (_allRows.length > 0) {
             'Через сеть ПВЗ Озон по всей России — пункт выберете сами в приложении'
         );
         deliveryBody.appendChild(ozon.row);
-        deliveryBlock.classList.remove('open');
     }
 
+    const returnText = document.getElementById('productReturnText');
+    if (returnText) {
+        returnText.textContent = 'Условия обмена и возврата уточняйте у продавца перед оформлением заказа.';
+    }
+
+    activateProductInfoTab(hasProductDetails ? 'details' : 'delivery');
     const shopNameEl = document.getElementById('productShopName');
 
     if (shopNameEl) {
@@ -4592,35 +4609,47 @@ if (_allRows.length > 0) {
             contactBtn.onclick = null;
         }
     }
-    // Блок возврата из данных магазина
-    const returnBlock = document.getElementById('productReturnPolicy');
-    const returnText = document.getElementById('productReturnText');
-    if (returnBlock && returnText && product.seller_id) {
+    // Условия магазина для вкладок доставки и возврата.
+    if (product.seller_id) {
+        const openedProductId = String(product.id || '');
         db.from('sellers')
             .select('return_policy, delivery_info')
             .eq('id', product.seller_id)
             .maybeSingle()
             .then(({ data }) => {
-                if (data) {
-                    returnText.innerText = data.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ.';
-                    returnBlock.style.display = 'block';
-                    returnBlock.classList.remove('open');
-                    // Также обновляем строку доставки если есть
-                    if (data.delivery_info) {
-                        const deliveryRows = document.getElementById('productDeliveryRows');
-                        if (deliveryRows && deliveryRows.children.length === 0) {
-                            const row = document.createElement('div');
-                            row.className = 'product-delivery-row';
-                            const label = document.createElement('div');
-                            label.className = 'product-delivery-label';
-                            label.style.color = 'var(--text-secondary)';
-                            label.textContent = String(data.delivery_info).slice(0, 1000);
-                            row.appendChild(label);
-                            deliveryRows.appendChild(row);
-                        }
-                    }
+                if (String(currentProduct?.id || '') !== openedProductId || !data) return;
+
+                const returnText = document.getElementById('productReturnText');
+                if (returnText) {
+                    returnText.textContent = data.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ.';
                 }
-            }).catch(() => {});
+
+                const deliveryBody = document.getElementById('productDeliveryBody');
+                if (deliveryBody && data.delivery_info) {
+                    deliveryBody.querySelector('[data-seller-delivery-info]')?.remove();
+                    const row = document.createElement('div');
+                    row.className = 'product-delivery-row';
+                    row.dataset.sellerDeliveryInfo = 'true';
+
+                    const icon = document.createElement('span');
+                    icon.className = 'product-delivery-icon';
+                    const iconNode = document.createElement('i');
+                    iconNode.dataset.lucide = 'info';
+                    iconNode.className = 'lucide-action';
+                    icon.appendChild(iconNode);
+
+                    const content = document.createElement('div');
+                    const label = document.createElement('div');
+                    label.className = 'product-delivery-label';
+                    label.textContent = 'Условия магазина';
+                    content.appendChild(label);
+                    content.append(document.createTextNode(String(data.delivery_info).slice(0, 1000)));
+                    row.append(icon, content);
+                    deliveryBody.prepend(row);
+                    if (window.renderLucide) window.renderLucide();
+                }
+            })
+            .catch(() => {});
     }
 // Таблица размеров — наполняем модалку и показываем ссылку рядом с размерами
 const sizeGuideLink = document.getElementById('sizeGuideLink');
@@ -5075,12 +5104,30 @@ if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category))
             if (t) t.classList.remove('select-required');
             refreshProductVariantButtons();
         }
-        function toggleDelivery() {
-            document.getElementById('productDelivery').classList.toggle('open');
+        function toggleProductDescription() {
+            const block = document.getElementById('productDescription');
+            const toggle = document.getElementById('productDescriptionToggle');
+            if (!block || !toggle) return;
+            const expanded = block.classList.toggle('is-expanded');
+            toggle.textContent = expanded ? 'Свернуть' : 'Показать полностью';
         }
-        function toggleDetails() {
-    document.getElementById('productSpecs').classList.toggle('open');
-}
+
+        function activateProductInfoTab(tabName) {
+            const allowed = new Set(['details', 'delivery', 'returns']);
+            const activeName = allowed.has(tabName) ? tabName : 'details';
+            document.querySelectorAll('[data-product-info-tab]').forEach(button => {
+                const active = button.dataset.productInfoTab === activeName;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-selected', active ? 'true' : 'false');
+                button.tabIndex = active ? 0 : -1;
+            });
+            document.querySelectorAll('[data-product-info-panel]').forEach(panel => {
+                const active = panel.dataset.productInfoPanel === activeName;
+                panel.classList.toggle('is-active', active);
+                panel.hidden = !active;
+                panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+            });
+        }
 // ===== FULLSCREEN VIEWER =====
 let fullscreenPhotos = [];
 let fullscreenIndex = 0;

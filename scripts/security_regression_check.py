@@ -258,8 +258,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.17.2"' not in api_text:
-    violations.append("bot/api.py: Stage 9.2 API version is not 3C.17.2")
+if 'API_VERSION = "3C.17.3"' not in api_text:
+    violations.append("bot/api.py: Stage 9.3 API version is not 3C.17.3")
 
 
 for required in (
@@ -591,7 +591,7 @@ if "session.get(photo_url" in ai_body:
 
 for required in (
     '"thinkingConfig": {"thinkingBudget": 0}',
-    '"maxOutputTokens": 700',
+    '"maxOutputTokens": 400',
     'finish_reason != "MAX_TOKENS"',
     'AI_INCOMPLETE_RESPONSE',
     'extract_candidate_text',
@@ -626,11 +626,45 @@ for required in (
 for required in (
     'id="productDescription"',
     'id="productDescriptionText"',
+    'id="productDescriptionToggle"',
     "descriptionText.textContent = productDescription",
-    "descriptionBlock.classList.add('open')",
+    "descriptionText.scrollHeight > descriptionText.clientHeight + 2",
+    "function toggleProductDescription()",
 ):
     if required not in index_text:
-        violations.append(f"Stage 9.1 buyer product description missing: {required}")
+        violations.append(f"Stage 9.3 buyer product description missing: {required}")
+
+for required in (
+    "AI_COVER_REVERIFY_REQUIRED",
+    "AI_COVER_REPLACE_REQUIRED",
+    "2 или 3 законченных предложения",
+    "ориентир 180-380 знаков",
+    "160 <= len(value) <= 420",
+):
+    if required not in ai_body:
+        violations.append(f"Stage 9.3 concise Gemini output guard missing: {required}")
+
+for required in (
+    "async function prepareExistingCoverForAI",
+    "Подготавливаем старую обложку для AI",
+    "preview._aiTemporaryMediaUrls",
+    "AI_COVER_REVERIFY_REQUIRED",
+):
+    if required not in admin_text:
+        violations.append(f"Stage 9.3 legacy cover recovery missing: {required}")
+
+for required in (
+    'id="productInfoTabs"',
+    'data-product-info-tab="details"',
+    'data-product-info-tab="delivery"',
+    'data-product-info-tab="returns"',
+    'data-product-info-panel="details"',
+    'data-product-info-panel="delivery"',
+    'data-product-info-panel="returns"',
+    "function activateProductInfoTab(tabName)",
+):
+    if required not in index_text:
+        violations.append(f"Stage 9.3 product info tabs missing: {required}")
 
 # Every public route except the health probe must declare an endpoint-specific
 # limiter in its handler. This guard prevents a future endpoint from silently
@@ -658,5 +692,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete Gemini descriptions, cover-only AI image selection, buyer-visible product descriptions, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete concise Gemini descriptions, cover-only AI image selection with legacy-cover recovery, buyer-visible clamped product descriptions and product info tabs, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

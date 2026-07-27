@@ -30,7 +30,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.17.2"
+API_VERSION = "3C.17.3"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -4404,6 +4404,25 @@ async def generate_description(request):
             )
 
         photo_url = str(data.get("photo_url") or "").strip()[:1024]
+        if not photo_url:
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Добавьте первое фото-обложку",
+                    "code": "AI_COVER_REQUIRED",
+                },
+                status=400,
+            )
+        if not _owned_media_url(photo_url, seller["id"], "product_image"):
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Эта обложка загружена в старом формате. Замените первое фото",
+                    "code": "AI_COVER_REPLACE_REQUIRED",
+                },
+                status=400,
+            )
+
         asset = _registered_owned_media_asset(
             photo_url, seller["id"], "product_image"
         )
@@ -4411,10 +4430,10 @@ async def generate_description(request):
             return web.json_response(
                 {
                     "ok": False,
-                    "error": "Для AI загрузите фото заново через админку",
-                    "code": "AI_PHOTO_REUPLOAD_REQUIRED",
+                    "error": "Обложка есть, но её нужно один раз подготовить для AI",
+                    "code": "AI_COVER_REVERIFY_REQUIRED",
                 },
-                status=400,
+                status=409,
             )
 
         api_key = os.getenv("GEMINI_API_KEY")
@@ -4458,8 +4477,8 @@ async def generate_description(request):
 - заметные особенности кроя, фурнитуры или дизайна.
 
 Требования к ответу:
-- ровно 3 законченных предложения;
-- ориентир 220-500 знаков;
+- 2 или 3 законченных предложения;
+- ориентир 180-380 знаков;
 - без воды и фразы "качественный товар";
 - без эмодзи, списков и заголовков;
 - не начинай со слова "Это";
@@ -4495,12 +4514,12 @@ async def generate_description(request):
 
         def description_is_complete(value):
             value = str(value or "").strip()
-            if len(value) < 120:
+            if not 160 <= len(value) <= 420:
                 return False
             if not re.search(r'[.!?…]["»)]?\s*$', value):
                 return False
             sentence_marks = re.findall(r'[.!?…](?:["»)]|\s|$)', value)
-            return len(sentence_marks) >= 2
+            return 2 <= len(sentence_marks) <= 3
 
         timeout = aiohttp.ClientTimeout(total=45, connect=8, sock_read=32)
         text = ""
@@ -4516,7 +4535,8 @@ async def generate_description(request):
                 if attempt:
                     attempt_prompt += (
                         "\n\nПредыдущая генерация оказалась незавершённой. "
-                        "Напиши текст заново с первого предложения и обязательно заверши третье предложение точкой."
+                        "Напиши текст заново с первого предложения: 2–3 предложения, 180–380 знаков, "
+                        "последнее предложение обязательно заверши точкой."
                     )
 
                 payload = {
@@ -4528,7 +4548,7 @@ async def generate_description(request):
                     }],
                     "generationConfig": {
                         "temperature": 0.5 if attempt == 0 else 0.35,
-                        "maxOutputTokens": 700,
+                        "maxOutputTokens": 400,
                         "thinkingConfig": {"thinkingBudget": 0},
                     },
                 }
