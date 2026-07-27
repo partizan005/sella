@@ -1960,8 +1960,34 @@ const MEDIA_LIMITS = Object.freeze({
     shopLogoProcessedBytes: 4 * 1024 * 1024
 });
 
+const MEDIA_UPLOAD_RULES = Object.freeze({
+    product_image: Object.freeze({
+        mimeType: 'image/jpeg',
+        maxBytes: MEDIA_LIMITS.productImageProcessedBytes
+    }),
+    shop_logo: Object.freeze({
+        mimeType: 'image/png',
+        maxBytes: MEDIA_LIMITS.shopLogoProcessedBytes
+    }),
+    product_video: Object.freeze({
+        mimeType: 'video/mp4',
+        maxBytes: MEDIA_LIMITS.productVideoBytes
+    })
+});
+
 async function uploadMediaToBackend(blob, kind, filename) {
     if (!blob || !currentSeller) throw new Error('Магазин или файл не загружен');
+    const rule = MEDIA_UPLOAD_RULES[kind];
+    if (!rule) throw new Error('Неизвестный тип медиа');
+    if (String(blob.type || '').toLowerCase() !== rule.mimeType) {
+        throw new Error('Тип файла не совпадает с выбранным форматом');
+    }
+    if (!Number.isFinite(blob.size) || blob.size <= 0) {
+        throw new Error('Файл пустой или повреждён');
+    }
+    if (blob.size > rule.maxBytes) {
+        throw new Error('Файл превышает допустимый размер');
+    }
     const formData = new FormData();
     formData.append('file', blob, filename);
     const response = await apiFetch('/media/upload', {
@@ -2391,11 +2417,18 @@ async function generateAIDescription() {
                 category: document.getElementById('pCategory').value,
                 brand: document.getElementById('pBrand').value,
                 name: document.getElementById('pName').value
-            })
+            }),
+            timeoutMs: 45000
         });
-        const result = await res.json();
-        if (!result.ok) {
-            showToast('Ошибка: ' + (result.error || 'не удалось сгенерировать'));
+        const result = await res.json().catch(() => null);
+        if (!res.ok || !result?.ok) {
+            const aiMessages = {
+                AI_PHOTO_REUPLOAD_REQUIRED: 'Для AI загрузите фото заново через админку',
+                AI_IMAGE_INTEGRITY_FAILED: 'Фото изменилось после загрузки. Загрузите его заново',
+                AI_IMAGE_TOO_LARGE: 'Фото превышает безопасный размер для AI',
+                AI_REQUEST_TOO_LARGE: 'Слишком большой запрос к AI'
+            };
+            showToast(aiMessages[result?.code] || result?.error || 'Не удалось сгенерировать описание');
         } else {
             const ta = document.getElementById('pDesc');
             const existing = ta.value.trim();

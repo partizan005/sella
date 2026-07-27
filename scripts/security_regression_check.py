@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-8: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-9: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -28,6 +28,7 @@ STAGE5_3_3_SQL = ROOT / "sql" / "20260727_stage5_3_3_review_stepwise_verificatio
 STAGE6_SQL = ROOT / "sql" / "20260727_stage6_unique_shop_slugs.sql"
 STAGE7_SQL = ROOT / "sql" / "20260727_stage7_distributed_rate_limits.sql"
 STAGE8_SQL = ROOT / "sql" / "20260727_stage8_append_only_audit_log.sql"
+STAGE9_SQL = ROOT / "sql" / "20260727_stage9_verified_media_fingerprints.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -257,8 +258,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.16.0"' not in api_text:
-    violations.append("bot/api.py: Stage 8 API version is not 3C.16.0")
+if 'API_VERSION = "3C.17.0"' not in api_text:
+    violations.append("bot/api.py: Stage 9 API version is not 3C.17.0")
 
 
 for required in (
@@ -519,6 +520,85 @@ for required in (
     if required not in superadmin_text:
         violations.append(f"Stage 8 superadmin audit viewer missing: {required}")
 
+if not STAGE9_SQL.exists():
+    violations.append("missing Stage 9 verified media fingerprint migration")
+else:
+    stage9_sql = STAGE9_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "add column if not exists sha256 text",
+        "add column if not exists width integer",
+        "add column if not exists height integer",
+        "add column if not exists duration_seconds",
+        "media_assets_sha256_chk",
+        "media_assets_verified_shape_chk",
+        "sha256 ~ '^[0-9a-f]{64}$'",
+        "when 'product_image' then",
+        "mime_type = 'image/jpeg'",
+        "width = 900",
+        "height = 1200",
+        "when 'shop_logo' then",
+        "mime_type = 'image/png'",
+        "width = 800",
+        "height = 800",
+        "when 'product_video' then",
+        "mime_type = 'video/mp4'",
+        "duration_seconds <= 30.5",
+        "revoke all on table public.media_assets from public, anon, authenticated",
+    ):
+        if required not in stage9_sql:
+            violations.append(f"Stage 9 SQL missing: {required}")
+
+for required in (
+    "def _inspect_uploaded_media(",
+    "def _sha256_file(",
+    'declared_mime != config["mime_type"]',
+    '"sha256": media_metadata["sha256"]',
+    '"width": media_metadata["width"]',
+    '"height": media_metadata["height"]',
+    '"duration_seconds": media_metadata["duration_seconds"]',
+    "def _registered_owned_media_asset(",
+    "def _download_verified_ai_image(",
+    "allow_redirects=False",
+    "auto_decompress=False",
+    '"Accept-Encoding": "identity"',
+    "_jpeg_dimensions(image_bytes) != (900, 1200)",
+    "hmac.compare_digest(hashlib.sha256(image_bytes).hexdigest(), expected_hash)",
+    "AI_DESCRIPTION_REQUEST_MAX_BYTES",
+    "AI_PROVIDER_RESPONSE_MAX_BYTES",
+    "def _read_json_body_limited(",
+    "def _read_provider_json_limited(",
+    '"upload_validation": "declared-mime+magic-bytes+exact-shape"',
+    '"ai_source": "registered-owned-supabase-jpeg-only"',
+    '"ai_download": "redirects-disabled+bounded-stream+integrity-check"',
+):
+    if required not in api_text:
+        violations.append(f"Stage 9 API media integrity missing: {required}")
+
+try:
+    ai_body = api_text.split("async def generate_description(request):", 1)[1].split(
+        "async def share_product", 1
+    )[0]
+except IndexError:
+    ai_body = ""
+    violations.append("bot/api.py: generate_description function boundary not found")
+
+if 'content_type.startswith("image/")' in ai_body:
+    violations.append("bot/api.py: Gemini still trusts a broad image/* response type")
+if '.select("photo,photos")' in ai_body:
+    violations.append("bot/api.py: Gemini still accepts legacy product URLs outside media registry")
+if "session.get(photo_url" in ai_body:
+    violations.append("bot/api.py: Gemini download bypasses the bounded verified image helper")
+
+for required in (
+    "const MEDIA_UPLOAD_RULES = Object.freeze({",
+    "String(blob.type || '').toLowerCase() !== rule.mimeType",
+    "blob.size > rule.maxBytes",
+    "AI_PHOTO_REUPLOAD_REQUIRED",
+    "timeoutMs: 45000",
+):
+    if required not in admin_text:
+        violations.append(f"Stage 9 admin media guard missing: {required}")
+
 # Every public route except the health probe must declare an endpoint-specific
 # limiter in its handler. This guard prevents a future endpoint from silently
 # bypassing the distributed limiter.
@@ -545,5 +625,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )
