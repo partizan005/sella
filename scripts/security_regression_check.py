@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-9.1: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-9.3.1: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -258,8 +258,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.17.3"' not in api_text:
-    violations.append("bot/api.py: Stage 9.3 API version is not 3C.17.3")
+if 'API_VERSION = "3C.17.4"' not in api_text:
+    violations.append("bot/api.py: Stage 9.3.1 API version is not 3C.17.4")
 
 
 for required in (
@@ -666,6 +666,25 @@ for required in (
     if required not in index_text:
         violations.append(f"Stage 9.3 product info tabs missing: {required}")
 
+
+for required in (
+    "const PRODUCT_DETAIL_EXTRA_FIELDS = Object.freeze({",
+    "audience: Object.freeze({",
+    "men: 'Мужской'",
+    "women: 'Женский'",
+    "unisex: 'Унисекс'",
+    "kids: 'Детский'",
+    "function formatProductDetailExtraField(key, rawValue)",
+    "if (!config || rawValue === null || rawValue === undefined) return null;",
+    "const detail = formatProductDetailExtraField(key, value);",
+    "const seenDetailLabels = new Set();",
+):
+    if required not in index_text:
+        violations.append(f"Stage 9.3.1 buyer detail localization missing: {required}")
+
+if "rows.push([extraLabels[key] || key, value])" in index_text:
+    violations.append("Stage 9.3.1: raw technical extra_fields keys are still buyer-visible")
+
 # Every public route except the health probe must declare an endpoint-specific
 # limiter in its handler. This guard prevents a future endpoint from silently
 # bypassing the distributed limiter.
@@ -692,5 +711,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete concise Gemini descriptions, cover-only AI image selection with legacy-cover recovery, buyer-visible clamped product descriptions and product info tabs, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete concise Gemini descriptions, cover-only AI image selection with legacy-cover recovery, buyer-visible clamped product descriptions, localized safe product details and product info tabs, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

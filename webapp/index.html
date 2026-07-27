@@ -3194,6 +3194,38 @@ function getProductAudience(product) {
     return String(product?.extra_fields?.audience || '').trim().toLowerCase();
 }
 
+const PRODUCT_DETAIL_EXTRA_FIELDS = Object.freeze({
+    audience: Object.freeze({
+        label: 'Для кого',
+        values: Object.freeze({
+            men: 'Мужской',
+            women: 'Женский',
+            unisex: 'Унисекс',
+            kids: 'Детский'
+        })
+    }),
+    volume_ml: Object.freeze({ label: 'Объём (мл/г)' }),
+    concentration: Object.freeze({ label: 'Концентрация' }),
+    season: Object.freeze({ label: 'Сезон' }),
+    fit: Object.freeze({ label: 'Посадка' }),
+    insole_cm: Object.freeze({ label: 'Стелька (см)' }),
+    expiry_months: Object.freeze({ label: 'Срок годности (мес)' })
+});
+
+function formatProductDetailExtraField(key, rawValue) {
+    const config = PRODUCT_DETAIL_EXTRA_FIELDS[String(key || '').trim()];
+    // Неизвестные extra_fields могут быть служебными: покупателю их не показываем.
+    if (!config || rawValue === null || rawValue === undefined) return null;
+    if (typeof rawValue === 'object') return null;
+
+    const value = String(rawValue).trim();
+    if (!value) return null;
+
+    const normalizedValue = value.toLowerCase();
+    const displayValue = config.values?.[normalizedValue] || value;
+    return [config.label, displayValue];
+}
+
 function matchesHomeCategoryPreset(product, categoryKey, presetKey) {
     const preset = (HOME_CATEGORY_PRESETS[categoryKey] || [])
         .find(item => item.key === presetKey);
@@ -4439,21 +4471,28 @@ if (stockEl) {
         const extras = product.extra_fields && typeof product.extra_fields === 'object'
             ? product.extra_fields
             : {};
-        const extraLabels = {
-            volume_ml: 'Объём (мл)', concentration: 'Концентрация',
-            season: 'Сезон', fit: 'Посадка',
-            insole_cm: 'Стелька (см)', expiry_months: 'Срок годности (мес)'
-        };
         const rows = [];
+        const seenDetailLabels = new Set();
+        const addProductDetailRow = (rawLabel, rawValue) => {
+            if (rawValue === null || rawValue === undefined || typeof rawValue === 'object') return;
+            const label = String(rawLabel || '').trim();
+            const value = String(rawValue).trim();
+            if (!label || !value) return;
+
+            const labelKey = label.toLocaleLowerCase('ru-RU');
+            if (seenDetailLabels.has(labelKey)) return;
+            seenDetailLabels.add(labelKey);
+            rows.push([label, value]);
+        };
+
         if (specs && typeof specs === 'object') {
             Object.entries(specs).forEach(([key, value]) => {
-                if (value !== null && value !== undefined && String(value).trim()) rows.push([key, value]);
+                addProductDetailRow(key, value);
             });
         }
         Object.entries(extras).forEach(([key, value]) => {
-            if (value !== null && value !== undefined && String(value).trim()) {
-                rows.push([extraLabels[key] || key, value]);
-            }
+            const detail = formatProductDetailExtraField(key, value);
+            if (detail) addProductDetailRow(detail[0], detail[1]);
         });
 
         hasProductDetails = rows.length > 0;
