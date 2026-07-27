@@ -14,14 +14,23 @@ import re
 import urllib.parse
 import uuid
 import tempfile
+import contextvars
+import ipaddress
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
+RATE_LIMIT_HASH_SECRET = (
+    os.getenv("RATE_LIMIT_HASH_SECRET", "").strip()
+    or BOT_TOKEN
+    or SUPABASE_KEY
+    or ADMIN_SECRET
+    or "nevo-development-rate-limit-secret"
+)
 
-API_VERSION = "3C.14.0"
+API_VERSION = "3C.15.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -64,6 +73,20 @@ try:
     RESERVATION_SWEEP_SECONDS = max(60, int(os.getenv("RESERVATION_SWEEP_SECONDS", "300")))
 except (TypeError, ValueError):
     RESERVATION_SWEEP_SECONDS = 300
+try:
+    RATE_LIMIT_CLEANUP_SECONDS = max(
+        900,
+        int(os.getenv("RATE_LIMIT_CLEANUP_SECONDS", "3600")),
+    )
+except (TypeError, ValueError):
+    RATE_LIMIT_CLEANUP_SECONDS = 3600
+try:
+    RATE_LIMIT_RETENTION_HOURS = max(
+        24,
+        min(int(os.getenv("RATE_LIMIT_RETENTION_HOURS", "48")), 720),
+    )
+except (TypeError, ValueError):
+    RATE_LIMIT_RETENTION_HOURS = 48
 
 
 MEDIA_KINDS = {
@@ -99,38 +122,204 @@ ALLOWED_ORIGINS = {
     "null",  # Telegram Desktop открывает с null origin
 }
 
-@middleware
-async def cors_middleware(request, handler):
-    origin = request.headers.get('Origin', '')
-    if request.method == 'OPTIONS':
-        response = web.Response()
-    else:
-        response = await handler(request)
-    allowed = origin if origin in ALLOWED_ORIGINS else 'https://sella-chi.vercel.app'
-    response.headers['Access-Control-Allow-Origin'] = allowed
-    response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = (
-        'Content-Type, X-Telegram-Init-Data, X-Seller-Id, X-Media-Kind'
-    )
-    return response
+_RATE_LIMIT_RETRY_AFTER = contextvars.ContextVar(
+    "nevo_rate_limit_retry_after",
+    default=60,
+)
+_local_rate_limit = defaultdict(list)
+_rate_limit_backend_error_logged_at = 0.0
 
-_rate_limit = defaultdict(list)
 
-def check_rate_limit(key: str, max_calls: int = 10, window: int = 60) -> bool:
-    """Возвращает True если лимит превышен."""
-    now = time.time()
-    _rate_limit[key] = [t for t in _rate_limit[key] if now - t < window]
-    if len(_rate_limit[key]) >= max_calls:
-        return True
-    _rate_limit[key].append(now)
-    return False
+def _parse_trusted_proxy_networks():
+    # Timeweb/Caddy normally reaches the app from a private or loopback peer.
+    # Extra public proxy ranges can be added explicitly through the environment.
+    defaults = [
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "::1/128",
+        "fc00::/7",
+        "fe80::/10",
+    ]
+    raw = os.getenv("TRUSTED_PROXY_CIDRS", "").strip()
+    values = defaults + [item.strip() for item in raw.split(",") if item.strip()]
+    networks = []
+    for value in values:
+        try:
+            networks.append(ipaddress.ip_network(value, strict=False))
+        except ValueError:
+            print(f"[proxy] ignored invalid TRUSTED_PROXY_CIDRS entry: {value}", flush=True)
+    return tuple(networks)
+
+
+TRUSTED_PROXY_NETWORKS = _parse_trusted_proxy_networks()
+
+
+def _parse_ip_literal(value):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    if raw.startswith("[") and "]" in raw:
+        raw = raw[1:raw.index("]")]
+    try:
+        return ipaddress.ip_address(raw)
+    except ValueError:
+        # aiohttp may expose an IPv4 peer as 1.2.3.4:port.
+        if raw.count(":") == 1 and "." in raw:
+            try:
+                return ipaddress.ip_address(raw.rsplit(":", 1)[0])
+            except ValueError:
+                return None
+        return None
+
+
+def _is_trusted_proxy(address) -> bool:
+    return bool(address) and any(address in network for network in TRUSTED_PROXY_NETWORKS)
+
 
 def client_ip(request) -> str:
-    # H3: behind Caddy/Vercel the real client IP is in X-Forwarded-For
-    xff = request.headers.get("X-Forwarded-For", "")
-    if xff:
-        return xff.split(",")[0].strip()
-    return request.remote or "unknown"
+    """Return a non-spoofable client IP behind explicitly trusted proxies."""
+    peer = _parse_ip_literal(request.remote)
+    if not peer:
+        return "unknown"
+
+    # Never trust X-Forwarded-For from a direct public peer.
+    if not _is_trusted_proxy(peer):
+        return peer.compressed
+
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    chain = []
+    for raw_part in forwarded.split(",")[:20]:
+        parsed = _parse_ip_literal(raw_part)
+        if parsed:
+            chain.append(parsed)
+    if not chain:
+        real_ip = _parse_ip_literal(request.headers.get("X-Real-IP", ""))
+        if real_ip:
+            chain.append(real_ip)
+    chain.append(peer)
+
+    # Walk from the app backwards through trusted proxies. The first untrusted
+    # address is the actual client. This prevents a forged left-most XFF value.
+    for address in reversed(chain):
+        if not _is_trusted_proxy(address):
+            return address.compressed
+    return chain[0].compressed if chain else peer.compressed
+
+
+def _local_check_rate_limit(key: str, max_calls: int, window: int) -> bool:
+    now = time.time()
+    bucket = _local_rate_limit[key]
+    _local_rate_limit[key] = [stamp for stamp in bucket if now - stamp < window]
+    if len(_local_rate_limit[key]) >= max_calls:
+        _RATE_LIMIT_RETRY_AFTER.set(max(1, int(window)))
+        return True
+    _local_rate_limit[key].append(now)
+    return False
+
+
+def _rate_limit_subject_hash(scope: str, subject: str) -> str:
+    payload = f"{scope}:{subject}".encode("utf-8", errors="ignore")
+    return hmac.new(
+        RATE_LIMIT_HASH_SECRET.encode("utf-8", errors="ignore"),
+        payload,
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def check_rate_limit(
+    key: str,
+    max_calls: int = 10,
+    window: int = 60,
+    cost: int = 1,
+) -> bool:
+    """Consume a distributed allowance; return True when it is exceeded.
+
+    PostgreSQL is authoritative across all Timeweb processes. During a transient
+    database/RPC failure, the old in-process limiter remains as an availability
+    fallback instead of disabling protection entirely.
+    """
+    global _rate_limit_backend_error_logged_at
+
+    normalized_key = str(key or "").strip()[:512]
+    if not normalized_key:
+        normalized_key = "unknown:unknown"
+    scope, separator, subject = normalized_key.partition(":")
+    if not separator:
+        scope, subject = "generic", normalized_key
+    scope = re.sub(r"[^a-z0-9._-]+", "-", scope.lower()).strip("-")[:80] or "generic"
+    subject = subject[:512] or "unknown"
+    max_calls = max(1, min(int(max_calls), 100000))
+    window = max(1, min(int(window), 86400))
+    cost = max(1, min(int(cost), max_calls))
+
+    try:
+        response = supabase.rpc(
+            "nevo_consume_rate_limit",
+            {
+                "p_scope": scope,
+                "p_subject_hash": _rate_limit_subject_hash(scope, subject),
+                "p_limit": max_calls,
+                "p_window_seconds": window,
+                "p_cost": cost,
+            },
+        ).execute()
+        payload = _rpc_json_payload(response)
+        if payload.get("ok") is not True or "allowed" not in payload:
+            raise RuntimeError("Invalid rate-limit RPC response")
+        retry_after = max(1, int(payload.get("retry_after") or window))
+        _RATE_LIMIT_RETRY_AFTER.set(retry_after)
+        return payload.get("allowed") is not True
+    except Exception as error:
+        now = time.time()
+        if now - _rate_limit_backend_error_logged_at >= 60:
+            _rate_limit_backend_error_logged_at = now
+            print(
+                f"[rate_limit] distributed backend unavailable; local fallback active: {error}",
+                flush=True,
+            )
+        return _local_check_rate_limit(normalized_key, max_calls, window)
+
+
+def rate_limit_response(message="Слишком много запросов. Повторите немного позже."):
+    retry_after = max(1, int(_RATE_LIMIT_RETRY_AFTER.get()))
+    return web.json_response(
+        {
+            "ok": False,
+            "error": message,
+            "code": "RATE_LIMITED",
+            "retry_after": retry_after,
+            "api_version": API_VERSION,
+        },
+        status=429,
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
+@middleware
+async def cors_middleware(request, handler):
+    token = _RATE_LIMIT_RETRY_AFTER.set(60)
+    try:
+        origin = request.headers.get('Origin', '')
+        if request.method == 'OPTIONS':
+            response = web.Response()
+        else:
+            response = await handler(request)
+        allowed = origin if origin in ALLOWED_ORIGINS else 'https://sella-chi.vercel.app'
+        response.headers['Access-Control-Allow-Origin'] = allowed
+        response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+        response.headers['Access-Control-Allow-Headers'] = (
+            'Content-Type, X-Telegram-Init-Data, X-Seller-Id, X-Media-Kind'
+        )
+        if response.status == 429:
+            response.headers.setdefault(
+                'Retry-After',
+                str(max(1, int(_RATE_LIMIT_RETRY_AFTER.get()))),
+            )
+        return response
+    finally:
+        _RATE_LIMIT_RETRY_AFTER.reset(token)
 
 def parse_and_verify_init_data(init_data: str):
     if not init_data:
@@ -569,7 +758,7 @@ async def media_upload(request):
             check_rate_limit(f"media-minute:{seller_id}", max_calls=20, window=60)
             or check_rate_limit(f"media-hour:{seller_id}", max_calls=120, window=3600)
         ):
-            return web.json_response({"ok": False, "error": "Upload rate limit reached"}, status=429)
+            return rate_limit_response("Слишком много загрузок. Повторите позже.")
 
         content_length = request.content_length
         if content_length and content_length > config["max_bytes"] + MEDIA_REQUEST_OVERHEAD_BYTES:
@@ -680,6 +869,12 @@ async def media_delete(request):
         seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
+        if check_rate_limit(
+            f"media-delete:{seller['id']}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
 
         url = str(data.get("url") or "").strip()
         parsed = _parse_storage_public_url(url)
@@ -980,11 +1175,16 @@ def _checkout_rpc_error(error):
 
 async def send_order(request):
     try:
-        # ===== RATE LIMIT по IP =====
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=5, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)  
-
         data = await request.json()
+
+        # A generous pre-auth IP gate blocks signature-flood attacks without
+        # treating Telegram's shared egress IP as the buyer identity.
+        if check_rate_limit(
+            f"auth-ip:{client_ip(request)}",
+            max_calls=120,
+            window=60,
+        ):
+            return rate_limit_response()
 
         # ===== INIT_DATA ОБЯЗАТЕЛЬНЫЙ =====
         init_data = data.get("init_data", "")
@@ -992,6 +1192,12 @@ async def send_order(request):
         if auth_error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
         buyer_telegram_id = str(buyer_telegram_id)
+        if check_rate_limit(
+            f"checkout:{buyer_telegram_id}",
+            max_calls=5,
+            window=60,
+        ):
+            return rate_limit_response()
 
         # ===== ВАЛИДАЦИЯ ВХОДЯЩИХ ПОЛЕЙ =====
         buyer_name       = (data.get("buyer_name", "") or "").strip()
@@ -1620,18 +1826,11 @@ async def verify_seller(request):
         data = await request.json()
 
         if check_rate_limit(
-            f"ip:{client_ip(request)}",
-            max_calls=30,
+            f"auth-ip:{client_ip(request)}",
+            max_calls=120,
             window=60,
         ):
-            return web.json_response(
-                {
-                    "ok": False,
-                    "error": "Too many requests",
-                    "api_version": API_VERSION,
-                },
-                status=429,
-            )
+            return rate_limit_response()
 
         init_data = data.get("init_data", "")
         telegram_id, error = parse_and_verify_init_data(init_data)
@@ -1649,6 +1848,13 @@ async def verify_seller(request):
                 },
                 status=403,
             )
+
+        if check_rate_limit(
+            f"verify-seller:{telegram_id}",
+            max_calls=60,
+            window=60,
+        ):
+            return rate_limit_response()
 
         requested_seller_id = str(
             data.get("seller_id") or ""
@@ -1704,8 +1910,6 @@ async def verify_seller(request):
 async def notify_seller(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=10, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         init_data = data.get("init_data", "")
         target_telegram_id = str(data.get("telegram_id", ""))
         notify_type = data.get("type", "")
@@ -1716,6 +1920,12 @@ async def notify_seller(request):
 
         if str(caller_telegram_id) != str(ADMIN_CHAT_ID):
             return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+        if check_rate_limit(
+            f"admin-notify:{caller_telegram_id}",
+            max_calls=10,
+            window=60,
+        ):
+            return rate_limit_response()
 
         if not target_telegram_id or not notify_type:
             return web.json_response({"ok": False, "error": "Missing params"}, status=400)
@@ -1771,8 +1981,6 @@ def _is_cancelled_status(s: str) -> bool:
 async def update_order_status(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=30, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         init_data = data.get("init_data", "")
         order_id = data.get("order_id", "")
@@ -1781,6 +1989,12 @@ async def update_order_status(request):
         caller_telegram_id, error = parse_and_verify_init_data(init_data)
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+        if check_rate_limit(
+            f"order-status:{caller_telegram_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
 
         if not order_id or not status:
             return web.json_response({"ok": False, "error": "Missing order_id or status"}, status=400)
@@ -1914,8 +2128,6 @@ async def update_order_status(request):
 async def add_product(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -1925,6 +2137,12 @@ async def add_product(request):
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
         if seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+        if check_rate_limit(
+            f"seller-product-write:{seller['id']}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
             # Подтянем актуальный username из initData
         actual_username = extract_username_from_init_data(data.get("init_data", ""))
         if actual_username and actual_username != seller.get("username"):
@@ -2170,8 +2388,6 @@ async def send_price_drop_notifications(product_id, product_name, old_price, new
 async def update_product(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -2180,6 +2396,12 @@ async def update_product(request):
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
         seller_id = seller["id"]
+        if check_rate_limit(
+            f"seller-product-write:{seller_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
 
         product_id = data.get("id")
         if not product_id:
@@ -2388,8 +2610,6 @@ async def update_product(request):
 async def delete_product(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
@@ -2398,6 +2618,12 @@ async def delete_product(request):
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
         seller_id = seller["id"]
+        if check_rate_limit(
+            f"seller-product-write:{seller_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
 
         product_id = data.get("id")
         if not product_id:
@@ -2511,7 +2737,7 @@ async def check_reviews(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"reviews-check:{buyer_telegram_id}", max_calls=30, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         raw_targets = data.get("items") or []
         if not isinstance(raw_targets, list):
@@ -2577,7 +2803,7 @@ async def submit_review(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"review-save:{buyer_telegram_id}", max_calls=15, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         order_id, order_error = _normalize_relation_id(data.get("order_id"), "order_id")
         product_id, product_error = _normalize_relation_id(data.get("product_id"), "product_id")
@@ -2633,7 +2859,7 @@ async def delete_review(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"review-delete:{buyer_telegram_id}", max_calls=10, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         review_id, review_error = _normalize_relation_id(data.get("review_id"), "review_id")
         if review_error:
@@ -2663,7 +2889,7 @@ async def public_reviews(request):
     """Return sanitized public reviews and aggregate ratings without Telegram ids."""
     try:
         if check_rate_limit(f"reviews-public:{client_ip(request)}", max_calls=120, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         data = await request.json()
         raw_product_ids = data.get("product_ids")
@@ -2779,15 +3005,14 @@ async def public_reviews(request):
 
 async def heartbeat(request):
     try:
-        if check_rate_limit(f"hb:{client_ip(request)}", max_calls=5, window=30):
-            return web.json_response({"ok": True})  # тихо игнорируем
-
         data = await request.json()
         # C1: derive identity from verified initData, never trust client-sent user_id
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False}, status=403)
         user_id = str(tid)
+        if check_rate_limit(f"heartbeat:{user_id}", max_calls=5, window=30):
+            return web.json_response({"ok": True})  # тихо игнорируем
 
         supabase.table("online_users").upsert({
             "user_id": user_id,
@@ -2845,7 +3070,7 @@ async def favorites_list(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"favorites-list:{telegram_id}", max_calls=30, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         limit = _bounded_int(data.get("limit"), default=200, minimum=1, maximum=500)
         offset = _bounded_int(data.get("offset"), default=0, minimum=0, maximum=10000)
@@ -2888,7 +3113,7 @@ async def favorite_set(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"favorite-set:{telegram_id}", max_calls=60, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         product_id, validation_error = _normalize_relation_id(
             data.get("product_id"), "product_id"
@@ -2975,7 +3200,7 @@ async def shop_subscription_status(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"shop-subscription-status:{telegram_id}", max_calls=60, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         seller_id, validation_error = _normalize_relation_id(
             data.get("seller_id"), "seller_id"
@@ -3011,7 +3236,7 @@ async def shop_subscription_set(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"shop-subscription-set:{telegram_id}", max_calls=40, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         seller_id, validation_error = _normalize_relation_id(
             data.get("seller_id"), "seller_id"
@@ -3096,12 +3321,16 @@ async def my_orders(request):
     """
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         buyer_telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+        if check_rate_limit(
+            f"buyer-orders:{buyer_telegram_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
 
         limit = _bounded_int(data.get("limit"), default=100, minimum=1, maximum=200)
         offset = _bounded_int(data.get("offset"), default=0, minimum=0, maximum=10000)
@@ -3156,7 +3385,7 @@ async def seller_orders(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"seller-orders:{telegram_id}", max_calls=60, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
         if not seller:
@@ -3203,7 +3432,7 @@ async def review_eligibility(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         if check_rate_limit(f"review-eligibility:{buyer_telegram_id}", max_calls=30, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         product_id, product_error = _normalize_relation_id(data.get("product_id"), "product_id")
         if product_error:
@@ -3324,14 +3553,11 @@ async def superadmin_data(request):
         data = await request.json()
 
         if check_rate_limit(
-            f"superadmin:{client_ip(request)}",
-            max_calls=60,
+            f"auth-ip:{client_ip(request)}",
+            max_calls=120,
             window=60,
         ):
-            return web.json_response(
-                {"ok": False, "error": "Too many requests"},
-                status=429,
-            )
+            return rate_limit_response()
 
         telegram_id, error = parse_and_verify_init_data(
             data.get("init_data", "")
@@ -3341,6 +3567,12 @@ async def superadmin_data(request):
                 {"ok": False, "error": "Forbidden"},
                 status=403,
             )
+        if check_rate_limit(
+            f"superadmin:{telegram_id}",
+            max_calls=60,
+            window=60,
+        ):
+            return rate_limit_response()
 
         section = str(data.get("section") or "access").strip().lower()
         allowed = {"access", "overview", "sellers", "pending", "orders", "online"}
@@ -3525,12 +3757,16 @@ async def superadmin_data(request):
 async def seller_action(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         admin_id, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error or str(admin_id) != ADMIN_CHAT_ID:
             return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+        if check_rate_limit(
+            f"seller-action:{admin_id}",
+            max_calls=20,
+            window=60,
+        ):
+            return rate_limit_response()
 
         action = data.get("action")
         telegram_id = str(data.get("telegram_id", "")).strip()
@@ -3601,8 +3837,6 @@ async def seller_action(request):
 
 async def generate_description(request):
     try:
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=15, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         data = await request.json()
         tid, err = parse_and_verify_init_data(data.get("init_data", ""))
@@ -3613,6 +3847,12 @@ async def generate_description(request):
         seller, _ = resolve_seller_for_user(tid, data.get("seller_id"))
         if not seller or seller.get("status") != "active":
             return web.json_response({"ok": False, "error": "Seller not active"}, status=403)
+        if check_rate_limit(
+            f"seller-ai:{seller['id']}",
+            max_calls=15,
+            window=60,
+        ):
+            return rate_limit_response()
         if seller_effective_plan(seller) not in {"pro", "vip"}:
             return web.json_response(
                 {"ok": False, "error": "AI description requires Pro"},
@@ -3731,6 +3971,16 @@ async def generate_description(request):
 
 async def share_product(request):
     from html import escape as _esc
+    if check_rate_limit(
+        f"share-public:{client_ip(request)}",
+        max_calls=240,
+        window=60,
+    ):
+        return web.Response(
+            text="Слишком много запросов. Повторите позже.",
+            status=429,
+            headers={"Retry-After": str(max(1, int(_RATE_LIMIT_RETRY_AFTER.get())))},
+        )
     product_id = request.match_info.get('id')
     if not product_id:
         return web.Response(text="Not found", status=404)
@@ -3820,6 +4070,16 @@ setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
 
 async def share_shop(request):
     from html import escape as _esc
+    if check_rate_limit(
+        f"share-public:{client_ip(request)}",
+        max_calls=240,
+        window=60,
+    ):
+        return web.Response(
+            text="Слишком много запросов. Повторите позже.",
+            status=429,
+            headers={"Retry-After": str(max(1, int(_RATE_LIMIT_RETRY_AFTER.get())))},
+        )
     slug = request.match_info.get('slug')
     if not slug:
         return web.Response(text="Not found", status=404)
@@ -3901,14 +4161,11 @@ async def get_seller_profile(request):
         data = await request.json()
 
         if check_rate_limit(
-            f"ip:{client_ip(request)}",
-            max_calls=30,
+            f"auth-ip:{client_ip(request)}",
+            max_calls=120,
             window=60,
         ):
-            return web.json_response(
-                {"ok": False, "error": "Too many requests"},
-                status=429,
-            )
+            return rate_limit_response()
 
         init_data = data.get("init_data", "")
         telegram_id, error = parse_and_verify_init_data(init_data)
@@ -3918,6 +4175,12 @@ async def get_seller_profile(request):
                 {"ok": False, "error": error},
                 status=403,
             )
+        if check_rate_limit(
+            f"seller-profile:{telegram_id}",
+            max_calls=60,
+            window=60,
+        ):
+            return rate_limit_response()
 
         requested_seller_id = str(data.get("seller_id") or "").strip()
 
@@ -4144,15 +4407,6 @@ async def create_subscription_invoice(request):
     try:
         data = await request.json()
 
-        if check_rate_limit(
-            f"subscription:{client_ip(request)}",
-            max_calls=10,
-            window=60,
-        ):
-            return web.json_response(
-                {"ok": False, "error": "Too many requests"},
-                status=429,
-            )
 
         init_data = data.get("init_data", "")
         telegram_id, error = parse_and_verify_init_data(init_data)
@@ -4162,6 +4416,12 @@ async def create_subscription_invoice(request):
                 {"ok": False, "error": error},
                 status=403,
             )
+        if check_rate_limit(
+            f"subscription-invoice:{telegram_id}",
+            max_calls=10,
+            window=60,
+        ):
+            return rate_limit_response()
 
         plan = str(data.get("plan") or "").strip().lower()
         billing_period = str(
@@ -4336,15 +4596,6 @@ async def subscription_status(request):
     """Returns the seller plan and recurring Stars subscription state."""
     try:
         data = await request.json()
-        if check_rate_limit(
-            f"subscription-status:{client_ip(request)}",
-            max_calls=30,
-            window=60,
-        ):
-            return web.json_response(
-                {"ok": False, "error": "Too many requests"},
-                status=429,
-            )
 
         telegram_id, error = parse_and_verify_init_data(
             data.get("init_data", "")
@@ -4354,6 +4605,12 @@ async def subscription_status(request):
                 {"ok": False, "error": error},
                 status=403,
             )
+        if check_rate_limit(
+            f"subscription-status:{telegram_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
 
         seller, _ = resolve_seller_for_user(
             telegram_id, data.get("seller_id")
@@ -4425,15 +4682,6 @@ async def manage_subscription_renewal(request):
     """Cancels or re-enables recurring Telegram Stars renewal."""
     try:
         data = await request.json()
-        if check_rate_limit(
-            f"subscription-manage:{client_ip(request)}",
-            max_calls=10,
-            window=60,
-        ):
-            return web.json_response(
-                {"ok": False, "error": "Too many requests"},
-                status=429,
-            )
 
         telegram_id, error = parse_and_verify_init_data(
             data.get("init_data", "")
@@ -4443,6 +4691,12 @@ async def manage_subscription_renewal(request):
                 {"ok": False, "error": error},
                 status=403,
             )
+        if check_rate_limit(
+            f"subscription-manage:{telegram_id}",
+            max_calls=10,
+            window=60,
+        ):
+            return rate_limit_response()
 
         seller, _ = resolve_seller_for_user(
             telegram_id, data.get("seller_id")
@@ -4557,8 +4811,6 @@ async def manage_subscription_renewal(request):
 async def update_shop(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         init_data = data.get("init_data", "")
         telegram_id, error = parse_and_verify_init_data(init_data)
@@ -4571,6 +4823,12 @@ async def update_shop(request):
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
         seller_id = seller["id"]
+        if check_rate_limit(
+            f"seller-profile-write:{seller_id}",
+            max_calls=20,
+            window=60,
+        ):
+            return rate_limit_response()
 
         shop_name = (data.get("shop_name") or "").strip()
         if not shop_name or len(shop_name) > 100:
@@ -4686,8 +4944,6 @@ async def update_shop(request):
 async def update_logo(request):
     try:
         data = await request.json()
-        if check_rate_limit(f"ip:{client_ip(request)}", max_calls=20, window=60):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
 
         init_data = data.get("init_data", "")
         telegram_id, error = parse_and_verify_init_data(init_data)
@@ -4701,6 +4957,12 @@ async def update_logo(request):
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
         seller_id = seller["id"]
+        if check_rate_limit(
+            f"seller-profile-write:{seller_id}",
+            max_calls=20,
+            window=60,
+        ):
+            return rate_limit_response()
 
         logo_url = (data.get("logo") or "").strip()
         if len(logo_url) > 500 or not _owned_media_url(
@@ -4799,7 +5061,7 @@ async def seller_product_variants(request):
             max_calls=30,
             window=60,
         ):
-            return web.json_response({"ok": False, "error": "Too many requests"}, status=429)
+            return rate_limit_response()
 
         seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
         if not seller:
@@ -4838,6 +5100,12 @@ async def seller_analytics(request):
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
 
         seller_id = seller["id"]
+        if check_rate_limit(
+            f"seller-analytics:{seller_id}",
+            max_calls=30,
+            window=60,
+        ):
+            return rate_limit_response()
         products_result = (
             supabase.table("products")
             .select("id, name")
@@ -5017,6 +5285,53 @@ async def stop_reservation_worker(app):
         pass
 
 
+def _cleanup_rate_limits_sync():
+    cleanup_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+    response = cleanup_client.rpc(
+        "nevo_cleanup_rate_limits",
+        {"p_max_age_hours": RATE_LIMIT_RETENTION_HOURS},
+    ).execute()
+    data = getattr(response, "data", response)
+    if isinstance(data, list) and len(data) == 1:
+        data = data[0]
+    try:
+        return int(data or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+async def rate_limit_cleanup_worker(app):
+    while True:
+        try:
+            deleted = await asyncio.to_thread(_cleanup_rate_limits_sync)
+            if deleted:
+                print(
+                    f"[rate_limit_worker] removed expired buckets: {deleted}",
+                    flush=True,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            # SQL may not exist during the short window of a rolling deploy.
+            print(f"[rate_limit_worker] cleanup failed: {error}", flush=True)
+        await asyncio.sleep(RATE_LIMIT_CLEANUP_SECONDS)
+
+
+async def start_rate_limit_worker(app):
+    app["rate_limit_worker"] = asyncio.create_task(rate_limit_cleanup_worker(app))
+
+
+async def stop_rate_limit_worker(app):
+    task = app.get("rate_limit_worker")
+    if not task:
+        return
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+
+
 async def health(request):
     return web.json_response({
         "ok": True,
@@ -5048,6 +5363,15 @@ async def health(request):
             "slug_uniqueness": "database-trigger+case-insensitive-index",
             "slug_generation": "canonical-base+atomic-suffix",
         },
+        "rate_limits": {
+            "backend": "atomic-postgres-fixed-window",
+            "fallback": "in-process-emergency",
+            "identity": "telegram-first+trusted-proxy-ip",
+            "proxy_headers": "trusted-peer-chain-only",
+            "response": "json+retry-after",
+            "cleanup_seconds": RATE_LIMIT_CLEANUP_SECONDS,
+            "retention_hours": RATE_LIMIT_RETENTION_HOURS,
+        },
         "reviews": {
             "mode": "verified-order-item-review",
             "public_reads": "sanitized-backend",
@@ -5067,7 +5391,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs rate-limit=postgres-distributed+trusted-proxy reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )
 
@@ -5076,6 +5400,8 @@ app = web.Application(
     client_max_size=PRODUCT_VIDEO_MAX_BYTES + MEDIA_REQUEST_OVERHEAD_BYTES,
 )
 app.on_startup.append(start_reservation_worker)
+app.on_startup.append(start_rate_limit_worker)
+app.on_cleanup.append(stop_rate_limit_worker)
 app.on_cleanup.append(stop_reservation_worker)
 app.router.add_get("/health", health)
 app.router.add_post("/media/upload", media_upload)

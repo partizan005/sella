@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-6: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-7: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -26,6 +26,7 @@ STAGE5_1_SQL = ROOT / "sql" / "20260726_stage5_1_item_reviews_shared_stock.sql"
 STAGE5_3_SQL = ROOT / "sql" / "20260726_stage5_3_review_runtime_stability.sql"
 STAGE5_3_3_SQL = ROOT / "sql" / "20260727_stage5_3_3_review_stepwise_verification.sql"
 STAGE6_SQL = ROOT / "sql" / "20260727_stage6_unique_shop_slugs.sql"
+STAGE7_SQL = ROOT / "sql" / "20260727_stage7_distributed_rate_limits.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -251,8 +252,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.14.0"' not in api_text:
-    violations.append("bot/api.py: Stage 6 API version is not 3C.14.0")
+if 'API_VERSION = "3C.15.0"' not in api_text:
+    violations.append("bot/api.py: Stage 7 API version is not 3C.15.0")
 
 
 for required in (
@@ -398,6 +399,66 @@ if 'select("id").eq("slug", slug)' in BOT_PATH.read_text(encoding="utf-8", error
 if "атомарно добавляет suffix" not in BOT_PATH.read_text(encoding="utf-8", errors="replace"):
     violations.append("bot/bot.py: database slug authority marker is missing")
 
+if not STAGE7_SQL.exists():
+    violations.append("missing Stage 7 distributed rate-limit migration")
+else:
+    stage7_sql = STAGE7_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "create table if not exists public.api_rate_limits",
+        "alter table public.api_rate_limits enable row level security",
+        "revoke all on table public.api_rate_limits from public, anon, authenticated",
+        "create or replace function public.nevo_consume_rate_limit",
+        "on conflict (scope, subject_hash, window_started_at, window_seconds)",
+        "p_subject_hash text,",
+        "v_subject_hash !~ '^[0-9a-f]{64}$'",
+        "create or replace function public.nevo_cleanup_rate_limits",
+        "grant execute on function public.nevo_consume_rate_limit",
+    ):
+        if required not in stage7_sql:
+            violations.append(f"Stage 7 SQL missing: {required}")
+
+for required in (
+    "def client_ip(request) -> str:",
+    "if not _is_trusted_proxy(peer):",
+    "for address in reversed(chain):",
+    '"nevo_consume_rate_limit"',
+    "def _rate_limit_subject_hash(scope: str, subject: str) -> str:",
+    "hashlib.sha256",
+    "def rate_limit_response(",
+    'headers={"Retry-After": str(retry_after)}',
+    '"backend": "atomic-postgres-fixed-window"',
+    '"identity": "telegram-first+trusted-proxy-ip"',
+    "start_rate_limit_worker",
+    "stop_rate_limit_worker",
+):
+    if required not in api_text:
+        violations.append(f"Stage 7 API rate-limit integrity missing: {required}")
+
+if 'return xff.split(",")[0].strip()' in api_text:
+    violations.append("bot/api.py: blindly trusted X-Forwarded-For returned")
+if 'f"ip:{client_ip(request)}"' in api_text:
+    violations.append("bot/api.py: generic IP-only authenticated rate limit returned")
+if 'f"heartbeat:{user_id}"' not in api_text:
+    violations.append("bot/api.py: heartbeat is not rate-limited by verified Telegram identity")
+
+# Every public route except the health probe must declare an endpoint-specific
+# limiter in its handler. This guard prevents a future endpoint from silently
+# bypassing the distributed limiter.
+route_pairs = re.findall(
+    r"""app\.router\.add_(?:post|get)\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)""",
+    api_text,
+)
+for route, handler in route_pairs:
+    if route == "/health":
+        continue
+    match = re.search(
+        rf"async def {re.escape(handler)}\(request\):(?P<body>.*?)(?=\nasync def |\napp = web\.Application|\Z)",
+        api_text,
+        re.DOTALL,
+    )
+    if not match or "check_rate_limit(" not in match.group("body"):
+        violations.append(f"Stage 7 API route lacks a limiter: {route} -> {handler}")
+
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
     for item in violations:
@@ -406,5 +467,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )
