@@ -258,8 +258,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.17.1"' not in api_text:
-    violations.append("bot/api.py: Stage 9.1 API version is not 3C.17.1")
+if 'API_VERSION = "3C.17.2"' not in api_text:
+    violations.append("bot/api.py: Stage 9.2 API version is not 3C.17.2")
 
 
 for required in (
@@ -612,6 +612,18 @@ for required in (
         violations.append(f"Stage 9 admin media guard missing: {required}")
 
 for required in (
+    "function getOrderedProductPhotoEntries",
+    "function updateProductPhotoCoverBadge",
+    "Обложка · AI",
+    "const coverEntry = getOrderedProductPhotoEntries(preview)[0]",
+    "Gemini всегда анализирует ровно первое фото",
+    "photos = orderedPhotoEntries",
+    "photo = photos[0] || null",
+):
+    if required not in admin_text:
+        violations.append(f"Stage 9.2 cover-only Gemini rule missing: {required}")
+
+for required in (
     'id="productDescription"',
     'id="productDescriptionText"',
     "descriptionText.textContent = productDescription",
@@ -646,5 +658,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete Gemini descriptions, buyer-visible product descriptions, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete Gemini descriptions, cover-only AI image selection, buyer-visible product descriptions, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

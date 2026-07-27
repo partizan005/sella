@@ -2153,19 +2153,10 @@ function enablePhotoSort() {
         animation: 150,
         filter: 'svg',
         onEnd: () => {
-            // Пересобираем uploadedPhotos в новом порядке
-            const wrappers = preview.querySelectorAll('img');
-            const newOrder = [];
-            wrappers.forEach(img => {
-                const found = uploadedPhotos.find(p => p.dataUrl === img.src);
-                if (found) newOrder.push(found);
-            });
-            if (newOrder.length) {
-                uploadedPhotos.length = 0;
-                uploadedPhotos.push(...newOrder);
-            }
+            updateProductPhotoCoverBadge(preview);
         }
     });
+    updateProductPhotoCoverBadge(preview);
 }
 
 // ============ ПРОГРЕСС ЗАПОЛНЕНИЯ ============
@@ -2378,28 +2369,28 @@ function clearDraft(confirmFirst) {
     updateFormProgress();
 }
 
-// ============ ЗАГЛУШКА AI ============
+// ============ AI-ОПИСАНИЕ ПО ОБЛОЖКЕ ============
 async function generateAIDescription() {
-    // Берём первое фото — приоритет: только что загруженное, либо существующее (при редактировании)
+    // Gemini всегда анализирует ровно первое фото в визуальном порядке — обложку товара.
+    const preview = document.getElementById('pPhotoPreview');
+    const coverEntry = getOrderedProductPhotoEntries(preview)[0];
     let photoUrl = null;
-    if (uploadedPhotos.length > 0) {
-        // Только что выбрано фото — нужно сначала загрузить в Storage
-        showToast('Загружаем фото для анализа...');
+
+    if (coverEntry?.kind === 'uploaded') {
+        showToast('Загружаем обложку для анализа...');
         try {
-            const urls = await uploadPhotos([uploadedPhotos[0]]);
-            if (urls.length === 0) { showToast('Ошибка загрузки фото'); return; }
+            const urls = await uploadPhotos([coverEntry.item]);
+            if (urls.length === 0) { showToast('Ошибка загрузки обложки'); return; }
             photoUrl = urls[0];
         } catch (error) {
-            showToast(error.message || 'Ошибка загрузки фото');
+            showToast(error.message || 'Ошибка загрузки обложки');
             return;
         }
-    } else {
-        const preview = document.getElementById('pPhotoPreview');
-        const existing = preview._existingPhotos || [];
-        if (existing.length > 0) photoUrl = existing[0];
+    } else if (coverEntry?.kind === 'existing') {
+        photoUrl = coverEntry.url;
     }
 
-    if (!photoUrl) { showToast('Сначала добавьте фото'); return; }
+    if (!photoUrl) { showToast('Сначала добавьте фото-обложку'); return; }
 
     const btn = document.getElementById('aiDescBtn');
     const oldText = btn.textContent;
@@ -3668,19 +3659,14 @@ ${details}
     let photos = [];
     let video_url = null;
     try {
-        if (uploadedPhotos.length > 0) {
-            const newPhotoUrls = await uploadPhotos(uploadedPhotos);
-            photos = editingProductId
-                ? [...previousExistingPhotos, ...newPhotoUrls].slice(0, 5)
-                : newPhotoUrls;
-            if (photos.length > 0) photo = photos[0];
-        } else if (editingProductId) {
-            const existing = mediaPreview._existingPhotos || [];
-            if (existing.length > 0) {
-                photos = existing;
-                photo = existing[0];
-            }
-        }
+        const orderedPhotoEntries = getOrderedProductPhotoEntries(mediaPreview);
+        if (uploadedPhotos.length > 0) await uploadPhotos(uploadedPhotos);
+
+        photos = orderedPhotoEntries
+            .map(entry => entry.kind === 'uploaded' ? entry.item.uploadedUrl : entry.url)
+            .filter(Boolean)
+            .slice(0, 5);
+        photo = photos[0] || null;
 
         if (videoFile) {
             showToast('Загружаем видео...');
@@ -3807,6 +3793,40 @@ function getTotalProductPhotoCount(preview = getPhotoPreviewElement()) {
     return getExistingPhotoCount(preview) + uploadedPhotos.length;
 }
 
+function getOrderedProductPhotoEntries(preview = getPhotoPreviewElement()) {
+    if (!preview) return [];
+
+    const entries = [];
+    preview.querySelectorAll('.existing-photo-item img, .photo-item img').forEach(image => {
+        const uploadedItem = uploadedPhotos.find(item => item.dataUrl === image.src);
+        if (uploadedItem) {
+            entries.push({ kind: 'uploaded', item: uploadedItem, image });
+            return;
+        }
+
+        const existingUrl = safeHttpsUrl(image.src);
+        if (existingUrl) entries.push({ kind: 'existing', url: existingUrl, image });
+    });
+    return entries;
+}
+
+function updateProductPhotoCoverBadge(preview = getPhotoPreviewElement()) {
+    if (!preview) return;
+
+    preview.querySelectorAll('.photo-cover-ai-badge').forEach(node => node.remove());
+    const coverEntry = getOrderedProductPhotoEntries(preview)[0];
+    const wrapper = coverEntry?.image?.closest('.existing-photo-item, .photo-item');
+    if (!wrapper) return;
+
+    if (getComputedStyle(wrapper).position === 'static') wrapper.style.position = 'relative';
+
+    const badge = document.createElement('div');
+    badge.className = 'photo-cover-ai-badge';
+    badge.textContent = 'Обложка · AI';
+    badge.style.cssText = 'position:absolute;left:3px;top:3px;z-index:3;background:rgba(122,92,67,.94);color:#fff;font-size:8px;line-height:1;padding:4px 6px;border-radius:5px;font-family:Manrope,sans-serif;font-weight:800;letter-spacing:.01em;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.22);';
+    wrapper.appendChild(badge);
+}
+
 function openProductPhotoPicker() {
     if (getTotalProductPhotoCount() >= 5) {
         showToast('Максимум 5 фото');
@@ -3878,6 +3898,7 @@ function ensurePhotoAddTile(preview = getPhotoPreviewElement()) {
     });
 
     preview.appendChild(tile);
+    updateProductPhotoCoverBadge(preview);
 
     if (window.renderLucide) window.renderLucide();
 }
