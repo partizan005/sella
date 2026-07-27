@@ -2426,7 +2426,8 @@ async function generateAIDescription() {
                 AI_PHOTO_REUPLOAD_REQUIRED: 'Для AI загрузите фото заново через админку',
                 AI_IMAGE_INTEGRITY_FAILED: 'Фото изменилось после загрузки. Загрузите его заново',
                 AI_IMAGE_TOO_LARGE: 'Фото превышает безопасный размер для AI',
-                AI_REQUEST_TOO_LARGE: 'Слишком большой запрос к AI'
+                AI_REQUEST_TOO_LARGE: 'Слишком большой запрос к AI',
+                AI_INCOMPLETE_RESPONSE: 'Gemini не закончил текст. Нажмите генерацию ещё раз'
             };
             showToast(aiMessages[result?.code] || result?.error || 'Не удалось сгенерировать описание');
         } else {

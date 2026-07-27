@@ -57,7 +57,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.6.17">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.6.18">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -642,6 +642,12 @@
                 <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
                 <div id="productStarsRow" style="display:none;"></div>
                 <div id="productStock" class="product-stock" style="display:none;"></div>
+                <div class="product-delivery open" id="productDescription" style="display:none;" onclick="this.classList.toggle('open')">
+                    <div class="product-delivery-header">Описание</div>
+                    <div class="product-delivery-body">
+                        <div id="productDescriptionText" style="font-size:13px;color:var(--text-secondary);line-height:1.65;padding:8px 0 2px;white-space:pre-line;overflow-wrap:anywhere;"></div>
+                    </div>
+                </div>
                 <div class="sizes-title-row" id="sizesTitleRow" style="display:flex;align-items:center;justify-content:space-between;">
                     <div class="sizes-title" id="sizesTitle" style="margin-bottom:0;">Размер</div>
                     <button type="button" id="sizeGuideLink" onclick="openSizeGuide()" style="display:none;align-items:center;gap:5px;background:none;border:none;color:var(--accent);font-size:12px;font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;">
@@ -4296,6 +4302,22 @@ if (stockEl) {
     stockEl.textContent = label;
     stockEl.style.display = 'inline-flex';
 }
+
+    const descriptionBlock = document.getElementById('productDescription');
+    const descriptionText = document.getElementById('productDescriptionText');
+    const productDescription = String(product.description || '').trim();
+
+    if (descriptionBlock && descriptionText) {
+        if (productDescription) {
+            descriptionText.textContent = productDescription;
+            descriptionBlock.style.display = 'block';
+            descriptionBlock.classList.add('open');
+        } else {
+            descriptionText.textContent = '';
+            descriptionBlock.style.display = 'none';
+            descriptionBlock.classList.remove('open');
+        }
+    }
 
     const sizesEl = document.getElementById('productSizes');
     const sizesTitle = document.getElementById('sizesTitle');
