@@ -10,6 +10,7 @@ import time
 import hmac
 import hashlib
 import json
+import re
 import urllib.parse
 import uuid
 import tempfile
@@ -20,7 +21,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.13.4"
+API_VERSION = "3C.14.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -171,6 +172,22 @@ def extract_username_from_init_data(init_data: str) -> str:
         return str(user.get("username") or "").strip()
     except Exception:
         return ""
+
+
+def _slugify_shop_name(value: str) -> str:
+    """Build the canonical base slug; PostgreSQL resolves final uniqueness."""
+    translit = {
+        "а": "a", "б": "b", "в": "v", "г": "g", "д": "d",
+        "е": "e", "ё": "yo", "ж": "zh", "з": "z", "и": "i",
+        "й": "y", "к": "k", "л": "l", "м": "m", "н": "n",
+        "о": "o", "п": "p", "р": "r", "с": "s", "т": "t",
+        "у": "u", "ф": "f", "х": "kh", "ц": "ts", "ч": "ch",
+        "ш": "sh", "щ": "sch", "ъ": "", "ы": "y", "ь": "",
+        "э": "e", "ю": "yu", "я": "ya",
+    }
+    raw = "".join(translit.get(char, char) for char in str(value or "").lower())
+    canonical = re.sub(r"[^a-z0-9]+", "-", raw).strip("-")
+    return canonical[:72]
 
 
 def _seller_priority(seller: dict):
@@ -4569,19 +4586,9 @@ async def update_shop(request):
         if (pickup_city and not pickup_address) or (pickup_address and not pickup_city):
             return web.json_response({"ok": False, "error": "Pickup city and address must both be filled"}, status=400)
 
-        # Slug — транслитерация без regex
-        translit = {
-            'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo',
-            'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
-            'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
-            'ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
-            'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
-        }
-        slug = ''.join(translit.get(c, c) for c in shop_name.lower())
-        slug = ''.join(c if c.isalnum() else '-' for c in slug)
-        while '--' in slug:
-            slug = slug.replace('--', '-')
-        slug = slug.strip('-') or f"shop-{seller_id}"
+        # PostgreSQL Stage 6 is the final authority for uniqueness. The API sends
+        # only a canonical base; a trigger resolves collisions atomically.
+        requested_slug = _slugify_shop_name(shop_name) or f"shop-{seller_id}"
 
         update_payload = {
             "shop_name":      shop_name,
@@ -4591,7 +4598,7 @@ async def update_shop(request):
             "return_policy":  return_policy,
             "pickup_city":    pickup_city,
             "pickup_address": pickup_address,
-            "slug":           slug,
+            "slug":           requested_slug,
         }
 
         supabase.table("sellers").update(update_payload).eq(
@@ -4630,9 +4637,15 @@ async def update_shop(request):
             )
 
         # Проверяем ключевые поля, чтобы UI не показывал ложное «сохранено».
+        # Slug может получить безопасный suffix в БД при конфликте имён.
+        saved_slug = str(saved_seller.get("slug") or "").strip()
+        slug_shape_ok = bool(
+            re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", saved_slug)
+            and len(saved_slug) <= 80
+        )
         persisted_ok = (
             str(saved_seller.get("shop_name") or "") == shop_name
-            and str(saved_seller.get("slug") or "") == slug
+            and slug_shape_ok
             and (saved_seller.get("description") or None) == description
             and (saved_seller.get("instagram") or None) == instagram
             and (saved_seller.get("delivery_info") or None) == delivery_info
@@ -4650,13 +4663,19 @@ async def update_shop(request):
                 status=500,
             )
 
+        if saved_slug != requested_slug:
+            print(
+                f"[update_shop] slug collision resolved seller_id={seller_id} "
+                f"requested={requested_slug} saved={saved_slug}",
+                flush=True,
+            )
         print(
-            f"[update_shop] saved seller_id={seller_id} shop_name={shop_name}",
+            f"[update_shop] saved seller_id={seller_id} shop_name={shop_name} slug={saved_slug}",
             flush=True,
         )
         return web.json_response({
             "ok": True,
-            "slug": slug,
+            "slug": saved_slug,
             "seller": saved_seller,
             "api_version": API_VERSION,
         })
@@ -5025,6 +5044,10 @@ async def health(request):
             "mode": "size-color-sku-matrix+legacy-shared-pools",
             "max_variants_per_product": MAX_PRODUCT_VARIANTS,
         },
+        "shops": {
+            "slug_uniqueness": "database-trigger+case-insensitive-index",
+            "slug_generation": "canonical-base+atomic-suffix",
+        },
         "reviews": {
             "mode": "verified-order-item-review",
             "public_reads": "sanitized-backend",
@@ -5044,7 +5067,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )
 

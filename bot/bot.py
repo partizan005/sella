@@ -22,7 +22,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.7.2"
+BOT_BUILD = "3C.8.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"
@@ -647,14 +647,9 @@ async def process_phone(message: Message, state: FSMContext):
 	if not slug:
 		slug = f"shop-{message.from_user.id}"
 
-	# Проверка уникальности slug. Свою переиспользуемую запись не считаем конфликтом.
+	# Stage 6: не делаем race-prone pre-check. База канонизирует slug и
+	# атомарно добавляет suffix при конфликте через trigger + unique index.
 	existing_seller_id = str(data.get("existing_seller_id") or "").strip()
-	slug_query = supabase.table("sellers").select("id").eq("slug", slug)
-	if existing_seller_id:
-		slug_query = slug_query.neq("id", existing_seller_id)
-	slug_check = slug_query.execute()
-	if slug_check.data:
-		slug = f"{slug}-{message.from_user.id}"
 
 	seller_data = {
 		"name": message.from_user.full_name,
@@ -688,6 +683,12 @@ async def process_phone(message: Message, state: FSMContext):
 
 		if not result.data:
 			await message.answer("❌ Ошибка при создании магазина. Попробуйте ещё раз или обратитесь в поддержку.")
+			await state.clear()
+			return
+
+		saved_seller = result.data[0]
+		if not str(saved_seller.get("slug") or "").strip():
+			await message.answer("❌ База не подтвердила публичную ссылку магазина. Попробуйте ещё раз.")
 			await state.clear()
 			return
 	except Exception as e:

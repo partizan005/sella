@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-5.3: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-6: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -24,6 +24,8 @@ STAGE4_2_SQL = ROOT / "sql" / "20260726_stage4_2_exact_sku_inventory.sql"
 STAGE5_SQL = ROOT / "sql" / "20260726_stage5_verified_reviews.sql"
 STAGE5_1_SQL = ROOT / "sql" / "20260726_stage5_1_item_reviews_shared_stock.sql"
 STAGE5_3_SQL = ROOT / "sql" / "20260726_stage5_3_review_runtime_stability.sql"
+STAGE5_3_3_SQL = ROOT / "sql" / "20260727_stage5_3_3_review_stepwise_verification.sql"
+STAGE6_SQL = ROOT / "sql" / "20260727_stage6_unique_shop_slugs.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -249,8 +251,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.13.4"' not in api_text:
-    violations.append("bot/api.py: Stage 5.3.1 API version is not 3C.13.4")
+if 'API_VERSION = "3C.14.0"' not in api_text:
+    violations.append("bot/api.py: Stage 6 API version is not 3C.14.0")
 
 
 for required in (
@@ -335,6 +337,67 @@ else:
 if '"order_resolution": "order-id-or-checkout-id"' not in api_text:
     violations.append("bot/api.py: review order resolution health marker is missing")
 
+review_status_sql = ROOT / "sql" / "20260727_stage5_3_2_review_status_normalization.sql"
+if not review_status_sql.exists():
+    violations.append("missing Stage 5.3.2 review status normalization migration")
+else:
+    review_status_text = review_status_sql.read_text(encoding="utf-8")
+    for required in (
+        "regexp_replace(",
+        "'[^a-zа-яё]+'",
+        "in ('done', 'completed', 'выполнен')",
+        "nevo_save_verified_review",
+    ):
+        if required not in review_status_text:
+            violations.append(f"Stage 5.3.2 SQL missing: {required}")
+
+
+review_stepwise_sql = STAGE5_3_3_SQL
+if not review_stepwise_sql.exists():
+    violations.append("missing Stage 5.3.3 stepwise review verification migration")
+else:
+    review_stepwise_text = review_stepwise_sql.read_text(encoding="utf-8")
+    for required in (
+        "select o.*",
+        "normalized_status := regexp_replace",
+        "select exists (",
+        "has_order_item boolean",
+        "NEVO_ERROR:PRODUCT_NOT_IN_ORDER",
+    ):
+        if required not in review_stepwise_text:
+            violations.append(f"Stage 5.3.3 SQL missing: {required}")
+
+if not STAGE6_SQL.exists():
+    violations.append("missing Stage 6 unique shop slug migration")
+else:
+    stage6_sql = STAGE6_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "create or replace function public.nevo_slugify",
+        "pg_advisory_xact_lock",
+        "create unique index if not exists sellers_slug_lower_uidx",
+        "on public.sellers (lower(slug))",
+        "create or replace function public.nevo_enforce_unique_seller_slug",
+        "create trigger nevo_unique_seller_slug_trigger",
+        "sellers_slug_canonical_chk",
+    ):
+        if required not in stage6_sql:
+            violations.append(f"Stage 6 SQL missing: {required}")
+
+for required in (
+    "def _slugify_shop_name(value: str) -> str:",
+    "requested_slug = _slugify_shop_name(shop_name)",
+    "saved_slug = str(saved_seller.get(\"slug\") or \"\").strip()",
+    "slug_shape_ok",
+    '"slug_uniqueness": "database-trigger+case-insensitive-index"',
+):
+    if required not in api_text:
+        violations.append(f"Stage 6 API slug integrity missing: {required}")
+
+if 'select("id").eq("slug", slug)' in BOT_PATH.read_text(encoding="utf-8", errors="replace"):
+    violations.append("bot/bot.py: race-prone slug uniqueness pre-check returned")
+if "атомарно добавляет suffix" not in BOT_PATH.read_text(encoding="utf-8", errors="replace"):
+    violations.append("bot/bot.py: database slug authority marker is missing")
+
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
     for item in violations:
@@ -343,5 +406,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

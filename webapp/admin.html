@@ -11,17 +11,17 @@
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
     <script src="./js/api-client.js"></script>
-    <script src="./js/telegram-auth.js?v=3C.13.3"></script>
-    <script src="./js/runtime-stability.js?v=3C.13.3"></script>
+    <script src="./js/telegram-auth.js?v=3C.14.0"></script>
+    <script src="./js/runtime-stability.js?v=3C.14.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/admin.css">
-    <link rel="stylesheet" href="./css/admin-shell.css?v=3C.13.3">
+    <link rel="stylesheet" href="./css/admin-shell.css?v=3C.14.0">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.13.3">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.14.0">
 </head>
-<body class="admin-app admin-theme-light" data-admin-ui="3C.13.3">
+<body class="admin-app admin-theme-light" data-admin-ui="3C.14.0">
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
@@ -447,7 +447,7 @@
                         Проверьте соединение и повторите попытку.
                     </small>
                     <small class="admin-api-version" id="adminApiVersionText">
-                        Ожидаем API 3C.13.3
+                        Ожидаем API 3C.14.0
                     </small>
                 </div>
                 <button type="button" onclick="retrySellerProfile(this)">
@@ -2458,8 +2458,8 @@ function showSellerProfileError(message) {
     const apiVersion = document.getElementById('adminApiVersionText');
     if (apiVersion) {
         apiVersion.textContent = window.NEVO_ADMIN_API_VERSION
-            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.13.3'}`
-            : 'Ожидаем сервер API 3C.13.3';
+            ? `Сервер API: ${window.NEVO_ADMIN_API_VERSION} · UI ${window.NEVO_ADMIN_BUILD || '3C.14.0'}`
+            : 'Ожидаем сервер API 3C.14.0';
     }
 
     if (window.renderLucide) window.renderLucide();
@@ -5033,7 +5033,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.13.3';
+window.NEVO_ADMIN_BUILD = '3C.14.0';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')
