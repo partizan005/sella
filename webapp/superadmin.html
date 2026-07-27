@@ -13,11 +13,11 @@
     <script src="./js/runtime-stability.js?v=3C.13.3"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
-    <link rel="stylesheet" href="./css/superadmin.css?v=3C.13.3">
+    <link rel="stylesheet" href="./css/superadmin.css?v=3C.16.0">
     <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.13.3">
     <script src="./js/nevo-icons.js?v=3C.6.17" defer></script>
 </head>
-<body class="superadmin-app superadmin-theme-light" data-build="3C.13.3-superadmin">
+<body class="superadmin-app superadmin-theme-light" data-build="3C.16.0-superadmin">
 
 <div class="header">
     <div class="brand-lockup">
@@ -108,6 +108,21 @@
         </div>
         <div id="pendingList"><div class="empty">Загрузка...</div></div>
     </section>
+
+    <!-- ЖУРНАЛ БЕЗОПАСНОСТИ -->
+    <section class="tab-content" id="tab-audit" aria-labelledby="pageTitle">
+        <div class="attention-note audit-note">
+            <i data-lucide="shield-check"></i>
+            <span>Записи неизменяемые. Телефоны, адреса, токены и необработанные IP здесь не сохраняются.</span>
+        </div>
+        <div class="audit-toolbar">
+            <button class="btn btn-secondary" type="button" onclick="loadAuditLog(true)">
+                <i data-lucide="refresh-cw"></i>Обновить
+            </button>
+            <span id="auditCount">Последние 100 событий</span>
+        </div>
+        <div id="auditList"><div class="empty">Загрузка...</div></div>
+    </section>
 </main>
 
 <nav class="bottom-tabs" id="bottomTabs" aria-label="Навигация суперадминки" hidden>
@@ -123,6 +138,9 @@
     <button class="tab-btn" data-tab="pending" type="button" onclick="switchTab('pending')">
         <i data-lucide="user-round-check"></i><span>Заявки</span>
         <em class="nav-badge" id="navPendingBadge" hidden>0</em>
+    </button>
+    <button class="tab-btn" data-tab="audit" type="button" onclick="switchTab('audit')">
+        <i data-lucide="scroll-text"></i><span>Журнал</span>
     </button>
 </nav>
 
@@ -218,12 +236,14 @@
     let _sellersLoaded = false;
     let _pendingLoaded = false;
     let _allOrdersLoaded = false;
+    let _auditLoaded = false;
 
 const TAB_COPY = {
         overview: ['Панель управления', 'Обзор', 'Главные показатели и состояние платформы.'],
         sellers: ['Управление', 'Продавцы', 'Магазины, тарифы и статусы продавцов.'],
         orders: ['Операции', 'Заказы', 'Все заказы платформы в одном списке.'],
-        pending: ['Проверка', 'Заявки', 'Новые магазины, ожидающие решения.']
+        pending: ['Проверка', 'Заявки', 'Новые магазины, ожидающие решения.'],
+        audit: ['Безопасность', 'Журнал действий', 'Изменения продавцов, товаров, заказов и тарифов.']
     };
 
     function switchTab(tab) {
@@ -245,6 +265,7 @@ const TAB_COPY = {
         if (safeTab === 'sellers' && !_sellersLoaded) { _sellersLoaded = true; loadSellers(); }
         if (safeTab === 'pending' && !_pendingLoaded) { _pendingLoaded = true; loadPending(); }
         if (safeTab === 'orders' && !_allOrdersLoaded) { _allOrdersLoaded = true; loadAllOrders(); }
+        if (safeTab === 'audit' && !_auditLoaded) { _auditLoaded = true; loadAuditLog(); }
     }
 
 function formatPlan(plan) {
@@ -564,6 +585,118 @@ function renderSellers(sellers) {
             list.appendChild(card);
         });
     }
+
+
+const AUDIT_ACTION_LABELS = {
+    'media.upload': 'Загрузка файла',
+    'media.delete': 'Удаление файла',
+    'order.status_change': 'Статус заказа',
+    'product.create': 'Создание товара',
+    'product.update': 'Изменение товара',
+    'product.delete': 'Удаление товара',
+    'shop.profile_update': 'Профиль магазина',
+    'shop.logo_update': 'Логотип магазина',
+    'seller.approve': 'Одобрение продавца',
+    'seller.reject': 'Отклонение продавца',
+    'seller.block': 'Блокировка продавца',
+    'seller.unblock': 'Разблокировка продавца',
+    'seller.delete': 'Удаление продавца',
+    'seller.change_plan': 'Изменение тарифа',
+    'seller.registration_submitted': 'Заявка продавца',
+    'seller.reject_delete': 'Удаление отклонённой заявки',
+    'subscription.plan_changed': 'Ручное изменение тарифа',
+    'subscription.payment_applied': 'Применение оплаты',
+    'subscription.renewal_change': 'Автопродление подписки'
+};
+
+function formatAuditMetadata(metadata) {
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return '';
+    const pairs = Object.entries(metadata).slice(0, 12).map(([key, value]) => {
+        const rendered = Array.isArray(value)
+            ? value.join(', ')
+            : (value && typeof value === 'object')
+                ? JSON.stringify(value)
+                : String(value ?? '');
+        return `${key}: ${rendered}`;
+    });
+    return pairs.join(' · ').slice(0, 1200);
+}
+
+async function loadAuditLog(force = false) {
+    const list = document.getElementById('auditList');
+    if (!list) return;
+    if (force) _auditLoaded = true;
+    list.replaceChildren();
+    const loading = document.createElement('div');
+    loading.className = 'empty';
+    loading.textContent = 'Загрузка журнала...';
+    list.appendChild(loading);
+
+    try {
+        const result = await superadminRequest('audit');
+        const events = Array.isArray(result.events) ? result.events : [];
+        list.replaceChildren();
+        const count = document.getElementById('auditCount');
+        if (count) count.textContent = `Последние ${events.length} событий`;
+
+        if (!events.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty';
+            empty.textContent = 'Журнал пока пуст';
+            list.appendChild(empty);
+            return;
+        }
+
+        events.forEach(event => {
+            const card = document.createElement('article');
+            card.className = 'audit-card';
+
+            const head = document.createElement('div');
+            head.className = 'audit-card-head';
+            const title = document.createElement('strong');
+            title.textContent = AUDIT_ACTION_LABELS[event.action] || String(event.action || 'Событие');
+            const outcome = document.createElement('span');
+            outcome.className = `audit-outcome audit-outcome-${String(event.outcome || 'success')}`;
+            outcome.textContent = event.outcome === 'requested' ? 'Запрошено' : event.outcome === 'failure' ? 'Ошибка' : 'Выполнено';
+            head.append(title, outcome);
+
+            const meta = document.createElement('div');
+            meta.className = 'audit-card-meta';
+            const date = event.created_at ? new Date(event.created_at).toLocaleString('ru-RU') : '—';
+            const role = event.actor_role === 'superadmin' ? 'Суперадмин' : event.actor_role === 'seller' ? 'Продавец' : 'Система';
+            meta.textContent = `${date} · ${role} · ID ${String(event.actor_telegram_id || '—')}`;
+
+            const target = document.createElement('div');
+            target.className = 'audit-card-target';
+            const parts = [
+                event.entity_type ? `Объект: ${event.entity_type}` : '',
+                event.entity_id ? `№ ${event.entity_id}` : '',
+                event.seller_id ? `магазин ${event.seller_id}` : ''
+            ].filter(Boolean);
+            target.textContent = parts.join(' · ');
+
+            card.append(head, meta);
+            if (parts.length) card.appendChild(target);
+
+            const detailsText = formatAuditMetadata(event.metadata);
+            if (detailsText) {
+                const details = document.createElement('p');
+                details.className = 'audit-card-details';
+                details.textContent = detailsText;
+                card.appendChild(details);
+            }
+            list.appendChild(card);
+        });
+    } catch (error) {
+        console.error('[audit]', error);
+        list.replaceChildren();
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Не удалось загрузить журнал';
+        list.appendChild(empty);
+        showToast('Ошибка загрузки журнала');
+    }
+}
 
 
 async function callSellerAction(action, telegramId, extra = {}) {

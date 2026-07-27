@@ -30,7 +30,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.15.0"
+API_VERSION = "3C.16.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -808,6 +808,20 @@ async def media_upload(request):
         if total_usage + size_bytes > SELLER_MEDIA_TOTAL_MAX_BYTES:
             return web.json_response({"ok": False, "error": "Seller storage limit reached"}, status=413)
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="media.upload",
+            entity_type="media_asset",
+            outcome="requested",
+            metadata={"kind": kind, "size_bytes": size_bytes},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         object_path = (
             f"sellers/{seller_id}/{config['folder']}/"
             f"{uuid.uuid4().hex}.{config['extension']}"
@@ -839,6 +853,18 @@ async def media_upload(request):
             raise
 
         asset_id = record.data[0].get("id") if record.data else None
+        record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="media.upload",
+            entity_type="media_asset",
+            entity_id=asset_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"kind": kind, "size_bytes": size_bytes, "bucket": config["bucket"]},
+        )
         return web.json_response({
             "ok": True,
             "url": public_url,
@@ -884,6 +910,21 @@ async def media_delete(request):
             return web.json_response({"ok": False, "error": "Media is still in use"}, status=409)
 
         bucket, object_path = parsed
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller["id"],
+            action="media.delete",
+            entity_type="media_asset",
+            entity_id=hashlib.sha256(object_path.encode("utf-8")).hexdigest()[:24],
+            outcome="requested",
+            metadata={"bucket": bucket},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         await _remove_storage_object(bucket, object_path)
         (
             supabase.table("media_assets")
@@ -892,6 +933,18 @@ async def media_delete(request):
             .eq("bucket", bucket)
             .eq("object_path", object_path)
             .execute()
+        )
+        record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller["id"],
+            action="media.delete",
+            entity_type="media_asset",
+            entity_id=hashlib.sha256(object_path.encode("utf-8")).hexdigest()[:24],
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"bucket": bucket},
         )
         return web.json_response({"ok": True, "api_version": API_VERSION})
     except Exception as error:
@@ -948,6 +1001,106 @@ def _rpc_json_payload(response):
     if isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict):
         return data[0]
     return data if isinstance(data, dict) else {}
+
+
+_AUDIT_SENSITIVE_KEY_RE = re.compile(
+    r"(?:phone|address|token|secret|password|init[_-]?data|email|charge[_-]?id|"
+    r"payment[_-]?id|provider[_-]?id|object[_-]?path|raw|authorization|cookie)",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_audit_metadata(value, *, depth=0):
+    """Keep audit details useful while excluding secrets and private buyer data."""
+    if depth > 3:
+        return None
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, float):
+        return round(value, 4)
+    if isinstance(value, str):
+        return re.sub(r"[\x00-\x1f\x7f]+", " ", value).strip()[:240]
+    if isinstance(value, (list, tuple)):
+        return [
+            _sanitize_audit_metadata(item, depth=depth + 1)
+            for item in list(value)[:20]
+        ]
+    if isinstance(value, dict):
+        result = {}
+        for raw_key, raw_value in list(value.items())[:30]:
+            key = re.sub(r"[^a-zA-Z0-9._-]+", "_", str(raw_key or ""))[:80]
+            if not key or _AUDIT_SENSITIVE_KEY_RE.search(key):
+                continue
+            result[key] = _sanitize_audit_metadata(raw_value, depth=depth + 1)
+        return result
+    return str(value)[:240]
+
+
+def _audit_ip_hash(request):
+    address = client_ip(request)
+    if not address or address == "unknown":
+        return None
+    return _rate_limit_subject_hash("audit-ip", address)
+
+
+def record_audit_event(
+    request,
+    *,
+    actor_telegram_id,
+    actor_role,
+    action,
+    entity_type,
+    entity_id=None,
+    seller_id=None,
+    outcome="success",
+    request_id=None,
+    metadata=None,
+    required=False,
+):
+    """Append a sanitized immutable audit record through the service-only RPC."""
+    correlation_id = str(request_id or uuid.uuid4().hex)
+    try:
+        response = supabase.rpc(
+            "nevo_append_audit_log",
+            {
+                "p_actor_telegram_id": str(actor_telegram_id or "system"),
+                "p_actor_role": str(actor_role or "system"),
+                "p_seller_id": str(seller_id) if seller_id is not None else None,
+                "p_action": str(action or "unknown.action"),
+                "p_entity_type": str(entity_type or "unknown"),
+                "p_entity_id": str(entity_id) if entity_id is not None else None,
+                "p_outcome": str(outcome or "success"),
+                "p_request_id": correlation_id,
+                "p_ip_hash": _audit_ip_hash(request) if request is not None else None,
+                "p_metadata": _sanitize_audit_metadata(metadata or {}),
+            },
+        ).execute()
+        data = getattr(response, "data", response)
+        if isinstance(data, list) and len(data) == 1:
+            data = data[0]
+        if not data:
+            raise RuntimeError("Audit RPC returned no id")
+        return correlation_id
+    except Exception as error:
+        print(
+            f"[audit] write failed action={action} actor={actor_telegram_id}: {error}",
+            flush=True,
+        )
+        if required:
+            return None
+        return correlation_id
+
+
+def audit_unavailable_response():
+    return web.json_response(
+        {
+            "ok": False,
+            "error": "Журнал безопасности временно недоступен. Повторите позже.",
+            "code": "AUDIT_UNAVAILABLE",
+            "api_version": API_VERSION,
+        },
+        status=503,
+    )
 
 
 def _normalize_csv_options(value, *, max_items=50, max_length=50):
@@ -2030,6 +2183,21 @@ async def update_order_status(request):
                 "status": status,
             })
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=caller_telegram_id,
+            actor_role="superadmin" if str(caller_telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="order.status_change",
+            entity_type="order",
+            entity_id=order_id,
+            outcome="requested",
+            metadata={"from_status": old_status, "to_status": status},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         try:
             transition_response = supabase.rpc(
                 "nevo_transition_order_status",
@@ -2056,6 +2224,23 @@ async def update_order_status(request):
                 {"ok": False, "error": "Не удалось изменить статус заказа"},
                 status=500,
             )
+
+        record_audit_event(
+            request,
+            actor_telegram_id=caller_telegram_id,
+            actor_role="superadmin" if str(caller_telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="order.status_change",
+            entity_type="order",
+            entity_id=order_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={
+                "from_status": old_status,
+                "to_status": status,
+                "inventory_state": transition_result.get("inventory_state"),
+            },
+        )
 
         # «В сборку» — внутренний рабочий статус. Покупателя не беспокоим.
         buyer_id = order.get("buyer_telegram_id")
@@ -2244,6 +2429,26 @@ async def add_product(request):
                 status=400,
             )
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=tid,
+            actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller["id"],
+            action="product.create",
+            entity_type="product",
+            outcome="requested",
+            metadata={
+                "category": category,
+                "price": price,
+                "size_options": len(size_options),
+                "color_options": len(color_options),
+                "has_video": bool(video_url),
+            },
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         result = supabase.table("products").insert({
             "name": name,
             "price": price,
@@ -2280,6 +2485,18 @@ async def add_product(request):
             ).execute()
             raise
 
+        record_audit_event(
+            request,
+            actor_telegram_id=tid,
+            actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller["id"],
+            action="product.create",
+            entity_type="product",
+            entity_id=product_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"category": category, "price": price},
+        )
         return web.json_response({"ok": True, "id": product_id})
 
     except Exception as e:
@@ -2533,6 +2750,27 @@ async def update_product(request):
         if subcategory:
             subcategory = str(subcategory).strip()[:50] or None
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=tid,
+            actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="product.update",
+            entity_type="product",
+            entity_id=product_id,
+            outcome="requested",
+            metadata={
+                "old_price": old_price,
+                "new_price": price,
+                "inventory_replaced": replace_inventory,
+                "published_before": was_published,
+                "published_after": will_be_published,
+            },
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         # Inventory and option labels are replaced in one PostgreSQL
         # transaction before metadata is updated. Active reserved SKUs cannot be
         # removed by this RPC.
@@ -2587,6 +2825,23 @@ async def update_product(request):
                     .execute()
                 )
 
+        record_audit_event(
+            request,
+            actor_telegram_id=tid,
+            actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="product.update",
+            entity_type="product",
+            entity_id=product_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={
+                "old_price": old_price,
+                "new_price": price,
+                "inventory_replaced": replace_inventory,
+                "price_reduced": price_was_reduced,
+            },
+        )
         return web.json_response({
             "ok": True,
             "price_drop": price_was_reduced,
@@ -2644,6 +2899,21 @@ async def delete_product(request):
         if product.get("video_url"):
             media_urls.append(str(product["video_url"]))
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=tid,
+            actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="product.delete",
+            entity_type="product",
+            entity_id=product_id,
+            outcome="requested",
+            metadata={"media_count": len(set(media_urls))},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         try:
             supabase.table("products").delete().eq(
                 "id", product_id
@@ -2681,6 +2951,18 @@ async def delete_product(request):
                     flush=True,
                 )
 
+        record_audit_event(
+            request,
+            actor_telegram_id=tid,
+            actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="product.delete",
+            entity_type="product",
+            entity_id=product_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"media_cleanup_failed": cleanup_failed},
+        )
         return web.json_response({
             "ok": True,
             "media_cleanup_failed": cleanup_failed,
@@ -3575,7 +3857,7 @@ async def superadmin_data(request):
             return rate_limit_response()
 
         section = str(data.get("section") or "access").strip().lower()
-        allowed = {"access", "overview", "sellers", "pending", "orders", "online"}
+        allowed = {"access", "overview", "sellers", "pending", "orders", "online", "audit"}
         if section not in allowed:
             return web.json_response(
                 {"ok": False, "error": "Invalid section"},
@@ -3600,6 +3882,23 @@ async def superadmin_data(request):
             return web.json_response({
                 "ok": True,
                 "count": len(online_res.data or []),
+                "api_version": API_VERSION,
+            })
+
+        if section == "audit":
+            audit_res = (
+                supabase.table("audit_logs")
+                .select(
+                    "id,created_at,actor_telegram_id,actor_role,seller_id,"
+                    "action,entity_type,entity_id,outcome,request_id,metadata"
+                )
+                .order("id", desc=True)
+                .limit(100)
+                .execute()
+            )
+            return web.json_response({
+                "ok": True,
+                "events": audit_res.data or [],
                 "api_version": API_VERSION,
             })
 
@@ -3768,7 +4067,10 @@ async def seller_action(request):
         ):
             return rate_limit_response()
 
-        action = data.get("action")
+        action = str(data.get("action") or "").strip().lower()
+        allowed_actions = {"approve", "reject", "block", "unblock", "delete", "change_plan"}
+        if action not in allowed_actions:
+            return web.json_response({"ok": False, "error": "Unknown action"}, status=400)
         telegram_id = str(data.get("telegram_id", "")).strip()
         if not telegram_id:
             return web.json_response({"ok": False, "error": "Missing telegram_id"}, status=400)
@@ -3778,6 +4080,21 @@ async def seller_action(request):
         if not check.data:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=404)
         seller = check.data[0]
+
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=admin_id,
+            actor_role="superadmin",
+            seller_id=seller["id"],
+            action=f"seller.{action}",
+            entity_type="seller",
+            entity_id=seller["id"],
+            outcome="requested",
+            metadata={"target_status": action, "plan": data.get("plan")},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
 
         if action == "approve":
             supabase.table("sellers").update({
@@ -3829,6 +4146,18 @@ async def seller_action(request):
         else:
             return web.json_response({"ok": False, "error": "Unknown action"}, status=400)
 
+        record_audit_event(
+            request,
+            actor_telegram_id=admin_id,
+            actor_role="superadmin",
+            seller_id=seller["id"],
+            action=f"seller.{action}",
+            entity_type="seller",
+            entity_id=seller["id"],
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"plan": data.get("plan")},
+        )
         return web.json_response({"ok": True})
 
     except Exception as e:
@@ -4758,6 +5087,21 @@ async def manage_subscription_renewal(request):
                 status=409,
             )
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="seller",
+            seller_id=seller["id"],
+            action="subscription.renewal_change",
+            entity_type="subscription",
+            entity_id=seller["id"],
+            outcome="requested",
+            metadata={"renewal_enabled": action == "enable", "plan": recurring.get("plan")},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         is_canceled = action == "cancel"
         timeout = aiohttp.ClientTimeout(total=15)
         async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -4794,6 +5138,18 @@ async def manage_subscription_renewal(request):
             .execute()
         )
 
+        record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="seller",
+            seller_id=seller["id"],
+            action="subscription.renewal_change",
+            entity_type="subscription",
+            entity_id=seller["id"],
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"renewal_enabled": not is_canceled, "plan": recurring.get("plan")},
+        )
         return web.json_response({
             "ok": True,
             "auto_renew_enabled": not is_canceled,
@@ -4858,6 +5214,25 @@ async def update_shop(request):
             "pickup_address": pickup_address,
             "slug":           requested_slug,
         }
+
+        changed_fields = [
+            field for field, value in update_payload.items()
+            if (seller.get(field) or None) != (value or None)
+        ]
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="shop.profile_update",
+            entity_type="seller",
+            entity_id=seller_id,
+            outcome="requested",
+            metadata={"changed_fields": changed_fields},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
 
         supabase.table("sellers").update(update_payload).eq(
             "id", seller_id
@@ -4931,6 +5306,18 @@ async def update_shop(request):
             f"[update_shop] saved seller_id={seller_id} shop_name={shop_name} slug={saved_slug}",
             flush=True,
         )
+        record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="shop.profile_update",
+            entity_type="seller",
+            entity_id=seller_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={"changed_fields": changed_fields, "slug_changed": saved_slug != str(seller.get("slug") or "")},
+        )
         return web.json_response({
             "ok": True,
             "slug": saved_slug,
@@ -4970,6 +5357,21 @@ async def update_logo(request):
         ):
             return web.json_response({"ok": False, "error": "Invalid logo url"}, status=400)
 
+        audit_request_id = record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="shop.logo_update",
+            entity_type="seller",
+            entity_id=seller_id,
+            outcome="requested",
+            metadata={},
+            required=True,
+        )
+        if not audit_request_id:
+            return audit_unavailable_response()
+
         supabase.table("sellers").update({"logo": logo_url}).eq(
             "id", seller_id
         ).execute()
@@ -4988,6 +5390,18 @@ async def update_logo(request):
                 {"ok": False, "error": "Logo save was not confirmed"},
                 status=500,
             )
+        record_audit_event(
+            request,
+            actor_telegram_id=telegram_id,
+            actor_role="superadmin" if str(telegram_id) == str(ADMIN_CHAT_ID) else "seller",
+            seller_id=seller_id,
+            action="shop.logo_update",
+            entity_type="seller",
+            entity_id=seller_id,
+            outcome="success",
+            request_id=audit_request_id,
+            metadata={},
+        )
         return web.json_response({
             "ok": True,
             "seller": saved_seller,
@@ -5363,6 +5777,12 @@ async def health(request):
             "slug_uniqueness": "database-trigger+case-insensitive-index",
             "slug_generation": "canonical-base+atomic-suffix",
         },
+        "audit_log": {
+            "mode": "append-only-service-rpc",
+            "browser_access": "denied",
+            "privacy": "sanitized-metadata+hashed-ip",
+            "viewer": "superadmin-only",
+        },
         "rate_limits": {
             "backend": "atomic-postgres-fixed-window",
             "fallback": "in-process-emergency",
@@ -5391,7 +5811,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs rate-limit=postgres-distributed+trusted-proxy reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs rate-limit=postgres-distributed+trusted-proxy audit=append-only+sanitized+superadmin-only reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )
 

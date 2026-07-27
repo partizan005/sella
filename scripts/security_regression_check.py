@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-7: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-8: private data, media, and reviews stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -27,6 +27,7 @@ STAGE5_3_SQL = ROOT / "sql" / "20260726_stage5_3_review_runtime_stability.sql"
 STAGE5_3_3_SQL = ROOT / "sql" / "20260727_stage5_3_3_review_stepwise_verification.sql"
 STAGE6_SQL = ROOT / "sql" / "20260727_stage6_unique_shop_slugs.sql"
 STAGE7_SQL = ROOT / "sql" / "20260727_stage7_distributed_rate_limits.sql"
+STAGE8_SQL = ROOT / "sql" / "20260727_stage8_append_only_audit_log.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -43,6 +44,10 @@ FORBIDDEN = {
     ),
     "direct browser access to reviews": re.compile(
         r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]reviews['\"]\s*\)",
+        re.IGNORECASE,
+    ),
+    "direct browser access to audit logs": re.compile(
+        r"\b(?:db|supabase)\s*\.\s*from\s*\(\s*['\"]audit_logs['\"]\s*\)",
         re.IGNORECASE,
     ),
     "direct browser access to Supabase Storage": re.compile(
@@ -252,8 +257,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.15.0"' not in api_text:
-    violations.append("bot/api.py: Stage 7 API version is not 3C.15.0")
+if 'API_VERSION = "3C.16.0"' not in api_text:
+    violations.append("bot/api.py: Stage 8 API version is not 3C.16.0")
 
 
 for required in (
@@ -441,6 +446,79 @@ if 'f"ip:{client_ip(request)}"' in api_text:
 if 'f"heartbeat:{user_id}"' not in api_text:
     violations.append("bot/api.py: heartbeat is not rate-limited by verified Telegram identity")
 
+if not STAGE8_SQL.exists():
+    violations.append("missing Stage 8 append-only audit migration")
+else:
+    stage8_sql = STAGE8_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "create table if not exists public.audit_logs",
+        "alter table public.audit_logs enable row level security",
+        "revoke all on table public.audit_logs from public, anon, authenticated",
+        "create or replace function public.nevo_append_audit_log",
+        "create trigger nevo_audit_logs_immutable",
+        "before update or delete on public.audit_logs",
+        "NEVO_ERROR:AUDIT_LOG_IMMUTABLE",
+        "grant execute on function public.nevo_append_audit_log",
+        "to service_role",
+        "audit_logs_metadata_size_chk",
+    ):
+        if required not in stage8_sql:
+            violations.append(f"Stage 8 SQL missing: {required}")
+
+for required in (
+    "def record_audit_event(",
+    '"nevo_append_audit_log"',
+    "_AUDIT_SENSITIVE_KEY_RE",
+    "def _audit_ip_hash(request):",
+    "audit_unavailable_response",
+    'action="media.upload"',
+    'action="media.delete"',
+    'action="order.status_change"',
+    'action="product.create"',
+    'action="product.update"',
+    'action="product.delete"',
+    'action="shop.profile_update"',
+    'action="shop.logo_update"',
+    'action=f"seller.{action}"',
+    '"mode": "append-only-service-rpc"',
+    '"viewer": "superadmin-only"',
+):
+    if required not in api_text:
+        violations.append(f"Stage 8 API audit integrity missing: {required}")
+
+bot_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
+for required in (
+    "def record_bot_audit_event(",
+    '"nevo_append_audit_log"',
+    'action="seller.registration_submitted"',
+    'action="seller.approve"',
+    'action="seller.reject_delete"',
+    'action="subscription.plan_changed"',
+    'action="subscription.payment_applied"',
+):
+    if required not in bot_text:
+        violations.append(f"Stage 8 bot audit integrity missing: {required}")
+
+for forbidden in (
+    '"p_phone"',
+    '"p_address"',
+    '"p_init_data"',
+    '"p_token"',
+    '"p_payment_charge_id"',
+):
+    if forbidden in api_text or forbidden in bot_text:
+        violations.append(f"Stage 8 audit payload may expose sensitive field: {forbidden}")
+
+for required in (
+    'id="tab-audit"',
+    "loadAuditLog",
+    "AUDIT_ACTION_LABELS",
+    "Записи неизменяемые",
+    'data-tab="audit"',
+):
+    if required not in superadmin_text:
+        violations.append(f"Stage 8 superadmin audit viewer missing: {required}")
+
 # Every public route except the health probe must declare an endpoint-specific
 # limiter in its handler. This guard prevents a future endpoint from silently
 # bypassing the distributed limiter.
@@ -467,5 +545,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

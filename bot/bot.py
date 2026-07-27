@@ -8,6 +8,7 @@ import asyncio
 import os
 import re
 import hmac
+import uuid
 import aiohttp
 from datetime import datetime, timedelta, timezone
 from supabase import create_client
@@ -22,7 +23,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.0"
+BOT_BUILD = "3C.8.1"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"
@@ -81,6 +82,69 @@ bot = Bot(token=TOKEN)
 storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+_AUDIT_SENSITIVE_KEY_RE = re.compile(
+	r"(?:phone|address|token|secret|password|init[_-]?data|email|charge[_-]?id|"
+	r"payment[_-]?id|provider[_-]?id|authorization|cookie)",
+	re.IGNORECASE,
+)
+
+
+def _sanitize_audit_metadata(value, depth=0):
+	if depth > 3:
+		return None
+	if value is None or isinstance(value, (bool, int)):
+		return value
+	if isinstance(value, float):
+		return round(value, 4)
+	if isinstance(value, str):
+		return re.sub(r"[\x00-\x1f\x7f]+", " ", value).strip()[:240]
+	if isinstance(value, (list, tuple)):
+		return [_sanitize_audit_metadata(item, depth + 1) for item in list(value)[:20]]
+	if isinstance(value, dict):
+		result = {}
+		for raw_key, raw_value in list(value.items())[:30]:
+			key = re.sub(r"[^a-zA-Z0-9._-]+", "_", str(raw_key or ""))[:80]
+			if not key or _AUDIT_SENSITIVE_KEY_RE.search(key):
+				continue
+			result[key] = _sanitize_audit_metadata(raw_value, depth + 1)
+		return result
+	return str(value)[:240]
+
+
+def record_bot_audit_event(
+	*,
+	actor_telegram_id,
+	actor_role,
+	action,
+	entity_type,
+	entity_id=None,
+	seller_id=None,
+	outcome="success",
+	request_id=None,
+	metadata=None,
+):
+	try:
+		response = supabase.rpc(
+			"nevo_append_audit_log",
+			{
+				"p_actor_telegram_id": str(actor_telegram_id or "system"),
+				"p_actor_role": str(actor_role or "system"),
+				"p_seller_id": str(seller_id) if seller_id is not None else None,
+				"p_action": str(action),
+				"p_entity_type": str(entity_type),
+				"p_entity_id": str(entity_id) if entity_id is not None else None,
+				"p_outcome": str(outcome),
+				"p_request_id": str(request_id or uuid.uuid4().hex),
+				"p_ip_hash": None,
+				"p_metadata": _sanitize_audit_metadata(metadata or {}),
+			},
+		).execute()
+		return getattr(response, "data", response)
+	except Exception as error:
+		print(f"[bot_audit] write failed action={action}: {error}", flush=True)
+		return None
+
 
 PRODUCT_LIMITS = {
     "free": 5,
@@ -691,6 +755,15 @@ async def process_phone(message: Message, state: FSMContext):
 			await message.answer("❌ База не подтвердила публичную ссылку магазина. Попробуйте ещё раз.")
 			await state.clear()
 			return
+		record_bot_audit_event(
+			actor_telegram_id=message.from_user.id,
+			actor_role="seller",
+			seller_id=saved_seller.get("id"),
+			action="seller.registration_submitted",
+			entity_type="seller",
+			entity_id=saved_seller.get("id"),
+			metadata={"created": not bool(existing_seller_id), "slug": saved_seller.get("slug")},
+		)
 	except Exception as e:
 		await message.answer(f"❌ Ошибка: {str(e)}\n\nПопробуйте ещё раз.")
 		await state.clear()
@@ -728,11 +801,22 @@ async def activate_subscription(message: Message):
 		return
 	telegram_id = parts[2] 
 	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+	target = supabase.table("sellers").select("id,plan").eq("telegram_id", telegram_id).limit(1).execute()
+	target_seller = target.data[0] if target.data else {}
 	supabase.table("sellers").update({
 		"plan": plan,
 		"plan_expires_at": expires_at,
 		"active": True
 	}).eq("telegram_id", telegram_id).execute()
+	record_bot_audit_event(
+		actor_telegram_id=message.from_user.id,
+		actor_role="superadmin",
+		seller_id=target_seller.get("id"),
+		action="subscription.plan_changed",
+		entity_type="seller",
+		entity_id=target_seller.get("id"),
+		metadata={"from_plan": target_seller.get("plan"), "to_plan": plan, "source": "bot_command"},
+	)
 	await bot.send_message(
 		int(telegram_id),
 		f"🎉 Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован!\n\n"
@@ -748,6 +832,16 @@ async def approve_seller(message: Message):
 	telegram_id = message.text.split("_")[1]
 	supabase.table("sellers").update({"status": "active", "active": True}).eq("telegram_id", telegram_id).execute()
 	result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
+	seller_for_audit = result.data[0] if result.data else {}
+	record_bot_audit_event(
+		actor_telegram_id=message.from_user.id,
+		actor_role="superadmin",
+		seller_id=seller_for_audit.get("id"),
+		action="seller.approve",
+		entity_type="seller",
+		entity_id=seller_for_audit.get("id"),
+		metadata={"source": "bot_command"},
+	)
 	seller = result.data[0] if result.data else None
 	shop_url = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{seller['slug']}" if seller and seller.get('slug') else "https://t.me/nevo_app_bot/nevo"
 	await bot.send_message(
@@ -765,7 +859,18 @@ async def reject_seller(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
 		return
 	telegram_id = message.text.split("_")[1]
+	target = supabase.table("sellers").select("id").eq("telegram_id", telegram_id).limit(1).execute()
+	target_seller_id = target.data[0].get("id") if target.data else None
 	supabase.table("sellers").delete().eq("telegram_id", telegram_id).execute()
+	record_bot_audit_event(
+		actor_telegram_id=message.from_user.id,
+		actor_role="superadmin",
+		seller_id=target_seller_id,
+		action="seller.reject_delete",
+		entity_type="seller",
+		entity_id=target_seller_id,
+		metadata={"source": "bot_command"},
+	)
 	await bot.send_message(
 		int(telegram_id),
 		"❌ К сожалению, ваша заявка отклонена.\n"
@@ -1149,6 +1254,21 @@ async def successful_payment(message: Message):
 			})
 			.eq("payment_key", payment_key)
 			.execute()
+		)
+		record_bot_audit_event(
+			actor_telegram_id=telegram_id,
+			actor_role="seller",
+			seller_id=seller.get("id"),
+			action="subscription.payment_applied",
+			entity_type="subscription",
+			entity_id=seller.get("id"),
+			metadata={
+				"plan": plan,
+				"billing_period": billing_period,
+				"stars": offer["stars"],
+				"recurring": is_recurring,
+				"test_mode": is_test,
+			},
 		)
 	except Exception as error:
 		print(f"Subscription activation error: {error}", flush=True)

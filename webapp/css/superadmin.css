@@ -261,7 +261,7 @@ select { width: 100%; min-height: 42px; padding: 0 12px; outline: none; border: 
     z-index: 300;
     min-height: 67px;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 3px;
     padding: 5px;
     border: 1px solid var(--sa-border);
@@ -309,3 +309,20 @@ svg.lucide { fill: none; stroke: currentColor; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* Stage 8: append-only audit journal */
+.audit-note { margin-bottom: 12px; }
+.audit-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.audit-toolbar span { color: var(--sa-muted); font-size: 9px; font-weight: 750; }
+#auditList { display: grid; gap: 9px; }
+.audit-card { padding: 13px; border: 1px solid var(--sa-border); border-radius: 16px; background: var(--sa-surface); box-shadow: 0 6px 18px rgba(28,31,51,.04); }
+.audit-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.audit-card-head strong { min-width: 0; overflow: hidden; color: var(--sa-text); font-size: 11px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.audit-outcome { flex: 0 0 auto; min-height: 22px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; font-size: 8px; font-weight: 850; }
+.audit-outcome-success { color: #258B61; background: #EAF7F1; }
+.audit-outcome-requested { color: #946017; background: #FFF0D8; }
+.audit-outcome-failure { color: #B84D5B; background: #FDECEF; }
+.audit-card-meta, .audit-card-target { margin-top: 7px; color: var(--sa-muted); font-size: 8.5px; font-weight: 650; line-height: 1.4; }
+.audit-card-target { color: var(--sa-text-soft); }
+.audit-card-details { margin-top: 9px; padding: 9px 10px; border-radius: 11px; color: var(--sa-text-soft); background: var(--sa-surface-soft); font-size: 8.5px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
