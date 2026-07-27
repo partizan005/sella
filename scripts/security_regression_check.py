@@ -249,8 +249,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.13.3"' not in api_text:
-    violations.append("bot/api.py: Stage 5.3 API version is not 3C.13.3")
+if 'API_VERSION = "3C.13.4"' not in api_text:
+    violations.append("bot/api.py: Stage 5.3.1 API version is not 3C.13.4")
 
 
 for required in (
@@ -316,6 +316,24 @@ if "superadmin-app" not in superadmin_text or "disableVerticalSwipes: true" not 
     violations.append("webapp/superadmin.html: stable Telegram runtime is not enabled")
 if "submitReviewButton" not in index_text or "waitForTelegramSession({ timeoutMs: 5000 })" not in index_text:
     violations.append("webapp/index.html: review save does not await Telegram session or lock duplicate submits")
+
+
+review_resolution_sql = ROOT / "sql" / "20260727_stage5_3_1_review_order_resolution.sql"
+if not review_resolution_sql.exists():
+    violations.append("missing Stage 5.3.1 review order resolution migration")
+else:
+    review_resolution_text = review_resolution_sql.read_text(encoding="utf-8")
+    for required in (
+        "o.id::text = p_order_id",
+        "o.checkout_id::text = p_order_id",
+        "resolved_order_id",
+        "source_order_id = resolved_order_id",
+    ):
+        if required not in review_resolution_text:
+            violations.append(f"Stage 5.3.1 SQL missing: {required}")
+
+if '"order_resolution": "order-id-or-checkout-id"' not in api_text:
+    violations.append("bot/api.py: review order resolution health marker is missing")
 
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)

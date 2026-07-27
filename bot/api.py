@@ -20,7 +20,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 
-API_VERSION = "3C.13.3"
+API_VERSION = "3C.13.4"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -2590,7 +2590,11 @@ async def submit_review(request):
             payload = _rpc_json_payload(response)
         except Exception as rpc_error:
             status, message = _review_rpc_error(rpc_error)
-            print(f"[submit_review] rpc error: {rpc_error}", flush=True)
+            print(
+                f"[submit_review] rpc error: buyer={buyer_telegram_id} "
+                f"order={order_id} product={product_id} error={rpc_error}",
+                flush=True,
+            )
             return web.json_response({"ok": False, "error": message}, status=status)
 
         return web.json_response({
@@ -5026,6 +5030,7 @@ async def health(request):
             "public_reads": "sanitized-backend",
             "editing": "owner-upsert",
             "identity_storage": "telegram-id-text",
+            "order_resolution": "order-id-or-checkout-id",
         },
         "ui": {
             "review_rating": "interactive-stars",
@@ -5039,7 +5044,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked+text-identity ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )
 
