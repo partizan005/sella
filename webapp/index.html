@@ -9,11 +9,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
-    <script src="./js/config.js?v=3C.19.3"></script>
-    <script src="./js/security.js?v=3C.19.3"></script>
-    <script src="./js/api-client.js?v=3C.19.3"></script>
-    <script src="./js/telegram-auth.js?v=3C.19.3"></script>
-    <script src="./js/runtime-stability.js?v=3C.19.3"></script>
+    <script src="./js/config.js?v=3C.19.4"></script>
+    <script src="./js/security.js?v=3C.19.4"></script>
+    <script src="./js/api-client.js?v=3C.19.4"></script>
+    <script src="./js/telegram-auth.js?v=3C.19.4"></script>
+    <script src="./js/runtime-stability.js?v=3C.19.4"></script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
@@ -57,7 +57,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.19.3-runtime">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.19.4-runtime">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -1011,12 +1011,41 @@
 
     <script>
         // ===== ИНИЦИАЛИЗАЦИЯ =====
-        const tg = initTelegramWebApp({
+        let tg = initTelegramWebApp({
             expand: true,
             disableVerticalSwipes: true,
             hideBackButton: true
         });
         let tgUserId = getTelegramUserId();
+
+        function getMarketplaceWebApp() {
+            return window.NEVO_TELEGRAM?.webApp || tg || null;
+        }
+
+        async function refreshMarketplaceTelegramContext(options = {}) {
+            const initData = getTelegramInitData()
+                || await waitForTelegramSession({ timeoutMs: options.timeoutMs || 8000 });
+            const currentWebApp = initTelegramWebApp({
+                expand: true,
+                disableVerticalSwipes: true,
+                hideBackButton: true
+            }) || getMarketplaceWebApp();
+            if (currentWebApp) tg = currentWebApp;
+            tgUserId = getTelegramUserId();
+            syncAddToHomeAvailability();
+            return {
+                initData,
+                user: getTelegramUser(),
+                userId: tgUserId,
+                webApp: tg
+            };
+        }
+
+        const marketplaceTelegramContextPromise = refreshMarketplaceTelegramContext({ timeoutMs: 8000 })
+            .catch(error => {
+                console.warn('[marketplace] Telegram session recovery failed:', error);
+                return { initData: '', user: null, userId: null, webApp: getMarketplaceWebApp() };
+            });
         
         function resetBackButton() {
             const backButton = tg?.BackButton;
@@ -1096,6 +1125,7 @@ setTimeout(async () => {
 const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
 const CART_STORAGE_KEY = 'nevo_cart_v1';
 const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
+let favorites = [];
 
 function readCachedFavorites() {
     try {
@@ -2028,7 +2058,11 @@ loadOrderHistory();
     currentProduct = null;
     updatePage('profilePage');
 
-    const tgU = getTelegramUser();
+    const telegramContext = await marketplaceTelegramContextPromise;
+    const profileInitData = telegramContext.initData
+        || getTelegramInitData()
+        || await waitForTelegramSession({ timeoutMs: 8000 });
+    const tgU = getTelegramUser() || telegramContext.user;
     if (tgU) {
         const nameEl = document.getElementById('profileName');
         const usernameEl = document.getElementById('profileUsername');
@@ -2038,12 +2072,9 @@ loadOrderHistory();
         if (avatarEl) avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
     }
 
-  // Telegram WebView may expose initData after the first frame. Wait for the
-  // verified session before deciding whether seller/admin controls are available.
-  const profileInitData = getTelegramInitData()
-      || await waitForTelegramSession({ timeoutMs: 5000 });
+  // Only validated initData is authoritative. Client-side user parsing may be
+  // late or unavailable and must never suppress backend session verification.
   if (!tgUserId) tgUserId = getTelegramUserId();
-  const uid = tgUserId;
 
     // Seller and superadmin controls come from one backend-verified session.
     // Browser-side Telegram IDs are never an authorization source.
@@ -2052,7 +2083,7 @@ loadOrderHistory();
     if (superAdminBlock) superAdminBlock.style.display = 'none';
     if (sellerBlock) sellerBlock.style.display = 'none';
 
-    if (uid && profileInitData) {
+    if (profileInitData) {
         try {
             const sellerResponse = await apiFetch('/session-context', {
                 method: 'POST',
@@ -2063,6 +2094,10 @@ loadOrderHistory();
             if (!sellerResponse.ok || !sellerPayload?.ok) {
                 throw new Error(sellerPayload?.error || `HTTP ${sellerResponse.status}`);
             }
+
+            tgUserId = sellerPayload.telegram_id
+                ? String(sellerPayload.telegram_id)
+                : (getTelegramUserId() || tgUserId);
 
             if (superAdminBlock) {
                 superAdminBlock.style.display = sellerPayload.is_superadmin === true
@@ -2111,7 +2146,19 @@ loadOrderHistory();
                         <div class="profile-row-arrow">›</div>
                     </div>`;
             }
-        } catch(e) {}
+        } catch (error) {
+            console.error('[profile] verified session context failed:', error);
+            const usernameEl = document.getElementById('profileUsername');
+            if (usernameEl && !usernameEl.textContent) {
+                usernameEl.textContent = 'Не удалось подтвердить Telegram-сессию';
+            }
+        }
+    } else {
+        console.warn('[profile] Telegram initData is unavailable');
+        const usernameEl = document.getElementById('profileUsername');
+        if (usernameEl && !usernameEl.textContent) {
+            usernameEl.textContent = 'Откройте NEVO через кнопку бота';
+        }
     }
 
     renderThemePicker();
@@ -2542,20 +2589,23 @@ function openSearchResult(index) {
     }
 }
 function addToHomeScreen() {
-    if (tg.addToHomeScreen) {
-        tg.addToHomeScreen();
+    const webApp = getMarketplaceWebApp();
+    if (typeof webApp?.addToHomeScreen === 'function') {
+        webApp.addToHomeScreen();
     } else {
         showToast('Обновите Telegram для использования этой функции');
     }
 }
 
-// Показываем кнопку только если функция поддерживается
-(function() {
+function syncAddToHomeAvailability() {
     const row = document.getElementById('addToHomeRow');
-    if (row && tg.addToHomeScreen) {
-        row.style.display = 'flex';
-    }
-})();
+    if (!row) return;
+    const webApp = getMarketplaceWebApp();
+    row.style.display = typeof webApp?.addToHomeScreen === 'function' ? 'flex' : 'none';
+}
+
+// Public catalog startup must never depend on Telegram SDK availability.
+syncAddToHomeAvailability();
 
 let _shopSubscribed = false;
 let _shopSellerId = null;
@@ -2888,10 +2938,15 @@ function _updateThemeToggleUI(isDark) {
 }
 
 function applyTheme(theme) {
-    const saved = theme || localStorage.getItem('nevo_theme') || 'theme-neutral';
+    let saved = theme || 'theme-neutral';
+    try {
+        if (!theme) saved = localStorage.getItem('nevo_theme') || saved;
+        else localStorage.setItem('nevo_theme', saved);
+    } catch (error) {
+        console.warn('[theme] local storage unavailable:', error);
+    }
     document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
     document.body.classList.add(saved);
-    if (theme) localStorage.setItem('nevo_theme', saved);
     _updateThemeToggleUI(saved === 'theme-dark-premium');
 }
 
@@ -2900,7 +2955,8 @@ function toggleTheme(isDark) {
 }
 
 function renderThemePicker() {
-    const saved = localStorage.getItem('nevo_theme') || 'theme-neutral';
+    let saved = 'theme-neutral';
+    try { saved = localStorage.getItem('nevo_theme') || saved; } catch (_) {}
     _updateThemeToggleUI(saved === 'theme-dark-premium');
 }
 
@@ -2987,7 +3043,17 @@ if (startParam?.startsWith('shop_')) {
     if (tsb) tsb.style.display = 'none';
 }
 
-loadCatalog().then(() => {
+async function bootstrapMarketplace() {
+    try {
+        await loadCatalog();
+    } catch (error) {
+        console.error('[marketplace] catalog bootstrap failed:', error);
+        window._catalog = [];
+        window._variantInventoryUnavailable = true;
+        try { renderCategoryCounts(); } catch (_) {}
+        try { renderHomePicks([]); } catch (_) {}
+        showToast('Каталог временно недоступен');
+    }
 
     const pageParam = new URLSearchParams(window.location.search).get('page');
     if (pageParam === 'profile') {
@@ -3034,6 +3100,11 @@ loadCatalog().then(() => {
     if (startParam) {
         console.log('STARTAPP:', startParam);
     }
+}
+
+bootstrapMarketplace().catch(error => {
+    console.error('[marketplace] fatal bootstrap error:', error);
+    try { showToast('Не удалось запустить каталог'); } catch (_) {}
 });
 
 

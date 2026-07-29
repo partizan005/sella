@@ -103,6 +103,43 @@ if "window.supabase" in index_text or "createClient(SUPABASE_URL, SUPABASE_KEY)"
     violations.append("webapp/index.html: dead buyer Supabase client can stop catalog startup")
 if "'/session-context'" not in index_text:
     violations.append("webapp/index.html: profile does not use backend-verified session context")
+
+# Stage 12.3.4: buyer startup must remain independent from optional Telegram
+# capabilities and from the asynchronous favorites request.
+for required in (
+    "let favorites = [];",
+    "function getMarketplaceWebApp()",
+    "const marketplaceTelegramContextPromise =",
+    "if (profileInitData) {",
+    "async function bootstrapMarketplace()",
+    "syncAddToHomeAvailability();",
+):
+    if required not in index_text:
+        violations.append(f"Stage 12.3.4 marketplace runtime guard missing: {required}")
+
+for forbidden in (
+    "if (uid && profileInitData)",
+    "if (tg.addToHomeScreen)",
+    "if (row && tg.addToHomeScreen)",
+):
+    if forbidden in index_text:
+        violations.append(f"Stage 12.3.4 marketplace fatal/racy pattern returned: {forbidden}")
+
+favorites_declaration = index_text.find("let favorites = [];")
+favorites_loader = index_text.find("async function loadFavorites()")
+catalog_boot = index_text.find("bootstrapMarketplace().catch")
+if not (0 <= favorites_declaration < favorites_loader < catalog_boot):
+    violations.append("Stage 12.3.4: favorites state is not initialized before concurrent startup")
+
+try:
+    profile_body = index_text.split("async function openProfile()", 1)[1].split(
+        "function openSellerLink", 1
+    )[0]
+except IndexError:
+    profile_body = ""
+    violations.append("Stage 12.3.4: marketplace profile boundary not found")
+if "[profile] verified session context failed:" not in profile_body:
+    violations.append("Stage 12.3.4: marketplace profile still hides verified auth errors")
 if "checkout_id:" not in index_text or "getStableCheckoutId" not in index_text:
     violations.append("webapp/index.html: checkout retry idempotency is missing")
 
