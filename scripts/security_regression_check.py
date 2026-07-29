@@ -97,10 +97,22 @@ for path in WEBAPP.rglob("*"):
             violations.append(f"{path.relative_to(ROOT)}:{line}: {label}")
 
 index_text = (WEBAPP / "index.html").read_text(encoding="utf-8", errors="replace")
+if "cdn.jsdelivr.net/npm/@supabase/supabase-js" in index_text:
+    violations.append("webapp/index.html: buyer runtime still depends on external Supabase SDK")
+if "window.supabase" in index_text or "createClient(SUPABASE_URL, SUPABASE_KEY)" in index_text:
+    violations.append("webapp/index.html: dead buyer Supabase client can stop catalog startup")
+if "'/session-context'" not in index_text:
+    violations.append("webapp/index.html: profile does not use backend-verified session context")
 if "checkout_id:" not in index_text or "getStableCheckoutId" not in index_text:
     violations.append("webapp/index.html: checkout retry idempotency is missing")
 
 api_text = API_PATH.read_text(encoding="utf-8", errors="replace")
+if "async def session_context(request):" not in api_text:
+    violations.append("bot/api.py: verified session context endpoint is missing")
+if 'app.router.add_post("/session-context", session_context)' not in api_text:
+    violations.append("bot/api.py: session context route is missing")
+if "GET, POST, OPTIONS" not in api_text:
+    violations.append("bot/api.py: CORS does not allow public GET routes")
 try:
     send_order_body = api_text.split("async def send_order(request):", 1)[1].split(
         "PUBLIC_PRODUCT_FIELDS =", 1

@@ -76,7 +76,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.19.1"
+API_VERSION = "3C.19.2"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -379,7 +379,7 @@ async def cors_middleware(request, handler):
             response = await handler(request)
         allowed = origin if origin in ALLOWED_ORIGINS else 'https://sella-chi.vercel.app'
         response.headers['Access-Control-Allow-Origin'] = allowed
-        response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+        response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
         response.headers['Access-Control-Allow-Headers'] = (
             'Content-Type, X-Telegram-Init-Data, X-Seller-Id, X-Media-Kind'
         )
@@ -2251,6 +2251,58 @@ async def public_catalog(request):
             {
                 "ok": False,
                 "error": "Catalog temporarily unavailable",
+                "api_version": API_VERSION,
+            },
+            status=500,
+        )
+
+
+async def session_context(request):
+    """Return backend-verified seller and superadmin context for profile UI."""
+    try:
+        data = await request.json()
+
+        if check_rate_limit(
+            f"auth-ip:{client_ip(request)}",
+            max_calls=120,
+            window=60,
+        ):
+            return rate_limit_response()
+
+        init_data = data.get("init_data", "")
+        telegram_id, error = parse_and_verify_init_data(init_data)
+        if error:
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": error,
+                    "api_version": API_VERSION,
+                },
+                status=403,
+            )
+
+        if check_rate_limit(
+            f"session-context:{telegram_id}",
+            max_calls=60,
+            window=60,
+        ):
+            return rate_limit_response()
+
+        seller, duplicate_count = resolve_seller_for_user(telegram_id)
+        return web.json_response({
+            "ok": True,
+            "telegram_id": str(telegram_id),
+            "is_superadmin": str(telegram_id) == str(ADMIN_CHAT_ID),
+            "seller": seller,
+            "duplicate_count": duplicate_count,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[session_context] error: {error}", flush=True)
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Internal error",
                 "api_version": API_VERSION,
             },
             status=500,
@@ -6471,6 +6523,8 @@ app.router.add_route('OPTIONS', '/seller-product-variants', lambda r: web.Respon
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_get("/public-catalog", public_catalog)
 app.router.add_route('OPTIONS', '/public-catalog', lambda r: web.Response())
+app.router.add_post("/session-context", session_context)
+app.router.add_route('OPTIONS', '/session-context', lambda r: web.Response())
 app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
 app.router.add_post("/notify-seller", notify_seller)
