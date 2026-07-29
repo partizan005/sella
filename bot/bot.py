@@ -61,7 +61,10 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.2"
+BOT_BUILD = "3C.8.3"
+WEBAPP_RUNTIME_VERSION = "3C.19.2"
+WEBAPP_ENTRY_URL = f"https://sella-chi.vercel.app/?v={WEBAPP_RUNTIME_VERSION}"
+SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"
@@ -440,7 +443,7 @@ class SupportState(StatesGroup):
 def get_main_menu():
 	return ReplyKeyboardMarkup(
 		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
 			[KeyboardButton(text="🏪 Стать продавцом")],
 			[KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
 		],
@@ -450,7 +453,7 @@ def get_main_menu():
 def get_owner_menu(seller_id=None):
 	return ReplyKeyboardMarkup(
 		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
 			[KeyboardButton(text="⚙️ Моя админка")],
 			[KeyboardButton(text="🛠 Супер Админ")]
 		],
@@ -462,7 +465,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
 		return get_owner_menu(seller_id=seller_id)
 	return ReplyKeyboardMarkup(
 		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
 			[KeyboardButton(text="⚙️ Моя админка")],
 			[KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="📦 Мои заказы")],
 			[KeyboardButton(text="💬 Поддержка")]
@@ -1364,7 +1367,7 @@ async def super_admin(message: Message):
 	await message.answer(
 		"👑 Супер Админ панель",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url="https://sella-chi.vercel.app/superadmin.html"))]
+			[InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL))]
 		])
 	)
 
@@ -1401,7 +1404,7 @@ async def my_link(message: Message):
 		f"{tg_url}\n\n"
 		f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))],
+			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
 		])
 	)
 @dp.callback_query(lambda c: c.data.startswith("msg_seller_"))
@@ -1908,7 +1911,7 @@ async def my_orders(message: Message):
 		await message.answer(
 			"🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url="https://sella-chi.vercel.app"))]
+				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))]
 			])
 		)
 async def check_new_products():
@@ -1942,7 +1945,7 @@ async def check_new_products():
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
 									text="🛍 Открыть магазин",
-									web_app=WebAppInfo(url="https://sella-chi.vercel.app")
+									web_app=WebAppInfo(url=WEBAPP_ENTRY_URL)
 								)]
 							])
 						)

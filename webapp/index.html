@@ -10,11 +10,11 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
-    <script src="./js/config.js"></script>
-    <script src="./js/security.js"></script>
-    <script src="./js/api-client.js"></script>
-    <script src="./js/telegram-auth.js?v=3C.13.3"></script>
-    <script src="./js/runtime-stability.js?v=3C.13.3"></script>
+    <script src="./js/config.js?v=3C.19.2"></script>
+    <script src="./js/security.js?v=3C.19.2"></script>
+    <script src="./js/api-client.js?v=3C.19.2"></script>
+    <script src="./js/telegram-auth.js?v=3C.19.2"></script>
+    <script src="./js/runtime-stability.js?v=3C.19.2"></script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
@@ -57,7 +57,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.6.18">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.19.2-runtime">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -2034,9 +2034,12 @@ loadOrderHistory();
         if (avatarEl) avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
     }
 
-  // Telegram иногда заполняет данные пользователя после первого кадра.
+  // Telegram WebView may expose initData after the first frame. Wait for the
+  // verified session before deciding whether seller/admin controls are available.
+  const profileInitData = getTelegramInitData()
+      || await waitForTelegramSession({ timeoutMs: 5000 });
   if (!tgUserId) tgUserId = getTelegramUserId();
-    const uid = tgUserId;
+  const uid = tgUserId;
 
     // Суперадмин
     const superAdminBlock = document.getElementById('profileSuperAdminBlock');
@@ -2045,12 +2048,12 @@ loadOrderHistory();
     }
 
     // Продавец
-    if (uid) {
+    if (uid && profileInitData) {
         try {
             const sellerResponse = await apiFetch('/verify-seller', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ init_data: getTelegramInitData() })
+                body: JSON.stringify({ init_data: profileInitData })
             });
             const sellerPayload = sellerResponse.ok
                 ? await sellerResponse.json()
@@ -2512,7 +2515,7 @@ function openSearchResult(index) {
         function openSellerLink(type) {
     const seller = window._currentSellerProfile;
     let url = '';
-    if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html';
+    if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.2';
     else if (type === 'shop') {
     window._shopSlug = seller?.slug || '';
     const heroSlider = document.getElementById('heroSlider');
@@ -2520,8 +2523,8 @@ function openSearchResult(index) {
     loadCatalog().then(() => updatePage('homePage'));
     return;
 }
-    else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html#add-product';
-    else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html';
+    else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.2#add-product';
+    else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.19.2';
     if (url) {
         window.location.href = url;
     }
