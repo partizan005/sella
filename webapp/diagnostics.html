@@ -57,12 +57,22 @@
             background: #6366f1;
             color: #fff;
         }
+        #marketplaceProbeFrame {
+            position: fixed;
+            left: -10000px;
+            top: 0;
+            width: 390px;
+            height: 844px;
+            border: 0;
+            opacity: 0.01;
+            pointer-events: none;
+        }
     </style>
     <script async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
     <main class="card">
-        <h1>NEVO Runtime Diagnostics</h1>
+        <h1>NEVO Runtime Diagnostics 1.1</h1>
         <p class="sub">Диагностика ничего не меняет и не показывает секретный initData.</p>
         <div id="steps"></div>
         <button id="copyButton" type="button">Скопировать результат</button>
@@ -75,7 +85,7 @@
 
     var API_ORIGIN = 'https://partizan005-sella-40a6.twc1.net';
     var result = {
-        diagnostics_version: '1.0.0',
+        diagnostics_version: '1.1.0',
         generated_at: new Date().toISOString(),
         href: String(location.href),
         user_agent: String(navigator.userAgent || ''),
@@ -186,6 +196,340 @@
         });
         updateOutput();
     });
+
+    function withTimeout(promise, timeoutMs, label) {
+        return Promise.race([
+            Promise.resolve(promise),
+            new Promise(function (_, reject) {
+                window.setTimeout(function () {
+                    reject(new Error(label + ' timeout after ' + timeoutMs + 'ms'));
+                }, timeoutMs);
+            })
+        ]);
+    }
+
+    function styleSnapshot(win, element) {
+        if (!element) return null;
+        var computed = null;
+        try { computed = win.getComputedStyle(element); } catch (_) {}
+        return {
+            exists: true,
+            inline_display: String(element.style && element.style.display || ''),
+            display: computed ? String(computed.display || '') : '',
+            visibility: computed ? String(computed.visibility || '') : '',
+            opacity: computed ? String(computed.opacity || '') : '',
+            text: String(element.innerText || element.textContent || '').trim().slice(0, 800)
+        };
+    }
+
+    function marketplaceSnapshot(frameWin, frameDoc) {
+        var cards = [];
+        try {
+            cards = Array.prototype.slice.call(
+                frameDoc.querySelectorAll(
+                    '.product-card, .new-product-card, [data-product-id], .product-item'
+                )
+            );
+        } catch (_) {}
+
+        return {
+            ready_state: String(frameDoc.readyState || ''),
+            href: String(frameWin.location && frameWin.location.href || ''),
+            body_build: frameDoc.body && frameDoc.body.dataset
+                ? String(frameDoc.body.dataset.build || '')
+                : '',
+            html_classes: frameDoc.documentElement
+                ? String(frameDoc.documentElement.className || '')
+                : '',
+            telegram_sdk: !!(frameWin.Telegram && frameWin.Telegram.WebApp),
+            init_data_length: frameWin.Telegram && frameWin.Telegram.WebApp
+                ? String(frameWin.Telegram.WebApp.initData || '').length
+                : 0,
+            unsafe_user_id:
+                frameWin.Telegram
+                && frameWin.Telegram.WebApp
+                && frameWin.Telegram.WebApp.initDataUnsafe
+                && frameWin.Telegram.WebApp.initDataUnsafe.user
+                    ? String(frameWin.Telegram.WebApp.initDataUnsafe.user.id || '')
+                    : null,
+            helper_user_id: typeof frameWin.getTelegramUserId === 'function'
+                ? frameWin.getTelegramUserId()
+                : null,
+            catalog_count: Array.isArray(frameWin._catalog)
+                ? frameWin._catalog.length
+                : null,
+            product_card_count: cards.length,
+            functions: {
+                bootstrapMarketplace: typeof frameWin.bootstrapMarketplace,
+                openProfile: typeof frameWin.openProfile,
+                apiFetch: typeof frameWin.apiFetch,
+                apiJson: typeof frameWin.apiJson,
+                getTelegramInitData: typeof frameWin.getTelegramInitData
+            },
+            splash: styleSnapshot(
+                frameWin,
+                frameDoc.getElementById('nevoBootSplash')
+            ),
+            app: styleSnapshot(
+                frameWin,
+                frameDoc.getElementById('app')
+            ),
+            home_page: styleSnapshot(
+                frameWin,
+                frameDoc.getElementById('homePage')
+            ),
+            profile_page: styleSnapshot(
+                frameWin,
+                frameDoc.getElementById('profilePage')
+            ),
+            seller_block: styleSnapshot(
+                frameWin,
+                frameDoc.getElementById('profileSellerBlock')
+            ),
+            superadmin_block: styleSnapshot(
+                frameWin,
+                frameDoc.getElementById('profileSuperAdminBlock')
+            ),
+            profile_name: frameDoc.getElementById('profileName')
+                ? String(frameDoc.getElementById('profileName').textContent || '')
+                : null,
+            profile_username: frameDoc.getElementById('profileUsername')
+                ? String(frameDoc.getElementById('profileUsername').textContent || '')
+                : null,
+            runtime_errors: Array.isArray(frameWin.__NEVO_DIAG_ERRORS)
+                ? frameWin.__NEVO_DIAG_ERRORS.slice(-50)
+                : [],
+            runtime_console: Array.isArray(frameWin.__NEVO_DIAG_CONSOLE)
+                ? frameWin.__NEVO_DIAG_CONSOLE.slice(-80)
+                : []
+        };
+    }
+
+    async function runMarketplaceSelfTest() {
+        var frame = document.createElement('iframe');
+        frame.id = 'marketplaceProbeFrame';
+        frame.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(frame);
+
+        var liveHtml = await fetch('/?nevo_iframe_probe=' + Date.now(), {
+            cache: 'no-store',
+            credentials: 'same-origin'
+        }).then(function (response) {
+            if (!response.ok) throw new Error('Marketplace HTML HTTP ' + response.status);
+            return response.text();
+        });
+
+        var buildMatch = liveHtml.match(/data-build="([^"]+)"/);
+        result.marketplace_self_test = {
+            fetched_build: buildMatch ? buildMatch[1] : null
+        };
+
+        // The child receives the exact already-working Telegram WebApp object
+        // from this diagnostic page. Removing the network SDK isolates buyer code.
+        liveHtml = liveHtml.replace(
+            /<script\s+src=["']https:\/\/telegram\.org\/js\/telegram-web-app\.js["']\s*><\/script>/i,
+            '<!-- Telegram SDK supplied by diagnostic parent -->'
+        );
+
+        var earlyProbe = String.raw`<base href="/">
+<script>
+(function () {
+    window.__NEVO_DIAG_ERRORS = [];
+    window.__NEVO_DIAG_CONSOLE = [];
+    try { window.Telegram = parent.Telegram; } catch (_) {}
+
+    function clean(value) {
+        try {
+            if (value instanceof Error) {
+                return {
+                    name: String(value.name || ''),
+                    message: String(value.message || ''),
+                    stack: String(value.stack || '').slice(0, 1600)
+                };
+            }
+            if (typeof value === 'string') return value.slice(0, 1600);
+            return JSON.parse(JSON.stringify(value));
+        } catch (_) {
+            return String(value).slice(0, 1600);
+        }
+    }
+
+    window.addEventListener('error', function (event) {
+        window.__NEVO_DIAG_ERRORS.push({
+            type: 'error',
+            message: String(event.message || ''),
+            source: String(event.filename || ''),
+            line: Number(event.lineno || 0),
+            column: Number(event.colno || 0),
+            error: clean(event.error)
+        });
+    });
+
+    window.addEventListener('unhandledrejection', function (event) {
+        window.__NEVO_DIAG_ERRORS.push({
+            type: 'unhandledrejection',
+            reason: clean(event.reason)
+        });
+    });
+
+    ['error', 'warn', 'log'].forEach(function (level) {
+        var original = console[level];
+        console[level] = function () {
+            var args = Array.prototype.slice.call(arguments).map(clean);
+            window.__NEVO_DIAG_CONSOLE.push({
+                level: level,
+                args: args
+            });
+            return original.apply(console, arguments);
+        };
+    });
+})();
+<\/script>`;
+
+        liveHtml = liveHtml.replace(/<head[^>]*>/i, function (match) {
+            return match + earlyProbe;
+        });
+
+        frame.srcdoc = liveHtml;
+
+        var frameWin = frame.contentWindow;
+        var frameDoc = frame.contentDocument;
+
+        for (var attempt = 0; attempt < 80; attempt += 1) {
+            await sleep(250);
+            frameWin = frame.contentWindow;
+            frameDoc = frame.contentDocument;
+            if (
+                frameWin
+                && frameDoc
+                && frameDoc.body
+                && (
+                    typeof frameWin.bootstrapMarketplace === 'function'
+                    || Array.isArray(frameWin.__NEVO_DIAG_ERRORS)
+                )
+            ) {
+                if (attempt > 8) break;
+            }
+        }
+
+        result.marketplace_self_test.before_profile =
+            marketplaceSnapshot(frameWin, frameDoc);
+
+        var openProfileError = null;
+        try {
+            if (typeof frameWin.openProfile !== 'function') {
+                throw new Error('openProfile is not defined in live marketplace');
+            }
+            await withTimeout(
+                frameWin.openProfile(),
+                20000,
+                'marketplace openProfile'
+            );
+        } catch (error) {
+            openProfileError = safeError(error);
+        }
+
+        await sleep(1000);
+
+        result.marketplace_self_test.open_profile_error = openProfileError;
+        result.marketplace_self_test.after_profile =
+            marketplaceSnapshot(frameWin, frameDoc);
+
+        try {
+            var initData = typeof frameWin.getTelegramInitData === 'function'
+                ? frameWin.getTelegramInitData()
+                : '';
+            if (typeof frameWin.apiJson === 'function' && initData) {
+                var sellerResult = await withTimeout(
+                    frameWin.apiJson('/verify-seller', {
+                        method: 'POST',
+                        json: { init_data: initData }
+                    }),
+                    16000,
+                    'iframe verify-seller'
+                );
+                var superResult = await withTimeout(
+                    frameWin.apiJson('/superadmin-data', {
+                        method: 'POST',
+                        json: {
+                            init_data: initData,
+                            section: 'access'
+                        }
+                    }),
+                    16000,
+                    'iframe superadmin-data'
+                );
+
+                result.marketplace_self_test.runtime_api = {
+                    verify_seller: {
+                        status: sellerResult.response.status,
+                        ok: sellerResult.ok,
+                        payload_ok: sellerResult.data
+                            ? sellerResult.data.ok
+                            : null,
+                        seller_id:
+                            sellerResult.data && sellerResult.data.seller
+                                ? String(sellerResult.data.seller.id || '')
+                                : null,
+                        error: sellerResult.data
+                            ? sellerResult.data.error || null
+                            : null
+                    },
+                    superadmin: {
+                        status: superResult.response.status,
+                        ok: superResult.ok,
+                        payload_ok: superResult.data
+                            ? superResult.data.ok
+                            : null,
+                        error: superResult.data
+                            ? superResult.data.error || null
+                            : null
+                    }
+                };
+            }
+        } catch (error) {
+            result.marketplace_self_test.runtime_api_error = safeError(error);
+        }
+
+        result.marketplace_self_test.final =
+            marketplaceSnapshot(frameWin, frameDoc);
+
+        addStep(
+            'Сам marketplace: каталог',
+            result.marketplace_self_test.final.catalog_count > 0
+                ? 'ok'
+                : 'bad',
+            'catalog=' + result.marketplace_self_test.final.catalog_count
+                + ', cards='
+                + result.marketplace_self_test.final.product_card_count
+        );
+
+        addStep(
+            'Сам marketplace: профиль продавца',
+            result.marketplace_self_test.final.seller_block
+            && result.marketplace_self_test.final.seller_block.display !== 'none'
+                ? 'ok'
+                : 'bad',
+            result.marketplace_self_test.final.seller_block
+                ? 'display='
+                    + result.marketplace_self_test.final.seller_block.display
+                : 'block missing'
+        );
+
+        addStep(
+            'Сам marketplace: суперадмин',
+            result.marketplace_self_test.final.superadmin_block
+            && result.marketplace_self_test.final.superadmin_block.display !== 'none'
+                ? 'ok'
+                : 'bad',
+            result.marketplace_self_test.final.superadmin_block
+                ? 'display='
+                    + result.marketplace_self_test.final.superadmin_block.display
+                : 'block missing'
+        );
+
+        try { frame.remove(); } catch (_) {}
+    }
 
     async function run() {
         addStep('Страница диагностики запущена', 'ok', 'inline JavaScript работает');
@@ -359,6 +703,17 @@
                 'Проверка продавца и суперадмина',
                 'bad',
                 'пропущена: initData отсутствует'
+            );
+        }
+
+        try {
+            await runMarketplaceSelfTest();
+        } catch (error) {
+            result.marketplace_self_test_error = safeError(error);
+            addStep(
+                'Сам marketplace',
+                'bad',
+                result.marketplace_self_test_error.message
             );
         }
 
