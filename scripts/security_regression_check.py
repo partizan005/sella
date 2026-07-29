@@ -259,8 +259,16 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.18.0"' not in api_text:
-    violations.append("bot/api.py: Stage 10 API version is not 3C.18.0")
+api_version_match = re.search(
+    r'API_VERSION\s*=\s*"3C\.(\d+)\.(\d+)"',
+    api_text,
+)
+if not api_version_match:
+    violations.append("bot/api.py: API_VERSION is missing or malformed")
+else:
+    api_version_tuple = tuple(int(part) for part in api_version_match.groups())
+    if api_version_tuple < (18, 0):
+        violations.append("bot/api.py: API version is older than Stage 10 baseline 3C.18.0")
 
 
 for required in (
