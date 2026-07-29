@@ -97,12 +97,23 @@ for path in WEBAPP.rglob("*"):
             violations.append(f"{path.relative_to(ROOT)}:{line}: {label}")
 
 index_text = (WEBAPP / "index.html").read_text(encoding="utf-8", errors="replace")
+runtime_stability_text = (WEBAPP / "js" / "runtime-stability.js").read_text(encoding="utf-8", errors="replace")
 if "cdn.jsdelivr.net/npm/@supabase/supabase-js" in index_text:
     violations.append("webapp/index.html: buyer runtime still depends on external Supabase SDK")
 if "window.supabase" in index_text or "createClient(SUPABASE_URL, SUPABASE_KEY)" in index_text:
     violations.append("webapp/index.html: dead buyer Supabase client can stop catalog startup")
-if "'/session-context'" not in index_text:
-    violations.append("webapp/index.html: profile does not use backend-verified session context")
+if "'/verify-seller'" not in index_text:
+    violations.append("webapp/index.html: seller profile does not reuse verified seller backend")
+if "'/superadmin-data'" not in index_text:
+    violations.append("webapp/index.html: superadmin profile control lacks backend verification")
+if "window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace()" not in index_text:
+    violations.append("Stage 12.3.5: marketplace boot promise is not exposed to runtime")
+if "maxTaskWaitMs: 9000" not in index_text or "hardBootTimeoutMs: 12000" not in index_text:
+    violations.append("Stage 12.3.5: mobile marketplace boot is not bounded")
+if "await Promise.race([" not in runtime_stability_text or "hard boot timeout; revealing application" not in runtime_stability_text:
+    violations.append("Stage 12.3.5: runtime splash can hide the application indefinitely")
+if ".replaceAll('ё', 'е')" in index_text:
+    violations.append("Stage 12.3.5: buyer category normalization uses unsupported replaceAll")
 
 # Stage 12.3.4: buyer startup must remain independent from optional Telegram
 # capabilities and from the asynchronous favorites request.
@@ -127,7 +138,7 @@ for forbidden in (
 
 favorites_declaration = index_text.find("let favorites = [];")
 favorites_loader = index_text.find("async function loadFavorites()")
-catalog_boot = index_text.find("bootstrapMarketplace().catch")
+catalog_boot = index_text.find("window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace().catch")
 if not (0 <= favorites_declaration < favorites_loader < catalog_boot):
     violations.append("Stage 12.3.4: favorites state is not initialized before concurrent startup")
 
@@ -138,8 +149,8 @@ try:
 except IndexError:
     profile_body = ""
     violations.append("Stage 12.3.4: marketplace profile boundary not found")
-if "[profile] verified session context failed:" not in profile_body:
-    violations.append("Stage 12.3.4: marketplace profile still hides verified auth errors")
+if "[profile] verify-seller failed:" not in profile_body or "[profile] superadmin verification failed:" not in profile_body:
+    violations.append("Stage 12.3.5: marketplace profile still hides verified auth errors")
 if "checkout_id:" not in index_text or "getStableCheckoutId" not in index_text:
     violations.append("webapp/index.html: checkout retry idempotency is missing")
 

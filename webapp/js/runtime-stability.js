@@ -10,6 +10,7 @@
     const startedAt = Date.now();
     let splashClosed = false;
     let bootPromise = null;
+    let hardBootTimer = null;
 
     root.classList.add('nevo-runtime-booting');
 
@@ -51,6 +52,10 @@
 
     function closeSplash(options = {}) {
         if (splashClosed) return;
+        if (hardBootTimer !== null) {
+            window.clearTimeout(hardBootTimer);
+            hardBootTimer = null;
+        }
         splashClosed = true;
         const minVisibleMs = Number(options.minVisibleMs || 650);
         const delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
@@ -110,9 +115,27 @@
     }
 
     async function finishAfter(task, options = {}) {
+        const maxTaskWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
+        const hardBootTimeoutMs = Math.max(
+            maxTaskWaitMs + 1000,
+            Number(options.hardBootTimeoutMs || 12000)
+        );
+
+        if (hardBootTimer === null) {
+            hardBootTimer = window.setTimeout(() => {
+                console.error('[runtime] hard boot timeout; revealing application');
+                closeSplash({ minVisibleMs: 0 });
+            }, hardBootTimeoutMs);
+        }
+
         try {
             await begin(options);
-            if (task) await task;
+            if (task) {
+                await Promise.race([
+                    Promise.resolve(task),
+                    sleep(maxTaskWaitMs)
+                ]);
+            }
         } finally {
             closeSplash(options);
         }
