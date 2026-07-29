@@ -30,7 +30,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.17.4"
+API_VERSION = "3C.18.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -90,6 +90,28 @@ try:
     )
 except (TypeError, ValueError):
     RATE_LIMIT_RETENTION_HOURS = 48
+
+try:
+    ONLINE_WINDOW_SECONDS = max(
+        20,
+        min(int(os.getenv("ONLINE_WINDOW_SECONDS", "45")), 3600),
+    )
+except (TypeError, ValueError):
+    ONLINE_WINDOW_SECONDS = 45
+try:
+    ONLINE_CLEANUP_SECONDS = max(
+        900,
+        int(os.getenv("ONLINE_CLEANUP_SECONDS", "3600")),
+    )
+except (TypeError, ValueError):
+    ONLINE_CLEANUP_SECONDS = 3600
+try:
+    ONLINE_RETENTION_SECONDS = max(
+        300,
+        min(int(os.getenv("ONLINE_RETENTION_SECONDS", "86400")), 604800),
+    )
+except (TypeError, ValueError):
+    ONLINE_RETENTION_SECONDS = 86400
 
 
 MEDIA_KINDS = {
@@ -3368,25 +3390,69 @@ async def public_reviews(request):
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
+def _touch_online_user_sync(user_id: str):
+    response = supabase.rpc(
+        "nevo_touch_online_user",
+        {"p_user_id": str(user_id)},
+    ).execute()
+    return getattr(response, "data", response)
+
+
+def _online_user_count_sync(window_seconds: int) -> int:
+    response = supabase.rpc(
+        "nevo_online_user_count",
+        {"p_window_seconds": int(window_seconds)},
+    ).execute()
+    data = getattr(response, "data", response)
+    if isinstance(data, list) and len(data) == 1:
+        data = data[0]
+    try:
+        return max(0, int(data or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _cleanup_online_users_sync() -> int:
+    response = supabase.rpc(
+        "nevo_cleanup_online_users",
+        {"p_retention_seconds": ONLINE_RETENTION_SECONDS},
+    ).execute()
+    data = getattr(response, "data", response)
+    if isinstance(data, list) and len(data) == 1:
+        data = data[0]
+    try:
+        return max(0, int(data or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 async def heartbeat(request):
     try:
         data = await request.json()
-        # C1: derive identity from verified initData, never trust client-sent user_id
+        # Identity is derived only from verified Telegram initData.
         tid, error = parse_and_verify_init_data(data.get("init_data", ""))
         if error:
             return web.json_response({"ok": False}, status=403)
+
         user_id = str(tid)
         if check_rate_limit(f"heartbeat:{user_id}", max_calls=5, window=30):
-            return web.json_response({"ok": True})  # тихо игнорируем
+            return web.json_response({
+                "ok": True,
+                "api_version": API_VERSION,
+            })
 
-        supabase.table("online_users").upsert({
-            "user_id": user_id,
-            "last_seen": datetime.now(timezone.utc).isoformat()
-        }).execute()
+        await asyncio.to_thread(_touch_online_user_sync, user_id)
 
-        return web.json_response({"ok": True})
-    except Exception as e:
-        return web.json_response({"ok": False}, status=500)
+        return web.json_response({
+            "ok": True,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[heartbeat] error: {error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Presence unavailable"},
+            status=503,
+        )
 
 BUYER_ORDER_FIELDS = (
     "id,checkout_id,seller_id,items,total,status,created_at,"
@@ -3955,16 +4021,14 @@ async def superadmin_data(request):
             })
 
         if section == "online":
-            cutoff = (datetime.now(timezone.utc) - timedelta(seconds=40)).isoformat()
-            online_res = (
-                supabase.table("online_users")
-                .select("telegram_id")
-                .gte("last_seen", cutoff)
-                .execute()
+            count = await asyncio.to_thread(
+                _online_user_count_sync,
+                ONLINE_WINDOW_SECONDS,
             )
             return web.json_response({
                 "ok": True,
-                "count": len(online_res.data or []),
+                "count": count,
+                "window_seconds": ONLINE_WINDOW_SECONDS,
                 "api_version": API_VERSION,
             })
 
@@ -6080,6 +6144,40 @@ async def stop_rate_limit_worker(app):
         pass
 
 
+async def online_presence_cleanup_worker(app):
+    while True:
+        try:
+            deleted = await asyncio.to_thread(_cleanup_online_users_sync)
+            if deleted:
+                print(
+                    f"[online_presence_worker] removed stale rows: {deleted}",
+                    flush=True,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            # SQL may not exist during the short window of a rolling deploy.
+            print(f"[online_presence_worker] cleanup failed: {error}", flush=True)
+        await asyncio.sleep(ONLINE_CLEANUP_SECONDS)
+
+
+async def start_online_presence_worker(app):
+    app["online_presence_worker"] = asyncio.create_task(
+        online_presence_cleanup_worker(app)
+    )
+
+
+async def stop_online_presence_worker(app):
+    task = app.get("online_presence_worker")
+    if not task:
+        return
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+
+
 async def health(request):
     return web.json_response({
         "ok": True,
@@ -6133,6 +6231,14 @@ async def health(request):
             "cleanup_seconds": RATE_LIMIT_CLEANUP_SECONDS,
             "retention_hours": RATE_LIMIT_RETENTION_HOURS,
         },
+        "online_presence": {
+            "identity": "verified-telegram-user-id",
+            "storage": "service-only-postgres-rpc",
+            "active_window_seconds": ONLINE_WINDOW_SECONDS,
+            "heartbeat_seconds": 20,
+            "cleanup_seconds": ONLINE_CLEANUP_SECONDS,
+            "retention_seconds": ONLINE_RETENTION_SECONDS,
+        },
         "reviews": {
             "mode": "verified-order-item-review",
             "public_reads": "sanitized-backend",
@@ -6152,7 +6258,7 @@ async def health(request):
 
 print(
     f"[NEVO API] build={API_VERSION} "
-    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs rate-limit=postgres-distributed+trusted-proxy audit=append-only+sanitized+superadmin-only media-security=fingerprinted+bounded+redirect-free-ai reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
+    "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs rate-limit=postgres-distributed+trusted-proxy audit=append-only+sanitized+superadmin-only media-security=fingerprinted+bounded+redirect-free-ai presence=verified-user-id+service-rpc reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )
 
@@ -6162,6 +6268,8 @@ app = web.Application(
 )
 app.on_startup.append(start_reservation_worker)
 app.on_startup.append(start_rate_limit_worker)
+app.on_startup.append(start_online_presence_worker)
+app.on_cleanup.append(stop_online_presence_worker)
 app.on_cleanup.append(stop_rate_limit_worker)
 app.on_cleanup.append(stop_reservation_worker)
 app.router.add_get("/health", health)

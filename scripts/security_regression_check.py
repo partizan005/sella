@@ -5,7 +5,7 @@ Run before deployment:
     python scripts/security_regression_check.py
 
 This does not replace a full audit. It protects the architectural guarantees
-introduced in Stages 1-9.3.1: private data, media, and reviews stay behind the backend,
+introduced in Stages 1-10: private data, media, reviews, and presence stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
 checkout uses one exact size × color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
@@ -29,6 +29,7 @@ STAGE6_SQL = ROOT / "sql" / "20260727_stage6_unique_shop_slugs.sql"
 STAGE7_SQL = ROOT / "sql" / "20260727_stage7_distributed_rate_limits.sql"
 STAGE8_SQL = ROOT / "sql" / "20260727_stage8_append_only_audit_log.sql"
 STAGE9_SQL = ROOT / "sql" / "20260727_stage9_verified_media_fingerprints.sql"
+STAGE10_SQL = ROOT / "sql" / "20260728_stage10_verified_online_presence.sql"
 
 FORBIDDEN = {
     "direct browser access to orders": re.compile(
@@ -258,8 +259,8 @@ if ".from('product_variant_catalog')" not in index_text:
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
     violations.append("bot/api.py: checkout precheck does not resolve shared pools")
 
-if 'API_VERSION = "3C.17.4"' not in api_text:
-    violations.append("bot/api.py: Stage 9.3.1 API version is not 3C.17.4")
+if 'API_VERSION = "3C.18.0"' not in api_text:
+    violations.append("bot/api.py: Stage 10 API version is not 3C.18.0")
 
 
 for required in (
@@ -446,6 +447,61 @@ if 'f"ip:{client_ip(request)}"' in api_text:
     violations.append("bot/api.py: generic IP-only authenticated rate limit returned")
 if 'f"heartbeat:{user_id}"' not in api_text:
     violations.append("bot/api.py: heartbeat is not rate-limited by verified Telegram identity")
+
+if not STAGE10_SQL.exists():
+    violations.append("missing Stage 10 verified online presence migration")
+else:
+    stage10_sql = STAGE10_SQL.read_text(encoding="utf-8", errors="replace")
+    for required in (
+        "create table if not exists public.online_users",
+        "create unique index if not exists online_users_user_id_uidx",
+        "alter table public.online_users enable row level security",
+        "revoke all on table public.online_users from public, anon, authenticated",
+        "create or replace function public.nevo_touch_online_user",
+        "create or replace function public.nevo_online_user_count",
+        "create or replace function public.nevo_cleanup_online_users",
+        "grant execute on function public.nevo_touch_online_user",
+        "grant execute on function public.nevo_online_user_count",
+        "grant execute on function public.nevo_cleanup_online_users",
+        "to service_role",
+    ):
+        if required not in stage10_sql:
+            violations.append(f"Stage 10 SQL missing: {required}")
+
+for required in (
+    '"nevo_touch_online_user"',
+    '"nevo_online_user_count"',
+    '"nevo_cleanup_online_users"',
+    "def _touch_online_user_sync(user_id: str):",
+    "def _online_user_count_sync(window_seconds: int) -> int:",
+    "def _cleanup_online_users_sync() -> int:",
+    "await asyncio.to_thread(_touch_online_user_sync, user_id)",
+    "async def online_presence_cleanup_worker(app):",
+    "start_online_presence_worker",
+    "stop_online_presence_worker",
+    '"identity": "verified-telegram-user-id"',
+    '"storage": "service-only-postgres-rpc"',
+):
+    if required not in api_text:
+        violations.append(f"Stage 10 verified online presence missing: {required}")
+
+if 'supabase.table("online_users").upsert' in api_text:
+    violations.append("Stage 10: heartbeat returned to direct table upsert")
+if re.search(
+    r'supabase\.table\("online_users"\).*?\.select\("telegram_id"\)',
+    api_text,
+    re.DOTALL,
+):
+    violations.append("Stage 10: superadmin still queries missing online_users.telegram_id")
+
+for required in (
+    "document.visibilityState === 'hidden'",
+    "heartbeatInFlight",
+    "visibilitychange",
+    "clearInterval(heartbeatInterval)",
+):
+    if required not in index_text:
+        violations.append(f"Stage 10 active-session heartbeat missing: {required}")
 
 if not STAGE8_SQL.exists():
     violations.append("missing Stage 8 append-only audit migration")
@@ -711,5 +767,5 @@ if violations:
 
 print(
     "Security regression check passed: backend-only data/media/reviews, atomic checkout, "
-    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete concise Gemini descriptions, cover-only AI image selection with legacy-cover recovery, buyer-visible clamped product descriptions, localized safe product details and product info tabs, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
+    "exact SKU/shared-pool inventory, per-item verified reviews, normalized completed-order statuses, atomic case-insensitive shop slugs, distributed PostgreSQL rate limits, trusted proxy identity, Retry-After responses, append-only sanitized audit logs, superadmin-only audit viewing, verified media fingerprints, bounded redirect-free Gemini image downloads, complete concise Gemini descriptions, cover-only AI image selection with legacy-cover recovery, buyer-visible clamped product descriptions, localized safe product details and product info tabs, verified service-only online presence with stale cleanup, interactive ratings, quick SKU editing, stable Telegram boot, cross-theme surfaces, restrained haptics, and Python deployment compile are enforced."
 )

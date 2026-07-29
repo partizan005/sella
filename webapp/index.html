@@ -1052,23 +1052,45 @@ function updateTelegramBackButton(pageId) {
         const { createClient } = window.supabase;
         const db = createClient(SUPABASE_URL, SUPABASE_KEY);
         
-        // Heartbeat — онлайн через таблицу
+        // Heartbeat — verified Telegram presence through the backend only.
 setTimeout(async () => {
     try {
         const initData = await waitForTelegramSession({ timeoutMs: 5000 });
         if (!initData) return;
+
+        let heartbeatInFlight = false;
+
         const heartbeat = async () => {
+            if (document.visibilityState === 'hidden' || heartbeatInFlight) return;
+            heartbeatInFlight = true;
             try {
                 await apiFetch('/heartbeat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ init_data: getTelegramInitData() || initData })
+                    body: JSON.stringify({
+                        init_data: getTelegramInitData() || initData
+                    })
                 });
-            } catch (e) { console.warn('[heartbeat]', e); }
+            } catch (e) {
+                console.warn('[heartbeat]', e);
+            } finally {
+                heartbeatInFlight = false;
+            }
         };
-        heartbeat();
-        setInterval(heartbeat, 20000);
-    } catch (e) { console.error('[heartbeat] init', e); }
+
+        await heartbeat();
+        const heartbeatInterval = setInterval(heartbeat, 20000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') heartbeat();
+        });
+        window.addEventListener('focus', heartbeat);
+        window.addEventListener('pagehide', () => {
+            clearInterval(heartbeatInterval);
+        }, { once: true });
+    } catch (e) {
+        console.error('[heartbeat] init', e);
+    }
 }, 500);
 
 const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
