@@ -10,6 +10,8 @@ import re
 import hmac
 import uuid
 import aiohttp
+import base64
+import json
 from datetime import datetime, timedelta, timezone
 from supabase import create_client
 
@@ -17,13 +19,49 @@ TOKEN = os.getenv("BOT_TOKEN")
 if not TOKEN:
 	raise RuntimeError("BOT_TOKEN environment variable is not set")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+
+
+def _decode_supabase_jwt_role(value: str) -> str:
+	try:
+		parts = str(value or "").split(".")
+		if len(parts) != 3:
+			return ""
+		payload = parts[1] + "=" * (-len(parts[1]) % 4)
+		decoded = base64.urlsafe_b64decode(payload.encode("ascii"))
+		data = json.loads(decoded.decode("utf-8"))
+		return str(data.get("role") or "").strip().lower()
+	except Exception:
+		return ""
+
+
+def _resolve_supabase_server_key():
+	for key in (
+		os.getenv("SUPABASE_SECRET_KEY", "").strip(),
+		os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
+		os.getenv("SUPABASE_KEY", "").strip(),
+	):
+		if not key:
+			continue
+		if key.startswith("sb_secret_"):
+			return key
+		if _decode_supabase_jwt_role(key) == "service_role":
+			return key
+		raise RuntimeError(
+			"Backend Supabase key is publishable/anon. Configure "
+			"SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY."
+		)
+	raise RuntimeError(
+		"SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY is missing"
+	)
+
+
+SUPABASE_KEY = _resolve_supabase_server_key()
 ADMIN_CHAT_ID = 8730894327
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.1"
+BOT_BUILD = "3C.8.2"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"

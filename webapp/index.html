@@ -2047,10 +2047,15 @@ loadOrderHistory();
     // Продавец
     if (uid) {
         try {
-            const { data: sellerData } = await db.from('sellers')
-                .select('id, shop_name, plan, slug')
-                .eq('telegram_id', uid)
-                .maybeSingle();
+            const sellerResponse = await apiFetch('/verify-seller', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ init_data: getTelegramInitData() })
+            });
+            const sellerPayload = sellerResponse.ok
+                ? await sellerResponse.json()
+                : null;
+            const sellerData = sellerPayload?.ok ? sellerPayload.seller : null;
             const block = document.getElementById('profileSellerBlock');
             const card = document.getElementById('profileSellerCard');
             if (sellerData && block && card) {
@@ -3551,76 +3556,47 @@ function totalStock(item) {
     return variantOptionStock(item);
 }
 
-async function loadPublicProductVariants(productIds) {
-    const ids = [...new Set((productIds || []).map(value => String(value)).filter(Boolean))];
-    if (!ids.length) return [];
-
-    const rows = [];
-    const idBatchSize = 100;
-    const pageSize = 1000;
-    for (let batchStart = 0; batchStart < ids.length; batchStart += idBatchSize) {
-        const batch = ids.slice(batchStart, batchStart + idBatchSize);
-        let offset = 0;
-        while (true) {
-            const { data, error } = await db
-                .from('product_variant_catalog')
-                .select('id,product_id,size,color,stock,is_unassigned,stock_pool_id')
-                .in('product_id', batch)
-                .eq('is_unassigned', false)
-                .order('product_id', { ascending: true })
-                .order('id', { ascending: true })
-                .range(offset, offset + pageSize - 1);
-            if (error) throw error;
-            const page = data || [];
-            rows.push(...page);
-            if (rows.length > 50000) throw new Error('Каталог вариантов слишком большой');
-            if (page.length < pageSize) break;
-            offset += pageSize;
-        }
-    }
-    return rows;
-}
-
-
 async function loadCatalog() {
             const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
+            const catalogPath = shopSlug
+                ? `/public-catalog?shop=${encodeURIComponent(String(shopSlug))}`
+                : '/public-catalog';
 
-            let query = db.from('products').select('id, created_at, name, price, previous_price, description, category, subcategory, icon, sizes, colors, specs, photo, photos, brand, stock, stock_status, size_stock, extra_fields, is_halal, video_url, seller_id, seller_telegram_id, seller_username, article, sellers(active, plan_expires_at, shop_name, slug, pickup_city, pickup_address)');
-if (shopSlug) {
-    const { data: sellerData } = await db
-        .from('sellers')
-        .select('*')
-        .eq('slug', shopSlug)
-        .single();
-    
-    if (sellerData) {
-        window._currentShop = sellerData;
-        query = query.eq('seller_id', sellerData.id);
-    }
-}
+            let catalogPayload;
+            try {
+                const catalogResponse = await apiFetch(catalogPath, {
+                    method: 'GET',
+                    timeoutMs: 15000
+                });
+                catalogPayload = await catalogResponse.json();
+                if (!catalogResponse.ok || !catalogPayload?.ok) {
+                    throw new Error(catalogPayload?.error || `HTTP ${catalogResponse.status}`);
+                }
+            } catch (catalogError) {
+                console.error('public catalog load failed:', catalogError);
+                window._catalog = [];
+                window._variantInventoryUnavailable = true;
+                renderCategoryCounts();
+                renderHomePicks([]);
+                showToast('Каталог временно недоступен');
+                return [];
+            }
 
-const { data, error } = await query;
+            const data = Array.isArray(catalogPayload.products)
+                ? catalogPayload.products
+                : [];
+            const variantRows = Array.isArray(catalogPayload.variants)
+                ? catalogPayload.variants
+                : [];
+            const variantsLoaded = true;
+            window._variantInventoryUnavailable = false;
+            window._currentShop = catalogPayload.shop || null;
 
-            if (error || !data || data.length === 0) {
+            if (!data.length) {
                 window._catalog = [];
                 renderCategoryCounts();
                 renderHomePicks([]);
                 return [];
-            }
-
-            let variantRows = [];
-            let variantsLoaded = false;
-            try {
-                variantRows = await loadPublicProductVariants(
-                    data.map(product => String(product.id))
-                );
-                variantsLoaded = true;
-            } catch (variantError) {
-                console.warn('product variants load failed:', variantError);
-                // Fail closed: a catalog without exact SKU data must not advertise
-                // legacy/shared stock that the atomic backend would reject.
-                variantsLoaded = true;
-                window._variantInventoryUnavailable = true;
             }
             const variantsByProduct = new Map();
             variantRows.forEach(variant => {
@@ -4598,30 +4574,23 @@ if (stockEl) {
         shopNameEl.style.display = 'none';
         shopNameEl.onclick = null;
 
-        if (product.seller_id) {
-            db.from('sellers')
-                .select('shop_name, slug')
-                .eq('id', product.seller_id)
-                .single()
-                .then(({ data }) => {
-                    if (data?.shop_name) {
-                        shopNameEl.innerText = `Магазин: ${data.shop_name}`;
-                        shopNameEl.style.display = 'block';
+        const publicSeller = product.sellers || null;
+        if (publicSeller?.shop_name) {
+            shopNameEl.innerText = `Магазин: ${publicSeller.shop_name}`;
+            shopNameEl.style.display = 'block';
 
-                        shopNameEl.onclick = () => {
-                            if (data.slug) {
-                                window._shopSlug = data.slug;
-                                const heroSlider = document.getElementById('heroSlider');
-                                if (heroSlider) heroSlider.style.display = 'none';
-                                loadCatalog().then(() => {
-                                    currentProduct = null;
-                                    currentCategory = null;
-                                    updatePage('homePage');
-                                });
-                            }
-                        };
-                    }
-                });
+            shopNameEl.onclick = () => {
+                if (publicSeller.slug) {
+                    window._shopSlug = publicSeller.slug;
+                    const heroSlider = document.getElementById('heroSlider');
+                    if (heroSlider) heroSlider.style.display = 'none';
+                    loadCatalog().then(() => {
+                        currentProduct = null;
+                        currentCategory = null;
+                        updatePage('homePage');
+                    });
+                }
+            };
         }
     }
 
@@ -4670,47 +4639,38 @@ if (stockEl) {
             contactBtn.onclick = null;
         }
     }
-    // Условия магазина для вкладок доставки и возврата.
-    if (product.seller_id) {
-        const openedProductId = String(product.id || '');
-        db.from('sellers')
-            .select('return_policy, delivery_info')
-            .eq('id', product.seller_id)
-            .maybeSingle()
-            .then(({ data }) => {
-                if (String(currentProduct?.id || '') !== openedProductId || !data) return;
+    // Условия магазина уже пришли из безопасного public-catalog API.
+    const publicSellerDetails = product.sellers || null;
+    if (publicSellerDetails) {
+        const returnText = document.getElementById('productReturnText');
+        if (returnText) {
+            returnText.textContent = publicSellerDetails.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ.';
+        }
 
-                const returnText = document.getElementById('productReturnText');
-                if (returnText) {
-                    returnText.textContent = data.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ.';
-                }
+        const deliveryBody = document.getElementById('productDeliveryBody');
+        if (deliveryBody && publicSellerDetails.delivery_info) {
+            deliveryBody.querySelector('[data-seller-delivery-info]')?.remove();
+            const row = document.createElement('div');
+            row.className = 'product-delivery-row';
+            row.dataset.sellerDeliveryInfo = 'true';
 
-                const deliveryBody = document.getElementById('productDeliveryBody');
-                if (deliveryBody && data.delivery_info) {
-                    deliveryBody.querySelector('[data-seller-delivery-info]')?.remove();
-                    const row = document.createElement('div');
-                    row.className = 'product-delivery-row';
-                    row.dataset.sellerDeliveryInfo = 'true';
+            const icon = document.createElement('span');
+            icon.className = 'product-delivery-icon';
+            const iconNode = document.createElement('i');
+            iconNode.dataset.lucide = 'info';
+            iconNode.className = 'lucide-action';
+            icon.appendChild(iconNode);
 
-                    const icon = document.createElement('span');
-                    icon.className = 'product-delivery-icon';
-                    const iconNode = document.createElement('i');
-                    iconNode.dataset.lucide = 'info';
-                    iconNode.className = 'lucide-action';
-                    icon.appendChild(iconNode);
-
-                    const content = document.createElement('div');
-                    const label = document.createElement('div');
-                    label.className = 'product-delivery-label';
-                    label.textContent = 'Условия магазина';
-                    content.appendChild(label);
-                    content.append(document.createTextNode(String(data.delivery_info).slice(0, 1000)));
-                    row.append(icon, content);
-                    deliveryBody.prepend(row);
-                    if (window.renderLucide) window.renderLucide();
-                }
-            })
-            .catch(() => {});
+            const content = document.createElement('div');
+            const label = document.createElement('div');
+            label.className = 'product-delivery-label';
+            label.textContent = 'Условия магазина';
+            content.appendChild(label);
+            content.append(document.createTextNode(String(publicSellerDetails.delivery_info).slice(0, 1000)));
+            row.append(icon, content);
+            deliveryBody.prepend(row);
+            if (window.renderLucide) window.renderLucide();
+        }
     }
 // Таблица размеров — наполняем модалку и показываем ссылку рядом с размерами
 const sizeGuideLink = document.getElementById('sizeGuideLink');
@@ -6094,14 +6054,16 @@ let selectedDeliveryMethod = 'pickup';
                 const productIds = cart.map(i => i.product_id || i.id).filter(Boolean);
                 if (!productIds.length) { container.innerHTML = ''; return; }
 
-                const { data, error } = await db.from('products')
-                    .select('id, seller_id, sellers(id, shop_name, pickup_city, pickup_address)')
-                    .in('id', productIds);
-                if (error) throw error;
+                const catalogById = new Map(
+                    (window._catalog || []).map(product => [String(product.id), product])
+                );
+                const data = productIds
+                    .map(productId => catalogById.get(String(productId)))
+                    .filter(Boolean);
 
                 const seen = new Set();
                 const shops = [];
-                (data || []).forEach(p => {
+                data.forEach(p => {
                     const s = p.sellers;
                     if (!s || seen.has(s.id)) return;
                     seen.add(s.id);

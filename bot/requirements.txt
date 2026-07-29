@@ -1,5 +1,3 @@
-aiohttp==3.9.5
-aiogram==3.4.1
-pydantic
-supabase
-httpx
+# Timeweb generated Python builder runs this file from /app/bot.
+# Load the single audited production lock from the repository root.
+-r ../requirements.txt

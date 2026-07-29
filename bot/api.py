@@ -19,7 +19,53 @@ import ipaddress
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+
+
+def _decode_supabase_jwt_role(value: str) -> str:
+    """Read only the unverified role claim to classify a configured API key."""
+    try:
+        import base64
+
+        parts = str(value or "").split(".")
+        if len(parts) != 3:
+            return ""
+        payload = parts[1] + "=" * (-len(parts[1]) % 4)
+        decoded = base64.urlsafe_b64decode(payload.encode("ascii"))
+        data = json.loads(decoded.decode("utf-8"))
+        return str(data.get("role") or "").strip().lower()
+    except Exception:
+        return ""
+
+
+def _resolve_supabase_server_key():
+    candidates = (
+        ("secret", os.getenv("SUPABASE_SECRET_KEY", "").strip()),
+        ("legacy-service-role", os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()),
+        ("legacy-supabase-key", os.getenv("SUPABASE_KEY", "").strip()),
+    )
+    for configured_mode, key in candidates:
+        if not key:
+            continue
+        if key.startswith("sb_secret_"):
+            return key, "secret"
+        if key.startswith("sb_publishable_"):
+            return key, "publishable-invalid"
+        jwt_role = _decode_supabase_jwt_role(key)
+        if jwt_role == "service_role":
+            return key, "legacy-service-role"
+        if jwt_role == "anon":
+            return key, "anon-invalid"
+        return key, f"{configured_mode}-unknown"
+    return "", "missing"
+
+
+SUPABASE_KEY, SUPABASE_SERVER_KEY_MODE = _resolve_supabase_server_key()
+if SUPABASE_SERVER_KEY_MODE not in {"secret", "legacy-service-role"}:
+    raise RuntimeError(
+        "Backend requires SUPABASE_SECRET_KEY (sb_secret_...) or "
+        "SUPABASE_SERVICE_ROLE_KEY. Publishable/anon keys are forbidden."
+    )
+
 ADMIN_CHAT_ID = "8730894327"
 ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 RATE_LIMIT_HASH_SECRET = (
@@ -30,7 +76,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.19.0"
+API_VERSION = "3C.19.1"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -765,11 +811,12 @@ async def _upload_storage_object(bucket: str, object_path: str, file_obj, size_b
     url = f"{SUPABASE_URL}/storage/v1/object/{bucket_part}/{path_part}"
     headers = {
         "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": mime_type,
         "Content-Length": str(size_bytes),
         "x-upsert": "false",
     }
+    if SUPABASE_SERVER_KEY_MODE == "legacy-service-role":
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
     file_obj.seek(0)
     timeout = aiohttp.ClientTimeout(total=120)
     async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -2077,6 +2124,138 @@ async def send_order(request):
     except Exception as e:
         print(f"[send_order] fatal: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+PUBLIC_PRODUCT_FIELDS = (
+    "id,created_at,name,price,previous_price,description,category,subcategory,"
+    "icon,sizes,colors,specs,photo,photos,brand,stock,stock_status,size_stock,"
+    "extra_fields,is_halal,video_url,seller_id,seller_telegram_id,"
+    "seller_username,article"
+)
+PUBLIC_SELLER_FIELDS = (
+    "id,shop_name,slug,description,logo,instagram,delivery_info,return_policy,"
+    "active,status,plan_expires_at,pickup_city,pickup_address,rating,"
+    "rating_avg,reviews_count"
+)
+
+
+def _public_seller_payload(row):
+    if not isinstance(row, dict):
+        return None
+    allowed = {
+        "id",
+        "shop_name",
+        "slug",
+        "description",
+        "logo",
+        "instagram",
+        "delivery_info",
+        "return_policy",
+        "active",
+        "status",
+        "plan_expires_at",
+        "pickup_city",
+        "pickup_address",
+        "rating",
+        "rating_avg",
+        "reviews_count",
+    }
+    return {key: row.get(key) for key in allowed}
+
+
+async def public_catalog(request):
+    """Return the buyer catalog through the trusted backend.
+
+    Browser code no longer reads sellers or the SKU view directly. Seller
+    records are reduced to an explicit public allowlist before serialization.
+    """
+    try:
+        if check_rate_limit(
+            f"public-catalog:{client_ip(request)}",
+            max_calls=180,
+            window=60,
+        ):
+            return rate_limit_response()
+
+        shop_slug = str(request.query.get("shop") or "").strip().lower()
+        if len(shop_slug) > 120 or (shop_slug and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", shop_slug)):
+            return web.json_response(
+                {"ok": False, "error": "Invalid shop"},
+                status=400,
+            )
+
+        selected_shop = None
+        selected_seller_id = None
+        if shop_slug:
+            shop_response = (
+                supabase.table("sellers")
+                .select(PUBLIC_SELLER_FIELDS)
+                .eq("slug", shop_slug)
+                .limit(1)
+                .execute()
+            )
+            if not shop_response.data:
+                return web.json_response({
+                    "ok": True,
+                    "products": [],
+                    "variants": [],
+                    "shop": None,
+                    "api_version": API_VERSION,
+                })
+            selected_shop = _public_seller_payload(shop_response.data[0])
+            selected_seller_id = str(shop_response.data[0].get("id") or "")
+
+        products_query = supabase.table("products").select(PUBLIC_PRODUCT_FIELDS)
+        if selected_seller_id:
+            products_query = products_query.eq("seller_id", selected_seller_id)
+        products_response = products_query.order("created_at", desc=True).execute()
+        products = [row for row in (products_response.data or []) if isinstance(row, dict)]
+
+        seller_ids = sorted({
+            str(row.get("seller_id") or "").strip()
+            for row in products
+            if str(row.get("seller_id") or "").strip()
+        })
+        sellers_by_id = {}
+        if seller_ids:
+            sellers_response = (
+                supabase.table("sellers")
+                .select(PUBLIC_SELLER_FIELDS)
+                .in_("id", seller_ids)
+                .execute()
+            )
+            sellers_by_id = {
+                str(row.get("id")): _public_seller_payload(row)
+                for row in (sellers_response.data or [])
+                if isinstance(row, dict) and row.get("id") is not None
+            }
+
+        for product in products:
+            product["sellers"] = sellers_by_id.get(str(product.get("seller_id")))
+
+        product_ids = [str(row.get("id")) for row in products if row.get("id") is not None]
+        variants = _fetch_product_variant_rows(
+            product_ids=product_ids,
+            include_unassigned=False,
+        ) if product_ids else []
+
+        return web.json_response({
+            "ok": True,
+            "products": products,
+            "variants": variants,
+            "shop": selected_shop,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[public_catalog] error: {error}", flush=True)
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Catalog temporarily unavailable",
+                "api_version": API_VERSION,
+            },
+            status=500,
+        )
+
 
 async def verify_seller(request):
     """Проверяет Telegram initData и возвращает профиль своего магазина."""
@@ -6246,6 +6425,11 @@ async def health(request):
             "identity_storage": "telegram-id-text",
             "order_resolution": "order-id-or-checkout-id",
         },
+        "database": {
+            "server_key_mode": SUPABASE_SERVER_KEY_MODE,
+            "browser_critical_writes": "denied",
+            "public_catalog": "backend-sanitized",
+        },
         "ui": {
             "review_rating": "interactive-stars",
             "quick_inventory": "size-color-matrix",
@@ -6285,6 +6469,8 @@ app.router.add_route('OPTIONS', '/seller-analytics', lambda r: web.Response())
 app.router.add_post("/seller-product-variants", seller_product_variants)
 app.router.add_route('OPTIONS', '/seller-product-variants', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
+app.router.add_get("/public-catalog", public_catalog)
+app.router.add_route('OPTIONS', '/public-catalog', lambda r: web.Response())
 app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())
 app.router.add_post("/notify-seller", notify_seller)

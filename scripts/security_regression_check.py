@@ -7,7 +7,7 @@ Run before deployment:
 This does not replace a full audit. It protects the architectural guarantees
 introduced in Stages 1-10: private data, media, reviews, and presence stay behind the backend,
 checkout stock changes happen only through atomic PostgreSQL RPC functions,
-checkout uses one exact size × color SKU row for every stock change,
+checkout uses one exact size-by-color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
 """
 from pathlib import Path
@@ -60,6 +60,23 @@ FORBIDDEN = {
 
 violations: list[str] = []
 
+TIMEWEB_REQUIREMENTS_PATH = ROOT / "bot" / "requirements.txt"
+EXPECTED_TIMEWEB_REQUIREMENTS = (
+    "# Timeweb generated Python builder runs this file from /app/bot.\n"
+    "# Load the single audited production lock from the repository root.\n"
+    "-r ../requirements.txt\n"
+)
+
+try:
+    timeweb_requirements = TIMEWEB_REQUIREMENTS_PATH.read_text(encoding="utf-8")
+except Exception as error:
+    violations.append(f"bot/requirements.txt: cannot read Timeweb runtime lock: {error}")
+else:
+    if timeweb_requirements.replace("\r\n", "\n") != EXPECTED_TIMEWEB_REQUIREMENTS:
+        violations.append(
+            "bot/requirements.txt must include only the audited root requirements.txt lock"
+        )
+
 # Deployment must never reach Timeweb with a Python syntax/indentation error.
 for python_path in (API_PATH, BOT_PATH):
     try:
@@ -86,7 +103,7 @@ if "checkout_id:" not in index_text or "getStableCheckoutId" not in index_text:
 api_text = API_PATH.read_text(encoding="utf-8", errors="replace")
 try:
     send_order_body = api_text.split("async def send_order(request):", 1)[1].split(
-        "async def verify_seller", 1
+        "PUBLIC_PRODUCT_FIELDS =", 1
     )[0]
 except IndexError:
     send_order_body = ""
@@ -175,10 +192,15 @@ if "/seller-product-variants" not in admin_text or "seller_product_variants" not
 
 if "getExactProductVariant" not in index_text or "variantOptionStock" not in index_text:
     violations.append("webapp/index.html: exact SKU availability helpers are missing")
-if "loadPublicProductVariants" not in index_text or ".range(offset, offset + pageSize - 1)" not in index_text:
-    violations.append("webapp/index.html: public SKU reads are not safely paginated")
-if "Fail closed: a catalog without exact SKU data" not in index_text:
-    violations.append("webapp/index.html: SKU read failure can fall back to shared stock")
+# Stage 12.3.1 moved public SKU reads into the trusted backend.
+# The backend pagination guard below protects PostgREST row limits, while this
+# frontend guard ensures a failed catalog request cannot reuse shared stock.
+if (
+    "public catalog load failed:" not in index_text
+    or "window._variantInventoryUnavailable = true;" not in index_text
+    or "window._catalog = [];" not in index_text
+):
+    violations.append("webapp/index.html: trusted catalog failure is not fail-closed")
 if "def _fetch_product_variant_rows(" not in api_text or ".range(offset, offset + page_size - 1)" not in api_text:
     violations.append("bot/api.py: SKU reads are not safely paginated")
 if "getInventoryScopeKey(productId, canonicalSize, canonicalColor)" not in index_text:
@@ -253,11 +275,34 @@ else:
             violations.append(f"Stage 5.1 SQL: shared-pool rule missing: {required}")
 
 if ".from('product_variants')" in index_text or '.from("product_variants")' in index_text:
-    violations.append("webapp/index.html: buyer bypasses sanitized product_variant_catalog")
-if ".from('product_variant_catalog')" not in index_text:
-    violations.append("webapp/index.html: public SKU catalog does not resolve shared pools")
+    violations.append("webapp/index.html: buyer directly reads private product variants")
+if ".from('product_variant_catalog')" in index_text or '.from("product_variant_catalog")' in index_text:
+    violations.append("webapp/index.html: buyer directly reads the SKU view")
+if ".from('sellers')" in index_text or '.from("sellers")' in index_text:
+    violations.append("webapp/index.html: buyer directly reads seller records")
+if ".from('products')" in index_text or '.from("products")' in index_text:
+    violations.append("webapp/index.html: buyer directly reads products instead of backend catalog")
+for required in (
+    "async def public_catalog(request):",
+    'app.router.add_get("/public-catalog", public_catalog)',
+    "PUBLIC_PRODUCT_FIELDS",
+    "PUBLIC_SELLER_FIELDS",
+    "_public_seller_payload",
+    "'/public-catalog'",
+):
+    haystack = api_text if required != "'/public-catalog'" else index_text
+    if required not in haystack:
+        violations.append(f"Stage 12 backend catalog missing: {required}")
 if 'source_name = "product_variants" if include_unassigned else "product_variant_catalog"' not in api_text:
-    violations.append("bot/api.py: checkout precheck does not resolve shared pools")
+    violations.append("bot/api.py: backend SKU catalog does not resolve shared pools")
+for required in (
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "publishable-invalid",
+    '"server_key_mode": SUPABASE_SERVER_KEY_MODE',
+):
+    if required not in api_text:
+        violations.append(f"Stage 12 server Supabase key enforcement missing: {required}")
 
 api_version_match = re.search(
     r'API_VERSION\s*=\s*"3C\.(\d+)\.(\d+)"',

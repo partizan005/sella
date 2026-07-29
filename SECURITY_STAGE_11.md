@@ -31,3 +31,6 @@ Date: 2026-07-29
 
 No SQL or Supabase schema changes.
 - The regression checker accepts API 3C.18.0 and newer instead of freezing the previous exact API version.
+## Superseded runtime detail
+
+Stage 12.3.1 extended the production lock for the Timeweb-generated Python builder and raised Pydantic to `2.13.4`. The current source of truth is `requirements.in`, `requirements.txt`, and `requirements.lock.sha256`.
