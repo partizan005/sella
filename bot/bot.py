@@ -61,10 +61,11 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.6"
+BOT_BUILD = "3C.8.7"
 WEBAPP_RUNTIME_VERSION = "3C.19.5"
 WEBAPP_ENTRY_URL = f"https://sella-chi.vercel.app/?v={WEBAPP_RUNTIME_VERSION}"
 SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
+DIAGNOSTICS_WEBAPP_URL = "https://sella-chi.vercel.app/diagnostics.html?v=1.0.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"
@@ -1358,6 +1359,22 @@ async def successful_payment(message: Message):
 			f"Действует до: {applied_expiry.strftime('%d.%m.%Y')}\n\n"
 			f"Спасибо за доверие! 🙏"
 		)
+
+
+@dp.message(Command("diag"))
+async def nevo_runtime_diagnostics(message: Message):
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	await message.answer(
+		"🧪 Диагностика NEVO\n\n"
+		"Откройте эту страницу на проблемном устройстве и скопируйте результат.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			InlineKeyboardButton(
+				text="🧪 Открыть диагностику",
+				web_app=WebAppInfo(url=DIAGNOSTICS_WEBAPP_URL),
+			)
+		]])
+	)
 
 
 @dp.message(F.text == "🛠 Супер Админ")

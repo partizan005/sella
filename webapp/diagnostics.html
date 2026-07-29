@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>NEVO Runtime Diagnostics</title>
+    <style>
+        :root { color-scheme: light dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #111827;
+            color: #f9fafb;
+        }
+        .card {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 16px;
+            border: 1px solid #374151;
+            border-radius: 16px;
+            background: #1f2937;
+        }
+        h1 { margin: 0 0 6px; font-size: 22px; }
+        .sub { margin: 0 0 14px; color: #9ca3af; font-size: 13px; }
+        .status {
+            margin: 10px 0;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #111827;
+            font-size: 13px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+        .ok { border-left: 4px solid #22c55e; }
+        .bad { border-left: 4px solid #ef4444; }
+        .wait { border-left: 4px solid #f59e0b; }
+        textarea {
+            width: 100%;
+            min-height: 320px;
+            margin-top: 12px;
+            padding: 12px;
+            border: 1px solid #4b5563;
+            border-radius: 12px;
+            background: #030712;
+            color: #d1fae5;
+            font: 12px/1.45 Consolas, monospace;
+        }
+        button {
+            width: 100%;
+            margin-top: 12px;
+            padding: 12px;
+            border: 0;
+            border-radius: 12px;
+            font-weight: 700;
+            background: #6366f1;
+            color: #fff;
+        }
+    </style>
+    <script async src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <main class="card">
+        <h1>NEVO Runtime Diagnostics</h1>
+        <p class="sub">Диагностика ничего не меняет и не показывает секретный initData.</p>
+        <div id="steps"></div>
+        <button id="copyButton" type="button">Скопировать результат</button>
+        <textarea id="result" readonly></textarea>
+    </main>
+
+<script>
+(function () {
+    'use strict';
+
+    var API_ORIGIN = 'https://partizan005-sella-40a6.twc1.net';
+    var result = {
+        diagnostics_version: '1.0.0',
+        generated_at: new Date().toISOString(),
+        href: String(location.href),
+        user_agent: String(navigator.userAgent || ''),
+        platform: String(navigator.platform || ''),
+        online: navigator.onLine,
+        errors: []
+    };
+
+    var steps = document.getElementById('steps');
+    var output = document.getElementById('result');
+    var copyButton = document.getElementById('copyButton');
+
+    function addStep(label, state, details) {
+        var el = document.createElement('div');
+        el.className = 'status ' + (state || 'wait');
+        el.textContent = label + (details ? ': ' + details : '');
+        steps.appendChild(el);
+    }
+
+    function updateOutput() {
+        output.value = JSON.stringify(result, null, 2);
+    }
+
+    function sleep(ms) {
+        return new Promise(function (resolve) {
+            window.setTimeout(resolve, ms);
+        });
+    }
+
+    function safeError(error) {
+        return {
+            name: error && error.name ? String(error.name) : '',
+            message: error && error.message ? String(error.message) : String(error),
+            stack: error && error.stack ? String(error.stack).slice(0, 1200) : ''
+        };
+    }
+
+    async function fetchJson(path, options) {
+        var controller = typeof AbortController !== 'undefined'
+            ? new AbortController()
+            : null;
+        var timeoutId = window.setTimeout(function () {
+            if (controller) controller.abort();
+        }, 15000);
+
+        try {
+            var response = await fetch(API_ORIGIN + path, Object.assign({
+                cache: 'no-store',
+                credentials: 'omit',
+                signal: controller ? controller.signal : undefined
+            }, options || {}));
+
+            var raw = await response.text();
+            var data = null;
+            try {
+                data = raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                data = { raw: raw.slice(0, 800) };
+            }
+
+            return {
+                status: response.status,
+                ok: response.ok,
+                data: data,
+                allow_origin: response.headers.get('access-control-allow-origin'),
+                allow_methods: response.headers.get('access-control-allow-methods')
+            };
+        } finally {
+            window.clearTimeout(timeoutId);
+        }
+    }
+
+    function getTelegramState() {
+        var webApp = window.Telegram && window.Telegram.WebApp
+            ? window.Telegram.WebApp
+            : null;
+        var unsafeUser = webApp && webApp.initDataUnsafe
+            ? webApp.initDataUnsafe.user
+            : null;
+
+        return {
+            sdk_available: !!webApp,
+            version: webApp ? String(webApp.version || '') : '',
+            platform: webApp ? String(webApp.platform || '') : '',
+            init_data_length: webApp ? String(webApp.initData || '').length : 0,
+            unsafe_user_id: unsafeUser && unsafeUser.id !== undefined
+                ? String(unsafeUser.id)
+                : null,
+            color_scheme: webApp ? String(webApp.colorScheme || '') : ''
+        };
+    }
+
+    window.addEventListener('error', function (event) {
+        result.errors.push({
+            type: 'window.error',
+            message: String(event.message || ''),
+            source: String(event.filename || ''),
+            line: Number(event.lineno || 0),
+            column: Number(event.colno || 0)
+        });
+        updateOutput();
+    });
+
+    window.addEventListener('unhandledrejection', function (event) {
+        result.errors.push({
+            type: 'unhandledrejection',
+            error: safeError(event.reason)
+        });
+        updateOutput();
+    });
+
+    async function run() {
+        addStep('Страница диагностики запущена', 'ok', 'inline JavaScript работает');
+
+        var localStorageOk = false;
+        try {
+            localStorage.setItem('nevo_diag_test', '1');
+            localStorage.removeItem('nevo_diag_test');
+            localStorageOk = true;
+        } catch (error) {
+            result.local_storage_error = safeError(error);
+        }
+        result.local_storage_available = localStorageOk;
+        addStep(
+            'LocalStorage',
+            localStorageOk ? 'ok' : 'bad',
+            localStorageOk ? 'доступен' : 'заблокирован'
+        );
+
+        var telegramState = getTelegramState();
+        for (var i = 0; i < 100 && !telegramState.init_data_length; i += 1) {
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    window.Telegram.WebApp.ready();
+                    window.Telegram.WebApp.expand();
+                }
+            } catch (_) {}
+            await sleep(100);
+            telegramState = getTelegramState();
+        }
+        result.telegram = telegramState;
+        addStep(
+            'Telegram initData',
+            telegramState.init_data_length > 0 ? 'ok' : 'bad',
+            'SDK=' + telegramState.sdk_available
+                + ', length=' + telegramState.init_data_length
+                + ', user=' + telegramState.unsafe_user_id
+        );
+
+        try {
+            var liveHtml = await fetch('/?nevo_diag=' + Date.now(), {
+                cache: 'no-store',
+                credentials: 'same-origin'
+            }).then(function (response) { return response.text(); });
+            var buildMatch = liveHtml.match(/data-build="([^"]+)"/);
+            result.live_marketplace_build = buildMatch ? buildMatch[1] : null;
+            addStep(
+                'Live marketplace build',
+                buildMatch ? 'ok' : 'bad',
+                result.live_marketplace_build || 'не найден'
+            );
+        } catch (error) {
+            result.live_marketplace_error = safeError(error);
+            addStep('Live marketplace build', 'bad', result.live_marketplace_error.message);
+        }
+
+        try {
+            var health = await fetchJson('/health?diag=' + Date.now());
+            result.health = health;
+            addStep(
+                'Backend /health',
+                health.ok ? 'ok' : 'bad',
+                'HTTP ' + health.status
+                    + ', API=' + (health.data && health.data.api_version)
+            );
+        } catch (error) {
+            result.health_error = safeError(error);
+            addStep('Backend /health', 'bad', result.health_error.message);
+        }
+
+        try {
+            var catalog = await fetchJson('/public-catalog?diag=' + Date.now());
+            result.public_catalog = {
+                status: catalog.status,
+                ok: catalog.ok,
+                payload_ok: catalog.data ? catalog.data.ok : null,
+                products: catalog.data && Array.isArray(catalog.data.products)
+                    ? catalog.data.products.length
+                    : null,
+                variants: catalog.data && Array.isArray(catalog.data.variants)
+                    ? catalog.data.variants.length
+                    : null,
+                allow_origin: catalog.allow_origin,
+                allow_methods: catalog.allow_methods
+            };
+            addStep(
+                'Backend /public-catalog',
+                catalog.ok && result.public_catalog.products > 0 ? 'ok' : 'bad',
+                'HTTP ' + catalog.status
+                    + ', products=' + result.public_catalog.products
+            );
+        } catch (error) {
+            result.public_catalog_error = safeError(error);
+            addStep('Backend /public-catalog', 'bad', result.public_catalog_error.message);
+        }
+
+        var initData = window.Telegram && window.Telegram.WebApp
+            ? String(window.Telegram.WebApp.initData || '')
+            : '';
+
+        if (initData) {
+            try {
+                var seller = await fetchJson('/verify-seller', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ init_data: initData })
+                });
+                result.verify_seller = {
+                    status: seller.status,
+                    ok: seller.ok,
+                    payload_ok: seller.data ? seller.data.ok : null,
+                    error: seller.data ? seller.data.error : null,
+                    telegram_id: seller.data && seller.data.telegram_id !== undefined
+                        ? String(seller.data.telegram_id)
+                        : null,
+                    seller_id: seller.data && seller.data.seller
+                        ? String(seller.data.seller.id || '')
+                        : null,
+                    shop_name: seller.data && seller.data.seller
+                        ? String(seller.data.seller.shop_name || '')
+                        : null
+                };
+                addStep(
+                    'Backend /verify-seller',
+                    seller.ok && result.verify_seller.payload_ok ? 'ok' : 'bad',
+                    'HTTP ' + seller.status
+                        + ', seller=' + result.verify_seller.seller_id
+                        + ', error=' + result.verify_seller.error
+                );
+            } catch (error) {
+                result.verify_seller_error = safeError(error);
+                addStep('Backend /verify-seller', 'bad', result.verify_seller_error.message);
+            }
+
+            try {
+                var superadmin = await fetchJson('/superadmin-data', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        init_data: initData,
+                        section: 'access'
+                    })
+                });
+                result.superadmin_access = {
+                    status: superadmin.status,
+                    ok: superadmin.ok,
+                    payload_ok: superadmin.data ? superadmin.data.ok : null,
+                    error: superadmin.data ? superadmin.data.error : null,
+                    telegram_id: superadmin.data && superadmin.data.telegram_id !== undefined
+                        ? String(superadmin.data.telegram_id)
+                        : null
+                };
+                addStep(
+                    'Backend /superadmin-data',
+                    superadmin.ok && result.superadmin_access.payload_ok ? 'ok' : 'bad',
+                    'HTTP ' + superadmin.status
+                        + ', user=' + result.superadmin_access.telegram_id
+                        + ', error=' + result.superadmin_access.error
+                );
+            } catch (error) {
+                result.superadmin_access_error = safeError(error);
+                addStep(
+                    'Backend /superadmin-data',
+                    'bad',
+                    result.superadmin_access_error.message
+                );
+            }
+        } else {
+            result.auth_tests_skipped = 'Telegram initData unavailable';
+            addStep(
+                'Проверка продавца и суперадмина',
+                'bad',
+                'пропущена: initData отсутствует'
+            );
+        }
+
+        result.finished_at = new Date().toISOString();
+        updateOutput();
+    }
+
+    copyButton.addEventListener('click', async function () {
+        updateOutput();
+        try {
+            await navigator.clipboard.writeText(output.value);
+            copyButton.textContent = 'Скопировано';
+        } catch (_) {
+            output.focus();
+            output.select();
+            document.execCommand('copy');
+            copyButton.textContent = 'Скопировано';
+        }
+    });
+
+    run().catch(function (error) {
+        result.fatal_error = safeError(error);
+        addStep('Фатальная ошибка диагностики', 'bad', result.fatal_error.message);
+        updateOutput();
+    });
+})();
+</script>
+</body>
+</html>
