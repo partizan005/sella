@@ -97,7 +97,10 @@ for path in WEBAPP.rglob("*"):
             line = text.count("\n", 0, match.start()) + 1
             violations.append(f"{path.relative_to(ROOT)}:{line}: {label}")
 
-index_text = (WEBAPP / "index.html").read_text(encoding="utf-8", errors="replace")
+index_html_text = (WEBAPP / "index.html").read_text(encoding="utf-8", errors="replace")
+marketplace_app_path = WEBAPP / "js" / "marketplace-app.js"
+marketplace_app_text = marketplace_app_path.read_text(encoding="utf-8", errors="replace") if marketplace_app_path.exists() else ""
+index_text = index_html_text + "\n" + marketplace_app_text
 runtime_stability_text = (WEBAPP / "js" / "runtime-stability.js").read_text(encoding="utf-8", errors="replace")
 vercel_path = ROOT / "vercel.json"
 vercel_text = vercel_path.read_text(encoding="utf-8", errors="replace") if vercel_path.exists() else ""
@@ -123,7 +126,7 @@ if "function sleep(ms)" not in runtime_stability_text:
     violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
 if 'id="nevo-critical-runtime-fallback"' not in index_text:
     violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
-if 'data-build="3C.19.6-runtime"' not in index_text:
+if 'data-build="3C.19.7-legacy-runtime"' not in index_html_text:
     violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
 
 bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
@@ -145,6 +148,34 @@ else:
         serialized_vercel = json.dumps(vercel_config, sort_keys=True)
         if "no-store" not in serialized_vercel or "/index.html" not in serialized_vercel:
             violations.append("Stage 12.3.6: Vercel does not disable caching for marketplace runtime")
+
+# Stage 12.3.7: buyer runtime must parse in older Telegram mobile WebViews.
+legacy_polyfills_text = index_html_text
+critical_mobile_files = {
+    "webapp/index.html": index_html_text,
+    "webapp/js/marketplace-app.js": marketplace_app_text,
+    "webapp/js/api-client.js": (WEBAPP / "js" / "api-client.js").read_text(encoding="utf-8", errors="replace"),
+    "webapp/js/telegram-auth.js": (WEBAPP / "js" / "telegram-auth.js").read_text(encoding="utf-8", errors="replace"),
+    "webapp/js/runtime-stability.js": runtime_stability_text,
+}
+if not marketplace_app_text:
+    violations.append("Stage 12.3.7: marketplace application is not externalized")
+if 'id="nevo-legacy-polyfills"' not in index_html_text:
+    violations.append("Stage 12.3.7: inline mobile legacy polyfills are missing")
+for required in ("queueMicrotask", "Promise.allSettled", "Array.prototype.flatMap"):
+    if required not in legacy_polyfills_text:
+        violations.append(f"Stage 12.3.7: required mobile polyfill missing: {required}")
+if '<script async src="https://telegram.org/js/telegram-web-app.js"></script>' not in index_html_text:
+    violations.append("Stage 12.3.7: Telegram SDK still blocks mobile HTML parsing")
+if './js/marketplace-app.js?v=3C.19.7' not in index_html_text:
+    violations.append("Stage 12.3.7: versioned marketplace bundle is missing")
+for label, source in critical_mobile_files.items():
+    if '?.' in source or '??' in source:
+        violations.append(f"Stage 12.3.7: modern optional syntax remains in {label}")
+if "typeof AbortController === 'function'" not in critical_mobile_files["webapp/js/api-client.js"]:
+    violations.append("Stage 12.3.7: API client still requires AbortController")
+if vercel_text and '"/css/(.*)"' not in vercel_text:
+    violations.append("Stage 12.3.7: Vercel CSS cache isolation is missing")
 
 # Stage 12.3.4: buyer startup must remain independent from optional Telegram
 # capabilities and from the asynchronous favorites request.
@@ -875,7 +906,7 @@ for required in (
     "unisex: 'Унисекс'",
     "kids: 'Детский'",
     "function formatProductDetailExtraField(key, rawValue)",
-    "if (!config || rawValue === null || rawValue === undefined) return null;",
+    "if (!config || rawValue === null || rawValue === undefined)",
     "const detail = formatProductDetailExtraField(key, value);",
     "const seenDetailLabels = new Set();",
 ):

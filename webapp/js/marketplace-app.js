@@ -1,0 +1,5850 @@
+var _a;
+// ===== ИНИЦИАЛИЗАЦИЯ =====
+let tg = initTelegramWebApp({
+    expand: true,
+    disableVerticalSwipes: true,
+    hideBackButton: true
+});
+let tgUserId = getTelegramUserId();
+function getMarketplaceWebApp() {
+    var _a;
+    return ((_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.webApp) || tg || null;
+}
+async function refreshMarketplaceTelegramContext(options = {}) {
+    const initData = getTelegramInitData()
+        || await waitForTelegramSession({ timeoutMs: options.timeoutMs || 8000 });
+    const currentWebApp = initTelegramWebApp({
+        expand: true,
+        disableVerticalSwipes: true,
+        hideBackButton: true
+    }) || getMarketplaceWebApp();
+    if (currentWebApp)
+        tg = currentWebApp;
+    tgUserId = getTelegramUserId();
+    syncAddToHomeAvailability();
+    return {
+        initData,
+        user: getTelegramUser(),
+        userId: tgUserId,
+        webApp: tg
+    };
+}
+const marketplaceTelegramContextPromise = refreshMarketplaceTelegramContext({ timeoutMs: 8000 })
+    .catch(error => {
+    console.warn('[marketplace] Telegram session recovery failed:', error);
+    return { initData: '', user: null, userId: null, webApp: getMarketplaceWebApp() };
+});
+function resetBackButton() {
+    const backButton = tg === null || tg === void 0 ? void 0 : tg.BackButton;
+    if (!backButton)
+        return;
+    backButton.offClick(goBack);
+    backButton.offClick(closeSearch);
+    backButton.hide();
+}
+function updateTelegramBackButton(pageId) {
+    const backButton = tg === null || tg === void 0 ? void 0 : tg.BackButton;
+    if (!backButton)
+        return;
+    const shouldShowBack = pageId === 'clothesPage' ||
+        pageId === 'beautyPage' ||
+        pageId === 'shoesPage' ||
+        pageId === 'accessoriesPage' ||
+        pageId === 'perfumePage' ||
+        pageId === 'favoritesPage' ||
+        pageId === 'ordersPage' ||
+        pageId === 'returnsPage' ||
+        pageId === 'productPage' ||
+        pageId === 'orderPage' ||
+        pageId === 'searchPage';
+    resetBackButton();
+    if (shouldShowBack) {
+        backButton.show();
+        backButton.onClick(pageId === 'searchPage' ? closeSearch : goBack);
+    }
+}
+// Buyer runtime is backend-only. A blocked optional CDN must never stop
+// catalog, profile, or Telegram session initialization.
+// Heartbeat — verified Telegram presence through the backend only.
+setTimeout(async () => {
+    try {
+        const initData = await waitForTelegramSession({ timeoutMs: 5000 });
+        if (!initData)
+            return;
+        let heartbeatInFlight = false;
+        const heartbeat = async () => {
+            if (document.visibilityState === 'hidden' || heartbeatInFlight)
+                return;
+            heartbeatInFlight = true;
+            try {
+                await apiFetch('/heartbeat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        init_data: getTelegramInitData() || initData
+                    })
+                });
+            }
+            catch (e) {
+                console.warn('[heartbeat]', e);
+            }
+            finally {
+                heartbeatInFlight = false;
+            }
+        };
+        await heartbeat();
+        const heartbeatInterval = setInterval(heartbeat, 20000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible')
+                heartbeat();
+        });
+        window.addEventListener('focus', heartbeat);
+        window.addEventListener('pagehide', () => {
+            clearInterval(heartbeatInterval);
+        }, { once: true });
+    }
+    catch (e) {
+        console.error('[heartbeat] init', e);
+    }
+}, 500);
+const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
+const CART_STORAGE_KEY = 'nevo_cart_v1';
+const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
+let favorites = [];
+function readCachedFavorites() {
+    try {
+        const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
+        const parsed = stored ? JSON.parse(stored) : [];
+        return Array.isArray(parsed) ? [...new Set(parsed.map(String))] : [];
+    }
+    catch (_) {
+        return [];
+    }
+}
+async function loadFavorites() {
+    var _a;
+    const initData = getTelegramInitData()
+        || await waitForTelegramSession({ timeoutMs: 3000 });
+    if (!initData) {
+        favorites = readCachedFavorites();
+        updateFavBadge();
+        updateProfileFavCount();
+        return;
+    }
+    try {
+        const loaded = [];
+        const pageSize = 200;
+        let offset = 0;
+        let hasMore = true;
+        while (hasMore && offset <= 10000) {
+            const { response, data, ok } = await apiJson('/favorites/list', {
+                method: 'POST',
+                json: { init_data: initData, limit: pageSize, offset }
+            });
+            if (!ok) {
+                throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Favorites request failed: ${response.status}`);
+            }
+            const pageIds = Array.isArray(data === null || data === void 0 ? void 0 : data.product_ids) ? data.product_ids.map(String) : [];
+            loaded.push(...pageIds);
+            hasMore = Boolean((_a = data === null || data === void 0 ? void 0 : data.pagination) === null || _a === void 0 ? void 0 : _a.has_more);
+            offset += pageSize;
+        }
+        favorites = [...new Set(loaded)];
+        saveFavorites();
+    }
+    catch (error) {
+        console.warn('[favorites] backend load failed:', error);
+        favorites = readCachedFavorites();
+    }
+    updateFavBadge();
+    updateProfileFavCount();
+}
+function saveFavorites() {
+    try {
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
+    }
+    catch (error) {
+        console.warn('[favorites] local storage unavailable:', error);
+    }
+}
+function isFavorite(productId) {
+    return favorites.includes(String(productId));
+}
+function setFavoriteLocal(productId, enabled) {
+    const id = String(productId);
+    const current = new Set(favorites.map(String));
+    if (enabled)
+        current.add(id);
+    else
+        current.delete(id);
+    favorites = [...current];
+    saveFavorites();
+    updateFavBadge();
+    updateProfileFavCount();
+}
+function refreshFavoriteControls(productId) {
+    var _a;
+    const id = String(productId);
+    const active = isFavorite(id);
+    document.querySelectorAll('[data-id]').forEach(button => {
+        if (String(button.dataset.id || '') !== id)
+            return;
+        if (button.classList.contains('fav-btn') || button.classList.contains('home-favorite-btn')) {
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
+        }
+    });
+    const productButton = document.getElementById('productFavBtn');
+    if (productButton && String(((_a = window._openProduct) === null || _a === void 0 ? void 0 : _a.id) || '') === id) {
+        productButton.classList.toggle('active', active);
+        productButton.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
+    }
+}
+const favoriteMutations = new Set();
+async function toggleFavorite(productId) {
+    var _a;
+    const id = String(productId || '').trim();
+    if (!id || favoriteMutations.has(id))
+        return;
+    const initData = getTelegramInitData();
+    const wasFavorite = isFavorite(id);
+    const desiredState = !wasFavorite;
+    favoriteMutations.add(id);
+    setFavoriteLocal(id, desiredState);
+    refreshFavoriteControls(id);
+    if (!initData) {
+        favoriteMutations.delete(id);
+        if (desiredState)
+            trackEvent(id, 'favorite');
+        return;
+    }
+    try {
+        const { response, data, ok } = await apiJson('/favorites/set', {
+            method: 'POST',
+            json: {
+                init_data: initData,
+                product_id: id,
+                is_favorite: desiredState
+            }
+        });
+        if (!ok) {
+            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Favorite update failed: ${response.status}`);
+        }
+        const confirmedState = Boolean(data === null || data === void 0 ? void 0 : data.is_favorite);
+        setFavoriteLocal(id, confirmedState);
+        refreshFavoriteControls(id);
+        if (confirmedState && !wasFavorite)
+            trackEvent(id, 'favorite');
+    }
+    catch (error) {
+        console.warn('[favorites] backend update failed:', error);
+        setFavoriteLocal(id, wasFavorite);
+        refreshFavoriteControls(id);
+        showToast('Не удалось обновить избранное');
+    }
+    finally {
+        favoriteMutations.delete(id);
+        if (((_a = document.getElementById('favoritesPage')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block') {
+            renderFavoritesPage();
+        }
+    }
+}
+// Вызывается с карточки в каталоге
+function onFavClick(event, productId) {
+    var _a;
+    event.stopPropagation();
+    toggleFavorite(productId);
+    // Обновляем кнопку на карточке
+    const btn = event.currentTarget;
+    btn.classList.toggle('active', isFavorite(productId));
+    // Если страница избранного открыта — перерисовываем
+    if (((_a = document.getElementById('favoritesPage')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block') {
+        renderFavoritesPage();
+    }
+}
+// Вызывается с нижней панели на странице товара
+function onFavBtnClick() {
+    var _a;
+    const product = window._openProduct;
+    if (!product)
+        return;
+    toggleFavorite(product.id);
+    // Обновляем иконку в action bar
+    const btn = document.getElementById('productFavBtn');
+    if (btn)
+        btn.classList.toggle('active', isFavorite(product.id));
+    // Обновляем кнопку на карточке в каталоге если видна
+    document.querySelectorAll('.fav-btn').forEach(b => {
+        if (String(b.dataset.id) === String(product.id)) {
+            b.classList.toggle('active', isFavorite(product.id));
+        }
+    });
+    // Если страница избранного открыта — перерисовываем
+    if (((_a = document.getElementById('favoritesPage')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block') {
+        renderFavoritesPage();
+    }
+}
+function shareProduct() {
+    const product = window._openProduct;
+    if (!product)
+        return;
+    window._shareMode = 'product';
+    const titleEl = document.querySelector('#shareSheet .share-sheet-title');
+    if (titleEl)
+        titleEl.innerText = 'Поделиться товаром';
+    try {
+        trackEvent(product.id, 'share');
+    }
+    catch (_a) { }
+    openShareSheet();
+}
+function openShareSheet() {
+    const sheet = document.getElementById('shareSheet');
+    if (!sheet)
+        return;
+    // Показываем "Ещё..." только если в браузере есть Web Share API
+    const nativeBtn = document.getElementById('shareNativeBtn');
+    if (nativeBtn)
+        nativeBtn.style.display = (typeof navigator.share === 'function') ? 'flex' : 'none';
+    sheet.classList.add('visible');
+}
+function closeShareSheet() {
+    const sheet = document.getElementById('shareSheet');
+    if (sheet)
+        sheet.classList.remove('visible');
+}
+function openSizeGuide() {
+    const m = document.getElementById('sizeGuideModal');
+    if (!m)
+        return;
+    m.classList.add('open');
+    if (window.renderLucide)
+        window.renderLucide();
+}
+function closeSizeGuide() {
+    const m = document.getElementById('sizeGuideModal');
+    if (m)
+        m.classList.remove('open');
+}
+function _shareProductData() {
+    const product = window._openProduct;
+    if (!product)
+        return null;
+    return {
+        url: `https://partizan005-sella-40a6.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
+        text: `${product.name} — ${Number(product.price).toLocaleString()} ₽`,
+        title: product.name || 'Nevo',
+    };
+}
+function shareToWhatsApp() {
+    const d = _shareData();
+    if (!d)
+        return;
+    // wa.me работает универсально — открывает приложение если установлено, иначе веб
+    const url = `https://wa.me/?text=${encodeURIComponent(d.text + '\n' + d.url)}`;
+    tg.openLink(url, { try_browser: true });
+    closeShareSheet();
+}
+function shareToTelegram() {
+    const d = _shareData();
+    if (!d)
+        return;
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(d.url)}&text=${encodeURIComponent(d.text)}`);
+    closeShareSheet();
+}
+async function nativeShare() {
+    const d = _shareData();
+    if (!d)
+        return;
+    try {
+        await navigator.share({ title: d.title, text: d.text, url: d.url });
+    }
+    catch (e) {
+        // Пользователь отменил — это норм
+    }
+    closeShareSheet();
+}
+function copyProductLink() {
+    const product = window._openProduct;
+    if (!product)
+        return;
+    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`;
+    try {
+        trackEvent(product.id, 'share');
+    }
+    catch (_a) { }
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
+    }
+    else {
+        const el = document.createElement('textarea');
+        el.value = url;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        showToast('Ссылка скопирована');
+    }
+}
+// Универсальное копирование ссылки (товар или магазин)
+function copyShareLink() {
+    if (window._shareMode === 'shop') {
+        const d = _shareShopData();
+        if (!d)
+            return;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(d.url).then(() => showToast('Ссылка скопирована'));
+        }
+        else {
+            const el = document.createElement('textarea');
+            el.value = d.url;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            showToast('Ссылка скопирована');
+        }
+    }
+    else {
+        copyProductLink();
+    }
+}
+// === Шеринг магазина (переиспользует тот же bottom-sheet) ===
+// _shareMode: 'product' (по умолчанию) или 'shop'
+window._shareMode = 'product';
+function shareShop() {
+    const shop = window._currentShop;
+    if (!shop || !shop.slug) {
+        showToast('Магазин недоступен для шаринга');
+        return;
+    }
+    window._shareMode = 'shop';
+    window._shareShopSlug = shop.slug;
+    window._shareShopName = shop.shop_name || 'NEVO';
+    const titleEl = document.querySelector('#shareSheet .share-sheet-title');
+    if (titleEl)
+        titleEl.innerText = 'Поделиться магазином';
+    openShareSheet();
+}
+// Шеринг магазина по slug (для профиля продавца, когда магазин не «открыт»)
+function shareShopBySlug(slug) {
+    if (!slug) {
+        showToast('Магазин недоступен для шаринга');
+        return;
+    }
+    window._shareMode = 'shop';
+    window._shareShopSlug = slug;
+    window._shareShopName = 'NEVO';
+    const titleEl = document.querySelector('#shareSheet .share-sheet-title');
+    if (titleEl)
+        titleEl.innerText = 'Поделиться магазином';
+    openShareSheet();
+}
+function _shareShopData() {
+    const slug = window._shareShopSlug || (window._currentShop && window._currentShop.slug);
+    if (!slug)
+        return null;
+    const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'NEVO';
+    return {
+        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${encodeURIComponent(String(slug || ''))}`,
+        text: `${name} — магазин на NEVO`,
+        title: name,
+    };
+}
+// Возвращает данные в зависимости от текущего режима шеринга
+function _shareData() {
+    return window._shareMode === 'shop' ? _shareShopData() : _shareProductData();
+}
+let cart = [];
+const BUY_NOW_BACKUP_KEY = 'nevo_buy_now_cart_backup_v1';
+let buyNowMode = false;
+let buyNowCartBackup = null;
+let buyNowReturnCategory = null;
+let currentCategory = null;
+let currentProduct = null;
+let selectedSize = null;
+let selectedColor = null;
+let orderHistory = [];
+function loadOrderHistory() {
+    try {
+        const stored = localStorage.getItem(ORDER_HISTORY_STORAGE_KEY);
+        orderHistory = stored ? JSON.parse(stored) : [];
+        if (!Array.isArray(orderHistory))
+            orderHistory = [];
+    }
+    catch (e) {
+        orderHistory = [];
+    }
+    queueMicrotask(updateNotificationBadge);
+}
+function saveOrderHistory() {
+    localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(orderHistory));
+    updateNotificationBadge();
+}
+function formatOrderHistoryDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()))
+        return '';
+    return date.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+function getOrderHistorySummary(items) {
+    return (items || []).map(item => `${item.name} × ${item.qty}`).join(', ');
+}
+function getStatusClass(status) {
+    if (!status)
+        return 'order-status-pending';
+    const s = status.toLowerCase();
+    if (s.includes('отмен'))
+        return 'order-status-cancelled';
+    if (s.includes('выполн') || s.includes('готов') || s.includes('завершён') || s.includes('завершен') || s.includes('доставл'))
+        return 'order-status-done';
+    if (s.includes('отправл') || s.includes('пути'))
+        return 'order-status-shipped';
+    if (s.includes('принят') || s.includes('сборк'))
+        return 'order-status-accepted';
+    return 'order-status-pending';
+}
+let currentOrderTab = 'active';
+function switchOrderTab(tab) {
+    currentOrderTab = tab;
+    const tabActive = document.getElementById('tabActive');
+    const tabDone = document.getElementById('tabDone');
+    if (tabActive && tabDone) {
+        tabActive.style.color = tab === 'active' ? 'var(--accent)' : 'var(--text-secondary)';
+        tabActive.style.fontWeight = tab === 'active' ? '700' : '600';
+        tabActive.style.borderBottom = tab === 'active' ? '2px solid var(--accent)' : '2px solid transparent';
+        tabDone.style.color = tab === 'done' ? 'var(--accent)' : 'var(--text-secondary)';
+        tabDone.style.fontWeight = tab === 'done' ? '700' : '600';
+        tabDone.style.borderBottom = tab === 'done' ? '2px solid var(--accent)' : '2px solid transparent';
+    }
+    renderOrderHistory();
+}
+function renderOrderHistory() {
+    const container = document.getElementById('orderTabContent');
+    if (!container)
+        return;
+    // Фильтр по табам теперь через order.allDone (флаг из loadOrdersFromSupabase)
+    const filtered = orderHistory.filter(o => currentOrderTab === 'done' ? o.allDone : !o.allDone);
+    if (!filtered.length) {
+        if (currentOrderTab === 'active') {
+            container.innerHTML = `
+                        <div style="text-align:center; padding:24px 0;">
+                            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">Активных заказов нет</div>
+                            <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.4;">Перейдите в каталог и оформите первый заказ</div>
+                            <button onclick="goHome()" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:0.5px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 18px rgba(28,31,51,0.18);">
+                                <i data-lucide="home" class="lucide-xs"></i>
+                                В каталог
+                            </button>
+                        </div>`;
+        }
+        else {
+            container.innerHTML = `
+                        <div style="text-align:center; padding:24px 0;">
+                            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">Завершённых заказов нет</div>
+                            <div style="font-size:13px;color:var(--text-secondary);">Здесь появятся выполненные заказы</div>
+                        </div>`;
+        }
+        if (window.lucide)
+            lucide.createIcons();
+        return;
+    }
+    // Лейблы доставки / оплаты
+    const deliveryLabel = (m) => ({
+        'pickup': 'Самовывоз',
+        'ozon': 'Доставка Озон',
+        'cdek': 'СДЭК'
+    }[m] || '');
+    const paymentLabel = (m) => ({
+        'online': 'Онлайн',
+        'on_delivery': 'При получении',
+        'ask_seller': 'Оплата у продавца'
+    }[m] || '');
+    // Короткий вид checkout_id для шапки: первые 7 символов UUID
+    const shortCheckout = (uid) => uid ? `#${String(uid).replace(/-/g, '').slice(0, 7).toUpperCase()}` : '';
+    container.innerHTML = filtered.map(group => {
+        var _a;
+        // === SUB-ORDER (одна секция = один магазин) ===
+        const subOrdersHtml = group.subOrders.map(sub => {
+            const statusClass = getStatusClass(sub.status);
+            const itemsHtml = (sub.items || []).map(i => {
+                const variantParts = [];
+                if (i.size)
+                    variantParts.push(`Размер ${escHtml(i.size)}`);
+                if (i.color)
+                    variantParts.push(escHtml(i.color));
+                const variantLine = variantParts.length ? variantParts.join(' · ') : '';
+                const qtyPrice = `${i.qty} шт · ${Number(i.price || 0).toLocaleString()} ₽`;
+                return `
+                        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;">
+                            ${safeHttpsUrl(i.photo)
+                    ? `<img src="${escHtml(safeHttpsUrl(i.photo))}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.outerHTML='<div style=&quot;width:48px;height:48px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);flex-shrink:0;display:flex;align-items:center;justify-content:center;&quot;><i data-lucide=&quot;image&quot; class=&quot;lucide-action&quot; style=&quot;color:var(--accent);&quot;></i></div>'">`
+                    : `<div style="width:48px;height:48px;border-radius:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+                                    <i data-lucide="image" class="lucide-action" style="color:var(--accent);"></i>
+                                   </div>`}
+                            <div style="flex:1;min-width:0;">
+                                <div style="font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(i.name)}</div>
+                                ${variantLine ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${variantLine}</div>` : ''}
+                                <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${qtyPrice}</div>
+                                ${(currentOrderTab === 'done' && i._reviewCompleted && resolveReviewProductId(i))
+                    ? `<button type="button" onclick="openOrderItemReview(${inlineJsArg(String(i._orderId || sub.id))}, ${inlineJsArg(String(resolveReviewProductId(i)))})" style="margin-top:7px;padding:6px 10px;background:none;border:1px solid var(--border);border-radius:9px;font-family:var(--font-ui);font-size:12px;font-weight:600;color:var(--text-secondary);cursor:pointer;-webkit-tap-highlight-color:transparent;">${i._reviewSaved ? 'Изменить отзыв' : 'Оценить товар'}</button>`
+                    : ''}
+                            </div>
+                        </div>`;
+            }).join('');
+            return `
+                    <div style="padding:12px 14px;border-top:1px solid var(--border);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <div style="font-size:14px;font-weight:600;color:var(--text);">${escHtml(sub.shopName)}</div>
+                            <div class="order-history-status ${statusClass}">${escHtml(sub.status)}</div>
+                        </div>
+                        ${itemsHtml}
+                        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-secondary);margin-top:6px;letter-spacing:0.3px;">#${escHtml(sub.id)}</div>
+                    </div>`;
+        }).join('');
+        // === БЛОК ДОСТАВКИ + ОПЛАТЫ ===
+        const dLabel = deliveryLabel(group.deliveryMethod);
+        const pLabel = paymentLabel(group.paymentMethod);
+        const addressLine = group.address
+            ? `<div style="display:flex;gap:6px;align-items:flex-start;">
+                        <i data-lucide="map-pin" class="lucide-xs" style="color:var(--text-secondary);flex-shrink:0;margin-top:2px;"></i>
+                        <span style="font-size:12px;color:var(--text-secondary);line-height:1.4;">${dLabel ? `<b style="font-weight:600;color:var(--text);">${dLabel}</b> · ` : ''}${escHtml(group.address)}</span>
+                       </div>` : '';
+        const paymentLine = pLabel
+            ? `<div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+                        <i data-lucide="credit-card" class="lucide-xs" style="color:var(--text-secondary);flex-shrink:0;"></i>
+                        <span style="font-size:12px;color:var(--text-secondary);">${pLabel}</span>
+                       </div>` : '';
+        const deliveryBlock = (addressLine || paymentLine)
+            ? `<div style="padding:12px 14px;background:color-mix(in srgb,var(--accent) 4%,transparent);border-top:1px solid var(--border);">
+                        ${addressLine}
+                        ${paymentLine}
+                       </div>` : '';
+        // === ШАПКА + ИТОГ ===
+        const subInfo = group.shopCount > 1
+            ? `${group.shopCount} магазина`
+            : (((_a = group.subOrders[0]) === null || _a === void 0 ? void 0 : _a.shopName) || '');
+        return `
+                <div class="order-history-card" style="margin-bottom:12px;padding:0;overflow:hidden;">
+                    <div style="padding:14px 14px 12px;display:flex;justify-content:space-between;align-items:baseline;">
+                        <div>
+                            <div style="font-size:15px;font-weight:600;color:var(--text);">${formatOrderHistoryDate(group.createdAt)}</div>
+                            <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${escHtml(subInfo)}</div>
+                        </div>
+                        ${group.checkoutId ? `<div style="font-family:var(--font-mono,monospace);font-size:12px;color:var(--text-secondary);letter-spacing:0.3px;">${shortCheckout(group.checkoutId)}</div>` : ''}
+                    </div>
+
+                    ${subOrdersHtml}
+
+                    ${deliveryBlock}
+
+                    <div style="padding:14px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);">
+                        <div style="font-size:13px;color:var(--text-secondary);">К оплате</div>
+                        <div style="font-size:17px;font-weight:700;color:var(--text);">${Number(group.totalAmount || 0).toLocaleString()} ₽</div>
+                    </div>
+
+                </div>`;
+    }).join('');
+    if (window.lucide)
+        lucide.createIcons();
+}
+function resolveReviewProductId(item) {
+    const directId = String((item === null || item === void 0 ? void 0 : item.id) || (item === null || item === void 0 ? void 0 : item.product_id) || '').trim();
+    if (directId)
+        return directId;
+    const productName = String((item === null || item === void 0 ? void 0 : item.name) || '').trim().toLocaleLowerCase('ru-RU');
+    if (!productName)
+        return null;
+    const matches = (window._catalog || []).filter(product => String((product === null || product === void 0 ? void 0 : product.name) || '').trim().toLocaleLowerCase('ru-RU') === productName);
+    return matches.length === 1 ? String(matches[0].id) : null;
+}
+function findOrderReviewItem(orderId, productId) {
+    const targetOrderId = String(orderId || '');
+    const targetProductId = String(productId || '');
+    for (const group of (orderHistory || [])) {
+        for (const sub of (group.subOrders || [])) {
+            if (String(sub.id || '') !== targetOrderId)
+                continue;
+            const item = (sub.items || []).find(candidate => String(resolveReviewProductId(candidate) || '') === targetProductId);
+            if (item)
+                return { group, sub, item };
+        }
+    }
+    return null;
+}
+async function openOrderItemReview(orderId, productId) {
+    const target = findOrderReviewItem(orderId, productId);
+    if (!target) {
+        showToast('Не удалось найти товар в заказе');
+        return;
+    }
+    const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+    if (!reviewInitData) {
+        showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
+        return;
+    }
+    let existingReview = null;
+    try {
+        const { response, data, ok } = await apiJson('/reviews/check', {
+            method: 'POST',
+            json: {
+                init_data: reviewInitData,
+                items: [{ order_id: String(orderId), product_id: String(productId) }],
+                // Backward compatibility during a rolling backend deployment.
+                product_names: [String(target.item.name || 'Товар')]
+            }
+        });
+        if (!ok)
+            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Review check failed: ${response.status}`);
+        existingReview = ((data === null || data === void 0 ? void 0 : data.reviews) || []).find(review => String(review.order_id) === String(orderId)
+            && String(review.product_id) === String(productId)) || null;
+    }
+    catch (error) {
+        console.warn('[openOrderItemReview] review check failed', error);
+    }
+    const catalogProduct = getCatalogProduct(productId);
+    const product = catalogProduct || {
+        id: String(productId),
+        name: target.item.name || 'Товар',
+        photo: target.item.photo || null,
+        photos: Array.isArray(target.item.photos) ? target.item.photos : []
+    };
+    openSingleReviewModal({ product, orderId: String(orderId), existingReview });
+}
+function addOrderToHistory(order) {
+    orderHistory.unshift(order);
+    saveOrderHistory();
+    renderOrderHistory();
+}
+function openProductDirect(productId) {
+    const product = (window._catalog || [])
+        .find(p => String(p.id) === String(productId));
+    if (product) {
+        openProduct(product);
+        const favBtn = document.getElementById('productFavBtn');
+        if (favBtn) {
+            favBtn.classList.toggle('active', isFavorite(product.id));
+            favBtn.onclick = onFavBtnClick;
+        }
+    }
+}
+loadOrderHistory();
+loadCart();
+loadFavorites().then(() => {
+    document.querySelectorAll('.fav-btn').forEach(btn => {
+        if (btn.dataset.id) {
+            btn.classList.toggle('active', isFavorite(btn.dataset.id));
+        }
+    });
+});
+const NOTIFICATION_SEEN_KEY = 'nevo_seen_order_notifications_v1';
+function getNotificationOrderKey(order) {
+    return String((order === null || order === void 0 ? void 0 : order.id) || (order === null || order === void 0 ? void 0 : order.order_id) || (order === null || order === void 0 ? void 0 : order.createdAt) || (order === null || order === void 0 ? void 0 : order.created_at) || '');
+}
+function getSeenNotificationKeys() {
+    try {
+        const stored = JSON.parse(localStorage.getItem(NOTIFICATION_SEEN_KEY) || '[]');
+        return new Set(Array.isArray(stored) ? stored.map(String) : []);
+    }
+    catch (_) {
+        return new Set();
+    }
+}
+function getNotificationOrders() {
+    return (Array.isArray(orderHistory) ? orderHistory : [])
+        .filter(order => getNotificationOrderKey(order))
+        .slice()
+        .sort((a, b) => {
+        const aDate = new Date(a.createdAt || a.created_at || 0).getTime() || 0;
+        const bDate = new Date(b.createdAt || b.created_at || 0).getTime() || 0;
+        return bDate - aDate;
+    })
+        .slice(0, 12);
+}
+function updateNotificationBadge() {
+    const badge = document.getElementById('notificationBadge');
+    if (!badge)
+        return;
+    const seen = getSeenNotificationKeys();
+    const unread = getNotificationOrders()
+        .filter(order => !seen.has(getNotificationOrderKey(order)))
+        .length;
+    badge.textContent = unread > 9 ? '9+' : String(unread);
+    badge.hidden = unread === 0;
+}
+function markCurrentNotificationsSeen() {
+    const keys = getNotificationOrders()
+        .map(getNotificationOrderKey)
+        .filter(Boolean);
+    localStorage.setItem(NOTIFICATION_SEEN_KEY, JSON.stringify(keys));
+    updateNotificationBadge();
+}
+function createNotificationElement(order) {
+    const item = document.createElement('article');
+    item.className = 'notification-item';
+    const icon = document.createElement('div');
+    icon.className = 'notification-item-icon';
+    const iconNode = document.createElement('i');
+    const status = String(order.status || (order.allDone ? 'Доставлен' : 'В обработке'));
+    const statusLower = status.toLowerCase();
+    const completed = Boolean(order.allDone) || statusLower.includes('достав') || statusLower.includes('заверш');
+    iconNode.setAttribute('data-lucide', completed ? 'package-check' : 'package');
+    icon.appendChild(iconNode);
+    const body = document.createElement('div');
+    body.className = 'notification-item-body';
+    const top = document.createElement('div');
+    top.className = 'notification-item-top';
+    const title = document.createElement('strong');
+    title.textContent = completed ? 'Заказ завершён' : 'Статус заказа';
+    const time = document.createElement('time');
+    time.textContent = formatOrderHistoryDate(order.createdAt || order.created_at);
+    top.append(title, time);
+    const text = document.createElement('p');
+    const orderId = String(order.id || order.order_id || '').trim();
+    text.textContent = `${orderId ? `Заказ ${orderId}: ` : ''}${status}`;
+    const meta = document.createElement('span');
+    meta.className = 'notification-item-meta';
+    meta.textContent = order.summary || getOrderHistorySummary(order.items || []) || 'Подробности доступны в профиле';
+    body.append(top, text, meta);
+    item.append(icon, body);
+    item.addEventListener('click', () => {
+        closeNotifications();
+        openProfile();
+    });
+    return item;
+}
+function renderNotifications() {
+    var _a;
+    const list = document.getElementById('notificationList');
+    if (!list)
+        return;
+    list.replaceChildren();
+    const systemItem = document.createElement('article');
+    systemItem.className = 'notification-item notification-item-system';
+    const systemIcon = document.createElement('div');
+    systemIcon.className = 'notification-item-icon';
+    const bell = document.createElement('i');
+    bell.setAttribute('data-lucide', 'bell-ring');
+    systemIcon.appendChild(bell);
+    const systemBody = document.createElement('div');
+    systemBody.className = 'notification-item-body';
+    const systemTop = document.createElement('div');
+    systemTop.className = 'notification-item-top';
+    const systemTitle = document.createElement('strong');
+    systemTitle.textContent = 'Всё важное — здесь';
+    systemTop.appendChild(systemTitle);
+    const systemText = document.createElement('p');
+    systemText.textContent = 'Здесь будут появляться изменения статусов заказов и важные сообщения приложения.';
+    systemBody.append(systemTop, systemText);
+    systemItem.append(systemIcon, systemBody);
+    list.appendChild(systemItem);
+    const orders = getNotificationOrders();
+    if (orders.length) {
+        orders.forEach(order => list.appendChild(createNotificationElement(order)));
+    }
+    else {
+        const empty = document.createElement('div');
+        empty.className = 'notification-empty';
+        const emptyIcon = document.createElement('i');
+        emptyIcon.setAttribute('data-lucide', 'inbox');
+        const emptyTitle = document.createElement('strong');
+        emptyTitle.textContent = 'Новых событий пока нет';
+        const emptyText = document.createElement('span');
+        emptyText.textContent = 'После оформления заказа его изменения появятся здесь.';
+        empty.append(emptyIcon, emptyTitle, emptyText);
+        list.appendChild(empty);
+    }
+    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
+        window.lucide.createIcons();
+}
+function openNotifications() {
+    const overlay = document.getElementById('notificationOverlay');
+    if (!overlay)
+        return;
+    renderNotifications();
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('notification-open');
+    markCurrentNotificationsSeen();
+}
+function closeNotifications() {
+    const overlay = document.getElementById('notificationOverlay');
+    if (!overlay)
+        return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('notification-open');
+}
+function handleNotificationBackdrop(event) {
+    var _a;
+    if (((_a = event.target) === null || _a === void 0 ? void 0 : _a.id) === 'notificationOverlay')
+        closeNotifications();
+}
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+        closeAllCategoriesSheet();
+    }
+});
+// ===== НАВИГАЦИЯ =====
+const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage']);
+const NAV_ACTIVE_KEYS = {
+    homePage: 'home',
+    cartPage: 'cart',
+    profilePage: 'profile',
+    favoritesPage: 'favorites'
+};
+let searchQuery = '';
+let searchListeningBound = false;
+let searchTimer = null;
+function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items) {
+    const id = `NV-${Date.now().toString(36).toUpperCase()}`;
+    return {
+        id,
+        createdAt: new Date().toISOString(),
+        items,
+        total,
+        name: nameValue,
+        phone: phoneValue,
+        address: addressValue,
+        status: 'Принят',
+        summary: getOrderHistorySummary(items)
+    };
+}
+function updatePage(pageId) {
+    ['homePage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el)
+            el.style.display = 'none';
+    });
+    const target = document.getElementById(pageId);
+    if (target)
+        target.style.display = 'block';
+    syncBottomNavState(pageId);
+    updateTelegramBackButton(pageId);
+    updateProductActionBar(pageId === 'productPage');
+    if (pageId === 'searchPage') {
+        document.body.classList.add('search-mode');
+    }
+    else {
+        document.body.classList.remove('search-mode');
+    }
+    if (pageId === 'profilePage')
+        renderOrderHistory();
+}
+function showPage(pageId) {
+    updatePage(pageId);
+}
+function goHome() {
+    applyTheme();
+    document.body.classList.remove('search-mode');
+    document.getElementById('toast').style.display = 'none';
+    currentCategory = null;
+    currentProduct = null;
+    updatePage('homePage');
+}
+function openAllShops() {
+    window.location.href = 'https://sella-chi.vercel.app';
+}
+function openHomePage() {
+    applyTheme();
+    document.body.classList.remove('search-mode');
+    currentCategory = null;
+    currentProduct = null;
+    updatePage('homePage');
+}
+function openSearch() {
+    currentCategory = null;
+    currentProduct = null;
+    const input = document.getElementById('searchInput');
+    // Фокус ДО смены страницы — на мобильных focus работает только синхронно в обработчике тапа
+    if (input) {
+        input.value = searchQuery;
+        try {
+            input.focus({ preventScroll: true });
+        }
+        catch (e) {
+            try {
+                input.focus();
+            }
+            catch (_) { }
+        }
+    }
+    document.body.classList.add('search-mode');
+    updatePage('searchPage');
+    // Повторный фокус после рендера страницы (подстраховка)
+    if (input) {
+        requestAnimationFrame(() => { try {
+            input.focus({ preventScroll: true });
+        }
+        catch (e) { } });
+    }
+    renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+}
+function closeSearch() {
+    const input = document.getElementById('searchInput');
+    if (input)
+        input.blur();
+    document.body.classList.remove('search-mode');
+    goHome();
+}
+function openCart() {
+    applyTheme();
+    hideCartToast();
+    updatePage('cartPage');
+    const cp = document.getElementById('cartPage');
+    if (cp)
+        cp.style.display = 'block';
+    renderCart();
+}
+async function openProfile() {
+    currentCategory = null;
+    currentProduct = null;
+    updatePage('profilePage');
+    const telegramContext = await marketplaceTelegramContextPromise;
+    const profileInitData = telegramContext.initData
+        || getTelegramInitData()
+        || await waitForTelegramSession({ timeoutMs: 8000 });
+    const tgU = getTelegramUser() || telegramContext.user;
+    if (tgU) {
+        const nameEl = document.getElementById('profileName');
+        const usernameEl = document.getElementById('profileUsername');
+        const avatarEl = document.getElementById('profileAvatar');
+        if (nameEl)
+            nameEl.textContent = tgU.first_name + (tgU.last_name ? ' ' + tgU.last_name : '');
+        if (usernameEl)
+            usernameEl.textContent = tgU.username ? '@' + tgU.username : '';
+        if (avatarEl)
+            avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
+    }
+    // Only validated initData is authoritative. Client-side user parsing may be
+    // late or unavailable and must never suppress backend session verification.
+    if (!tgUserId)
+        tgUserId = getTelegramUserId();
+    // Seller and superadmin controls come from one backend-verified session.
+    // Browser-side Telegram IDs are never an authorization source.
+    const superAdminBlock = document.getElementById('profileSuperAdminBlock');
+    const sellerBlock = document.getElementById('profileSellerBlock');
+    if (superAdminBlock)
+        superAdminBlock.style.display = 'none';
+    if (sellerBlock)
+        sellerBlock.style.display = 'none';
+    if (profileInitData) {
+        const sellerTask = apiJson('/verify-seller', {
+            method: 'POST',
+            json: { init_data: profileInitData }
+        });
+        const superadminTask = apiJson('/superadmin-data', {
+            method: 'POST',
+            json: { init_data: profileInitData }
+        });
+        const [sellerResult, superadminResult] = await Promise.allSettled([
+            sellerTask,
+            superadminTask
+        ]);
+        let verifiedByBackend = false;
+        let verifiedTelegramId = null;
+        if (sellerResult.status === 'fulfilled') {
+            const { response, data, ok } = sellerResult.value;
+            if (ok && (data === null || data === void 0 ? void 0 : data.seller)) {
+                verifiedByBackend = true;
+                verifiedTelegramId = data.telegram_id || verifiedTelegramId;
+                const sellerData = data.seller;
+                const block = sellerBlock;
+                const card = document.getElementById('profileSellerCard');
+                if (block && card) {
+                    window._currentSellerProfile = sellerData;
+                    block.style.display = 'block';
+                    const planLabel = { free: 'Старт', business: 'Бизнес', pro: 'Pro', vip: 'VIP' };
+                    card.innerHTML = `
+                        <div class="profile-row" onclick="openSellerLink('admin')">
+                            <div class="profile-row-left">
+                                <div class="profile-row-icon" style="background:rgba(28,31,51,0.15);border-color:rgba(28,31,51,0.3);">
+                                    <i data-lucide="pencil" class="lucide-action" style="color:#5B5CE2;"></i>
+                                </div>
+                                <div>
+                                    <div class="profile-row-title">${escHtml(sellerData.shop_name)}</div>
+                                    <div class="profile-row-sub">Управление · ${escHtml(planLabel[sellerData.plan] || sellerData.plan || 'Старт')}</div>
+                                </div>
+                            </div>
+                            <div class="profile-row-arrow">›</div>
+                        </div>
+                        <div class="profile-row-divider"></div>
+                        <div class="profile-row" onclick="openSellerLink('shop')">
+                            <div class="profile-row-left">
+                                <div class="profile-row-icon">
+                                    <i data-lucide="store" class="lucide-action" style="color:var(--accent);"></i>
+                                </div>
+                                <div class="profile-row-title">Мой магазин</div>
+                            </div>
+                            <div class="profile-row-arrow">›</div>
+                        </div>
+                        <div class="profile-row-divider"></div>
+                        <div class="profile-row" onclick="shareShopBySlug(${inlineJsArg(sellerData.slug || '')})">
+                            <div class="profile-row-left">
+                                <div class="profile-row-icon">
+                                    <i data-lucide="share-2" class="lucide-action" style="color:var(--accent);"></i>
+                                </div>
+                                <div class="profile-row-title">Поделиться магазином</div>
+                            </div>
+                            <div class="profile-row-arrow">›</div>
+                        </div>`;
+                }
+            }
+            else if (response.status !== 404) {
+                console.error('[profile] verify-seller rejected:', response.status, data);
+            }
+        }
+        else {
+            console.error('[profile] verify-seller failed:', sellerResult.reason);
+        }
+        if (superadminResult.status === 'fulfilled') {
+            const { response, data, ok } = superadminResult.value;
+            if (ok) {
+                verifiedByBackend = true;
+                if (superAdminBlock)
+                    superAdminBlock.style.display = 'block';
+            }
+            else if (response.status !== 403) {
+                console.error('[profile] superadmin verification rejected:', response.status, data);
+            }
+        }
+        else {
+            console.error('[profile] superadmin verification failed:', superadminResult.reason);
+        }
+        tgUserId = verifiedTelegramId
+            ? String(verifiedTelegramId)
+            : (getTelegramUserId() || tgUserId);
+        if (!verifiedByBackend) {
+            const usernameEl = document.getElementById('profileUsername');
+            if (usernameEl && !usernameEl.textContent) {
+                usernameEl.textContent = 'Не удалось подтвердить Telegram-сессию';
+            }
+        }
+    }
+    else {
+        console.warn('[profile] Telegram initData is unavailable');
+        const usernameEl = document.getElementById('profileUsername');
+        if (usernameEl && !usernameEl.textContent) {
+            usernameEl.textContent = 'Откройте NEVO через кнопку бота';
+        }
+    }
+    renderThemePicker();
+    await loadOrdersFromSupabase();
+    renderOrderHistory();
+    await loadFavorites();
+    updateProfileFavCount();
+    updateProfileOrderCount();
+}
+async function loadOrdersFromSupabase() {
+    var _a, _b;
+    try {
+        if (!hasTelegramSession())
+            return;
+        const res = await apiFetch('/my-orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: getTelegramInitData() })
+        });
+        if (!res.ok)
+            return;
+        const result = await res.json();
+        if (!result.ok || !result.orders)
+            return;
+        // Все «исторические» статусы старых заказов мапим в новый чистый flow.
+        // Покупателю показываем только: 📦 В сборке → 🚚 Отправлен → ✔️ Выполнен.
+        // Отменённые показываем отдельно (status_cancelled style остаётся для истории).
+        const statusMap = {
+            // legacy → new
+            'pending': '📦 В сборке',
+            'Принят': '📦 В сборке',
+            '✅ Принят': '📦 В сборке',
+            'accepted': '📦 В сборке',
+            'assembly': '📦 В сборке',
+            '📦 В сборке': '📦 В сборке',
+            'shipped': '🚚 Отправлен',
+            'Отправлен': '🚚 Отправлен',
+            '🚚 Отправлен': '🚚 Отправлен',
+            'done': '✔️ Выполнен',
+            'Выполнен': '✔️ Выполнен',
+            '✔️ Выполнен': '✔️ Выполнен',
+            'cancelled': '❌ Отменён',
+            'Отменён': '❌ Отменён',
+            '❌ Отменён': '❌ Отменён'
+        };
+        // === ГРУППИРОВКА ПО checkout_id ===
+        // Заказы с одним checkout_id (один акт оформления) → объединяем
+        // в одну родительскую карточку с массивом sub-orders по магазинам.
+        // Старые заказы без checkout_id → каждый сам себе родитель (legacy).
+        const groups = new Map();
+        for (const order of result.orders) {
+            const key = order.checkout_id || `legacy_${order.id}`;
+            const reviewCompleted = ['done', 'Выполнен', '✔️ Выполнен'].includes(String(order.status || ''));
+            const subOrder = {
+                id: order.id,
+                sellerId: order.seller_id,
+                shopName: order.shop_name || ((_b = (_a = order.items) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.shop_name) || 'Магазин',
+                items: (order.items || []).map(item => (Object.assign(Object.assign({}, item), { _orderId: String(order.id || ''), _sellerId: String(order.seller_id || ''), _reviewCompleted: reviewCompleted }))),
+                total: order.total,
+                status: statusMap[order.status] || order.status || '📦 В сборке',
+                rawStatus: order.status
+            };
+            if (!groups.has(key)) {
+                groups.set(key, {
+                    checkoutId: order.checkout_id || null,
+                    createdAt: order.created_at,
+                    name: order.buyer_name,
+                    phone: order.buyer_phone,
+                    address: order.buyer_address,
+                    deliveryMethod: order.delivery_method,
+                    paymentMethod: order.payment_method,
+                    subOrders: [],
+                    totalAmount: 0
+                });
+            }
+            const g = groups.get(key);
+            g.subOrders.push(subOrder);
+            g.totalAmount += Number(subOrder.total) || 0;
+            if (!g.createdAt || order.created_at < g.createdAt)
+                g.createdAt = order.created_at;
+        }
+        orderHistory = Array.from(groups.values()).map(g => {
+            const allDone = g.subOrders.every(s => s.status === '✔️ Выполнен' || s.status === '❌ Отменён');
+            const flatStatus = g.subOrders.length === 1 ? g.subOrders[0].status : 'mixed';
+            return {
+                // Новые поля для объединённой карточки
+                checkoutId: g.checkoutId,
+                createdAt: g.createdAt,
+                name: g.name,
+                phone: g.phone,
+                address: g.address,
+                deliveryMethod: g.deliveryMethod,
+                paymentMethod: g.paymentMethod,
+                subOrders: g.subOrders,
+                totalAmount: g.totalAmount,
+                shopCount: g.subOrders.length,
+                allDone: allDone,
+                // Совместимость со старым рендером (пока Заход 3 не сделаем)
+                id: g.subOrders[0].id,
+                items: g.subOrders.flatMap(s => s.items),
+                total: g.totalAmount,
+                status: flatStatus,
+                summary: g.subOrders.flatMap(s => s.items).map(i => `${i.name} × ${i.qty}`).join(', ')
+            };
+        }).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        saveOrderHistory();
+        renderOrderHistory();
+        updateProfileOrderCount();
+    }
+    catch (e) {
+        console.warn('[loadOrdersFromSupabase]', e);
+    }
+}
+function goBack() {
+    var _a;
+    if ((_a = document.getElementById('allCategoriesOverlay')) === null || _a === void 0 ? void 0 : _a.classList.contains('open')) {
+        closeAllCategoriesSheet();
+        return;
+    }
+    if (buyNowMode && currentCategory === 'order') {
+        const returnCategory = buyNowReturnCategory;
+        restoreBuyNowCart();
+        currentCategory = returnCategory;
+        currentProduct = window._openProduct || currentProduct;
+        updatePage('productPage');
+        return;
+    }
+    if (currentProduct) {
+        currentProduct = null;
+        if (currentCategory === 'search') {
+            openSearch();
+        }
+        else if (currentCategory === 'favorites') {
+            const prev = _favPrevPage;
+            _favPrevPage = null;
+            if (prev === 'profile') {
+                openProfile();
+            }
+            else {
+                openHomePage();
+            }
+        }
+        else if (window._cartReturnToCart) {
+            window._cartReturnToCart = false;
+            currentCategory = null;
+            openCart();
+        }
+        else if (currentCategory === 'clothes') {
+            updatePage('clothesPage');
+        }
+        else if (currentCategory === 'beauty') {
+            updatePage('beautyPage');
+        }
+        else if (currentCategory === 'shoes') {
+            updatePage('shoesPage');
+        }
+        else if (currentCategory === 'accessories') {
+            updatePage('accessoriesPage');
+        }
+        else {
+            openHomePage();
+        }
+    }
+    else if (currentCategory === 'order') {
+        currentCategory = null;
+        openCart();
+    }
+    else if (currentCategory === 'orders') {
+        currentCategory = null;
+        openProfile();
+    }
+    else {
+        openHomePage();
+    }
+}
+function renderSearchResults(items, query) {
+    const results = document.getElementById('searchResults');
+    if (!results)
+        return;
+    const list = items || [];
+    const text = String(query || '').trim();
+    if (!text) {
+        results.innerHTML = `
+                    <div class="search-result-empty">
+                        <div class="search-result-empty-title">Начните поиск</div>
+                        <div class="search-result-empty-text">Введите название товара, чтобы быстро найти подходящую позицию в каталоге.</div>
+                    </div>
+                `;
+        return;
+    }
+    if (!list.length) {
+        results.innerHTML = `
+                    <div class="search-result-empty">
+                        <div class="search-result-empty-title">Ничего не найдено</div>
+                        <div class="search-result-empty-text">Попробуйте другое название или уточните запрос по категории.</div>
+                    </div>
+                `;
+        return;
+    }
+    results.innerHTML = `
+    <div class="search-results-grid">
+        ${list.map((item, index) => `
+            <div class="search-result-card" onclick="openSearchResult(${index})">
+                <div class="search-result-img">
+    ${safeHttpsUrl(item.photo)
+        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
+        : `<div style="font-size:44px;">${escHtml(item.icon || '•')}</div>`}
+</div>
+                <div class="search-result-body">
+                    <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : item.category === 'shoes' ? 'Shoes' : item.category === 'accessories' ? 'Аксессуары' : 'Clothes'}</div>
+                    ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                    <div class="search-result-name">${escHtml(item.name)}</div>
+                    <div class="search-result-price">${Number(item.price).toLocaleString()} ₽</div>
+                </div>
+            </div>
+        `).join('')}
+    </div>
+`;
+}
+function normalizeSearchQuery(value) {
+    return String(value || '').trim().toLowerCase();
+}
+function getSearchMatches(query) {
+    const normalizedQuery = normalizeSearchQuery(query);
+    if (!normalizedQuery)
+        return [];
+    // Категория срабатывает только для общих запросов: "обувь", "одежда", "косметика", "аксессуары", "парфюм"
+    const categoryNames = {
+        'обувь': 'shoes', 'обув': 'shoes',
+        'одежда': 'clothes', 'одежд': 'clothes',
+        'косметика': 'beauty', 'косметик': 'beauty',
+        'аксессуары': 'accessories', 'аксессуар': 'accessories',
+        'парфюм': 'perfume', 'парфюмерия': 'perfume', 'духи': 'perfume'
+    };
+    const matchedCat = categoryNames[normalizedQuery] || null;
+    return (window._catalog || []).filter(item => {
+        const name = String(item.name || '').toLowerCase();
+        const brand = String(item.brand || '').toLowerCase();
+        const category = String(item.category || '').toLowerCase();
+        const description = String(item.description || '').toLowerCase();
+        const article = String(item.article || '').toLowerCase();
+        const textMatch = (name.includes(normalizedQuery) ||
+            brand.includes(normalizedQuery) ||
+            article.includes(normalizedQuery));
+        if (textMatch)
+            return true;
+        if (matchedCat)
+            return category === matchedCat;
+        return false;
+    });
+}
+function runSearch(query) {
+    searchQuery = query;
+    renderSearchResults(getSearchMatches(query), query);
+}
+// === Живой поиск прямо в верхней строке (как Ozon) ===
+let _inlineSearchTimer = null;
+function bindInlineSearch() {
+    const input = document.getElementById('topSearchInput');
+    const bar = document.getElementById('topSearchBar');
+    if (!input || input._bound)
+        return;
+    input._bound = true;
+    input.addEventListener('input', () => {
+        const val = input.value;
+        bar.classList.toggle('has-text', val.length > 0);
+        clearTimeout(_inlineSearchTimer);
+        _inlineSearchTimer = setTimeout(() => renderInlineResults(val), 100);
+    });
+    input.addEventListener('focus', () => {
+        // при фокусе строка должна быть видна (не скрыта скроллом)
+        bar.classList.remove('search-hidden');
+        if (input.value.trim())
+            renderInlineResults(input.value);
+    });
+    // Enter — открыть полную страницу поиска с этим запросом
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            input.blur();
+        }
+    });
+}
+function renderInlineResults(query) {
+    const box = document.getElementById('inlineSearchResults');
+    if (!box)
+        return;
+    const q = (query || '').trim();
+    if (!q) {
+        box.classList.remove('open');
+        box.innerHTML = '';
+        return;
+    }
+    searchQuery = q;
+    const matches = getSearchMatches(q);
+    if (!matches.length) {
+        box.innerHTML = '<div class="inline-search-empty">Ничего не найдено</div>';
+        box.classList.add('open');
+        return;
+    }
+    box.innerHTML = matches.slice(0, 8).map((item, i) => {
+        const photo = (item.photos && item.photos[0]) || item.photo || '';
+        const price = item.price ? `${Number(item.price).toLocaleString('ru-RU')} ₽` : '';
+        const brand = item.brand ? escHtml(item.brand) : '';
+        const meta = [brand, price].filter(Boolean).join(' · ');
+        const img = photo
+            ? `<img src="${escHtml(safeHttpsUrl(photo))}" alt="" loading="lazy">`
+            : `<div class="inline-search-result-ph"><i data-lucide="image" class="lucide-action"></i></div>`;
+        return `
+            <div class="inline-search-result-item" onclick="openInlineResult(${i})">
+                ${img}
+                <div class="inline-search-result-info">
+                    <div class="inline-search-result-name">${escHtml(item.name || '')}</div>
+                    ${meta ? `<div class="inline-search-result-meta">${meta}</div>` : ''}
+                </div>
+            </div>`;
+    }).join('');
+    box.classList.add('open');
+    if (window.renderLucide)
+        window.renderLucide();
+}
+function openInlineResult(index) {
+    const matches = getSearchMatches(searchQuery);
+    const item = matches[index];
+    if (!item)
+        return;
+    const input = document.getElementById('topSearchInput');
+    if (input)
+        input.blur();
+    const box = document.getElementById('inlineSearchResults');
+    if (box)
+        box.classList.remove('open');
+    currentCategory = 'search';
+    openProductDetail(item);
+}
+function clearInlineSearch() {
+    const input = document.getElementById('topSearchInput');
+    const bar = document.getElementById('topSearchBar');
+    const box = document.getElementById('inlineSearchResults');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+    if (bar)
+        bar.classList.remove('has-text');
+    if (box) {
+        box.classList.remove('open');
+        box.innerHTML = '';
+    }
+}
+function openSearchResult(index) {
+    const matches = getSearchMatches(searchQuery);
+    const item = matches[index];
+    if (!item)
+        return;
+    const input = document.getElementById('searchInput');
+    if (input) {
+        input.blur();
+        input.readOnly = true;
+        setTimeout(() => { input.readOnly = false; }, 150);
+    }
+    document.body.classList.remove('search-mode');
+    const searchPage = document.getElementById('searchPage');
+    if (searchPage)
+        searchPage.style.display = 'none';
+    currentCategory = 'search';
+    openProductDetail(item);
+}
+function bindSearchInput() {
+    const input = document.getElementById('searchInput');
+    if (!input || searchListeningBound)
+        return;
+    searchListeningBound = true;
+    input.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => runSearch(input.value), 120);
+    });
+}
+function syncBottomNavState(pageId) {
+    const bottomNav = document.getElementById('bottomNav');
+    if (!bottomNav)
+        return;
+    bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId) || pageId === 'searchPage');
+    bottomNav.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    const activeKey = NAV_ACTIVE_KEYS[pageId];
+    if (activeKey) {
+        const activeItem = bottomNav.querySelector(`.nav-item[data-nav="${activeKey}"]`);
+        if (activeItem)
+            activeItem.classList.add('active');
+    }
+}
+function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
+    const items = cart.map(item => { var _a; return ({ name: item.name, qty: item.qty, price: item.price, photo: item.photo || ((_a = item.photos) === null || _a === void 0 ? void 0 : _a[0]) || null }); });
+    const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const order = buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items);
+    addOrderToHistory(order);
+    return order;
+}
+let _favPrevPage = null;
+function openSellerLink(type) {
+    const seller = window._currentSellerProfile;
+    let url = '';
+    if (type === 'admin')
+        url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.6';
+    else if (type === 'shop') {
+        window._shopSlug = (seller === null || seller === void 0 ? void 0 : seller.slug) || '';
+        const heroSlider = document.getElementById('heroSlider');
+        if (heroSlider)
+            heroSlider.style.display = 'none';
+        loadCatalog().then(() => updatePage('homePage'));
+        return;
+    }
+    else if (type === 'add')
+        url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.6#add-product';
+    else if (type === 'superadmin')
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.19.6';
+    if (url) {
+        window.location.href = url;
+    }
+}
+function addToHomeScreen() {
+    const webApp = getMarketplaceWebApp();
+    if (typeof (webApp === null || webApp === void 0 ? void 0 : webApp.addToHomeScreen) === 'function') {
+        webApp.addToHomeScreen();
+    }
+    else {
+        showToast('Обновите Telegram для использования этой функции');
+    }
+}
+function syncAddToHomeAvailability() {
+    const row = document.getElementById('addToHomeRow');
+    if (!row)
+        return;
+    const webApp = getMarketplaceWebApp();
+    row.style.display = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.addToHomeScreen) === 'function' ? 'flex' : 'none';
+}
+// Public catalog startup must never depend on Telegram SDK availability.
+syncAddToHomeAvailability();
+let _shopSubscribed = false;
+let _shopSellerId = null;
+let _shopSubscriptionMutation = false;
+async function loadShopSubscription(sellerId) {
+    _shopSellerId = sellerId;
+    _shopSubscribed = false;
+    updateSubscribeBtn();
+    // Блок действий (поделиться всегда доступно) показываем когда открыт магазин
+    const actionsBlock = document.getElementById('shopActionsBlock');
+    if (actionsBlock)
+        actionsBlock.style.display = 'block';
+    const initData = getTelegramInitData();
+    if (!initData || !sellerId)
+        return;
+    const block = document.getElementById('shopSubscribeBlock');
+    if (block)
+        block.style.display = 'block';
+    try {
+        const { response, data, ok } = await apiJson('/shop-subscriptions/status', {
+            method: 'POST',
+            json: { init_data: initData, seller_id: String(sellerId) }
+        });
+        if (!ok) {
+            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Subscription status failed: ${response.status}`);
+        }
+        if (String(_shopSellerId) !== String(sellerId))
+            return;
+        _shopSubscribed = Boolean(data === null || data === void 0 ? void 0 : data.subscribed);
+        updateSubscribeBtn();
+    }
+    catch (error) {
+        console.warn('[shop-subscriptions] status failed:', error);
+    }
+}
+function updateSubscribeBtn() {
+    const btn = document.getElementById('shopSubscribeBtn');
+    const text = document.getElementById('shopSubscribeText');
+    const icon = document.getElementById('shopSubscribeIcon');
+    if (!btn || !text || !icon)
+        return;
+    btn.disabled = _shopSubscriptionMutation;
+    btn.style.opacity = _shopSubscriptionMutation ? '0.65' : '1';
+    if (_shopSubscribed) {
+        btn.style.background = 'color-mix(in srgb, var(--accent) 12%, transparent)';
+        text.innerText = _shopSubscriptionMutation ? 'Обновляем…' : 'Вы подписаны';
+        icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+    }
+    else {
+        btn.style.background = 'none';
+        text.innerText = _shopSubscriptionMutation ? 'Обновляем…' : 'Подписаться на магазин';
+        icon.innerHTML = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>';
+    }
+}
+async function toggleShopSubscription() {
+    const initData = getTelegramInitData();
+    if (!initData || !_shopSellerId || _shopSubscriptionMutation)
+        return;
+    const sellerId = String(_shopSellerId);
+    const previousState = _shopSubscribed;
+    const desiredState = !previousState;
+    _shopSubscriptionMutation = true;
+    _shopSubscribed = desiredState;
+    updateSubscribeBtn();
+    try {
+        const { response, data, ok } = await apiJson('/shop-subscriptions/set', {
+            method: 'POST',
+            json: {
+                init_data: initData,
+                seller_id: sellerId,
+                subscribed: desiredState
+            }
+        });
+        if (!ok) {
+            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Subscription update failed: ${response.status}`);
+        }
+        if (String(_shopSellerId) !== sellerId)
+            return;
+        _shopSubscribed = Boolean(data === null || data === void 0 ? void 0 : data.subscribed);
+        showToast(_shopSubscribed ? 'Вы подписались на магазин ✓' : 'Вы отписались от магазина');
+    }
+    catch (error) {
+        console.warn('[shop-subscriptions] update failed:', error);
+        if (String(_shopSellerId) === sellerId)
+            _shopSubscribed = previousState;
+        showToast('Ошибка, попробуйте ещё раз');
+    }
+    finally {
+        _shopSubscriptionMutation = false;
+        updateSubscribeBtn();
+    }
+}
+function copyShopLink(slug) {
+    if (!slug)
+        return;
+    const url = `https://t.me/nevo_app_bot/nevo?startapp=shop_${encodeURIComponent(String(slug || ''))}`;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Ссылка скопирована'));
+    }
+    else {
+        const el = document.createElement('textarea');
+        el.value = url;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        showToast('Ссылка скопирована');
+    }
+}
+async function fetchReviewBundle({ productIds = [], sellerId = null, includeReviews = false, limit = 50, offset = 0 } = {}) {
+    const normalizedIds = [...new Set((productIds || []).map(id => String(id || '').trim()).filter(Boolean))];
+    const summaries = {};
+    let sellerSummary = null;
+    let reviews = [];
+    const chunks = [];
+    for (let index = 0; index < normalizedIds.length; index += 100) {
+        chunks.push(normalizedIds.slice(index, index + 100));
+    }
+    if (!chunks.length)
+        chunks.push([]);
+    for (let index = 0; index < chunks.length; index += 1) {
+        const chunk = chunks[index];
+        const { response, data, ok } = await apiJson('/reviews/public', {
+            method: 'POST',
+            timeoutMs: 12000,
+            json: {
+                product_ids: chunk,
+                seller_id: index === 0 ? sellerId : null,
+                include_reviews: includeReviews && normalizedIds.length === 1 && index === 0,
+                limit,
+                offset
+            }
+        });
+        if (!ok)
+            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Reviews unavailable: ${response.status}`);
+        Object.assign(summaries, (data === null || data === void 0 ? void 0 : data.summaries) || {});
+        if (index === 0) {
+            sellerSummary = (data === null || data === void 0 ? void 0 : data.seller_summary) || null;
+            reviews = Array.isArray(data === null || data === void 0 ? void 0 : data.reviews) ? data.reviews : [];
+        }
+    }
+    return { summaries, sellerSummary, reviews };
+}
+async function applyReviewSummaries(products, sellerId = null) {
+    const list = Array.isArray(products) ? products : [];
+    if (!list.length && !sellerId)
+        return { sellerSummary: null };
+    const bundle = await fetchReviewBundle({
+        productIds: list.map(product => product.id),
+        sellerId,
+        includeReviews: false
+    });
+    list.forEach(product => {
+        const summary = bundle.summaries[String(product.id)] || null;
+        const count = Number((summary === null || summary === void 0 ? void 0 : summary.reviews_count) || 0);
+        product._reviewCount = count;
+        product._avgStars = count > 0 ? Number(summary.rating_avg || 0).toFixed(1) : null;
+    });
+    return bundle;
+}
+// Статистика магазина: три мини-блока (рейтинг / отзывов / на платформе)
+function renderShopStats(shop, totalStars, totalCount) {
+    const statsBlock = document.getElementById('shopBannerStats');
+    if (!statsBlock || !shop)
+        return;
+    const pluralRev = (n) => {
+        const m10 = n % 10, m100 = n % 100;
+        if (m10 === 1 && m100 !== 11)
+            return 'отзыв';
+        if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20))
+            return 'отзыва';
+        return 'отзывов';
+    };
+    const ratingEl = document.getElementById('shopStatRating');
+    const ratingValEl = document.getElementById('shopStatRatingValue');
+    const bannerRatingEl = document.getElementById('shopBannerRating');
+    const bannerRatingValEl = document.getElementById('shopBannerRatingValue');
+    const reviewsEl = document.getElementById('shopStatReviews');
+    const reviewsValEl = document.getElementById('shopStatReviewsValue');
+    const reviewsLabelEl = document.getElementById('shopStatReviewsLabel');
+    const reviewsDivider = document.getElementById('shopStatReviewsDivider');
+    const sinceValEl = document.getElementById('shopStatSinceValue');
+    if (totalCount > 0) {
+        const avg = (totalStars / totalCount).toFixed(1);
+        if (ratingValEl)
+            ratingValEl.innerText = avg;
+        if (ratingEl)
+            ratingEl.style.display = 'block';
+        if (bannerRatingValEl)
+            bannerRatingValEl.innerText = `${avg} ★ · ${totalCount} ${pluralRev(totalCount)}`;
+        if (bannerRatingEl)
+            bannerRatingEl.style.display = 'block';
+        if (reviewsValEl)
+            reviewsValEl.innerText = totalCount;
+        if (reviewsLabelEl)
+            reviewsLabelEl.innerText = pluralRev(totalCount);
+        if (reviewsEl)
+            reviewsEl.style.display = 'block';
+        if (reviewsDivider)
+            reviewsDivider.style.display = 'block';
+    }
+    else {
+        if (ratingEl)
+            ratingEl.style.display = 'none';
+        if (bannerRatingEl)
+            bannerRatingEl.style.display = 'none';
+        if (reviewsEl)
+            reviewsEl.style.display = 'none';
+        if (reviewsDivider)
+            reviewsDivider.style.display = 'none';
+    }
+    if (sinceValEl && shop.created_at) {
+        const year = new Date(shop.created_at).getFullYear();
+        sinceValEl.innerText = year || '—';
+    }
+    statsBlock.style.display = 'block';
+}
+function openFavorites(fromPage) {
+    _favPrevPage = fromPage || null;
+    currentCategory = 'favorites';
+    currentProduct = null;
+    updatePage('favoritesPage');
+    renderFavoritesPage();
+}
+function renderFavoritesPage() {
+    const grid = document.getElementById('favoritesGrid');
+    if (!grid)
+        return;
+    const catalog = window._catalog || [];
+    const items = catalog.filter(item => isFavorite(item.id));
+    if (!items.length) {
+        grid.innerHTML = `
+            <div style="grid-column:1/-1;text-align:center;padding:40px 16px;">
+                <div style="font-size:32px;margin-bottom:12px;">🤍</div>
+                <div style="font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px;">Пока пусто</div>
+                <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:20px;">Нажмите ❤️ на товаре,<br>чтобы сохранить его здесь</div>
+                <button onclick="goHome()" style="
+                    display:inline-flex;align-items:center;gap:8px;
+                    padding:12px 24px;
+                    background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));
+                    color:#fff;border:none;border-radius:14px;
+                    font-family:var(--font-ui);font-size:13px;font-weight:700;
+                    letter-spacing:0.5px;cursor:pointer;
+                    box-shadow:0 6px 18px rgba(28,31,51,0.18);">
+                    В каталог
+                </button>
+            </div>`;
+        return;
+    }
+    grid.innerHTML = items.map((item, index) => `
+        <div class="product-card" onclick="openFavProduct(${inlineJsArg(item.id)})">${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
+            <button class="fav-btn active" data-id="${escHtml(item.id)}" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="Удалить из избранного">
+                <i data-lucide="heart" class="lucide-stat"></i>
+            </button>
+            <div class="product-img">
+                ${safeHttpsUrl(item.photo)
+        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
+        : `<div style="font-size:48px;">${escHtml(item.icon || '🛍')}</div>`}
+            </div>
+            <div class="product-info">
+                <div class="product-badges">
+                    ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
+                </div>
+                ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                <div class="product-name">${escHtml(item.name)}</div>
+                <div class="product-price">
+    ${Number(item.price).toLocaleString()} ₽
+    ${item.previous_price && Number(item.previous_price) > Number(item.price)
+        ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+</div>
+                <button class="product-btn" onclick="event.stopPropagation();addToCart(window._catalog.find(p=>String(p.id)===${inlineJsArg(item.id)}))">В корзину</button>
+            </div>
+        </div>
+    `).join('');
+}
+function openFavProduct(productId) {
+    const product = (window._catalog || []).find(p => String(p.id) === String(productId));
+    if (!product)
+        return;
+    currentCategory = 'favorites';
+    openProductDetail(product);
+}
+function navigateToCategory(type, options = {}) {
+    currentCategory = type;
+    currentProduct = null;
+    if (typeof activeFilters !== 'undefined') {
+        activeFilters.subcategory = options.subcategory || '';
+        activeFilters.presetKey = options.presetKey || '';
+        activeFilters.presetLabel = options.presetLabel || '';
+        activeFilters.sortBy = options.sortBy || activeFilters.sortBy || 'newest';
+        activeFilters.halalOnly = Boolean(options.halalOnly);
+        activeFilters.pickupOnly = Boolean(options.pickupOnly);
+        activeFilters.pickupCity = options.pickupCity || '';
+        activeFilters.onlyDiscount = Boolean(options.onlyDiscount);
+        activeFilters.inStock = Boolean(options.inStock);
+    }
+    const pageMap = {
+        clothes: 'clothesPage',
+        beauty: 'beautyPage',
+        shoes: 'shoesPage',
+        accessories: 'accessoriesPage',
+        perfume: 'perfumePage'
+    };
+    const pageId = pageMap[type];
+    if (!pageId)
+        return;
+    closeAllCategoriesSheet();
+    updatePage(pageId);
+    loadProducts(type);
+}
+function openCategory(type) {
+    navigateToCategory(type);
+}
+// ===== ТЕМА =====
+const SUN_ICON = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>`;
+const MOON_ICON = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
+function _updateThemeToggleUI(isDark) {
+    const input = document.getElementById('themeToggleInput');
+    const text = document.getElementById('themeToggleText');
+    const labelIcon = document.getElementById('themeToggleIcon');
+    const thumbIcon = document.getElementById('themeThumbIcon');
+    if (input)
+        input.checked = isDark;
+    if (text)
+        text.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
+    if (labelIcon)
+        labelIcon.innerHTML = isDark ? MOON_ICON : SUN_ICON;
+    if (thumbIcon)
+        thumbIcon.innerHTML = isDark ? MOON_ICON : SUN_ICON;
+}
+function applyTheme(theme) {
+    let saved = theme || 'theme-neutral';
+    try {
+        if (!theme)
+            saved = localStorage.getItem('nevo_theme') || saved;
+        else
+            localStorage.setItem('nevo_theme', saved);
+    }
+    catch (error) {
+        console.warn('[theme] local storage unavailable:', error);
+    }
+    document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
+    document.body.classList.add(saved);
+    _updateThemeToggleUI(saved === 'theme-dark-premium');
+}
+function toggleTheme(isDark) {
+    applyTheme(isDark ? 'theme-dark-premium' : 'theme-neutral');
+}
+function renderThemePicker() {
+    let saved = 'theme-neutral';
+    try {
+        saved = localStorage.getItem('nevo_theme') || saved;
+    }
+    catch (_) { }
+    _updateThemeToggleUI(saved === 'theme-dark-premium');
+}
+syncBottomNavState('homePage');
+// Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
+(function () {
+    const hints = ['Искать платье…', 'Искать кроссовки…', 'Искать парфюм…', 'Искать сумку…', 'Искать косметику…', 'Искать товары и магазины…'];
+    let hi = 0;
+    const input = document.getElementById('topSearchInput');
+    if (!input)
+        return;
+    setInterval(() => {
+        if (document.activeElement === input)
+            return; // печатает — не трогаем
+        if (input.value)
+            return; // есть текст — не трогаем
+        const tsb = document.getElementById('topSearchBar');
+        if (tsb && tsb.style.display === 'none')
+            return;
+        hi = (hi + 1) % hints.length;
+        input.placeholder = hints[hi];
+    }, 3000);
+})();
+// Скрытие строки поиска при скролле вниз, показ при скролле вверх (как Ozon)
+(function () {
+    const bar = document.getElementById('topSearchBar');
+    if (!bar)
+        return;
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+    function onScroll() {
+        const y = window.scrollY || 0;
+        if (bar.style.display === 'none') {
+            lastY = y;
+            ticking = false;
+            return;
+        }
+        // не прячем если юзер печатает / есть текст / результаты открыты
+        const input = document.getElementById('topSearchInput');
+        const box = document.getElementById('inlineSearchResults');
+        if ((input && (document.activeElement === input || input.value)) ||
+            (box && box.classList.contains('open'))) {
+            lastY = y;
+            ticking = false;
+            return;
+        }
+        const delta = y - lastY;
+        if (y < 40) {
+            bar.classList.remove('search-hidden');
+        }
+        else if (delta > 6) {
+            bar.classList.add('search-hidden');
+        }
+        else if (delta < -6) {
+            bar.classList.remove('search-hidden');
+        }
+        lastY = y;
+        ticking = false;
+    }
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(onScroll);
+        }
+    }, { passive: true });
+})();
+renderOrderHistory();
+bindSearchInput();
+bindInlineSearch();
+// Читаем shop из URL (для обратной совместимости)
+const _shopParam = new URLSearchParams(window.location.search).get('shop');
+if (_shopParam) {
+    window._shopSlug = _shopParam;
+    const heroSlider = document.getElementById('heroSlider');
+    if (heroSlider)
+        heroSlider.style.display = 'none';
+    const tsb = document.getElementById('topSearchBar');
+    if (tsb)
+        tsb.style.display = 'none';
+}
+// Читаем startapp и резервный URL-параметр ДО loadCatalog
+const startParam = ((_a = tg === null || tg === void 0 ? void 0 : tg.initDataUnsafe) === null || _a === void 0 ? void 0 : _a.start_param) || null;
+const directProductQuery = new URLSearchParams(window.location.search).get('product');
+const directProductHashMatch = window.location.hash.match(/^#product_(.+)$/);
+const directProductHash = directProductHashMatch
+    ? decodeURIComponent(directProductHashMatch[1])
+    : null;
+const requestedProductId = (startParam === null || startParam === void 0 ? void 0 : startParam.startsWith('product_'))
+    ? startParam.slice('product_'.length)
+    : (directProductQuery || directProductHash);
+if (startParam === null || startParam === void 0 ? void 0 : startParam.startsWith('shop_')) {
+    window._shopSlug = startParam.replace('shop_', '');
+    const heroSlider = document.getElementById('heroSlider');
+    if (heroSlider)
+        heroSlider.style.display = 'none';
+    const tsb = document.getElementById('topSearchBar');
+    if (tsb)
+        tsb.style.display = 'none';
+}
+async function bootstrapMarketplace() {
+    try {
+        await loadCatalog();
+    }
+    catch (error) {
+        console.error('[marketplace] catalog bootstrap failed:', error);
+        window._catalog = [];
+        window._variantInventoryUnavailable = true;
+        try {
+            renderCategoryCounts();
+        }
+        catch (_) { }
+        try {
+            renderHomePicks([]);
+        }
+        catch (_) { }
+        showToast('Каталог временно недоступен');
+    }
+    const pageParam = new URLSearchParams(window.location.search).get('page');
+    if (pageParam === 'profile') {
+        openProfile();
+        return;
+    }
+    if (pageParam === 'orders') {
+        openOrders();
+        return;
+    }
+    if (requestedProductId) {
+        console.log('OPEN PRODUCT:', requestedProductId);
+        const product = (window._catalog || []).find(item => String(item.id) === String(requestedProductId));
+        if (product) {
+            openProductDetail(product);
+            return;
+        }
+        updatePage('homePage');
+        setTimeout(() => {
+            var _a, _b;
+            const popup = (_b = (_a = window.Telegram) === null || _a === void 0 ? void 0 : _a.WebApp) === null || _b === void 0 ? void 0 : _b.showPopup;
+            if (typeof popup === 'function') {
+                popup({
+                    title: 'Товар недоступен',
+                    message: 'Он был удалён, скрыт продавцом или закончилась подписка магазина.',
+                    buttons: [{ type: 'ok', text: 'В каталог' }]
+                });
+            }
+            else {
+                showToast('Товар сейчас недоступен');
+            }
+        }, 250);
+        return;
+    }
+    // shop_ уже обработан до loadCatalog — остаёмся на главной магазина
+    if (startParam) {
+        console.log('STARTAPP:', startParam);
+    }
+}
+window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace().catch(error => {
+    console.error('[marketplace] fatal bootstrap error:', error);
+    try {
+        showToast('Не удалось запустить каталог');
+    }
+    catch (_) { }
+});
+function openMenu() {
+    const visiblePage = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage', 'orderPage']
+        .find(id => { var _a; return ((_a = document.getElementById(id)) === null || _a === void 0 ? void 0 : _a.style.display) === 'block'; });
+    const closeText = visiblePage === 'homePage' ? 'Закрыть' : 'Назад';
+    window.Telegram.WebApp.showPopup({
+        title: 'Nevo',
+        message: 'Меню приложения',
+        buttons: [
+            { id: 'share', type: 'default', text: '🔗 Поделиться' },
+            { id: 'refresh', type: 'default', text: '🔄 Обновить' },
+            { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
+            { id: 'close', type: 'cancel', text: closeText }
+        ]
+    }, (btnId) => {
+        if (btnId === 'refresh')
+            location.reload();
+        if (btnId === 'close') {
+            if (visiblePage === 'homePage') {
+                window.Telegram.WebApp.close();
+            }
+            else {
+                goBack();
+            }
+        }
+    });
+}
+// ===== SUPABASE =====
+function normalizeCategory(value) {
+    const raw = String(value || '').trim().toLowerCase();
+    if (['clothes', 'одежда', 'wear', 'fashion'].includes(raw))
+        return 'clothes';
+    if (['beauty', 'косметика', 'cosmetics', 'makeup'].includes(raw))
+        return 'beauty';
+    if (['shoes', 'обувь', 'footwear'].includes(raw))
+        return 'shoes';
+    if (['accessories', 'аксессуары', 'accessory'].includes(raw))
+        return 'accessories';
+    if (['perfume', 'парфюм', 'fragrance'].includes(raw))
+        return 'perfume';
+    return 'clothes';
+}
+function normalizeSizes(value) {
+    return String(value || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+}
+const HOME_CATEGORY_STORAGE_KEY = 'nevo_home_expanded_category_v1';
+const HOME_CATEGORY_CONFIG = {
+    clothes: {
+        label: 'Одежда',
+        summary: 'Мужская · Женская · Верхняя',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
+        elementSuffix: 'Clothes'
+    },
+    shoes: {
+        label: 'Обувь',
+        summary: 'Кроссовки · Ботинки · Сандалии',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
+        elementSuffix: 'Shoes'
+    },
+    beauty: {
+        label: 'Косметика',
+        summary: 'Уход · Макияж · Для волос',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
+        elementSuffix: 'Beauty'
+    },
+    accessories: {
+        label: 'Аксессуары',
+        summary: 'Сумки · Часы · Украшения',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
+        elementSuffix: 'Accessories'
+    },
+    perfume: {
+        label: 'Парфюм',
+        summary: 'Женские · Мужские · Унисекс',
+        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
+        elementSuffix: 'Perfume'
+    }
+};
+function getCategoryCount(categoryKey) {
+    const catalog = window._catalog || [];
+    return catalog.filter(item => item.category === categoryKey).length;
+}
+function formatProductCount(count) {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod100 >= 11 && mod100 <= 14)
+        return `${count} товаров`;
+    if (mod10 === 1)
+        return `${count} товар`;
+    if (mod10 >= 2 && mod10 <= 4)
+        return `${count} товара`;
+    return `${count} товаров`;
+}
+function getHomeCategoryProducts(categoryKey) {
+    return (window._catalog || []).filter(item => item.category === categoryKey);
+}
+function getHomeProductImage(product, fallback) {
+    const candidates = [
+        product === null || product === void 0 ? void 0 : product.photo,
+        ...(Array.isArray(product === null || product === void 0 ? void 0 : product.photos) ? product.photos : [])
+    ];
+    for (const candidate of candidates) {
+        const safe = safeHttpsUrl(candidate);
+        if (safe)
+            return safe;
+    }
+    return fallback;
+}
+function getHomeCategorySubcategories(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const products = getHomeCategoryProducts(categoryKey);
+    const groups = new Map();
+    products.forEach(product => {
+        const value = String(product.subcategory || '').trim();
+        if (!value)
+            return;
+        if (!groups.has(value)) {
+            groups.set(value, {
+                value,
+                count: 0,
+                image: getHomeProductImage(product, config.image)
+            });
+        }
+        groups.get(value).count += 1;
+    });
+    return [...groups.values()]
+        .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'ru'))
+        .slice(0, 4);
+}
+function getHomeCategorySummary(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const presets = (HOME_CATEGORY_PRESETS === null || HOME_CATEGORY_PRESETS === void 0 ? void 0 : HOME_CATEGORY_PRESETS[categoryKey]) || [];
+    if (!presets.length)
+        return config.summary;
+    return presets.slice(0, 3).map(item => item.label).join(' · ');
+}
+function getHomeCategoryElements(categoryKey) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    if (!config)
+        return {};
+    const item = document.getElementById(`categoryBtn${config.elementSuffix}`);
+    const row = (item === null || item === void 0 ? void 0 : item.querySelector('.home-category-row')) || null;
+    const panel = document.getElementById(`homeCategoryPanel${config.elementSuffix}`);
+    const summary = document.getElementById(`catSummary${config.elementSuffix}`);
+    const count = document.getElementById(`catCount${config.elementSuffix}`);
+    return { item, row, panel, summary, count };
+}
+const HOME_CATEGORY_PRESETS = {
+    clothes: [
+        { key: 'men', label: 'Мужская', audience: 'men' },
+        { key: 'women', label: 'Женская', audience: 'women' },
+        { key: 'outerwear', label: 'Верхняя одежда', subcategories: ['Куртки', 'Пальто', 'Пуховики'] },
+        { key: 'homewear', label: 'Домашняя одежда', subcategories: ['Домашняя одежда', 'Пижамы', 'Халаты'] }
+    ],
+    shoes: [
+        { key: 'sneakers', label: 'Кроссовки', subcategories: ['Кроссовки'] },
+        { key: 'boots', label: 'Ботинки', subcategories: ['Ботинки', 'Сапоги'] },
+        { key: 'summer', label: 'Летняя обувь', subcategories: ['Сандалии', 'Босоножки', 'Сланцы'] },
+        { key: 'home', label: 'Домашняя обувь', subcategories: ['Тапочки', 'Домашняя обувь'] }
+    ],
+    beauty: [
+        { key: 'care', label: 'Уход', subcategories: ['Уход за лицом'] },
+        { key: 'makeup', label: 'Макияж', subcategories: ['Макияж'] },
+        { key: 'hair', label: 'Для волос', subcategories: ['Уход за волосами'] },
+        { key: 'body', label: 'Для тела', subcategories: ['Уход за телом'] }
+    ],
+    accessories: [
+        { key: 'bags', label: 'Сумки', subcategories: ['Сумки', 'Кошельки', 'Рюкзаки'] },
+        { key: 'jewelry', label: 'Украшения', subcategories: ['Украшения'] },
+        { key: 'watches', label: 'Часы', subcategories: ['Часы'] },
+        { key: 'glasses', label: 'Очки', subcategories: ['Очки'] }
+    ],
+    perfume: [
+        { key: 'women', label: 'Женские', subcategories: ['Женский'] },
+        { key: 'men', label: 'Мужские', subcategories: ['Мужской'] },
+        { key: 'unisex', label: 'Унисекс', subcategories: ['Унисекс'] },
+        { key: 'niche', label: 'Нишевые', subcategories: ['Селективная', 'Нишевые'] }
+    ]
+};
+function normalizeHomeCategoryText(value) {
+    return String(value || '')
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .trim();
+}
+function getProductAudience(product) {
+    var _a;
+    return String(((_a = product === null || product === void 0 ? void 0 : product.extra_fields) === null || _a === void 0 ? void 0 : _a.audience) || '').trim().toLowerCase();
+}
+const PRODUCT_DETAIL_EXTRA_FIELDS = Object.freeze({
+    audience: Object.freeze({
+        label: 'Для кого',
+        values: Object.freeze({
+            men: 'Мужской',
+            women: 'Женский',
+            unisex: 'Унисекс',
+            kids: 'Детский'
+        })
+    }),
+    volume_ml: Object.freeze({ label: 'Объём (мл/г)' }),
+    concentration: Object.freeze({ label: 'Концентрация' }),
+    season: Object.freeze({ label: 'Сезон' }),
+    fit: Object.freeze({ label: 'Посадка' }),
+    insole_cm: Object.freeze({ label: 'Стелька (см)' }),
+    expiry_months: Object.freeze({ label: 'Срок годности (мес)' })
+});
+function formatProductDetailExtraField(key, rawValue) {
+    var _a;
+    const config = PRODUCT_DETAIL_EXTRA_FIELDS[String(key || '').trim()];
+    // Неизвестные extra_fields могут быть служебными: покупателю их не показываем.
+    if (!config || rawValue === null || rawValue === undefined)
+        return null;
+    if (typeof rawValue === 'object')
+        return null;
+    const value = String(rawValue).trim();
+    if (!value)
+        return null;
+    const normalizedValue = value.toLowerCase();
+    const displayValue = ((_a = config.values) === null || _a === void 0 ? void 0 : _a[normalizedValue]) || value;
+    return [config.label, displayValue];
+}
+function matchesHomeCategoryPreset(product, categoryKey, presetKey) {
+    const preset = (HOME_CATEGORY_PRESETS[categoryKey] || [])
+        .find(item => item.key === presetKey);
+    if (!preset || (product === null || product === void 0 ? void 0 : product.category) !== categoryKey)
+        return false;
+    if (preset.audience) {
+        return getProductAudience(product) === preset.audience;
+    }
+    if (Array.isArray(preset.subcategories)) {
+        const subcategory = String((product === null || product === void 0 ? void 0 : product.subcategory) || '').trim();
+        return preset.subcategories.includes(subcategory);
+    }
+    return false;
+}
+function getHomePresetMatches(categoryKey, preset) {
+    return getHomeCategoryProducts(categoryKey)
+        .filter(product => matchesHomeCategoryPreset(product, categoryKey, preset.key));
+}
+function getHomePresetImage(categoryKey, preset) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const match = getHomePresetMatches(categoryKey, preset)[0];
+    return match ? getHomeProductImage(match, config.image) : config.image;
+}
+function openHomeCategoryPreset(categoryKey, presetKey) {
+    const preset = (HOME_CATEGORY_PRESETS[categoryKey] || [])
+        .find(item => item.key === presetKey);
+    if (!preset) {
+        openCategory(categoryKey);
+        return;
+    }
+    closeAllCategoriesSheet();
+    navigateToCategory(categoryKey, {
+        presetKey,
+        presetLabel: preset.label
+    });
+}
+function renderHomeCategoryPanel(categoryKey) {
+    var _a;
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const { panel } = getHomeCategoryElements(categoryKey);
+    if (!config || !panel)
+        return;
+    const presets = HOME_CATEGORY_PRESETS[categoryKey] || [];
+    const tiles = presets.map(preset => `
+        <button class="home-subcategory-card" type="button" onclick="openHomeCategoryPreset(${inlineJsArg(categoryKey)}, ${inlineJsArg(preset.key)})">
+            <span class="home-subcategory-image">
+                <img src="${escHtml(getHomePresetImage(categoryKey, preset))}" alt="" loading="eager" decoding="async">
+            </span>
+            <span class="home-subcategory-name">${escHtml(preset.label)}</span>
+        </button>
+    `).join('');
+    panel.innerHTML = `
+        <div class="home-subcategory-grid">${tiles}</div>
+        <button class="home-category-open-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
+            <span>Смотреть всю категорию</span>
+            <i data-lucide="arrow-right"></i>
+        </button>
+    `;
+    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
+        window.lucide.createIcons();
+    }
+}
+function closeHomeCategory(categoryKey, options = {}) {
+    const { item, row, panel } = getHomeCategoryElements(categoryKey);
+    if (!item || !row || !panel)
+        return;
+    item.classList.remove('expanded', 'loading');
+    row.setAttribute('aria-expanded', 'false');
+    panel.hidden = true;
+    if (!options.skipPersist) {
+        try {
+            if (localStorage.getItem(HOME_CATEGORY_STORAGE_KEY) === categoryKey) {
+                localStorage.removeItem(HOME_CATEGORY_STORAGE_KEY);
+            }
+        }
+        catch (_) { }
+    }
+}
+function toggleHomeCategory(categoryKey, options = {}) {
+    const config = HOME_CATEGORY_CONFIG[categoryKey];
+    const { item, row, panel } = getHomeCategoryElements(categoryKey);
+    if (!config || !item || !row || !panel)
+        return;
+    const isExpanded = item.classList.contains('expanded');
+    if (isExpanded && !options.forceOpen) {
+        closeHomeCategory(categoryKey);
+        return;
+    }
+    Object.keys(HOME_CATEGORY_CONFIG).forEach(key => {
+        if (key !== categoryKey) {
+            closeHomeCategory(key, { skipPersist: true });
+        }
+    });
+    // Render while hidden, then reveal the completed layout.
+    // This prevents the skeleton/image flash visible in Telegram WebView.
+    renderHomeCategoryPanel(categoryKey);
+    item.classList.remove('loading');
+    item.classList.add('expanded');
+    row.setAttribute('aria-expanded', 'true');
+    panel.hidden = false;
+    if (!options.skipPersist) {
+        try {
+            localStorage.setItem(HOME_CATEGORY_STORAGE_KEY, categoryKey);
+        }
+        catch (_) { }
+    }
+}
+function restoreHomeCategoryAccordion() {
+    let saved = '';
+    try {
+        saved = localStorage.getItem(HOME_CATEGORY_STORAGE_KEY) || '';
+    }
+    catch (_) { }
+    if (!HOME_CATEGORY_CONFIG[saved])
+        return;
+    if (getCategoryCount(saved) === 0)
+        return;
+    const { item } = getHomeCategoryElements(saved);
+    if (!item || item.style.display === 'none')
+        return;
+    toggleHomeCategory(saved, {
+        forceOpen: true,
+        skipPersist: true,
+        instant: true
+    });
+}
+function renderHomeCategoryAccordion(options = {}) {
+    Object.entries(HOME_CATEGORY_CONFIG).forEach(([categoryKey, config]) => {
+        const { summary, count } = getHomeCategoryElements(categoryKey);
+        if (summary)
+            summary.textContent = getHomeCategorySummary(categoryKey);
+        if (count)
+            count.textContent = formatProductCount(getCategoryCount(categoryKey));
+        const { item } = getHomeCategoryElements(categoryKey);
+        if (item === null || item === void 0 ? void 0 : item.classList.contains('expanded')) {
+            renderHomeCategoryPanel(categoryKey);
+        }
+    });
+    if (options.restore) {
+        restoreHomeCategoryAccordion();
+    }
+}
+function renderCategoryCounts() {
+    renderHomeCategoryAccordion({ restore: true });
+}
+function openHomeSubcategory(categoryKey, subcategory) {
+    closeAllCategoriesSheet();
+    navigateToCategory(categoryKey, { subcategory });
+}
+function renderAllCategoriesSheet() {
+    var _a;
+    const list = document.getElementById('allCategoriesList');
+    if (!list)
+        return;
+    const entries = Object.entries(HOME_CATEGORY_CONFIG)
+        .filter(([categoryKey]) => getCategoryCount(categoryKey) > 0 || !window._shopSlug);
+    list.innerHTML = entries.map(([categoryKey, config]) => `
+        <button class="all-category-row" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
+            <span class="all-category-image">
+                <img src="${escHtml(config.image)}" alt="" loading="lazy">
+            </span>
+            <span class="all-category-copy">
+                <strong>${escHtml(config.label)}</strong>
+                <small>${escHtml(getHomeCategorySummary(categoryKey))}</small>
+                <em>${formatProductCount(getCategoryCount(categoryKey))}</em>
+            </span>
+            <i data-lucide="chevron-right"></i>
+        </button>
+    `).join('');
+    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
+        window.lucide.createIcons();
+    }
+}
+function openAllCategoriesSheet() {
+    const overlay = document.getElementById('allCategoriesOverlay');
+    if (!overlay)
+        return;
+    renderAllCategoriesSheet();
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('all-categories-open');
+}
+function closeAllCategoriesSheet() {
+    const overlay = document.getElementById('allCategoriesOverlay');
+    if (!overlay)
+        return;
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('all-categories-open');
+}
+function handleAllCategoriesBackdrop(event) {
+    var _a;
+    if (((_a = event.target) === null || _a === void 0 ? void 0 : _a.id) === 'allCategoriesOverlay') {
+        closeAllCategoriesSheet();
+    }
+}
+const COLOR_HEX = {
+    'Белый': '#FFFFFF', 'Чёрный': '#0a0a0a', 'Серый': '#888888', 'Бежевый': '#E8DCC4',
+    'Коричневый': '#6F4E37', 'Красный': '#C0392B', 'Бордовый': '#722F37', 'Розовый': '#F5A0B7',
+    'Оранжевый': '#E67E22', 'Жёлтый': '#F4D03F', 'Зелёный': '#27AE60', 'Хаки': '#7C7A4F',
+    'Голубой': '#85C1E9', 'Синий': '#2874A6', 'Тёмно-синий': '#1B2631', 'Фиолетовый': '#7D3C98',
+    'Золотой': '#D4AF37', 'Серебряный': '#C0C0C0'
+};
+function renderColorSwatches(colorsStr) {
+    if (!colorsStr)
+        return '';
+    const arr = String(colorsStr).split(',').map(c => c.trim()).filter(Boolean);
+    if (!arr.length)
+        return '';
+    const visible = arr.slice(0, 4);
+    const more = arr.length - visible.length;
+    return `<div class="color-swatches">
+        ${visible.map(c => `<span class="color-swatch" style="background:${COLOR_HEX[c] || '#bbb'};" title="${escHtml(c)}"></span>`).join('')}
+        ${more > 0 ? `<span class="color-more">+${more}</span>` : ''}
+    </div>`;
+}
+function computeDiscount(price, prev) {
+    const p = parseFloat(price), o = parseFloat(prev);
+    if (!o || !p || o <= p)
+        return 0;
+    return Math.round((1 - p / o) * 100);
+}
+function exactProductVariants(item) {
+    return Array.isArray(item === null || item === void 0 ? void 0 : item.variants)
+        ? item.variants.filter(variant => !variant.is_unassigned)
+        : [];
+}
+function canonicalVariantKey(value) {
+    return String(value || '').trim().toLocaleLowerCase('ru-RU');
+}
+function getExactProductVariant(item, size, color) {
+    const sizeKey = canonicalVariantKey(size);
+    const colorKey = canonicalVariantKey(color);
+    return exactProductVariants(item).find(variant => canonicalVariantKey(variant.size) === sizeKey
+        && canonicalVariantKey(variant.color) === colorKey) || null;
+}
+function variantOptionStock(item, size = undefined, color = undefined) {
+    const variants = exactProductVariants(item);
+    if (item === null || item === void 0 ? void 0 : item._variantsLoaded) {
+        const seenSources = new Set();
+        return variants.reduce((sum, variant) => {
+            if (size !== undefined && canonicalVariantKey(variant.size) !== canonicalVariantKey(size))
+                return sum;
+            if (color !== undefined && canonicalVariantKey(variant.color) !== canonicalVariantKey(color))
+                return sum;
+            // Legacy products may temporarily expose several colors backed by one
+            // shared stock pool. Count that pool only once when no exact color is selected.
+            const sourceKey = variant.stock_pool_id
+                ? `pool:${variant.stock_pool_id}`
+                : `variant:${variant.id || `${canonicalVariantKey(variant.size)}:${canonicalVariantKey(variant.color)}`}`;
+            if (seenSources.has(sourceKey))
+                return sum;
+            seenSources.add(sourceKey);
+            return sum + Math.max(0, Number(variant.stock) || 0);
+        }, 0);
+    }
+    // Compatibility only while the Stage 4.2 migration is rolling out.
+    const sizes = normalizeSizes(item === null || item === void 0 ? void 0 : item.sizes);
+    if (sizes.length) {
+        const sizeStock = (item === null || item === void 0 ? void 0 : item.size_stock) && typeof item.size_stock === 'object'
+            ? item.size_stock
+            : {};
+        if (size !== undefined)
+            return Math.max(0, Number(sizeStock[size]) || 0);
+        return sizes.reduce((sum, option) => sum + Math.max(0, Number(sizeStock[option]) || 0), 0);
+    }
+    return Math.max(0, Number(item === null || item === void 0 ? void 0 : item.stock) || 0);
+}
+function totalStock(item) {
+    return variantOptionStock(item);
+}
+async function loadCatalog() {
+    var _a, _b, _c;
+    const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
+    const catalogPath = shopSlug
+        ? `/public-catalog?shop=${encodeURIComponent(String(shopSlug))}`
+        : '/public-catalog';
+    let catalogPayload;
+    try {
+        const catalogResponse = await apiFetch(catalogPath, {
+            method: 'GET',
+            timeoutMs: 15000
+        });
+        catalogPayload = await catalogResponse.json();
+        if (!catalogResponse.ok || !(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.ok)) {
+            throw new Error((catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.error) || `HTTP ${catalogResponse.status}`);
+        }
+    }
+    catch (catalogError) {
+        console.error('public catalog load failed:', catalogError);
+        window._catalog = [];
+        window._variantInventoryUnavailable = true;
+        renderCategoryCounts();
+        renderHomePicks([]);
+        showToast('Каталог временно недоступен');
+        return [];
+    }
+    const data = Array.isArray(catalogPayload.products)
+        ? catalogPayload.products
+        : [];
+    const variantRows = Array.isArray(catalogPayload.variants)
+        ? catalogPayload.variants
+        : [];
+    const variantsLoaded = true;
+    window._variantInventoryUnavailable = false;
+    window._currentShop = catalogPayload.shop || null;
+    if (!data.length) {
+        window._catalog = [];
+        renderCategoryCounts();
+        renderHomePicks([]);
+        return [];
+    }
+    const variantsByProduct = new Map();
+    variantRows.forEach(variant => {
+        const key = String(variant.product_id);
+        if (!variantsByProduct.has(key))
+            variantsByProduct.set(key, []);
+        variantsByProduct.get(key).push(variant);
+    });
+    const now = new Date();
+    const normalized = data
+        .filter(item => {
+        var _a;
+        const s = item.sellers;
+        if (((_a = item === null || item === void 0 ? void 0 : item.extra_fields) === null || _a === void 0 ? void 0 : _a.is_published) === false)
+            return false;
+        if (!s)
+            return true;
+        if (s.active === false)
+            return false;
+        if (s.plan_expires_at && new Date(s.plan_expires_at) < now)
+            return false;
+        return true;
+    })
+        .map(item => {
+        const s = item.sellers || {};
+        return Object.assign(Object.assign({}, item), { category: normalizeCategory(item.category), variants: variantsByProduct.get(String(item.id)) || [], _variantsLoaded: variantsLoaded, pickup_city: s.pickup_city || null, pickup_address: s.pickup_address || null });
+    });
+    window._catalog = normalized;
+    syncCartWithCatalog();
+    window._products = window._products || {};
+    window._products.clothes = normalized.filter(item => item.category === 'clothes');
+    window._products.beauty = normalized.filter(item => item.category === 'beauty');
+    window._products.shoes = normalized.filter(item => item.category === 'shoes');
+    window._products.accessories = normalized.filter(item => item.category === 'accessories');
+    window._products.perfume = normalized.filter(item => item.category === 'perfume');
+    renderCategoryCounts();
+    renderHomePicks(normalized);
+    // Скрываем категории без товаров если открыт конкретный магазин
+    if (window._shopSlug) {
+        const hasClothes = normalized.some(i => i.category === 'clothes');
+        const hasBeauty = normalized.some(i => i.category === 'beauty');
+        const hasShoes = normalized.some(i => i.category === 'shoes');
+        const hasAccessories = normalized.some(i => i.category === 'accessories');
+        const hasPerfume = normalized.some(i => i.category === 'perfume');
+        const btnClothes = document.getElementById('categoryBtnClothes');
+        const btnBeauty = document.getElementById('categoryBtnBeauty');
+        const btnShoes = document.getElementById('categoryBtnShoes');
+        const btnAccessories = document.getElementById('categoryBtnAccessories');
+        const btnPerfume = document.getElementById('categoryBtnPerfume');
+        if (btnClothes)
+            btnClothes.style.display = hasClothes ? '' : 'none';
+        if (btnBeauty)
+            btnBeauty.style.display = hasBeauty ? '' : 'none';
+        if (btnShoes)
+            btnShoes.style.display = hasShoes ? '' : 'none';
+        if (btnAccessories)
+            btnAccessories.style.display = hasAccessories ? '' : 'none';
+        if (btnPerfume)
+            btnPerfume.style.display = hasPerfume ? '' : 'none';
+    }
+    if (((_a = document.getElementById('searchPage')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block') {
+        renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+    }
+    if (window._currentShop) {
+        const shop = window._currentShop;
+        const shopKicker = document.getElementById('shopKicker');
+        const shopTitle = document.getElementById('shopTitle');
+        const shopSubtitle = document.getElementById('shopSubtitle');
+        if (shopKicker)
+            shopKicker.innerText = shop.shop_name;
+        if (shopTitle)
+            shopTitle.innerText = shop.shop_name;
+        if (shopSubtitle)
+            shopSubtitle.innerText = shop.description || '';
+        document.getElementById('allShopsBtn').style.display = 'block';
+        // Показываем красивую шапку магазина
+        const banner = document.getElementById('shopBanner');
+        if (banner) {
+            const avatarEl = document.getElementById('shopBannerAvatar');
+            const safeShopLogo = safeHttpsUrl(shop.logo);
+            if (safeShopLogo) {
+                avatarEl.innerHTML = `<img src="${escHtml(safeShopLogo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+            }
+            else {
+                avatarEl.innerHTML = '';
+                avatarEl.innerText = shop.shop_name.charAt(0).toUpperCase();
+            }
+            document.getElementById('shopBannerName').innerText = shop.shop_name;
+            document.getElementById('shopBannerDesc').innerText = shop.description || '';
+            const igBlock = document.getElementById('shopBannerInstagram');
+            const igLink = document.getElementById('shopBannerInstagramLink');
+            const safeInstagramUrl = safeHttpsUrl(shop.instagram);
+            if (safeInstagramUrl && igBlock && igLink) {
+                igLink.href = safeInstagramUrl;
+                igLink.rel = 'noopener noreferrer';
+                igBlock.style.display = 'block';
+            }
+            else if (igBlock) {
+                igBlock.style.display = 'none';
+            }
+            // Рейтинг, доставка, возврат
+            const infoBlock = document.getElementById('shopBannerInfo');
+            const deliveryEl = document.getElementById('shopBannerDelivery');
+            const returnEl = document.getElementById('shopBannerReturn');
+            const ratingBlock = document.getElementById('shopBannerRating');
+            const ratingVal = document.getElementById('shopBannerRatingValue');
+            if (deliveryEl) {
+                deliveryEl.innerText = shop.delivery_info || 'Условия доставки уточняйте у продавца.';
+            }
+            if (returnEl) {
+                returnEl.innerText = shop.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ. Условия уточняйте перед оформлением заказа.';
+            }
+            if (ratingBlock)
+                ratingBlock.style.display = 'none';
+            if (ratingVal)
+                ratingVal.innerText = '';
+            if (infoBlock)
+                infoBlock.style.display = 'block';
+            loadShopSubscription(shop.id);
+            banner.style.display = 'block';
+            // Скрываем стандартную шапку Nevo
+            const hero = document.getElementById('homeHero');
+            if (hero)
+                hero.style.display = 'none';
+        }
+    }
+    // Verified rating summaries are served by the backend; the browser never reads reviews directly.
+    try {
+        const sellerId = window._shopSlug && window._currentShop
+            ? window._currentShop.id
+            : null;
+        const reviewBundle = await applyReviewSummaries(normalized, sellerId);
+        window._catalog = normalized;
+        Object.keys(window._products || {}).forEach(cat => {
+            window._products[cat] = normalized.filter(item => item.category === cat);
+        });
+        if (window._shopSlug && window._currentShop) {
+            const count = Number(((_b = reviewBundle.sellerSummary) === null || _b === void 0 ? void 0 : _b.reviews_count) || 0);
+            const average = Number(((_c = reviewBundle.sellerSummary) === null || _c === void 0 ? void 0 : _c.rating_avg) || 0);
+            renderShopStats(window._currentShop, average * count, count);
+        }
+    }
+    catch (error) {
+        console.warn('[reviews] catalog summaries unavailable', error);
+        normalized.forEach(product => {
+            product._avgStars = null;
+            product._reviewCount = 0;
+        });
+    }
+    // Фолбэк: магазин открыт, но товаров/отзывов нет — показать хотя бы «На платформе»
+    if (window._shopSlug && window._currentShop) {
+        const statsBlock = document.getElementById('shopBannerStats');
+        if (statsBlock && statsBlock.style.display === 'none') {
+            renderShopStats(window._currentShop, 0, 0);
+        }
+    }
+    return normalized;
+}
+// === ФИЛЬТРЫ КАТАЛОГА ===
+const FILTERS_KEY = 'nevo_catalog_filters_v1';
+let activeFilters = (() => {
+    try {
+        const s = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
+        return { subcategory: '', presetKey: '', presetLabel: '', sortBy: s.sortBy || 'newest', halalOnly: false, pickupOnly: false, pickupCity: '', onlyDiscount: false, inStock: false };
+    }
+    catch (_a) {
+        return { subcategory: '', presetKey: '', presetLabel: '', sortBy: 'newest', halalOnly: false, pickupOnly: false, pickupCity: '', onlyDiscount: false, inStock: false };
+    }
+})();
+function countActiveFilters() {
+    let n = 0;
+    if (activeFilters.subcategory || activeFilters.presetKey)
+        n++;
+    if (activeFilters.halalOnly)
+        n++;
+    if (activeFilters.pickupCity)
+        n++;
+    if (activeFilters.onlyDiscount)
+        n++;
+    if (activeFilters.inStock)
+        n++;
+    if (activeFilters.sortBy !== 'newest')
+        n++;
+    return n;
+}
+function resetFilters() {
+    activeFilters = { subcategory: '', presetKey: '', presetLabel: '', sortBy: 'newest', halalOnly: false, pickupOnly: false, pickupCity: '', onlyDiscount: false, inStock: false };
+    try {
+        localStorage.setItem(FILTERS_KEY, JSON.stringify({ sortBy: 'newest' }));
+    }
+    catch (_a) { }
+}
+function setFilter(key, value) {
+    activeFilters[key] = value;
+    if (key === 'subcategory') {
+        activeFilters.presetKey = '';
+        activeFilters.presetLabel = '';
+    }
+    if (key === 'sortBy') {
+        try {
+            localStorage.setItem(FILTERS_KEY, JSON.stringify({ sortBy: value }));
+        }
+        catch (_a) { }
+    }
+    if (currentCategory && ['clothes', 'beauty', 'shoes', 'accessories', 'perfume'].includes(currentCategory)) {
+        loadProducts(currentCategory);
+    }
+}
+function resetCategoryPresetFilter() {
+    activeFilters.presetKey = '';
+    activeFilters.presetLabel = '';
+    if (currentCategory && ['clothes', 'beauty', 'shoes', 'accessories', 'perfume'].includes(currentCategory)) {
+        loadProducts(currentCategory);
+    }
+}
+function applyCategoryFilters(items) {
+    let result = [...items];
+    if (activeFilters.presetKey) {
+        result = result.filter(item => matchesHomeCategoryPreset(item, currentCategory, activeFilters.presetKey));
+    }
+    if (activeFilters.subcategory) {
+        result = result.filter(i => i.subcategory === activeFilters.subcategory);
+    }
+    if (activeFilters.halalOnly)
+        result = result.filter(i => i.is_halal);
+    if (activeFilters.pickupCity)
+        result = result.filter(i => i.pickup_city === activeFilters.pickupCity);
+    if (activeFilters.onlyDiscount)
+        result = result.filter(i => i.previous_price && Number(i.previous_price) > Number(i.price));
+    if (activeFilters.inStock)
+        result = result.filter(i => {
+            const stk = totalStock(i);
+            return i._variantsLoaded
+                ? stk > 0
+                : (stk > 0 || (i.stock === null && !i.size_stock) || (i.stock === undefined && !i.size_stock));
+        });
+    switch (activeFilters.sortBy) {
+        case 'price_asc':
+            result.sort((a, b) => (a.price || 0) - (b.price || 0));
+            break;
+        case 'price_desc':
+            result.sort((a, b) => (b.price || 0) - (a.price || 0));
+            break;
+        case 'discount':
+            result.sort((a, b) => computeDiscount(b.price, b.previous_price) - computeDiscount(a.price, a.previous_price));
+            break;
+        case 'newest':
+        default:
+            result.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+            break;
+    }
+    return result;
+}
+function renderCategoryFilters(category, allItems, filteredCount) {
+    const pageEl = document.getElementById(category + 'Page');
+    if (!pageEl)
+        return;
+    let bar = document.getElementById(category + 'Filters');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = category + 'Filters';
+        bar.className = 'category-filters';
+        const grid = document.getElementById(category + 'Grid');
+        grid.parentNode.insertBefore(bar, grid);
+    }
+    const subs = [...new Set(allItems.map(i => i.subcategory).filter(Boolean))].sort();
+    const cities = [...new Set(allItems.map(i => i.pickup_city).filter(Boolean))].sort();
+    const isBeautyOrPerfume = category === 'beauty' || category === 'perfume';
+    const activeCount = countActiveFilters();
+    const subChips = subs.length > 0
+        ? `<div class="filter-chips">
+            ${activeFilters.presetKey
+            ? `<button class="filter-chip active" onclick="resetCategoryPresetFilter()">${escHtml(activeFilters.presetLabel)} · Сбросить</button>`
+            : `<button class="filter-chip ${!activeFilters.subcategory ? 'active' : ''}" onclick="setFilter('subcategory','')">Все</button>`}
+            ${subs.map(s => `<button class="filter-chip ${activeFilters.subcategory === s ? 'active' : ''}" onclick="setFilter('subcategory',${inlineJsArg(s)})">${escHtml(s)}</button>`).join('')}
+        </div>` : '';
+    bar.innerHTML = `
+        ${subChips}
+        <div class="filter-row">
+            <select class="filter-sort" onchange="setFilter('sortBy', this.value)">
+                <option value="newest" ${activeFilters.sortBy === 'newest' ? 'selected' : ''}>Сначала новые</option>
+                <option value="price_asc" ${activeFilters.sortBy === 'price_asc' ? 'selected' : ''}>Цена ↑</option>
+                <option value="price_desc" ${activeFilters.sortBy === 'price_desc' ? 'selected' : ''}>Цена ↓</option>
+                <option value="discount" ${activeFilters.sortBy === 'discount' ? 'selected' : ''}>Скидка ↓</option>
+            </select>
+            <button class="filter-toggle ${activeFilters.onlyDiscount ? 'active' : ''}" onclick="setFilter('onlyDiscount', ${!activeFilters.onlyDiscount})">% Скидки</button>
+            <button class="filter-toggle ${activeFilters.inStock ? 'active' : ''}" onclick="setFilter('inStock', ${!activeFilters.inStock})">В наличии</button>
+            ${isBeautyOrPerfume ? `<button class="filter-toggle ${activeFilters.halalOnly ? 'active' : ''}" onclick="setFilter('halalOnly', ${!activeFilters.halalOnly})">☪ Халяль</button>` : ''}
+            ${cities.length ? `<select class="filter-sort" onchange="setFilter('pickupCity', this.value)">
+                <option value="" ${!activeFilters.pickupCity ? 'selected' : ''}>📍 Любой город</option>
+                ${cities.map(c => `<option value="${escHtml(c)}" ${activeFilters.pickupCity === c ? 'selected' : ''}>📍 ${escHtml(c)}</option>`).join('')}
+            </select>` : ''}
+        </div>
+        <div class="filter-meta">
+            <span>Найдено: ${filteredCount}</span>
+            ${activeCount > 0 ? `<button class="filter-reset" onclick="resetFilters();loadProducts(${inlineJsArg(category)});">Сбросить фильтры (${activeCount})</button>` : ''}
+        </div>
+    `;
+}
+function renderProductsGrid(grid, items, category) {
+    if (!items || items.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Под фильтр ничего не подошло</div>';
+        return;
+    }
+    grid.innerHTML = items.map((item, index) => {
+        const discount = computeDiscount(item.price, item.previous_price);
+        const stk = totalStock(item);
+        const hasStock = item._variantsLoaded
+            ? stk > 0
+            : (stk > 0 || (!item.stock && !item.size_stock));
+        const lowStock = stk > 0 && stk <= 3;
+        return `
+        <div class="product-card" onclick="openProductById(${inlineJsArg(category)}, ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
+            <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="В избранное">
+                <i data-lucide="heart" class="lucide-stat"></i>
+            </button>
+            ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
+            ${item.video_url ? `<div style="position:absolute;top:10px;right:50px;z-index:5;background:rgba(0,0,0,0.7);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;">▶</div>` : ''}
+            <div class="product-img" style="position:relative;">
+                ${safeHttpsUrl(item.photo)
+            ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
+            : `<div style="font-size:48px;">🛍</div>`}
+                ${!hasStock ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
+            </div>
+            <div class="product-info">
+                <div class="card-meta">
+                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><i data-lucide="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>${escHtml(item.pickup_city)}</span>` : ''}
+                    ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
+                </div>
+                <div class="product-price">
+                    ${Number(item.price).toLocaleString()} ₽
+                    ${item.previous_price && Number(item.previous_price) > Number(item.price)
+            ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+                </div>
+                ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                <div class="product-name">${escHtml(item.name)}</div>
+                ${renderColorSwatches(item.colors)}
+                ${lowStock ? `<div class="stock-warning">Осталось ${stk} шт</div>` : ''}
+                ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
+                    <i data-lucide="star" style="width:10px;height:10px;color:#F59E0B;fill:#F59E0B;"></i>
+                    <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
+                </div>` : ''}
+                ${hasStock
+            ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById(${inlineJsArg(category)}, ${index})"><i data-lucide="shopping-bag" style="width:12px;height:12px;margin-right:4px;vertical-align:-1px;"></i>В корзину</button>`
+            : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
+            </div>
+        </div>`;
+    }).join('');
+    fetchAndApplyRatings(items, category);
+}
+async function loadProducts(category) {
+    const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : category === 'perfume' ? 'perfumeGrid' : 'accessoriesGrid';
+    const grid = document.getElementById(gridId);
+    if (!grid)
+        return;
+    const catalog = window._catalog || await loadCatalog();
+    const allInCat = (catalog || []).filter(item => item.category === category);
+    if (allInCat.length === 0) {
+        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
+        const bar = document.getElementById(category + 'Filters');
+        if (bar)
+            bar.innerHTML = '';
+        return;
+    }
+    const filtered = applyCategoryFilters(allInCat);
+    window._products = window._products || {};
+    window._products[category] = filtered;
+    renderCategoryFilters(category, allInCat, filtered.length);
+    renderProductsGrid(grid, filtered, category);
+}
+async function fetchAndApplyRatings(products, category) {
+    try {
+        await applyReviewSummaries(products);
+        if (window._products)
+            window._products[category] = products;
+    }
+    catch (error) {
+        console.warn('[reviews] category summaries unavailable', error);
+    }
+}
+function renderHomePicks(items) {
+    var _a, _b;
+    const picks = document.getElementById('homePicks');
+    if (!picks)
+        return;
+    const list = (items || [])
+        .slice()
+        .sort((a, b) => {
+        const aDate = new Date(a.created_at || 0).getTime() || 0;
+        const bDate = new Date(b.created_at || 0).getTime() || 0;
+        return bDate - aDate;
+    })
+        .slice(0, 4);
+    if (list.length === 0) {
+        picks.innerHTML = `
+                    <div class="home-empty-state">
+                        <i data-lucide="package-open"></i>
+                        <strong>Новинок пока нет</strong>
+                        <span>Свежие товары появятся здесь после добавления магазинами.</span>
+                    </div>
+                `;
+        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
+            window.lucide.createIcons();
+        return;
+    }
+    picks.innerHTML = list.map(item => {
+        const catalogIndex = (window._catalog || []).findIndex(product => String(product.id) === String(item.id));
+        const imageUrl = safeHttpsUrl(item.photo);
+        const discount = computeDiscount(item.price, item.previous_price);
+        const favorite = isFavorite(item.id);
+        const previousPrice = Number(item.previous_price) > Number(item.price)
+            ? `<span class="home-pick-old-price">${Number(item.previous_price).toLocaleString()} ₽</span>`
+            : '';
+        return `
+                    <article class="home-pick-card" onclick="openProductByCatalogIndex(${catalogIndex})">
+                        <div class="home-pick-media">
+                            ${discount > 0 ? `<span class="home-discount-badge">−${discount}%</span>` : ''}
+                            <button
+                                class="home-favorite-btn ${favorite ? 'active' : ''}"
+                                type="button"
+                                data-id="${escHtml(String(item.id || ''))}"
+                                onclick="onFavClick(event, ${inlineJsArg(item.id)})"
+                                aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
+                            >
+                                <i data-lucide="heart"></i>
+                            </button>
+                            ${imageUrl
+            ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
+            : `<div class="home-pick-placeholder">${escHtml(item.icon || '🛍')}</div>`}
+                        </div>
+                        <div class="home-pick-body">
+                            ${item.brand ? `<div class="home-pick-brand">${escHtml(item.brand)}</div>` : ''}
+                            <div class="home-pick-name">${escHtml(item.name || 'Товар')}</div>
+                            <div class="home-pick-price-row">
+                                <span class="home-pick-price">${Number(item.price).toLocaleString()} ₽</span>
+                                ${previousPrice}
+                            </div>
+                        </div>
+                    </article>
+                `;
+    }).join('');
+    if ((_b = window.lucide) === null || _b === void 0 ? void 0 : _b.createIcons)
+        window.lucide.createIcons();
+}
+function addToCartByCatalogIndex(index) {
+    const item = (window._catalog || [])[index];
+    if (!item)
+        return;
+    addToCart(item);
+}
+function updateProductActionBar(show) {
+    const bar = document.getElementById('productActionBar');
+    if (!bar)
+        return;
+    bar.style.display = show ? 'block' : 'none';
+}
+function openProductByCatalogIndex(index) {
+    const item = (window._catalog || [])[index];
+    if (!item)
+        return;
+    openProductDetail(item);
+}
+function openProductById(category, index) {
+    var _a, _b;
+    const item = (_b = (_a = window._products) === null || _a === void 0 ? void 0 : _a[category]) === null || _b === void 0 ? void 0 : _b[index];
+    if (!item)
+        return;
+    openProductDetail(item);
+}
+function addToCartById(category, index) {
+    var _a, _b;
+    const item = (_b = (_a = window._products) === null || _a === void 0 ? void 0 : _a[category]) === null || _b === void 0 ? void 0 : _b[index];
+    if (!item)
+        return;
+    addToCart(item);
+}
+// ===== СТРАНИЦА ТОВАРА =====
+function getSelectedProductOptions(product) {
+    const sizesEl = document.getElementById('productSizes');
+    const colorsEl = document.getElementById('productColors');
+    const hasSizes = sizesEl && sizesEl.style.display !== 'none' && sizesEl.children.length > 0;
+    const hasColors = colorsEl && colorsEl.style.display !== 'none' && colorsEl.children.length > 0;
+    if (hasSizes && !selectedSize) {
+        const title = document.getElementById('sizesTitle');
+        if (title) {
+            title.classList.add('select-required');
+            title.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        const hasAvailableSize = Array.from(sizesEl.querySelectorAll('.size-btn'))
+            .some(button => !button.disabled);
+        showToast(hasAvailableSize ? 'Выберите размер' : 'Нет доступных размеров');
+        return null;
+    }
+    if (hasColors && !selectedColor) {
+        const title = document.getElementById('colorsTitle');
+        if (title) {
+            title.classList.add('select-required');
+            title.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast('Выберите цвет');
+        return null;
+    }
+    const availability = getVariantAvailability(product, selectedSize, selectedColor);
+    if (!availability.ok) {
+        showToast(availability.error);
+        return null;
+    }
+    return {
+        size: availability.size,
+        color: availability.color
+    };
+}
+function cloneCartSnapshot(items) {
+    return JSON.parse(JSON.stringify(Array.isArray(items) ? items : []));
+}
+function buildBuyNowItem(product, options) {
+    var _a, _b;
+    const shopName = ((_a = product.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || product.seller_username || 'Магазин';
+    const shopSlug = ((_b = product.sellers) === null || _b === void 0 ? void 0 : _b.slug) || null;
+    return {
+        product_id: product.id,
+        seller_id: product.seller_id || null,
+        seller_username: product.seller_username || null,
+        shop_name: shopName,
+        shop_slug: shopSlug,
+        name: product.name,
+        brand: product.brand || null,
+        price: Number(product.price),
+        previous_price: product.previous_price ? Number(product.previous_price) : null,
+        photo: product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || null,
+        qty: 1,
+        size: options.size || null,
+        color: options.color || null
+    };
+}
+function restoreBuyNowCart() {
+    if (!buyNowMode && !buyNowCartBackup)
+        return false;
+    cart = cloneCartSnapshot(buyNowCartBackup || []);
+    buyNowMode = false;
+    buyNowCartBackup = null;
+    buyNowReturnCategory = null;
+    try {
+        sessionStorage.removeItem(BUY_NOW_BACKUP_KEY);
+    }
+    catch (_) { }
+    saveCart();
+    updateCartBadge();
+    return true;
+}
+function startBuyNow(product, options) {
+    if (buyNowMode)
+        restoreBuyNowCart();
+    buyNowCartBackup = cloneCartSnapshot(cart);
+    buyNowReturnCategory = currentCategory;
+    buyNowMode = true;
+    try {
+        sessionStorage.setItem(BUY_NOW_BACKUP_KEY, JSON.stringify(buyNowCartBackup));
+    }
+    catch (_) { }
+    cart = [buildBuyNowItem(product, options)];
+    openOrder();
+}
+function addCurrentProductToCart(openCheckout = false) {
+    const product = window._openProduct;
+    if (!product)
+        return;
+    const options = getSelectedProductOptions(product);
+    if (!options)
+        return;
+    if (openCheckout) {
+        startBuyNow(product, options);
+        return;
+    }
+    addToCart(product, options);
+}
+function openProductDetail(product) {
+    var _a;
+    if (!product)
+        return;
+    currentProduct = product;
+    window._openProduct = product;
+    selectedSize = null;
+    selectedColor = null;
+    const oldImgEl = document.getElementById('productImg');
+    const cleanImgEl = oldImgEl.cloneNode(false);
+    oldImgEl.parentNode.replaceChild(cleanImgEl, oldImgEl);
+    const productImgEl = document.getElementById('productImg');
+    const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
+        ? product.photos
+        : (product.photo ? [product.photo] : []);
+    // Собираем медиа: видео первым (если есть), потом фотки
+    const mediaSlides = [];
+    if (product.video_url)
+        mediaSlides.push({ type: 'video', url: product.video_url });
+    allPhotos.forEach(p => mediaSlides.push({ type: 'photo', url: p }));
+    currentPhotoIndex = 0;
+    if (mediaSlides.length > 0) {
+        productImgEl.innerHTML = `
+            <div class="photo-slider" id="photoSlider">
+                ${mediaSlides.map((m, i) => {
+            if (m.type === 'video') {
+                return `
+                            <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
+                                <video src="${escHtml(safeHttpsUrl(m.url))}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;background:#000;border-radius:inherit;"></video>
+                            </div>`;
+            }
+            const photoIdx = product.video_url ? i - 1 : i;
+            return `
+                        <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
+                            <img src="${escHtml(safeHttpsUrl(m.url))}" alt="${escHtml(product.name)}" onclick="openFullscreen(${photoIdx})" style="cursor:zoom-in;">
+                        </div>`;
+        }).join('')}
+            </div>
+
+            ${mediaSlides.length > 1 ? `
+                <div class="photo-dots">
+                    ${mediaSlides.map((m, i) => `
+                        <button
+                            class="photo-dot ${i === 0 ? 'active' : ''}"
+                            type="button"
+                            onclick="goToPhoto(${i})"
+                            style="${m.type === 'video' ? 'background:rgba(255,255,255,0.85);' : ''}"
+                            ${m.type === 'video' ? 'aria-label="Видео"' : ''}>
+                            ${m.type === 'video' ? '<span style="font-size:7px;color:#000;line-height:1;">▶</span>' : ''}
+                        </button>
+                    `).join('')}
+                </div>
+            ` : ''}
+        `;
+        productImgEl.style.position = 'relative';
+        if (mediaSlides.length > 1) {
+            initSwipe(productImgEl, mediaSlides.length);
+        }
+    }
+    else {
+        productImgEl.innerHTML = `<div style="font-size:80px;">🛍</div>`;
+    }
+    const brandEl = document.getElementById('productBrand');
+    if (brandEl) {
+        if (product.brand) {
+            brandEl.innerText = product.brand;
+            brandEl.style.display = 'block';
+        }
+        else {
+            brandEl.innerText = '';
+            brandEl.style.display = 'none';
+        }
+    }
+    const nameEl = document.getElementById('productName');
+    if (nameEl) {
+        nameEl.innerText = product.name || '';
+        // Удалить старые бейджи (от прошлого товара)
+        const oldMeta = document.getElementById('productMetaBadges');
+        if (oldMeta)
+            oldMeta.remove();
+        const badges = [];
+        if (product.subcategory)
+            badges.push(`<span class="detail-meta-badge subcategory">${escHtml(product.subcategory)}</span>`);
+        if (product.is_halal)
+            badges.push(`<span class="detail-meta-badge halal">☪ Халяль</span>`);
+        if (product.pickup_city)
+            badges.push(`<span class="detail-meta-badge pickup"><i data-lucide="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>Самовывоз ${escHtml(product.pickup_city)}</span>`);
+        if (badges.length) {
+            const meta = document.createElement('div');
+            meta.id = 'productMetaBadges';
+            meta.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;';
+            meta.innerHTML = badges.join('');
+            nameEl.parentNode.insertBefore(meta, nameEl.nextSibling);
+        }
+    }
+    const priceEl = document.getElementById('productPrice');
+    if (priceEl) {
+        const _discount = computeDiscount(product.price, product.previous_price);
+        priceEl.innerHTML = `
+    <span>${Number(product.price || 0).toLocaleString()} ₽</span>
+    ${product.previous_price && Number(product.previous_price) > Number(product.price)
+            ? `<span style="text-decoration:line-through;color:var(--text-secondary);font-size:0.65em;font-weight:400;margin-left:8px;">${Number(product.previous_price).toLocaleString()} ₽</span>` : ''}
+    ${_discount > 0 ? `<span style="background:#DC143C;color:#fff;font-size:0.5em;font-weight:700;padding:3px 7px;border-radius:6px;margin-left:8px;vertical-align:middle;letter-spacing:0.3px;">−${_discount}%</span>` : ''}
+`;
+        // Звёзды рейтинга в карточке
+        const starsEl = document.getElementById('productStarsRow');
+        if (starsEl) {
+            if (product._avgStars) {
+                const stars = Array.from({ length: 5 }, (_, i) => `<i data-lucide="star" style="width:14px;height:14px;color:${i < Math.round(product._avgStars) ? '#F59E0B' : 'var(--border)'};${i < Math.round(product._avgStars) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+                const cnt = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${cnt}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
+                starsEl.style.display = 'block';
+            }
+            else {
+                // нет отзывов — показываем приглашение оставить (тоже ведёт на страницу)
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
+                starsEl.style.display = 'block';
+            }
+        }
+    }
+    const stockEl = document.getElementById('productStock');
+    if (stockEl) {
+        const _stk = totalStock(product);
+        const _hasField = product._variantsLoaded || (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
+        let cls, label;
+        if (_hasField && _stk === 0) {
+            cls = 'last-item';
+            label = 'Нет в наличии';
+        }
+        else if (_hasField && _stk > 0 && _stk <= 3) {
+            cls = 'low-stock';
+            label = `Осталось ${_stk} шт`;
+        }
+        else {
+            const stockStatus = product.stock_status || 'in_stock';
+            const stockMap = {
+                in_stock: { cls: 'in-stock', label: 'В наличии' },
+                low_stock: { cls: 'low-stock', label: 'Осталось мало' },
+                last_size: { cls: 'last-size', label: 'Последний размер' },
+                last_item: { cls: 'last-item', label: 'Последний экземпляр' },
+                out_stock: { cls: 'last-item', label: 'Нет в наличии' }
+            };
+            const info = stockMap[stockStatus] || stockMap.in_stock;
+            cls = info.cls;
+            label = info.label;
+        }
+        stockEl.className = `product-stock ${cls}`;
+        stockEl.textContent = label;
+        stockEl.style.display = 'inline-flex';
+    }
+    const descriptionBlock = document.getElementById('productDescription');
+    const descriptionText = document.getElementById('productDescriptionText');
+    const descriptionToggle = document.getElementById('productDescriptionToggle');
+    const productDescription = String(product.description || '').trim();
+    if (descriptionBlock && descriptionText && descriptionToggle) {
+        descriptionBlock.classList.remove('is-expanded');
+        descriptionToggle.textContent = 'Показать полностью';
+        if (productDescription) {
+            descriptionText.textContent = productDescription;
+            descriptionBlock.style.display = 'block';
+            descriptionToggle.style.display = 'none';
+            requestAnimationFrame(() => {
+                const needsToggle = descriptionText.scrollHeight > descriptionText.clientHeight + 2;
+                descriptionToggle.style.display = needsToggle ? 'inline-flex' : 'none';
+            });
+        }
+        else {
+            descriptionText.textContent = '';
+            descriptionBlock.style.display = 'none';
+            descriptionToggle.style.display = 'none';
+        }
+    }
+    const sizesEl = document.getElementById('productSizes');
+    const sizesTitle = document.getElementById('sizesTitle');
+    const sizes = normalizeSizes(product.sizes);
+    if (sizesEl && sizesTitle) {
+        if (sizes.length > 0) {
+            sizesEl.replaceChildren();
+            sizes.forEach(rawSize => {
+                const size = String(rawSize !== null && rawSize !== void 0 ? rawSize : '').trim().slice(0, 50);
+                if (!size)
+                    return;
+                const stockForSize = variantOptionStock(product, size, undefined);
+                const isOut = stockForSize <= 0;
+                const isLow = stockForSize > 0 && stockForSize <= 2;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+                button.dataset.variantSize = size;
+                button.disabled = isOut;
+                button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
+                button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForSize}`;
+                button.append(document.createTextNode(size));
+                if (isLow) {
+                    const sup = document.createElement('sup');
+                    sup.className = 'size-stock-sup';
+                    sup.textContent = String(stockForSize);
+                    button.appendChild(sup);
+                }
+                if (!isOut)
+                    button.addEventListener('click', () => selectSize(button, size));
+                sizesEl.appendChild(button);
+            });
+            sizesEl.style.display = 'flex';
+            sizesTitle.style.display = 'block';
+        }
+        else {
+            sizesEl.replaceChildren();
+            sizesEl.style.display = 'none';
+            sizesTitle.style.display = 'none';
+        }
+    }
+    const colorsEl = document.getElementById('productColors');
+    const colorsTitle = document.getElementById('colorsTitle');
+    const colors = normalizeProductColors(product);
+    if (colorsEl && colorsTitle) {
+        if (colors.length > 0) {
+            colorsEl.replaceChildren();
+            colors.forEach(rawColor => {
+                const color = String(rawColor !== null && rawColor !== void 0 ? rawColor : '').trim().slice(0, 50);
+                if (!color)
+                    return;
+                const stockForColor = variantOptionStock(product, undefined, color);
+                const isOut = stockForColor <= 0;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+                button.dataset.variantColor = color;
+                button.disabled = isOut;
+                button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
+                button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForColor}`;
+                button.style.display = 'inline-flex';
+                button.style.alignItems = 'center';
+                button.style.gap = '6px';
+                const swatch = document.createElement('span');
+                swatch.style.width = '14px';
+                swatch.style.height = '14px';
+                swatch.style.borderRadius = '50%';
+                swatch.style.background = COLOR_HEX[color] || '#bbb';
+                swatch.style.border = '1.5px solid #fff';
+                swatch.style.boxShadow = '0 0 0 1px rgba(0,0,0,0.12)';
+                swatch.style.flexShrink = '0';
+                button.appendChild(swatch);
+                button.append(document.createTextNode(color));
+                if (!isOut)
+                    button.addEventListener('click', () => selectColor(button, color));
+                colorsEl.appendChild(button);
+            });
+            colorsEl.style.display = 'flex';
+            colorsTitle.style.display = 'block';
+        }
+        else {
+            colorsEl.replaceChildren();
+            colorsEl.style.display = 'none';
+            colorsTitle.style.display = 'none';
+        }
+    }
+    refreshProductVariantButtons();
+    const specsRows = document.getElementById('productSpecsRows');
+    const specsEmpty = document.getElementById('productSpecsEmpty');
+    let hasProductDetails = false;
+    if (specsRows && specsEmpty) {
+        let specs = product.specs;
+        if (typeof specs === 'string') {
+            try {
+                specs = JSON.parse(specs);
+            }
+            catch (_) {
+                specs = null;
+            }
+        }
+        const extras = product.extra_fields && typeof product.extra_fields === 'object'
+            ? product.extra_fields
+            : {};
+        const rows = [];
+        const seenDetailLabels = new Set();
+        const addProductDetailRow = (rawLabel, rawValue) => {
+            if (rawValue === null || rawValue === undefined || typeof rawValue === 'object')
+                return;
+            const label = String(rawLabel || '').trim();
+            const value = String(rawValue).trim();
+            if (!label || !value)
+                return;
+            const labelKey = label.toLocaleLowerCase('ru-RU');
+            if (seenDetailLabels.has(labelKey))
+                return;
+            seenDetailLabels.add(labelKey);
+            rows.push([label, value]);
+        };
+        if (specs && typeof specs === 'object') {
+            Object.entries(specs).forEach(([key, value]) => {
+                addProductDetailRow(key, value);
+            });
+        }
+        Object.entries(extras).forEach(([key, value]) => {
+            const detail = formatProductDetailExtraField(key, value);
+            if (detail)
+                addProductDetailRow(detail[0], detail[1]);
+        });
+        hasProductDetails = rows.length > 0;
+        specsRows.innerHTML = hasProductDetails
+            ? rows.map(([key, value]) => `
+                <div class="product-specs-row">
+                    <span class="product-specs-label">${escHtml(key)}</span>
+                    <span class="product-specs-value">${escHtml(value)}</span>
+                </div>
+            `).join('')
+            : '';
+        specsEmpty.style.display = hasProductDetails ? 'none' : 'block';
+    }
+    const deliveryBody = document.getElementById('productDeliveryBody');
+    if (deliveryBody) {
+        const hasPickup = !!product.pickup_address;
+        const pickupCity = product.pickup_city || '';
+        const pickupAddr = product.pickup_address || '';
+        deliveryBody.replaceChildren();
+        const createDeliveryRow = (iconName, title, bodyText, extraClass = '') => {
+            const row = document.createElement('div');
+            row.className = `product-delivery-row ${extraClass}`.trim();
+            const icon = document.createElement('span');
+            icon.className = 'product-delivery-icon';
+            const iconNode = document.createElement('i');
+            iconNode.dataset.lucide = iconName;
+            iconNode.className = 'lucide-action';
+            icon.appendChild(iconNode);
+            const content = document.createElement('div');
+            const label = document.createElement('div');
+            label.className = 'product-delivery-label';
+            label.textContent = title;
+            content.appendChild(label);
+            content.append(document.createTextNode(bodyText));
+            row.append(icon, content);
+            return { row, content };
+        };
+        if (hasPickup) {
+            const title = pickupCity ? `Самовывоз — ${pickupCity}` : 'Самовывоз';
+            const pickup = createDeliveryRow('map-pin', title, pickupAddr);
+            const copyButton = document.createElement('button');
+            copyButton.type = 'button';
+            copyButton.className = 'copy-address-btn';
+            copyButton.textContent = 'копировать';
+            copyButton.addEventListener('click', async (event) => {
+                event.stopPropagation();
+                try {
+                    await navigator.clipboard.writeText(pickupAddr);
+                    showToast('Адрес скопирован');
+                }
+                catch (_) {
+                    showToast('Не удалось скопировать адрес');
+                }
+            });
+            pickup.content.appendChild(copyButton);
+            deliveryBody.appendChild(pickup.row);
+        }
+        const ozon = createDeliveryRow('package', 'Доставка Озон', 'Через сеть ПВЗ Озон по всей России — пункт выберете сами в приложении');
+        deliveryBody.appendChild(ozon.row);
+    }
+    const returnText = document.getElementById('productReturnText');
+    if (returnText) {
+        returnText.textContent = 'Условия обмена и возврата уточняйте у продавца перед оформлением заказа.';
+    }
+    activateProductInfoTab(hasProductDetails ? 'details' : 'delivery');
+    const shopNameEl = document.getElementById('productShopName');
+    if (shopNameEl) {
+        shopNameEl.style.display = 'none';
+        shopNameEl.onclick = null;
+        const publicSeller = product.sellers || null;
+        if (publicSeller === null || publicSeller === void 0 ? void 0 : publicSeller.shop_name) {
+            shopNameEl.innerText = `Магазин: ${publicSeller.shop_name}`;
+            shopNameEl.style.display = 'block';
+            shopNameEl.onclick = () => {
+                if (publicSeller.slug) {
+                    window._shopSlug = publicSeller.slug;
+                    const heroSlider = document.getElementById('heroSlider');
+                    if (heroSlider)
+                        heroSlider.style.display = 'none';
+                    loadCatalog().then(() => {
+                        currentProduct = null;
+                        currentCategory = null;
+                        updatePage('homePage');
+                    });
+                }
+            };
+        }
+    }
+    const addBtn = document.getElementById('productAddBtn');
+    const buyNowBtn = document.getElementById('productBuyNowBtn');
+    const stockForButtons = totalStock(product);
+    const hasStockField = product._variantsLoaded || (product.stock !== null &&
+        product.stock !== undefined) || (product.size_stock &&
+        Object.keys(product.size_stock).length);
+    const outOfStock = (product.stock_status === 'out_stock' ||
+        (hasStockField && stockForButtons === 0));
+    if (addBtn) {
+        addBtn.disabled = outOfStock;
+        addBtn.textContent = outOfStock ? 'Нет в наличии' : 'В корзину';
+        addBtn.onclick = outOfStock
+            ? null
+            : () => addCurrentProductToCart(false);
+    }
+    if (buyNowBtn) {
+        buyNowBtn.disabled = outOfStock;
+        buyNowBtn.textContent = outOfStock ? 'Нет в наличии' : 'Купить';
+        buyNowBtn.onclick = outOfStock
+            ? null
+            : () => addCurrentProductToCart(true);
+    }
+    const contactBtn = document.getElementById('productContactBtn');
+    if (contactBtn) {
+        if (product.seller_telegram_id) {
+            contactBtn.style.display = 'flex';
+            contactBtn.onclick = () => {
+                tg.openTelegramLink(`https://t.me/nevo_app_bot?start=contact_${encodeURIComponent(String(product.seller_telegram_id || ''))}`);
+            };
+        }
+        else {
+            contactBtn.style.display = 'none';
+            contactBtn.onclick = null;
+        }
+    }
+    // Условия магазина уже пришли из безопасного public-catalog API.
+    const publicSellerDetails = product.sellers || null;
+    if (publicSellerDetails) {
+        const returnText = document.getElementById('productReturnText');
+        if (returnText) {
+            returnText.textContent = publicSellerDetails.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ.';
+        }
+        const deliveryBody = document.getElementById('productDeliveryBody');
+        if (deliveryBody && publicSellerDetails.delivery_info) {
+            (_a = deliveryBody.querySelector('[data-seller-delivery-info]')) === null || _a === void 0 ? void 0 : _a.remove();
+            const row = document.createElement('div');
+            row.className = 'product-delivery-row';
+            row.dataset.sellerDeliveryInfo = 'true';
+            const icon = document.createElement('span');
+            icon.className = 'product-delivery-icon';
+            const iconNode = document.createElement('i');
+            iconNode.dataset.lucide = 'info';
+            iconNode.className = 'lucide-action';
+            icon.appendChild(iconNode);
+            const content = document.createElement('div');
+            const label = document.createElement('div');
+            label.className = 'product-delivery-label';
+            label.textContent = 'Условия магазина';
+            content.appendChild(label);
+            content.append(document.createTextNode(String(publicSellerDetails.delivery_info).slice(0, 1000)));
+            row.append(icon, content);
+            deliveryBody.prepend(row);
+            if (window.renderLucide)
+                window.renderLucide();
+        }
+    }
+    // Таблица размеров — наполняем модалку и показываем ссылку рядом с размерами
+    const sizeGuideLink = document.getElementById('sizeGuideLink');
+    const sizeGuideCategories = ['clothes', 'shoes'];
+    const sizeRows = document.getElementById('sizeGuideModalRows');
+    if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category)) {
+        const tables = {
+            clothes: [
+                { size: 'XS', chest: '80-84', waist: '60-64', hips: '86-90' },
+                { size: 'S', chest: '84-88', waist: '64-68', hips: '90-94' },
+                { size: 'M', chest: '88-92', waist: '68-72', hips: '94-98' },
+                { size: 'L', chest: '92-96', waist: '72-76', hips: '98-102' },
+                { size: 'XL', chest: '96-100', waist: '76-80', hips: '102-106' },
+                { size: 'XXL', chest: '100-104', waist: '80-84', hips: '106-110' },
+            ],
+            shoes: [
+                { size: '36', val: '22.5' }, { size: '37', val: '23.5' },
+                { size: '38', val: '24.5' }, { size: '39', val: '25.5' },
+                { size: '40', val: '26' }, { size: '41', val: '26.5' },
+                { size: '42', val: '27' }, { size: '43', val: '27.5' },
+            ]
+        };
+        const head = document.getElementById('sizeGuideModalHead');
+        if (product.category === 'shoes') {
+            if (head)
+                head.innerHTML = `
+            <th style="padding:10px 12px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">RU/EU</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Длина стопы (см)</th>`;
+            sizeRows.innerHTML = tables.shoes.map(r => `
+            <tr>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.val}</td>
+            </tr>`).join('');
+        }
+        else {
+            if (head)
+                head.innerHTML = `
+            <th style="padding:10px 12px;text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Размер</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Грудь</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Талия</th>
+            <th style="padding:10px 12px;text-align:center;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);">Бёдра</th>`;
+            sizeRows.innerHTML = tables.clothes.map(r => `
+            <tr>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text);">${r.size}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.chest}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.waist}</td>
+                <td style="padding:9px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-secondary);">${r.hips}</td>
+            </tr>`).join('');
+        }
+        sizeGuideLink.style.display = 'inline-flex';
+    }
+    else if (sizeGuideLink) {
+        sizeGuideLink.style.display = 'none';
+    }
+    updatePage('productPage');
+    trackEvent(product.id, 'view');
+    // Обновляем состояние кнопки избранного
+    const favBtn = document.getElementById('productFavBtn');
+    if (favBtn)
+        favBtn.classList.toggle('active', isFavorite(product.id));
+    requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        const pageContent = document.querySelector('.page-content');
+        if (pageContent)
+            pageContent.scrollTop = 0;
+        const productPage = document.getElementById('productPage');
+        if (productPage)
+            productPage.scrollTop = 0;
+    });
+    // Загружаем отзывы по названию товара
+    loadProductReviews(product.id);
+}
+let _currentReviewProduct = null;
+function openReviewsPage() {
+    const p = window._openProduct;
+    if (!p)
+        return;
+    _currentReviewProduct = p;
+    document.getElementById('productPage').style.display = 'none';
+    const rp = document.getElementById('reviewsPage');
+    if (rp)
+        rp.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    loadReviewsPage(p.id);
+    // Нативная кнопка "назад" Telegram ведёт обратно к товару
+    try {
+        if (tg.BackButton) {
+            tg.BackButton.offClick(goBack);
+            tg.BackButton.onClick(closeReviewsPage);
+            tg.BackButton.show();
+        }
+    }
+    catch (e) { }
+}
+function closeReviewsPage() {
+    const rp = document.getElementById('reviewsPage');
+    if (rp)
+        rp.style.display = 'none';
+    document.getElementById('productPage').style.display = 'block';
+    // Возвращаем кнопку "назад" к обычному поведению товара
+    try {
+        if (tg.BackButton) {
+            tg.BackButton.offClick(closeReviewsPage);
+            tg.BackButton.onClick(goBack);
+        }
+    }
+    catch (e) { }
+}
+// Verified review summary for the product header.
+async function loadProductReviews(productId) {
+    try {
+        const bundle = await fetchReviewBundle({ productIds: [productId], includeReviews: false });
+        const summary = bundle.summaries[String(productId)] || null;
+        if (window._openProduct && String(window._openProduct.id) === String(productId)) {
+            const count = Number((summary === null || summary === void 0 ? void 0 : summary.reviews_count) || 0);
+            window._openProduct._avgStars = count > 0 ? Number(summary.rating_avg || 0).toFixed(1) : null;
+            window._openProduct._reviewCount = count;
+        }
+        _refreshStarsRow();
+    }
+    catch (error) {
+        console.warn('[reviews] product summary unavailable', error);
+    }
+}
+function _refreshStarsRow() {
+    const product = window._openProduct;
+    const starsEl = document.getElementById('productStarsRow');
+    if (!starsEl || !product)
+        return;
+    if (product._avgStars) {
+        const stars = Array.from({ length: 5 }, (_, i) => `<i data-lucide="star" style="width:14px;height:14px;color:${i < Math.round(product._avgStars) ? '#F59E0B' : 'var(--border)'};${i < Math.round(product._avgStars) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+        const count = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
+        starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${count}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
+    }
+    else {
+        starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
+    }
+    starsEl.style.display = 'block';
+    if (window.renderLucide)
+        window.renderLucide();
+}
+async function loadReviewsPage(productId) {
+    const listEl = document.getElementById('reviewsPageList');
+    const summaryEl = document.getElementById('reviewsPageSummary');
+    if (!listEl)
+        return;
+    listEl.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);padding:8px 0;">Загрузка...</div>`;
+    try {
+        const bundle = await fetchReviewBundle({
+            productIds: [productId],
+            includeReviews: true,
+            limit: 100,
+            offset: 0
+        });
+        const summary = bundle.summaries[String(productId)] || { rating_avg: 0, reviews_count: 0 };
+        const reviews = bundle.reviews || [];
+        const totalCount = Number(summary.reviews_count || 0);
+        const average = Number(summary.rating_avg || 0);
+        const distribution = summary.distribution || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        if (!totalCount) {
+            if (summaryEl)
+                summaryEl.innerHTML = '';
+            listEl.innerHTML = `<div style="text-align:center;padding:40px 8px;"><div style="display:inline-flex;gap:3px;margin-bottom:12px;">${Array.from({ length: 5 }, () => `<i data-lucide="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}</div><div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:280px;margin:0 auto;">После выполненного заказа покупатель сможет оставить подтверждённый отзыв</div></div>`;
+            if (window.renderLucide)
+                window.renderLucide();
+            return;
+        }
+        if (summaryEl) {
+            const bigStars = Array.from({ length: 5 }, (_, index) => `<i data-lucide="star" style="width:18px;height:18px;color:${index < Math.round(average) ? '#F59E0B' : 'var(--border)'};${index < Math.round(average) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+            const bars = [5, 4, 3, 2, 1].map(star => {
+                var _a, _b;
+                const count = Number((_b = (_a = distribution[String(star)]) !== null && _a !== void 0 ? _a : distribution[star]) !== null && _b !== void 0 ? _b : 0);
+                const percent = totalCount ? Math.round(count / totalCount * 100) : 0;
+                return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><span style="font-size:12px;color:var(--text-secondary);width:8px;">${star}</span><div style="flex:1;height:6px;background:var(--border);border-radius:999px;overflow:hidden;"><div style="width:${percent}%;height:100%;background:#F59E0B;border-radius:999px;"></div></div></div>`;
+            }).join('');
+            summaryEl.innerHTML = `<div style="display:flex;gap:20px;align-items:center;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--border);"><div style="text-align:center;flex-shrink:0;"><div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--text);line-height:1;">${average.toFixed(1)}</div><div style="display:flex;gap:2px;margin:8px 0 5px;">${bigStars}</div><div style="font-size:12px;color:var(--text-secondary);">${totalCount} ${pluralReviews(totalCount)}</div></div><div style="flex:1;">${bars}</div></div>`;
+        }
+        listEl.innerHTML = reviews.map(review => {
+            const stars = Array.from({ length: 5 }, (_, index) => `<i data-lucide="star" style="width:13px;height:13px;color:${index < review.stars ? '#F59E0B' : 'var(--border)'};${index < review.stars ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+            const date = new Date(review.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+            return `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(review.author_name || 'Покупатель NEVO')}</div><div style="display:flex;align-items:center;gap:5px;"><div style="display:flex;gap:2px;">${stars}</div><span style="font-size:10px;color:#3B6D11;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="badge-check" style="width:11px;height:11px;"></i>Покупка подтверждена</span></div></div><span style="font-size:11px;color:var(--text-secondary);">${date}</span></div>${review.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(review.comment)}</div>` : ''}</div>`;
+        }).join('');
+        if (reviews.length < totalCount) {
+            listEl.insertAdjacentHTML('beforeend', `<div style="padding:14px 0;text-align:center;font-size:12px;color:var(--text-secondary);">Показаны последние ${reviews.length} из ${totalCount}</div>`);
+        }
+        if (window.renderLucide)
+            window.renderLucide();
+    }
+    catch (error) {
+        console.warn('[reviews page]', error);
+        if (summaryEl)
+            summaryEl.innerHTML = '';
+        listEl.innerHTML = '<div style="padding:8px 0;color:var(--text-secondary);">Не удалось загрузить отзывы</div>';
+    }
+}
+function pluralReviews(n) {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11)
+        return 'отзыв';
+    if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20))
+        return 'отзыва';
+    return 'отзывов';
+}
+async function openReviewForCurrentProduct() {
+    const product = window._openProduct;
+    if (!product)
+        return;
+    const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+    if (!reviewInitData) {
+        showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
+        return;
+    }
+    try {
+        const { response, data, ok } = await apiJson('/reviews/eligibility', {
+            method: 'POST',
+            timeoutMs: 10000,
+            json: {
+                init_data: reviewInitData,
+                product_id: product.id
+            }
+        });
+        if (!ok)
+            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Eligibility failed: ${response.status}`);
+        if (!data.eligible || !data.order_id) {
+            showToast('Отзыв можно оставить только после получения товара');
+            return;
+        }
+        openSingleReviewModal({
+            product,
+            orderId: data.order_id,
+            existingReview: data.review || null
+        });
+    }
+    catch (error) {
+        console.warn('[review eligibility]', error);
+        showToast('Не удалось проверить заказ. Попробуйте позже');
+    }
+}
+function setStarRating(index, stars) {
+    const safeIndex = Number(index) || 0;
+    const safeStars = Math.max(1, Math.min(5, Number(stars) || 0));
+    window._ratingData = Object.assign(Object.assign({}, (window._ratingData || {})), { [safeIndex]: safeStars });
+    document.querySelectorAll('.rate-stars').forEach(group => {
+        if (Number(group.dataset.idx || 0) !== safeIndex)
+            return;
+        group.querySelectorAll('button[data-star]').forEach(button => {
+            const active = Number(button.dataset.star || 0) <= safeStars;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            const icon = button.querySelector('svg, i');
+            if (icon) {
+                icon.style.color = active ? '#F59E0B' : 'var(--border)';
+                icon.style.fill = active ? '#F59E0B' : 'none';
+            }
+        });
+    });
+    hapticSelection();
+}
+function openSingleReviewModal({ product, orderId, existingReview = null }) {
+    var _a;
+    (_a = document.getElementById('rateModal')) === null || _a === void 0 ? void 0 : _a.remove();
+    const initialStars = Number((existingReview === null || existingReview === void 0 ? void 0 : existingReview.stars) || 0);
+    window._ratingData = initialStars ? { 0: initialStars } : {};
+    const photo = product.photo || (Array.isArray(product.photos) ? product.photos[0] : null);
+    const photoUrl = safeHttpsUrl(photo);
+    const editing = Boolean(existingReview === null || existingReview === void 0 ? void 0 : existingReview.review_id);
+    const modal = document.createElement('div');
+    modal.id = 'rateModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);';
+    modal.innerHTML = `<div style="width:100%;background:var(--surface);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:80vh;overflow-y:auto;"><div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;"></div><div style="font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px;">${editing ? 'Изменить отзыв' : 'Ваш отзыв'}</div><div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;display:flex;align-items:center;gap:5px;"><i data-lucide="badge-check" style="width:13px;height:13px;color:#3B6D11;"></i>Подтверждённая покупка</div><div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">${photoUrl ? `<img src="${escHtml(photoUrl)}" style="width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0;" onerror="this.style.display='none'">` : `<div style="width:48px;height:48px;border-radius:10px;background:var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;"><i data-lucide="image" style="width:20px;height:20px;color:var(--text-secondary);"></i></div>`}<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(product.name)}</div><div class="rate-stars" data-idx="0" style="display:flex;gap:4px;">${[1, 2, 3, 4, 5].map(star => `<button type="button" onclick="setStarRating(0, ${star})" data-star="${star}" aria-label="${star} из 5" aria-pressed="false" style="background:none;border:none;cursor:pointer;padding:2px;-webkit-tap-highlight-color:transparent;transition:transform 0.15s;"><i data-lucide="star" style="width:28px;height:28px;color:var(--border);"></i></button>`).join('')}</div></div></div><div style="margin-top:14px;"><textarea id="rateComment" maxlength="2000" placeholder="Расскажите, что понравилось или нет..." style="width:100%;box-sizing:border-box;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:14px;color:var(--text);resize:none;height:90px;outline:none;">${escHtml((existingReview === null || existingReview === void 0 ? void 0 : existingReview.comment) || '')}</textarea></div><button id="submitReviewButton" onclick="submitSingleReview(${inlineJsArg(String(product.id))}, ${inlineJsArg(String(orderId))}, ${inlineJsArg(String(product.name || 'Товар'))})" style="width:100%;margin-top:12px;padding:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));color:#fff;border:none;border-radius:16px;font-family:var(--font-ui);font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;">${editing ? 'Сохранить изменения' : 'Опубликовать отзыв'}</button>${editing ? `<button onclick="deleteSingleReview(${inlineJsArg(String(existingReview.review_id))}, ${inlineJsArg(String(product.id))})" style="width:100%;margin-top:6px;padding:11px;background:none;border:none;font-family:var(--font-ui);font-size:13px;font-weight:600;color:#A32D2D;cursor:pointer;">Удалить отзыв</button>` : ''}<button onclick="document.getElementById('rateModal').remove()" style="width:100%;margin-top:4px;padding:12px;background:none;border:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-secondary);cursor:pointer;">Отмена</button></div>`;
+    modal.addEventListener('click', event => { if (event.target === modal)
+        modal.remove(); });
+    document.body.appendChild(modal);
+    hapticImpact('soft');
+    if (window.lucide)
+        lucide.createIcons();
+    if (initialStars)
+        requestAnimationFrame(() => setStarRating(0, initialStars));
+}
+async function submitSingleReview(productId, orderId, productName = '') {
+    var _a, _b, _c, _d, _e;
+    const stars = Number((window._ratingData || {})[0] || 0);
+    if (!stars) {
+        hapticNotification('warning');
+        showToast('Поставьте оценку звёздами');
+        return;
+    }
+    const comment = ((_b = (_a = document.getElementById('rateComment')) === null || _a === void 0 ? void 0 : _a.value) === null || _b === void 0 ? void 0 : _b.trim().slice(0, 2000)) || '';
+    const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+    if (!reviewInitData) {
+        showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
+        return;
+    }
+    const submitButton = document.getElementById('submitReviewButton');
+    if (submitButton === null || submitButton === void 0 ? void 0 : submitButton.disabled)
+        return;
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.dataset.originalText = submitButton.textContent || '';
+        submitButton.textContent = 'Сохраняем…';
+    }
+    try {
+        const { response, data, ok } = await apiJson('/submit-review', {
+            method: 'POST',
+            json: {
+                init_data: reviewInitData,
+                product_id: productId,
+                order_id: orderId,
+                product_name: String(productName || '').trim().slice(0, 300),
+                stars,
+                comment: comment || null
+            }
+        });
+        if (!ok) {
+            showToast((data === null || data === void 0 ? void 0 : data.error) || `Ошибка: ${response.status}`);
+            return;
+        }
+        (_c = document.getElementById('rateModal')) === null || _c === void 0 ? void 0 : _c.remove();
+        window._ratingData = {};
+        hapticNotification('success');
+        showToast(((_d = data === null || data === void 0 ? void 0 : data.review) === null || _d === void 0 ? void 0 : _d.created) ? 'Отзыв опубликован ⭐' : 'Отзыв обновлён ✓');
+        const orderTarget = findOrderReviewItem(orderId, productId);
+        if (orderTarget === null || orderTarget === void 0 ? void 0 : orderTarget.item) {
+            orderTarget.item._reviewSaved = true;
+            saveOrderHistory();
+            renderOrderHistory();
+        }
+        await loadProductReviews(productId);
+        if (((_e = document.getElementById('reviewsPage')) === null || _e === void 0 ? void 0 : _e.style.display) !== 'none') {
+            await loadReviewsPage(productId);
+        }
+    }
+    catch (error) {
+        console.warn('[submitSingleReview]', error);
+        hapticNotification('error');
+        showToast('Ошибка при отправке отзыва');
+    }
+    finally {
+        const currentButton = document.getElementById('submitReviewButton');
+        if (currentButton) {
+            currentButton.disabled = false;
+            currentButton.textContent = currentButton.dataset.originalText || 'Опубликовать отзыв';
+        }
+    }
+}
+async function deleteSingleReview(reviewId, productId) {
+    var _a, _b;
+    if (!window.confirm('Удалить ваш отзыв?'))
+        return;
+    const reviewInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+    if (!reviewInitData) {
+        showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
+        return;
+    }
+    try {
+        const { response, data, ok } = await apiJson('/reviews/delete', {
+            method: 'POST',
+            json: {
+                init_data: reviewInitData,
+                review_id: reviewId
+            }
+        });
+        if (!ok) {
+            showToast((data === null || data === void 0 ? void 0 : data.error) || `Ошибка: ${response.status}`);
+            return;
+        }
+        (_a = document.getElementById('rateModal')) === null || _a === void 0 ? void 0 : _a.remove();
+        window._ratingData = {};
+        hapticNotification('success');
+        showToast('Отзыв удалён');
+        await loadProductReviews(productId);
+        if (((_b = document.getElementById('reviewsPage')) === null || _b === void 0 ? void 0 : _b.style.display) !== 'none') {
+            await loadReviewsPage(productId);
+        }
+    }
+    catch (error) {
+        console.warn('[deleteSingleReview]', error);
+        showToast('Не удалось удалить отзыв');
+    }
+}
+function updateProductVariantStockLabel() {
+    const stockEl = document.getElementById('productStock');
+    if (!stockEl || !currentProduct)
+        return;
+    const hasSizes = normalizeSizes(currentProduct.sizes).length > 0;
+    const hasColors = normalizeProductColors(currentProduct).length > 0;
+    const sizeFilter = hasSizes && selectedSize ? selectedSize : undefined;
+    const colorFilter = hasColors && selectedColor ? selectedColor : undefined;
+    const stock = variantOptionStock(currentProduct, sizeFilter, colorFilter);
+    let cls = 'in-stock';
+    let label = 'В наличии';
+    if (stock <= 0) {
+        cls = 'last-item';
+        label = 'Нет в наличии';
+    }
+    else if (stock <= 5) {
+        cls = 'low-stock';
+        label = `Осталось ${stock} шт`;
+    }
+    stockEl.className = `product-stock ${cls}`;
+    stockEl.textContent = label;
+    stockEl.style.display = 'inline-flex';
+}
+function refreshProductVariantButtons() {
+    if (!currentProduct)
+        return;
+    document.querySelectorAll('#productSizes [data-variant-size]').forEach(button => {
+        const size = button.dataset.variantSize || '';
+        const stock = variantOptionStock(currentProduct, size, selectedColor || undefined);
+        const unavailable = stock <= 0;
+        button.disabled = unavailable;
+        button.classList.toggle('sold-out', unavailable);
+        button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
+        button.title = unavailable ? 'Нет в наличии' : `Доступно: ${stock}`;
+        if (unavailable && button.classList.contains('active')) {
+            button.classList.remove('active');
+            selectedSize = null;
+        }
+    });
+    document.querySelectorAll('#productColors [data-variant-color]').forEach(button => {
+        const color = button.dataset.variantColor || '';
+        const stock = variantOptionStock(currentProduct, selectedSize || undefined, color);
+        const unavailable = stock <= 0;
+        button.disabled = unavailable;
+        button.classList.toggle('sold-out', unavailable);
+        button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
+        button.title = unavailable ? 'Нет в наличии' : `Доступно: ${stock}`;
+        if (unavailable && button.classList.contains('active')) {
+            button.classList.remove('active');
+            selectedColor = null;
+        }
+    });
+    updateProductVariantStockLabel();
+}
+function selectSize(btn, size) {
+    if (btn.disabled)
+        return;
+    document.querySelectorAll('#productSizes .size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedSize = size;
+    const t = document.getElementById('sizesTitle');
+    if (t)
+        t.classList.remove('select-required');
+    refreshProductVariantButtons();
+}
+function selectColor(btn, color) {
+    if (btn.disabled)
+        return;
+    document.querySelectorAll('#productColors .size-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedColor = color;
+    const t = document.getElementById('colorsTitle');
+    if (t)
+        t.classList.remove('select-required');
+    refreshProductVariantButtons();
+}
+function toggleProductDescription() {
+    const block = document.getElementById('productDescription');
+    const toggle = document.getElementById('productDescriptionToggle');
+    if (!block || !toggle)
+        return;
+    const expanded = block.classList.toggle('is-expanded');
+    toggle.textContent = expanded ? 'Свернуть' : 'Показать полностью';
+}
+function activateProductInfoTab(tabName) {
+    const allowed = new Set(['details', 'delivery', 'returns']);
+    const activeName = allowed.has(tabName) ? tabName : 'details';
+    document.querySelectorAll('[data-product-info-tab]').forEach(button => {
+        const active = button.dataset.productInfoTab === activeName;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+        button.tabIndex = active ? 0 : -1;
+    });
+    document.querySelectorAll('[data-product-info-panel]').forEach(panel => {
+        const active = panel.dataset.productInfoPanel === activeName;
+        panel.classList.toggle('is-active', active);
+        panel.hidden = !active;
+        panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+}
+// ===== FULLSCREEN VIEWER =====
+let fullscreenPhotos = [];
+let fullscreenIndex = 0;
+let fullscreenScale = 1;
+let fullscreenTranslateX = 0;
+let fullscreenTranslateY = 0;
+let fullscreenStartX = 0;
+let fullscreenStartY = 0;
+let fullscreenLastTouchDistance = 0;
+let fullscreenIsDragging = false;
+let fullscreenMouseDown = false;
+let fsSwipeStartX = 0;
+let fsSwipeCurrentX = 0;
+let fsSwipeActive = false;
+const fullscreenStage = document.getElementById('photoFullscreenStage');
+const fullscreenImg = document.getElementById('photoFullscreenImg');
+function clampFullscreenScale(s) { return Math.min(4, Math.max(1, s)); }
+function applyFullscreenTransform() {
+    if (!fullscreenImg || !fullscreenStage)
+        return;
+    const stageRect = fullscreenStage.getBoundingClientRect();
+    const scaledW = fullscreenImg.offsetWidth * fullscreenScale;
+    const scaledH = fullscreenImg.offsetHeight * fullscreenScale;
+    const maxX = Math.max(0, (scaledW - stageRect.width) / 2);
+    const maxY = Math.max(0, (scaledH - stageRect.height) / 2);
+    fullscreenTranslateX = Math.max(-maxX, Math.min(maxX, fullscreenTranslateX));
+    fullscreenTranslateY = Math.max(-maxY, Math.min(maxY, fullscreenTranslateY));
+    fullscreenImg.style.transform = `translate(${fullscreenTranslateX}px, ${fullscreenTranslateY}px) scale(${fullscreenScale})`;
+}
+function resetFullscreenZoom() {
+    fullscreenScale = 1;
+    fullscreenTranslateX = 0;
+    fullscreenTranslateY = 0;
+    fullscreenStartX = 0;
+    fullscreenStartY = 0;
+    fullscreenLastTouchDistance = 0;
+    fullscreenIsDragging = false;
+    if (fullscreenImg) {
+        fullscreenImg.style.transition = '';
+        fullscreenImg.style.transform = '';
+    }
+}
+function updateFullscreenUI() {
+    const counter = document.getElementById('photoFullscreenCounter');
+    const prev = document.getElementById('photoFullscreenPrev');
+    const next = document.getElementById('photoFullscreenNext');
+    if (!fullscreenImg)
+        return;
+    fullscreenImg.style.transition = 'opacity 0.22s ease';
+    fullscreenImg.style.opacity = '0';
+    setTimeout(() => {
+        fullscreenImg.src = fullscreenPhotos[fullscreenIndex];
+        fullscreenImg.style.opacity = '1';
+    }, 200);
+    if (fullscreenPhotos.length > 1) {
+        counter.textContent = `${fullscreenIndex + 1} / ${fullscreenPhotos.length}`;
+        counter.style.display = 'block';
+        prev.style.display = fullscreenIndex > 0 ? 'block' : 'none';
+        next.style.display = fullscreenIndex < fullscreenPhotos.length - 1 ? 'block' : 'none';
+    }
+    else {
+        counter.style.display = 'none';
+        prev.style.display = 'none';
+        next.style.display = 'none';
+    }
+    resetFullscreenZoom();
+}
+function fullscreenPrev() {
+    if (fullscreenIndex > 0) {
+        fullscreenIndex--;
+        updateFullscreenUI();
+    }
+}
+function fullscreenNext() {
+    if (fullscreenIndex < fullscreenPhotos.length - 1) {
+        fullscreenIndex++;
+        updateFullscreenUI();
+    }
+}
+function openFullscreen(index) {
+    const product = window._openProduct;
+    if (!product)
+        return;
+    const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
+        ? product.photos
+        : (product.photo ? [product.photo] : []);
+    if (!allPhotos.length)
+        return;
+    fullscreenPhotos = allPhotos;
+    fullscreenIndex = index;
+    const overlay = document.getElementById('photoFullscreen');
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    fullscreenImg.style.transition = '';
+    fullscreenImg.style.opacity = '1';
+    fullscreenImg.src = fullscreenPhotos[fullscreenIndex];
+    const counter = document.getElementById('photoFullscreenCounter');
+    const prev = document.getElementById('photoFullscreenPrev');
+    const next = document.getElementById('photoFullscreenNext');
+    if (fullscreenPhotos.length > 1) {
+        counter.textContent = `${fullscreenIndex + 1} / ${fullscreenPhotos.length}`;
+        counter.style.display = 'block';
+        prev.style.display = fullscreenIndex > 0 ? 'block' : 'none';
+        next.style.display = fullscreenIndex < fullscreenPhotos.length - 1 ? 'block' : 'none';
+    }
+    else {
+        counter.style.display = 'none';
+        prev.style.display = 'none';
+        next.style.display = 'none';
+    }
+    resetFullscreenZoom();
+}
+function closeFullscreen() {
+    document.getElementById('photoFullscreen').classList.remove('active');
+    document.body.style.overflow = '';
+    resetFullscreenZoom();
+}
+function handleFullscreenBackdrop(event) {
+    if (event.target.id === 'photoFullscreen')
+        closeFullscreen();
+}
+function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+fullscreenStage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    fullscreenScale = clampFullscreenScale(fullscreenScale + (e.deltaY > 0 ? -0.2 : 0.2));
+    if (fullscreenScale === 1) {
+        fullscreenTranslateX = 0;
+        fullscreenTranslateY = 0;
+    }
+    applyFullscreenTransform();
+}, { passive: false });
+fullscreenStage.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    if (fullscreenScale > 1) {
+        resetFullscreenZoom();
+    }
+    else {
+        fullscreenScale = 2;
+        applyFullscreenTransform();
+    }
+});
+fullscreenStage.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+        fullscreenLastTouchDistance = getTouchDistance(e.touches);
+        fullscreenIsDragging = false;
+        fsSwipeActive = false;
+        return;
+    }
+    if (e.touches.length === 1) {
+        fsSwipeStartX = e.touches[0].clientX;
+        fsSwipeCurrentX = fsSwipeStartX;
+        if (fullscreenScale > 1) {
+            fullscreenIsDragging = true;
+            fsSwipeActive = false;
+            fullscreenStartX = e.touches[0].clientX - fullscreenTranslateX;
+            fullscreenStartY = e.touches[0].clientY - fullscreenTranslateY;
+        }
+        else {
+            fsSwipeActive = true;
+            fullscreenIsDragging = false;
+            fullscreenImg.style.transition = 'none';
+        }
+    }
+}, { passive: true });
+fullscreenStage.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2) {
+        e.preventDefault();
+        const newDist = getTouchDistance(e.touches);
+        if (fullscreenLastTouchDistance) {
+            fullscreenScale = clampFullscreenScale(fullscreenScale * (newDist / fullscreenLastTouchDistance));
+            if (fullscreenScale === 1) {
+                fullscreenTranslateX = 0;
+                fullscreenTranslateY = 0;
+            }
+            applyFullscreenTransform();
+        }
+        fullscreenLastTouchDistance = newDist;
+        return;
+    }
+    if (e.touches.length === 1) {
+        fsSwipeCurrentX = e.touches[0].clientX;
+        if (fullscreenIsDragging && fullscreenScale > 1) {
+            e.preventDefault();
+            fullscreenTranslateX = e.touches[0].clientX - fullscreenStartX;
+            fullscreenTranslateY = e.touches[0].clientY - fullscreenStartY;
+            applyFullscreenTransform();
+        }
+        else if (fsSwipeActive) {
+            e.preventDefault();
+            const diff = fsSwipeCurrentX - fsSwipeStartX;
+            fullscreenImg.style.transform = `translateX(${diff * 0.45}px)`;
+        }
+    }
+}, { passive: false });
+fullscreenStage.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2)
+        fullscreenLastTouchDistance = 0;
+    if (e.touches.length === 0) {
+        fullscreenIsDragging = false;
+        if (fsSwipeActive) {
+            const diff = fsSwipeStartX - e.changedTouches[0].clientX;
+            fullscreenImg.style.transition = 'transform 0.22s ease';
+            fullscreenImg.style.transform = '';
+            if (Math.abs(diff) > 60) {
+                if (diff > 0)
+                    fullscreenNext();
+                else
+                    fullscreenPrev();
+            }
+            fsSwipeActive = false;
+        }
+    }
+});
+fullscreenStage.addEventListener('touchcancel', () => {
+    fullscreenLastTouchDistance = 0;
+    fullscreenIsDragging = false;
+    fsSwipeActive = false;
+    if (fullscreenImg) {
+        fullscreenImg.style.transition = '';
+        fullscreenImg.style.transform = '';
+    }
+});
+fullscreenStage.addEventListener('mousedown', (e) => {
+    if (fullscreenScale <= 1)
+        return;
+    e.preventDefault();
+    fullscreenMouseDown = true;
+    fullscreenStartX = e.clientX - fullscreenTranslateX;
+    fullscreenStartY = e.clientY - fullscreenTranslateY;
+});
+window.addEventListener('mousemove', (e) => {
+    if (!fullscreenMouseDown || fullscreenScale <= 1)
+        return;
+    fullscreenTranslateX = e.clientX - fullscreenStartX;
+    fullscreenTranslateY = e.clientY - fullscreenStartY;
+    applyFullscreenTransform();
+});
+window.addEventListener('mouseup', () => { fullscreenMouseDown = false; });
+document.addEventListener('mouseleave', () => { fullscreenMouseDown = false; });
+// ===== КОРЗИНА =====
+function saveCart() {
+    try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    }
+    catch (error) {
+        console.warn('[cart] local storage unavailable:', error);
+    }
+}
+function loadCart() {
+    try {
+        const interruptedBackup = sessionStorage.getItem(BUY_NOW_BACKUP_KEY);
+        if (interruptedBackup) {
+            localStorage.setItem(CART_STORAGE_KEY, interruptedBackup);
+            sessionStorage.removeItem(BUY_NOW_BACKUP_KEY);
+        }
+        const stored = localStorage.getItem(CART_STORAGE_KEY);
+        cart = stored ? JSON.parse(stored) : [];
+        if (!Array.isArray(cart))
+            cart = [];
+    }
+    catch (e) {
+        cart = [];
+    }
+    buyNowMode = false;
+    buyNowCartBackup = null;
+    buyNowReturnCategory = null;
+    updateCartBadge();
+}
+function syncCartWithCatalog() {
+    const catalog = window._catalog || [];
+    if (!Array.isArray(cart) || !catalog.length)
+        return;
+    cart = cart.map(item => {
+        const product = catalog.find(p => String(p.id) === String(item.product_id));
+        if (!product)
+            return item; // не трогаем если не нашли — НЕ удаляем
+        return Object.assign(Object.assign({}, item), { product_id: product.id, seller_id: product.seller_id || item.seller_id || null, name: product.name, price: Number(product.price), photo: product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || item.photo || null });
+    });
+    // Фильтруем только полностью пустые записи, а не отсутствие product_id
+    cart = cart.filter(item => item && (item.name || item.product_id));
+    saveCart();
+    updateCartBadge();
+}
+function normalizeProductColors(product) {
+    return String((product === null || product === void 0 ? void 0 : product.colors) || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean);
+}
+function findCanonicalOption(options, selected) {
+    const key = String(selected || '').trim().toLocaleLowerCase('ru-RU');
+    if (!key)
+        return null;
+    return options.find(value => value.toLocaleLowerCase('ru-RU') === key) || null;
+}
+function getCatalogProduct(productId) {
+    return (window._catalog || []).find(product => String(product.id) === String(productId)) || null;
+}
+function getInventoryScopeKey(productId, canonicalSize, canonicalColor) {
+    return [
+        String(productId),
+        String(canonicalSize || '__no_size__').toLocaleLowerCase('ru-RU'),
+        String(canonicalColor || '__no_color__').toLocaleLowerCase('ru-RU')
+    ].join('::');
+}
+function getVariantAvailability(product, selectedSize, selectedColor) {
+    if (!product) {
+        return { ok: false, error: 'Товар больше недоступен', maxQty: 0 };
+    }
+    const extraFields = product.extra_fields && typeof product.extra_fields === 'object'
+        ? product.extra_fields
+        : {};
+    if (extraFields.is_published === false) {
+        return { ok: false, error: `Товар «${product.name || 'Товар'}» временно скрыт`, maxQty: 0 };
+    }
+    const sizes = normalizeSizes(product.sizes);
+    const colors = normalizeProductColors(product);
+    let size = null;
+    let color = null;
+    if (sizes.length) {
+        size = findCanonicalOption(sizes, selectedSize);
+        if (!size) {
+            return { ok: false, error: `Выберите доступный размер товара «${product.name || 'Товар'}»`, maxQty: 0 };
+        }
+    }
+    else if (String(selectedSize || '').trim()) {
+        return { ok: false, error: 'У этого товара нет размеров', maxQty: 0 };
+    }
+    if (colors.length) {
+        color = findCanonicalOption(colors, selectedColor);
+        if (!color) {
+            return { ok: false, error: `Выберите доступный цвет товара «${product.name || 'Товар'}»`, maxQty: 0 };
+        }
+    }
+    else if (String(selectedColor || '').trim()) {
+        return { ok: false, error: 'У этого товара нет вариантов цвета', maxQty: 0 };
+    }
+    let maxQty = 0;
+    if (product._variantsLoaded) {
+        const variant = getExactProductVariant(product, size, color);
+        if (!variant) {
+            return {
+                ok: false,
+                error: `Вариант товара «${product.name || 'Товар'}» больше недоступен`,
+                maxQty: 0,
+                size,
+                color
+            };
+        }
+        maxQty = Math.max(0, Number(variant.stock) || 0);
+    }
+    else if (sizes.length) {
+        const sizeStock = product.size_stock && typeof product.size_stock === 'object'
+            ? product.size_stock
+            : {};
+        maxQty = Math.max(0, Number(sizeStock[size]) || 0);
+    }
+    else {
+        maxQty = Math.max(0, Number(product.stock) || 0);
+    }
+    if (maxQty <= 0) {
+        const variantLabel = [size, color].filter(Boolean).join(' / ');
+        return {
+            ok: false,
+            error: `Товар «${product.name || 'Товар'}»${variantLabel ? ` (${variantLabel})` : ''} закончился`,
+            maxQty: 0,
+            size,
+            color
+        };
+    }
+    return { ok: true, maxQty, size, color };
+}
+function validateCartAvailability({ notify = true } = {}) {
+    var _a;
+    if (!Array.isArray(cart) || !cart.length) {
+        if (notify)
+            showToast('Корзина пуста');
+        return false;
+    }
+    const quantityByScope = new Map();
+    const maxByScope = new Map();
+    const itemNameByScope = new Map();
+    for (const item of cart) {
+        const product = getCatalogProduct(item.product_id || item.id);
+        const availability = getVariantAvailability(product, item.size, item.color);
+        if (!availability.ok) {
+            if (notify)
+                showToast(availability.error);
+            return false;
+        }
+        const quantity = Number(item.qty) || 0;
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            if (notify)
+                showToast(`Некорректное количество товара «${item.name || 'Товар'}»`);
+            return false;
+        }
+        const scopeKey = getInventoryScopeKey(product.id, availability.size, availability.color);
+        quantityByScope.set(scopeKey, (quantityByScope.get(scopeKey) || 0) + quantity);
+        maxByScope.set(scopeKey, availability.maxQty);
+        itemNameByScope.set(scopeKey, product.name || item.name || 'Товар');
+        // Храним канонические значения из актуального каталога.
+        item.size = availability.size;
+        item.color = availability.color;
+        item.price = Number(product.price) || Number(item.price) || 0;
+        item.name = product.name || item.name;
+        item.brand = product.brand || null;
+        item.photo = product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || item.photo || null;
+        item.shop_name = ((_a = product.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || item.shop_name || product.seller_username || 'Магазин';
+    }
+    for (const [scopeKey, quantity] of quantityByScope.entries()) {
+        const maxQty = maxByScope.get(scopeKey) || 0;
+        if (quantity > maxQty) {
+            if (notify) {
+                showToast(`Товара «${itemNameByScope.get(scopeKey)}» осталось ${maxQty} шт.`);
+            }
+            return false;
+        }
+    }
+    saveCart();
+    return true;
+}
+function addToCart(product, options = {}) {
+    var _a, _b;
+    const availability = getVariantAvailability(product, options.size, options.color);
+    if (!availability.ok) {
+        showToast(availability.error);
+        return;
+    }
+    const size = availability.size;
+    const color = availability.color;
+    const maxQty = availability.maxQty;
+    const shopName = ((_a = product.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || product.seller_username || 'Магазин';
+    const shopSlug = ((_b = product.sellers) === null || _b === void 0 ? void 0 : _b.slug) || null;
+    // Остаток относится к одной точной комбинации размера и цвета.
+    const existing = cart.find(item => String(item.product_id) === String(product.id) &&
+        (item.size || null) === size &&
+        (item.color || null) === color);
+    const currentInScope = cart
+        .filter(item => String(item.product_id) === String(product.id) &&
+        (item.size || null) === size &&
+        (item.color || null) === color)
+        .reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+    if (currentInScope >= maxQty) {
+        showToast(maxQty === 0 ? 'Закончилось' : `Доступно только ${maxQty} шт.`);
+        return;
+    }
+    if (existing) {
+        existing.qty += 1;
+        existing.product_id = product.id;
+        existing.seller_id = product.seller_id || existing.seller_id || null;
+        existing.seller_username = product.seller_username || existing.seller_username || null;
+        existing.shop_name = shopName;
+        existing.shop_slug = shopSlug;
+        existing.name = product.name;
+        existing.brand = product.brand || existing.brand || null;
+        existing.price = Number(product.price);
+        existing.previous_price = product.previous_price ? Number(product.previous_price) : null;
+        existing.photo = product.photo || null;
+    }
+    else {
+        cart.push({
+            product_id: product.id,
+            seller_id: product.seller_id || null,
+            seller_username: product.seller_username || null,
+            shop_name: shopName,
+            shop_slug: shopSlug,
+            name: product.name,
+            brand: product.brand || null,
+            price: Number(product.price),
+            previous_price: product.previous_price ? Number(product.previous_price) : null,
+            photo: product.photo || null,
+            qty: 1,
+            size,
+            color
+        });
+    }
+    trackEvent(product.id, 'cart');
+    updateCartBadge();
+    saveCart();
+    if (!options.silent)
+        showCartToast();
+}
+function updateCartBadge() {
+    const total = cart.reduce((sum, item) => sum + item.qty, 0);
+    const badge = document.getElementById('cartBadge');
+    if (badge) {
+        badge.textContent = total > 99 ? '99+' : String(total);
+        badge.hidden = total === 0;
+        badge.style.display = total > 0 ? 'inline-flex' : 'none';
+        badge.setAttribute('aria-label', `В корзине: ${total}`);
+    }
+}
+function updateFavBadge() {
+    const badge = document.getElementById('favBadge');
+    const count = Array.isArray(favorites) ? favorites.length : 0;
+    if (badge) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count === 0;
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+        badge.setAttribute('aria-label', `В избранном: ${count}`);
+    }
+    updateProfileFavCount();
+}
+function updateProfileFavCount() {
+    const el = document.getElementById('profileFavCount');
+    if (!el)
+        return;
+    const count = favorites.length;
+    const mod10 = count % 10, mod100 = count % 100;
+    let word = 'товаров';
+    if (mod100 < 11 || mod100 > 14) {
+        if (mod10 === 1)
+            word = 'товар';
+        else if (mod10 >= 2 && mod10 <= 4)
+            word = 'товара';
+    }
+    el.innerText = `${count} ${word}`;
+}
+function updateProfileOrderCount() {
+    const el = document.getElementById('profileOrderCount');
+    if (!el)
+        return;
+    const count = orderHistory.length;
+    const mod10 = count % 10, mod100 = count % 100;
+    let word = 'заказов';
+    if (mod100 < 11 || mod100 > 14) {
+        if (mod10 === 1)
+            word = 'заказ';
+        else if (mod10 >= 2 && mod10 <= 4)
+            word = 'заказа';
+    }
+    el.innerText = `${count} ${word}`;
+}
+function openOrders() {
+    updatePage('ordersPage');
+    currentCategory = 'orders';
+    loadOrdersFromSupabase().then(() => renderOrderHistory());
+}
+function openReturns() {
+    updatePage('returnsPage');
+    currentCategory = 'returns';
+    if (window.lucide)
+        lucide.createIcons();
+}
+function renderCart() {
+    const container = document.getElementById('cartItems');
+    if (!container) {
+        console.error('[CART] cartItems container not found');
+        return;
+    }
+    const cartHeaderCount = document.getElementById('cartHeaderCount');
+    const cartCount = Array.isArray(cart)
+        ? cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0)
+        : 0;
+    if (cartHeaderCount) {
+        cartHeaderCount.textContent = cartCount > 99 ? '99+' : String(cartCount);
+        cartHeaderCount.hidden = cartCount === 0;
+    }
+    if (!Array.isArray(cart) || cart.length === 0) {
+        container.innerHTML = `
+            <div class="cart-empty">
+                <div class="cart-empty-icon"><i data-lucide="shopping-bag" style="width:30px;height:30px;color:var(--accent);"></i></div>
+                <div class="cart-empty-title">Корзина пуста</div>
+                <div class="cart-empty-text">Загляните в каталог — там уже ждут новинки от наших магазинов</div>
+                <button class="cart-empty-btn" onclick="goHome()">Перейти к покупкам</button>
+            </div>
+        `;
+        if (window.renderLucide)
+            window.renderLucide();
+        const totalEl = document.getElementById('cartTotal');
+        if (totalEl)
+            totalEl.style.display = 'none';
+        const openOrderBtn = document.getElementById('openOrderBtn');
+        if (openOrderBtn)
+            openOrderBtn.disabled = true;
+        return;
+    }
+    // Fallback: если у элемента нет shop_name (старая корзина) — подтянем из каталога
+    cart.forEach(item => {
+        var _a, _b;
+        if (!item.shop_name) {
+            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+            if (fresh) {
+                item.shop_name = ((_a = fresh.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || fresh.seller_username || 'Магазин';
+                item.shop_slug = ((_b = fresh.sellers) === null || _b === void 0 ? void 0 : _b.slug) || null;
+                item.seller_id = item.seller_id || fresh.seller_id;
+                if (fresh.previous_price && !item.previous_price)
+                    item.previous_price = Number(fresh.previous_price);
+            }
+            else {
+                item.shop_name = item.shop_name || 'Магазин';
+            }
+        }
+    });
+    // Группировка по магазинам
+    const groups = {};
+    cart.forEach((item, idx) => {
+        const key = item.seller_id || `noshop_${item.shop_name}`;
+        if (!groups[key]) {
+            groups[key] = {
+                shop_name: item.shop_name || 'Магазин',
+                shop_slug: item.shop_slug || null,
+                seller_id: item.seller_id || null,
+                items: [],
+                indices: []
+            };
+        }
+        groups[key].items.push(item);
+        groups[key].indices.push(idx);
+    });
+    const itemHtml = (item, index) => {
+        const price = Number(item.price) || 0;
+        const qty = Number(item.qty) || 1;
+        const photo = item.photo || (Array.isArray(item.photos) ? item.photos[0] : null);
+        const favId = String(item.product_id || item.id || '');
+        const isFav = isFavorite(favId);
+        const oldPrice = item.previous_price && Number(item.previous_price) > price
+            ? `<span class="cart-item-old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : '';
+        return `
+        <div class="cart-item">
+            <div class="cart-body">
+                <div class="cart-photo" onclick="openCartProduct(${index})">
+                    ${safeHttpsUrl(photo)
+            ? `<img src="${escHtml(safeHttpsUrl(photo))}" alt="${escHtml(item.name || '')}">`
+            : `<div style="font-size:32px;display:flex;align-items:center;justify-content:center;min-height:130px;">🛍</div>`}
+                </div>
+                <div style="flex:1;min-width:0;">
+                    <div class="cart-item-price">${price.toLocaleString()} ₽${oldPrice}</div>
+                    ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
+                    <div class="cart-item-name" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</div>
+                    ${(() => {
+            const selectedSize = String(item.size || '').trim();
+            const selectedColor = String(item.color || '').trim();
+            const values = [];
+            if (selectedSize) {
+                values.push(`<span class="cart-variant-static"><b>Размер</b> ${escHtml(selectedSize)}</span>`);
+            }
+            if (selectedColor) {
+                values.push(`<span class="cart-variant-static"><b>Цвет</b> ${escHtml(selectedColor)}</span>`);
+            }
+            return values.length
+                ? `<div class="cart-variant-row">${values.join('')}</div>`
+                : '';
+        })()}
+                    ${(() => {
+            // Остаток: показываем только когда мало (≤5), под характеристиками, без эмодзи
+            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+            if (!fresh)
+                return '';
+            const availability = getVariantAvailability(fresh, item.size, item.color);
+            const stockLeft = availability.ok ? availability.maxQty : 0;
+            if (stockLeft <= 0 || stockLeft > 5)
+                return '';
+            const label = `Осталось только ${stockLeft}`;
+            return `<div class="cart-stock-left">${label}</div>`;
+        })()}
+                </div>
+            </div>
+            <div class="cart-bottom">
+                ${(() => {
+            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+            let maxQty = Infinity;
+            if (fresh) {
+                const availability = getVariantAvailability(fresh, item.size, item.color);
+                maxQty = availability.ok ? availability.maxQty : 0;
+            }
+            const minusDisabled = qty <= 1 ? 'disabled' : '';
+            const plusDisabled = qty >= maxQty ? 'disabled' : '';
+            return `
+                <div class="cart-item-qty">
+                    <button class="${minusDisabled}" onclick="event.stopPropagation();changeQty(${index}, -1)">−</button>
+                    <span>${qty}</span>
+                    <button class="${plusDisabled}" onclick="event.stopPropagation();changeQty(${index}, 1)">+</button>
+                </div>`;
+        })()}
+                <div style="display:flex;gap:9px;margin-right:4px">
+                    <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite(${inlineJsArg(favId)});renderCart();">
+                        <i data-lucide="heart" style="width:15px;height:15px;color:${isFav ? '#e95b4f' : 'var(--text-secondary)'};${isFav ? 'fill:#e95b4f;' : ''}"></i>
+                    </button>
+                    <button class="cart-action-btn remove" onclick="event.stopPropagation();changeQty(${index}, -999)">
+                        <i data-lucide="trash-2" style="width:15px;height:15px;color:#d65c5c;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    };
+    try {
+        const groupsHtml = Object.values(groups).map(group => {
+            const groupTotal = group.items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+            const groupOldTotal = group.items.reduce((s, it) => s + (Number(it.previous_price) || Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+            const groupSaving = Math.max(0, groupOldTotal - groupTotal);
+            const itemsHtml = group.items.map((item, i) => itemHtml(item, group.indices[i])).join('');
+            return `
+            <div class="cart-shop-group">
+                <div class="cart-shop-header">
+                    <div style="min-width:0;">
+                        <div class="cart-shop-name">${escHtml(group.shop_name)}</div>
+                        ${(() => {
+                // Рейтинг продавца из товаров каталога
+                if (!group.seller_id)
+                    return '';
+                const sellerProducts = (window._catalog || []).filter(p => String(p.seller_id) === String(group.seller_id) && p._avgStars);
+                if (!sellerProducts.length)
+                    return '';
+                const avg = sellerProducts.reduce((s, p) => s + parseFloat(p._avgStars), 0) / sellerProducts.length;
+                return `<div class="cart-shop-rating"><i data-lucide="star" style="width:12px;height:12px;color:#F59E0B;fill:#F59E0B;"></i>${avg.toFixed(1)}</div>`;
+            })()}
+                    </div>
+                    <div class="cart-shop-total">${groupTotal.toLocaleString()} ₽</div>
+                </div>
+                ${itemsHtml}
+                ${groupSaving > 0 ? `<div class="cart-shop-saving"><span>Экономия</span><strong>${groupSaving.toLocaleString()} ₽</strong></div>` : ''}
+            </div>`;
+        }).join('');
+        container.innerHTML = groupsHtml;
+    }
+    catch (err) {
+        console.error('[CART] render error:', err);
+        container.innerHTML = '<div style="padding:20px;color:red;">Ошибка отрисовки: ' + (err && err.message) + '</div>';
+    }
+    const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const oldTotal = cart.reduce((sum, item) => sum + (Number(item.previous_price) || Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const totalSaving = Math.max(0, oldTotal - total);
+    const shopCount = Object.keys(groups).length;
+    const totalEl = document.getElementById('cartTotal');
+    if (totalEl)
+        totalEl.style.display = 'block';
+    const totalPriceEl = document.getElementById('cartTotalPrice');
+    if (totalPriceEl)
+        totalPriceEl.innerText = total.toLocaleString() + ' ₽';
+    const staleTotalSaving = document.getElementById('cartTotalSaving');
+    if (staleTotalSaving)
+        staleTotalSaving.remove();
+    // Проверка: есть ли в корзине позиции с qty > stock
+    const overstockItems = cart.filter(item => {
+        const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
+        if (!fresh)
+            return false;
+        const availability = getVariantAvailability(fresh, item.size, item.color);
+        const maxQty = availability.ok ? availability.maxQty : 0;
+        return (Number(item.qty) || 0) > maxQty;
+    });
+    const hasOverstock = overstockItems.length > 0;
+    const openOrderBtn = document.getElementById('openOrderBtn');
+    if (openOrderBtn) {
+        openOrderBtn.disabled = hasOverstock;
+        if (hasOverstock) {
+            openOrderBtn.textContent = 'Уменьшите количество товара';
+        }
+        else {
+            openOrderBtn.textContent = shopCount > 1 ? `Оформить заказы (${shopCount} магазина)` : 'Оформить заказ';
+        }
+    }
+}
+function openCartProduct(index) {
+    const cartItem = cart[index];
+    if (!cartItem)
+        return;
+    const product = (window._catalog || []).find(p => String(p.id) === String(cartItem.product_id));
+    if (!product) {
+        showToast('Товар больше недоступен');
+        return;
+    }
+    currentCategory = product.category || null;
+    window._cartReturnToCart = true;
+    openProductDetail(product);
+    if (cartItem.size) {
+        requestAnimationFrame(() => {
+            const sizeBtns = document.querySelectorAll('#productSizes .size-btn');
+            sizeBtns.forEach(btn => {
+                if (btn.textContent.trim() === cartItem.size) {
+                    btn.click();
+                }
+            });
+        });
+    }
+    if (cartItem.color) {
+        requestAnimationFrame(() => {
+            const colorBtns = document.querySelectorAll('#productColors .size-btn');
+            colorBtns.forEach(btn => {
+                if (btn.textContent.trim() === cartItem.color) {
+                    btn.click();
+                }
+            });
+        });
+    }
+}
+function changeQty(index, delta) {
+    const item = cart[index];
+    if (!item) {
+        updateCartBadge();
+        saveCart();
+        return;
+    }
+    // Удаление (через иконку корзины) — отдельный спец-сигнал
+    if (delta === -999) {
+        cart.splice(index, 1);
+        renderCart();
+        updateCartBadge();
+        saveCart();
+        const total = cart.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+        const el = document.getElementById('cartTotalPrice');
+        if (el)
+            el.innerText = total.toLocaleString() + ' ₽';
+        return;
+    }
+    const newQty = item.qty + delta;
+    // Нижняя граница — 1. Не даём упасть в 0 / удалить кнопкой «−»
+    if (newQty < 1) {
+        updateCartBadge();
+        saveCart();
+        return;
+    }
+    // Верхнюю границу проверяем ТОЛЬКО при увеличении (delta > 0),
+    // чтобы пользователь всегда мог уменьшить qty,
+    // даже если оно превышает текущий stock (например после смены размера)
+    if (delta > 0) {
+        const fresh = getCatalogProduct(item.product_id);
+        const availability = getVariantAvailability(fresh, item.size, item.color);
+        if (!availability.ok) {
+            showToast(availability.error);
+            return;
+        }
+        const otherQtyInScope = cart.reduce((sum, candidate, candidateIndex) => {
+            if (candidateIndex === index)
+                return sum;
+            if (String(candidate.product_id) !== String(item.product_id))
+                return sum;
+            if ((candidate.size || null) !== availability.size)
+                return sum;
+            return sum + (Number(candidate.qty) || 0);
+        }, 0);
+        if (otherQtyInScope + newQty > availability.maxQty) {
+            showToast(`Доступно только ${availability.maxQty} шт.`);
+            return;
+        }
+    }
+    item.qty = newQty;
+    renderCart(); // перерисуем — обновятся и кнопки disabled, и сумма группы
+    updateCartBadge();
+    saveCart();
+    const total = cart.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+    const el = document.getElementById('cartTotalPrice');
+    if (el)
+        el.innerText = total.toLocaleString() + ' ₽';
+}
+// ===== ЗАКАЗ =====
+// Текущий выбранный способ доставки
+let selectedDeliveryMethod = 'pickup';
+let pickupShopsCache = []; // [{seller_id, shop_name, pickup_city, pickup_address, available}]
+function selectDeliveryMethod(method) {
+    var _a;
+    selectedDeliveryMethod = method;
+    document.body.classList.toggle('delivery-pickup-mode', method === 'pickup');
+    document.body.classList.toggle('delivery-ozon-mode', method === 'ozon');
+    document.querySelectorAll('.delivery-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.method === method);
+    });
+    const pickupEl = document.getElementById('pickupContent');
+    const ozonEl = document.getElementById('ozonContent');
+    if (pickupEl)
+        pickupEl.style.display = method === 'pickup' ? 'block' : 'none';
+    if (ozonEl)
+        ozonEl.style.display = method === 'ozon' ? 'block' : 'none';
+    updateSubmitButtonState();
+    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
+        window.lucide.createIcons();
+    }
+}
+async function populatePickupShops() {
+    const container = document.getElementById('pickupShopsList');
+    if (!container)
+        return;
+    container.innerHTML = '<div style="padding:14px;color:var(--text-secondary);font-size:13px;">Загрузка точек самовывоза...</div>';
+    pickupShopsCache = [];
+    try {
+        const productIds = cart.map(i => i.product_id || i.id).filter(Boolean);
+        if (!productIds.length) {
+            container.innerHTML = '';
+            return;
+        }
+        const catalogById = new Map((window._catalog || []).map(product => [String(product.id), product]));
+        const data = productIds
+            .map(productId => catalogById.get(String(productId)))
+            .filter(Boolean);
+        const seen = new Set();
+        const shops = [];
+        data.forEach(p => {
+            const s = p.sellers;
+            if (!s || seen.has(s.id))
+                return;
+            seen.add(s.id);
+            const addr = (s.pickup_address || '').trim();
+            shops.push({
+                seller_id: s.id,
+                shop_name: s.shop_name || 'Магазин',
+                pickup_city: s.pickup_city || '',
+                pickup_address: addr,
+                available: !!addr,
+            });
+        });
+        pickupShopsCache = shops;
+        if (!shops.length) {
+            container.innerHTML = '<div style="padding:14px;color:var(--text-secondary);font-size:13px;">Не удалось загрузить точки самовывоза.</div>';
+            return;
+        }
+        container.innerHTML = shops.map(s => {
+            if (s.available) {
+                const cityPart = s.pickup_city ? escHtml(s.pickup_city) + ', ' : '';
+                return `
+                            <div class="pickup-shop-card">
+                                <div class="pickup-shop-name">${escHtml(s.shop_name)}</div>
+                                <div class="pickup-shop-addr"><i data-lucide="map-pin" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>${cityPart}${escHtml(s.pickup_address)}</div>
+                            </div>`;
+            }
+            else {
+                return `
+                            <div class="pickup-shop-card unavailable">
+                                <div class="pickup-shop-name">${escHtml(s.shop_name)}</div>
+                                <div class="pickup-shop-warn">Самовывоз недоступен — выберите «Доставка по России»</div>
+                            </div>`;
+            }
+        }).join('');
+        updateSubmitButtonState();
+    }
+    catch (e) {
+        console.error('populatePickupShops error:', e);
+        container.innerHTML = '<div style="padding:14px;color:#d65c5c;font-size:13px;">Ошибка загрузки. Обновите страницу.</div>';
+    }
+}
+function updateSubmitButtonState() {
+    const btn = document.querySelector('.order-submit');
+    if (!btn)
+        return;
+    if (selectedDeliveryMethod === 'pickup') {
+        const ok = pickupShopsCache.length > 0 && pickupShopsCache.every(s => s.available);
+        btn.disabled = !ok;
+        btn.textContent = ok ? 'Подтвердить самовывоз' : 'Самовывоз недоступен';
+    }
+    else {
+        btn.disabled = false;
+        btn.textContent = 'Оформить доставку';
+    }
+}
+function renderCheckoutSummary() {
+    const summary = document.getElementById('orderSummary');
+    if (!summary)
+        return;
+    const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    summary.innerHTML = `
+                <div class="order-summary-title">Ваш заказ</div>
+                <div class="checkout-summary-list">
+                    ${cart.map(item => {
+        const qty = Number(item.qty) || 1;
+        const unitPrice = Number(item.price) || 0;
+        const lineTotal = unitPrice * qty;
+        const photoUrl = safeHttpsUrl(item.photo);
+        const variantParts = [
+            item.size ? `Размер ${escHtml(String(item.size))}` : '',
+            item.color ? `Цвет ${escHtml(String(item.color))}` : '',
+            `${qty} шт.`
+        ].filter(Boolean);
+        const productTitle = [item.brand, item.name].filter(Boolean).join(' · ') || 'Товар';
+        return `
+                            <div class="checkout-summary-card">
+                                <div class="checkout-summary-photo">
+                                    ${photoUrl
+            ? `<img src="${escHtml(photoUrl)}" alt="${escHtml(item.name || 'Товар')}">`
+            : '<i data-lucide="image"></i>'}
+                                </div>
+                                <div class="checkout-summary-content">
+                                    <div class="checkout-summary-shop">${escHtml(item.shop_name || 'Магазин')}</div>
+                                    <div class="checkout-summary-name">${escHtml(productTitle)}</div>
+                                    <div class="checkout-summary-variant">${variantParts.join(' · ')}</div>
+                                    <div class="checkout-summary-price-row">
+                                        <span>${unitPrice.toLocaleString('ru-RU')} ₽ × ${qty}</span>
+                                        <strong>${lineTotal.toLocaleString('ru-RU')} ₽</strong>
+                                    </div>
+                                </div>
+                            </div>`;
+    }).join('')}
+                </div>
+                <div class="order-summary-total">
+                    <span>Итого</span>
+                    <span>${total.toLocaleString('ru-RU')} ₽</span>
+                </div>
+            `;
+    if (window.renderLucide)
+        window.renderLucide();
+}
+function openOrder() {
+    if (cart.length === 0) {
+        showToast('Корзина пуста');
+        return;
+    }
+    syncCartWithCatalog();
+    if (!validateCartAvailability()) {
+        renderCart();
+        return;
+    }
+    currentCategory = 'order';
+    renderCart();
+    renderCheckoutSummary();
+    updatePage('orderPage');
+    // Сброс на самовывоз + загрузка адресов магазинов
+    selectDeliveryMethod('pickup');
+    populatePickupShops();
+}
+function getOrderInputs() {
+    return {
+        name: document.getElementById('orderName'),
+        phone: document.getElementById('orderPhone'),
+        address: document.getElementById('orderAddress'),
+        nameError: document.getElementById('orderNameError'),
+        phoneError: document.getElementById('orderPhoneError'),
+        addressError: document.getElementById('orderAddressError')
+    };
+}
+function clearOrderError(input, errorEl) {
+    if (input) {
+        input.classList.remove('is-invalid');
+        if (input.value.trim())
+            input.classList.add('is-valid');
+    }
+    if (errorEl)
+        errorEl.textContent = '';
+}
+function setOrderError(input, errorEl, message) {
+    if (input) {
+        input.classList.add('is-invalid');
+        input.classList.remove('is-valid');
+    }
+    if (errorEl)
+        errorEl.textContent = message;
+}
+function normalizeRussianPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length !== 11)
+        return null;
+    if (digits.startsWith('7'))
+        return `+${digits}`;
+    if (digits.startsWith('8'))
+        return `+7${digits.slice(1)}`;
+    return null;
+}
+function validateRussianPhone(raw) {
+    const normalized = normalizeRussianPhone(raw);
+    if (!normalized)
+        return null;
+    return /^\+79\d{9}$/.test(normalized) ? normalized : null;
+}
+function formatPhoneMask(value) {
+    const digits = String(value || '').replace(/\D/g, '').slice(0, 11);
+    const normalizedDigits = digits.startsWith('8') ? `7${digits.slice(1)}` : digits;
+    const rest = normalizedDigits.startsWith('7') ? normalizedDigits.slice(1) : normalizedDigits;
+    let out = '+7';
+    if (!normalizedDigits.length)
+        return '+7';
+    if (rest.length > 0)
+        out += ` (${rest.slice(0, 3)}`;
+    if (rest.length >= 4)
+        out += `) ${rest.slice(3, 6)}`;
+    if (rest.length >= 7)
+        out += `-${rest.slice(6, 8)}`;
+    if (rest.length >= 9)
+        out += `-${rest.slice(8, 10)}`;
+    return out;
+}
+function attachPhoneMask() {
+    const phoneInput = document.getElementById('orderPhone');
+    if (!phoneInput || phoneInput.dataset.maskBound === '1')
+        return;
+    phoneInput.dataset.maskBound = '1';
+    phoneInput.addEventListener('input', () => {
+        phoneInput.value = formatPhoneMask(phoneInput.value);
+        clearOrderError(phoneInput, document.getElementById('orderPhoneError'));
+    });
+    phoneInput.addEventListener('blur', () => {
+        const normalized = validateRussianPhone(phoneInput.value);
+        if (!normalized) {
+            setOrderError(phoneInput, document.getElementById('orderPhoneError'), 'Введите корректный российский номер');
+            return;
+        }
+        phoneInput.value = normalized;
+        clearOrderError(phoneInput, document.getElementById('orderPhoneError'));
+    });
+}
+function showOrderSuccess(result, deliveryInfo) {
+    const orders = result.orders || [];
+    const multi = orders.length > 1;
+    // Подзаголовок
+    const subtitle = document.getElementById('osSubtitle');
+    if (subtitle) {
+        subtitle.innerText = multi
+            ? `Товары из ${orders.length} магазинов отправлены продавцам. Каждый свяжется с вами для подтверждения и согласования оплаты.`
+            : 'Заказ отправлен продавцу. Он свяжется с вами для подтверждения и согласования оплаты.';
+    }
+    // Доставка
+    const osDelivery = document.getElementById('osDelivery');
+    const osPickupRow = document.getElementById('osPickupRow');
+    const osPickup = document.getElementById('osPickup');
+    if (deliveryInfo.method === 'pickup') {
+        if (osDelivery)
+            osDelivery.innerText = 'Самовывоз';
+        if (osPickupRow && deliveryInfo.pickupShops && deliveryInfo.pickupShops.length) {
+            const s = deliveryInfo.pickupShops[0];
+            const addr = (s.pickup_city ? s.pickup_city + ', ' : '') + (s.pickup_address || '');
+            if (osPickup)
+                osPickup.innerText = addr || '—';
+            osPickupRow.style.display = 'flex';
+        }
+        else if (osPickupRow) {
+            osPickupRow.style.display = 'none';
+        }
+    }
+    else {
+        if (osDelivery)
+            osDelivery.innerText = 'Доставка Озон';
+        if (osPickupRow) {
+            if (deliveryInfo.deliveryAddress) {
+                const lbl = osPickupRow.querySelector('.os-label');
+                if (lbl)
+                    lbl.innerText = 'Адрес';
+                if (osPickup)
+                    osPickup.innerText = deliveryInfo.deliveryAddress;
+                osPickupRow.style.display = 'flex';
+            }
+            else {
+                osPickupRow.style.display = 'none';
+            }
+        }
+    }
+    // Магазины
+    const osShopsLabel = document.getElementById('osShopsLabel');
+    if (osShopsLabel)
+        osShopsLabel.innerText = multi ? `Магазинов: ${orders.length}` : 'Магазин';
+    const osShopsList = document.getElementById('osShopsList');
+    if (osShopsList) {
+        osShopsList.innerHTML = orders.map(o => {
+            const shortId = String(o.order_id).slice(-7);
+            const contactBtn = o.telegram_id
+                ? `<button class="os-contact-btn" onclick="contactSellerFromOrder(${inlineJsArg(o.telegram_id)})"><i data-lucide="message-circle" style="width:13px;height:13px;"></i>Написать</button>`
+                : '';
+            return `
+                        <div class="os-shop">
+                            <div style="min-width:0;">
+                                <div class="os-shop-name">${escHtml(o.shop_name || 'Магазин')}</div>
+                                <div class="os-shop-id">#${escHtml(shortId)}</div>
+                                ${contactBtn}
+                            </div>
+                            <div class="os-shop-total">${Number(o.total).toLocaleString('ru-RU')} ₽</div>
+                        </div>`;
+        }).join('');
+    }
+    // Итого
+    const osTotal = document.getElementById('osTotal');
+    if (osTotal)
+        osTotal.innerText = `${Number(result.total).toLocaleString('ru-RU')} ₽`;
+    // Показ экрана (прячем все остальные)
+    ['homePage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el)
+            el.style.display = 'none';
+    });
+    const screen = document.getElementById('orderSuccessPage');
+    if (screen)
+        screen.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (window.renderLucide)
+        window.renderLucide();
+    // Прячем нижний бар на этом экране
+    const nav = document.getElementById('bottomNav');
+    if (nav)
+        nav.classList.add('hidden');
+}
+function contactSellerFromOrder(sellerTgId) {
+    if (!sellerTgId)
+        return;
+    try {
+        tg.openTelegramLink(`https://t.me/nevo_app_bot?start=contact_${sellerTgId}`);
+    }
+    catch (e) { }
+}
+function closeOrderSuccess() {
+    const screen = document.getElementById('orderSuccessPage');
+    if (screen)
+        screen.style.display = 'none';
+    openProfile();
+}
+const PENDING_CHECKOUT_KEY = 'nevo_pending_checkout_v1';
+const PENDING_CHECKOUT_TTL_MS = 30 * 60 * 1000;
+function createCheckoutUuid() {
+    var _a;
+    if ((_a = window.crypto) === null || _a === void 0 ? void 0 : _a.randomUUID)
+        return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+        const random = Math.random() * 16 | 0;
+        const value = char === 'x' ? random : (random & 0x3 | 0x8);
+        return value.toString(16);
+    });
+}
+function getStableCheckoutId(signature) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PENDING_CHECKOUT_KEY) || 'null');
+        if ((saved === null || saved === void 0 ? void 0 : saved.id) && saved.signature === signature
+            && Date.now() - Number(saved.createdAt || 0) < PENDING_CHECKOUT_TTL_MS) {
+            return saved.id;
+        }
+    }
+    catch (_) { }
+    const id = createCheckoutUuid();
+    try {
+        localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
+            id,
+            signature,
+            createdAt: Date.now(),
+        }));
+    }
+    catch (_) { }
+    return id;
+}
+function clearStableCheckoutId(checkoutId) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PENDING_CHECKOUT_KEY) || 'null');
+        if (!checkoutId || (saved === null || saved === void 0 ? void 0 : saved.id) === checkoutId) {
+            localStorage.removeItem(PENDING_CHECKOUT_KEY);
+        }
+    }
+    catch (_) {
+        try {
+            localStorage.removeItem(PENDING_CHECKOUT_KEY);
+        }
+        catch (_) { }
+    }
+}
+async function confirmOrder() {
+    const submitBtn = document.querySelector('.order-submit');
+    const name = document.getElementById('orderName');
+    const phone = document.getElementById('orderPhone');
+    const deliveryAddr = document.getElementById('orderDeliveryAddress');
+    const payment = document.getElementById('orderPayment');
+    const nameError = document.getElementById('orderNameError');
+    const phoneError = document.getElementById('orderPhoneError');
+    const addrError = document.getElementById('orderDeliveryAddressError');
+    const nameValue = name.value.trim();
+    const phoneValue = phone.value.trim();
+    const normalizedPhone = validateRussianPhone(phoneValue);
+    const deliveryAddressValue = ((deliveryAddr === null || deliveryAddr === void 0 ? void 0 : deliveryAddr.value) || '').trim();
+    const paymentValue = payment.value;
+    const methodValue = selectedDeliveryMethod;
+    clearOrderError(name, nameError);
+    clearOrderError(phone, phoneError);
+    clearOrderError(deliveryAddr, addrError);
+    let hasError = false;
+    if (!nameValue) {
+        setOrderError(name, nameError, 'Укажите имя');
+        hasError = true;
+    }
+    if (!normalizedPhone) {
+        setOrderError(phone, phoneError, 'Введите корректный российский номер');
+        hasError = true;
+    }
+    if (methodValue === 'ozon') {
+        if (!deliveryAddressValue) {
+            setOrderError(deliveryAddr, addrError, 'Укажите город получения');
+            hasError = true;
+        }
+    }
+    else {
+        if (!pickupShopsCache.length || !pickupShopsCache.every(s => s.available)) {
+            showToast('Самовывоз недоступен. Выберите «Доставка Озон»');
+            return;
+        }
+    }
+    if (hasError) {
+        showToast('Проверьте обязательные поля');
+        return;
+    }
+    phone.value = normalizedPhone;
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('is-loading');
+        submitBtn.textContent = 'Подтверждаем...';
+    }
+    let orderWasCreated = false;
+    let createdOrderResult = null;
+    try {
+        syncCartWithCatalog();
+        if (!validateCartAvailability()) {
+            renderCart();
+            updatePage('cartPage');
+            return;
+        }
+        // Обновляем Telegram ID перед созданием заказа.
+        tgUserId = getTelegramUserId();
+        applyTheme();
+        const checkoutInitData = await waitForTelegramSession({ timeoutMs: 5000 });
+        if (!checkoutInitData) {
+            showToast('Не удалось получить сессию Telegram. Откройте приложение заново');
+            if (submitBtn) {
+                submitBtn.classList.remove('is-loading');
+                updateSubmitButtonState();
+            }
+            return;
+        }
+        const orderItems = cart.map(item => ({
+            id: item.product_id || item.id,
+            qty: item.qty,
+            size: item.size || null,
+            color: item.color || null,
+        }));
+        const checkoutSignature = JSON.stringify({
+            buyer_name: nameValue,
+            buyer_phone: normalizedPhone,
+            delivery_method: methodValue,
+            payment_method: paymentValue,
+            delivery_address: methodValue === 'ozon' ? deliveryAddressValue : '',
+            items: orderItems,
+        });
+        const checkoutId = getStableCheckoutId(checkoutSignature);
+        const body = {
+            init_data: checkoutInitData,
+            checkout_id: checkoutId,
+            buyer_name: nameValue,
+            buyer_phone: normalizedPhone,
+            delivery_method: methodValue,
+            payment_method: paymentValue,
+            items: orderItems,
+        };
+        if (methodValue === 'ozon') {
+            body.delivery_address = deliveryAddressValue;
+        }
+        const response = await apiFetch('/send-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        let result = null;
+        try {
+            result = await response.json();
+        }
+        catch (_) {
+            result = null;
+        }
+        if (!response.ok || !(result === null || result === void 0 ? void 0 : result.ok)) {
+            // Сервер вернул однозначный отказ: транзакция не была создана.
+            // Сетевой обрыв сюда не попадает, поэтому при нём checkout_id
+            // сохранится и следующий запрос вернёт тот же заказ.
+            clearStableCheckoutId(checkoutId);
+            throw new Error((result === null || result === void 0 ? void 0 : result.error) || `HTTP ${response.status}`);
+        }
+        clearStableCheckoutId(checkoutId);
+        // С этого момента заказ уже создан на сервере. Любая локальная ошибка
+        // не должна показывать покупателю ложное «не удалось оформить».
+        orderWasCreated = true;
+        createdOrderResult = result;
+        // История: собираем человекочитаемый адрес для локального отображения
+        const paymentLabels = {
+            ask_seller: 'Уточнить у продавца',
+            online: 'Онлайн',
+            on_delivery: 'При получении',
+        };
+        const methodLabel = methodValue === 'pickup' ? 'Самовывоз' : 'Доставка Озон';
+        let addressForHistory;
+        if (methodValue === 'pickup') {
+            const lines = pickupShopsCache.map(s => `${s.shop_name}: ${s.pickup_city ? s.pickup_city + ', ' : ''}${s.pickup_address}`).join('\n');
+            addressForHistory = `${methodLabel}\n${lines}\n${paymentLabels[paymentValue]}`;
+        }
+        else {
+            addressForHistory = `${methodLabel}\n${deliveryAddressValue}\n${paymentLabels[paymentValue]}`;
+        }
+        const orderId = result.order_id;
+        const orderTotal = result.total;
+        const order = syncOrderHistoryFromCart(nameValue, normalizedPhone, addressForHistory);
+        order.id = orderId;
+        order.total = orderTotal;
+        if (!restoreBuyNowCart()) {
+            cart = [];
+            saveCart();
+            updateCartBadge();
+        }
+        renderCart();
+        renderOrderHistory();
+        // Показываем премиальный экран подтверждения
+        showOrderSuccess(result, {
+            method: methodValue,
+            deliveryAddress: deliveryAddressValue,
+            pickupShops: pickupShopsCache
+        });
+    }
+    catch (e) {
+        console.error('order error:', e);
+        if (orderWasCreated && (createdOrderResult === null || createdOrderResult === void 0 ? void 0 : createdOrderResult.ok)) {
+            console.error('post-order UI error after successful server response:', e);
+            try {
+                showOrderSuccess(createdOrderResult, {
+                    method: methodValue,
+                    deliveryAddress: deliveryAddressValue,
+                    pickupShops: pickupShopsCache
+                });
+            }
+            catch (_) {
+                showToast('Заказ оформлен ✅');
+                openOrders();
+            }
+            return;
+        }
+        const msg = (e === null || e === void 0 ? void 0 : e.message) || String(e);
+        let prettyMsg;
+        if (/больше нет в наличии|уже закончился|осталось меньше/i.test(msg)) {
+            prettyMsg = 'Пока вы оформляли — товара уже не осталось';
+        }
+        else if (/Недостаточно товара.*осталось\s+(\d+)/i.test(msg)) {
+            const left = msg.match(/осталось\s+(\d+)/i)[1];
+            prettyMsg = `Пока вы оформляли — осталось ${left} шт.`;
+        }
+        else if (/размер.*недоступ|цвет.*недоступ/i.test(msg)) {
+            prettyMsg = 'Выбранный вариант товара уже недоступен';
+        }
+        else if (/магазин.*не принимает|магазин.*недоступ/i.test(msg)) {
+            prettyMsg = 'Один из магазинов временно не принимает заказы';
+        }
+        else if (/Could not save orders|delivery insert|заказ доставки/i.test(msg)) {
+            prettyMsg = 'Не удалось сохранить доставку. Повторите оформление';
+        }
+        else {
+            prettyMsg = 'Не удалось оформить. Попробуйте ещё раз';
+        }
+        showToast(prettyMsg);
+    }
+    finally {
+        if (submitBtn) {
+            submitBtn.classList.remove('is-loading');
+            updateSubmitButtonState();
+        }
+    }
+}
+attachPhoneMask();
+let currentPhotoIndex = 0;
+function goToPhoto(index) {
+    const slider = document.getElementById('photoSlider');
+    if (!slider)
+        return;
+    // Пауза всех видео при смене слайда
+    slider.querySelectorAll('video').forEach(v => { try {
+        v.pause();
+    }
+    catch (_a) { } });
+    slider.style.transform = `translateX(-${index * 100}%)`;
+    document.querySelectorAll('.photo-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+    });
+    currentPhotoIndex = index;
+}
+function initSwipe(el, total) {
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let isDragging = false;
+    let isHorizontal = null;
+    let sliderWidth = 0;
+    el.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        currentX = startX;
+        isDragging = true;
+        isHorizontal = null;
+        sliderWidth = el.clientWidth || 1;
+        const slider = document.getElementById('photoSlider');
+        if (slider)
+            slider.classList.add('dragging');
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+        if (!isDragging)
+            return;
+        currentX = e.touches[0].clientX;
+        const diffX = startX - currentX;
+        const diffY = startY - e.touches[0].clientY;
+        if (isHorizontal === null) {
+            isHorizontal = Math.abs(diffX) > Math.abs(diffY);
+        }
+        if (isHorizontal) {
+            e.preventDefault();
+            let offset = -diffX;
+            // Сопротивление на краях
+            if ((currentPhotoIndex === 0 && offset > 0) ||
+                (currentPhotoIndex === total - 1 && offset < 0)) {
+                offset = offset * 0.3;
+            }
+            const slider = document.getElementById('photoSlider');
+            if (slider) {
+                slider.style.transform = `translateX(calc(-${currentPhotoIndex * 100}% + ${offset}px))`;
+            }
+        }
+    }, { passive: false });
+    el.addEventListener('touchend', () => {
+        if (!isDragging)
+            return;
+        isDragging = false;
+        const slider = document.getElementById('photoSlider');
+        if (slider)
+            slider.classList.remove('dragging');
+        if (isHorizontal) {
+            const diff = startX - currentX;
+            const threshold = sliderWidth * 0.18; // 18% ширины — порог свайпа
+            if (Math.abs(diff) > threshold) {
+                if (diff > 0 && currentPhotoIndex < total - 1) {
+                    goToPhoto(currentPhotoIndex + 1);
+                }
+                else if (diff < 0 && currentPhotoIndex > 0) {
+                    goToPhoto(currentPhotoIndex - 1);
+                }
+                else {
+                    goToPhoto(currentPhotoIndex); // отскок назад с края
+                }
+            }
+            else {
+                goToPhoto(currentPhotoIndex); // не дотянул — snap back
+            }
+        }
+        isHorizontal = null;
+    });
+}
+async function trackEvent(productId, eventType) {
+    try {
+        if (!productId || !hasTelegramSession())
+            return;
+        const response = await apiFetch('/track-event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 5000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                product_id: productId,
+                event_type: eventType
+            })
+        });
+        if (!response.ok) {
+            console.warn('[analytics] event rejected', response.status);
+        }
+    }
+    catch (error) {
+        console.warn('[analytics] event failed', error);
+    }
+}
+// ===== TOAST =====
+let _toastTimer = null;
+function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.innerText = msg;
+    toast.style.display = 'block';
+    requestAnimationFrame(() => toast.classList.add('visible'));
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+        setTimeout(() => toast.style.display = 'none', 220);
+    }, 2000);
+}
+let _cartToastTimer = null;
+function showCartToast() {
+    const toast = document.getElementById('cart-toast');
+    toast.style.display = 'flex';
+    requestAnimationFrame(() => toast.classList.add('visible'));
+    clearTimeout(_cartToastTimer);
+    _cartToastTimer = setTimeout(() => hideCartToast(), 3500);
+}
+function hideCartToast() {
+    const toast = document.getElementById('cart-toast');
+    toast.classList.remove('visible');
+    setTimeout(() => toast.style.display = 'none', 220);
+}
+// Hero slider
+// Hero slider
+// Hero slider
+(function () {
+    const slider = document.getElementById('heroSlider');
+    const slides = document.querySelectorAll('.hero-slide');
+    const dots = document.querySelectorAll('.hero-dot');
+    if (!slider || !slides.length || !dots.length)
+        return;
+    let current = 0;
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let isDragging = false;
+    let isHorizontal = null;
+    let didSwipe = false;
+    function goTo(idx) {
+        slides[current].classList.remove('active');
+        dots[current].classList.remove('active');
+        current = idx;
+        slides[current].classList.add('active');
+        dots[current].classList.add('active');
+    }
+    function next() {
+        goTo((current + 1) % slides.length);
+    }
+    function restartTimer() {
+        clearInterval(timer);
+        timer = setInterval(next, 3800);
+    }
+    restartTimer();
+    slider.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        isDragging = true;
+        isHorizontal = null;
+        didSwipe = false;
+        clearInterval(timer);
+    }, { passive: true });
+    slider.addEventListener('touchmove', e => {
+        if (!isDragging)
+            return;
+        const diffX = startX - e.touches[0].clientX;
+        const diffY = startY - e.touches[0].clientY;
+        if (isHorizontal === null) {
+            isHorizontal = Math.abs(diffX) > Math.abs(diffY);
+        }
+        if (isHorizontal) {
+            if (Math.abs(diffX) > 8)
+                didSwipe = true;
+            e.preventDefault();
+        }
+    }, { passive: false });
+    slider.addEventListener('touchend', e => {
+        if (!isDragging)
+            return;
+        isDragging = false;
+        if (isHorizontal) {
+            const diff = startX - e.changedTouches[0].clientX;
+            if (Math.abs(diff) > 40) {
+                if (diff > 0) {
+                    goTo((current + 1) % slides.length);
+                }
+                else {
+                    goTo((current - 1 + slides.length) % slides.length);
+                }
+            }
+        }
+        startX = 0;
+        startY = 0;
+        isHorizontal = null;
+        restartTimer();
+    });
+    slider.addEventListener('click', e => {
+        if (didSwipe) {
+            e.preventDefault();
+            e.stopPropagation();
+            didSwipe = false;
+        }
+    }, true);
+    dots.forEach((dot, idx) => {
+        dot.addEventListener('click', () => {
+            goTo(idx);
+            restartTimer();
+        });
+    });
+})();
+// ===== LUCIDE ICONS BOOTSTRAP =====
+(function () {
+    let _lucidePending = false;
+    function renderLucide() {
+        if (typeof lucide === 'undefined' || !lucide.createIcons)
+            return;
+        try {
+            lucide.createIcons({
+                attrs: { 'stroke-width': 1.75 }
+            });
+        }
+        catch (e) {
+            console.warn('lucide render error', e);
+        }
+    }
+    function scheduleRender() {
+        if (_lucidePending)
+            return;
+        _lucidePending = true;
+        requestAnimationFrame(() => {
+            _lucidePending = false;
+            renderLucide();
+        });
+    }
+    // Initial render — wait for Lucide UMD to load (deferred script)
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        if (typeof lucide !== 'undefined')
+            renderLucide();
+        else
+            window.addEventListener('load', renderLucide);
+    }
+    else {
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof lucide !== 'undefined')
+                renderLucide();
+            else
+                window.addEventListener('load', renderLucide);
+        });
+    }
+    // Watch for dynamically inserted <i data-lucide> elements
+    const mo = new MutationObserver((mutations) => {
+        var _a, _b;
+        for (const m of mutations) {
+            if (m.addedNodes && m.addedNodes.length) {
+                for (const n of m.addedNodes) {
+                    if (n.nodeType === 1 && (((_a = n.matches) === null || _a === void 0 ? void 0 : _a.call(n, 'i[data-lucide]')) || ((_b = n.querySelector) === null || _b === void 0 ? void 0 : _b.call(n, 'i[data-lucide]')))) {
+                        scheduleRender();
+                        return;
+                    }
+                }
+            }
+        }
+    });
+    if (document.body) {
+        mo.observe(document.body, { childList: true, subtree: true });
+    }
+    else {
+        document.addEventListener('DOMContentLoaded', () => {
+            mo.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+    // Expose for explicit calls if needed
+    window.renderLucide = scheduleRender;
+})();

@@ -62,8 +62,8 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.9"
-WEBAPP_RUNTIME_VERSION = "3C.19.6"
+BOT_BUILD = "3C.8.10"
+WEBAPP_RUNTIME_VERSION = "3C.19.7"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 

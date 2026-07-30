@@ -1,18 +1,16 @@
 /* Shared browser-side XSS and URL safety helpers for NEVO. */
 (function () {
     'use strict';
-
     function escHtml(value) {
-        return String(value ?? '')
+        return String(value !== null && value !== void 0 ? value : '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
     }
-
     function inlineJsArg(value) {
-        const json = JSON.stringify(String(value ?? ''))
+        const json = JSON.stringify(String(value !== null && value !== void 0 ? value : ''))
             .replace(/</g, '\u003c')
             .replace(/>/g, '\u003e')
             .replace(/&/g, '\u0026')
@@ -20,9 +18,8 @@
             .replace(/\u2029/g, '\u2029');
         return escHtml(json);
     }
-
     function escJs(value) {
-        return String(value ?? '')
+        return String(value !== null && value !== void 0 ? value : '')
             .replace(/\\/g, '\\\\')
             .replace(/'/g, "\\'")
             .replace(/"/g, '&quot;')
@@ -30,26 +27,24 @@
             .replace(/>/g, '\x3E')
             .replace(/\r?\n/g, ' ');
     }
-
     function escUrlPart(value) {
-        return encodeURIComponent(String(value ?? ''));
+        return encodeURIComponent(String(value !== null && value !== void 0 ? value : ''));
     }
-
     function safeHttpsUrl(value) {
-        if (!value) return '';
+        if (!value)
+            return '';
         try {
             const url = new URL(String(value), window.location.origin);
             return url.protocol === 'https:' ? url.href : '';
-        } catch (_) {
+        }
+        catch (_) {
             return '';
         }
     }
-
     function safeTelegramUsername(value) {
-        const username = String(value ?? '').replace(/^@/, '');
+        const username = String(value !== null && value !== void 0 ? value : '').replace(/^@/, '');
         return /^[A-Za-z0-9_]{5,32}$/.test(username) ? username : '';
     }
-
     Object.assign(window, {
         escHtml,
         inlineJsArg,
