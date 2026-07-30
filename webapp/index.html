@@ -7,122 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script id="nevo-mobile-blackbox">
-(function () {
-    'use strict';
-    var params;
-    try { params = new URLSearchParams(window.location.search); }
-    catch (_) { params = { get: function () { return ''; } }; }
-    if (params.get('debug') !== 'mobile') return;
-    var startedAt = Date.now();
-    var events = [];
-    var fetches = [];
-    var resourceErrors = [];
-    var originalFetch = window.fetch;
-    var panel = null;
-    var output = null;
-    var renderTimer = null;
 
-    function clean(value, depth) {
-        depth = Number(depth || 0);
-        if (depth > 3) return '[depth-limit]';
-        if (value === null || value === undefined) return value;
-        if (typeof value === 'string') return value.slice(0, 1200);
-        if (typeof value === 'number' || typeof value === 'boolean') return value;
-        if (value instanceof Error) return { name: String(value.name || ''), message: String(value.message || ''), stack: String(value.stack || '').slice(0, 1800) };
-        if (Array.isArray(value)) return value.slice(0, 30).map(function (item) { return clean(item, depth + 1); });
-        if (typeof value === 'object') {
-            var result = {};
-            Object.keys(value).slice(0, 40).forEach(function (key) {
-                if (/init.?data/i.test(key)) { result[key + '_length'] = String(value[key] || '').length; return; }
-                try { result[key] = clean(value[key], depth + 1); } catch (_) { result[key] = '[unreadable]'; }
-            });
-            return result;
-        }
-        return String(value).slice(0, 1200);
-    }
-
-    function mark(stage, data) {
-        events.push({ ms: Date.now() - startedAt, stage: String(stage || 'event'), data: clean(data || {}, 0) });
-        if (events.length > 300) events.shift();
-        scheduleRender();
-    }
-
-    window.NEVO_MOBILE_DEBUG = { mark: mark, getEvents: function () { return events.slice(); } };
-    window.addEventListener('error', function (event) { mark('window-error', { message: event.message, source: event.filename, line: event.lineno, column: event.colno, error: event.error }); });
-    window.addEventListener('unhandledrejection', function (event) { mark('unhandled-rejection', { reason: event.reason }); });
-    document.addEventListener('error', function (event) {
-        var target = event.target;
-        if (!target || target === window) return;
-        var entry = { ms: Date.now() - startedAt, tag: String(target.tagName || ''), source: String(target.src || target.href || target.currentSrc || '') };
-        resourceErrors.push(entry); mark('resource-error', entry);
-    }, true);
-
-    if (typeof originalFetch === 'function') {
-        window.fetch = function (input, options) {
-            var entry = { id: fetches.length + 1, ms: Date.now() - startedAt, method: String(options && options.method || 'GET').toUpperCase(), url: typeof input === 'string' ? input : String(input && input.url || input || ''), state: 'pending' };
-            fetches.push(entry); mark('fetch-start', entry);
-            var requestStartedAt = Date.now();
-            try {
-                return originalFetch.apply(this, arguments).then(function (response) {
-                    entry.state = 'fulfilled'; entry.status = response.status; entry.ok = response.ok; entry.duration_ms = Date.now() - requestStartedAt; mark('fetch-response', entry); return response;
-                }, function (error) {
-                    entry.state = 'rejected'; entry.duration_ms = Date.now() - requestStartedAt; entry.error = clean(error, 0); mark('fetch-rejected', entry); throw error;
-                });
-            } catch (error) {
-                entry.state = 'throw'; entry.duration_ms = Date.now() - requestStartedAt; entry.error = clean(error, 0); mark('fetch-throw', entry); throw error;
-            }
-        };
-    }
-
-    function stateOf(id) {
-        var el = document.getElementById(id);
-        if (!el) return null;
-        var style = null; try { style = window.getComputedStyle(el); } catch (_) {}
-        return { display: style ? style.display : '', visibility: style ? style.visibility : '', class_name: String(el.className || ''), text: String(el.textContent || '').trim().slice(0, 500) };
-    }
-
-    function snapshot() {
-        var webApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-        var resources = [];
-        try {
-            resources = performance.getEntriesByType('resource').map(function (entry) { return { name: String(entry.name || ''), duration: Math.round(Number(entry.duration || 0)), transfer_size: Number(entry.transferSize || 0) }; }).filter(function (entry) { return /(?:\.js|public-catalog|verify-seller|superadmin-data|favorites|my-orders)/.test(entry.name); }).slice(-80);
-        } catch (_) {}
-        return {
-            diagnostic: 'actual-marketplace-blackbox-1.0', generated_at: new Date().toISOString(), elapsed_ms: Date.now() - startedAt,
-            href_without_hash: location.origin + location.pathname + location.search, user_agent: navigator.userAgent, ready_state: document.readyState, online: navigator.onLine,
-            build: document.body && document.body.dataset ? document.body.dataset.build || null : null, html_classes: document.documentElement.className,
-            telegram: { sdk: Boolean(webApp), platform: webApp ? String(webApp.platform || '') : '', version: webApp ? String(webApp.version || '') : '', init_data_length: webApp ? String(webApp.initData || '').length : 0, user_id: webApp && webApp.initDataUnsafe && webApp.initDataUnsafe.user ? String(webApp.initDataUnsafe.user.id || '') : null },
-            functions: { apiFetch: typeof window.apiFetch, apiJson: typeof window.apiJson, getTelegramInitData: typeof window.getTelegramInitData, startMarketplace: typeof window.startMarketplace, retryMarketplaceData: typeof window.retryMarketplaceData, openProfile: typeof window.openProfile },
-            data: { catalog_count: Array.isArray(window._catalog) ? window._catalog.length : null },
-            ui: { splash: stateOf('nevoBootSplash'), home_picks: stateOf('homePicks'), profile_page: stateOf('profilePage'), profile_name: stateOf('profileName'), profile_username: stateOf('profileUsername'), seller_block: stateOf('profileSellerBlock'), superadmin_block: stateOf('profileSuperAdminBlock'), category_counts: ['Clothes','Shoes','Beauty','Accessories','Perfume'].map(function (name) { var el = document.getElementById('catCount' + name); return { name: name, text: el ? String(el.textContent || '') : null, class_name: el ? String(el.className || '') : null }; }) },
-            fetches: fetches.slice(-100), resource_errors: resourceErrors.slice(-50), resource_timings: resources, events: events.slice(-200)
-        };
-    }
-
-    function render() { ensurePanel(); if (output) output.textContent = JSON.stringify(snapshot(), null, 2); }
-    function scheduleRender() { if (renderTimer !== null) return; renderTimer = window.setTimeout(function () { renderTimer = null; render(); }, 100); }
-    function copyText(text, button) {
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () {});
-        var textarea = document.createElement('textarea'); textarea.value = text; textarea.style.position = 'fixed'; textarea.style.left = '-9999px'; document.body.appendChild(textarea); textarea.select(); try { document.execCommand('copy'); } catch (_) {} textarea.remove(); if (button) button.textContent = 'Скопировано';
-    }
-    function ensurePanel() {
-        if (panel || !document.body) return;
-        panel = document.createElement('section'); panel.id = 'nevoActualBlackbox';
-        panel.innerHTML = '<div style="display:flex;gap:7px;align-items:center;margin-bottom:8px"><strong style="flex:1">NEVO BLACK BOX</strong><button type="button" id="nevoDebugRefresh">Обновить</button><button type="button" id="nevoDebugCopy">Скопировать</button><button type="button" id="nevoDebugClose">×</button></div><pre id="nevoDebugOutput"></pre>';
-        panel.style.cssText = 'position:fixed;z-index:2147483647;inset:8px;background:#080b14;color:#d9fbe5;border:2px solid #65e6a5;border-radius:14px;padding:10px;font:11px/1.35 Menlo,Consolas,monospace;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 12px 40px rgba(0,0,0,.5)'; document.body.appendChild(panel);
-        output = document.getElementById('nevoDebugOutput'); output.style.cssText = 'white-space:pre-wrap;word-break:break-word;margin:0';
-        Array.prototype.forEach.call(panel.querySelectorAll('button'), function (button) { button.style.cssText = 'border:0;border-radius:8px;padding:7px 9px;background:#293249;color:#fff;font-weight:700'; });
-        document.getElementById('nevoDebugRefresh').onclick = render;
-        document.getElementById('nevoDebugCopy').onclick = function () { copyText(JSON.stringify(snapshot(), null, 2), this); };
-        document.getElementById('nevoDebugClose').onclick = function () { panel.style.display = 'none'; document.getElementById('nevoDebugReopen').style.display = 'block'; };
-        var reopen = document.createElement('button'); reopen.id = 'nevoDebugReopen'; reopen.textContent = 'DBG'; reopen.style.cssText = 'position:fixed;z-index:2147483647;right:8px;top:70px;border:0;border-radius:999px;padding:10px;background:#080b14;color:#65e6a5;font-weight:900;display:none'; reopen.onclick = function () { panel.style.display = 'block'; reopen.style.display = 'none'; render(); }; document.body.appendChild(reopen);
-        render();
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensurePanel, { once: true }); else ensurePanel();
-    window.setInterval(render, 1000); mark('blackbox-installed', { href: location.href });
-})();
-</script>
     <script async src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
 <script id="nevo-legacy-polyfills">
@@ -434,21 +319,21 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.19.9">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.19.9">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.20.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки
 (function () {
@@ -479,7 +364,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.19.9-order-history-migration-runtime">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.20.0-production-stability-runtime">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -1440,13 +1325,14 @@
             </button>
         </div>
 
-    <script src="./js/config.js?v=3C.19.9"></script>
-<script src="./js/security.js?v=3C.19.9"></script>
-<script src="./js/api-client.js?v=3C.19.9"></script>
-<script src="./js/telegram-auth.js?v=3C.19.9"></script>
-<script src="./js/runtime-stability.js?v=3C.19.9"></script>
-<script src="./js/nevo-icons.js?v=3C.19.9"></script>
-<script src="./js/marketplace-app.js?v=3C.19.9"></script>
+    <script src="./js/config.js?v=3C.20.0"></script>
+<script src="./js/security.js?v=3C.20.0"></script>
+<script src="./js/api-client.js?v=3C.20.0"></script>
+<script src="./js/telegram-auth.js?v=3C.20.0"></script>
+<script src="./js/runtime-stability.js?v=3C.20.0"></script>
+<script src="./js/nevo-icons.js?v=3C.20.0"></script>
+<script src="./js/storage-migrations.js?v=3C.20.0"></script>
+<script src="./js/marketplace-app.js?v=3C.20.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

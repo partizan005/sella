@@ -62,8 +62,8 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.13"
-WEBAPP_RUNTIME_VERSION = "3C.19.9"
+BOT_BUILD = "3C.9.0"
+WEBAPP_RUNTIME_VERSION = "3C.20.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 
@@ -80,7 +80,6 @@ def build_marketplace_url(**params):
 
 WEBAPP_ENTRY_URL = build_marketplace_url()
 SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
-DIAGNOSTICS_WEBAPP_URL = "https://sella-chi.vercel.app/diagnostics.html?v=1.1.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки NEVO\n\n"
@@ -1376,21 +1375,6 @@ async def successful_payment(message: Message):
 		)
 
 
-@dp.message(Command("appdebug"))
-async def open_marketplace_mobile_debug(message: Message):
-	if message.from_user.id != ADMIN_CHAT_ID:
-		return
-	await message.answer(
-		"🧪 Чёрный ящик marketplace\n\nОткройте на проблемном телефоне, подождите 25 секунд, затем нажмите «Скопировать».",
-		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-			InlineKeyboardButton(
-				text="🧪 Открыть настоящий marketplace",
-				web_app=WebAppInfo(url=build_marketplace_url(debug="mobile", source="appdebug")),
-			)
-		]])
-	)
-
-
 @dp.message(Command("app"))
 async def open_fresh_marketplace(message: Message):
 	await message.answer(
@@ -1399,22 +1383,6 @@ async def open_fresh_marketplace(message: Message):
 			InlineKeyboardButton(
 				text="🛍 Открыть NEVO",
 				web_app=WebAppInfo(url=build_marketplace_url(source="app_command")),
-			)
-		]])
-	)
-
-
-@dp.message(Command("diag"))
-async def nevo_runtime_diagnostics(message: Message):
-	if message.from_user.id != ADMIN_CHAT_ID:
-		return
-	await message.answer(
-		"🧪 Диагностика NEVO\n\n"
-		"Откройте эту страницу на проблемном устройстве и скопируйте результат.",
-		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-			InlineKeyboardButton(
-				text="🧪 Открыть диагностику",
-				web_app=WebAppInfo(url=DIAGNOSTICS_WEBAPP_URL),
 			)
 		]])
 	)

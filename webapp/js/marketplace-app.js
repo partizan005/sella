@@ -10,14 +10,6 @@ let marketplaceLastRecoveryAt = 0;
 let marketplaceCatalogReady = false;
 let marketplaceCatalogError = null;
 
-function marketplaceDebugMark(stage, data) {
-    try {
-        if (window.NEVO_MOBILE_DEBUG && typeof window.NEVO_MOBILE_DEBUG.mark === 'function')
-            window.NEVO_MOBILE_DEBUG.mark(stage, data || {});
-    }
-    catch (_) { }
-}
-marketplaceDebugMark('marketplace-script-start', { readyState: document.readyState });
 
 function marketplaceSleep(ms) {
     return new Promise(resolve => window.setTimeout(resolve, Math.max(0, Number(ms) || 0)));
@@ -252,9 +244,21 @@ setTimeout(async () => {
         console.error('[heartbeat] init', e);
     }
 }, 500);
-const ORDER_HISTORY_STORAGE_KEY = 'nevo_order_history_v1';
-const CART_STORAGE_KEY = 'nevo_cart_v1';
-const FAVORITES_STORAGE_KEY = 'nevo_favorites_v1';
+if (!window.NEVO_STORAGE) {
+    throw new Error('NEVO storage migrations module is unavailable');
+}
+const ORDER_HISTORY_STORAGE_KEY = window.NEVO_STORAGE.KEYS.orderHistory;
+const CART_STORAGE_KEY = window.NEVO_STORAGE.KEYS.cart;
+const FAVORITES_STORAGE_KEY = window.NEVO_STORAGE.KEYS.favorites;
+const NOTIFICATION_SEEN_KEY = window.NEVO_STORAGE.KEYS.seenNotifications;
+const FILTERS_KEY = window.NEVO_STORAGE.KEYS.filters;
+const PENDING_CHECKOUT_KEY = window.NEVO_STORAGE.KEYS.pendingCheckout;
+const normalizeOrderHistoryStatus = window.NEVO_STORAGE.normalizeOrderHistoryStatus;
+const isOrderHistoryDoneStatus = window.NEVO_STORAGE.isOrderHistoryDoneStatus;
+const normalizeOrderHistoryItems = window.NEVO_STORAGE.normalizeOrderHistoryItems;
+const normalizeOrderHistoryGroup = window.NEVO_STORAGE.normalizeOrderHistoryGroup;
+const normalizeOrderHistoryCollection = window.NEVO_STORAGE.normalizeOrderHistoryCollection;
+const getOrderHistorySummary = window.NEVO_STORAGE.getOrderHistorySummary;
 let favorites = [];
 function readCachedFavorites() {
     try {
@@ -610,119 +614,16 @@ let currentProduct = null;
 let selectedSize = null;
 let selectedColor = null;
 let orderHistory = [];
-function normalizeOrderHistoryStatus(status) {
-    const value = String(status || '').trim();
-    const map = {
-        'pending': '📦 В сборке',
-        'Принят': '📦 В сборке',
-        '✅ Принят': '📦 В сборке',
-        'accepted': '📦 В сборке',
-        'assembly': '📦 В сборке',
-        '📦 В сборке': '📦 В сборке',
-        'shipped': '🚚 Отправлен',
-        'Отправлен': '🚚 Отправлен',
-        '🚚 Отправлен': '🚚 Отправлен',
-        'done': '✔️ Выполнен',
-        'Выполнен': '✔️ Выполнен',
-        '✔️ Выполнен': '✔️ Выполнен',
-        'cancelled': '❌ Отменён',
-        'Отменён': '❌ Отменён',
-        '❌ Отменён': '❌ Отменён'
-    };
-    return map[value] || value || '📦 В сборке';
-}
-function isOrderHistoryDoneStatus(status) {
-    const normalized = normalizeOrderHistoryStatus(status);
-    return normalized === '✔️ Выполнен' || normalized === '❌ Отменён';
-}
-function normalizeOrderHistoryItems(items) {
-    if (!Array.isArray(items))
-        return [];
-    return items
-        .filter(item => item && typeof item === 'object')
-        .map(item => Object.assign({}, item, {
-        name: item.name || 'Товар',
-        qty: Number(item.qty) || 1,
-        price: Number(item.price) || 0
-    }));
-}
-function normalizeOrderHistoryGroup(entry, index = 0) {
-    if (!entry || typeof entry !== 'object')
-        return null;
-    let subOrders = [];
-    if (Array.isArray(entry.subOrders)) {
-        subOrders = entry.subOrders
-            .filter(sub => sub && typeof sub === 'object')
-            .map((sub, subIndex) => {
-            const items = normalizeOrderHistoryItems(sub.items);
-            const status = normalizeOrderHistoryStatus(sub.status || sub.rawStatus);
-            return Object.assign({}, sub, {
-                id: String(sub.id || entry.id || `legacy_${index}_${subIndex}`),
-                shopName: sub.shopName || sub.shop_name || 'Магазин',
-                items,
-                total: Number(sub.total) || items.reduce((sum, item) => sum + item.price * item.qty, 0),
-                status,
-                rawStatus: sub.rawStatus || sub.status || ''
-            });
-        });
-    }
-    if (!subOrders.length) {
-        const items = normalizeOrderHistoryItems(entry.items);
-        const status = normalizeOrderHistoryStatus(entry.status || entry.rawStatus);
-        const firstItem = items[0] || {};
-        subOrders = [{
-                id: String(entry.id || entry.order_id || `legacy_${index}`),
-                sellerId: entry.sellerId || entry.seller_id || null,
-                shopName: entry.shopName || entry.shop_name || firstItem.shopName || firstItem.shop_name || 'Магазин',
-                items,
-                total: Number(entry.total) || items.reduce((sum, item) => sum + item.price * item.qty, 0),
-                status,
-                rawStatus: entry.rawStatus || entry.status || ''
-            }];
-    }
-    if (!subOrders.length)
-        return null;
-    const totalAmount = Number(entry.totalAmount) || subOrders.reduce((sum, sub) => sum + (Number(sub.total) || 0), 0);
-    const flattenedItems = subOrders.reduce((result, sub) => result.concat(sub.items || []), []);
-    const allDone = subOrders.every(sub => isOrderHistoryDoneStatus(sub.status));
-    const id = String(entry.id || entry.order_id || subOrders[0].id || `legacy_${index}`);
-    const status = subOrders.length === 1 ? subOrders[0].status : 'mixed';
-    return Object.assign({}, entry, {
-        checkoutId: entry.checkoutId || entry.checkout_id || null,
-        createdAt: entry.createdAt || entry.created_at || '',
-        name: entry.name || entry.buyer_name || '',
-        phone: entry.phone || entry.buyer_phone || '',
-        address: entry.address || entry.buyer_address || '',
-        deliveryMethod: entry.deliveryMethod || entry.delivery_method || null,
-        paymentMethod: entry.paymentMethod || entry.payment_method || null,
-        subOrders,
-        totalAmount,
-        shopCount: subOrders.length,
-        allDone,
-        id,
-        items: flattenedItems,
-        total: totalAmount,
-        status,
-        summary: entry.summary || getOrderHistorySummary(flattenedItems)
-    });
-}
-function normalizeOrderHistoryCollection(value) {
-    if (!Array.isArray(value))
-        return [];
-    return value
-        .map((entry, index) => normalizeOrderHistoryGroup(entry, index))
-        .filter(Boolean);
-}
 function loadOrderHistory() {
     try {
-        const stored = localStorage.getItem(ORDER_HISTORY_STORAGE_KEY);
-        const parsed = stored ? JSON.parse(stored) : [];
+        const parsed = window.NEVO_STORAGE.readJson(localStorage, ORDER_HISTORY_STORAGE_KEY, []);
         const normalized = normalizeOrderHistoryCollection(parsed);
         orderHistory = normalized;
         if (JSON.stringify(parsed) !== JSON.stringify(normalized))
             localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(normalized));
     }
-    catch (e) {
+    catch (error) {
+        console.error('[order-history] load failed:', error);
         orderHistory = [];
     }
     queueMicrotask(updateNotificationBadge);
@@ -747,9 +648,6 @@ function formatOrderHistoryDate(value) {
         hour: '2-digit',
         minute: '2-digit'
     });
-}
-function getOrderHistorySummary(items) {
-    return (items || []).map(item => `${item.name} × ${item.qty}`).join(', ');
 }
 function getStatusClass(status) {
     if (!status)
@@ -780,7 +678,7 @@ function switchOrderTab(tab) {
     }
     renderOrderHistory();
 }
-function renderOrderHistory() {
+function renderOrderHistoryUnsafe() {
     const container = document.getElementById('orderTabContent');
     if (!container)
         return;
@@ -910,6 +808,31 @@ function renderOrderHistory() {
     if (window.lucide)
         lucide.createIcons();
 }
+function renderOrderHistoryFailure(container, error) {
+    console.error('[order-history] render isolated:', error);
+    container.innerHTML = `
+        <div class="order-history-error" role="status">
+            <div class="order-history-error__icon" aria-hidden="true">!</div>
+            <div class="order-history-error__title">Не удалось загрузить историю заказов</div>
+            <div class="order-history-error__text">Каталог и остальные разделы продолжают работать.</div>
+            <button type="button" class="order-history-error__retry" onclick="retryOrderHistoryRender()">Повторить</button>
+        </div>`;
+}
+function retryOrderHistoryRender() {
+    loadOrderHistory();
+    renderOrderHistory();
+}
+function renderOrderHistory() {
+    const container = document.getElementById('orderTabContent');
+    if (!container)
+        return;
+    try {
+        renderOrderHistoryUnsafe();
+    }
+    catch (error) {
+        renderOrderHistoryFailure(container, error);
+    }
+}
 function resolveReviewProductId(item) {
     const directId = String((item === null || item === void 0 ? void 0 : item.id) || (item === null || item === void 0 ? void 0 : item.product_id) || '').trim();
     if (directId)
@@ -990,9 +913,21 @@ function openProductDirect(productId) {
         }
     }
 }
+let storageMigrationResult = { ok: false, repaired: [], backups: [], error: 'not-started' };
+try {
+    storageMigrationResult = window.NEVO_STORAGE.runMigrations(window.localStorage);
+}
+catch (error) {
+    storageMigrationResult = { ok: false, repaired: [], backups: [], error: String(error && error.message ? error.message : error) };
+}
+if (!storageMigrationResult.ok) {
+    console.warn('[storage] migration unavailable:', storageMigrationResult.error);
+}
+else if (storageMigrationResult.repaired.length || storageMigrationResult.backups.length) {
+    console.info('[storage] migration completed', storageMigrationResult);
+}
 loadOrderHistory();
 loadCart();
-const NOTIFICATION_SEEN_KEY = 'nevo_seen_order_notifications_v1';
 function getNotificationOrderKey(order) {
     return String((order === null || order === void 0 ? void 0 : order.id) || (order === null || order === void 0 ? void 0 : order.order_id) || (order === null || order === void 0 ? void 0 : order.createdAt) || (order === null || order === void 0 ? void 0 : order.created_at) || '');
 }
@@ -1272,7 +1207,6 @@ function openCart() {
     renderCart();
 }
 async function openProfile() {
-    marketplaceDebugMark('profile-enter');
     currentCategory = null;
     currentProduct = null;
     updatePage('profilePage');
@@ -1293,7 +1227,6 @@ async function openProfile() {
     const profileInitData = telegramContext.initData
         || getTelegramInitData()
         || await waitForTelegramSession({ timeoutMs: 12000, intervalMs: 80 });
-    marketplaceDebugMark('profile-telegram-context', { initDataLength: String(profileInitData || "").length, userId: telegramContext.userId || null, webApp: Boolean(telegramContext.webApp) });
     const tgU = getTelegramUser() || telegramContext.user;
     if (tgU) {
         const nameEl = document.getElementById('profileName');
@@ -1327,12 +1260,10 @@ async function openProfile() {
             method: 'POST',
             json: { init_data: profileInitData }
         }, 2);
-        marketplaceDebugMark('profile-backend-start');
         const [sellerResult, superadminResult] = await Promise.allSettled([
             sellerTask,
             superadminTask
         ]);
-        marketplaceDebugMark('profile-backend-settled', { sellerStatus: sellerResult.status, superadminStatus: superadminResult.status });
         let verifiedByBackend = false;
         let verifiedTelegramId = null;
         if (sellerResult.status === 'fulfilled') {
@@ -1833,7 +1764,7 @@ function openSellerLink(type) {
     const seller = window._currentSellerProfile;
     let url = '';
     if (type === 'admin')
-        url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.6';
+        url = 'https://sella-chi.vercel.app/admin.html?v=3C.20.0';
     else if (type === 'shop') {
         window._shopSlug = (seller === null || seller === void 0 ? void 0 : seller.slug) || '';
         const heroSlider = document.getElementById('heroSlider');
@@ -1843,9 +1774,9 @@ function openSellerLink(type) {
         return;
     }
     else if (type === 'add')
-        url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.6#add-product';
+        url = 'https://sella-chi.vercel.app/admin.html?v=3C.20.0#add-product';
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.19.6';
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.20.0';
     if (url) {
         window.location.href = url;
     }
@@ -2320,12 +2251,9 @@ if (startParam === null || startParam === void 0 ? void 0 : startParam.startsWit
         tsb.style.display = 'none';
 }
 async function bootstrapMarketplace(options = {}) {
-    marketplaceDebugMark('bootstrap-enter', { options: options });
     await waitForMarketplaceDom();
-    marketplaceDebugMark('bootstrap-dom-ready', { readyState: document.readyState });
     setMarketplaceLoadingState(true, 'ЗАГРУЖАЕМ КАТАЛОГ');
     renderCatalogSkeleton();
-    marketplaceDebugMark('bootstrap-skeleton-rendered');
     const telegramTask = getMarketplaceTelegramContext({
         force: Boolean(options.forceSession),
         timeoutMs: 12000
@@ -2334,15 +2262,12 @@ async function bootstrapMarketplace(options = {}) {
     const favoritesTask = telegramTask
         .then(() => loadFavorites())
         .catch(error => console.warn('[marketplace] favorites bootstrap skipped:', error));
-    marketplaceDebugMark('bootstrap-tasks-created');
     const results = await Promise.allSettled([catalogTask, telegramTask, favoritesTask]);
-    marketplaceDebugMark('bootstrap-tasks-settled', { statuses: results.map(result => result.status) });
     const catalogResult = results[0];
     if (catalogResult.status === 'rejected') {
         console.error('[marketplace] catalog bootstrap failed:', catalogResult.reason);
     }
     setMarketplaceLoadingState(false);
-    marketplaceDebugMark('bootstrap-complete', { catalogReady: marketplaceCatalogReady, catalogCount: Array.isArray(window._catalog) ? window._catalog.length : null });
     const pageParam = new URLSearchParams(window.location.search).get('page');
     if (pageParam === 'profile') {
         openProfile();
@@ -2424,7 +2349,6 @@ function scheduleMarketplaceRecovery(reason) {
 }
 
 window.retryMarketplaceData = retryMarketplaceData;
-marketplaceDebugMark('boot-scheduled', { readyState: document.readyState });
 window.NEVO_MARKETPLACE_BOOT = waitForMarketplaceDom()
     .then(() => startMarketplace({ forceSession: true }));
 
@@ -2930,27 +2854,22 @@ function totalStock(item) {
 }
 async function loadCatalog(options = {}) {
     var _a, _b, _c;
-    marketplaceDebugMark('catalog-enter', { options: options });
     const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
     const catalogPath = shopSlug
         ? `/public-catalog?shop=${encodeURIComponent(String(shopSlug))}`
         : '/public-catalog';
     let catalogPayload;
     try {
-        marketplaceDebugMark('catalog-fetch-start', { path: catalogPath, apiFetchType: typeof apiFetch });
         const catalogResponse = await apiFetch(catalogPath, {
             method: 'GET',
             timeoutMs: 15000
         });
-        marketplaceDebugMark('catalog-fetch-response', { status: catalogResponse.status, ok: catalogResponse.ok });
         catalogPayload = await catalogResponse.json();
-        marketplaceDebugMark('catalog-json-parsed', { ok: catalogPayload && catalogPayload.ok, products: catalogPayload && Array.isArray(catalogPayload.products) ? catalogPayload.products.length : null, variants: catalogPayload && Array.isArray(catalogPayload.variants) ? catalogPayload.variants.length : null });
         if (!catalogResponse.ok || !(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.ok)) {
             throw new Error((catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.error) || `HTTP ${catalogResponse.status}`);
         }
     }
     catch (catalogError) {
-        marketplaceDebugMark('catalog-fetch-error', { error: catalogError });
         console.error('public catalog load failed:', catalogError);
         window._catalog = [];
         window._variantInventoryUnavailable = true;
@@ -3003,7 +2922,6 @@ async function loadCatalog(options = {}) {
         return Object.assign(Object.assign({}, item), { category: normalizeCategory(item.category), variants: variantsByProduct.get(String(item.id)) || [], _variantsLoaded: variantsLoaded, pickup_city: s.pickup_city || null, pickup_address: s.pickup_address || null });
     });
     window._catalog = normalized;
-    marketplaceDebugMark('catalog-normalized', { count: normalized.length });
     syncCartWithCatalog();
     window._products = window._products || {};
     window._products.clothes = normalized.filter(item => item.category === 'clothes');
@@ -3011,11 +2929,8 @@ async function loadCatalog(options = {}) {
     window._products.shoes = normalized.filter(item => item.category === 'shoes');
     window._products.accessories = normalized.filter(item => item.category === 'accessories');
     window._products.perfume = normalized.filter(item => item.category === 'perfume');
-    marketplaceDebugMark('catalog-render-start', { count: normalized.length });
     renderCategoryCounts();
-    marketplaceDebugMark('catalog-counts-rendered');
     renderHomePicks(normalized);
-    marketplaceDebugMark('catalog-picks-rendered');
     // Скрываем категории без товаров если открыт конкретный магазин
     if (window._shopSlug) {
         const hasClothes = normalized.some(i => i.category === 'clothes');
@@ -3138,7 +3053,6 @@ async function loadCatalog(options = {}) {
     return normalized;
 }
 // === ФИЛЬТРЫ КАТАЛОГА ===
-const FILTERS_KEY = 'nevo_catalog_filters_v1';
 let activeFilters = (() => {
     try {
         const s = JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}');
@@ -5678,7 +5592,6 @@ function closeOrderSuccess() {
         screen.style.display = 'none';
     openProfile();
 }
-const PENDING_CHECKOUT_KEY = 'nevo_pending_checkout_v1';
 const PENDING_CHECKOUT_TTL_MS = 30 * 60 * 1000;
 function createCheckoutUuid() {
     var _a;

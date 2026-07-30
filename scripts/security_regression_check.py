@@ -126,7 +126,7 @@ if "function sleep(ms)" not in runtime_stability_text:
     violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
 if 'id="nevo-critical-runtime-fallback"' not in index_text:
     violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
-if 'data-build="3C.19.9-order-history-migration-runtime"' not in index_html_text:
+if 'data-build="3C.20.0-production-stability-runtime"' not in index_html_text:
     violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
 
 bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
@@ -167,7 +167,7 @@ for required in ("queueMicrotask", "Promise.allSettled", "Array.prototype.flatMa
         violations.append(f"Stage 12.3.7: required mobile polyfill missing: {required}")
 if '<script async src="https://telegram.org/js/telegram-web-app.js"></script>' not in index_html_text:
     violations.append("Stage 12.3.7: Telegram SDK still blocks mobile HTML parsing")
-if './js/marketplace-app.js?v=3C.19.9' not in index_html_text:
+if './js/marketplace-app.js?v=3C.20.0' not in index_html_text:
     violations.append("Stage 12.3.7: versioned marketplace bundle is missing")
 for label, source in critical_mobile_files.items():
     if '?.' in source or '??' in source:
@@ -176,14 +176,6 @@ if "typeof AbortController === 'function'" not in critical_mobile_files["webapp/
     violations.append("Stage 12.3.7: API client still requires AbortController")
 if vercel_text and '"/css/(.*)"' not in vercel_text:
     violations.append("Stage 12.3.7: Vercel CSS cache isolation is missing")
-
-# Temporary admin-only black-box instrumentation for the actual buyer page.
-if 'id="nevo-mobile-blackbox"' not in index_html_text:
-    violations.append("Mobile black box: early inline collector is missing")
-if "marketplaceDebugMark('catalog-fetch-start'" not in marketplace_app_text:
-    violations.append("Mobile black box: catalog markers are missing")
-if '@dp.message(Command("appdebug"))' not in bot_runtime_text:
-    violations.append("Mobile black box: /appdebug command is missing")
 
 # Stage 12.3.8: remote data must load behind visible skeletons and recover
 # from an early empty Telegram context or a transient mobile request failure.
@@ -219,21 +211,55 @@ if 'class="home-category-count is-skeleton"' not in index_html_text:
 if 'class="home-pick-skeleton"' not in index_html_text:
     violations.append("Stage 12.3.8: home product skeleton is missing from initial HTML")
 
-# Stage 12.3.9: stale local order-history entries from the legacy flat format
-# must never abort the entire buyer bundle before public catalog startup.
+# Stage 12.4: production cleanup, versioned local-storage migrations and
+# an isolated order-history error boundary.
+storage_migrations_path = WEBAPP / "js" / "storage-migrations.js"
+storage_migrations_text = storage_migrations_path.read_text(encoding="utf-8", errors="replace") if storage_migrations_path.exists() else ""
+storage_regression_path = ROOT / "scripts" / "storage_migration_regression_check.js"
+
+for forbidden in (
+    'id="nevo-mobile-blackbox"',
+    "NEVO_MOBILE_DEBUG",
+    "marketplaceDebugMark(",
+):
+    if forbidden in index_html_text or forbidden in marketplace_app_text:
+        violations.append(f"Stage 12.4 temporary mobile diagnostics remain: {forbidden}")
+for forbidden in (
+    '@dp.message(Command("appdebug"))',
+    '@dp.message(Command("diag"))',
+    "DIAGNOSTICS_WEBAPP_URL",
+):
+    if forbidden in bot_runtime_text:
+        violations.append(f"Stage 12.4 temporary bot diagnostics remain: {forbidden}")
+if (WEBAPP / "diagnostics.html").exists():
+    violations.append("Stage 12.4: diagnostics.html remains in production")
+
 for required in (
-    "function normalizeOrderHistoryGroup(entry, index = 0)",
+    "STORAGE_SCHEMA_KEY = 'nevo_storage_schema_version'",
+    "STORAGE_SCHEMA_VERSION = 2",
+    "function runMigrations(storage)",
     "function normalizeOrderHistoryCollection(value)",
-    "orderHistory = normalizeOrderHistoryCollection(orderHistory);",
-    "const subOrders = Array.isArray(group.subOrders) ? group.subOrders : [];",
+    "function backupRawValue(storage, key, rawValue, reason)",
+):
+    if required not in storage_migrations_text:
+        violations.append(f"Stage 12.4 storage migration module missing: {required}")
+for required in (
+    "window.NEVO_STORAGE.runMigrations(window.localStorage)",
+    "function renderOrderHistoryUnsafe()",
+    "function renderOrderHistoryFailure(container, error)",
+    "function retryOrderHistoryRender()",
     "subOrders: [subOrder]",
 ):
     if required not in marketplace_app_text:
-        violations.append(f"Stage 12.3.9 order-history migration missing: {required}")
+        violations.append(f"Stage 12.4 buyer stability guard missing: {required}")
 if "const subOrdersHtml = group.subOrders.map" in marketplace_app_text:
-    violations.append("Stage 12.3.9: unsafe legacy order-history render returned")
-if 'data-build="3C.19.9-order-history-migration-runtime"' not in index_html_text:
-    violations.append("Stage 12.3.9: buyer runtime version marker is missing")
+    violations.append("Stage 12.4: unsafe group.subOrders.map returned")
+if not storage_regression_path.exists():
+    violations.append("Stage 12.4: permanent storage migration regression test is missing")
+if 'data-build="3C.20.0-production-stability-runtime"' not in index_html_text:
+    violations.append("Stage 12.4: production stability runtime marker is missing")
+if './js/storage-migrations.js?v=3C.20.0' not in index_html_text:
+    violations.append("Stage 12.4: storage migration module is not loaded before buyer runtime")
 
 # Stage 12.3.4: buyer startup must remain independent from optional Telegram
 # capabilities and from the asynchronous favorites request.
