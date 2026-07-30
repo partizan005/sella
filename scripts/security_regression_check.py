@@ -112,10 +112,10 @@ if "'/verify-seller'" not in index_text:
     violations.append("webapp/index.html: seller profile does not reuse verified seller backend")
 if "'/superadmin-data'" not in index_text:
     violations.append("webapp/index.html: superadmin profile control lacks backend verification")
-if "window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace()" not in index_text:
-    violations.append("Stage 12.3.5: marketplace boot promise is not exposed to runtime")
-if "maxTaskWaitMs: 9000" not in index_text or "hardBootTimeoutMs: 12000" not in index_text:
-    violations.append("Stage 12.3.5: mobile marketplace boot is not bounded")
+if "window.NEVO_MARKETPLACE_BOOT = waitForMarketplaceDom()" not in index_text:
+    violations.append("Stage 12.3.8: marketplace boot is not deferred until DOM readiness")
+if "sessionTimeoutMs: 700" not in index_text or "hardBootTimeoutMs: 1800" not in index_text:
+    violations.append("Stage 12.3.8: splash is still coupled to remote data loading")
 if "await Promise.race([" not in runtime_stability_text or "hard boot timeout; revealing application" not in runtime_stability_text:
     violations.append("Stage 12.3.5: runtime splash can hide the application indefinitely")
 if ".replaceAll('ё', 'е')" in index_text:
@@ -126,7 +126,7 @@ if "function sleep(ms)" not in runtime_stability_text:
     violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
 if 'id="nevo-critical-runtime-fallback"' not in index_text:
     violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
-if 'data-build="3C.19.7-legacy-runtime"' not in index_html_text:
+if 'data-build="3C.19.8-skeleton-runtime"' not in index_html_text:
     violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
 
 bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
@@ -167,7 +167,7 @@ for required in ("queueMicrotask", "Promise.allSettled", "Array.prototype.flatMa
         violations.append(f"Stage 12.3.7: required mobile polyfill missing: {required}")
 if '<script async src="https://telegram.org/js/telegram-web-app.js"></script>' not in index_html_text:
     violations.append("Stage 12.3.7: Telegram SDK still blocks mobile HTML parsing")
-if './js/marketplace-app.js?v=3C.19.7' not in index_html_text:
+if './js/marketplace-app.js?v=3C.19.8' not in index_html_text:
     violations.append("Stage 12.3.7: versioned marketplace bundle is missing")
 for label, source in critical_mobile_files.items():
     if '?.' in source or '??' in source:
@@ -177,14 +177,48 @@ if "typeof AbortController === 'function'" not in critical_mobile_files["webapp/
 if vercel_text and '"/css/(.*)"' not in vercel_text:
     violations.append("Stage 12.3.7: Vercel CSS cache isolation is missing")
 
+# Stage 12.3.8: remote data must load behind visible skeletons and recover
+# from an early empty Telegram context or a transient mobile request failure.
+marketplace_css_text = (WEBAPP / "css" / "marketplace.css").read_text(encoding="utf-8", errors="replace")
+for required in (
+    "function renderCatalogSkeleton()",
+    "function loadCatalogWithRetry(options = {})",
+    "async function getMarketplaceTelegramContext(options = {})",
+    "function retryMarketplaceData()",
+    "function scheduleMarketplaceRecovery(reason)",
+    "document.addEventListener('visibilitychange'",
+    "loadCatalog({ throwOnError: true })",
+    "profilePage.classList.add('is-profile-loading')",
+):
+    if required not in marketplace_app_text:
+        violations.append(f"Stage 12.3.8 mobile orchestration missing: {required}")
+for forbidden in (
+    "const marketplaceTelegramContextPromise =",
+    "window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace().catch",
+):
+    if forbidden in marketplace_app_text:
+        violations.append(f"Stage 12.3.8 stale one-shot startup returned: {forbidden}")
+for required in (
+    ".home-pick-skeleton",
+    ".home-category-count.is-skeleton",
+    ".home-load-retry",
+    "#profilePage.is-profile-loading",
+):
+    if required not in marketplace_css_text:
+        violations.append(f"Stage 12.3.8 skeleton CSS missing: {required}")
+if 'class="home-category-count is-skeleton"' not in index_html_text:
+    violations.append("Stage 12.3.8: category counts do not render an initial skeleton")
+if 'class="home-pick-skeleton"' not in index_html_text:
+    violations.append("Stage 12.3.8: home product skeleton is missing from initial HTML")
+
 # Stage 12.3.4: buyer startup must remain independent from optional Telegram
 # capabilities and from the asynchronous favorites request.
 for required in (
     "let favorites = [];",
     "function getMarketplaceWebApp()",
-    "const marketplaceTelegramContextPromise =",
+    "async function getMarketplaceTelegramContext",
     "if (profileInitData) {",
-    "async function bootstrapMarketplace()",
+    "async function bootstrapMarketplace(options = {})",
     "syncAddToHomeAvailability();",
 ):
     if required not in index_text:
@@ -200,7 +234,7 @@ for forbidden in (
 
 favorites_declaration = index_text.find("let favorites = [];")
 favorites_loader = index_text.find("async function loadFavorites()")
-catalog_boot = index_text.find("window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace().catch")
+catalog_boot = index_text.find("window.NEVO_MARKETPLACE_BOOT = waitForMarketplaceDom()")
 if not (0 <= favorites_declaration < favorites_loader < catalog_boot):
     violations.append("Stage 12.3.4: favorites state is not initialized before concurrent startup")
 

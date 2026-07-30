@@ -1,18 +1,39 @@
 var _a;
 // ===== ИНИЦИАЛИЗАЦИЯ =====
-let tg = initTelegramWebApp({
-    expand: true,
-    disableVerticalSwipes: true,
-    hideBackButton: true
-});
-let tgUserId = getTelegramUserId();
-function getMarketplaceWebApp() {
-    var _a;
-    return ((_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.webApp) || tg || null;
+let tg = null;
+let tgUserId = null;
+let marketplaceTelegramContext = { initData: '', user: null, userId: null, webApp: null };
+let marketplaceTelegramContextInFlight = null;
+let marketplaceBootInFlight = null;
+let marketplaceRecoveryTimer = null;
+let marketplaceLastRecoveryAt = 0;
+let marketplaceCatalogReady = false;
+let marketplaceCatalogError = null;
+
+function marketplaceSleep(ms) {
+    return new Promise(resolve => window.setTimeout(resolve, Math.max(0, Number(ms) || 0)));
 }
+
+function waitForMarketplaceDom() {
+    if (document.readyState !== 'loading')
+        return Promise.resolve();
+    return new Promise(resolve => {
+        document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    });
+}
+
+function getMarketplaceWebApp() {
+    var _a, _b;
+    return ((_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.webApp)
+        || ((_b = window.Telegram) === null || _b === void 0 ? void 0 : _b.WebApp)
+        || tg
+        || null;
+}
+
 async function refreshMarketplaceTelegramContext(options = {}) {
+    const timeoutMs = Math.max(1000, Number(options.timeoutMs || 12000));
     const initData = getTelegramInitData()
-        || await waitForTelegramSession({ timeoutMs: options.timeoutMs || 8000 });
+        || await waitForTelegramSession({ timeoutMs, intervalMs: 80 });
     const currentWebApp = initTelegramWebApp({
         expand: true,
         disableVerticalSwipes: true,
@@ -23,17 +44,132 @@ async function refreshMarketplaceTelegramContext(options = {}) {
     tgUserId = getTelegramUserId();
     syncAddToHomeAvailability();
     return {
-        initData,
+        initData: initData || '',
         user: getTelegramUser(),
         userId: tgUserId,
         webApp: tg
     };
 }
-const marketplaceTelegramContextPromise = refreshMarketplaceTelegramContext({ timeoutMs: 8000 })
-    .catch(error => {
-    console.warn('[marketplace] Telegram session recovery failed:', error);
-    return { initData: '', user: null, userId: null, webApp: getMarketplaceWebApp() };
-});
+
+async function getMarketplaceTelegramContext(options = {}) {
+    const force = Boolean(options.force);
+    if (!force && marketplaceTelegramContext.initData)
+        return marketplaceTelegramContext;
+    if (marketplaceTelegramContextInFlight) {
+        const pendingContext = await marketplaceTelegramContextInFlight;
+        if (!force || pendingContext.initData)
+            return pendingContext;
+    }
+    marketplaceTelegramContextInFlight = refreshMarketplaceTelegramContext(options)
+        .then(context => {
+        if (context.initData || context.user || context.webApp)
+            marketplaceTelegramContext = context;
+        return context;
+    })
+        .catch(error => {
+        console.warn('[marketplace] Telegram context refresh failed:', error);
+        return marketplaceTelegramContext;
+    })
+        .finally(() => {
+        marketplaceTelegramContextInFlight = null;
+    });
+    return marketplaceTelegramContextInFlight;
+}
+
+function setMarketplaceLoadingState(isLoading, message = '') {
+    const root = document.documentElement;
+    root.classList.toggle('nevo-data-loading', Boolean(isLoading));
+    if (message && window.NEVO_RUNTIME && typeof window.NEVO_RUNTIME.setStatus === 'function')
+        window.NEVO_RUNTIME.setStatus(message);
+}
+
+function renderCatalogSkeleton() {
+    const picks = document.getElementById('homePicks');
+    if (picks) {
+        picks.innerHTML = `
+            <div class="home-pick-skeleton" aria-hidden="true">
+                <span class="home-pick-skeleton-media"></span>
+                <span class="home-pick-skeleton-line wide"></span>
+                <span class="home-pick-skeleton-line"></span>
+            </div>
+            <div class="home-pick-skeleton" aria-hidden="true">
+                <span class="home-pick-skeleton-media"></span>
+                <span class="home-pick-skeleton-line wide"></span>
+                <span class="home-pick-skeleton-line"></span>
+            </div>`;
+    }
+    ['Clothes', 'Shoes', 'Beauty', 'Accessories', 'Perfume'].forEach(name => {
+        const count = document.getElementById(`catCount${name}`);
+        if (!count)
+            return;
+        count.textContent = '';
+        count.classList.add('is-skeleton');
+    });
+}
+
+function clearCatalogSkeleton() {
+    ['Clothes', 'Shoes', 'Beauty', 'Accessories', 'Perfume'].forEach(name => {
+        const count = document.getElementById(`catCount${name}`);
+        if (count)
+            count.classList.remove('is-skeleton');
+    });
+}
+
+function renderCatalogRetry(error) {
+    clearCatalogSkeleton();
+    const picks = document.getElementById('homePicks');
+    if (picks) {
+        picks.innerHTML = `
+            <div class="home-load-retry">
+                <strong>Не удалось загрузить товары</strong>
+                <span>Проверьте соединение и повторите загрузку.</span>
+                <button type="button" onclick="retryMarketplaceData()">Повторить</button>
+            </div>`;
+    }
+    console.error('[marketplace] catalog unavailable after retries:', error);
+}
+
+async function apiJsonWithRetry(path, options = {}, attempts = 2) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= Math.max(1, Number(attempts) || 1); attempt += 1) {
+        try {
+            const result = await apiJson(path, options);
+            if (result.ok || result.response.status === 403 || result.response.status === 404)
+                return result;
+            throw new Error((result.data && result.data.error) || `HTTP ${result.response.status}`);
+        }
+        catch (error) {
+            lastError = error;
+            if (attempt < attempts)
+                await marketplaceSleep(attempt * 700);
+        }
+    }
+    throw lastError || new Error('API_RETRY_EXHAUSTED');
+}
+
+async function loadCatalogWithRetry(options = {}) {
+    const attempts = Math.max(1, Number(options.attempts || 3));
+    let lastError = null;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+        try {
+            const items = await loadCatalog({ throwOnError: true });
+            marketplaceCatalogReady = true;
+            marketplaceCatalogError = null;
+            clearCatalogSkeleton();
+            return items;
+        }
+        catch (error) {
+            lastError = error;
+            marketplaceCatalogError = error;
+            console.warn(`[marketplace] catalog attempt ${attempt}/${attempts} failed`, error);
+            if (attempt < attempts)
+                await marketplaceSleep(attempt * 900);
+        }
+    }
+    marketplaceCatalogReady = false;
+    renderCatalogRetry(lastError);
+    throw lastError || new Error('CATALOG_UNAVAILABLE');
+}
 function resetBackButton() {
     const backButton = tg === null || tg === void 0 ? void 0 : tg.BackButton;
     if (!backButton)
@@ -734,13 +870,6 @@ function openProductDirect(productId) {
 }
 loadOrderHistory();
 loadCart();
-loadFavorites().then(() => {
-    document.querySelectorAll('.fav-btn').forEach(btn => {
-        if (btn.dataset.id) {
-            btn.classList.toggle('active', isFavorite(btn.dataset.id));
-        }
-    });
-});
 const NOTIFICATION_SEEN_KEY = 'nevo_seen_order_notifications_v1';
 function getNotificationOrderKey(order) {
     return String((order === null || order === void 0 ? void 0 : order.id) || (order === null || order === void 0 ? void 0 : order.order_id) || (order === null || order === void 0 ? void 0 : order.createdAt) || (order === null || order === void 0 ? void 0 : order.created_at) || '');
@@ -1004,10 +1133,23 @@ async function openProfile() {
     currentCategory = null;
     currentProduct = null;
     updatePage('profilePage');
-    const telegramContext = await marketplaceTelegramContextPromise;
+    const profilePage = document.getElementById('profilePage');
+    if (profilePage)
+        profilePage.classList.add('is-profile-loading');
+    const profileLoadingGuard = window.setTimeout(() => {
+        if (profilePage)
+            profilePage.classList.remove('is-profile-loading');
+    }, 20000);
+    const profileName = document.getElementById('profileName');
+    const profileUsername = document.getElementById('profileUsername');
+    if (profileName && profileName.textContent.trim() === 'Профиль')
+        profileName.textContent = 'Загружаем профиль';
+    if (profileUsername && !profileUsername.textContent)
+        profileUsername.textContent = 'Проверяем Telegram-сессию';
+    const telegramContext = await getMarketplaceTelegramContext({ force: true, timeoutMs: 12000 });
     const profileInitData = telegramContext.initData
         || getTelegramInitData()
-        || await waitForTelegramSession({ timeoutMs: 8000 });
+        || await waitForTelegramSession({ timeoutMs: 12000, intervalMs: 80 });
     const tgU = getTelegramUser() || telegramContext.user;
     if (tgU) {
         const nameEl = document.getElementById('profileName');
@@ -1033,14 +1175,14 @@ async function openProfile() {
     if (sellerBlock)
         sellerBlock.style.display = 'none';
     if (profileInitData) {
-        const sellerTask = apiJson('/verify-seller', {
+        const sellerTask = apiJsonWithRetry('/verify-seller', {
             method: 'POST',
             json: { init_data: profileInitData }
-        });
-        const superadminTask = apiJson('/superadmin-data', {
+        }, 2);
+        const superadminTask = apiJsonWithRetry('/superadmin-data', {
             method: 'POST',
             json: { init_data: profileInitData }
-        });
+        }, 2);
         const [sellerResult, superadminResult] = await Promise.allSettled([
             sellerTask,
             superadminTask
@@ -1127,17 +1269,29 @@ async function openProfile() {
     }
     else {
         console.warn('[profile] Telegram initData is unavailable');
+        const nameEl = document.getElementById('profileName');
         const usernameEl = document.getElementById('profileUsername');
-        if (usernameEl && !usernameEl.textContent) {
-            usernameEl.textContent = 'Откройте NEVO через кнопку бота';
-        }
+        if (nameEl)
+            nameEl.textContent = 'Профиль';
+        if (usernameEl)
+            usernameEl.textContent = 'Повторяем подключение к Telegram…';
+        scheduleMarketplaceRecovery('profile-session-missing');
     }
     renderThemePicker();
-    await loadOrdersFromSupabase();
+    const profileTasks = await Promise.allSettled([
+        loadOrdersFromSupabase(),
+        loadFavorites()
+    ]);
+    profileTasks.forEach(result => {
+        if (result.status === 'rejected')
+            console.warn('[profile] optional profile data failed:', result.reason);
+    });
     renderOrderHistory();
-    await loadFavorites();
     updateProfileFavCount();
     updateProfileOrderCount();
+    window.clearTimeout(profileLoadingGuard);
+    if (profilePage)
+        profilePage.classList.remove('is-profile-loading');
 }
 async function loadOrdersFromSupabase() {
     var _a, _b;
@@ -2019,24 +2173,24 @@ if (startParam === null || startParam === void 0 ? void 0 : startParam.startsWit
     if (tsb)
         tsb.style.display = 'none';
 }
-async function bootstrapMarketplace() {
-    try {
-        await loadCatalog();
+async function bootstrapMarketplace(options = {}) {
+    await waitForMarketplaceDom();
+    setMarketplaceLoadingState(true, 'ЗАГРУЖАЕМ КАТАЛОГ');
+    renderCatalogSkeleton();
+    const telegramTask = getMarketplaceTelegramContext({
+        force: Boolean(options.forceSession),
+        timeoutMs: 12000
+    });
+    const catalogTask = loadCatalogWithRetry({ attempts: 3 });
+    const favoritesTask = telegramTask
+        .then(() => loadFavorites())
+        .catch(error => console.warn('[marketplace] favorites bootstrap skipped:', error));
+    const results = await Promise.allSettled([catalogTask, telegramTask, favoritesTask]);
+    const catalogResult = results[0];
+    if (catalogResult.status === 'rejected') {
+        console.error('[marketplace] catalog bootstrap failed:', catalogResult.reason);
     }
-    catch (error) {
-        console.error('[marketplace] catalog bootstrap failed:', error);
-        window._catalog = [];
-        window._variantInventoryUnavailable = true;
-        try {
-            renderCategoryCounts();
-        }
-        catch (_) { }
-        try {
-            renderHomePicks([]);
-        }
-        catch (_) { }
-        showToast('Каталог временно недоступен');
-    }
+    setMarketplaceLoadingState(false);
     const pageParam = new URLSearchParams(window.location.search).get('page');
     if (pageParam === 'profile') {
         openProfile();
@@ -2075,13 +2229,58 @@ async function bootstrapMarketplace() {
         console.log('STARTAPP:', startParam);
     }
 }
-window.NEVO_MARKETPLACE_BOOT = bootstrapMarketplace().catch(error => {
-    console.error('[marketplace] fatal bootstrap error:', error);
-    try {
-        showToast('Не удалось запустить каталог');
-    }
-    catch (_) { }
+async function startMarketplace(options = {}) {
+    if (marketplaceBootInFlight)
+        return marketplaceBootInFlight;
+    marketplaceBootInFlight = bootstrapMarketplace(options)
+        .catch(error => {
+        console.error('[marketplace] fatal bootstrap error:', error);
+        renderCatalogRetry(error);
+        try {
+            showToast('Не удалось загрузить данные');
+        }
+        catch (_) { }
+        return [];
+    })
+        .finally(() => {
+        marketplaceBootInFlight = null;
+    });
+    return marketplaceBootInFlight;
+}
+
+function retryMarketplaceData() {
+    renderCatalogSkeleton();
+    return startMarketplace({ force: true, forceSession: true });
+}
+
+function scheduleMarketplaceRecovery(reason) {
+    const now = Date.now();
+    if (now - marketplaceLastRecoveryAt < 2500)
+        return;
+    marketplaceLastRecoveryAt = now;
+    if (marketplaceRecoveryTimer !== null)
+        window.clearTimeout(marketplaceRecoveryTimer);
+    marketplaceRecoveryTimer = window.setTimeout(() => {
+        marketplaceRecoveryTimer = null;
+        const sessionMissing = !getTelegramInitData();
+        const catalogMissing = !marketplaceCatalogReady || !Array.isArray(window._catalog);
+        if (sessionMissing || catalogMissing) {
+            console.info('[marketplace] recovery start:', reason);
+            startMarketplace({ force: true, forceSession: true });
+        }
+    }, 180);
+}
+
+window.retryMarketplaceData = retryMarketplaceData;
+window.NEVO_MARKETPLACE_BOOT = waitForMarketplaceDom()
+    .then(() => startMarketplace({ forceSession: true }));
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible')
+        scheduleMarketplaceRecovery('visibilitychange');
 });
+window.addEventListener('pageshow', () => scheduleMarketplaceRecovery('pageshow'));
+window.addEventListener('focus', () => scheduleMarketplaceRecovery('focus'));
 function openMenu() {
     const visiblePage = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage', 'orderPage']
         .find(id => { var _a; return ((_a = document.getElementById(id)) === null || _a === void 0 ? void 0 : _a.style.display) === 'block'; });
@@ -2576,7 +2775,7 @@ function variantOptionStock(item, size = undefined, color = undefined) {
 function totalStock(item) {
     return variantOptionStock(item);
 }
-async function loadCatalog() {
+async function loadCatalog(options = {}) {
     var _a, _b, _c;
     const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
     const catalogPath = shopSlug
@@ -2597,6 +2796,8 @@ async function loadCatalog() {
         console.error('public catalog load failed:', catalogError);
         window._catalog = [];
         window._variantInventoryUnavailable = true;
+        if (options.throwOnError)
+            throw catalogError;
         renderCategoryCounts();
         renderHomePicks([]);
         showToast('Каталог временно недоступен');
