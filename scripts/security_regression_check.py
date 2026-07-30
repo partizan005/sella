@@ -126,7 +126,7 @@ if "function sleep(ms)" not in runtime_stability_text:
     violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
 if 'id="nevo-critical-runtime-fallback"' not in index_text:
     violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
-if 'data-build="3C.19.8-skeleton-runtime"' not in index_html_text:
+if 'data-build="3C.19.9-order-history-migration-runtime"' not in index_html_text:
     violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
 
 bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
@@ -167,7 +167,7 @@ for required in ("queueMicrotask", "Promise.allSettled", "Array.prototype.flatMa
         violations.append(f"Stage 12.3.7: required mobile polyfill missing: {required}")
 if '<script async src="https://telegram.org/js/telegram-web-app.js"></script>' not in index_html_text:
     violations.append("Stage 12.3.7: Telegram SDK still blocks mobile HTML parsing")
-if './js/marketplace-app.js?v=3C.19.8' not in index_html_text:
+if './js/marketplace-app.js?v=3C.19.9' not in index_html_text:
     violations.append("Stage 12.3.7: versioned marketplace bundle is missing")
 for label, source in critical_mobile_files.items():
     if '?.' in source or '??' in source:
@@ -218,6 +218,22 @@ if 'class="home-category-count is-skeleton"' not in index_html_text:
     violations.append("Stage 12.3.8: category counts do not render an initial skeleton")
 if 'class="home-pick-skeleton"' not in index_html_text:
     violations.append("Stage 12.3.8: home product skeleton is missing from initial HTML")
+
+# Stage 12.3.9: stale local order-history entries from the legacy flat format
+# must never abort the entire buyer bundle before public catalog startup.
+for required in (
+    "function normalizeOrderHistoryGroup(entry, index = 0)",
+    "function normalizeOrderHistoryCollection(value)",
+    "orderHistory = normalizeOrderHistoryCollection(orderHistory);",
+    "const subOrders = Array.isArray(group.subOrders) ? group.subOrders : [];",
+    "subOrders: [subOrder]",
+):
+    if required not in marketplace_app_text:
+        violations.append(f"Stage 12.3.9 order-history migration missing: {required}")
+if "const subOrdersHtml = group.subOrders.map" in marketplace_app_text:
+    violations.append("Stage 12.3.9: unsafe legacy order-history render returned")
+if 'data-build="3C.19.9-order-history-migration-runtime"' not in index_html_text:
+    violations.append("Stage 12.3.9: buyer runtime version marker is missing")
 
 # Stage 12.3.4: buyer startup must remain independent from optional Telegram
 # capabilities and from the asynchronous favorites request.

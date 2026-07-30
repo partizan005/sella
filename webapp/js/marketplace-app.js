@@ -610,12 +610,117 @@ let currentProduct = null;
 let selectedSize = null;
 let selectedColor = null;
 let orderHistory = [];
+function normalizeOrderHistoryStatus(status) {
+    const value = String(status || '').trim();
+    const map = {
+        'pending': '📦 В сборке',
+        'Принят': '📦 В сборке',
+        '✅ Принят': '📦 В сборке',
+        'accepted': '📦 В сборке',
+        'assembly': '📦 В сборке',
+        '📦 В сборке': '📦 В сборке',
+        'shipped': '🚚 Отправлен',
+        'Отправлен': '🚚 Отправлен',
+        '🚚 Отправлен': '🚚 Отправлен',
+        'done': '✔️ Выполнен',
+        'Выполнен': '✔️ Выполнен',
+        '✔️ Выполнен': '✔️ Выполнен',
+        'cancelled': '❌ Отменён',
+        'Отменён': '❌ Отменён',
+        '❌ Отменён': '❌ Отменён'
+    };
+    return map[value] || value || '📦 В сборке';
+}
+function isOrderHistoryDoneStatus(status) {
+    const normalized = normalizeOrderHistoryStatus(status);
+    return normalized === '✔️ Выполнен' || normalized === '❌ Отменён';
+}
+function normalizeOrderHistoryItems(items) {
+    if (!Array.isArray(items))
+        return [];
+    return items
+        .filter(item => item && typeof item === 'object')
+        .map(item => Object.assign({}, item, {
+        name: item.name || 'Товар',
+        qty: Number(item.qty) || 1,
+        price: Number(item.price) || 0
+    }));
+}
+function normalizeOrderHistoryGroup(entry, index = 0) {
+    if (!entry || typeof entry !== 'object')
+        return null;
+    let subOrders = [];
+    if (Array.isArray(entry.subOrders)) {
+        subOrders = entry.subOrders
+            .filter(sub => sub && typeof sub === 'object')
+            .map((sub, subIndex) => {
+            const items = normalizeOrderHistoryItems(sub.items);
+            const status = normalizeOrderHistoryStatus(sub.status || sub.rawStatus);
+            return Object.assign({}, sub, {
+                id: String(sub.id || entry.id || `legacy_${index}_${subIndex}`),
+                shopName: sub.shopName || sub.shop_name || 'Магазин',
+                items,
+                total: Number(sub.total) || items.reduce((sum, item) => sum + item.price * item.qty, 0),
+                status,
+                rawStatus: sub.rawStatus || sub.status || ''
+            });
+        });
+    }
+    if (!subOrders.length) {
+        const items = normalizeOrderHistoryItems(entry.items);
+        const status = normalizeOrderHistoryStatus(entry.status || entry.rawStatus);
+        const firstItem = items[0] || {};
+        subOrders = [{
+                id: String(entry.id || entry.order_id || `legacy_${index}`),
+                sellerId: entry.sellerId || entry.seller_id || null,
+                shopName: entry.shopName || entry.shop_name || firstItem.shopName || firstItem.shop_name || 'Магазин',
+                items,
+                total: Number(entry.total) || items.reduce((sum, item) => sum + item.price * item.qty, 0),
+                status,
+                rawStatus: entry.rawStatus || entry.status || ''
+            }];
+    }
+    if (!subOrders.length)
+        return null;
+    const totalAmount = Number(entry.totalAmount) || subOrders.reduce((sum, sub) => sum + (Number(sub.total) || 0), 0);
+    const flattenedItems = subOrders.reduce((result, sub) => result.concat(sub.items || []), []);
+    const allDone = subOrders.every(sub => isOrderHistoryDoneStatus(sub.status));
+    const id = String(entry.id || entry.order_id || subOrders[0].id || `legacy_${index}`);
+    const status = subOrders.length === 1 ? subOrders[0].status : 'mixed';
+    return Object.assign({}, entry, {
+        checkoutId: entry.checkoutId || entry.checkout_id || null,
+        createdAt: entry.createdAt || entry.created_at || '',
+        name: entry.name || entry.buyer_name || '',
+        phone: entry.phone || entry.buyer_phone || '',
+        address: entry.address || entry.buyer_address || '',
+        deliveryMethod: entry.deliveryMethod || entry.delivery_method || null,
+        paymentMethod: entry.paymentMethod || entry.payment_method || null,
+        subOrders,
+        totalAmount,
+        shopCount: subOrders.length,
+        allDone,
+        id,
+        items: flattenedItems,
+        total: totalAmount,
+        status,
+        summary: entry.summary || getOrderHistorySummary(flattenedItems)
+    });
+}
+function normalizeOrderHistoryCollection(value) {
+    if (!Array.isArray(value))
+        return [];
+    return value
+        .map((entry, index) => normalizeOrderHistoryGroup(entry, index))
+        .filter(Boolean);
+}
 function loadOrderHistory() {
     try {
         const stored = localStorage.getItem(ORDER_HISTORY_STORAGE_KEY);
-        orderHistory = stored ? JSON.parse(stored) : [];
-        if (!Array.isArray(orderHistory))
-            orderHistory = [];
+        const parsed = stored ? JSON.parse(stored) : [];
+        const normalized = normalizeOrderHistoryCollection(parsed);
+        orderHistory = normalized;
+        if (JSON.stringify(parsed) !== JSON.stringify(normalized))
+            localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(normalized));
     }
     catch (e) {
         orderHistory = [];
@@ -623,7 +728,13 @@ function loadOrderHistory() {
     queueMicrotask(updateNotificationBadge);
 }
 function saveOrderHistory() {
-    localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(orderHistory));
+    orderHistory = normalizeOrderHistoryCollection(orderHistory);
+    try {
+        localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(orderHistory));
+    }
+    catch (error) {
+        console.warn('[order-history] local cache write failed:', error);
+    }
     updateNotificationBadge();
 }
 function formatOrderHistoryDate(value) {
@@ -673,7 +784,8 @@ function renderOrderHistory() {
     const container = document.getElementById('orderTabContent');
     if (!container)
         return;
-    // Фильтр по табам теперь через order.allDone (флаг из loadOrdersFromSupabase)
+    // Любые старые локальные записи сначала мигрируем в текущий grouped-format.
+    orderHistory = normalizeOrderHistoryCollection(orderHistory);
     const filtered = orderHistory.filter(o => currentOrderTab === 'done' ? o.allDone : !o.allDone);
     if (!filtered.length) {
         if (currentOrderTab === 'active') {
@@ -714,7 +826,8 @@ function renderOrderHistory() {
     container.innerHTML = filtered.map(group => {
         var _a;
         // === SUB-ORDER (одна секция = один магазин) ===
-        const subOrdersHtml = group.subOrders.map(sub => {
+        const subOrders = Array.isArray(group.subOrders) ? group.subOrders : [];
+        const subOrdersHtml = subOrders.map(sub => {
             const statusClass = getStatusClass(sub.status);
             const itemsHtml = (sub.items || []).map(i => {
                 const variantParts = [];
@@ -772,7 +885,7 @@ function renderOrderHistory() {
         // === ШАПКА + ИТОГ ===
         const subInfo = group.shopCount > 1
             ? `${group.shopCount} магазина`
-            : (((_a = group.subOrders[0]) === null || _a === void 0 ? void 0 : _a.shopName) || '');
+            : (((_a = subOrders[0]) === null || _a === void 0 ? void 0 : _a.shopName) || '');
         return `
                 <div class="order-history-card" style="margin-bottom:12px;padding:0;overflow:hidden;">
                     <div style="padding:14px 14px 12px;display:flex;justify-content:space-between;align-items:baseline;">
@@ -1040,16 +1153,36 @@ let searchListeningBound = false;
 let searchTimer = null;
 function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items) {
     const id = `NV-${Date.now().toString(36).toUpperCase()}`;
-    return {
+    const normalizedItems = normalizeOrderHistoryItems(items);
+    const normalizedTotal = Number(total) || normalizedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const firstItem = normalizedItems[0] || {};
+    const status = '📦 В сборке';
+    const subOrder = {
         id,
+        sellerId: firstItem.sellerId || firstItem.seller_id || null,
+        shopName: firstItem.shopName || firstItem.shop_name || 'Магазин',
+        items: normalizedItems,
+        total: normalizedTotal,
+        status,
+        rawStatus: 'pending'
+    };
+    return {
+        checkoutId: null,
         createdAt: new Date().toISOString(),
-        items,
-        total,
         name: nameValue,
         phone: phoneValue,
         address: addressValue,
-        status: 'Принят',
-        summary: getOrderHistorySummary(items)
+        deliveryMethod: null,
+        paymentMethod: null,
+        subOrders: [subOrder],
+        totalAmount: normalizedTotal,
+        shopCount: 1,
+        allDone: false,
+        id,
+        items: normalizedItems,
+        total: normalizedTotal,
+        status,
+        summary: getOrderHistorySummary(normalizedItems)
     };
 }
 function updatePage(pageId) {
