@@ -12,6 +12,10 @@
     let bootPromise = null;
     let hardBootTimer = null;
 
+    function sleep(ms) {
+        return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
     root.classList.add('nevo-runtime-booting');
 
     function waitForDom() {

@@ -9,11 +9,264 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
-    <script src="./js/config.js?v=3C.19.5"></script>
-    <script src="./js/security.js?v=3C.19.5"></script>
-    <script src="./js/api-client.js?v=3C.19.5"></script>
-    <script src="./js/telegram-auth.js?v=3C.19.5"></script>
-    <script src="./js/runtime-stability.js?v=3C.19.5"></script>
+    <script src="./js/config.js?v=3C.19.6"></script>
+    <script src="./js/security.js?v=3C.19.6"></script>
+    <script src="./js/api-client.js?v=3C.19.6"></script>
+    <script src="./js/telegram-auth.js?v=3C.19.6"></script>
+    <script src="./js/runtime-stability.js?v=3C.19.6"></script>
+<script id="nevo-critical-runtime-fallback">
+(function () {
+    'use strict';
+
+    var API_ORIGIN = 'https://partizan005-sella-40a6.twc1.net';
+
+    function revealApplication() {
+        var root = document.documentElement;
+        root.classList.remove('nevo-runtime-booting');
+        root.classList.add('nevo-runtime-ready');
+        var splash = document.getElementById('nevoBootSplash');
+        if (splash) {
+            splash.classList.add('nevo-splash-hide');
+            window.setTimeout(function () {
+                if (splash.parentNode) splash.parentNode.removeChild(splash);
+            }, 380);
+        }
+    }
+
+    function webApp() {
+        return window.Telegram && window.Telegram.WebApp
+            ? window.Telegram.WebApp
+            : null;
+    }
+
+    if (!window.NEVO_CONFIG) {
+        window.NEVO_CONFIG = Object.freeze({
+            API_URL: API_ORIGIN,
+            SUPABASE_URL: 'https://afuqlhopqxuxiyrmckwo.supabase.co',
+            SUPABASE_KEY: 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd'
+        });
+        window.API_URL = API_ORIGIN;
+        window.SUPABASE_URL = window.NEVO_CONFIG.SUPABASE_URL;
+        window.SUPABASE_KEY = window.NEVO_CONFIG.SUPABASE_KEY;
+    }
+
+    if (typeof window.getTelegramInitData !== 'function') {
+        window.getTelegramInitData = function () {
+            var app = webApp();
+            return String(app && app.initData ? app.initData : '');
+        };
+        window.getTelegramUser = function () {
+            var app = webApp();
+            if (app && app.initDataUnsafe && app.initDataUnsafe.user) {
+                return app.initDataUnsafe.user;
+            }
+            try {
+                var raw = new URLSearchParams(window.getTelegramInitData()).get('user');
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        };
+        window.getTelegramUserId = function () {
+            var user = window.getTelegramUser();
+            return user && user.id != null ? String(user.id) : null;
+        };
+        window.hasTelegramSession = function () {
+            return window.getTelegramInitData().length > 0;
+        };
+        window.waitForTelegramSession = async function (options) {
+            var timeoutMs = Math.max(250, Number(options && options.timeoutMs || 8000));
+            var startedAt = Date.now();
+            while (Date.now() - startedAt < timeoutMs) {
+                var initData = window.getTelegramInitData();
+                if (initData) return initData;
+                await new Promise(function (resolve) {
+                    window.setTimeout(resolve, 60);
+                });
+            }
+            return window.getTelegramInitData();
+        };
+        window.ensureTelegramSession = async function (options) {
+            var initData = await window.waitForTelegramSession(options);
+            if (!initData) {
+                var error = new Error('Telegram session is unavailable');
+                error.code = 'TELEGRAM_SESSION_MISSING';
+                throw error;
+            }
+            return initData;
+        };
+        window.initTelegramWebApp = function (options) {
+            var app = webApp();
+            if (!app) return null;
+            try {
+                if (!options || options.ready !== false) app.ready && app.ready();
+                if (!options || options.expand !== false) app.expand && app.expand();
+                if (!options || options.disableVerticalSwipes !== false) {
+                    app.disableVerticalSwipes && app.disableVerticalSwipes();
+                }
+                if (
+                    options &&
+                    options.hideBackButton &&
+                    app.BackButton &&
+                    app.BackButton.hide
+                ) {
+                    app.BackButton.hide();
+                }
+            } catch (_) {}
+            return app;
+        };
+        window.stabilizeTelegramViewport = function () {
+            return window.initTelegramWebApp({
+                ready: false,
+                expand: true,
+                disableVerticalSwipes: true
+            });
+        };
+        window.getTelegramSafeAreaTop = function () { return 0; };
+        window.hapticImpact = function () {};
+        window.hapticSelection = function () {};
+        window.hapticNotification = function () {};
+        window.NEVO_TELEGRAM = Object.freeze({
+            get webApp() { return webApp(); },
+            init: window.initTelegramWebApp,
+            getInitData: window.getTelegramInitData,
+            getUser: window.getTelegramUser,
+            getUserId: window.getTelegramUserId,
+            hasSession: window.hasTelegramSession,
+            waitForSession: window.waitForTelegramSession,
+            ensureSession: window.ensureTelegramSession,
+            stabilizeViewport: window.stabilizeTelegramViewport,
+            getSafeAreaTop: window.getTelegramSafeAreaTop
+        });
+    }
+
+    if (typeof window.escHtml !== 'function') {
+        window.escHtml = function (value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+        window.inlineJsArg = function (value) {
+            return window.escHtml(JSON.stringify(String(value == null ? '' : value)));
+        };
+        window.escJs = function (value) {
+            return String(value == null ? '' : value)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '&quot;')
+                .replace(/\r?\n/g, ' ');
+        };
+        window.escUrlPart = function (value) {
+            return encodeURIComponent(String(value == null ? '' : value));
+        };
+        window.safeHttpsUrl = function (value) {
+            if (!value) return '';
+            try {
+                var url = new URL(String(value), window.location.origin);
+                return url.protocol === 'https:' ? url.href : '';
+            } catch (_) {
+                return '';
+            }
+        };
+        window.safeTelegramUsername = function (value) {
+            var username = String(value == null ? '' : value).replace(/^@/, '');
+            return /^[A-Za-z0-9_]{5,32}$/.test(username) ? username : '';
+        };
+    }
+
+    if (typeof window.apiFetch !== 'function') {
+        window.apiFetch = async function (path, options) {
+            var raw = String(path == null ? '' : path).trim();
+            if (!raw) throw new Error('INVALID_API_PATH');
+
+            var url = /^https?:\/\//i.test(raw)
+                ? new URL(raw)
+                : new URL(raw.charAt(0) === '/' ? raw : '/' + raw, API_ORIGIN + '/');
+
+            if (url.origin !== API_ORIGIN) throw new Error('FOREIGN_API_ORIGIN');
+
+            options = options || {};
+            var requestOptions = Object.assign({}, options);
+            var timeoutMs = Number(requestOptions.timeoutMs || 15000);
+            delete requestOptions.timeoutMs;
+
+            var controller = typeof AbortController !== 'undefined'
+                ? new AbortController()
+                : null;
+            var timer = controller && timeoutMs > 0
+                ? window.setTimeout(function () { controller.abort(); }, timeoutMs)
+                : null;
+
+            requestOptions.credentials = requestOptions.credentials || 'omit';
+            requestOptions.cache = requestOptions.cache || 'no-store';
+            if (controller) requestOptions.signal = controller.signal;
+
+            try {
+                return await fetch(url.href, requestOptions);
+            } finally {
+                if (timer != null) window.clearTimeout(timer);
+            }
+        };
+
+        window.apiJson = async function (path, options) {
+            options = options || {};
+            var requestOptions = Object.assign({}, options);
+            var jsonBody = requestOptions.json;
+            delete requestOptions.json;
+
+            var headers = new Headers(requestOptions.headers || {});
+            if (jsonBody !== undefined) {
+                if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+                requestOptions.body = JSON.stringify(jsonBody);
+            }
+            requestOptions.headers = headers;
+
+            var response = await window.apiFetch(path, requestOptions);
+            var rawText = await response.text();
+            var data = rawText ? JSON.parse(rawText) : null;
+            return {
+                response: response,
+                data: data,
+                ok: response.ok && (!data || data.ok !== false)
+            };
+        };
+    }
+
+    if (!window.NEVO_RUNTIME) {
+        window.NEVO_RUNTIME = Object.freeze({
+            begin: async function () {
+                return {
+                    initData: window.getTelegramInitData(),
+                    hasSession: window.hasTelegramSession()
+                };
+            },
+            finishAfter: async function (task) {
+                try {
+                    await Promise.resolve(task);
+                } finally {
+                    revealApplication();
+                }
+            },
+            closeSplash: revealApplication,
+            setStatus: function (text) {
+                var status = document.getElementById('nevoBootStatus');
+                if (status && text) status.textContent = String(text);
+            },
+            applySuperadminTheme: function () {}
+        });
+    }
+
+    window.setTimeout(function () {
+        if (document.documentElement.classList.contains('nevo-runtime-booting')) {
+            console.error('[runtime-fallback] forced application reveal');
+            revealApplication();
+        }
+    }, 13000);
+})();
+</script>
     <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/marketplace.css">
@@ -29,7 +282,7 @@
     <link rel="stylesheet" href="./css/final-interface.css">
     <link rel="stylesheet" href="./css/home-categories-accordion.css">
     <link rel="stylesheet" href="./css/no-liquid-glass.css">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.13.3">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.19.6">
 <script>
     // Применяем тему ДО рендера — без белой вспышки
     (function() {
@@ -57,7 +310,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.19.5-runtime">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.19.6-runtime">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -2596,7 +2849,7 @@ function openSearchResult(index) {
         function openSellerLink(type) {
     const seller = window._currentSellerProfile;
     let url = '';
-    if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.3';
+    if (type === 'admin') url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.6';
     else if (type === 'shop') {
     window._shopSlug = seller?.slug || '';
     const heroSlider = document.getElementById('heroSlider');
@@ -2604,8 +2857,8 @@ function openSearchResult(index) {
     loadCatalog().then(() => updatePage('homePage'));
     return;
 }
-    else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.2#add-product';
-    else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.19.3';
+    else if (type === 'add') url = 'https://sella-chi.vercel.app/admin.html?v=3C.19.6#add-product';
+    else if (type === 'superadmin') url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.19.6';
     if (url) {
         window.location.href = url;
     }

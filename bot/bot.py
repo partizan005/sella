@@ -13,6 +13,7 @@ import aiohttp
 import base64
 import json
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
 from supabase import create_client
 
 TOKEN = os.getenv("BOT_TOKEN")
@@ -61,9 +62,23 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.8"
-WEBAPP_RUNTIME_VERSION = "3C.19.5"
-WEBAPP_ENTRY_URL = f"https://sella-chi.vercel.app/?v={WEBAPP_RUNTIME_VERSION}"
+BOT_BUILD = "3C.8.9"
+WEBAPP_RUNTIME_VERSION = "3C.19.6"
+WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
+
+
+def build_marketplace_url(**params):
+	query = {
+		"v": WEBAPP_RUNTIME_VERSION,
+		"cb": uuid.uuid4().hex[:12],
+	}
+	for key, value in params.items():
+		if value is not None and str(value) != "":
+			query[str(key)] = str(value)
+	return f"{WEBAPP_BASE_URL}?{urlencode(query)}"
+
+
+WEBAPP_ENTRY_URL = build_marketplace_url()
 SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
 DIAGNOSTICS_WEBAPP_URL = "https://sella-chi.vercel.app/diagnostics.html?v=1.1.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
@@ -444,7 +459,7 @@ class SupportState(StatesGroup):
 def get_main_menu():
 	return ReplyKeyboardMarkup(
 		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=build_marketplace_url()))],
 			[KeyboardButton(text="🏪 Стать продавцом")],
 			[KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
 		],
@@ -454,7 +469,7 @@ def get_main_menu():
 def get_owner_menu(seller_id=None):
 	return ReplyKeyboardMarkup(
 		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=build_marketplace_url()))],
 			[KeyboardButton(text="⚙️ Моя админка")],
 			[KeyboardButton(text="🛠 Супер Админ")]
 		],
@@ -466,7 +481,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
 		return get_owner_menu(seller_id=seller_id)
 	return ReplyKeyboardMarkup(
 		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
+			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=build_marketplace_url()))],
 			[KeyboardButton(text="⚙️ Моя админка")],
 			[KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="📦 Мои заказы")],
 			[KeyboardButton(text="💬 Поддержка")]
@@ -586,7 +601,7 @@ async def start(message: Message, state: FSMContext):
 
 	if message.text and 'shop_' in message.text:
 		slug = message.text.split("shop_")[1]
-		shop_url = f"https://sella-chi.vercel.app?shop={slug}"
+		shop_url = build_marketplace_url(shop=slug)
 		result = supabase.table("sellers").select("*").eq("slug", slug).execute()
 		seller = result.data[0] if result.data else None
 		shop_name = seller['shop_name'] if seller else "Магазин"
@@ -607,7 +622,7 @@ async def start(message: Message, state: FSMContext):
 			result = supabase.table("products").select("*").eq("id", product_id).execute()
 			product = result.data[0] if result.data else None
 			if product:
-				product_url = f"https://sella-chi.vercel.app?product={product_id}"
+				product_url = build_marketplace_url(product=product_id)
 				name = product.get('name', 'Товар')
 				price = product.get('price', 0)
 				brand = product.get('brand', '')
@@ -1361,6 +1376,19 @@ async def successful_payment(message: Message):
 		)
 
 
+@dp.message(Command("app"))
+async def open_fresh_marketplace(message: Message):
+	await message.answer(
+		"🛍 Откройте актуальную версию NEVO:",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			InlineKeyboardButton(
+				text="🛍 Открыть NEVO",
+				web_app=WebAppInfo(url=build_marketplace_url(source="app_command")),
+			)
+		]])
+	)
+
+
 @dp.message(Command("diag"))
 async def nevo_runtime_diagnostics(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
@@ -1421,7 +1449,7 @@ async def my_link(message: Message):
 		f"{tg_url}\n\n"
 		f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))],
+			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=build_marketplace_url()))],
 		])
 	)
 @dp.callback_query(lambda c: c.data.startswith("msg_seller_"))
@@ -1700,7 +1728,7 @@ async def update_order_status(callback: CallbackQuery):
 					int(buyer_id),
 					buyer_text,
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-						InlineKeyboardButton(text="📦 Мои покупки", web_app=WebAppInfo(url="https://sella-chi.vercel.app?page=orders"))
+						InlineKeyboardButton(text="📦 Мои покупки", web_app=WebAppInfo(url=build_marketplace_url(page="orders")))
 					]])
 				)
 			except Exception as e:
@@ -1928,7 +1956,7 @@ async def my_orders(message: Message):
 		await message.answer(
 			"🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url=WEBAPP_ENTRY_URL))]
+				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url=build_marketplace_url()))]
 			])
 		)
 async def check_new_products():
@@ -1962,7 +1990,7 @@ async def check_new_products():
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 								[InlineKeyboardButton(
 									text="🛍 Открыть магазин",
-									web_app=WebAppInfo(url=WEBAPP_ENTRY_URL)
+									web_app=WebAppInfo(url=build_marketplace_url())
 								)]
 							])
 						)
@@ -1990,10 +2018,9 @@ async def check_price_drops():
 				favs = supabase.table("favorites").select("telegram_id").eq("product_id", product["id"]).execute()
 				recipients = favs.data or []
 				sent_count = 0
-				product_url = (
-					f"https://sella-chi.vercel.app"
-					f"?product={product['id']}&source=price_drop_fallback"
-					f"#product_{product['id']}"
+				product_url = build_marketplace_url(
+					product=product["id"],
+					source="price_drop_fallback",
 				)
 
 				for fav in recipients:

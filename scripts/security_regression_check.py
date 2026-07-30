@@ -11,6 +11,7 @@ checkout uses one exact size-by-color SKU row for every stock change,
 reviews are tied to verified completed orders, and critical review/inventory UI remains operable.
 """
 from pathlib import Path
+import json
 import re
 import sys
 
@@ -98,6 +99,8 @@ for path in WEBAPP.rglob("*"):
 
 index_text = (WEBAPP / "index.html").read_text(encoding="utf-8", errors="replace")
 runtime_stability_text = (WEBAPP / "js" / "runtime-stability.js").read_text(encoding="utf-8", errors="replace")
+vercel_path = ROOT / "vercel.json"
+vercel_text = vercel_path.read_text(encoding="utf-8", errors="replace") if vercel_path.exists() else ""
 if "cdn.jsdelivr.net/npm/@supabase/supabase-js" in index_text:
     violations.append("webapp/index.html: buyer runtime still depends on external Supabase SDK")
 if "window.supabase" in index_text or "createClient(SUPABASE_URL, SUPABASE_KEY)" in index_text:
@@ -114,6 +117,34 @@ if "await Promise.race([" not in runtime_stability_text or "hard boot timeout; r
     violations.append("Stage 12.3.5: runtime splash can hide the application indefinitely")
 if ".replaceAll('ё', 'е')" in index_text:
     violations.append("Stage 12.3.5: buyer category normalization uses unsupported replaceAll")
+
+# Stage 12.3.6: Telegram clients must not receive mixed cached buyer assets.
+if "function sleep(ms)" not in runtime_stability_text:
+    violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
+if 'id="nevo-critical-runtime-fallback"' not in index_text:
+    violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
+if 'data-build="3C.19.6-runtime"' not in index_text:
+    violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
+
+bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
+if "build_marketplace_url" not in bot_runtime_text:
+    violations.append("Stage 12.3.6: bot does not create a fresh marketplace URL per launch")
+if 'WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"' not in bot_runtime_text:
+    violations.append("Stage 12.3.6: bot still launches the ambiguous root marketplace path")
+if '@dp.message(Command("app"))' not in bot_runtime_text:
+    violations.append("Stage 12.3.6: explicit fresh marketplace command is missing")
+
+if not vercel_text:
+    violations.append("Stage 12.3.6: vercel.json cache policy is missing")
+else:
+    try:
+        vercel_config = json.loads(vercel_text)
+    except Exception as error:
+        violations.append(f"Stage 12.3.6: invalid vercel.json: {error}")
+    else:
+        serialized_vercel = json.dumps(vercel_config, sort_keys=True)
+        if "no-store" not in serialized_vercel or "/index.html" not in serialized_vercel:
+            violations.append("Stage 12.3.6: Vercel does not disable caching for marketplace runtime")
 
 # Stage 12.3.4: buyer startup must remain independent from optional Telegram
 # capabilities and from the asynchronous favorites request.
