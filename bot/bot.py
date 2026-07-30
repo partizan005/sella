@@ -62,7 +62,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.8.11"
+BOT_BUILD = "3C.8.12"
 WEBAPP_RUNTIME_VERSION = "3C.19.8"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
@@ -1374,6 +1374,21 @@ async def successful_payment(message: Message):
 			f"Действует до: {applied_expiry.strftime('%d.%m.%Y')}\n\n"
 			f"Спасибо за доверие! 🙏"
 		)
+
+
+@dp.message(Command("appdebug"))
+async def open_marketplace_mobile_debug(message: Message):
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	await message.answer(
+		"🧪 Чёрный ящик marketplace\n\nОткройте на проблемном телефоне, подождите 25 секунд, затем нажмите «Скопировать».",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			InlineKeyboardButton(
+				text="🧪 Открыть настоящий marketplace",
+				web_app=WebAppInfo(url=build_marketplace_url(debug="mobile", source="appdebug")),
+			)
+		]])
+	)
 
 
 @dp.message(Command("app"))

@@ -10,6 +10,15 @@ let marketplaceLastRecoveryAt = 0;
 let marketplaceCatalogReady = false;
 let marketplaceCatalogError = null;
 
+function marketplaceDebugMark(stage, data) {
+    try {
+        if (window.NEVO_MOBILE_DEBUG && typeof window.NEVO_MOBILE_DEBUG.mark === 'function')
+            window.NEVO_MOBILE_DEBUG.mark(stage, data || {});
+    }
+    catch (_) { }
+}
+marketplaceDebugMark('marketplace-script-start', { readyState: document.readyState });
+
 function marketplaceSleep(ms) {
     return new Promise(resolve => window.setTimeout(resolve, Math.max(0, Number(ms) || 0)));
 }
@@ -1130,6 +1139,7 @@ function openCart() {
     renderCart();
 }
 async function openProfile() {
+    marketplaceDebugMark('profile-enter');
     currentCategory = null;
     currentProduct = null;
     updatePage('profilePage');
@@ -1150,6 +1160,7 @@ async function openProfile() {
     const profileInitData = telegramContext.initData
         || getTelegramInitData()
         || await waitForTelegramSession({ timeoutMs: 12000, intervalMs: 80 });
+    marketplaceDebugMark('profile-telegram-context', { initDataLength: String(profileInitData || "").length, userId: telegramContext.userId || null, webApp: Boolean(telegramContext.webApp) });
     const tgU = getTelegramUser() || telegramContext.user;
     if (tgU) {
         const nameEl = document.getElementById('profileName');
@@ -1183,10 +1194,12 @@ async function openProfile() {
             method: 'POST',
             json: { init_data: profileInitData }
         }, 2);
+        marketplaceDebugMark('profile-backend-start');
         const [sellerResult, superadminResult] = await Promise.allSettled([
             sellerTask,
             superadminTask
         ]);
+        marketplaceDebugMark('profile-backend-settled', { sellerStatus: sellerResult.status, superadminStatus: superadminResult.status });
         let verifiedByBackend = false;
         let verifiedTelegramId = null;
         if (sellerResult.status === 'fulfilled') {
@@ -2174,9 +2187,12 @@ if (startParam === null || startParam === void 0 ? void 0 : startParam.startsWit
         tsb.style.display = 'none';
 }
 async function bootstrapMarketplace(options = {}) {
+    marketplaceDebugMark('bootstrap-enter', { options: options });
     await waitForMarketplaceDom();
+    marketplaceDebugMark('bootstrap-dom-ready', { readyState: document.readyState });
     setMarketplaceLoadingState(true, 'ЗАГРУЖАЕМ КАТАЛОГ');
     renderCatalogSkeleton();
+    marketplaceDebugMark('bootstrap-skeleton-rendered');
     const telegramTask = getMarketplaceTelegramContext({
         force: Boolean(options.forceSession),
         timeoutMs: 12000
@@ -2185,12 +2201,15 @@ async function bootstrapMarketplace(options = {}) {
     const favoritesTask = telegramTask
         .then(() => loadFavorites())
         .catch(error => console.warn('[marketplace] favorites bootstrap skipped:', error));
+    marketplaceDebugMark('bootstrap-tasks-created');
     const results = await Promise.allSettled([catalogTask, telegramTask, favoritesTask]);
+    marketplaceDebugMark('bootstrap-tasks-settled', { statuses: results.map(result => result.status) });
     const catalogResult = results[0];
     if (catalogResult.status === 'rejected') {
         console.error('[marketplace] catalog bootstrap failed:', catalogResult.reason);
     }
     setMarketplaceLoadingState(false);
+    marketplaceDebugMark('bootstrap-complete', { catalogReady: marketplaceCatalogReady, catalogCount: Array.isArray(window._catalog) ? window._catalog.length : null });
     const pageParam = new URLSearchParams(window.location.search).get('page');
     if (pageParam === 'profile') {
         openProfile();
@@ -2272,6 +2291,7 @@ function scheduleMarketplaceRecovery(reason) {
 }
 
 window.retryMarketplaceData = retryMarketplaceData;
+marketplaceDebugMark('boot-scheduled', { readyState: document.readyState });
 window.NEVO_MARKETPLACE_BOOT = waitForMarketplaceDom()
     .then(() => startMarketplace({ forceSession: true }));
 
@@ -2777,22 +2797,27 @@ function totalStock(item) {
 }
 async function loadCatalog(options = {}) {
     var _a, _b, _c;
+    marketplaceDebugMark('catalog-enter', { options: options });
     const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
     const catalogPath = shopSlug
         ? `/public-catalog?shop=${encodeURIComponent(String(shopSlug))}`
         : '/public-catalog';
     let catalogPayload;
     try {
+        marketplaceDebugMark('catalog-fetch-start', { path: catalogPath, apiFetchType: typeof apiFetch });
         const catalogResponse = await apiFetch(catalogPath, {
             method: 'GET',
             timeoutMs: 15000
         });
+        marketplaceDebugMark('catalog-fetch-response', { status: catalogResponse.status, ok: catalogResponse.ok });
         catalogPayload = await catalogResponse.json();
+        marketplaceDebugMark('catalog-json-parsed', { ok: catalogPayload && catalogPayload.ok, products: catalogPayload && Array.isArray(catalogPayload.products) ? catalogPayload.products.length : null, variants: catalogPayload && Array.isArray(catalogPayload.variants) ? catalogPayload.variants.length : null });
         if (!catalogResponse.ok || !(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.ok)) {
             throw new Error((catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.error) || `HTTP ${catalogResponse.status}`);
         }
     }
     catch (catalogError) {
+        marketplaceDebugMark('catalog-fetch-error', { error: catalogError });
         console.error('public catalog load failed:', catalogError);
         window._catalog = [];
         window._variantInventoryUnavailable = true;
@@ -2845,6 +2870,7 @@ async function loadCatalog(options = {}) {
         return Object.assign(Object.assign({}, item), { category: normalizeCategory(item.category), variants: variantsByProduct.get(String(item.id)) || [], _variantsLoaded: variantsLoaded, pickup_city: s.pickup_city || null, pickup_address: s.pickup_address || null });
     });
     window._catalog = normalized;
+    marketplaceDebugMark('catalog-normalized', { count: normalized.length });
     syncCartWithCatalog();
     window._products = window._products || {};
     window._products.clothes = normalized.filter(item => item.category === 'clothes');
@@ -2852,8 +2878,11 @@ async function loadCatalog(options = {}) {
     window._products.shoes = normalized.filter(item => item.category === 'shoes');
     window._products.accessories = normalized.filter(item => item.category === 'accessories');
     window._products.perfume = normalized.filter(item => item.category === 'perfume');
+    marketplaceDebugMark('catalog-render-start', { count: normalized.length });
     renderCategoryCounts();
+    marketplaceDebugMark('catalog-counts-rendered');
     renderHomePicks(normalized);
+    marketplaceDebugMark('catalog-picks-rendered');
     // Скрываем категории без товаров если открыт конкретный магазин
     if (window._shopSlug) {
         const hasClothes = normalized.some(i => i.category === 'clothes');

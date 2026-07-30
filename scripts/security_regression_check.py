@@ -177,6 +177,14 @@ if "typeof AbortController === 'function'" not in critical_mobile_files["webapp/
 if vercel_text and '"/css/(.*)"' not in vercel_text:
     violations.append("Stage 12.3.7: Vercel CSS cache isolation is missing")
 
+# Temporary admin-only black-box instrumentation for the actual buyer page.
+if 'id="nevo-mobile-blackbox"' not in index_html_text:
+    violations.append("Mobile black box: early inline collector is missing")
+if "marketplaceDebugMark('catalog-fetch-start'" not in marketplace_app_text:
+    violations.append("Mobile black box: catalog markers are missing")
+if '@dp.message(Command("appdebug"))' not in bot_runtime_text:
+    violations.append("Mobile black box: /appdebug command is missing")
+
 # Stage 12.3.8: remote data must load behind visible skeletons and recover
 # from an early empty Telegram context or a transient mobile request failure.
 marketplace_css_text = (WEBAPP / "css" / "marketplace.css").read_text(encoding="utf-8", errors="replace")
