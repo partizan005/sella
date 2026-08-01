@@ -559,3 +559,362 @@ body.theme-dark-premium .profile-v2-divider {
         padding-inline: 20px !important;
     }
 }
+
+/* Stage 12.6: seller workspace inside the buyer profile */
+#profileSellerBlock.seller-profile-v3 {
+    margin-top: 18px !important;
+}
+
+.seller-profile-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 142px;
+    padding: 19px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 25px;
+    background:
+        radial-gradient(circle at 92% 10%, rgba(255,255,255,0.16), transparent 30%),
+        radial-gradient(circle at 8% 100%, rgba(185,146,114,0.28), transparent 38%),
+        linear-gradient(145deg, #202235 0%, #171927 52%, #12131e 100%);
+    box-shadow: 0 18px 42px rgba(24,25,40,0.18);
+    color: #fff;
+}
+
+.seller-profile-hero::after {
+    content: '';
+    position: absolute;
+    right: -38px;
+    bottom: -54px;
+    width: 150px;
+    height: 150px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 50%;
+    box-shadow: 0 0 0 22px rgba(255,255,255,0.025);
+    pointer-events: none;
+}
+
+.seller-profile-hero.is-inactive {
+    background: linear-gradient(145deg, #39342f, #25221f);
+}
+
+.seller-profile-hero-main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 13px;
+}
+
+.seller-profile-logo {
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 20px;
+    background: rgba(255,255,255,0.11);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.seller-profile-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.seller-profile-identity {
+    min-width: 0;
+}
+
+.seller-profile-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 7px;
+    color: rgba(255,255,255,0.68);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.seller-profile-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5ee18d;
+    box-shadow: 0 0 0 4px rgba(94,225,141,0.12);
+}
+
+.seller-profile-status-dot.is-inactive {
+    background: #ffb454;
+    box-shadow: 0 0 0 4px rgba(255,180,84,0.12);
+}
+
+.seller-profile-identity h2 {
+    max-width: 210px;
+    margin: 0;
+    overflow: hidden;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.45px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.seller-profile-identity p {
+    max-width: 220px;
+    margin: 6px 0 0;
+    overflow: hidden;
+    color: rgba(255,255,255,0.62);
+    font-size: 12px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.seller-profile-plan {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    padding: 7px 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.09);
+    color: rgba(255,255,255,0.86);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+}
+
+.seller-profile-plan[data-plan="basic"],
+.seller-profile-plan[data-plan="business"] {
+    color: #f5d8bd;
+    border-color: rgba(245,216,189,0.18);
+    background: rgba(185,146,114,0.18);
+}
+
+.seller-profile-plan[data-plan="pro"],
+.seller-profile-plan[data-plan="vip"] {
+    color: #ded8ff;
+    border-color: rgba(189,176,255,0.22);
+    background: rgba(113,93,215,0.22);
+}
+
+.seller-profile-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.seller-profile-metric {
+    min-width: 0;
+    padding: 13px 5px 12px;
+    border: 1px solid #e7e8ee;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(36,39,54,0.04);
+    text-align: center;
+}
+
+.seller-profile-metric:active {
+    transform: scale(0.98);
+}
+
+.seller-profile-metric strong {
+    display: block;
+    overflow: hidden;
+    color: #20222c;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.05;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.seller-profile-metric span {
+    display: block;
+    margin-top: 5px;
+    color: #8a8f9f;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.55px;
+    text-transform: uppercase;
+}
+
+.seller-profile-primary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 18px;
+}
+
+.seller-profile-primary-card {
+    display: grid;
+    grid-template-columns: 39px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 78px;
+    padding: 13px;
+    border: 1px solid #e7e8ee;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 10px 26px rgba(36,39,54,0.055);
+    text-align: left;
+}
+
+.seller-profile-primary-card-accent {
+    border-color: rgba(104,92,210,0.18);
+    background: linear-gradient(145deg, #f0efff, #f7f6ff);
+}
+
+.seller-profile-primary-card:active {
+    transform: scale(0.985);
+}
+
+.seller-profile-primary-icon {
+    width: 39px;
+    height: 39px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #f1f2f6;
+    color: #5d6270;
+}
+
+.seller-profile-primary-card-accent .seller-profile-primary-icon {
+    background: #6960d5;
+    color: #fff;
+}
+
+.seller-profile-primary-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.seller-profile-primary-card > span:nth-child(2) {
+    min-width: 0;
+}
+
+.seller-profile-primary-card strong,
+.seller-profile-primary-card small {
+    display: block;
+}
+
+.seller-profile-primary-card strong {
+    color: #20222c;
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.seller-profile-primary-card small {
+    margin-top: 4px;
+    overflow: hidden;
+    color: #8a8f9f;
+    font-size: 10px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.seller-profile-primary-arrow {
+    color: #b1b5c0;
+    font-size: 22px;
+}
+
+.seller-row-icon-dashboard {
+    color: #6259ca !important;
+    background: rgba(98,89,202,0.10) !important;
+}
+
+.seller-row-icon-plan {
+    color: #a77847 !important;
+    background: rgba(185,146,114,0.12) !important;
+}
+
+body.theme-dark-premium .seller-profile-metric,
+body.theme-dark-premium .seller-profile-primary-card {
+    border-color: #2d3040;
+    background: #1b1d29;
+    box-shadow: none;
+}
+
+body.theme-dark-premium .seller-profile-primary-card-accent {
+    border-color: rgba(122,112,225,0.22);
+    background: linear-gradient(145deg, #292942, #23243a);
+}
+
+body.theme-dark-premium .seller-profile-metric strong,
+body.theme-dark-premium .seller-profile-primary-card strong {
+    color: #f1f2f6;
+}
+
+body.theme-dark-premium .seller-profile-metric span,
+body.theme-dark-premium .seller-profile-primary-card small {
+    color: #979dac;
+}
+
+body.theme-dark-premium .seller-profile-primary-icon {
+    background: #292c3b;
+    color: #b9becc;
+}
+
+@media (max-width: 390px) {
+    .seller-profile-hero {
+        min-height: 132px;
+        padding: 16px;
+    }
+
+    .seller-profile-logo {
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
+        border-radius: 18px;
+    }
+
+    .seller-profile-identity h2 {
+        max-width: 170px;
+        font-size: 19px;
+    }
+
+    .seller-profile-identity p {
+        max-width: 180px;
+    }
+
+    .seller-profile-plan {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+    }
+
+    .seller-profile-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 340px) {
+    .seller-profile-primary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+

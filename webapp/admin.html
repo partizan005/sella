@@ -4166,15 +4166,25 @@ async function uploadPhotos(items) {
         renderSellerPlanCard();
         await loadAdminDashboard();
         startAdminOrderPolling();
+        applyAdminLaunchIntent();
     } finally {
         window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
     }
 })();
-if (window.location.hash === '#add-product') {
-    setTimeout(() => {
-        switchTab('products');
+function applyAdminLaunchIntent() {
+    const params = new URLSearchParams(window.location.search);
+    const action = String(params.get('action') || '').trim();
+    const sheet = String(params.get('sheet') || '').trim();
+
+    if (action === 'add-product' || window.location.hash === '#add-product') {
+        switchTab('products', { persist: false, scroll: false });
         openProductForm();
-    }, 700);
+    }
+
+    if (sheet === 'subscription') {
+        switchTab('profile', { persist: false, scroll: false });
+        openSubscriptionSheet();
+    }
 }
 function checkAuth() {
     // Защита выполняется через Telegram initData на backend.
@@ -5164,7 +5174,7 @@ const ADMIN_SUBSCRIPTION_PLANS = {
     }
 };
 
-window.NEVO_ADMIN_BUILD = '3C.15.0';
+window.NEVO_ADMIN_BUILD = '3C.16.0';
 
 function updateSubscriptionSheetState() {
     const currentPlan = String(currentSeller?.plan || 'free')

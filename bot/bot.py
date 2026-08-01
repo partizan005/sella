@@ -63,7 +63,7 @@ YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
 BOT_BUILD = "3C.9.1"
-WEBAPP_RUNTIME_VERSION = "3C.21.0"
+WEBAPP_RUNTIME_VERSION = "3C.22.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 

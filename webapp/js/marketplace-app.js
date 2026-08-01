@@ -1293,6 +1293,163 @@ async function requestProfileWriteAccess() {
     showToast('Разрешение не выдано');
     return false;
 }
+function getSellerPlanLabel(plan) {
+    const key = String(plan || 'free').trim().toLowerCase();
+    return ({
+        free: 'Старт',
+        business: 'Бизнес',
+        basic: 'Бизнес',
+        pro: 'Pro',
+        vip: 'VIP'
+    })[key] || 'Старт';
+}
+function formatSellerProfileDate(value) {
+    const date = new Date(value || 0);
+    if (!value || Number.isNaN(date.getTime()))
+        return '';
+    return date.toLocaleDateString('ru-RU', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+    });
+}
+function formatSellerMetric(value, options = {}) {
+    const number = Number(value || 0);
+    if (!Number.isFinite(number))
+        return '0';
+    if (options.currency) {
+        if (Math.abs(number) >= 1000000)
+            return `${(number / 1000000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} млн ₽`;
+        if (Math.abs(number) >= 1000)
+            return `${Math.round(number / 1000).toLocaleString('ru-RU')} тыс. ₽`;
+        return `${Math.round(number).toLocaleString('ru-RU')} ₽`;
+    }
+    if (Math.abs(number) >= 1000000)
+        return `${(number / 1000000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} млн`;
+    if (Math.abs(number) >= 1000)
+        return `${(number / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} тыс.`;
+    return Math.round(number).toLocaleString('ru-RU');
+}
+function renderSellerProfileLogo(seller) {
+    const target = document.getElementById('profileSellerLogo');
+    if (!target)
+        return;
+    target.replaceChildren();
+    const shopName = String((seller === null || seller === void 0 ? void 0 : seller.shop_name) || 'N').trim();
+    const fallback = (shopName.slice(0, 1) || 'N').toUpperCase();
+    const logoUrl = safeHttpsUrl(String((seller === null || seller === void 0 ? void 0 : seller.logo) || ''));
+    if (logoUrl) {
+        const image = document.createElement('img');
+        image.src = logoUrl;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.addEventListener('error', () => {
+            target.replaceChildren();
+            target.textContent = fallback;
+        }, { once: true });
+        target.appendChild(image);
+        return;
+    }
+    target.textContent = fallback;
+}
+function renderSellerWorkspace(seller) {
+    if (!seller)
+        return;
+    window._currentSellerProfile = seller;
+    const block = document.getElementById('profileSellerBlock');
+    const hero = document.getElementById('profileSellerHero');
+    const name = document.getElementById('profileSellerName');
+    const meta = document.getElementById('profileSellerMeta');
+    const statusText = document.getElementById('profileSellerStatusText');
+    const statusDot = document.getElementById('profileSellerStatusDot');
+    const planBadge = document.getElementById('profileSellerPlanBadge');
+    const planRowMeta = document.getElementById('profileSellerPlanRowMeta');
+    const plan = String(seller.plan || 'free').trim().toLowerCase();
+    const planLabel = getSellerPlanLabel(plan);
+    const active = seller.active === true && String(seller.status || 'active').toLowerCase() === 'active';
+    const expiry = formatSellerProfileDate(seller.plan_expires_at);
+    const slug = String(seller.slug || '').trim();
+    if (block)
+        block.style.display = 'block';
+    if (hero) {
+        hero.dataset.plan = plan;
+        hero.classList.toggle('is-inactive', !active);
+    }
+    if (name)
+        name.textContent = String(seller.shop_name || 'Мой магазин');
+    if (meta) {
+        const parts = [];
+        if (slug)
+            parts.push(`nevo · ${slug}`);
+        if (expiry && plan !== 'free')
+            parts.push(`до ${expiry}`);
+        meta.textContent = parts.join(' · ') || 'Витрина продавца NEVO';
+    }
+    if (statusText)
+        statusText.textContent = active ? 'Магазин активен' : 'Требует внимания';
+    if (statusDot)
+        statusDot.classList.toggle('is-inactive', !active);
+    if (planBadge) {
+        planBadge.textContent = planLabel;
+        planBadge.dataset.plan = plan;
+    }
+    if (planRowMeta)
+        planRowMeta.textContent = expiry && plan !== 'free'
+            ? `${planLabel} · действует до ${expiry}`
+            : `Текущий тариф: ${planLabel}`;
+    renderSellerProfileLogo(seller);
+    if (window.lucide)
+        window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+}
+function setSellerMetric(id, value) {
+    const target = document.getElementById(id);
+    if (target)
+        target.textContent = value;
+}
+async function loadSellerProfileMetrics(seller) {
+    const initData = getTelegramInitData();
+    if (!initData || !(seller === null || seller === void 0 ? void 0 : seller.id))
+        return;
+    setSellerMetric('profileSellerProducts', '…');
+    setSellerMetric('profileSellerOrders', '…');
+    setSellerMetric('profileSellerRevenue', '…');
+    setSellerMetric('profileSellerViews', '…');
+    try {
+        const { response, data, ok } = await apiJson('/seller-analytics', {
+            method: 'POST',
+            json: {
+                init_data: initData,
+                seller_id: seller.id
+            }
+        });
+        if (!ok) {
+            if (response.status !== 404)
+                console.warn('[profile] seller analytics rejected:', response.status, data);
+            throw new Error('Seller analytics unavailable');
+        }
+        const summary = data.summary || {};
+        const productStats = data.product_stats || {};
+        setSellerMetric('profileSellerProducts', formatSellerMetric(Object.keys(productStats).length));
+        setSellerMetric('profileSellerOrders', formatSellerMetric(summary.orders));
+        setSellerMetric('profileSellerRevenue', formatSellerMetric(summary.revenue, { currency: true }));
+        setSellerMetric('profileSellerViews', formatSellerMetric(summary.views));
+    }
+    catch (error) {
+        console.warn('[profile] seller metrics failed:', error);
+        setSellerMetric('profileSellerProducts', '—');
+        setSellerMetric('profileSellerOrders', '—');
+        setSellerMetric('profileSellerRevenue', '—');
+        setSellerMetric('profileSellerViews', '—');
+    }
+}
+function shareCurrentSellerShop() {
+    const slug = String((window._currentSellerProfile === null || window._currentSellerProfile === void 0 ? void 0 : window._currentSellerProfile.slug) || '').trim();
+    if (!slug) {
+        showToast('Ссылка магазина ещё не готова');
+        return;
+    }
+    shareShopBySlug(slug);
+}
 async function openProfile() {
     currentCategory = null;
     currentProduct = null;
@@ -1358,42 +1515,10 @@ async function openProfile() {
                 verifiedByBackend = true;
                 verifiedTelegramId = data.telegram_id || verifiedTelegramId;
                 const sellerData = data.seller;
-                const block = sellerBlock;
-                const card = document.getElementById('profileSellerCard');
-                if (block && card) {
-                    window._currentSellerProfile = sellerData;
-                    block.style.display = 'block';
-                    const planLabel = { free: 'Старт', business: 'Бизнес', pro: 'Pro', vip: 'VIP' };
-                    card.innerHTML = `
-                        <button class="profile-v2-row" type="button" onclick="openSellerLink('admin')">
-                            <span class="profile-v2-row-left">
-                                <span class="profile-v2-row-icon"><i data-lucide="layout-dashboard" class="lucide-action"></i></span>
-                                <span class="profile-v2-row-copy">
-                                    <strong>${escHtml(sellerData.shop_name)}</strong>
-                                    <small>Управление · ${escHtml(planLabel[sellerData.plan] || sellerData.plan || 'Старт')}</small>
-                                </span>
-                            </span>
-                            <span class="profile-v2-row-arrow">›</span>
-                        </button>
-                        <div class="profile-v2-divider"></div>
-                        <button class="profile-v2-row" type="button" onclick="openSellerLink('shop')">
-                            <span class="profile-v2-row-left">
-                                <span class="profile-v2-row-icon"><i data-lucide="store" class="lucide-action"></i></span>
-                                <span class="profile-v2-row-copy"><strong>Мой магазин</strong><small>Открыть витрину покупателя</small></span>
-                            </span>
-                            <span class="profile-v2-row-arrow">›</span>
-                        </button>
-                        <div class="profile-v2-divider"></div>
-                        <button class="profile-v2-row" type="button" onclick="shareShopBySlug(${inlineJsArg(sellerData.slug || '')})">
-                            <span class="profile-v2-row-left">
-                                <span class="profile-v2-row-icon"><i data-lucide="share-2" class="lucide-action"></i></span>
-                                <span class="profile-v2-row-copy"><strong>Поделиться магазином</strong><small>Отправить ссылку покупателю</small></span>
-                            </span>
-                            <span class="profile-v2-row-arrow">›</span>
-                        </button>`;
-                    if (window.lucide)
-                        window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
-                }
+                renderSellerWorkspace(sellerData);
+                loadSellerProfileMetrics(sellerData).catch(error => {
+                    console.warn('[profile] seller metrics task failed:', error);
+                });
             }
             else if (response.status !== 404) {
                 console.error('[profile] verify-seller rejected:', response.status, data);
@@ -1844,9 +1969,20 @@ function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
 let _favPrevPage = null;
 function openSellerLink(type) {
     const seller = window._currentSellerProfile;
+    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.22.0';
     let url = '';
     if (type === 'admin')
-        url = 'https://sella-chi.vercel.app/admin.html?v=3C.21.0';
+        url = `${base}&tab=dashboard`;
+    else if (type === 'products')
+        url = `${base}&tab=products`;
+    else if (type === 'orders')
+        url = `${base}&tab=orders`;
+    else if (type === 'stats')
+        url = `${base}&tab=stats`;
+    else if (type === 'profile')
+        url = `${base}&tab=profile`;
+    else if (type === 'subscription')
+        url = `${base}&tab=profile&sheet=subscription`;
     else if (type === 'shop') {
         window._shopSlug = (seller === null || seller === void 0 ? void 0 : seller.slug) || '';
         const heroSlider = document.getElementById('heroSlider');
@@ -1856,12 +1992,11 @@ function openSellerLink(type) {
         return;
     }
     else if (type === 'add')
-        url = 'https://sella-chi.vercel.app/admin.html?v=3C.21.0#add-product';
+        url = `${base}&tab=products&action=add-product`;
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.21.0';
-    if (url) {
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.22.0';
+    if (url)
         window.location.href = url;
-    }
 }
 function addToHomeScreen() {
     const webApp = getMarketplaceWebApp();
