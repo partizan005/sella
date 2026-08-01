@@ -319,21 +319,22 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.20.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.20.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.21.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.21.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки
 (function () {
@@ -364,7 +365,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.20.0-production-stability-runtime">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.21.0-profile-write-access">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -777,134 +778,157 @@
         </div>
 
        <!-- ПРОФИЛЬ -->
-       <div class="order-history-page" id="profilePage" style="padding-bottom:100px;">
+       <div class="order-history-page profile-page-v2" id="profilePage">
 
-    <!-- Шапка -->
-    <div class="order-history-hero" id="profileHero">
-        <div class="profile-avatar" id="profileAvatar"></div>
-        <div class="order-history-title" id="profileName">Профиль</div>
-        <div class="order-history-subtitle" id="profileUsername"></div>
+    <section class="profile-v2-identity" id="profileHero" aria-labelledby="profileName">
+        <div class="profile-v2-identity-main">
+            <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
+            <div class="profile-v2-identity-copy">
+                <div class="profile-v2-eyebrow">
+                    <span class="profile-v2-online-dot"></span>
+                    Telegram-профиль
+                </div>
+                <div class="profile-v2-name" id="profileName">Профиль</div>
+                <div class="profile-v2-username" id="profileUsername">Проверяем Telegram-сессию</div>
+            </div>
+        </div>
+        <button class="profile-v2-header-action" id="profileNotificationHeaderButton" type="button"
+            onclick="requestProfileWriteAccess()" aria-label="Настроить уведомления">
+            <i data-lucide="bell" class="lucide-action"></i>
+            <span class="profile-v2-header-action-dot" id="profileNotificationHeaderDot"></span>
+        </button>
+    </section>
+
+    <section class="profile-v2-quick-grid" aria-label="Быстрые действия">
+        <button class="profile-v2-quick-card" type="button" onclick="openOrders()">
+            <span class="profile-v2-quick-icon profile-v2-quick-icon-orders">
+                <i data-lucide="package-check" class="lucide-action"></i>
+            </span>
+            <span class="profile-v2-quick-copy">
+                <strong>Мои заказы</strong>
+                <small id="profileOrderCount">0 заказов</small>
+            </span>
+            <span class="profile-v2-quick-arrow">›</span>
+        </button>
+
+        <button class="profile-v2-quick-card" type="button" onclick="openFavorites('profile')">
+            <span class="profile-v2-quick-icon profile-v2-quick-icon-favorites">
+                <i data-lucide="heart" class="lucide-action"></i>
+            </span>
+            <span class="profile-v2-quick-copy">
+                <strong>Избранное</strong>
+                <small id="profileFavCount">0 товаров</small>
+            </span>
+            <span class="profile-v2-quick-arrow">›</span>
+        </button>
+    </section>
+
+    <section class="profile-v2-notification-card" id="profileWriteAccessCard" aria-labelledby="profileNotificationTitle">
+        <div class="profile-v2-notification-icon" aria-hidden="true">
+            <i data-lucide="bell-ring" class="lucide-action"></i>
+        </div>
+        <div class="profile-v2-notification-copy">
+            <div class="profile-v2-notification-head">
+                <strong id="profileNotificationTitle">Статусы заказов</strong>
+                <span class="profile-v2-status-pill" id="profileNotificationBadge">Проверяем</span>
+            </div>
+            <p id="profileNotificationText">Разрешите NEVO сообщать, когда продавец примет, отправит или завершит заказ.</p>
+        </div>
+        <button class="profile-v2-notification-button" id="profileNotificationButton" type="button"
+            onclick="requestProfileWriteAccess()">Включить</button>
+    </section>
+
+    <div id="profileSellerBlock" class="profile-v2-section" style="display:none;">
+        <div class="profile-v2-section-label">Для продавца</div>
+        <div class="profile-card profile-v2-list-card" id="profileSellerCard"></div>
     </div>
 
-    <!-- Основные действия -->
-    <div class="profile-section profile-section-purchases">
-        <div class="profile-section-label">Покупки</div>
-        <div class="profile-card" style="padding:0;overflow:hidden;">
-
-            <div class="profile-row" onclick="openFavorites('profile')">
-                <div class="profile-row-left">
-                    <div class="profile-row-icon" style="background:rgba(233,91,79,0.10);border-color:rgba(233,91,79,0.18);">
-                        <i data-lucide="heart" class="lucide-action" style="color:#e95b4f;"></i>
-                    </div>
-                    <div>
-                        <div class="profile-row-title">Избранное</div>
-                        <div class="profile-row-sub" id="profileFavCount">0 товаров</div>
-                    </div>
-                </div>
-                <div class="profile-row-arrow">›</div>
-            </div>
-
-            <div class="profile-row-divider"></div>
-
-            <div class="profile-row" onclick="openOrders()">
-                <div class="profile-row-left">
-                    <div class="profile-row-icon">
-                        <i data-lucide="shopping-bag" class="lucide-action" style="color:var(--accent);"></i>
-                    </div>
-                    <div>
-                        <div class="profile-row-title">Мои заказы</div>
-                        <div class="profile-row-sub" id="profileOrderCount">0 заказов</div>
-                    </div>
-                </div>
-                <div class="profile-row-arrow">›</div>
-            </div>
-
+    <div id="profileSuperAdminBlock" class="profile-v2-section" style="display:none;">
+        <div class="profile-v2-section-label">Управление платформой</div>
+        <div class="profile-card profile-v2-list-card">
+            <button class="profile-v2-row" type="button" onclick="openSellerLink('superadmin')">
+                <span class="profile-v2-row-left">
+                    <span class="profile-v2-row-icon profile-v2-row-icon-admin">
+                        <i data-lucide="shield-check" class="lucide-action"></i>
+                    </span>
+                    <span class="profile-v2-row-copy">
+                        <strong>Супер Админ</strong>
+                        <small>Продавцы, заказы и аудит</small>
+                    </span>
+                </span>
+                <span class="profile-v2-row-arrow">›</span>
+            </button>
         </div>
     </div>
 
-    <!-- Блок продавца — только для продавцов -->
-    <div id="profileSellerBlock" style="display:none;padding: 0 16px 8px;">
-        <div class="profile-card" style="padding:0;overflow:hidden;" id="profileSellerCard"></div>
-    </div>
-
-    <!-- Суперадмин — только для тебя -->
-    <div id="profileSuperAdminBlock" style="display:none;padding: 0 16px 8px;">
-        <div class="profile-card" style="padding:0;overflow:hidden;">
-            <div class="profile-row" onclick="openSellerLink('superadmin')">
-                <div class="profile-row-left">
-                    <div class="profile-row-icon" style="background:rgba(127,119,221,0.10);border-color:rgba(127,119,221,0.20);">
-                        <i data-lucide="shield" class="lucide-action" style="color:#7F77DD;"></i>
-                    </div>
-                    <div class="profile-row-title">Супер Админ</div>
-                </div>
-                <div class="profile-row-arrow">›</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Оформление и поддержка -->
-    <div class="profile-section profile-section-settings">
-        <div class="profile-section-label">Настройки и помощь</div>
-        <div class="profile-card" style="padding:0;overflow:hidden;">
-
-            <div class="profile-row">
-                <div class="profile-row-left">
-                    <div class="profile-row-icon">
-                        <i data-lucide="sun" class="lucide-action" id="themeToggleIcon" style="color:var(--accent);"></i>
-                    </div>
-                    <span class="profile-row-title" id="themeToggleText">Светлая тема</span>
-                </div>
-                <label class="theme-toggle">
+    <section class="profile-v2-section profile-v2-settings">
+        <div class="profile-v2-section-label">Настройки и помощь</div>
+        <div class="profile-card profile-v2-list-card">
+            <div class="profile-v2-row profile-v2-row-static">
+                <span class="profile-v2-row-left">
+                    <span class="profile-v2-row-icon">
+                        <i data-lucide="moon" class="lucide-action" id="themeToggleIcon"></i>
+                    </span>
+                    <span class="profile-v2-row-copy">
+                        <strong id="themeToggleText">Светлая тема</strong>
+                        <small>Оформление приложения</small>
+                    </span>
+                </span>
+                <label class="theme-toggle" aria-label="Переключить тему">
                     <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
-                    <div class="theme-toggle-track"></div>
-                    <div class="theme-toggle-thumb">
-                        <i id="themeThumbIcon" data-lucide="sun" class="lucide-xs" style="color:var(--accent);"></i>
-                    </div>
+                    <span class="theme-toggle-track"></span>
+                    <span class="theme-toggle-thumb">
+                        <i id="themeThumbIcon" data-lucide="sun" class="lucide-xs"></i>
+                    </span>
                 </label>
             </div>
 
-            <div class="profile-row-divider"></div>
+            <div class="profile-v2-divider"></div>
 
-            <div class="profile-row-divider"></div>
+            <button class="profile-v2-row" id="addToHomeRow" type="button" onclick="addToHomeScreen()" style="display:none;">
+                <span class="profile-v2-row-left">
+                    <span class="profile-v2-row-icon"><i data-lucide="smartphone" class="lucide-action"></i></span>
+                    <span class="profile-v2-row-copy">
+                        <strong>На экран телефона</strong>
+                        <small>Открывать NEVO одним нажатием</small>
+                    </span>
+                </span>
+                <span class="profile-v2-row-arrow">›</span>
+            </button>
 
-<div class="profile-row" id="addToHomeRow" onclick="addToHomeScreen()" style="display:none;">
-    <div class="profile-row-left">
-        <div class="profile-row-icon">
-            <i data-lucide="home" class="lucide-action" style="color:var(--accent);"></i>
+            <div class="profile-v2-divider profile-v2-home-divider"></div>
+
+            <button class="profile-v2-row" type="button" onclick="openReturns()">
+                <span class="profile-v2-row-left">
+                    <span class="profile-v2-row-icon"><i data-lucide="refresh-ccw" class="lucide-action"></i></span>
+                    <span class="profile-v2-row-copy">
+                        <strong>Возврат и обмен</strong>
+                        <small>Правила и порядок обращения</small>
+                    </span>
+                </span>
+                <span class="profile-v2-row-arrow">›</span>
+            </button>
+
+            <div class="profile-v2-divider"></div>
+
+            <button class="profile-v2-row" type="button" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
+                <span class="profile-v2-row-left">
+                    <span class="profile-v2-row-icon"><i data-lucide="message-square" class="lucide-action"></i></span>
+                    <span class="profile-v2-row-copy">
+                        <strong>Поддержка</strong>
+                        <small>Ответим в Telegram</small>
+                    </span>
+                </span>
+                <span class="profile-v2-row-arrow">›</span>
+            </button>
         </div>
-        <span class="profile-row-title">Добавить на экран телефона</span>
+    </section>
+
+    <div class="profile-v2-footer">
+        <span>NEVO</span>
+        <span class="profile-v2-footer-dot"></span>
+        <span>Версия 3C.21.0</span>
     </div>
-    <div class="profile-row-arrow">›</div>
-</div>
-
-<div class="profile-row-divider"></div>
-
-<div class="profile-row" onclick="openReturns()">
-    <div class="profile-row-left">
-        <div class="profile-row-icon">
-            <i data-lucide="refresh-ccw" class="lucide-action" style="color:var(--accent);"></i>
-        </div>
-        <span class="profile-row-title">Возврат и обмен</span>
-    </div>
-    <div class="profile-row-arrow">›</div>
-</div>
-
-<div class="profile-row-divider"></div>
-
-<div class="profile-row" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
-    <div class="profile-row-left">
-        <div class="profile-row-icon">
-            <i data-lucide="message-square" class="lucide-action" style="color:var(--accent);"></i>
-        </div>
-        <span class="profile-row-title">Поддержка</span>
-    </div>
-    <div class="profile-row-arrow">›</div>
-</div>
-
-        </div>
-    </div>
-
-    <!-- Покупки с табами -->
 </div>
 <!-- СТРАНИЦА ЗАКАЗОВ -->
 <div class="order-history-page" id="ordersPage" style="display:none;">
@@ -1325,14 +1349,14 @@
             </button>
         </div>
 
-    <script src="./js/config.js?v=3C.20.0"></script>
-<script src="./js/security.js?v=3C.20.0"></script>
-<script src="./js/api-client.js?v=3C.20.0"></script>
-<script src="./js/telegram-auth.js?v=3C.20.0"></script>
-<script src="./js/runtime-stability.js?v=3C.20.0"></script>
-<script src="./js/nevo-icons.js?v=3C.20.0"></script>
-<script src="./js/storage-migrations.js?v=3C.20.0"></script>
-<script src="./js/marketplace-app.js?v=3C.20.0"></script>
+    <script src="./js/config.js?v=3C.21.0"></script>
+<script src="./js/security.js?v=3C.21.0"></script>
+<script src="./js/api-client.js?v=3C.21.0"></script>
+<script src="./js/telegram-auth.js?v=3C.21.0"></script>
+<script src="./js/runtime-stability.js?v=3C.21.0"></script>
+<script src="./js/nevo-icons.js?v=3C.21.0"></script>
+<script src="./js/storage-migrations.js?v=3C.21.0"></script>
+<script src="./js/marketplace-app.js?v=3C.21.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

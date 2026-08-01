@@ -7,6 +7,7 @@
     let cachedWebApp = ((_a = window.Telegram) === null || _a === void 0 ? void 0 : _a.WebApp) || null;
     let viewportListenersInstalled = false;
     let sessionWaitPromise = null;
+    let writeAccessOverride = null;
     function getWebApp() {
         var _a;
         const current = ((_a = window.Telegram) === null || _a === void 0 ? void 0 : _a.WebApp) || cachedWebApp || null;
@@ -47,6 +48,41 @@
     }
     function hasTelegramSession() {
         return getTelegramInitData().length > 0;
+    }
+    function hasTelegramWriteAccess() {
+        var _a;
+        if (writeAccessOverride === true)
+            return true;
+        const allowed = (_a = getTelegramUser()) === null || _a === void 0 ? void 0 : _a.allows_write_to_pm;
+        return allowed === true;
+    }
+    function requestTelegramWriteAccess() {
+        const webApp = getWebApp();
+        if (!webApp || typeof webApp.requestWriteAccess !== 'function') {
+            return Promise.resolve({ supported: false, granted: false, alreadyGranted: false });
+        }
+        if (hasTelegramWriteAccess()) {
+            return Promise.resolve({ supported: true, granted: true, alreadyGranted: true });
+        }
+        return new Promise(resolve => {
+            let settled = false;
+            const finish = granted => {
+                if (settled)
+                    return;
+                settled = true;
+                window.clearTimeout(timeoutId);
+                writeAccessOverride = granted === true ? true : false;
+                resolve({ supported: true, granted: granted === true, alreadyGranted: false });
+            };
+            const timeoutId = window.setTimeout(() => finish(false), 20000);
+            try {
+                webApp.requestWriteAccess(granted => finish(Boolean(granted)));
+            }
+            catch (error) {
+                console.warn('[telegram-auth] Write access request warning:', error);
+                finish(false);
+            }
+        });
     }
     function getTelegramSafeAreaTop() {
         var _a, _b;
@@ -198,6 +234,8 @@
         getUser: getTelegramUser,
         getUserId: getTelegramUserId,
         hasSession: hasTelegramSession,
+        hasWriteAccess: hasTelegramWriteAccess,
+        requestWriteAccess: requestTelegramWriteAccess,
         waitForSession: waitForTelegramSession,
         ensureSession: ensureTelegramSession,
         stabilizeViewport: stabilizeTelegramViewport,
@@ -214,6 +252,8 @@
         getTelegramUser,
         getTelegramUserId,
         hasTelegramSession,
+        hasTelegramWriteAccess,
+        requestTelegramWriteAccess,
         waitForTelegramSession,
         ensureTelegramSession,
         stabilizeTelegramViewport,

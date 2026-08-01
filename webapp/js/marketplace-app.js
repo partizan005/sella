@@ -1206,6 +1206,93 @@ function openCart() {
         cp.style.display = 'block';
     renderCart();
 }
+function renderProfileAvatar(user) {
+    const avatarEl = document.getElementById('profileAvatar');
+    if (!avatarEl)
+        return;
+    avatarEl.replaceChildren();
+    const initials = String((user === null || user === void 0 ? void 0 : user.first_name) || '?').trim().slice(0, 1).toUpperCase() || '?';
+    const photoUrl = String((user === null || user === void 0 ? void 0 : user.photo_url) || '').trim();
+    if (photoUrl) {
+        try {
+            const parsed = new URL(photoUrl);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                const image = document.createElement('img');
+                image.alt = '';
+                image.decoding = 'async';
+                image.referrerPolicy = 'no-referrer';
+                image.src = parsed.href;
+                image.addEventListener('error', () => {
+                    avatarEl.replaceChildren(document.createTextNode(initials));
+                }, { once: true });
+                avatarEl.appendChild(image);
+                return;
+            }
+        }
+        catch (_) { }
+    }
+    avatarEl.textContent = initials;
+}
+function syncProfileWriteAccessUI(options = {}) {
+    const card = document.getElementById('profileWriteAccessCard');
+    const badge = document.getElementById('profileNotificationBadge');
+    const text = document.getElementById('profileNotificationText');
+    const button = document.getElementById('profileNotificationButton');
+    const headerDot = document.getElementById('profileNotificationHeaderDot');
+    const webApp = getMarketplaceWebApp();
+    const supported = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.requestWriteAccess) === 'function';
+    const granted = options.granted === true || (typeof hasTelegramWriteAccess === 'function' && hasTelegramWriteAccess());
+    const loading = options.loading === true;
+    if (card) {
+        card.classList.toggle('is-enabled', granted);
+        card.classList.toggle('is-unsupported', !supported);
+    }
+    if (headerDot)
+        headerDot.classList.toggle('is-enabled', granted);
+    if (badge)
+        badge.textContent = granted ? 'Включены' : (supported ? 'Выключены' : 'Недоступно');
+    if (text) {
+        text.textContent = granted
+            ? 'NEVO сможет присылать подтверждения и изменения статуса заказа прямо в Telegram.'
+            : (supported
+                ? 'Разрешите NEVO сообщать, когда продавец примет, отправит или завершит заказ.'
+                : 'Откройте приложение в актуальной версии Telegram, чтобы включить сообщения о заказах.');
+    }
+    if (button) {
+        button.disabled = granted || !supported || loading;
+        button.classList.toggle('is-loading', loading);
+        button.textContent = loading ? 'Открываем…' : (granted ? 'Готово' : (supported ? 'Включить' : 'Недоступно'));
+    }
+}
+async function requestProfileWriteAccess() {
+    if (typeof requestTelegramWriteAccess !== 'function') {
+        syncProfileWriteAccessUI();
+        showToast('Обновите Telegram для этой функции');
+        return false;
+    }
+    if (typeof hasTelegramWriteAccess === 'function' && hasTelegramWriteAccess()) {
+        syncProfileWriteAccessUI({ granted: true });
+        showToast('Уведомления уже включены');
+        return true;
+    }
+    hapticImpact('light');
+    syncProfileWriteAccessUI({ loading: true });
+    const result = await requestTelegramWriteAccess();
+    syncProfileWriteAccessUI({ granted: result.granted });
+    if (!result.supported) {
+        hapticNotification('warning');
+        showToast('Обновите Telegram для этой функции');
+        return false;
+    }
+    if (result.granted) {
+        hapticNotification('success');
+        showToast('Уведомления включены 🔔');
+        return true;
+    }
+    hapticNotification('warning');
+    showToast('Разрешение не выдано');
+    return false;
+}
 async function openProfile() {
     currentCategory = null;
     currentProduct = null;
@@ -1231,14 +1318,13 @@ async function openProfile() {
     if (tgU) {
         const nameEl = document.getElementById('profileName');
         const usernameEl = document.getElementById('profileUsername');
-        const avatarEl = document.getElementById('profileAvatar');
         if (nameEl)
             nameEl.textContent = tgU.first_name + (tgU.last_name ? ' ' + tgU.last_name : '');
         if (usernameEl)
-            usernameEl.textContent = tgU.username ? '@' + tgU.username : '';
-        if (avatarEl)
-            avatarEl.textContent = (tgU.first_name || '?')[0].toUpperCase();
+            usernameEl.textContent = tgU.username ? '@' + tgU.username : 'Аккаунт Telegram';
+        renderProfileAvatar(tgU);
     }
+    syncProfileWriteAccessUI();
     // Only validated initData is authoritative. Client-side user parsing may be
     // late or unavailable and must never suppress backend session verification.
     if (!tgUserId)
@@ -1279,38 +1365,34 @@ async function openProfile() {
                     block.style.display = 'block';
                     const planLabel = { free: 'Старт', business: 'Бизнес', pro: 'Pro', vip: 'VIP' };
                     card.innerHTML = `
-                        <div class="profile-row" onclick="openSellerLink('admin')">
-                            <div class="profile-row-left">
-                                <div class="profile-row-icon" style="background:rgba(28,31,51,0.15);border-color:rgba(28,31,51,0.3);">
-                                    <i data-lucide="pencil" class="lucide-action" style="color:#5B5CE2;"></i>
-                                </div>
-                                <div>
-                                    <div class="profile-row-title">${escHtml(sellerData.shop_name)}</div>
-                                    <div class="profile-row-sub">Управление · ${escHtml(planLabel[sellerData.plan] || sellerData.plan || 'Старт')}</div>
-                                </div>
-                            </div>
-                            <div class="profile-row-arrow">›</div>
-                        </div>
-                        <div class="profile-row-divider"></div>
-                        <div class="profile-row" onclick="openSellerLink('shop')">
-                            <div class="profile-row-left">
-                                <div class="profile-row-icon">
-                                    <i data-lucide="store" class="lucide-action" style="color:var(--accent);"></i>
-                                </div>
-                                <div class="profile-row-title">Мой магазин</div>
-                            </div>
-                            <div class="profile-row-arrow">›</div>
-                        </div>
-                        <div class="profile-row-divider"></div>
-                        <div class="profile-row" onclick="shareShopBySlug(${inlineJsArg(sellerData.slug || '')})">
-                            <div class="profile-row-left">
-                                <div class="profile-row-icon">
-                                    <i data-lucide="share-2" class="lucide-action" style="color:var(--accent);"></i>
-                                </div>
-                                <div class="profile-row-title">Поделиться магазином</div>
-                            </div>
-                            <div class="profile-row-arrow">›</div>
-                        </div>`;
+                        <button class="profile-v2-row" type="button" onclick="openSellerLink('admin')">
+                            <span class="profile-v2-row-left">
+                                <span class="profile-v2-row-icon"><i data-lucide="layout-dashboard" class="lucide-action"></i></span>
+                                <span class="profile-v2-row-copy">
+                                    <strong>${escHtml(sellerData.shop_name)}</strong>
+                                    <small>Управление · ${escHtml(planLabel[sellerData.plan] || sellerData.plan || 'Старт')}</small>
+                                </span>
+                            </span>
+                            <span class="profile-v2-row-arrow">›</span>
+                        </button>
+                        <div class="profile-v2-divider"></div>
+                        <button class="profile-v2-row" type="button" onclick="openSellerLink('shop')">
+                            <span class="profile-v2-row-left">
+                                <span class="profile-v2-row-icon"><i data-lucide="store" class="lucide-action"></i></span>
+                                <span class="profile-v2-row-copy"><strong>Мой магазин</strong><small>Открыть витрину покупателя</small></span>
+                            </span>
+                            <span class="profile-v2-row-arrow">›</span>
+                        </button>
+                        <div class="profile-v2-divider"></div>
+                        <button class="profile-v2-row" type="button" onclick="shareShopBySlug(${inlineJsArg(sellerData.slug || '')})">
+                            <span class="profile-v2-row-left">
+                                <span class="profile-v2-row-icon"><i data-lucide="share-2" class="lucide-action"></i></span>
+                                <span class="profile-v2-row-copy"><strong>Поделиться магазином</strong><small>Отправить ссылку покупателю</small></span>
+                            </span>
+                            <span class="profile-v2-row-arrow">›</span>
+                        </button>`;
+                    if (window.lucide)
+                        window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
                 }
             }
             else if (response.status !== 404) {
@@ -1764,7 +1846,7 @@ function openSellerLink(type) {
     const seller = window._currentSellerProfile;
     let url = '';
     if (type === 'admin')
-        url = 'https://sella-chi.vercel.app/admin.html?v=3C.20.0';
+        url = 'https://sella-chi.vercel.app/admin.html?v=3C.21.0';
     else if (type === 'shop') {
         window._shopSlug = (seller === null || seller === void 0 ? void 0 : seller.slug) || '';
         const heroSlider = document.getElementById('heroSlider');
@@ -1774,9 +1856,9 @@ function openSellerLink(type) {
         return;
     }
     else if (type === 'add')
-        url = 'https://sella-chi.vercel.app/admin.html?v=3C.20.0#add-product';
+        url = 'https://sella-chi.vercel.app/admin.html?v=3C.21.0#add-product';
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.20.0';
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.21.0';
     if (url) {
         window.location.href = url;
     }
@@ -1795,7 +1877,11 @@ function syncAddToHomeAvailability() {
     if (!row)
         return;
     const webApp = getMarketplaceWebApp();
-    row.style.display = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.addToHomeScreen) === 'function' ? 'flex' : 'none';
+    const supported = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.addToHomeScreen) === 'function';
+    row.style.display = supported ? 'flex' : 'none';
+    const divider = document.querySelector('.profile-v2-home-divider');
+    if (divider)
+        divider.style.display = supported ? 'block' : 'none';
 }
 // Public catalog startup must never depend on Telegram SDK availability.
 syncAddToHomeAvailability();

@@ -62,8 +62,8 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.9.0"
-WEBAPP_RUNTIME_VERSION = "3C.20.0"
+BOT_BUILD = "3C.9.1"
+WEBAPP_RUNTIME_VERSION = "3C.21.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 
@@ -672,6 +672,28 @@ async def start(message: Message, state: FSMContext):
 			"Нажмите кнопку ниже чтобы открыть магазин 👇",
 			reply_markup=get_main_menu()
 		)
+@dp.message(F.write_access_allowed)
+async def write_access_allowed(message: Message):
+	"""Confirm Telegram write access without treating client data as authorization."""
+	user_id = message.from_user.id if message.from_user else message.chat.id
+	write_access = message.write_access_allowed
+	record_bot_audit_event(
+		actor_telegram_id=user_id,
+		actor_role="buyer",
+		action="telegram.write_access_allowed",
+		entity_type="telegram_permission",
+		entity_id=user_id,
+		metadata={
+			"from_request": bool(getattr(write_access, "from_request", False)),
+			"from_attachment_menu": bool(getattr(write_access, "from_attachment_menu", False)),
+		},
+	)
+	await message.answer(
+		"🔔 Уведомления NEVO включены.\n\n"
+		"Будем писать только о заказах, сообщениях продавцов и важных событиях вашего аккаунта."
+	)
+
+
 # ===== РЕГИСТРАЦИЯ ПРОДАВЦА =====
 
 @dp.message(F.text == "🏪 Стать продавцом")
