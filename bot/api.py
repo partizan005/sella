@@ -76,7 +76,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.19.2"
+API_VERSION = "3C.19.3"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -88,6 +88,56 @@ def spawn_background_task(coro):
     return task
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+NOTIFICATION_PREFERENCES_TABLE = "buyer_notification_preferences"
+
+
+def buyer_notifications_enabled(telegram_id) -> bool:
+    """Fail open for legacy users, but honor an explicit server-side opt-out."""
+    subject = str(telegram_id or "").strip()
+    if not subject:
+        return False
+    try:
+        response = (
+            supabase.table(NOTIFICATION_PREFERENCES_TABLE)
+            .select("order_updates_enabled")
+            .eq("telegram_id", subject)
+            .limit(1)
+            .execute()
+        )
+        if not response.data:
+            return True
+        return response.data[0].get("order_updates_enabled") is not False
+    except Exception as error:
+        print(f"[notifications] preference lookup failed for {subject}: {error}", flush=True)
+        return True
+
+
+def filter_notification_recipients(telegram_ids):
+    """Return recipients that did not explicitly disable automated buyer messages."""
+    normalized = {
+        str(value or "").strip()
+        for value in (telegram_ids or [])
+        if str(value or "").strip()
+    }
+    if not normalized:
+        return set()
+    try:
+        response = (
+            supabase.table(NOTIFICATION_PREFERENCES_TABLE)
+            .select("telegram_id,order_updates_enabled")
+            .in_("telegram_id", sorted(normalized))
+            .execute()
+        )
+        disabled = {
+            str(row.get("telegram_id") or "").strip()
+            for row in (response.data or [])
+            if row.get("order_updates_enabled") is False
+        }
+        return normalized - disabled
+    except Exception as error:
+        print(f"[notifications] batch preference lookup failed: {error}", flush=True)
+        return normalized
 
 
 def _env_megabytes(name: str, default_mb: int) -> int:
@@ -2077,17 +2127,18 @@ async def send_order(request):
                              "web_app": {"url": "https://sella-chi.vercel.app?page=orders"}}
                         ]]
 
-                    try:
-                        await session.post(
-                            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-                            json={
-                                "chat_id": buyer_telegram_id,
-                                "text": buyer_text,
-                                "reply_markup": {"inline_keyboard": inline_keyboard}
-                            }
-                        )
-                    except Exception as e:
-                        print(f"[send_order] buyer notify failed: {e}", flush=True)
+                    if buyer_notifications_enabled(buyer_telegram_id):
+                        try:
+                            await session.post(
+                                f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                                json={
+                                    "chat_id": buyer_telegram_id,
+                                    "text": buyer_text,
+                                    "reply_markup": {"inline_keyboard": inline_keyboard}
+                                }
+                            )
+                        except Exception as e:
+                            print(f"[send_order] buyer notify failed: {e}", flush=True)
 
             except Exception as notify_error:
                 print(
@@ -2124,6 +2175,91 @@ async def send_order(request):
     except Exception as e:
         print(f"[send_order] fatal: {e}", flush=True)
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
+async def notification_preferences(request):
+    try:
+        data = await request.json()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+        if check_rate_limit(
+            f"notification-preferences:{telegram_id}",
+            max_calls=20,
+            window=60,
+        ):
+            return rate_limit_response()
+
+        has_mutation = "order_updates_enabled" in data
+        if has_mutation and not isinstance(data.get("order_updates_enabled"), bool):
+            return web.json_response(
+                {"ok": False, "error": "Invalid preference"},
+                status=400,
+            )
+
+        if has_mutation:
+            enabled = data.get("order_updates_enabled") is True
+            payload = {
+                "telegram_id": str(telegram_id),
+                "order_updates_enabled": enabled,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+            try:
+                supabase.table(NOTIFICATION_PREFERENCES_TABLE).upsert(
+                    payload,
+                    on_conflict="telegram_id",
+                ).execute()
+            except Exception as database_error:
+                print(
+                    f"[notification_preferences] update failed: {database_error}",
+                    flush=True,
+                )
+                return web.json_response(
+                    {"ok": False, "error": "NOTIFICATION_PREFERENCES_UNAVAILABLE"},
+                    status=503,
+                )
+            record_audit_event(
+                request,
+                actor_telegram_id=telegram_id,
+                actor_role="buyer",
+                action="buyer.notifications.update",
+                entity_type="notification_preference",
+                entity_id=telegram_id,
+                metadata={"order_updates_enabled": enabled},
+            )
+            return web.json_response({
+                "ok": True,
+                "order_updates_enabled": enabled,
+                "api_version": API_VERSION,
+            })
+
+        try:
+            response = (
+                supabase.table(NOTIFICATION_PREFERENCES_TABLE)
+                .select("order_updates_enabled,updated_at")
+                .eq("telegram_id", str(telegram_id))
+                .limit(1)
+                .execute()
+            )
+        except Exception as database_error:
+            print(
+                f"[notification_preferences] read failed: {database_error}",
+                flush=True,
+            )
+            return web.json_response(
+                {"ok": False, "error": "NOTIFICATION_PREFERENCES_UNAVAILABLE"},
+                status=503,
+            )
+        row = response.data[0] if response.data else {}
+        return web.json_response({
+            "ok": True,
+            "order_updates_enabled": row.get("order_updates_enabled") is not False,
+            "updated_at": row.get("updated_at"),
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[notification_preferences] error: {error}", flush=True)
+        return web.json_response({"ok": False, "error": "Internal error"}, status=500)
+
 
 PUBLIC_PRODUCT_FIELDS = (
     "id,created_at,name,price,previous_price,description,category,subcategory,"
@@ -2582,7 +2718,7 @@ async def update_order_status(request):
         buyer_id = order.get("buyer_telegram_id")
         should_notify = status not in {"pending", "📦 В сборке"}
 
-        if buyer_id and should_notify:
+        if buyer_id and should_notify and buyer_notifications_enabled(buyer_id):
             shop_name = seller.get("shop_name") or "Магазин"
             short_id = str(order_id)[-7:]
             delivery_method = str(order.get("delivery_method") or "")
@@ -2868,11 +3004,11 @@ async def send_price_drop_notifications(product_id, product_name, old_price, new
         print(f"[price_drop] favorites query failed: {error}", flush=True)
         return result
 
-    recipients = {
+    recipients = filter_notification_recipients({
         str(row.get("telegram_id") or "").strip()
         for row in (favs.data or [])
         if str(row.get("telegram_id") or "").strip()
-    }
+    })
 
     result["recipients"] = len(recipients)
 
@@ -6524,6 +6660,8 @@ app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
 app.router.add_get("/public-catalog", public_catalog)
 app.router.add_route('OPTIONS', '/public-catalog', lambda r: web.Response())
 app.router.add_post("/session-context", session_context)
+app.router.add_post("/notification-preferences", notification_preferences)
+app.router.add_route('OPTIONS', '/notification-preferences', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/session-context', lambda r: web.Response())
 app.router.add_post("/verify-seller", verify_seller)
 app.router.add_route('OPTIONS', '/verify-seller', lambda r: web.Response())

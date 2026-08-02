@@ -24,8 +24,7 @@ for (const id of [
     'profileSellerProducts',
     'profileSellerOrders',
     'profileSellerRevenue',
-    'profileSellerViews',
-    'profileSellerPlanRowMeta'
+    'profileSellerViews'
 ]) {
     requireIn(index, `id="${id}"`, `seller profile element missing: ${id}`);
 }
@@ -54,6 +53,12 @@ for (const runtime of [
 ]) {
     requireIn(app, runtime, `seller profile runtime missing: ${runtime}`);
 }
+
+if (index.includes('>Управление магазином<')) {
+    violations.push('duplicated seller management list returned');
+}
+requireIn(index, 'seller-profile-settings', 'seller hero settings control missing');
+requireIn(index, 'seller-profile-hero-actions', 'seller hero storefront/share controls missing');
 
 if (app.includes("document.getElementById('profileSellerCard').innerHTML")) {
     violations.push('seller profile returned to dynamic innerHTML rendering');
@@ -93,10 +98,10 @@ for (const intent of [
     requireIn(admin, intent, `admin launch intent missing: ${intent}`);
 }
 
-requireIn(index, 'data-build="3C.22.0-seller-profile"', 'seller profile build marker missing');
-requireIn(index, './css/profile-v2.css?v=3C.22.0', 'seller profile CSS cache version missing');
-requireIn(index, './js/marketplace-app.js?v=3C.22.0', 'seller profile JS cache version missing');
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.22.0"', 'bot marketplace runtime version missing');
+requireIn(index, 'data-build="3C.23.0-compact-profile"', 'seller profile build marker missing');
+requireIn(index, './css/profile-v2.css?v=3C.23.0', 'seller profile CSS cache version missing');
+requireIn(index, './js/marketplace-app.js?v=3C.23.0', 'seller profile JS cache version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.23.0"', 'bot marketplace runtime version missing');
 
 if (violations.length) {
     console.error('Seller profile regression: FAILED');

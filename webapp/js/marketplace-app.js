@@ -1233,65 +1233,152 @@ function renderProfileAvatar(user) {
     }
     avatarEl.textContent = initials;
 }
+let profileNotificationPreferenceEnabled = true;
+let profileNotificationPreferenceLoaded = false;
+let profileNotificationMutationPending = false;
+
 function syncProfileWriteAccessUI(options = {}) {
-    const card = document.getElementById('profileWriteAccessCard');
-    const badge = document.getElementById('profileNotificationBadge');
-    const text = document.getElementById('profileNotificationText');
-    const button = document.getElementById('profileNotificationButton');
+    const row = document.getElementById('profileWriteAccessCard');
+    const toggle = document.getElementById('profileNotificationToggle');
+    const switchLabel = document.getElementById('profileNotificationSwitch');
     const headerDot = document.getElementById('profileNotificationHeaderDot');
     const webApp = getMarketplaceWebApp();
     const supported = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.requestWriteAccess) === 'function';
-    const granted = options.granted === true || (typeof hasTelegramWriteAccess === 'function' && hasTelegramWriteAccess());
-    const loading = options.loading === true;
-    if (card) {
-        card.classList.toggle('is-enabled', granted);
-        card.classList.toggle('is-unsupported', !supported);
+    const writeAccessGranted = options.granted === true
+        || (typeof hasTelegramWriteAccess === 'function' && hasTelegramWriteAccess());
+    const loading = options.loading === true || profileNotificationMutationPending;
+    const effectiveEnabled = supported
+        && writeAccessGranted
+        && profileNotificationPreferenceEnabled;
+    if (row) {
+        row.classList.toggle('is-enabled', effectiveEnabled);
+        row.classList.toggle('is-unsupported', !supported);
+        row.classList.toggle('is-loading', loading || !profileNotificationPreferenceLoaded);
     }
     if (headerDot)
-        headerDot.classList.toggle('is-enabled', granted);
-    if (badge)
-        badge.textContent = granted ? 'Включены' : (supported ? 'Выключены' : 'Недоступно');
-    if (text) {
-        text.textContent = granted
-            ? 'NEVO сможет присылать подтверждения и изменения статуса заказа прямо в Telegram.'
-            : (supported
-                ? 'Разрешите NEVO сообщать, когда продавец примет, отправит или завершит заказ.'
-                : 'Откройте приложение в актуальной версии Telegram, чтобы включить сообщения о заказах.');
+        headerDot.classList.toggle('is-enabled', effectiveEnabled);
+    if (toggle) {
+        toggle.checked = effectiveEnabled;
+        toggle.disabled = !supported || loading || !profileNotificationPreferenceLoaded;
+        toggle.setAttribute('aria-checked', effectiveEnabled ? 'true' : 'false');
     }
-    if (button) {
-        button.disabled = granted || !supported || loading;
-        button.classList.toggle('is-loading', loading);
-        button.textContent = loading ? 'Открываем…' : (granted ? 'Готово' : (supported ? 'Включить' : 'Недоступно'));
+    if (switchLabel) {
+        switchLabel.classList.toggle('is-disabled', !supported);
+        switchLabel.title = supported
+            ? (effectiveEnabled ? 'Выключить уведомления NEVO' : 'Включить уведомления NEVO')
+            : 'Обновите Telegram для этой функции';
     }
 }
+
+async function loadProfileNotificationPreference(initData) {
+    const session = String(initData || getTelegramInitData() || '').trim();
+    if (!session) {
+        profileNotificationPreferenceLoaded = true;
+        syncProfileWriteAccessUI();
+        return;
+    }
+    try {
+        const { response, data, ok } = await apiJson('/notification-preferences', {
+            method: 'POST',
+            json: { init_data: session }
+        });
+        if (!ok) {
+            if (response.status !== 503)
+                console.warn('[profile] notification preference rejected:', response.status, data);
+            throw new Error('Notification preference unavailable');
+        }
+        profileNotificationPreferenceEnabled = data.order_updates_enabled !== false;
+    }
+    catch (error) {
+        console.warn('[profile] notification preference failed:', error);
+        profileNotificationPreferenceEnabled = true;
+    }
+    finally {
+        profileNotificationPreferenceLoaded = true;
+        syncProfileWriteAccessUI();
+    }
+}
+
+async function saveProfileNotificationPreference(enabled) {
+    const initData = String(getTelegramInitData() || '').trim();
+    if (!initData)
+        throw new Error('Telegram session unavailable');
+    const { response, data, ok } = await apiJson('/notification-preferences', {
+        method: 'POST',
+        json: {
+            init_data: initData,
+            order_updates_enabled: enabled === true
+        }
+    });
+    if (!ok)
+        throw new Error((data === null || data === void 0 ? void 0 : data.error) || `HTTP ${response.status}`);
+    profileNotificationPreferenceEnabled = data.order_updates_enabled !== false;
+    profileNotificationPreferenceLoaded = true;
+    return profileNotificationPreferenceEnabled;
+}
+
 async function requestProfileWriteAccess() {
     if (typeof requestTelegramWriteAccess !== 'function') {
         syncProfileWriteAccessUI();
         showToast('Обновите Telegram для этой функции');
         return false;
     }
-    if (typeof hasTelegramWriteAccess === 'function' && hasTelegramWriteAccess()) {
-        syncProfileWriteAccessUI({ granted: true });
-        showToast('Уведомления уже включены');
+    if (typeof hasTelegramWriteAccess === 'function' && hasTelegramWriteAccess())
         return true;
-    }
     hapticImpact('light');
-    syncProfileWriteAccessUI({ loading: true });
     const result = await requestTelegramWriteAccess();
-    syncProfileWriteAccessUI({ granted: result.granted });
     if (!result.supported) {
         hapticNotification('warning');
         showToast('Обновите Telegram для этой функции');
         return false;
     }
-    if (result.granted) {
-        hapticNotification('success');
-        showToast('Уведомления включены 🔔');
-        return true;
+    if (!result.granted) {
+        hapticNotification('warning');
+        showToast('Разрешение не выдано');
+        return false;
     }
-    hapticNotification('warning');
-    showToast('Разрешение не выдано');
-    return false;
+    return true;
+}
+
+async function toggleProfileNotifications(enabled) {
+    if (profileNotificationMutationPending)
+        return;
+    const previousPreference = profileNotificationPreferenceEnabled;
+    profileNotificationPreferenceEnabled = enabled === true;
+    profileNotificationMutationPending = true;
+    syncProfileWriteAccessUI({ loading: true });
+    try {
+        if (enabled) {
+            const granted = await requestProfileWriteAccess();
+            if (!granted) {
+                profileNotificationPreferenceEnabled = previousPreference;
+                return;
+            }
+        }
+        await saveProfileNotificationPreference(enabled);
+        hapticNotification('success');
+        showToast(enabled ? 'Уведомления включены' : 'Уведомления выключены');
+    }
+    catch (error) {
+        profileNotificationPreferenceEnabled = previousPreference;
+        console.warn('[profile] notification toggle failed:', error);
+        hapticNotification('warning');
+        showToast('Не удалось изменить уведомления');
+    }
+    finally {
+        profileNotificationMutationPending = false;
+        syncProfileWriteAccessUI();
+    }
+}
+
+function focusProfileNotifications() {
+    const row = document.getElementById('profileWriteAccessCard');
+    if (!row)
+        return;
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const toggle = document.getElementById('profileNotificationToggle');
+    if (toggle && !toggle.disabled)
+        toggle.focus({ preventScroll: true });
 }
 function getSellerPlanLabel(plan) {
     const key = String(plan || 'free').trim().toLowerCase();
@@ -1363,7 +1450,6 @@ function renderSellerWorkspace(seller) {
     const statusText = document.getElementById('profileSellerStatusText');
     const statusDot = document.getElementById('profileSellerStatusDot');
     const planBadge = document.getElementById('profileSellerPlanBadge');
-    const planRowMeta = document.getElementById('profileSellerPlanRowMeta');
     const plan = String(seller.plan || 'free').trim().toLowerCase();
     const planLabel = getSellerPlanLabel(plan);
     const active = seller.active === true && String(seller.status || 'active').toLowerCase() === 'active';
@@ -1380,7 +1466,7 @@ function renderSellerWorkspace(seller) {
     if (meta) {
         const parts = [];
         if (slug)
-            parts.push(`nevo · ${slug}`);
+            parts.push(`@${slug}`);
         if (expiry && plan !== 'free')
             parts.push(`до ${expiry}`);
         meta.textContent = parts.join(' · ') || 'Витрина продавца NEVO';
@@ -1393,10 +1479,6 @@ function renderSellerWorkspace(seller) {
         planBadge.textContent = planLabel;
         planBadge.dataset.plan = plan;
     }
-    if (planRowMeta)
-        planRowMeta.textContent = expiry && plan !== 'free'
-            ? `${planLabel} · действует до ${expiry}`
-            : `Текущий тариф: ${planLabel}`;
     renderSellerProfileLogo(seller);
     if (window.lucide)
         window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
@@ -1481,7 +1563,9 @@ async function openProfile() {
             usernameEl.textContent = tgU.username ? '@' + tgU.username : 'Аккаунт Telegram';
         renderProfileAvatar(tgU);
     }
+    profileNotificationPreferenceLoaded = false;
     syncProfileWriteAccessUI();
+    const notificationPreferenceTask = loadProfileNotificationPreference(profileInitData);
     // Only validated initData is authoritative. Client-side user parsing may be
     // late or unavailable and must never suppress backend session verification.
     if (!tgUserId)
@@ -1564,7 +1648,8 @@ async function openProfile() {
     renderThemePicker();
     const profileTasks = await Promise.allSettled([
         loadOrdersFromSupabase(),
-        loadFavorites()
+        loadFavorites(),
+        notificationPreferenceTask
     ]);
     profileTasks.forEach(result => {
         if (result.status === 'rejected')
@@ -1969,7 +2054,7 @@ function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
 let _favPrevPage = null;
 function openSellerLink(type) {
     const seller = window._currentSellerProfile;
-    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.22.0';
+    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.23.0';
     let url = '';
     if (type === 'admin')
         url = `${base}&tab=dashboard`;
@@ -1994,7 +2079,7 @@ function openSellerLink(type) {
     else if (type === 'add')
         url = `${base}&tab=products&action=add-product`;
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.22.0';
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.23.0';
     if (url)
         window.location.href = url;
 }

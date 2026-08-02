@@ -319,22 +319,22 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.22.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.22.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.23.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки
 (function () {
@@ -365,7 +365,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.22.0-seller-profile">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.23.0-compact-profile">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -793,7 +793,7 @@
             </div>
         </div>
         <button class="profile-v2-header-action" id="profileNotificationHeaderButton" type="button"
-            onclick="requestProfileWriteAccess()" aria-label="Настроить уведомления">
+            onclick="focusProfileNotifications()" aria-label="Настроить уведомления">
             <i data-lucide="bell" class="lucide-action"></i>
             <span class="profile-v2-header-action-dot" id="profileNotificationHeaderDot"></span>
         </button>
@@ -823,19 +823,16 @@
         </button>
     </section>
 
-    <section class="profile-v2-notification-card" id="profileWriteAccessCard" aria-labelledby="profileNotificationTitle">
-        <div class="profile-v2-notification-icon" aria-hidden="true">
+    <section class="profile-v2-notification-row" id="profileWriteAccessCard" aria-labelledby="profileNotificationTitle">
+        <span class="profile-v2-notification-icon" aria-hidden="true">
             <i data-lucide="bell-ring" class="lucide-action"></i>
-        </div>
-        <div class="profile-v2-notification-copy">
-            <div class="profile-v2-notification-head">
-                <strong id="profileNotificationTitle">Статусы заказов</strong>
-                <span class="profile-v2-status-pill" id="profileNotificationBadge">Проверяем</span>
-            </div>
-            <p id="profileNotificationText">Разрешите NEVO сообщать, когда продавец примет, отправит или завершит заказ.</p>
-        </div>
-        <button class="profile-v2-notification-button" id="profileNotificationButton" type="button"
-            onclick="requestProfileWriteAccess()">Включить</button>
+        </span>
+        <strong id="profileNotificationTitle">Уведомления в Telegram</strong>
+        <label class="profile-v2-switch" id="profileNotificationSwitch" aria-label="Уведомления в Telegram">
+            <input type="checkbox" id="profileNotificationToggle" onchange="toggleProfileNotifications(this.checked)" disabled>
+            <span class="profile-v2-switch-track" aria-hidden="true"></span>
+            <span class="profile-v2-switch-thumb" aria-hidden="true"></span>
+        </label>
     </section>
 
     <div id="profileSellerBlock" class="profile-v2-section seller-profile-v3" style="display:none;">
@@ -851,7 +848,19 @@
                     <p id="profileSellerMeta">Проверяем данные магазина</p>
                 </div>
             </div>
-            <span class="seller-profile-plan" id="profileSellerPlanBadge">Старт</span>
+            <button class="seller-profile-settings" type="button" onclick="openSellerLink('profile')" aria-label="Настройки магазина">
+                <i data-lucide="settings-2" class="lucide-action"></i>
+            </button>
+            <button class="seller-profile-plan" id="profileSellerPlanBadge" type="button" onclick="openSellerLink('subscription')">Старт</button>
+            <div class="seller-profile-hero-actions">
+                <button type="button" onclick="openSellerLink('shop')">
+                    <i data-lucide="store" class="lucide-xs"></i>
+                    <span>Витрина</span>
+                </button>
+                <button class="seller-profile-share" type="button" onclick="shareCurrentSellerShop()" aria-label="Поделиться магазином">
+                    <i data-lucide="share-2" class="lucide-xs"></i>
+                </button>
+            </div>
         </section>
 
         <section class="seller-profile-metrics" aria-label="Показатели магазина">
@@ -876,7 +885,7 @@
         <section class="seller-profile-primary-grid" aria-label="Основные действия продавца">
             <button class="seller-profile-primary-card seller-profile-primary-card-accent" type="button" onclick="openSellerLink('add')">
                 <span class="seller-profile-primary-icon"><i data-lucide="plus" class="lucide-action"></i></span>
-                <span><strong>Добавить товар</strong><small>Новая позиция в магазине</small></span>
+                <span><strong>Добавить товар</strong><small>Новая позиция</small></span>
                 <span class="seller-profile-primary-arrow">›</span>
             </button>
             <button class="seller-profile-primary-card" type="button" onclick="openSellerLink('orders')">
@@ -884,66 +893,17 @@
                 <span><strong>Заказы</strong><small>Обработка и статусы</small></span>
                 <span class="seller-profile-primary-arrow">›</span>
             </button>
+            <button class="seller-profile-primary-card" type="button" onclick="openSellerLink('products')">
+                <span class="seller-profile-primary-icon"><i data-lucide="shopping-bag" class="lucide-action"></i></span>
+                <span><strong>Мои товары</strong><small>Остатки и варианты</small></span>
+                <span class="seller-profile-primary-arrow">›</span>
+            </button>
+            <button class="seller-profile-primary-card" type="button" onclick="openSellerLink('stats')">
+                <span class="seller-profile-primary-icon"><i data-lucide="bar-chart-3" class="lucide-action"></i></span>
+                <span><strong>Статистика</strong><small>Продажи и интерес</small></span>
+                <span class="seller-profile-primary-arrow">›</span>
+            </button>
         </section>
-
-        <div class="profile-v2-section-label">Управление магазином</div>
-        <div class="profile-card profile-v2-list-card" id="profileSellerCard">
-            <button class="profile-v2-row" type="button" onclick="openSellerLink('admin')">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon seller-row-icon-dashboard"><i data-lucide="layout-dashboard" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Панель управления</strong><small>Главные показатели магазина</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-            <div class="profile-v2-divider"></div>
-            <button class="profile-v2-row" type="button" onclick="openSellerLink('products')">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon"><i data-lucide="shopping-bag" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Мои товары</strong><small>Остатки, варианты и публикация</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-            <div class="profile-v2-divider"></div>
-            <button class="profile-v2-row" type="button" onclick="openSellerLink('stats')">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon"><i data-lucide="bar-chart-3" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Статистика</strong><small>Продажи, просмотры и интерес</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-            <div class="profile-v2-divider"></div>
-            <button class="profile-v2-row" type="button" onclick="openSellerLink('profile')">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon"><i data-lucide="store" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Данные магазина</strong><small>Логотип, описание и адрес</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-            <div class="profile-v2-divider"></div>
-            <button class="profile-v2-row" type="button" onclick="openSellerLink('subscription')">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon seller-row-icon-plan"><i data-lucide="gem" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Тариф и подписка</strong><small id="profileSellerPlanRowMeta">Текущий тариф: Старт</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-            <div class="profile-v2-divider"></div>
-            <button class="profile-v2-row" type="button" onclick="openSellerLink('shop')">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon"><i data-lucide="external-link" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Открыть витрину</strong><small>Посмотреть магазин глазами покупателя</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-            <div class="profile-v2-divider"></div>
-            <button class="profile-v2-row" type="button" onclick="shareCurrentSellerShop()">
-                <span class="profile-v2-row-left">
-                    <span class="profile-v2-row-icon"><i data-lucide="share-2" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Поделиться магазином</strong><small>Отправить ссылку покупателям</small></span>
-                </span>
-                <span class="profile-v2-row-arrow">›</span>
-            </button>
-        </div>
     </div>
 
     <div id="profileSuperAdminBlock" class="profile-v2-section" style="display:none;">
@@ -965,8 +925,8 @@
     </div>
 
     <section class="profile-v2-section profile-v2-settings">
-        <div class="profile-v2-section-label">Настройки и помощь</div>
-        <div class="profile-card profile-v2-list-card">
+        <div class="profile-v2-section-label">Приложение</div>
+        <div class="profile-card profile-v2-list-card profile-v2-compact-list">
             <div class="profile-v2-row profile-v2-row-static">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon">
@@ -974,7 +934,6 @@
                     </span>
                     <span class="profile-v2-row-copy">
                         <strong id="themeToggleText">Светлая тема</strong>
-                        <small>Оформление приложения</small>
                     </span>
                 </span>
                 <label class="theme-toggle" aria-label="Переключить тему">
@@ -986,28 +945,25 @@
                 </label>
             </div>
 
-            <div class="profile-v2-divider"></div>
+            <div class="profile-v2-divider profile-v2-home-divider"></div>
 
             <button class="profile-v2-row" id="addToHomeRow" type="button" onclick="addToHomeScreen()" style="display:none;">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon"><i data-lucide="smartphone" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy">
-                        <strong>На экран телефона</strong>
-                        <small>Открывать NEVO одним нажатием</small>
-                    </span>
+                    <span class="profile-v2-row-copy"><strong>На экран телефона</strong></span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
             </button>
+        </div>
+    </section>
 
-            <div class="profile-v2-divider profile-v2-home-divider"></div>
-
+    <section class="profile-v2-section profile-v2-help">
+        <div class="profile-v2-section-label">Помощь</div>
+        <div class="profile-card profile-v2-list-card profile-v2-compact-list">
             <button class="profile-v2-row" type="button" onclick="openReturns()">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon"><i data-lucide="refresh-ccw" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy">
-                        <strong>Возврат и обмен</strong>
-                        <small>Правила и порядок обращения</small>
-                    </span>
+                    <span class="profile-v2-row-copy"><strong>Возврат и обмен</strong></span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
             </button>
@@ -1017,10 +973,7 @@
             <button class="profile-v2-row" type="button" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon"><i data-lucide="message-square" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy">
-                        <strong>Поддержка</strong>
-                        <small>Ответим в Telegram</small>
-                    </span>
+                    <span class="profile-v2-row-copy"><strong>Поддержка</strong></span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
             </button>
@@ -1030,7 +983,7 @@
     <div class="profile-v2-footer">
         <span>NEVO</span>
         <span class="profile-v2-footer-dot"></span>
-        <span>Версия 3C.22.0</span>
+        <span>Версия 3C.23.0</span>
     </div>
 </div>
 <!-- СТРАНИЦА ЗАКАЗОВ -->
@@ -1452,14 +1405,14 @@
             </button>
         </div>
 
-    <script src="./js/config.js?v=3C.22.0"></script>
-<script src="./js/security.js?v=3C.22.0"></script>
-<script src="./js/api-client.js?v=3C.22.0"></script>
-<script src="./js/telegram-auth.js?v=3C.22.0"></script>
-<script src="./js/runtime-stability.js?v=3C.22.0"></script>
-<script src="./js/nevo-icons.js?v=3C.22.0"></script>
-<script src="./js/storage-migrations.js?v=3C.22.0"></script>
-<script src="./js/marketplace-app.js?v=3C.22.0"></script>
+    <script src="./js/config.js?v=3C.23.0"></script>
+<script src="./js/security.js?v=3C.23.0"></script>
+<script src="./js/api-client.js?v=3C.23.0"></script>
+<script src="./js/telegram-auth.js?v=3C.23.0"></script>
+<script src="./js/runtime-stability.js?v=3C.23.0"></script>
+<script src="./js/nevo-icons.js?v=3C.23.0"></script>
+<script src="./js/storage-migrations.js?v=3C.23.0"></script>
+<script src="./js/marketplace-app.js?v=3C.23.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

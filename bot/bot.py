@@ -62,8 +62,8 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.9.1"
-WEBAPP_RUNTIME_VERSION = "3C.22.0"
+BOT_BUILD = "3C.9.2"
+WEBAPP_RUNTIME_VERSION = "3C.23.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 
@@ -138,6 +138,46 @@ bot = Bot(token=TOKEN)
 storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+NOTIFICATION_PREFERENCES_TABLE = "buyer_notification_preferences"
+
+
+def buyer_notifications_enabled(telegram_id) -> bool:
+    """Honor explicit buyer opt-out; fail open if a legacy database lacks the table."""
+    subject = str(telegram_id or "").strip()
+    if not subject:
+        return False
+    try:
+        response = (
+            supabase.table(NOTIFICATION_PREFERENCES_TABLE)
+            .select("order_updates_enabled")
+            .eq("telegram_id", subject)
+            .limit(1)
+            .execute()
+        )
+        if not response.data:
+            return True
+        return response.data[0].get("order_updates_enabled") is not False
+    except Exception as error:
+        print(f"[notifications] preference lookup failed for {subject}: {error}")
+        return True
+
+
+def set_buyer_notifications_enabled(telegram_id, enabled: bool) -> None:
+    subject = str(telegram_id or "").strip()
+    if not subject:
+        return
+    try:
+        supabase.table(NOTIFICATION_PREFERENCES_TABLE).upsert(
+            {
+                "telegram_id": subject,
+                "order_updates_enabled": enabled is True,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            },
+            on_conflict="telegram_id",
+        ).execute()
+    except Exception as error:
+        print(f"[notifications] preference update failed for {subject}: {error}")
 
 _AUDIT_SENSITIVE_KEY_RE = re.compile(
 	r"(?:phone|address|token|secret|password|init[_-]?data|email|charge[_-]?id|"
@@ -677,6 +717,7 @@ async def write_access_allowed(message: Message):
 	"""Confirm Telegram write access without treating client data as authorization."""
 	user_id = message.from_user.id if message.from_user else message.chat.id
 	write_access = message.write_access_allowed
+	set_buyer_notifications_enabled(user_id, True)
 	record_bot_audit_event(
 		actor_telegram_id=user_id,
 		actor_role="buyer",
@@ -1727,7 +1768,7 @@ async def update_order_status(callback: CallbackQuery):
 
 		buyer_text = buyer_messages.get(status, f"🛍 Заказ #{short_id} — {status_text}")
 
-		if buyer_id and status != "assembly":
+		if buyer_id and status != "assembly" and buyer_notifications_enabled(buyer_id):
 			try:
 				await bot.send_message(
 					int(buyer_id),
@@ -1985,6 +2026,8 @@ async def check_new_products():
 				shop_name = seller.data[0]["shop_name"] if seller.data else "Магазин"
 				
 				for sub in subs.data or []:
+					if not buyer_notifications_enabled(sub.get("telegram_id")):
+						continue
 					try:
 						await bot.send_message(
 							int(sub["telegram_id"]),
@@ -2029,6 +2072,8 @@ async def check_price_drops():
 				)
 
 				for fav in recipients:
+					if not buyer_notifications_enabled(fav.get("telegram_id")):
+						continue
 					try:
 						await bot.send_message(
 							int(fav["telegram_id"]),

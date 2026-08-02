@@ -126,7 +126,7 @@ if "function sleep(ms)" not in runtime_stability_text:
     violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
 if 'id="nevo-critical-runtime-fallback"' not in index_text:
     violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
-if 'data-build="3C.22.0-seller-profile"' not in index_html_text:
+if 'data-build="3C.23.0-compact-profile"' not in index_html_text:
     violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
 
 bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
@@ -167,7 +167,7 @@ for required in ("queueMicrotask", "Promise.allSettled", "Array.prototype.flatMa
         violations.append(f"Stage 12.3.7: required mobile polyfill missing: {required}")
 if '<script async src="https://telegram.org/js/telegram-web-app.js"></script>' not in index_html_text:
     violations.append("Stage 12.3.7: Telegram SDK still blocks mobile HTML parsing")
-if './js/marketplace-app.js?v=3C.22.0' not in index_html_text:
+if './js/marketplace-app.js?v=3C.23.0' not in index_html_text:
     violations.append("Stage 12.3.7: versioned marketplace bundle is missing")
 for label, source in critical_mobile_files.items():
     if '?.' in source or '??' in source:
@@ -256,9 +256,9 @@ if "const subOrdersHtml = group.subOrders.map" in marketplace_app_text:
     violations.append("Stage 12.4: unsafe group.subOrders.map returned")
 if not storage_regression_path.exists():
     violations.append("Stage 12.4: permanent storage migration regression test is missing")
-if 'data-build="3C.22.0-seller-profile"' not in index_html_text:
+if 'data-build="3C.23.0-compact-profile"' not in index_html_text:
     violations.append("Stage 12.4: production stability runtime marker is missing")
-if './js/storage-migrations.js?v=3C.22.0' not in index_html_text:
+if './js/storage-migrations.js?v=3C.23.0' not in index_html_text:
     violations.append("Stage 12.4: storage migration module is not loaded before buyer runtime")
 
 # Stage 12.5: notification permission stays Telegram-native and the profile
@@ -274,14 +274,16 @@ for required in (
         violations.append(f"Stage 12.5 Telegram write-access guard missing: {required}")
 for required in (
     'id="profileWriteAccessCard"',
-    'onclick="requestProfileWriteAccess()"',
-    './css/profile-v2.css?v=3C.22.0',
+    'id="profileNotificationToggle"',
+    'onchange="toggleProfileNotifications(this.checked)"',
+    './css/profile-v2.css?v=3C.23.0',
 ):
     if required not in index_html_text:
         violations.append(f"Stage 12.5 profile notification UI missing: {required}")
 for required in (
     "function syncProfileWriteAccessUI(options = {})",
     "async function requestProfileWriteAccess()",
+    "async function toggleProfileNotifications(enabled)",
 ):
     if required not in marketplace_app_text:
         violations.append(f"Stage 12.5 profile permission runtime missing: {required}")
@@ -1044,6 +1046,19 @@ for route, handler in route_pairs:
     )
     if not match or "check_rate_limit(" not in match.group("body"):
         violations.append(f"Stage 7 API route lacks a limiter: {route} -> {handler}")
+
+
+# Stage 12.7 — compact profile + authenticated notification preferences
+notification_sql_path = ROOT / "sql" / "20260802_stage12_7_buyer_notification_preferences.sql"
+notification_sql_text = notification_sql_path.read_text(encoding="utf-8") if notification_sql_path.exists() else ""
+if "async def notification_preferences(request):" not in api_text:
+    violations.append("Stage 12.7 notification preference endpoint is missing")
+if "buyer_notifications_enabled(buyer_telegram_id)" not in api_text:
+    violations.append("Stage 12.7 buyer order confirmation does not honor notification preference")
+if "enable row level security" not in notification_sql_text.lower():
+    violations.append("Stage 12.7 notification preference RLS migration is missing")
+if "revoke all on table public.buyer_notification_preferences from anon" not in notification_sql_text.lower():
+    violations.append("Stage 12.7 browser roles retain notification preference table access")
 
 if violations:
     print("SECURITY REGRESSION DETECTED", file=sys.stderr)
