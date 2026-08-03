@@ -319,23 +319,24 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.29.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.30.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -381,7 +382,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.29.0-native-cart-checkout">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.30.0-native-profile-orders">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -832,7 +833,7 @@
         </div>
 
        <!-- ПРОФИЛЬ -->
-       <div class="order-history-page profile-page-v2" id="profilePage" data-profile-role="personal">
+       <div class="order-history-page profile-page-v2 nv-buyer-profile" id="profilePage" data-profile-role="personal">
 
     <section class="profile-v2-identity" id="profileHero" aria-labelledby="profileName">
         <div class="profile-v2-identity-main">
@@ -973,7 +974,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.29.0</span>
+            <span>Версия 3C.30.0</span>
         </div>
     </div>
 
@@ -1047,27 +1048,30 @@
     </div>
 </div>
 <!-- СТРАНИЦА ЗАКАЗОВ -->
-<div class="order-history-page" id="ordersPage" style="display:none;">
-    <div class="order-history-hero">
-        <div class="order-history-kicker">Покупки</div>
-        <div class="order-history-title">Мои заказы</div>
-        <div class="order-history-subtitle">Статусы, состав и детали ваших покупок</div>
-    </div>
-    <div class="orders-content-shell">
-        <div class="profile-card orders-card-shell" style="padding:0;overflow:hidden;">
-            <div class="order-tabs">
-                <button class="order-tab active" id="tabActive" onclick="switchOrderTab('active')"
-                    style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--accent);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
-                    Актуальные
-                </button>
-                <button class="order-tab" id="tabDone" onclick="switchOrderTab('done')"
-                    style="flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid transparent;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent;">
-                    Завершённые
-                </button>
-            </div>
-            <div id="orderTabContent" style="padding:12px;"></div>
+<div class="order-history-page nv-orders-page" id="ordersPage" style="display:none;">
+    <header class="nv-orders-header">
+        <div class="nv-orders-header-copy">
+            <span class="nv-orders-kicker">Покупки</span>
+            <h1>Мои заказы</h1>
+            <p>Статусы, товары, получение и подтверждённые отзывы.</p>
         </div>
-    </div>
+        <button class="nv-orders-refresh" type="button" onclick="refreshBuyerOrders()" aria-label="Обновить заказы">
+            <i data-lucide="refresh-cw" aria-hidden="true"></i>
+        </button>
+    </header>
+
+    <nav class="nv-order-tabs" role="tablist" aria-label="Фильтр заказов">
+        <button class="nv-order-tab is-active" id="tabActive" type="button" role="tab" aria-selected="true" aria-controls="orderTabContent" onclick="switchOrderTab('active')">
+            Актуальные
+            <span id="activeOrdersCount">0</span>
+        </button>
+        <button class="nv-order-tab" id="tabDone" type="button" role="tab" aria-selected="false" aria-controls="orderTabContent" onclick="switchOrderTab('done')">
+            Завершённые
+            <span id="doneOrdersCount">0</span>
+        </button>
+    </nav>
+
+    <main class="nv-orders-content" id="orderTabContent" role="tabpanel" aria-live="polite"></main>
 </div>
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail nv-product-page" id="productPage">
@@ -1574,14 +1578,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.29.0"></script>
-<script src="./js/security.js?v=3C.29.0"></script>
-<script src="./js/api-client.js?v=3C.29.0"></script>
-<script src="./js/telegram-auth.js?v=3C.29.0"></script>
-<script src="./js/runtime-stability.js?v=3C.29.0"></script>
-<script src="./js/nevo-icons.js?v=3C.29.0"></script>
-<script src="./js/storage-migrations.js?v=3C.29.0"></script>
-<script src="./js/marketplace-app.js?v=3C.29.0"></script>
+    <script src="./js/config.js?v=3C.30.0"></script>
+<script src="./js/security.js?v=3C.30.0"></script>
+<script src="./js/api-client.js?v=3C.30.0"></script>
+<script src="./js/telegram-auth.js?v=3C.30.0"></script>
+<script src="./js/runtime-stability.js?v=3C.30.0"></script>
+<script src="./js/nevo-icons.js?v=3C.30.0"></script>
+<script src="./js/storage-migrations.js?v=3C.30.0"></script>
+<script src="./js/marketplace-app.js?v=3C.30.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
