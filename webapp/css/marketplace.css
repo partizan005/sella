@@ -2576,184 +2576,7 @@ img {
     white-space: nowrap;
     flex-shrink: 0;
 }
-.nav-item {
-    appearance: none;
-    -webkit-appearance: none;
-    border: none;
-    background: transparent;
-    margin: 0;
-    padding: 4px 0;
-    min-width: 0;
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.nav-pill {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 6px 14px;
-    border-radius: 33px;
-    transition: background 0.2s ease, transform 0.15s ease;
-}
-
-/* Активный пузырь — мягкое свечение акцента (Liquid Glass) */
-.nav-item.active .nav-pill {
-    background: linear-gradient(180deg,
-        color-mix(in srgb, var(--accent) 26%, transparent),
-        color-mix(in srgb, var(--accent) 14%, transparent));
-    box-shadow:
-        inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
-        0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.nav-item:not(.active) .nav-pill {
-    background: transparent;
-}
-
-.nav-item:not(.active):active .nav-pill {
-    background: rgba(255,255,255,0.06);
-    transform: scale(0.94);
-}
-
-.nav-item.active:active .nav-pill {
-    transform: scale(0.94);
-}
-
-.nav-icon {
-    width: 26px;
-    height: 26px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-}
-
-.nav-icon svg {
-    width: 22px;
-    height: 22px;
-    display: block;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.75;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.nav-icon-fav svg {
-    stroke-width: 1.75;
-}
-
-.nav-label {
-    font-size: 11px;
-    line-height: 1;
-    white-space: nowrap;
-    font-weight: 400;
-    font-family: var(--font-ui);
-    letter-spacing: 0.5px;
-}
-
-/* Активная иконка и подпись */
-.nav-item.active {
-    color: var(--accent);
-}
-.nav-item.active .nav-label {
-    font-weight: 400;
-    color: var(--accent);
-}
-.nav-item.active .nav-icon svg {
-    stroke: var(--accent);
-}
-
-/* Неактивная */
-.nav-item:not(.active) {
-    color: var(--text-secondary);
-}
-.nav-item:not(.active) .nav-label {
-    color: var(--text-secondary);
-}
-.nav-item:not(.active) .nav-icon svg {
-    stroke: var(--text-secondary);
-    opacity: 0.75;
-}
-
-/* Нижний бар — Liquid Glass: приподнятая «таблетка» с глубиной */
-.bottom-nav {
-    position: fixed;
-    left: 14px;
-    right: 14px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    z-index: 100;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0px;
-    box-sizing: border-box;
-    border-radius: 35px;
-    /* Fallback (если blur не поддерживается): плотное полупрозрачное стекло */
-    background:
-        linear-gradient(180deg,
-            color-mix(in srgb, var(--surface) 78%, white 6%),
-            color-mix(in srgb, var(--surface) 92%, black 4%));
-    border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-    box-shadow:
-        0 12px 32px rgba(0,0,0,0.40),
-        0 2px 8px rgba(0,0,0,0.20),
-        inset 0 1px 0 color-mix(in srgb, white 14%, transparent),
-        inset 0 -1px 0 color-mix(in srgb, black 10%, transparent);
-}
-/* Если blur поддерживается — настоящее жидкое стекло */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .bottom-nav {
-        background:
-            linear-gradient(180deg,
-                color-mix(in srgb, var(--surface) 55%, transparent),
-                color-mix(in srgb, var(--surface) 72%, transparent));
-        backdrop-filter: blur(24px) saturate(1.8);
-        -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    }
-}
-/* Верхний блик «жидкого стекла» */
-.bottom-nav::before {
-    content: '';
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    top: 0;
-    height: 50%;
-    border-radius: 24px 24px 40px 40px / 24px 24px 20px 20px;
-    background: linear-gradient(180deg,
-        color-mix(in srgb, white 16%, transparent),
-        transparent);
-    pointer-events: none;
-    opacity: 0.6;
-}
-
-.bottom-nav.hidden {
-    display: none !important;
-}
-
-.nav-badge-wrap .nav-pill {
-    overflow: visible;
-}
-
-.nav-item:focus-visible { outline: none; }
-.nav-item:hover { transform: none; }
-.nav-fav-center {
-    position: relative;
-    padding: 0;
-    margin-top: -22px;
-    flex: 0 0 auto;
-    -webkit-tap-highlight-color: transparent;
-}
-        
-        .nav-badge-wrap { position: relative; display: inline-block; flex: 0 0 auto; }
+/* Buyer bottom navigation is owned by nevo-native-navigation.css. */
         .page-content {
             background: var(--bg);
         }
@@ -2975,9 +2798,6 @@ img {
     from { opacity: 0; transform: translateY(10px); }
     to   { opacity: 1; transform: translateY(0); }
 }
-
-/* Bottom nav */
-.bottom-nav { animation: slideUp 0.38s cubic-bezier(0.34,1.56,0.64,1) both; }
 
 /* Home page */
 .home-hero        { animation: fadeInUp 0.38s ease 0.05s both; }
@@ -3218,9 +3038,6 @@ img {
 .cart-empty-btn:active     { transform: scale(0.96); }
 .size-btn:active           { transform: scale(0.92) !important; }
 
-.nav-item:not(.active):active .nav-pill {
-    transform: scale(0.90) !important;
-}
 
 /* Product action bar buttons spring */
 .product-action-btn:active { transform: scale(0.93) !important; }

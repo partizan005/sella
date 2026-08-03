@@ -3,44 +3,7 @@
  * Glass/blur stays only on short-lived overlays and media controls.
  */
 
-/* Buyer bottom navigation: opaque, stable dock. */
-.bottom-nav,
-body.theme-neutral .bottom-nav,
-body.theme-dark-premium .bottom-nav {
-    left: 10px !important;
-    right: 10px !important;
-    bottom: calc(8px + env(safe-area-inset-bottom)) !important;
-    min-height: 66px !important;
-    padding: 5px !important;
-    overflow: visible !important;
-    border: 1px solid #E2E5ED !important;
-    border-radius: 20px !important;
-    background: #FFFFFF !important;
-    background-image: none !important;
-    box-shadow: 0 12px 28px rgba(28, 31, 51, 0.13) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-.bottom-nav::before { display: none !important; content: none !important; }
-.bottom-nav .nav-pill,
-.bottom-nav .nav-item.active .nav-pill,
-.bottom-nav .nav-item:not(.active) .nav-pill {
-    min-height: 56px !important;
-    border: none !important;
-    border-radius: 15px !important;
-    background: transparent !important;
-    background-image: none !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-}
-.bottom-nav .nav-item.active .nav-pill { background: #EEEFFF !important; }
-.bottom-nav .nav-item.active .nav-icon,
-.bottom-nav .nav-item.active .nav-label,
-body.theme-neutral .bottom-nav .nav-item.active .nav-icon,
-body.theme-neutral .bottom-nav .nav-item.active .nav-label { color: #5B5CE2 !important; }
-.bottom-nav .nav-item:not(.active) .nav-icon,
-.bottom-nav .nav-item:not(.active) .nav-label { color: #777E90 !important; }
+/* Buyer bottom navigation is now a native opaque system bar. */
 
 /* Buyer fixed product actions: opaque surface. */
 .product-action-bar,
@@ -78,17 +41,7 @@ body.theme-dark-premium .product-action-bar {
     opacity: 1 !important;
 }
 
-/* Dark buyer theme remains opaque. */
-body.theme-dark-premium .bottom-nav {
-    border-color: rgba(255,255,255,.09) !important;
-    background: #202431 !important;
-    box-shadow: 0 12px 28px rgba(0,0,0,.30) !important;
-}
-body.theme-dark-premium .bottom-nav .nav-item.active .nav-pill { background: #30334E !important; }
-body.theme-dark-premium .bottom-nav .nav-item.active .nav-icon,
-body.theme-dark-premium .bottom-nav .nav-item.active .nav-label { color: #B7B3FF !important; }
-body.theme-dark-premium .bottom-nav .nav-item:not(.active) .nav-icon,
-body.theme-dark-premium .bottom-nav .nav-item:not(.active) .nav-label { color: #A7ADBC !important; }
+/* Dark buyer product action surface remains opaque. */
 body.theme-dark-premium .product-action-bar {
     border-top-color: rgba(255,255,255,.08) !important;
     background: #181C2E !important;

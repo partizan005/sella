@@ -319,23 +319,24 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.25.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.25.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.26.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -381,7 +382,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.25.0-native-foundation">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.26.0-native-navigation">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -935,7 +936,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.25.0</span>
+            <span>Версия 3C.26.0</span>
         </div>
     </div>
 
@@ -1419,54 +1420,72 @@
             </section>
         </div>
 
-        <div class="bottom-nav" id="bottomNav">
-            <button class="nav-item" data-nav="home" onclick="goHome()">
+        <nav class="bottom-nav nv-bottom-nav" id="bottomNav" aria-label="Основная навигация">
+            <button class="nav-item" data-nav="home" type="button" onclick="goHome()" aria-label="Главная">
                 <span class="nav-pill">
-                    <span class="nav-icon">
-                        <i data-lucide="home" class="lucide-nav"></i>
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg class="nv-nav-svg nv-nav-home" viewBox="0 0 24 24">
+                            <path class="nv-nav-home-fill" data-part d="M5.5 10.3 12 5l6.5 5.3v8.2H5.5z"></path>
+                            <path class="nv-home-roof" data-part d="M3.8 10.4 12 3.8l8.2 6.6"></path>
+                            <path class="nv-home-body" data-part d="M6.2 9.2v10.1h11.6V9.2"></path>
+                            <path class="nv-home-door" data-part d="M9.8 19.3v-5.1h4.4v5.1"></path>
+                        </svg>
                     </span>
                     <span class="nav-label">Главная</span>
                 </span>
             </button>
 
-            <button class="nav-item" data-nav="favorites" onclick="openFavorites()">
+            <button class="nav-item" data-nav="favorites" type="button" onclick="openFavorites()" aria-label="Избранное">
                 <span class="nav-pill">
-                    <span class="nav-icon nav-icon-fav">
-                        <i data-lucide="heart" class="lucide-nav"></i>
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg class="nv-nav-svg nv-nav-heart" viewBox="0 0 24 24">
+                            <path class="nv-nav-heart-fill" data-part d="M12 20.1 4.5 13a5 5 0 0 1 7.5-6.6A5 5 0 0 1 19.5 13z"></path>
+                            <path class="nv-heart-outline" data-part d="M20.3 5.7a5.1 5.1 0 0 0-7.2 0L12 6.8l-1.1-1.1a5.1 5.1 0 0 0-7.2 7.2l1.1 1.1L12 21.1l7.2-7.1 1.1-1.1a5.1 5.1 0 0 0 0-7.2Z"></path>
+                        </svg>
                         <span class="nav-count-badge" id="favBadge" hidden></span>
                     </span>
                     <span class="nav-label">Избранное</span>
                 </span>
             </button>
 
-            <button class="nav-item" data-nav="cart" onclick="openCart()">
+            <button class="nav-item" data-nav="cart" type="button" onclick="openCart()" aria-label="Корзина">
                 <span class="nav-pill">
-                    <span class="nav-icon">
-                        <i data-lucide="shopping-bag" class="lucide-nav"></i>
-                        <span class="nav-count-badge" id="cartBadge">0</span>
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg class="nv-nav-svg nv-nav-bag" viewBox="0 0 24 24">
+                            <path class="nv-nav-bag-fill" data-part d="M5.2 8.5h13.6l-.8 11H6z"></path>
+                            <path class="nv-bag-handle" data-part d="M8.5 9V7.2a3.5 3.5 0 0 1 7 0V9"></path>
+                            <path class="nv-bag-body" data-part d="M5.2 8.5h13.6l-.8 11H6z"></path>
+                            <circle class="nv-bag-item" data-part cx="12" cy="5" r="1.2" fill="currentColor" stroke="none" opacity="0"></circle>
+                        </svg>
+                        <span class="nav-count-badge" id="cartBadge" hidden></span>
                     </span>
                     <span class="nav-label">Корзина</span>
                 </span>
             </button>
 
-            <button class="nav-item" data-nav="profile" onclick="openProfile()">
+            <button class="nav-item" data-nav="profile" type="button" onclick="openProfile()" aria-label="Профиль">
                 <span class="nav-pill">
-                    <span class="nav-icon">
-                        <i data-lucide="circle-user-round" class="lucide-nav"></i>
+                    <span class="nav-icon" aria-hidden="true">
+                        <svg class="nv-nav-svg nv-nav-profile" viewBox="0 0 24 24">
+                            <circle class="nv-nav-profile-fill" data-part cx="12" cy="8" r="3.5"></circle>
+                            <path class="nv-nav-profile-fill" data-part d="M5.3 20c.8-4 3-6 6.7-6s5.9 2 6.7 6z"></path>
+                            <circle class="nv-profile-head" data-part cx="12" cy="8" r="3.5"></circle>
+                            <path class="nv-profile-shoulders" data-part d="M5.3 20c.8-4 3-6 6.7-6s5.9 2 6.7 6"></path>
+                        </svg>
                     </span>
                     <span class="nav-label">Профиль</span>
                 </span>
             </button>
-        </div>
+        </nav>
 
-    <script src="./js/config.js?v=3C.25.0"></script>
-<script src="./js/security.js?v=3C.25.0"></script>
-<script src="./js/api-client.js?v=3C.25.0"></script>
-<script src="./js/telegram-auth.js?v=3C.25.0"></script>
-<script src="./js/runtime-stability.js?v=3C.25.0"></script>
-<script src="./js/nevo-icons.js?v=3C.25.0"></script>
-<script src="./js/storage-migrations.js?v=3C.25.0"></script>
-<script src="./js/marketplace-app.js?v=3C.25.0"></script>
+    <script src="./js/config.js?v=3C.26.0"></script>
+<script src="./js/security.js?v=3C.26.0"></script>
+<script src="./js/api-client.js?v=3C.26.0"></script>
+<script src="./js/telegram-auth.js?v=3C.26.0"></script>
+<script src="./js/runtime-stability.js?v=3C.26.0"></script>
+<script src="./js/nevo-icons.js?v=3C.26.0"></script>
+<script src="./js/storage-migrations.js?v=3C.26.0"></script>
+<script src="./js/marketplace-app.js?v=3C.26.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

@@ -1,0 +1,353 @@
+/*
+ * NEVO Stage 13.1 — native animated bottom navigation
+ * Single owner for buyer bottom-navigation layout, state, badges and motion.
+ * No legacy Liquid Glass and no priority overrides.
+ */
+
+:root {
+    --nv-bottom-nav-height: 62px;
+    --nv-bottom-nav-safe: env(safe-area-inset-bottom, 0px);
+    --nv-bottom-nav-surface: rgba(255, 255, 255, 0.98);
+    --nv-bottom-nav-border: rgba(41, 46, 68, 0.10);
+    --nv-bottom-nav-muted: #7D8494;
+    --nv-bottom-nav-accent: var(--nv-accent, #6C63E8);
+    --nv-bottom-nav-accent-soft: rgba(108, 99, 232, 0.12);
+    --nv-bottom-nav-shadow: 0 -8px 24px rgba(29, 33, 54, 0.055);
+}
+
+body.theme-dark-premium,
+body[data-theme="dark"] {
+    --nv-bottom-nav-surface: rgba(25, 29, 45, 0.98);
+    --nv-bottom-nav-border: rgba(255, 255, 255, 0.08);
+    --nv-bottom-nav-muted: #9AA1B2;
+    --nv-bottom-nav-accent: #B9B4FF;
+    --nv-bottom-nav-accent-soft: rgba(164, 155, 255, 0.14);
+    --nv-bottom-nav-shadow: 0 -10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.bottom-nav.nv-bottom-nav {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    bottom: 0;
+    z-index: 100;
+    width: min(100%, var(--buyer-page-max, 620px));
+    min-height: calc(var(--nv-bottom-nav-height) + var(--nv-bottom-nav-safe));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: 0;
+    margin: 0;
+    padding: 5px 6px calc(5px + var(--nv-bottom-nav-safe));
+    box-sizing: border-box;
+    overflow: visible;
+    transform: translateX(-50%);
+    border: 0;
+    border-top: 1px solid var(--nv-bottom-nav-border);
+    border-radius: 0;
+    background: var(--nv-bottom-nav-surface);
+    box-shadow: var(--nv-bottom-nav-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    isolation: isolate;
+}
+
+.bottom-nav.nv-bottom-nav::before {
+    content: none;
+}
+
+.bottom-nav.nv-bottom-nav.hidden {
+    display: none;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item {
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 14px;
+    color: var(--nv-bottom-nav-muted);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: color 180ms ease, background-color 180ms ease, transform 150ms ease;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item:active {
+    transform: scale(0.94);
+}
+
+.bottom-nav.nv-bottom-nav .nav-item:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--nv-bottom-nav-accent) 52%, transparent);
+    outline-offset: -2px;
+}
+
+.bottom-nav.nv-bottom-nav .nav-pill {
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin: 0;
+    padding: 2px 1px 1px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+}
+
+.bottom-nav.nv-bottom-nav .nav-icon {
+    position: relative;
+    width: 34px;
+    height: 29px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    overflow: visible;
+    border-radius: 12px;
+    color: inherit;
+    background: transparent;
+    transition: color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active {
+    color: var(--nv-bottom-nav-accent);
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-icon {
+    color: var(--nv-bottom-nav-accent);
+    background: var(--nv-bottom-nav-accent-soft);
+    transform: translateY(-1px);
+}
+
+.bottom-nav.nv-bottom-nav .nav-label {
+    width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font-family: var(--font-ui, "Manrope", sans-serif);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 180ms ease;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-label {
+    color: var(--nv-bottom-nav-accent);
+    font-weight: 750;
+}
+
+.nv-nav-svg {
+    width: 23px;
+    height: 23px;
+    display: block;
+    overflow: visible;
+    color: currentColor;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform-origin: 50% 50%;
+}
+
+.nv-nav-svg [data-part] {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.nv-nav-heart-fill,
+.nv-nav-profile-fill,
+.nv-nav-home-fill,
+.nv-nav-bag-fill {
+    fill: currentColor;
+    stroke: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+}
+
+.nav-item.active .nv-nav-heart-fill,
+.nav-item.active .nv-nav-profile-fill,
+.nav-item.active .nv-nav-home-fill,
+.nav-item.active .nv-nav-bag-fill {
+    opacity: 0.14;
+}
+
+.bottom-nav.nv-bottom-nav .nav-count-badge {
+    position: absolute;
+    top: -5px;
+    right: -9px;
+    z-index: 3;
+    min-width: 17px;
+    height: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 0 4px;
+    border: 2px solid var(--nv-bottom-nav-surface);
+    border-radius: 999px;
+    color: #FFFFFF;
+    background: #F04455;
+    box-shadow: 0 3px 8px rgba(240, 68, 85, 0.26);
+    font-family: var(--font-ui, "Manrope", sans-serif);
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.bottom-nav.nv-bottom-nav .nav-count-badge[hidden],
+.bottom-nav.nv-bottom-nav .nav-count-badge:empty {
+    display: none;
+}
+
+.bottom-nav.nv-bottom-nav .nav-count-badge.is-bumping {
+    animation: nvNavBadgeBump 420ms cubic-bezier(.2, .9, .25, 1.22);
+}
+
+/* Icon-specific interaction motion. */
+.nav-item.is-animating[data-nav="home"] .nv-home-roof {
+    animation: nvNavHomeRoof 480ms cubic-bezier(.22, .85, .24, 1.2);
+}
+.nav-item.is-animating[data-nav="home"] .nv-home-body {
+    animation: nvNavHomeBody 480ms cubic-bezier(.22, .85, .24, 1.2);
+}
+.nav-item.is-animating[data-nav="home"] .nv-home-door {
+    animation: nvNavHomeDoor 480ms ease;
+}
+
+.nav-item.is-animating[data-nav="favorites"] .nv-heart-outline {
+    animation: nvNavHeartBeat 520ms cubic-bezier(.18, .86, .25, 1.24);
+}
+.nav-item.is-animating[data-nav="favorites"] .nv-nav-heart-fill {
+    animation: nvNavHeartFill 520ms ease;
+}
+
+.nav-item.is-animating[data-nav="cart"] .nv-bag-body {
+    animation: nvNavBagBody 520ms cubic-bezier(.2, .82, .25, 1.15);
+}
+.nav-item.is-animating[data-nav="cart"] .nv-bag-handle {
+    animation: nvNavBagHandle 520ms cubic-bezier(.2, .82, .25, 1.15);
+}
+.nav-item.is-animating[data-nav="cart"] .nv-bag-item {
+    animation: nvNavBagDrop 520ms cubic-bezier(.2, .82, .25, 1.15);
+}
+
+.nav-item.is-animating[data-nav="profile"] .nv-profile-head {
+    animation: nvNavProfileHead 500ms cubic-bezier(.2, .82, .25, 1.15);
+}
+.nav-item.is-animating[data-nav="profile"] .nv-profile-shoulders {
+    animation: nvNavProfileShoulders 500ms cubic-bezier(.2, .82, .25, 1.15);
+}
+
+@keyframes nvNavHomeRoof {
+    0% { transform: translateY(0) scale(1); }
+    36% { transform: translateY(-2px) scale(1.05); }
+    68% { transform: translateY(0.7px) scale(0.98); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes nvNavHomeBody {
+    0%, 18% { transform: scaleY(1); }
+    48% { transform: scaleY(0.88); }
+    78% { transform: scaleY(1.04); }
+    100% { transform: scaleY(1); }
+}
+
+@keyframes nvNavHomeDoor {
+    0%, 20% { opacity: 0.35; transform: translateY(2px); }
+    62% { opacity: 1; transform: translateY(-0.5px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nvNavHeartBeat {
+    0% { transform: scale(1); }
+    28% { transform: scale(0.82) rotate(-3deg); }
+    58% { transform: scale(1.18) rotate(2deg); }
+    78% { transform: scale(0.96); }
+    100% { transform: scale(1); }
+}
+
+@keyframes nvNavHeartFill {
+    0%, 20% { opacity: 0; transform: scale(0.62); }
+    58% { opacity: 0.24; transform: scale(1.08); }
+    100% { opacity: 0.14; transform: scale(1); }
+}
+
+@keyframes nvNavBagBody {
+    0% { transform: rotate(0deg) translateY(0); }
+    32% { transform: rotate(-5deg) translateY(1px); }
+    64% { transform: rotate(4deg) translateY(-0.5px); }
+    100% { transform: rotate(0deg) translateY(0); }
+}
+
+@keyframes nvNavBagHandle {
+    0% { transform: translateY(0) scaleX(1); }
+    36% { transform: translateY(1px) scaleX(0.9); }
+    72% { transform: translateY(-0.5px) scaleX(1.04); }
+    100% { transform: translateY(0) scaleX(1); }
+}
+
+@keyframes nvNavBagDrop {
+    0% { opacity: 0; transform: translateY(-7px) scale(0.55); }
+    45% { opacity: 1; transform: translateY(1px) scale(1); }
+    68% { transform: translateY(-1px) scale(0.9); }
+    100% { opacity: 0; transform: translateY(2px) scale(0.7); }
+}
+
+@keyframes nvNavProfileHead {
+    0% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-2px) scale(0.9); }
+    70% { transform: translateY(0.6px) scale(1.06); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes nvNavProfileShoulders {
+    0% { stroke-dasharray: 22; stroke-dashoffset: 0; transform: scaleX(1); }
+    38% { stroke-dasharray: 22; stroke-dashoffset: 12; transform: scaleX(0.88); }
+    76% { stroke-dashoffset: 0; transform: scaleX(1.04); }
+    100% { stroke-dasharray: 22; stroke-dashoffset: 0; transform: scaleX(1); }
+}
+
+@keyframes nvNavBadgeBump {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.32) translateY(-1px); }
+    70% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+}
+
+@media (max-width: 360px) {
+    .bottom-nav.nv-bottom-nav {
+        padding-inline: 3px;
+    }
+    .bottom-nav.nv-bottom-nav .nav-label {
+        font-size: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bottom-nav.nv-bottom-nav .nav-item,
+    .bottom-nav.nv-bottom-nav .nav-icon,
+    .bottom-nav.nv-bottom-nav .nav-label,
+    .bottom-nav.nv-bottom-nav .nav-count-badge,
+    .bottom-nav.nv-bottom-nav .nv-nav-svg [data-part] {
+        animation: none;
+        transition: none;
+    }
+}

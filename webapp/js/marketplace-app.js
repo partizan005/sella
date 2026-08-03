@@ -1083,6 +1083,79 @@ const NAV_ACTIVE_KEYS = {
     profilePage: 'profile',
     favoritesPage: 'favorites'
 };
+const NAV_ICON_ANIMATION_MS = 560;
+let bottomNavAnimationsBound = false;
+
+function prefersReducedNavigationMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function findBottomNavItem(target) {
+    let node = target;
+    while (node && node !== document) {
+        if (node.classList && node.classList.contains('nav-item'))
+            return node;
+        node = node.parentNode;
+    }
+    return null;
+}
+
+function playBottomNavIconAnimation(navKey, options = {}) {
+    const nav = document.getElementById('bottomNav');
+    if (!nav || !navKey)
+        return;
+    const item = nav.querySelector(`.nav-item[data-nav="${navKey}"]`);
+    if (!item)
+        return;
+    if (options.haptic !== false)
+        hapticSelection();
+    if (prefersReducedNavigationMotion())
+        return;
+    item.classList.remove('is-animating');
+    // Restart the same semantic SVG animation on repeated taps.
+    void item.offsetWidth;
+    item.classList.add('is-animating');
+    window.clearTimeout(Number(item.dataset.animationTimer || 0));
+    const timer = window.setTimeout(() => {
+        item.classList.remove('is-animating');
+        delete item.dataset.animationTimer;
+    }, NAV_ICON_ANIMATION_MS);
+    item.dataset.animationTimer = String(timer);
+}
+
+function animateBottomNavBadge(badge, nextCount) {
+    if (!badge)
+        return;
+    const previousCount = Number(badge.dataset.count || 0);
+    badge.dataset.count = String(Math.max(0, Number(nextCount) || 0));
+    if (nextCount <= previousCount || prefersReducedNavigationMotion())
+        return;
+    badge.classList.remove('is-bumping');
+    void badge.offsetWidth;
+    badge.classList.add('is-bumping');
+    window.setTimeout(() => badge.classList.remove('is-bumping'), 460);
+}
+
+function bindBottomNavAnimations() {
+    if (bottomNavAnimationsBound)
+        return;
+    const nav = document.getElementById('bottomNav');
+    if (!nav)
+        return;
+    bottomNavAnimationsBound = true;
+    nav.addEventListener('click', event => {
+        const item = findBottomNavItem(event.target);
+        if (!item || !nav.contains(item))
+            return;
+        const navKey = String(item.dataset.nav || '');
+        playBottomNavIconAnimation(navKey);
+    });
+}
+
+if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', bindBottomNavAnimations, { once: true });
+else
+    bindBottomNavAnimations();
 let searchQuery = '';
 let searchListeningBound = false;
 let searchTimer = null;
@@ -2106,12 +2179,17 @@ function syncBottomNavState(pageId) {
     if (!bottomNav)
         return;
     bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId) || pageId === 'searchPage');
-    bottomNav.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    bottomNav.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+        item.removeAttribute('aria-current');
+    });
     const activeKey = NAV_ACTIVE_KEYS[pageId];
     if (activeKey) {
         const activeItem = bottomNav.querySelector(`.nav-item[data-nav="${activeKey}"]`);
-        if (activeItem)
+        if (activeItem) {
             activeItem.classList.add('active');
+            activeItem.setAttribute('aria-current', 'page');
+        }
     }
 }
 function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
@@ -5339,20 +5417,26 @@ function updateCartBadge() {
     const total = cart.reduce((sum, item) => sum + item.qty, 0);
     const badge = document.getElementById('cartBadge');
     if (badge) {
+        animateBottomNavBadge(badge, total);
         badge.textContent = total > 99 ? '99+' : String(total);
         badge.hidden = total === 0;
-        badge.style.display = total > 0 ? 'inline-flex' : 'none';
         badge.setAttribute('aria-label', `В корзине: ${total}`);
+        const button = badge.closest ? badge.closest('.nav-item') : null;
+        if (button)
+            button.setAttribute('aria-label', total > 0 ? `Корзина, товаров: ${total}` : 'Корзина');
     }
 }
 function updateFavBadge() {
     const badge = document.getElementById('favBadge');
     const count = Array.isArray(favorites) ? favorites.length : 0;
     if (badge) {
+        animateBottomNavBadge(badge, count);
         badge.textContent = count > 99 ? '99+' : String(count);
         badge.hidden = count === 0;
-        badge.style.display = count > 0 ? 'inline-flex' : 'none';
         badge.setAttribute('aria-label', `В избранном: ${count}`);
+        const button = badge.closest ? badge.closest('.nav-item') : null;
+        if (button)
+            button.setAttribute('aria-label', count > 0 ? `Избранное, товаров: ${count}` : 'Избранное');
     }
     updateProfileFavCount();
 }

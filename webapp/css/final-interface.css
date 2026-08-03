@@ -7,59 +7,7 @@
  * - ios-liquid-glass-fix.css
  */
 
-/* ===== MAIN BOTTOM NAV ===== */
-
-.bottom-nav {
-    min-height: 66px !important;
-    padding: 5px !important;
-    border: 1px solid rgba(255, 255, 255, 0.58) !important;
-    border-radius: 40px !important;
-    background: rgba(255, 255, 255, 0.48) !important;
-    background-image: none !important;
-    box-shadow:
-        0 10px 32px rgba(16, 20, 38, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(40px) saturate(1.18) !important;
-    -webkit-backdrop-filter: blur(40px) saturate(1.18) !important;
-}
-
-.bottom-nav .nav-pill,
-.bottom-nav .nav-item.active .nav-pill,
-.bottom-nav .nav-item:not(.active) .nav-pill {
-    min-height: 56px;
-    border: none !important;
-    border-radius: 40px !important;
-    background-image: none !important;
-    box-shadow: none !important;
-}
-
-.bottom-nav .nav-pill {
-    background: transparent !important;
-}
-
-.bottom-nav .nav-item.active .nav-pill {
-    background: rgba(255, 255, 255, 0.34) !important;
-}
-
-.bottom-nav .nav-icon,
-.bottom-nav .nav-label {
-    filter: none !important;
-    text-shadow: none !important;
-}
-
-.bottom-nav .nav-item.active .nav-icon {
-    transform: none !important;
-}
-
-.bottom-nav .nav-item.active .nav-icon,
-.bottom-nav .nav-item.active .nav-label {
-    color: #5B5CE2 !important;
-}
-
-.bottom-nav .nav-item:not(.active) .nav-icon,
-.bottom-nav .nav-item:not(.active) .nav-label {
-    color: #6F7688 !important;
-}
+/* Bottom navigation consolidated in nevo-native-navigation.css. */
 
 /* ===== PRODUCT ACTION BAR ===== */
 
@@ -322,31 +270,6 @@ body.delivery-ozon-mode .order-submit {
 
 /* ===== DARK THEME ===== */
 
-body.theme-dark-premium .bottom-nav {
-    border-color: rgba(255, 255, 255, 0.08) !important;
-    background: rgba(30, 33, 42, 0.58) !important;
-    background-image: none !important;
-    box-shadow:
-        0 12px 34px rgba(0, 0, 0, 0.32),
-        inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
-    backdrop-filter: blur(40px) saturate(1.12) !important;
-    -webkit-backdrop-filter: blur(40px) saturate(1.12) !important;
-}
-
-body.theme-dark-premium .bottom-nav .nav-item.active .nav-pill {
-    background: rgba(255, 255, 255, 0.07) !important;
-}
-
-body.theme-dark-premium .bottom-nav .nav-item.active .nav-icon,
-body.theme-dark-premium .bottom-nav .nav-item.active .nav-label {
-    color: #B7B3FF !important;
-}
-
-body.theme-dark-premium .bottom-nav .nav-item:not(.active) .nav-icon,
-body.theme-dark-premium .bottom-nav .nav-item:not(.active) .nav-label {
-    color: #A8ADBC !important;
-}
-
 body.theme-dark-premium .order-submit {
     border-color: rgba(255, 255, 255, 0.12) !important;
     outline-color: rgba(183, 179, 255, 0.18);
@@ -438,16 +361,9 @@ body.theme-dark-premium .cart-item-qty button.disabled {
         font-size: 12.5px !important;
     }
 
-    .bottom-nav,
-    .bottom-nav .nav-pill,
-    .bottom-nav .nav-item.active .nav-pill {
-        border-radius: 40px !important;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bottom-nav,
-    .bottom-nav .nav-pill,
     .product-action-favorite,
     .product-action-btn-cart,
     .product-action-btn-buy {

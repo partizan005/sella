@@ -6,8 +6,7 @@ body.notification-open { overflow: hidden; }
 .buyer-top-actions { gap: 0; }
 .notification-trigger { position: relative; }
 
-.notification-badge,
-.nav-count-badge {
+.notification-badge {
     position: absolute;
     z-index: 3;
     display: inline-flex;
@@ -28,75 +27,11 @@ body.notification-open { overflow: hidden; }
 
 .notification-badge { top: -4px; right: -4px; }
 
-.notification-badge[hidden],
-.nav-count-badge[hidden],
-#cartBadge:empty {
+.notification-badge[hidden] {
     display: none !important;
 }
 
-.bottom-nav {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    align-items: stretch !important;
-    justify-content: initial !important;
-    column-gap: 2px;
-    padding: 5px !important;
-}
-
-.bottom-nav .nav-item,
-.bottom-nav .nav-badge-wrap {
-    width: 100%;
-    min-width: 0;
-    display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    flex: none !important;
-}
-
-.bottom-nav .nav-pill {
-    width: 100%;
-    min-width: 0 !important;
-    min-height: 55px;
-    box-sizing: border-box;
-    padding: 7px 2px 6px !important;
-    gap: 4px;
-}
-
-.bottom-nav .nav-icon {
-    position: relative;
-    width: 26px;
-    height: 25px;
-    overflow: visible;
-}
-
-.bottom-nav .nav-count-badge,
-.bottom-nav #cartBadge,
-.bottom-nav #favBadge {
-    top: -7px !important;
-    right: -11px !important;
-    min-width: 17px !important;
-    height: 17px !important;
-    padding: 0 4px !important;
-    border: none !important;
-    border-radius: 999px !important;
-    background: #5B5CE2 !important;
-    color: #fff !important;
-    box-shadow: 0 4px 10px rgba(229,67,65,0.28) !important;
-    font-size: 9px !important;
-    font-weight: 800 !important;
-    line-height: 1 !important;
-}
-
-.bottom-nav .nav-label {
-    width: 100%;
-    overflow: hidden;
-    text-align: center;
-    text-overflow: ellipsis;
-    letter-spacing: 0 !important;
-}
-
-.bottom-nav .nav-item.active .nav-pill { border-radius: 18px; }
-
+/* Buyer bottom navigation moved to nevo-native-navigation.css. */
 
 .notification-overlay {
     position: fixed;
@@ -320,8 +255,6 @@ body.theme-dark-premium .notification-item-meta,
 body.theme-dark-premium .notification-item-top time { color: #969CAE; }
 
 @media (max-width: 360px) {
-    .bottom-nav { left: 9px !important; right: 9px !important; }
-    .bottom-nav .nav-label { font-size: 8.5px; }
     .notification-overlay { padding-inline: 8px; }
 }
 

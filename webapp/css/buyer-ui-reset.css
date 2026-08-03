@@ -103,30 +103,7 @@ body.theme-neutral .accent-text {
     color: #5B5CE2 !important;
 }
 
-body.theme-neutral .bottom-nav {
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.80), rgba(242,244,249,0.66)) !important;
-    border-color: rgba(255,255,255,0.90) !important;
-    box-shadow:
-        0 20px 50px rgba(28,31,51,0.16),
-        0 3px 12px rgba(28,31,51,0.06),
-        inset 0 1px 0 rgba(255,255,255,0.96),
-        inset 0 -1px 0 rgba(90,96,126,0.08) !important;
-}
-
-body.theme-neutral .nav-item.active .nav-pill {
-    background:
-        radial-gradient(circle at 50% 0%, rgba(255,255,255,0.85), transparent 58%),
-        linear-gradient(145deg, rgba(91,92,226,0.18), rgba(91,92,226,0.08)) !important;
-    border-color: rgba(91,92,226,0.13) !important;
-}
-
-body.theme-neutral .nav-item.active,
-body.theme-neutral .nav-item.active .nav-label,
-body.theme-neutral .nav-item.active .nav-icon svg {
-    color: #5B5CE2 !important;
-    stroke: #5B5CE2 !important;
-}
+/* Bottom navigation theme tokens are centralized in nevo-native-navigation.css. */
 
 /* Remove old brown decorative remnants */
 body.theme-neutral [style*="#B99272"],
@@ -153,10 +130,4 @@ body.theme-neutral .page-title {
 body.theme-neutral .product-card,
 body.theme-neutral .home-pick-card {
     box-shadow: 0 9px 28px rgba(28,31,51,0.055) !important;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    body.theme-neutral .bottom-nav {
-        background: rgba(255,255,255,0.96) !important;
-    }
 }
