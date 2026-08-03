@@ -319,23 +319,22 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.27.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.28.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -381,7 +380,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.27.0-native-home-search">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.28.0-native-catalog-product">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -685,95 +684,125 @@
             </div>
         </div>
 
-        <!-- ОДЕЖДА -->
-        <div class="category-page" id="clothesPage">
-            <div class="category-hero">
-                <div class="category-hero-kicker">Категория</div>
-                <div class="category-hero-title">Одежда</div>
-                <div class="category-hero-subtitle">Одежда на каждый день.</div>
-                <div class="category-hero-chip">Новые поступления</div>
-            </div>
-            <div class="top-search-bar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск" style="position:static;margin:0 0 14px;">
-                <span class="ts-placeholder">Искать в одежде…</span>
-                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
-            </div>
-            <div class="products-grid" id="clothesGrid">
+        <!-- КАТЕГОРИИ КАТАЛОГА -->
+        <div class="category-page native-catalog-page" id="clothesPage" data-catalog-category="clothes">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Каталог NEVO</span>
+                    <h1>Одежда</h1>
+                    <p>Повседневные вещи, акцентные модели и новые поступления.</p>
+                </div>
+                <span class="native-catalog-header-image" aria-hidden="true">
+                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="">
+                </span>
+            </header>
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в одежде">
+                <span class="ts-icon"><i data-lucide="search"></i></span>
+                <span class="ts-placeholder">Искать в одежде</span>
+                <span class="native-catalog-search-hint">Поиск</span>
+            </button>
+            <div class="products-grid native-products-grid" id="clothesGrid" aria-live="polite">
                 <div class="loading">Загрузка...</div>
             </div>
         </div>
 
-        <!-- КОСМЕТИКА -->
-        <div class="category-page" id="beautyPage">
-            <div class="category-hero">
-                <div class="category-hero-kicker">Категория</div>
-                <div class="category-hero-title">Косметика</div>
-                <div class="category-hero-subtitle">Средства ухода и beauty-позиции.</div>
-                <div class="category-hero-chip">Beauty edit</div>
-            </div>
-            <div class="top-search-bar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск" style="position:static;margin:0 0 14px;">
-                <span class="ts-placeholder">Искать в косметике…</span>
-                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
-            </div>
-            <div class="products-grid" id="beautyGrid">
+        <div class="category-page native-catalog-page" id="beautyPage" data-catalog-category="beauty">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Каталог NEVO</span>
+                    <h1>Косметика</h1>
+                    <p>Уход, макияж и beauty-позиции от локальных магазинов.</p>
+                </div>
+                <span class="native-catalog-header-image" aria-hidden="true">
+                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="">
+                </span>
+            </header>
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в косметике">
+                <span class="ts-icon"><i data-lucide="search"></i></span>
+                <span class="ts-placeholder">Искать в косметике</span>
+                <span class="native-catalog-search-hint">Поиск</span>
+            </button>
+            <div class="products-grid native-products-grid" id="beautyGrid" aria-live="polite">
                 <div class="loading">Загрузка...</div>
             </div>
         </div>
-        <!-- ОБУВЬ -->
-<div class="category-page" id="shoesPage">
-    <div class="category-hero">
-        <div class="category-hero-kicker">Категория</div>
-        <div class="category-hero-title">Обувь</div>
-        <div class="category-hero-subtitle">Пара на каждый день, под сезон и под образ.</div>
-        <div class="category-hero-chip">Новые поступления</div>
-    </div>
-                <div class="top-search-bar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск" style="position:static;margin:0 0 14px;">
-                <span class="ts-placeholder">Искать в обуви…</span>
-                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
-            </div>
-    <div class="products-grid" id="shoesGrid">
-        <div class="loading">Загрузка...</div>
-    </div>
-</div>
 
-<div class="category-page" id="accessoriesPage">
-    <div class="category-hero">
-        <div class="category-hero-kicker">Категория</div>
-        <div class="category-hero-title">Аксессуары</div>
-        <div class="category-hero-subtitle">Детали, которые собирают образ целиком.</div>
-        <div class="category-hero-chip">Новые поступления</div>
-    </div>
-            <div class="top-search-bar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск" style="position:static;margin:0 0 14px;">
-                <span class="ts-placeholder">Искать в аксессуарах…</span>
-                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
+        <div class="category-page native-catalog-page" id="shoesPage" data-catalog-category="shoes">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Каталог NEVO</span>
+                    <h1>Обувь</h1>
+                    <p>Пары на каждый день, под сезон и под ваш образ.</p>
+                </div>
+                <span class="native-catalog-header-image" aria-hidden="true">
+                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="">
+                </span>
+            </header>
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в обуви">
+                <span class="ts-icon"><i data-lucide="search"></i></span>
+                <span class="ts-placeholder">Искать в обуви</span>
+                <span class="native-catalog-search-hint">Поиск</span>
+            </button>
+            <div class="products-grid native-products-grid" id="shoesGrid" aria-live="polite">
+                <div class="loading">Загрузка...</div>
             </div>
-    <div class="products-grid" id="accessoriesGrid">
-        <div class="loading">Загрузка...</div>
-    </div>
-</div>
-<div class="category-page" id="perfumePage">
-    <div class="category-hero">
-        <div class="category-hero-kicker">Категория</div>
-        <div class="category-hero-title">Парфюм</div>
-        <div class="category-hero-subtitle">Ароматы и парфюмерия — для себя и в подарок.</div>
-        <div class="category-hero-chip">Новые поступления</div>
-    </div>
-            <div class="top-search-bar" onclick="openSearch()" role="button" tabindex="0" aria-label="Поиск" style="position:static;margin:0 0 14px;">
-                <span class="ts-placeholder">Искать в парфюме…</span>
-                <span class="ts-icon"><i data-lucide="search" class="lucide-action"></i></span>
-            </div>
-    <div class="products-grid" id="perfumeGrid">
-        <div class="loading">Загрузка...</div>
-    </div>
-</div>
+        </div>
 
-<div class="category-page" id="favoritesPage" style="display:none;">
-    <div class="category-hero">
-        <div class="category-hero-kicker">Избранное</div>
-        <div class="category-hero-title">Мои товары</div>
-        <div class="category-hero-subtitle">Сохранённые товары для быстрого доступа</div>
-    </div>
-    <div class="products-grid" id="favoritesGrid"></div>
-</div>
+        <div class="category-page native-catalog-page" id="accessoriesPage" data-catalog-category="accessories">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Каталог NEVO</span>
+                    <h1>Аксессуары</h1>
+                    <p>Сумки, часы, украшения и детали, которые собирают образ.</p>
+                </div>
+                <span class="native-catalog-header-image" aria-hidden="true">
+                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2" alt="">
+                </span>
+            </header>
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в аксессуарах">
+                <span class="ts-icon"><i data-lucide="search"></i></span>
+                <span class="ts-placeholder">Искать в аксессуарах</span>
+                <span class="native-catalog-search-hint">Поиск</span>
+            </button>
+            <div class="products-grid native-products-grid" id="accessoriesGrid" aria-live="polite">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <div class="category-page native-catalog-page" id="perfumePage" data-catalog-category="perfume">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Каталог NEVO</span>
+                    <h1>Парфюм</h1>
+                    <p>Женские, мужские и универсальные ароматы для себя и в подарок.</p>
+                </div>
+                <span class="native-catalog-header-image" aria-hidden="true">
+                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2" alt="">
+                </span>
+            </header>
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в парфюме">
+                <span class="ts-icon"><i data-lucide="search"></i></span>
+                <span class="ts-placeholder">Искать в парфюме</span>
+                <span class="native-catalog-search-hint">Поиск</span>
+            </button>
+            <div class="products-grid native-products-grid" id="perfumeGrid" aria-live="polite">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <div class="category-page native-catalog-page native-favorites-page" id="favoritesPage" style="display:none;">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Личная подборка</span>
+                    <h1>Избранное</h1>
+                    <p>Сохранённые товары, к которым можно быстро вернуться.</p>
+                </div>
+                <span class="native-catalog-header-symbol" aria-hidden="true">
+                    <i data-lucide="heart"></i>
+                </span>
+            </header>
+            <div class="products-grid native-products-grid" id="favoritesGrid" aria-live="polite"></div>
+        </div>
         <!-- ПОИСК -->
         <div class="search-page" id="searchPage">
             <header class="native-search-header" aria-label="Поиск по каталогу">
@@ -943,7 +972,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.27.0</span>
+            <span>Версия 3C.28.0</span>
         </div>
     </div>
 
@@ -1040,49 +1069,54 @@
     </div>
 </div>
         <!-- СТРАНИЦА ТОВАРА -->
-        <div class="product-detail" id="productPage">
-            <div style="position:relative;">
+        <div class="product-detail nv-product-page" id="productPage">
+            <section class="nv-product-media" aria-label="Фото и видео товара">
                 <div class="product-detail-img" id="productImg"></div>
                 <div class="product-media-actions">
-                    <button id="productShareBtn" onclick="shareProduct()" aria-label="Поделиться">
-                        <i data-lucide="square-arrow-up" class="lucide-action"></i>
+                    <button id="productShareBtn" type="button" onclick="shareProduct()" aria-label="Поделиться товаром">
+                        <i data-lucide="square-arrow-up"></i>
                     </button>
                 </div>
-                
-                
-            </div>
+            </section>
+
             <div class="product-detail-info">
-                <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
-                <div class="product-detail-name" id="productName"></div>
-                <div class="product-detail-shop" id="productShopName">Магазин: </div>
-                <div class="product-detail-price" id="productPrice"></div>
+                <section class="nv-product-summary" aria-label="Основная информация о товаре">
+                    <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
+                    <div class="product-detail-name" id="productName"></div>
+                    <div class="product-detail-shop" id="productShopName">Магазин: </div>
+                    <div class="product-detail-price" id="productPrice"></div>
+                    <div id="productStarsRow" class="nv-product-rating" style="display:none;"></div>
+                    <div id="productStock" class="product-stock" style="display:none;"></div>
+                </section>
+
                 <button class="product-seller-contact" id="productContactBtn" type="button" style="display:none;">
-                    <span class="product-seller-contact-icon">
-                        <i data-lucide="message-circle"></i>
-                    </span>
+                    <span class="product-seller-contact-icon"><i data-lucide="message-circle"></i></span>
                     <span class="product-seller-contact-copy">
                         <strong>Написать продавцу</strong>
-                        <small>Уточнить наличие, доставку или детали</small>
+                        <small>Наличие, доставка и детали товара</small>
                     </span>
+                    <i class="product-seller-contact-arrow" data-lucide="chevron-right" aria-hidden="true"></i>
                 </button>
-                <div style="height:1px;background:var(--border);margin-bottom:12px;opacity:0.5;" id="productDivider"></div>
-                <div id="productStarsRow" style="display:none;"></div>
-                <div id="productStock" class="product-stock" style="display:none;"></div>
+
                 <section class="product-description-card" id="productDescription" style="display:none;" aria-labelledby="productDescriptionTitle">
                     <div class="product-description-title" id="productDescriptionTitle">Описание</div>
                     <div class="product-description-text" id="productDescriptionText"></div>
                     <button class="product-description-toggle" id="productDescriptionToggle" type="button" onclick="toggleProductDescription()" style="display:none;">Показать полностью</button>
                 </section>
-                <div class="sizes-title-row" id="sizesTitleRow" style="display:flex;align-items:center;justify-content:space-between;">
-                    <div class="sizes-title" id="sizesTitle" style="margin-bottom:0;">Размер</div>
-                    <button type="button" id="sizeGuideLink" onclick="openSizeGuide()" style="display:none;align-items:center;gap:5px;background:none;border:none;color:var(--accent);font-size:12px;font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;">
-                        <i data-lucide="ruler" style="width:14px;height:14px;"></i>
-                        Таблица размеров
-                    </button>
-                </div>
-                <div class="sizes" id="productSizes" style="margin-top:10px;"></div>
-                <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
-                <div class="sizes" id="productColors"></div>
+
+                <section class="nv-product-options" id="productOptions" aria-label="Выбор варианта товара">
+                    <div class="sizes-title-row" id="sizesTitleRow">
+                        <div class="sizes-title" id="sizesTitle">Размер</div>
+                        <button class="size-guide-link" type="button" id="sizeGuideLink" onclick="openSizeGuide()" style="display:none;">
+                            <i data-lucide="ruler"></i>
+                            Таблица размеров
+                        </button>
+                    </div>
+                    <div class="sizes" id="productSizes"></div>
+                    <div class="sizes-title" id="colorsTitle" style="display:none;">Цвет</div>
+                    <div class="sizes" id="productColors"></div>
+                </section>
+
                 <section class="product-info-tabs" id="productInfoTabs" aria-label="Информация о товаре">
                     <div class="product-info-tablist" role="tablist" aria-label="Детали, доставка и возврат">
                         <button class="product-info-tab is-active" id="productInfoTabDetails" type="button" role="tab" aria-selected="true" aria-controls="productInfoPanelDetails" data-product-info-tab="details" onclick="activateProductInfoTab('details')">Детали</button>
@@ -1100,13 +1134,11 @@
                         <div class="product-return-text" id="productReturnText">Условия обмена и возврата уточняйте у продавца перед оформлением заказа.</div>
                     </div>
                 </section>
-                <!-- Таблица размеров — всплывающая модалка (см. #sizeGuideModal внизу) -->
+
                 <div class="product-delivery" id="productSizeGuide" style="display:none;"></div>
                 <div id="productReviewsBlock" style="display:none;">
                     <div id="productReviewsSummary"></div>
                     <div id="productReviewsList"></div>
-                </div>
-            </div>
                 </div>
             </div>
         </div>
@@ -1485,14 +1517,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.27.0"></script>
-<script src="./js/security.js?v=3C.27.0"></script>
-<script src="./js/api-client.js?v=3C.27.0"></script>
-<script src="./js/telegram-auth.js?v=3C.27.0"></script>
-<script src="./js/runtime-stability.js?v=3C.27.0"></script>
-<script src="./js/nevo-icons.js?v=3C.27.0"></script>
-<script src="./js/storage-migrations.js?v=3C.27.0"></script>
-<script src="./js/marketplace-app.js?v=3C.27.0"></script>
+    <script src="./js/config.js?v=3C.28.0"></script>
+<script src="./js/security.js?v=3C.28.0"></script>
+<script src="./js/api-client.js?v=3C.28.0"></script>
+<script src="./js/telegram-auth.js?v=3C.28.0"></script>
+<script src="./js/runtime-stability.js?v=3C.28.0"></script>
+<script src="./js/nevo-icons.js?v=3C.28.0"></script>
+<script src="./js/storage-migrations.js?v=3C.28.0"></script>
+<script src="./js/marketplace-app.js?v=3C.28.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

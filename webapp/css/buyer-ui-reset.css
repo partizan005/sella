@@ -7,12 +7,10 @@ body.theme-neutral,
 body.theme-neutral #app,
 body.theme-neutral .page-content,
 body.theme-neutral .home-page,
-body.theme-neutral .category-page,
 body.theme-neutral .search-page,
 body.theme-neutral .cart-page,
 body.theme-neutral .order-page,
 body.theme-neutral .order-history-page,
-body.theme-neutral .product-page,
 body.theme-neutral .profile-page {
     background-color: #F7F8FC !important;
     color: #1C1F33;
@@ -28,14 +26,12 @@ body.theme-neutral .buyer-topbar {
     background: transparent;
 }
 
-body.theme-neutral .product-card,
 body.theme-neutral .cart-shop-group,
 body.theme-neutral .cart-total,
 body.theme-neutral .order-summary,
 body.theme-neutral .os-section,
 body.theme-neutral .profile-card,
 body.theme-neutral .order-history-card,
-body.theme-neutral .product-delivery,
 body.theme-neutral .modal-content,
 body.theme-neutral .bottom-sheet,
 body.theme-neutral .search-modal,
@@ -45,9 +41,7 @@ body.theme-neutral .filter-modal {
 }
 
 body.theme-neutral .cat-card-img,
-body.theme-neutral .product-img,
 body.theme-neutral .cart-photo,
-body.theme-neutral .product-detail-img,
 body.theme-neutral .shop-logo,
 body.theme-neutral .store-avatar {
     background: #EEF0F5 !important;
@@ -74,8 +68,7 @@ body.theme-neutral .buy-btn,
 body.theme-neutral .checkout-btn,
 body.theme-neutral .order-submit-btn,
 body.theme-neutral .os-btn-primary,
-body.theme-neutral #cart-toast-btn,
-body.theme-neutral .product-action-btn.primary {
+body.theme-neutral #cart-toast-btn {
     color: #FFFFFF !important;
     background: linear-gradient(145deg, #292E50, #1C1F33) !important;
     border-color: transparent !important;
@@ -84,7 +77,6 @@ body.theme-neutral .product-action-btn.primary {
 
 body.theme-neutral .category-chip.active,
 body.theme-neutral .filter-chip.active,
-body.theme-neutral .size-btn.active,
 body.theme-neutral .color-option.active,
 body.theme-neutral .tab.active {
     color: #4F50D7 !important;
@@ -117,8 +109,4 @@ body.theme-neutral .category-title,
 body.theme-neutral .page-title {
     color: #1C1F33 !important;
     letter-spacing: -0.025em;
-}
-
-body.theme-neutral .product-card {
-    box-shadow: 0 9px 28px rgba(28,31,51,0.055) !important;
 }

@@ -175,8 +175,8 @@ body.nevo-native-app .ts-clear {
     position: absolute;
     right: 10px;
     top: 50%;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
     border-radius: 999px;
@@ -487,8 +487,8 @@ body.nevo-native-app .home-category-item + .home-category-item::before {
     content: "";
     position: absolute;
     top: 0;
-    right: 14px;
-    left: 73px;
+    right: 16px;
+    left: 88px;
     height: 1px;
     z-index: 2;
     background: var(--nv-separator);
@@ -496,12 +496,12 @@ body.nevo-native-app .home-category-item + .home-category-item::before {
 
 body.nevo-native-app .home-category-row {
     width: 100%;
-    min-height: 68px;
+    min-height: 82px;
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) 28px;
+    grid-template-columns: 54px minmax(0, 1fr) 32px;
     align-items: center;
-    gap: 11px;
-    padding: 9px 13px;
+    gap: 13px;
+    padding: 12px 15px;
     border: 0;
     color: inherit;
     background: transparent;
@@ -514,13 +514,13 @@ body.nevo-native-app .home-category-row:active {
 }
 
 body.nevo-native-app .home-category-image {
-    width: 42px;
-    height: 42px;
+    width: 54px;
+    height: 54px;
     display: grid;
     place-items: center;
     overflow: hidden;
     border: 0;
-    border-radius: 12px;
+    border-radius: 16px;
     background: var(--nv-accent-soft);
 }
 
@@ -544,7 +544,7 @@ body.nevo-native-app .home-category-image img {
     width: 100%;
     height: 100%;
     display: block;
-    padding: 4px;
+    padding: 3px;
     box-sizing: border-box;
     object-fit: contain;
 }
@@ -558,8 +558,8 @@ body.nevo-native-app .home-category-copy {
 
 body.nevo-native-app .home-category-copy strong {
     color: var(--nv-text);
-    font-size: 13px;
-    font-weight: 780;
+    font-size: 15.5px;
+    font-weight: 790;
     line-height: 1.2;
 }
 
@@ -568,8 +568,8 @@ body.nevo-native-app .home-category-summary {
     margin-top: 3px;
     overflow: hidden;
     color: var(--nv-text-secondary);
-    font-size: 9.5px;
-    font-weight: 520;
+    font-size: 11.5px;
+    font-weight: 540;
     line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -581,7 +581,7 @@ body.nevo-native-app .home-category-count {
     padding: 0;
     color: var(--nv-accent);
     background: transparent;
-    font-size: 8.5px;
+    font-size: 10px;
     font-weight: 800;
 }
 
@@ -640,10 +640,10 @@ body.nevo-native-app .home-subcategory-card {
     min-width: 0;
     width: 100%;
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
-    padding: 7px;
+    gap: 10px;
+    padding: 9px;
     border: 1px solid var(--nv-border);
     border-radius: 13px;
     color: var(--nv-text);
@@ -656,8 +656,8 @@ body.nevo-native-app .home-subcategory-card:active {
 }
 
 body.nevo-native-app .home-subcategory-image {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     display: block;
     overflow: hidden;
     border: 0;
@@ -678,7 +678,7 @@ body.nevo-native-app .home-subcategory-name {
     margin: 0;
     overflow: hidden;
     color: var(--nv-text);
-    font-size: 9.5px;
+    font-size: 11.5px;
     font-weight: 760;
     line-height: 1.25;
     text-overflow: ellipsis;

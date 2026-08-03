@@ -2564,48 +2564,23 @@ function renderFavoritesPage() {
     const items = catalog.filter(item => isFavorite(item.id));
     if (!items.length) {
         grid.innerHTML = `
-            <div style="grid-column:1/-1;text-align:center;padding:40px 16px;">
-                <div style="font-size:32px;margin-bottom:12px;">🤍</div>
-                <div style="font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px;">Пока пусто</div>
-                <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:20px;">Нажмите ❤️ на товаре,<br>чтобы сохранить его здесь</div>
-                <button onclick="goHome()" style="
-                    display:inline-flex;align-items:center;gap:8px;
-                    padding:12px 24px;
-                    background:linear-gradient(180deg,color-mix(in srgb,var(--button) 92%,white 8%),var(--button));
-                    color:#fff;border:none;border-radius:14px;
-                    font-family:var(--font-ui);font-size:13px;font-weight:700;
-                    letter-spacing:0.5px;cursor:pointer;
-                    box-shadow:0 6px 18px rgba(28,31,51,0.18);">
-                    В каталог
-                </button>
+            <div class="nv-catalog-empty">
+                <span class="nv-catalog-empty-icon"><i data-lucide="heart"></i></span>
+                <strong>Пока ничего не сохранено</strong>
+                <span>Нажмите на сердце возле товара, и он появится в этой подборке.</span>
+                <button type="button" onclick="goHome()">Перейти в каталог</button>
             </div>`;
+        if (window.renderLucide)
+            window.renderLucide();
         return;
     }
-    grid.innerHTML = items.map((item, index) => `
-        <div class="product-card" onclick="openFavProduct(${inlineJsArg(item.id)})">${computeDiscount(item.price, item.previous_price) > 0 ? `<div class="discount-badge">−${computeDiscount(item.price, item.previous_price)}%</div>` : ''}
-            <button class="fav-btn active" data-id="${escHtml(item.id)}" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="Удалить из избранного">
-                <i data-lucide="heart" class="lucide-stat"></i>
-            </button>
-            <div class="product-img">
-                ${safeHttpsUrl(item.photo)
-        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
-        : `<div style="font-size:48px;">${escHtml(item.icon || '🛍')}</div>`}
-            </div>
-            <div class="product-info">
-                <div class="product-badges">
-                    ${normalizeSizes(item.sizes).length ? '<div class="product-badge">Sizes</div>' : '<div class="product-badge">Top pick</div>'}
-                </div>
-                ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
-                <div class="product-name">${escHtml(item.name)}</div>
-                <div class="product-price">
-    ${Number(item.price).toLocaleString()} ₽
-    ${item.previous_price && Number(item.previous_price) > Number(item.price)
-        ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
-</div>
-                <button class="product-btn" onclick="event.stopPropagation();addToCart(window._catalog.find(p=>String(p.id)===${inlineJsArg(item.id)}))">В корзину</button>
-            </div>
-        </div>
-    `).join('');
+    grid.innerHTML = items.map(item => renderCatalogProductCard(item, {
+        openAction: `openFavProduct(${inlineJsArg(item.id)})`,
+        addAction: `addToCart(window._catalog.find(p=>String(p.id)===${inlineJsArg(item.id)}))`,
+        favoriteLabel: 'Удалить из избранного'
+    })).join('');
+    if (window.renderLucide)
+        window.renderLucide();
 }
 function openFavProduct(productId) {
     const product = (window._catalog || []).find(p => String(p.id) === String(productId));
@@ -3801,55 +3776,75 @@ function renderCategoryFilters(category, allItems, filteredCount) {
         </div>
     `;
 }
-function renderProductsGrid(grid, items, category) {
-    if (!items || items.length === 0) {
-        grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Под фильтр ничего не подошло</div>';
-        return;
-    }
-    grid.innerHTML = items.map((item, index) => {
-        const discount = computeDiscount(item.price, item.previous_price);
-        const stk = totalStock(item);
-        const hasStock = item._variantsLoaded
-            ? stk > 0
-            : (stk > 0 || (!item.stock && !item.size_stock));
-        const lowStock = stk > 0 && stk <= 3;
-        return `
-        <div class="product-card" onclick="openProductById(${inlineJsArg(category)}, ${index})" style="${!hasStock ? 'opacity:0.7;' : ''}">
-            <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="В избранное">
-                <i data-lucide="heart" class="lucide-stat"></i>
-            </button>
-            ${discount > 0 ? `<div class="discount-badge">−${discount}%</div>` : ''}
-            ${item.video_url ? `<div style="position:absolute;top:10px;right:50px;z-index:5;background:rgba(0,0,0,0.7);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;">▶</div>` : ''}
-            <div class="product-img" style="position:relative;">
-                ${safeHttpsUrl(item.photo)
-            ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
-            : `<div style="font-size:48px;">🛍</div>`}
-                ${!hasStock ? '<div class="out-of-stock-overlay">НЕТ В НАЛИЧИИ</div>' : ''}
+function renderCatalogProductCard(item, options = {}) {
+    const discount = computeDiscount(item.price, item.previous_price);
+    const stock = totalStock(item);
+    const hasStock = item._variantsLoaded
+        ? stock > 0
+        : (stock > 0 || (!item.stock && !item.size_stock));
+    const lowStock = stock > 0 && stock <= 3;
+    const openAction = String(options.openAction || '');
+    const addAction = String(options.addAction || '');
+    const favoriteLabel = String(options.favoriteLabel || 'В избранное');
+    const photo = safeHttpsUrl(item.photo);
+    const rating = item._avgStars
+        ? `<div class="nv-catalog-rating"><i data-lucide="star"></i><span>${escHtml(item._avgStars)}</span>${item._reviewCount ? `<small>${Number(item._reviewCount)} ${pluralReviews(Number(item._reviewCount))}</small>` : ''}</div>`
+        : '';
+    return `
+        <article class="product-card nv-catalog-card${hasStock ? '' : ' is-unavailable'}" onclick="${openAction}">
+            <div class="product-img nv-catalog-media">
+                ${photo
+                    ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name)}" loading="lazy">`
+                    : `<span class="nv-catalog-placeholder" aria-hidden="true">🛍</span>`}
+                ${discount > 0 ? `<span class="discount-badge">−${discount}%</span>` : ''}
+                ${item.video_url ? '<span class="nv-catalog-video" aria-label="Есть видео"><i data-lucide="play"></i></span>' : ''}
+                ${!hasStock ? '<span class="out-of-stock-overlay">Нет в наличии</span>' : ''}
+                <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" type="button" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="${escHtml(favoriteLabel)}">
+                    <i data-lucide="heart"></i>
+                </button>
             </div>
-            <div class="product-info">
+            <div class="product-info nv-catalog-card-body">
                 <div class="card-meta">
-                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><i data-lucide="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>${escHtml(item.pickup_city)}</span>` : ''}
-                    ${item.is_halal ? `<span class="card-meta-badge halal">☪ Халяль</span>` : ''}
-                </div>
-                <div class="product-price">
-                    ${Number(item.price).toLocaleString()} ₽
-                    ${item.previous_price && Number(item.previous_price) > Number(item.price)
-            ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><i data-lucide="map-pin"></i>${escHtml(item.pickup_city)}</span>` : ''}
+                    ${item.is_halal ? '<span class="card-meta-badge halal">☪ Халяль</span>' : ''}
                 </div>
                 ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
                 <div class="product-name">${escHtml(item.name)}</div>
+                ${rating}
                 ${renderColorSwatches(item.colors)}
-                ${lowStock ? `<div class="stock-warning">Осталось ${stk} шт</div>` : ''}
-                ${item._avgStars ? `<div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
-                    <i data-lucide="star" style="width:10px;height:10px;color:#F59E0B;fill:#F59E0B;"></i>
-                    <span style="font-size:10px;color:#4d433b;font-weight:600;">${item._avgStars}</span>
-                </div>` : ''}
-                ${hasStock
-            ? `<button class="product-btn" onclick="event.stopPropagation();addToCartById(${inlineJsArg(category)}, ${index})"><i data-lucide="shopping-bag" style="width:12px;height:12px;margin-right:4px;vertical-align:-1px;"></i>В корзину</button>`
-            : `<button class="product-btn" disabled style="opacity:0.5;cursor:not-allowed;">Нет в наличии</button>`}
+                ${lowStock ? `<div class="stock-warning">Осталось ${stock} шт</div>` : ''}
+                <div class="nv-catalog-card-footer">
+                    <div class="product-price">
+                        <span>${Number(item.price || 0).toLocaleString()} ₽</span>
+                        ${item.previous_price && Number(item.previous_price) > Number(item.price)
+                            ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+                    </div>
+                    <button class="product-btn nv-catalog-add" type="button" ${hasStock ? `onclick="event.stopPropagation();${addAction}"` : 'disabled'} aria-label="${hasStock ? 'Добавить в корзину' : 'Нет в наличии'}">
+                        <i data-lucide="shopping-bag"></i>
+                    </button>
+                </div>
             </div>
-        </div>`;
-    }).join('');
+        </article>`;
+}
+function renderProductsGrid(grid, items, category) {
+    if (!items || items.length === 0) {
+        grid.innerHTML = `
+            <div class="nv-catalog-empty">
+                <span class="nv-catalog-empty-icon"><i data-lucide="package-search"></i></span>
+                <strong>Ничего не найдено</strong>
+                <span>Попробуйте изменить фильтры или открыть другую категорию.</span>
+                <button type="button" onclick="resetFilters();loadProducts(${inlineJsArg(category)});">Сбросить фильтры</button>
+            </div>`;
+        if (window.renderLucide)
+            window.renderLucide();
+        return;
+    }
+    grid.innerHTML = items.map((item, index) => renderCatalogProductCard(item, {
+        openAction: `openProductById(${inlineJsArg(category)}, ${index})`,
+        addAction: `addToCartById(${inlineJsArg(category)}, ${index})`
+    })).join('');
+    if (window.renderLucide)
+        window.renderLucide();
     fetchAndApplyRatings(items, category);
 }
 async function loadProducts(category) {
@@ -4168,7 +4163,7 @@ function openProductDetail(product) {
         if (badges.length) {
             const meta = document.createElement('div');
             meta.id = 'productMetaBadges';
-            meta.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;';
+            meta.className = 'product-meta-badges';
             meta.innerHTML = badges.join('');
             nameEl.parentNode.insertBefore(meta, nameEl.nextSibling);
         }
@@ -4177,10 +4172,10 @@ function openProductDetail(product) {
     if (priceEl) {
         const _discount = computeDiscount(product.price, product.previous_price);
         priceEl.innerHTML = `
-    <span>${Number(product.price || 0).toLocaleString()} ₽</span>
+    <span class="nv-product-current-price">${Number(product.price || 0).toLocaleString()} ₽</span>
     ${product.previous_price && Number(product.previous_price) > Number(product.price)
-            ? `<span style="text-decoration:line-through;color:var(--text-secondary);font-size:0.65em;font-weight:400;margin-left:8px;">${Number(product.previous_price).toLocaleString()} ₽</span>` : ''}
-    ${_discount > 0 ? `<span style="background:#DC143C;color:#fff;font-size:0.5em;font-weight:700;padding:3px 7px;border-radius:6px;margin-left:8px;vertical-align:middle;letter-spacing:0.3px;">−${_discount}%</span>` : ''}
+            ? `<span class="nv-product-old-price">${Number(product.previous_price).toLocaleString()} ₽</span>` : ''}
+    ${_discount > 0 ? `<span class="nv-product-discount">−${_discount}%</span>` : ''}
 `;
         // Звёзды рейтинга в карточке
         const starsEl = document.getElementById('productStarsRow');
