@@ -1,0 +1,1462 @@
+/*
+ * NEVO Stage 13.7 — Native Superadmin Control Center
+ * Single owner for the superadmin shell, operational cards, moderation,
+ * orders, immutable audit journal and destructive-action confirmation.
+ */
+
+:root {
+    --sa-bg: var(--nv-bg, #f4f6fb);
+    --sa-surface: var(--nv-surface, #ffffff);
+    --sa-surface-soft: var(--nv-surface-soft, #f7f8fc);
+    --sa-surface-strong: var(--nv-surface-strong, #eef1f8);
+    --sa-text: var(--nv-text, #121725);
+    --sa-text-secondary: var(--nv-text-secondary, #7f8799);
+    --sa-border: var(--nv-border, rgba(22, 31, 54, 0.09));
+    --sa-separator: var(--nv-separator, rgba(22, 31, 54, 0.075));
+    --sa-accent: var(--nv-accent, #5b5ce9);
+    --sa-accent-text: var(--nv-accent-text, #ffffff);
+    --sa-accent-soft: var(--nv-accent-soft, rgba(91, 92, 233, 0.12));
+    --sa-positive: #249765;
+    --sa-positive-soft: rgba(36, 151, 101, 0.12);
+    --sa-warning: #a56d13;
+    --sa-warning-soft: rgba(255, 173, 51, 0.15);
+    --sa-danger: #d84f61;
+    --sa-danger-soft: rgba(216, 79, 97, 0.12);
+    --sa-info: #3475c5;
+    --sa-info-soft: rgba(52, 117, 197, 0.12);
+    --sa-radius-sm: 14px;
+    --sa-radius-md: 18px;
+    --sa-radius-lg: 24px;
+    --sa-radius-xl: 28px;
+    --sa-shadow-card: var(--nv-shadow-card, 0 8px 26px rgba(28, 36, 61, 0.055));
+    --sa-shadow-floating: var(--nv-shadow-floating, 0 18px 48px rgba(20, 26, 47, 0.14));
+    --sa-page-width: 920px;
+    --sa-page-inline: 16px;
+    --sa-motion-fast: 160ms;
+    --sa-motion-normal: 240ms;
+}
+
+body.superadmin-theme-dark {
+    --sa-positive: #49d18c;
+    --sa-positive-soft: rgba(73, 209, 140, 0.15);
+    --sa-warning: #ffc260;
+    --sa-warning-soft: rgba(255, 194, 96, 0.15);
+    --sa-danger: #ff7282;
+    --sa-danger-soft: rgba(255, 114, 130, 0.15);
+    --sa-info: #75adf1;
+    --sa-info-soft: rgba(117, 173, 241, 0.15);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    min-height: 100%;
+    background: var(--sa-bg);
+    scroll-behavior: smooth;
+}
+
+body.nevo-native-superadmin {
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: var(--sa-text);
+    background: var(--sa-bg);
+    font-family: var(--nv-font, "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button,
+select {
+    cursor: pointer;
+}
+
+button {
+    appearance: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--sa-accent) 28%, transparent);
+    outline-offset: 2px;
+}
+
+[hidden] {
+    display: none;
+}
+
+.superadmin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 300;
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px max(var(--sa-page-inline), env(safe-area-inset-right)) 12px max(var(--sa-page-inline), env(safe-area-inset-left));
+    border-bottom: 1px solid var(--sa-border);
+    background: var(--sa-surface);
+}
+
+.superadmin-brand-lockup,
+.superadmin-header-actions {
+    display: flex;
+    align-items: center;
+}
+
+.superadmin-brand-lockup {
+    min-width: 0;
+    gap: 11px;
+}
+
+.superadmin-brand-mark {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    color: var(--sa-accent-text);
+    background: linear-gradient(145deg, var(--sa-accent), color-mix(in srgb, var(--sa-accent) 76%, #252a8c));
+    box-shadow: 0 9px 24px color-mix(in srgb, var(--sa-accent) 24%, transparent);
+}
+
+.superadmin-brand-mark svg {
+    width: 21px;
+    height: 21px;
+}
+
+.superadmin-header-copy {
+    min-width: 0;
+}
+
+.superadmin-header-logo {
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.08em;
+}
+
+.superadmin-header-caption {
+    overflow: hidden;
+    margin-top: 5px;
+    color: var(--sa-text-secondary);
+    font-size: 10.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.superadmin-header-actions {
+    flex: 0 0 auto;
+    gap: 8px;
+}
+
+.superadmin-system-pill {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 11px;
+    border: 1px solid color-mix(in srgb, var(--sa-positive) 20%, var(--sa-border));
+    border-radius: 999px;
+    color: var(--sa-positive);
+    background: var(--sa-positive-soft);
+    font-size: 10px;
+    font-weight: 850;
+}
+
+.superadmin-system-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.superadmin-icon-button {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--sa-border);
+    border-radius: 14px;
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+    transition: transform var(--sa-motion-fast) ease, background var(--sa-motion-fast) ease;
+}
+
+.superadmin-icon-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.superadmin-icon-button:active {
+    transform: scale(0.96);
+}
+
+.superadmin-header-badge,
+.superadmin-nav-badge {
+    min-width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border: 2px solid var(--sa-surface);
+    border-radius: 999px;
+    color: #ffffff;
+    background: var(--sa-danger);
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.superadmin-header-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+}
+
+.superadmin-control-dock {
+    position: sticky;
+    top: 68px;
+    z-index: 250;
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    padding: 8px max(var(--sa-page-inline), env(safe-area-inset-right)) 9px max(var(--sa-page-inline), env(safe-area-inset-left));
+    overflow-x: auto;
+    border-bottom: 1px solid var(--sa-border);
+    background: var(--sa-surface);
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.superadmin-control-dock::-webkit-scrollbar {
+    display: none;
+}
+
+.superadmin-tab-button {
+    position: relative;
+    min-width: max-content;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    color: var(--sa-text-secondary);
+    background: transparent;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: color var(--sa-motion-fast) ease, background var(--sa-motion-fast) ease, transform var(--sa-motion-fast) ease;
+}
+
+.superadmin-tab-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.superadmin-tab-button.active {
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+.superadmin-tab-button:active {
+    transform: scale(0.98);
+}
+
+.superadmin-nav-badge {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    border-color: var(--sa-surface);
+}
+
+.superadmin-container {
+    width: min(100%, var(--sa-page-width));
+    margin: 0 auto;
+    padding: 22px max(var(--sa-page-inline), env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(var(--sa-page-inline), env(safe-area-inset-left));
+}
+
+.superadmin-page-intro {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 2px 2px 20px;
+}
+
+.superadmin-page-copy {
+    min-width: 0;
+}
+
+.superadmin-page-eyebrow {
+    margin-bottom: 6px;
+    color: var(--sa-accent);
+    font-size: 10px;
+    font-weight: 850;
+    line-height: 1.2;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.superadmin-page-title {
+    color: var(--sa-text);
+    font-size: clamp(27px, 7.2vw, 38px);
+    font-weight: 900;
+    line-height: 1.06;
+    letter-spacing: -0.045em;
+}
+
+.superadmin-page-subtitle {
+    max-width: 520px;
+    margin-top: 8px;
+    color: var(--sa-text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.superadmin-refresh-button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--sa-border);
+    border-radius: 14px;
+    color: var(--sa-text-secondary);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+}
+
+.superadmin-refresh-button svg {
+    width: 19px;
+    height: 19px;
+}
+
+.superadmin-refresh-button.is-loading svg {
+    animation: saSpin 720ms linear infinite;
+}
+
+.superadmin-tab-panel {
+    display: none;
+}
+
+.superadmin-tab-panel.active {
+    display: block;
+    animation: saPanelIn 190ms ease both;
+}
+
+.superadmin-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.superadmin-metric-card {
+    min-width: 0;
+    min-height: 136px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px;
+    border: 1px solid var(--sa-border);
+    border-radius: var(--sa-radius-md);
+    color: var(--sa-text);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+    text-align: left;
+}
+
+button.superadmin-metric-card {
+    transition: transform var(--sa-motion-fast) ease, border-color var(--sa-motion-fast) ease;
+}
+
+button.superadmin-metric-card:active {
+    transform: scale(0.985);
+}
+
+.superadmin-metric-card-attention {
+    border-color: color-mix(in srgb, var(--sa-warning) 22%, var(--sa-border));
+    background: color-mix(in srgb, var(--sa-warning-soft) 42%, var(--sa-surface));
+}
+
+.superadmin-metric-icon {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+.superadmin-metric-card-attention .superadmin-metric-icon {
+    color: var(--sa-warning);
+    background: var(--sa-warning-soft);
+}
+
+.superadmin-metric-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.superadmin-metric-value {
+    margin-top: 16px;
+    font-size: clamp(28px, 8vw, 38px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.05em;
+}
+
+.superadmin-metric-label {
+    margin-top: 8px;
+    color: var(--sa-text-secondary);
+    font-size: 10.5px;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.superadmin-health-row {
+    width: 100%;
+    min-height: 70px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 26px;
+    padding: 13px 14px;
+    border: 1px solid color-mix(in srgb, var(--sa-positive) 19%, var(--sa-border));
+    border-radius: var(--sa-radius-md);
+    color: var(--sa-text);
+    background: color-mix(in srgb, var(--sa-positive-soft) 34%, var(--sa-surface));
+    text-align: left;
+}
+
+.superadmin-health-icon {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    color: var(--sa-positive);
+    background: var(--sa-positive-soft);
+}
+
+.superadmin-health-icon svg,
+.superadmin-health-chevron {
+    width: 18px;
+    height: 18px;
+}
+
+.superadmin-health-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.superadmin-health-copy strong {
+    font-size: 12.5px;
+    font-weight: 850;
+}
+
+.superadmin-health-copy small {
+    overflow: hidden;
+    color: var(--sa-text-secondary);
+    font-size: 10px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.superadmin-health-value {
+    min-width: 38px;
+    font-size: 23px;
+    font-weight: 900;
+    text-align: right;
+}
+
+.superadmin-health-chevron {
+    color: var(--sa-text-secondary);
+}
+
+.superadmin-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 3px 11px;
+}
+
+.superadmin-section-title {
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+}
+
+.superadmin-section-subtitle {
+    margin-top: 4px;
+    color: var(--sa-text-secondary);
+    font-size: 10.5px;
+    font-weight: 650;
+}
+
+.superadmin-section-link {
+    padding: 6px 0;
+    border: 0;
+    color: var(--sa-accent);
+    background: transparent;
+    font-size: 11px;
+    font-weight: 850;
+}
+
+.superadmin-list-surface {
+    overflow: hidden;
+    border: 1px solid var(--sa-border);
+    border-radius: var(--sa-radius-lg);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+}
+
+.rank-row {
+    position: relative;
+    min-height: 68px;
+    display: grid;
+    grid-template-columns: 24px 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 14px;
+}
+
+.rank-row + .rank-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 14px;
+    left: 92px;
+    height: 1px;
+    background: var(--sa-separator);
+}
+
+.rank-number {
+    color: var(--sa-text-secondary);
+    font-size: 11px;
+    font-weight: 850;
+    text-align: center;
+}
+
+.rank-avatar,
+.seller-avatar {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+    font-size: 15px;
+    font-weight: 900;
+    object-fit: cover;
+}
+
+.rank-copy,
+.seller-copy {
+    min-width: 0;
+}
+
+.rank-name,
+.seller-title {
+    overflow: hidden;
+    color: var(--sa-text);
+    font-size: 13.5px;
+    font-weight: 850;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rank-meta,
+.seller-meta {
+    overflow: hidden;
+    margin-top: 4px;
+    color: var(--sa-text-secondary);
+    font-size: 10px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rank-result {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.rank-result strong {
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.rank-result span {
+    color: var(--sa-text-secondary);
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.superadmin-filter-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 9px;
+    margin-bottom: 13px;
+}
+
+.superadmin-search-box,
+.superadmin-select-wrap {
+    min-width: 0;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 13px;
+    border: 1px solid var(--sa-border);
+    border-radius: 15px;
+    color: var(--sa-text-secondary);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+}
+
+.superadmin-search-box {
+    margin-bottom: 13px;
+}
+
+.superadmin-search-box-compact {
+    margin-bottom: 0;
+}
+
+.superadmin-search-box svg,
+.superadmin-select-wrap svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+}
+
+.superadmin-search-input,
+.superadmin-select-wrap select {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    outline: 0;
+    border: 0;
+    color: var(--sa-text);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.superadmin-search-input::placeholder {
+    color: color-mix(in srgb, var(--sa-text-secondary) 78%, transparent);
+}
+
+.superadmin-select-wrap select {
+    appearance: none;
+    cursor: pointer;
+}
+
+.seller-card,
+.application-card,
+.order-card,
+.audit-card {
+    margin-bottom: 10px;
+    border: 1px solid var(--sa-border);
+    border-radius: var(--sa-radius-lg);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+}
+
+.seller-card,
+.application-card {
+    padding: 15px;
+}
+
+.seller-main {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.seller-badges {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+}
+
+.badge,
+.order-status,
+.audit-outcome {
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 8.5px;
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+.badge-active,
+.status-done,
+.audit-outcome-success {
+    color: var(--sa-positive);
+    background: var(--sa-positive-soft);
+}
+
+.badge-pending,
+.status-ready,
+.status-shipped,
+.audit-outcome-requested,
+.status-refund {
+    color: var(--sa-warning);
+    background: var(--sa-warning-soft);
+}
+
+.badge-rejected,
+.status-cancelled,
+.audit-outcome-failure {
+    color: var(--sa-danger);
+    background: var(--sa-danger-soft);
+}
+
+.badge-free {
+    color: var(--sa-text-secondary);
+    background: var(--sa-surface-strong);
+}
+
+.badge-basic,
+.status-processing {
+    color: var(--sa-info);
+    background: var(--sa-info-soft);
+}
+
+.badge-pro,
+.status-new {
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+.seller-facts {
+    display: grid;
+    gap: 9px;
+    margin-top: 14px;
+    padding: 12px 13px;
+    border-radius: 14px;
+    background: var(--sa-surface-soft);
+}
+
+.seller-facts > div {
+    display: grid;
+    grid-template-columns: minmax(84px, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+
+.seller-facts span {
+    color: var(--sa-text-secondary);
+    font-size: 9.5px;
+    font-weight: 650;
+}
+
+.seller-facts strong {
+    overflow-wrap: anywhere;
+    color: var(--sa-text);
+    font-size: 10.5px;
+    font-weight: 750;
+    text-align: right;
+}
+
+.seller-controls {
+    margin-top: 12px;
+    border-top: 1px solid var(--sa-separator);
+}
+
+.seller-controls summary {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 11px;
+    color: var(--sa-text);
+    cursor: pointer;
+    list-style: none;
+    font-size: 10.5px;
+    font-weight: 800;
+}
+
+.seller-controls summary::-webkit-details-marker {
+    display: none;
+}
+
+.seller-controls summary span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.seller-controls summary svg {
+    width: 17px;
+    height: 17px;
+    transition: transform var(--sa-motion-fast) ease;
+}
+
+.seller-controls[open] summary > svg {
+    transform: rotate(180deg);
+}
+
+.seller-controls-body {
+    padding-top: 5px;
+}
+
+.control-grid,
+.application-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.control-grid-danger,
+.plan-control {
+    margin-top: 9px;
+}
+
+.plan-control {
+    display: grid;
+    gap: 7px;
+}
+
+.plan-control > span {
+    color: var(--sa-text-secondary);
+    font-size: 9.5px;
+    font-weight: 700;
+}
+
+.plan-control select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    outline: 0;
+    border: 1px solid var(--sa-border);
+    border-radius: 12px;
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+    font-size: 10.5px;
+    font-weight: 750;
+}
+
+.btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 11px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 850;
+    transition: transform var(--sa-motion-fast) ease, opacity var(--sa-motion-fast) ease;
+}
+
+.btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-primary-soft {
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+.btn-secondary {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+}
+
+.btn-approve {
+    color: var(--sa-positive);
+    background: var(--sa-positive-soft);
+}
+
+.btn-reject,
+.btn-danger-ghost {
+    color: var(--sa-danger);
+    background: var(--sa-danger-soft);
+}
+
+.btn-danger-ghost {
+    border-color: color-mix(in srgb, var(--sa-danger) 17%, var(--sa-border));
+}
+
+.superadmin-attention-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 13px;
+    padding: 13px 14px;
+    border: 1px solid color-mix(in srgb, var(--sa-warning) 18%, var(--sa-border));
+    border-radius: 15px;
+    color: var(--sa-warning);
+    background: color-mix(in srgb, var(--sa-warning-soft) 36%, var(--sa-surface));
+    font-size: 10.5px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.superadmin-attention-note svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+}
+
+.application-card-warning {
+    border-color: color-mix(in srgb, var(--sa-danger) 25%, var(--sa-border));
+}
+
+.history-warning {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 11px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    color: var(--sa-danger);
+    background: var(--sa-danger-soft);
+    font-size: 9.5px;
+    font-weight: 800;
+}
+
+.history-warning svg {
+    width: 15px;
+    height: 15px;
+}
+
+.application-actions {
+    margin-top: 12px;
+}
+
+.order-card {
+    overflow: hidden;
+    padding: 15px;
+}
+
+.order-header,
+.order-buyer,
+.order-footer,
+.audit-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.order-id {
+    overflow: hidden;
+    color: var(--sa-accent);
+    font-size: 11.5px;
+    font-weight: 850;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.order-buyer {
+    margin-top: 13px;
+}
+
+.order-buyer strong {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 850;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.order-buyer span,
+.order-footer span {
+    flex: 0 0 auto;
+    color: var(--sa-text-secondary);
+    font-size: 9.5px;
+    font-weight: 650;
+}
+
+.order-items {
+    margin-top: 11px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.order-footer {
+    margin-top: 12px;
+}
+
+.order-footer strong {
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.superadmin-audit-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.superadmin-audit-toolbar > span {
+    color: var(--sa-text-secondary);
+    font-size: 9.5px;
+    font-weight: 750;
+    text-align: right;
+}
+
+#auditList {
+    display: grid;
+    gap: 10px;
+}
+
+.audit-card {
+    margin-bottom: 0;
+    padding: 14px;
+}
+
+.audit-card-head strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sa-text);
+    font-size: 11.5px;
+    font-weight: 850;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.audit-card-meta,
+.audit-card-target {
+    margin-top: 7px;
+    color: var(--sa-text-secondary);
+    font-size: 9px;
+    font-weight: 650;
+    line-height: 1.45;
+}
+
+.audit-card-target {
+    color: var(--sa-text);
+}
+
+.audit-card-details {
+    margin-top: 10px;
+    padding: 10px 11px;
+    overflow-wrap: anywhere;
+    border-radius: 11px;
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+    font-size: 9px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.superadmin-empty,
+.empty {
+    padding: 44px 20px;
+    border: 1px dashed color-mix(in srgb, var(--sa-text-secondary) 26%, var(--sa-border));
+    border-radius: var(--sa-radius-md);
+    color: var(--sa-text-secondary);
+    background: color-mix(in srgb, var(--sa-surface-soft) 72%, transparent);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.superadmin-list-surface > .superadmin-empty,
+.superadmin-list-surface > .empty {
+    border: 0;
+    border-radius: 0;
+}
+
+.superadmin-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 1000;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 12px 16px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 12px);
+    border-radius: 14px;
+    color: #ffffff;
+    background: #252a3e;
+    box-shadow: 0 14px 34px rgba(18, 23, 37, 0.24);
+    font-size: 10.5px;
+    font-weight: 750;
+    text-align: center;
+    transition: opacity var(--sa-motion-fast) ease, transform var(--sa-motion-fast) ease;
+}
+
+.superadmin-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.superadmin-access-denied {
+    min-height: calc(100vh - 72px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    text-align: center;
+}
+
+.superadmin-access-denied-icon {
+    width: 72px;
+    height: 72px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 18px;
+    border-radius: 24px;
+    color: var(--sa-danger);
+    background: var(--sa-danger-soft);
+}
+
+.superadmin-access-denied-icon svg {
+    width: 31px;
+    height: 31px;
+}
+
+.superadmin-access-denied-title {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+}
+
+.superadmin-access-denied-sub {
+    max-width: 320px;
+    margin-top: 9px;
+    color: var(--sa-text-secondary);
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.superadmin-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 18px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    opacity: 0;
+    background: rgba(8, 12, 20, 0.54);
+    transition: opacity var(--sa-motion-fast) ease;
+}
+
+.superadmin-confirm-overlay.is-visible {
+    opacity: 1;
+}
+
+.superadmin-confirm-sheet {
+    width: min(100%, 480px);
+    padding: 10px 18px 18px;
+    transform: translateY(24px);
+    border: 1px solid var(--sa-border);
+    border-radius: 26px;
+    color: var(--sa-text);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-floating);
+    transition: transform var(--sa-motion-fast) ease;
+}
+
+.superadmin-confirm-overlay.is-visible .superadmin-confirm-sheet {
+    transform: translateY(0);
+}
+
+.superadmin-confirm-handle {
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 16px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sa-text-secondary) 28%, transparent);
+}
+
+.superadmin-confirm-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+.superadmin-confirm-icon.is-danger {
+    color: var(--sa-danger);
+    background: var(--sa-danger-soft);
+}
+
+.superadmin-confirm-icon svg {
+    width: 23px;
+    height: 23px;
+}
+
+.superadmin-confirm-sheet h2 {
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+}
+
+.superadmin-confirm-sheet p {
+    margin-top: 8px;
+    color: var(--sa-text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.55;
+}
+
+.superadmin-confirm-field {
+    display: grid;
+    gap: 7px;
+    margin-top: 15px;
+}
+
+.superadmin-confirm-field span {
+    color: var(--sa-text-secondary);
+    font-size: 9.5px;
+    font-weight: 750;
+}
+
+.superadmin-confirm-field input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 13px;
+    outline: 0;
+    border: 1px solid var(--sa-border);
+    border-radius: 13px;
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.superadmin-confirm-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 18px;
+}
+
+.superadmin-confirm-button {
+    min-height: 48px;
+    border: 0;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 850;
+}
+
+.superadmin-confirm-button-secondary {
+    color: var(--sa-text);
+    background: var(--sa-surface-strong);
+}
+
+.superadmin-confirm-button-primary {
+    color: var(--sa-accent-text);
+    background: var(--sa-accent);
+}
+
+.superadmin-confirm-button-primary.is-danger {
+    color: #ffffff;
+    background: var(--sa-danger);
+}
+
+.superadmin-confirm-button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+svg.lucide,
+i[data-lucide] {
+    color: currentColor;
+    vertical-align: middle;
+}
+
+svg.lucide {
+    display: inline-block;
+    fill: none;
+    stroke: currentColor;
+}
+
+@keyframes saPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes saSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (min-width: 680px) {
+    :root {
+        --sa-page-inline: 22px;
+    }
+
+    .superadmin-topbar,
+    .superadmin-control-dock {
+        padding-right: max(calc((100vw - var(--sa-page-width)) / 2 + var(--sa-page-inline)), env(safe-area-inset-right));
+        padding-left: max(calc((100vw - var(--sa-page-width)) / 2 + var(--sa-page-inline)), env(safe-area-inset-left));
+    }
+
+    .superadmin-control-dock {
+        justify-content: center;
+    }
+
+    .superadmin-metrics-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .superadmin-metric-card {
+        min-height: 150px;
+    }
+
+    .seller-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .seller-facts > div:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .superadmin-confirm-overlay {
+        align-items: center;
+    }
+}
+
+@media (max-width: 520px) {
+    .superadmin-system-pill {
+        width: 32px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .superadmin-system-pill > span:last-child {
+        display: none;
+    }
+
+    .superadmin-filter-toolbar,
+    .superadmin-audit-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .superadmin-audit-toolbar > span {
+        text-align: left;
+    }
+}
+
+@media (max-width: 380px) {
+    :root {
+        --sa-page-inline: 12px;
+    }
+
+    .superadmin-tab-button {
+        padding-inline: 12px;
+    }
+
+    .superadmin-metric-card {
+        min-height: 128px;
+        padding: 14px;
+    }
+
+    .seller-badges {
+        gap: 4px;
+    }
+
+    .badge,
+    .order-status,
+    .audit-outcome {
+        padding-inline: 7px;
+    }
+
+    .control-grid,
+    .application-actions,
+    .superadmin-confirm-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation: none;
+        transition: none;
+    }
+}
+
+[hidden] {
+    display: none;
+}

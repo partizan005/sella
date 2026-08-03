@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-    <title>Nevo — Супер Админ</title>
+    <title>NEVO — Центр управления</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js?v=3C.19.3"></script>
     <script src="./js/security.js?v=3C.19.3"></script>
     <script src="./js/api-client.js?v=3C.19.3"></script>
@@ -13,152 +12,190 @@
     <script src="./js/runtime-stability.js?v=3C.19.5"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
-    <link rel="stylesheet" href="./css/superadmin.css?v=3C.16.0">
     <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.20.0">
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.25.0">
+    <link rel="stylesheet" href="./css/nevo-native-superadmin.css?v=3C.21.0">
     <script src="./js/nevo-icons.js?v=3C.6.17" defer></script>
 </head>
-<body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="3C.20.0-native-foundation">
+<body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="3C.21.0-native-control-center">
 
-<div class="header">
-    <div class="brand-lockup">
-        <div class="brand-mark" aria-hidden="true"><i data-lucide="shield-check"></i></div>
-        <div class="header-copy">
-            <div class="header-logo">NEVO</div>
-            <div class="header-caption">Суперадминка</div>
+<header class="superadmin-topbar">
+    <div class="superadmin-brand-lockup">
+        <div class="superadmin-brand-mark" aria-hidden="true"><i data-lucide="shield-check"></i></div>
+        <div class="superadmin-header-copy">
+            <div class="superadmin-header-logo">NEVO</div>
+            <div class="superadmin-header-caption">Центр управления</div>
         </div>
     </div>
-    <button class="header-action" type="button" onclick="switchTab('pending')" aria-label="Открыть заявки">
-        <i data-lucide="bell"></i>
-        <span class="header-action-badge" id="headerPendingBadge" hidden>0</span>
-    </button>
-</div>
-
-<main class="container" id="mainContent" style="display:none;">
-    <header class="page-intro">
-        <div>
-            <div class="page-eyebrow" id="pageEyebrow">Панель управления</div>
-            <h1 class="page-title" id="pageTitle">Обзор</h1>
-            <p class="page-subtitle" id="pageSubtitle">Главные показатели и состояние платформы.</p>
-        </div>
-    </header>
-
-    <!-- ОБЗОР -->
-    <section class="tab-content active" id="tab-overview" aria-labelledby="pageTitle">
-        <div class="stats-grid" id="overviewStats">
-            <article class="stat-card">
-                <div class="stat-icon"><i data-lucide="store"></i></div>
-                <div class="stat-value" id="statSellers">—</div>
-                <div class="stat-label">Продавцы</div>
-            </article>
-            <article class="stat-card">
-                <div class="stat-icon"><i data-lucide="package-check"></i></div>
-                <div class="stat-value" id="statOrders">—</div>
-                <div class="stat-label">Заказы</div>
-            </article>
-            <article class="stat-card stat-card-wide">
-                <div class="stat-icon"><i data-lucide="chart-no-axes-combined"></i></div>
-                <div class="stat-value" id="statRevenue">—</div>
-                <div class="stat-label">Оборот, ₽</div>
-            </article>
-            <article class="stat-card stat-card-attention" onclick="switchTab('pending')" role="button" tabindex="0">
-                <div class="stat-icon"><i data-lucide="user-round-plus"></i></div>
-                <div class="stat-value" id="statPending">—</div>
-                <div class="stat-label">Новые заявки</div>
-            </article>
-        </div>
-
-        <button class="system-strip" type="button" onclick="loadOnlineCount()">
-            <span class="system-strip-icon"><i data-lucide="radio"></i></span>
-            <span class="system-strip-copy">
-                <strong>Платформа работает</strong>
-                <small>Онлайн сейчас</small>
-            </span>
-            <span class="system-strip-value" id="statOnline">0</span>
+    <div class="superadmin-header-actions">
+        <span class="superadmin-system-pill" aria-label="Состояние системы">
+            <span class="superadmin-system-dot" aria-hidden="true"></span>
+            <span>Online</span>
+        </span>
+        <button class="superadmin-icon-button" type="button" onclick="switchTab('pending')" aria-label="Открыть новые заявки">
+            <i data-lucide="bell"></i>
+            <span class="superadmin-header-badge" id="headerPendingBadge" hidden>0</span>
         </button>
+    </div>
+</header>
 
-        <div class="section-heading">
-            <div>
-                <div class="section-title">Топ продавцов</div>
-                <div class="section-subtitle">По количеству заказов</div>
-            </div>
-            <button class="section-link" type="button" onclick="switchTab('sellers')">Все</button>
-        </div>
-        <div class="list-surface" id="topSellers"><div class="empty">Загрузка...</div></div>
-    </section>
-
-    <!-- ПРОДАВЦЫ -->
-    <section class="tab-content" id="tab-sellers" aria-labelledby="pageTitle">
-        <label class="search-box" for="sellersSearch">
-            <i data-lucide="search"></i>
-            <input class="search-input" id="sellersSearch" placeholder="Магазин, имя или username" oninput="filterSellers(this.value)">
-        </label>
-        <div id="sellersList"><div class="empty">Загрузка...</div></div>
-    </section>
-
-    <!-- ЗАКАЗЫ -->
-    <section class="tab-content" id="tab-orders" aria-labelledby="pageTitle">
-        <div id="allOrdersList"><div class="empty">Загрузка...</div></div>
-    </section>
-
-    <!-- ЗАЯВКИ -->
-    <section class="tab-content" id="tab-pending" aria-labelledby="pageTitle">
-        <div class="attention-note">
-            <i data-lucide="circle-alert"></i>
-            <span>Перед одобрением проверь описание магазина и Telegram-профиль продавца.</span>
-        </div>
-        <div id="pendingList"><div class="empty">Загрузка...</div></div>
-    </section>
-
-    <!-- ЖУРНАЛ БЕЗОПАСНОСТИ -->
-    <section class="tab-content" id="tab-audit" aria-labelledby="pageTitle">
-        <div class="attention-note audit-note">
-            <i data-lucide="shield-check"></i>
-            <span>Записи неизменяемые. Телефоны, адреса, токены и необработанные IP здесь не сохраняются.</span>
-        </div>
-        <div class="audit-toolbar">
-            <button class="btn btn-secondary" type="button" onclick="loadAuditLog(true)">
-                <i data-lucide="refresh-cw"></i>Обновить
-            </button>
-            <span id="auditCount">Последние 100 событий</span>
-        </div>
-        <div id="auditList"><div class="empty">Загрузка...</div></div>
-    </section>
-</main>
-
-<nav class="bottom-tabs" id="bottomTabs" aria-label="Навигация суперадминки" hidden>
-    <button class="tab-btn active" data-tab="overview" type="button" onclick="switchTab('overview')">
+<nav class="superadmin-control-dock" id="superadminControlDock" aria-label="Навигация центра управления" hidden>
+    <button class="superadmin-tab-button active" data-tab="overview" type="button" onclick="switchTab('overview')" aria-current="page">
         <i data-lucide="layout-dashboard"></i><span>Обзор</span>
     </button>
-    <button class="tab-btn" data-tab="sellers" type="button" onclick="switchTab('sellers')">
+    <button class="superadmin-tab-button" data-tab="sellers" type="button" onclick="switchTab('sellers')">
         <i data-lucide="store"></i><span>Продавцы</span>
     </button>
-    <button class="tab-btn" data-tab="orders" type="button" onclick="switchTab('orders')">
+    <button class="superadmin-tab-button" data-tab="orders" type="button" onclick="switchTab('orders')">
         <i data-lucide="package"></i><span>Заказы</span>
     </button>
-    <button class="tab-btn" data-tab="pending" type="button" onclick="switchTab('pending')">
+    <button class="superadmin-tab-button" data-tab="pending" type="button" onclick="switchTab('pending')">
         <i data-lucide="user-round-check"></i><span>Заявки</span>
-        <em class="nav-badge" id="navPendingBadge" hidden>0</em>
+        <em class="superadmin-nav-badge" id="navPendingBadge" hidden>0</em>
     </button>
-    <button class="tab-btn" data-tab="audit" type="button" onclick="switchTab('audit')">
+    <button class="superadmin-tab-button" data-tab="audit" type="button" onclick="switchTab('audit')">
         <i data-lucide="scroll-text"></i><span>Журнал</span>
     </button>
 </nav>
 
-<div id="accessDenied" style="display:none;">
-    <div class="access-denied">
-        <div class="access-denied-icon"><i data-lucide="shield-alert"></i></div>
-        <div class="access-denied-title">Доступ запрещён</div>
-        <div class="access-denied-sub">Эта страница доступна только суперадминистратору NEVO.</div>
+<main class="superadmin-container" id="mainContent" hidden>
+    <header class="superadmin-page-intro">
+        <div class="superadmin-page-copy">
+            <div class="superadmin-page-eyebrow" id="pageEyebrow">Панель управления</div>
+            <h1 class="superadmin-page-title" id="pageTitle">Обзор</h1>
+            <p class="superadmin-page-subtitle" id="pageSubtitle">Главные показатели и состояние платформы.</p>
+        </div>
+        <button class="superadmin-refresh-button" type="button" onclick="refreshCurrentTab()" aria-label="Обновить текущий раздел">
+            <i data-lucide="refresh-cw"></i>
+        </button>
+    </header>
+
+    <section class="superadmin-tab-panel active" id="tab-overview" aria-labelledby="pageTitle">
+        <div class="superadmin-metrics-grid" id="overviewStats">
+            <article class="superadmin-metric-card">
+                <div class="superadmin-metric-icon"><i data-lucide="store"></i></div>
+                <div class="superadmin-metric-value" id="statSellers">—</div>
+                <div class="superadmin-metric-label">Активные продавцы</div>
+            </article>
+            <article class="superadmin-metric-card">
+                <div class="superadmin-metric-icon"><i data-lucide="package-check"></i></div>
+                <div class="superadmin-metric-value" id="statOrders">—</div>
+                <div class="superadmin-metric-label">Все заказы</div>
+            </article>
+            <article class="superadmin-metric-card superadmin-metric-card-wide">
+                <div class="superadmin-metric-icon"><i data-lucide="chart-no-axes-combined"></i></div>
+                <div class="superadmin-metric-value" id="statRevenue">—</div>
+                <div class="superadmin-metric-label">Оборот платформы, ₽</div>
+            </article>
+            <button class="superadmin-metric-card superadmin-metric-card-attention" type="button" onclick="switchTab('pending')">
+                <div class="superadmin-metric-icon"><i data-lucide="user-round-plus"></i></div>
+                <div class="superadmin-metric-value" id="statPending">—</div>
+                <div class="superadmin-metric-label">Заявки на проверку</div>
+            </button>
+        </div>
+
+        <button class="superadmin-health-row" type="button" onclick="loadOnlineCount()">
+            <span class="superadmin-health-icon"><i data-lucide="radio"></i></span>
+            <span class="superadmin-health-copy">
+                <strong>Платформа работает</strong>
+                <small>Активные пользователи сейчас</small>
+            </span>
+            <strong class="superadmin-health-value" id="statOnline">0</strong>
+            <i class="superadmin-health-chevron" data-lucide="refresh-cw"></i>
+        </button>
+
+        <div class="superadmin-section-heading">
+            <div>
+                <div class="superadmin-section-title">Топ продавцов</div>
+                <div class="superadmin-section-subtitle">По количеству заказов</div>
+            </div>
+            <button class="superadmin-section-link" type="button" onclick="switchTab('sellers')">Все продавцы</button>
+        </div>
+        <div class="superadmin-list-surface" id="topSellers"><div class="superadmin-empty">Загрузка...</div></div>
+    </section>
+
+    <section class="superadmin-tab-panel" id="tab-sellers" aria-labelledby="pageTitle">
+        <label class="superadmin-search-box" for="sellersSearch">
+            <i data-lucide="search"></i>
+            <input class="superadmin-search-input" id="sellersSearch" placeholder="Магазин, имя или username" autocomplete="off" oninput="filterSellers(this.value)">
+        </label>
+        <div id="sellersList"><div class="superadmin-empty">Загрузка...</div></div>
+    </section>
+
+    <section class="superadmin-tab-panel" id="tab-orders" aria-labelledby="pageTitle">
+        <div class="superadmin-filter-toolbar">
+            <label class="superadmin-search-box superadmin-search-box-compact" for="ordersSearch">
+                <i data-lucide="search"></i>
+                <input class="superadmin-search-input" id="ordersSearch" placeholder="Заказ или покупатель" autocomplete="off" oninput="filterOrders()">
+            </label>
+            <label class="superadmin-select-wrap" for="ordersStatusFilter">
+                <i data-lucide="list-filter"></i>
+                <select id="ordersStatusFilter" onchange="filterOrders()" aria-label="Фильтр статуса заказа">
+                    <option value="all">Все статусы</option>
+                    <option value="active">Активные</option>
+                    <option value="done">Выполненные</option>
+                    <option value="cancelled">Отменённые</option>
+                </select>
+            </label>
+        </div>
+        <div id="allOrdersList"><div class="superadmin-empty">Загрузка...</div></div>
+    </section>
+
+    <section class="superadmin-tab-panel" id="tab-pending" aria-labelledby="pageTitle">
+        <div class="superadmin-attention-note">
+            <i data-lucide="circle-alert"></i>
+            <span>Перед одобрением проверь описание магазина и Telegram-профиль продавца.</span>
+        </div>
+        <div id="pendingList"><div class="superadmin-empty">Загрузка...</div></div>
+    </section>
+
+    <section class="superadmin-tab-panel" id="tab-audit" aria-labelledby="pageTitle">
+        <div class="superadmin-attention-note superadmin-audit-note">
+            <i data-lucide="shield-check"></i>
+            <span>Записи неизменяемые. Телефоны, адреса, токены и необработанные IP здесь не сохраняются.</span>
+        </div>
+        <div class="superadmin-audit-toolbar">
+            <label class="superadmin-search-box superadmin-search-box-compact" for="auditSearch">
+                <i data-lucide="search"></i>
+                <input class="superadmin-search-input" id="auditSearch" placeholder="Действие, объект или ID" autocomplete="off" oninput="filterAuditEvents()">
+            </label>
+            <span id="auditCount">Последние 100 событий</span>
+        </div>
+        <div id="auditList"><div class="superadmin-empty">Загрузка...</div></div>
+    </section>
+</main>
+
+<section id="accessDenied" hidden>
+    <div class="superadmin-access-denied">
+        <div class="superadmin-access-denied-icon"><i data-lucide="shield-alert"></i></div>
+        <div class="superadmin-access-denied-title">Доступ запрещён</div>
+        <div class="superadmin-access-denied-sub">Эта страница доступна только суперадминистратору NEVO.</div>
     </div>
+</section>
+
+<div class="superadmin-confirm-overlay" id="superadminConfirmOverlay" hidden>
+    <section class="superadmin-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="superadminConfirmTitle">
+        <div class="superadmin-confirm-handle" aria-hidden="true"></div>
+        <div class="superadmin-confirm-icon" id="superadminConfirmIcon"><i data-lucide="shield-question"></i></div>
+        <h2 id="superadminConfirmTitle">Подтвердите действие</h2>
+        <p id="superadminConfirmMessage"></p>
+        <label class="superadmin-confirm-field" id="superadminConfirmField" hidden>
+            <span id="superadminConfirmFieldLabel">Введите подтверждение</span>
+            <input id="superadminConfirmInput" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="superadmin-confirm-actions">
+            <button class="superadmin-confirm-button superadmin-confirm-button-secondary" id="superadminConfirmCancel" type="button">Отмена</button>
+            <button class="superadmin-confirm-button superadmin-confirm-button-primary" id="superadminConfirmSubmit" type="button">Подтвердить</button>
+        </div>
+    </section>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="superadmin-toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
     const tg = initTelegramWebApp({ expand: true, disableVerticalSwipes: true });
     const topInset = getTelegramSafeAreaTop();
-    document.querySelector('.header').style.paddingTop = (16 + topInset) + 'px';
+    document.querySelector('.superadmin-topbar').style.paddingTop = (12 + topInset) + 'px';
     window.NEVO_RUNTIME?.applySuperadminTheme();
     try {
         tg?.onEvent?.('themeChanged', () => window.NEVO_RUNTIME?.applySuperadminTheme());
@@ -196,16 +233,20 @@
         await window.NEVO_RUNTIME?.begin({ sessionTimeoutMs: 5000, minVisibleMs: 700 });
         const initData = await waitForTelegramSession({ timeoutMs: 5000 });
         if (!initData) {
-            document.getElementById('accessDenied').style.display = 'flex';
+            document.getElementById('accessDenied').hidden = false;
             window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
             return;
         }
 
         try {
             await superadminRequest('access');
-            document.getElementById('accessDenied').style.display = 'none';
-            document.getElementById('mainContent').style.display = 'block';
-            document.getElementById('bottomTabs').hidden = false;
+            document.getElementById('accessDenied').hidden = true;
+            document.getElementById('mainContent').hidden = false;
+            document.getElementById('superadminControlDock').hidden = false;
+            Object.keys(TAB_COPY).forEach(name => {
+                const panel = document.getElementById(`tab-${name}`);
+                if (panel) panel.hidden = name !== 'overview';
+            });
             await Promise.allSettled([loadOverview(), loadOnlineCount()]);
             if (!onlineInterval) {
                 onlineInterval = setInterval(loadOnlineCount, 15000);
@@ -216,9 +257,9 @@
             console.error('superadmin access failed:', e);
         }
 
-        document.getElementById('mainContent').style.display = 'none';
-        document.getElementById('bottomTabs').hidden = true;
-        document.getElementById('accessDenied').style.display = 'flex';
+        document.getElementById('mainContent').hidden = true;
+        document.getElementById('superadminControlDock').hidden = true;
+        document.getElementById('accessDenied').hidden = false;
         window.NEVO_RUNTIME?.closeSplash({ minVisibleMs: 700 });
     }
 
@@ -239,7 +280,11 @@
     let _allOrdersLoaded = false;
     let _auditLoaded = false;
 
-const TAB_COPY = {
+    let currentSuperadminTab = 'overview';
+    let allOrders = [];
+    let allAuditEvents = [];
+
+    const TAB_COPY = {
         overview: ['Панель управления', 'Обзор', 'Главные показатели и состояние платформы.'],
         sellers: ['Управление', 'Продавцы', 'Магазины, тарифы и статусы продавцов.'],
         orders: ['Операции', 'Заказы', 'Все заказы платформы в одном списке.'],
@@ -249,12 +294,21 @@ const TAB_COPY = {
 
     function switchTab(tab) {
         const safeTab = TAB_COPY[tab] ? tab : 'overview';
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === safeTab);
+        currentSuperadminTab = safeTab;
+        try { tg?.HapticFeedback?.selectionChanged?.(); } catch (_) {}
+        document.querySelectorAll('.superadmin-tab-button').forEach(btn => {
+            const isActive = btn.dataset.tab === safeTab;
+            btn.classList.toggle('active', isActive);
+            if (isActive) btn.setAttribute('aria-current', 'page');
+            else btn.removeAttribute('aria-current');
         });
         Object.keys(TAB_COPY).forEach(name => {
             const panel = document.getElementById(`tab-${name}`);
-            if (panel) panel.classList.toggle('active', name === safeTab);
+            if (panel) {
+                const isActive = name === safeTab;
+                panel.classList.toggle('active', isActive);
+                panel.hidden = !isActive;
+            }
         });
 
         const [eyebrow, title, subtitle] = TAB_COPY[safeTab];
@@ -267,6 +321,21 @@ const TAB_COPY = {
         if (safeTab === 'pending' && !_pendingLoaded) { _pendingLoaded = true; loadPending(); }
         if (safeTab === 'orders' && !_allOrdersLoaded) { _allOrdersLoaded = true; loadAllOrders(); }
         if (safeTab === 'audit' && !_auditLoaded) { _auditLoaded = true; loadAuditLog(); }
+    }
+
+    async function refreshCurrentTab() {
+        const refreshButton = document.querySelector('.superadmin-refresh-button');
+        refreshButton?.classList.add('is-loading');
+        try {
+            if (currentSuperadminTab === 'overview') await Promise.allSettled([loadOverview(), loadOnlineCount()]);
+            if (currentSuperadminTab === 'sellers') await loadSellers();
+            if (currentSuperadminTab === 'orders') await loadAllOrders();
+            if (currentSuperadminTab === 'pending') await loadPending();
+            if (currentSuperadminTab === 'audit') await loadAuditLog(true);
+            try { tg?.HapticFeedback?.notificationOccurred?.('success'); } catch (_) {}
+        } finally {
+            window.setTimeout(() => refreshButton?.classList.remove('is-loading'), 260);
+        }
     }
 
 function formatPlan(plan) {
@@ -500,44 +569,58 @@ function renderSellers(sellers) {
 
     async function loadAllOrders() {
         const list = document.getElementById('allOrdersList');
-        list.replaceChildren();
-        let data = [];
+        list.innerHTML = '<div class="superadmin-empty">Загрузка заказов...</div>';
         try {
             const result = await superadminRequest('orders');
-            data = Array.isArray(result.orders) ? result.orders : [];
+            allOrders = Array.isArray(result.orders) ? result.orders : [];
+            filterOrders();
         } catch (e) {
             console.error('[orders]', e);
-            const error = document.createElement('div');
-            error.className = 'empty';
-            error.textContent = 'Не удалось загрузить заказы';
-            list.appendChild(error);
+            allOrders = [];
+            list.innerHTML = '<div class="superadmin-empty">Не удалось загрузить заказы</div>';
             showToast('Ошибка загрузки заказов');
-            return;
         }
+    }
 
-        if (!data.length) {
+    function getOrderFilterGroup(status) {
+        const key = String(status || 'pending').toLowerCase();
+        if (['delivered', 'completed', 'done'].includes(key)) return 'done';
+        if (['cancelled', 'canceled', 'refunded'].includes(key)) return 'cancelled';
+        return 'active';
+    }
+
+    function filterOrders() {
+        const query = String(document.getElementById('ordersSearch')?.value || '').trim().toLowerCase();
+        const statusGroup = String(document.getElementById('ordersStatusFilter')?.value || 'all');
+        const filtered = allOrders.filter(order => {
+            const groupMatches = statusGroup === 'all' || getOrderFilterGroup(order.status) === statusGroup;
+            if (!groupMatches) return false;
+            if (!query) return true;
+            const haystack = [
+                order.id,
+                order.buyer_name,
+                order.buyer_phone,
+                order.status,
+                ...(Array.isArray(order.items) ? order.items.map(item => item?.name) : [])
+            ].map(value => String(value || '').toLowerCase()).join(' ');
+            return haystack.includes(query);
+        });
+        renderOrders(filtered);
+    }
+
+    function renderOrders(orders) {
+        const list = document.getElementById('allOrdersList');
+        list.replaceChildren();
+
+        if (!orders.length) {
             const empty = document.createElement('div');
-            empty.className = 'empty';
-            empty.textContent = 'Заказов нет';
+            empty.className = 'superadmin-empty';
+            empty.textContent = allOrders.length ? 'По выбранным фильтрам заказов нет' : 'Заказов нет';
             list.appendChild(empty);
             return;
         }
 
-        const makeRow = (labelText, valueText, extraStyle = '') => {
-            const row = document.createElement('div');
-            row.className = 'row';
-            const label = document.createElement('span');
-            label.className = 'row-label';
-            label.textContent = labelText;
-            const value = document.createElement('span');
-            value.className = 'row-value';
-            if (extraStyle) value.style.cssText = extraStyle;
-            value.textContent = String(valueText ?? '');
-            row.append(label, value);
-            return row;
-        };
-
-        data.forEach(order => {
+        orders.forEach(order => {
             const [statusText, statusClass] = formatOrderStatus(order.status);
             const card = document.createElement('article');
             card.className = 'order-card';
@@ -587,7 +670,6 @@ function renderSellers(sellers) {
         });
     }
 
-
 const AUDIT_ACTION_LABELS = {
     'media.upload': 'Загрузка файла',
     'media.delete': 'Удаление файла',
@@ -627,76 +709,102 @@ async function loadAuditLog(force = false) {
     const list = document.getElementById('auditList');
     if (!list) return;
     if (force) _auditLoaded = true;
-    list.replaceChildren();
-    const loading = document.createElement('div');
-    loading.className = 'empty';
-    loading.textContent = 'Загрузка журнала...';
-    list.appendChild(loading);
+    list.innerHTML = '<div class="superadmin-empty">Загрузка журнала...</div>';
 
     try {
         const result = await superadminRequest('audit');
-        const events = Array.isArray(result.events) ? result.events : [];
-        list.replaceChildren();
-        const count = document.getElementById('auditCount');
-        if (count) count.textContent = `Последние ${events.length} событий`;
-
-        if (!events.length) {
-            const empty = document.createElement('div');
-            empty.className = 'empty';
-            empty.textContent = 'Журнал пока пуст';
-            list.appendChild(empty);
-            return;
-        }
-
-        events.forEach(event => {
-            const card = document.createElement('article');
-            card.className = 'audit-card';
-
-            const head = document.createElement('div');
-            head.className = 'audit-card-head';
-            const title = document.createElement('strong');
-            title.textContent = AUDIT_ACTION_LABELS[event.action] || String(event.action || 'Событие');
-            const outcome = document.createElement('span');
-            outcome.className = `audit-outcome audit-outcome-${String(event.outcome || 'success')}`;
-            outcome.textContent = event.outcome === 'requested' ? 'Запрошено' : event.outcome === 'failure' ? 'Ошибка' : 'Выполнено';
-            head.append(title, outcome);
-
-            const meta = document.createElement('div');
-            meta.className = 'audit-card-meta';
-            const date = event.created_at ? new Date(event.created_at).toLocaleString('ru-RU') : '—';
-            const role = event.actor_role === 'superadmin' ? 'Суперадмин' : event.actor_role === 'seller' ? 'Продавец' : 'Система';
-            meta.textContent = `${date} · ${role} · ID ${String(event.actor_telegram_id || '—')}`;
-
-            const target = document.createElement('div');
-            target.className = 'audit-card-target';
-            const parts = [
-                event.entity_type ? `Объект: ${event.entity_type}` : '',
-                event.entity_id ? `№ ${event.entity_id}` : '',
-                event.seller_id ? `магазин ${event.seller_id}` : ''
-            ].filter(Boolean);
-            target.textContent = parts.join(' · ');
-
-            card.append(head, meta);
-            if (parts.length) card.appendChild(target);
-
-            const detailsText = formatAuditMetadata(event.metadata);
-            if (detailsText) {
-                const details = document.createElement('p');
-                details.className = 'audit-card-details';
-                details.textContent = detailsText;
-                card.appendChild(details);
-            }
-            list.appendChild(card);
-        });
+        allAuditEvents = Array.isArray(result.events) ? result.events : [];
+        filterAuditEvents();
     } catch (error) {
         console.error('[audit]', error);
-        list.replaceChildren();
-        const empty = document.createElement('div');
-        empty.className = 'empty';
-        empty.textContent = 'Не удалось загрузить журнал';
-        list.appendChild(empty);
+        allAuditEvents = [];
+        list.innerHTML = '<div class="superadmin-empty">Не удалось загрузить журнал</div>';
         showToast('Ошибка загрузки журнала');
     }
+}
+
+function filterAuditEvents() {
+    const query = String(document.getElementById('auditSearch')?.value || '').trim().toLowerCase();
+    const events = query
+        ? allAuditEvents.filter(event => {
+            const label = AUDIT_ACTION_LABELS[event.action] || event.action || '';
+            const haystack = [
+                label,
+                event.action,
+                event.outcome,
+                event.actor_role,
+                event.actor_telegram_id,
+                event.entity_type,
+                event.entity_id,
+                event.seller_id,
+                formatAuditMetadata(event.metadata)
+            ].map(value => String(value || '').toLowerCase()).join(' ');
+            return haystack.includes(query);
+        })
+        : allAuditEvents;
+    renderAuditEvents(events);
+}
+
+function renderAuditEvents(events) {
+    const list = document.getElementById('auditList');
+    if (!list) return;
+    list.replaceChildren();
+    const count = document.getElementById('auditCount');
+    if (count) count.textContent = queryAuditCountLabel(events.length, allAuditEvents.length);
+
+    if (!events.length) {
+        const empty = document.createElement('div');
+        empty.className = 'superadmin-empty';
+        empty.textContent = allAuditEvents.length ? 'События не найдены' : 'Журнал пока пуст';
+        list.appendChild(empty);
+        return;
+    }
+
+    events.forEach(event => {
+        const card = document.createElement('article');
+        card.className = 'audit-card';
+
+        const head = document.createElement('div');
+        head.className = 'audit-card-head';
+        const title = document.createElement('strong');
+        title.textContent = AUDIT_ACTION_LABELS[event.action] || String(event.action || 'Событие');
+        const outcome = document.createElement('span');
+        outcome.className = `audit-outcome audit-outcome-${String(event.outcome || 'success')}`;
+        outcome.textContent = event.outcome === 'requested' ? 'Запрошено' : event.outcome === 'failure' ? 'Ошибка' : 'Выполнено';
+        head.append(title, outcome);
+
+        const meta = document.createElement('div');
+        meta.className = 'audit-card-meta';
+        const date = event.created_at ? new Date(event.created_at).toLocaleString('ru-RU') : '—';
+        const role = event.actor_role === 'superadmin' ? 'Суперадмин' : event.actor_role === 'seller' ? 'Продавец' : 'Система';
+        meta.textContent = `${date} · ${role} · ID ${String(event.actor_telegram_id || '—')}`;
+
+        const target = document.createElement('div');
+        target.className = 'audit-card-target';
+        const parts = [
+            event.entity_type ? `Объект: ${event.entity_type}` : '',
+            event.entity_id ? `№ ${event.entity_id}` : '',
+            event.seller_id ? `магазин ${event.seller_id}` : ''
+        ].filter(Boolean);
+        target.textContent = parts.join(' · ');
+
+        card.append(head, meta);
+        if (parts.length) card.appendChild(target);
+
+        const detailsText = formatAuditMetadata(event.metadata);
+        if (detailsText) {
+            const details = document.createElement('p');
+            details.className = 'audit-card-details';
+            details.textContent = detailsText;
+            card.appendChild(details);
+        }
+        list.appendChild(card);
+    });
+}
+
+function queryAuditCountLabel(filteredCount, totalCount) {
+    if (filteredCount === totalCount) return `Последние ${totalCount} событий`;
+    return `Найдено ${filteredCount} из ${totalCount}`;
 }
 
 
@@ -714,8 +822,83 @@ async function callSellerAction(action, telegramId, extra = {}) {
     return res.json();
 }
 
+let activeConfirmResolver = null;
+
+function closeSuperadminConfirmation(result) {
+    const overlay = document.getElementById('superadminConfirmOverlay');
+    if (!overlay || overlay.hidden) return;
+    overlay.classList.remove('is-visible');
+    window.setTimeout(() => { overlay.hidden = true; }, 170);
+    const resolver = activeConfirmResolver;
+    activeConfirmResolver = null;
+    if (resolver) resolver(Boolean(result));
+}
+
+function requestSuperadminConfirmation({
+    title,
+    message,
+    confirmLabel = 'Подтвердить',
+    danger = false,
+    requiredText = ''
+}) {
+    const overlay = document.getElementById('superadminConfirmOverlay');
+    const titleEl = document.getElementById('superadminConfirmTitle');
+    const messageEl = document.getElementById('superadminConfirmMessage');
+    const field = document.getElementById('superadminConfirmField');
+    const fieldLabel = document.getElementById('superadminConfirmFieldLabel');
+    const input = document.getElementById('superadminConfirmInput');
+    const submit = document.getElementById('superadminConfirmSubmit');
+    const cancel = document.getElementById('superadminConfirmCancel');
+    const icon = document.getElementById('superadminConfirmIcon');
+
+    if (!overlay || !titleEl || !messageEl || !field || !input || !submit || !cancel) {
+        return Promise.resolve(false);
+    }
+
+    if (activeConfirmResolver) closeSuperadminConfirmation(false);
+    titleEl.textContent = title;
+    messageEl.textContent = message;
+    submit.textContent = confirmLabel;
+    submit.classList.toggle('is-danger', danger);
+    icon?.classList.toggle('is-danger', danger);
+    field.hidden = !requiredText;
+    input.value = '';
+    fieldLabel.textContent = requiredText
+        ? `Введите название «${requiredText}»`
+        : 'Введите подтверждение';
+    submit.disabled = Boolean(requiredText);
+
+    const validate = () => {
+        submit.disabled = Boolean(requiredText) && input.value.trim() !== requiredText;
+    };
+    input.oninput = validate;
+    cancel.onclick = () => closeSuperadminConfirmation(false);
+    submit.onclick = () => closeSuperadminConfirmation(true);
+    overlay.onclick = event => {
+        if (event.target === overlay) closeSuperadminConfirmation(false);
+    };
+
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add('is-visible'));
+    try { tg?.HapticFeedback?.impactOccurred?.(danger ? 'heavy' : 'medium'); } catch (_) {}
+    window.setTimeout(() => requiredText ? input.focus() : submit.focus(), 80);
+
+    return new Promise(resolve => {
+        activeConfirmResolver = resolve;
+    });
+}
+
+window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeSuperadminConfirmation(false);
+});
+
 async function approveSeller(telegramId, shopName) {
-    if (!confirm(`Одобрить магазин "${shopName}"?\nПродавец получит уведомление и сможет добавлять товары.`)) return;
+    const confirmed = await requestSuperadminConfirmation({
+        title: 'Одобрить магазин?',
+        message: `Магазин «${shopName}» получит доступ к товарам и заказам.`,
+        confirmLabel: 'Одобрить'
+    });
+    if (!confirmed) return;
 
     const result = await callSellerAction('approve', telegramId);
     if (!result.ok) {
@@ -742,7 +925,13 @@ async function approveSeller(telegramId, shopName) {
 }
 
 async function rejectSeller(telegramId) {
-    if (!confirm('Отклонить заявку?\nПродавец не сможет добавлять товары.')) return;
+    const confirmed = await requestSuperadminConfirmation({
+        title: 'Отклонить заявку?',
+        message: 'Продавец не получит доступ к публикации товаров.',
+        confirmLabel: 'Отклонить',
+        danger: true
+    });
+    if (!confirmed) return;
 
     const result = await callSellerAction('reject', telegramId);
     if (!result.ok) {
@@ -769,7 +958,13 @@ async function rejectSeller(telegramId) {
 }
 
 async function blockSeller(telegramId, shopName) {
-    if (!confirm(`Заблокировать магазин "${shopName}"?\nТовары исчезнут с витрины, но не удалятся.`)) return;
+    const confirmed = await requestSuperadminConfirmation({
+        title: 'Заблокировать магазин?',
+        message: `Товары магазина «${shopName}» исчезнут с витрины, но сохранятся.`,
+        confirmLabel: 'Заблокировать',
+        danger: true
+    });
+    if (!confirmed) return;
 
     const result = await callSellerAction('block', telegramId);
     if (!result.ok) {
@@ -782,7 +977,12 @@ async function blockSeller(telegramId, shopName) {
 }
 
 async function unblockSeller(telegramId, shopName) {
-    if (!confirm(`Разблокировать магазин "${shopName}"?`)) return;
+    const confirmed = await requestSuperadminConfirmation({
+        title: 'Разблокировать магазин?',
+        message: `Магазин «${shopName}» снова появится на платформе.`,
+        confirmLabel: 'Разблокировать'
+    });
+    if (!confirmed) return;
 
     const result = await callSellerAction('unblock', telegramId);
     if (!result.ok) {
@@ -795,14 +995,14 @@ async function unblockSeller(telegramId, shopName) {
 }
 
 async function deleteSeller(telegramId, shopName) {
-    const confirm1 = confirm(`УДАЛИТЬ магазин "${shopName}"?\n\nЭто навсегда. Все товары будут удалены.`);
-    if (!confirm1) return;
-
-    const typed = prompt(`Чтобы подтвердить удаление, введите название магазина:\n"${shopName}"`);
-    if (typed !== shopName) {
-        showToast('Название не совпало, удаление отменено');
-        return;
-    }
+    const confirmed = await requestSuperadminConfirmation({
+        title: 'Удалить магазин навсегда?',
+        message: 'Магазин, товары и связанные данные будут удалены. Это действие нельзя отменить.',
+        confirmLabel: 'Удалить навсегда',
+        danger: true,
+        requiredText: shopName
+    });
+    if (!confirmed) return;
 
     const result = await callSellerAction('delete', telegramId);
     if (!result.ok) {
@@ -817,7 +1017,12 @@ async function deleteSeller(telegramId, shopName) {
 
 async function changePlan(telegramId, plan, selectEl) {
     if (!plan) return;
-    if (!confirm(`Изменить тариф на ${plan}?`)) {
+    const confirmed = await requestSuperadminConfirmation({
+        title: 'Изменить тариф?',
+        message: `Для продавца будет установлен тариф ${formatPlan(plan)}.`,
+        confirmLabel: 'Изменить тариф'
+    });
+    if (!confirmed) {
         selectEl.selectedIndex = 0;
         return;
     }
@@ -833,11 +1038,14 @@ async function changePlan(telegramId, plan, selectEl) {
     loadOverview();
 }
 
+    let toastTimer = null;
     function showToast(msg) {
         const toast = document.getElementById('toast');
-        toast.innerText = msg;
-        toast.style.display = 'block';
-        setTimeout(() => toast.style.display = 'none', 2500);
+        if (!toast) return;
+        toast.textContent = String(msg || '');
+        toast.classList.add('is-visible');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2500);
     }
 
 
