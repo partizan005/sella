@@ -1372,6 +1372,7 @@ async function toggleProfileNotifications(enabled) {
 }
 
 function focusProfileNotifications() {
+    setProfileRoleTab('personal', { persist: false });
     const row = document.getElementById('profileWriteAccessCard');
     if (!row)
         return;
@@ -1457,6 +1458,7 @@ function renderSellerWorkspace(seller) {
     const slug = String(seller.slug || '').trim();
     if (block)
         block.style.display = 'block';
+    syncProfileRoleTabs({ hasSeller: true, restore: true });
     if (hero) {
         hero.dataset.plan = plan;
         hero.classList.toggle('is-inactive', !active);
@@ -1532,6 +1534,73 @@ function shareCurrentSellerShop() {
     }
     shareShopBySlug(slug);
 }
+const PROFILE_ROLE_STORAGE_KEY = 'nevo_profile_role';
+let profileSellerVerified = false;
+
+function readProfileRolePreference() {
+    try {
+        return localStorage.getItem(PROFILE_ROLE_STORAGE_KEY) === 'shop' ? 'shop' : 'personal';
+    }
+    catch (_) {
+        return 'personal';
+    }
+}
+
+function setProfileRoleTab(tab, options = {}) {
+    const persist = options.persist !== false;
+    const requested = tab === 'shop' ? 'shop' : 'personal';
+    const resolved = requested === 'shop' && profileSellerVerified ? 'shop' : 'personal';
+    const page = document.getElementById('profilePage');
+    const personalTab = document.getElementById('profilePersonalTab');
+    const shopTab = document.getElementById('profileShopTab');
+    const personalPane = document.getElementById('profilePersonalPane');
+    const shopPane = document.getElementById('profileShopPane');
+
+    if (page)
+        page.dataset.profileRole = resolved;
+    if (personalTab) {
+        const active = resolved === 'personal';
+        personalTab.setAttribute('aria-selected', String(active));
+        personalTab.tabIndex = active ? 0 : -1;
+    }
+    if (shopTab) {
+        const active = resolved === 'shop';
+        shopTab.setAttribute('aria-selected', String(active));
+        shopTab.tabIndex = active ? 0 : -1;
+    }
+    if (personalPane)
+        personalPane.hidden = resolved !== 'personal';
+    if (shopPane)
+        shopPane.hidden = resolved !== 'shop';
+
+    if (persist && profileSellerVerified) {
+        try {
+            localStorage.setItem(PROFILE_ROLE_STORAGE_KEY, resolved);
+        }
+        catch (_) { }
+    }
+
+    hapticSelection();
+}
+
+function syncProfileRoleTabs(options = {}) {
+    profileSellerVerified = options.hasSeller === true;
+    const tabs = document.getElementById('profileRoleTabs');
+    if (tabs)
+        tabs.hidden = !profileSellerVerified;
+
+    if (!profileSellerVerified) {
+        setProfileRoleTab('personal', { persist: false });
+        return;
+    }
+
+    const profilePage = document.getElementById('profilePage');
+    const preferred = options.restore === false
+        ? ((profilePage && profilePage.dataset.profileRole) || 'personal')
+        : readProfileRolePreference();
+    setProfileRoleTab(preferred, { persist: false });
+}
+
 async function openProfile() {
     currentCategory = null;
     currentProduct = null;
@@ -1578,6 +1647,7 @@ async function openProfile() {
         superAdminBlock.style.display = 'none';
     if (sellerBlock)
         sellerBlock.style.display = 'none';
+    syncProfileRoleTabs({ hasSeller: false, restore: false });
     if (profileInitData) {
         const sellerTask = apiJsonWithRetry('/verify-seller', {
             method: 'POST',

@@ -34,3 +34,6 @@ structure.txt
 *.bak
 *.swp
 *~
+
+# Local audit and release archives
+/*.zip

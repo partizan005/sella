@@ -9,7 +9,7 @@ const app = fs.readFileSync(path.join(root, 'webapp', 'js', 'marketplace-app.js'
 const css = fs.readFileSync(path.join(root, 'webapp', 'css', 'profile-v2.css'), 'utf8');
 
 const requiredIndex = [
-  'data-build="3C.24.0-native-settings"',
+  'data-build="3C.25.0-native-foundation"',
   '<div class="profile-v2-section-label">NEVO</div>',
   '<strong>Управление платформой</strong>',
   '<small>Продавцы, заказы и безопасность</small>',
