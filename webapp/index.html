@@ -319,24 +319,23 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.26.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.26.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.27.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.27.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -382,7 +381,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.26.0-native-navigation">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.27.0-native-home-search">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -777,10 +776,18 @@
 </div>
         <!-- ПОИСК -->
         <div class="search-page" id="searchPage">
-            <div class="search-panel">
-                <input class="search-input" id="searchInput" type="search" placeholder="Поиск по товарам и категориям" autocomplete="off">
-            </div>
-            <div class="search-results" id="searchResults"></div>
+            <header class="native-search-header" aria-label="Поиск по каталогу">
+                <button class="native-search-back" type="button" onclick="closeSearch()" aria-label="Вернуться назад">
+                    <i data-lucide="chevron-left"></i>
+                </button>
+                <div class="search-panel">
+                    <input class="search-input" id="searchInput" type="search" inputmode="search" enterkeyhint="search" placeholder="Товары, бренды и категории" autocomplete="off" aria-label="Поиск по каталогу">
+                </div>
+                <button class="native-search-clear" id="nativeSearchClear" type="button" onclick="clearFullSearch()" aria-label="Очистить поиск">
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+            <div class="search-results" id="searchResults" aria-live="polite"></div>
         </div>
 
         <!-- СТРАНИЦА ОТЗЫВОВ -->
@@ -936,7 +943,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.26.0</span>
+            <span>Версия 3C.27.0</span>
         </div>
     </div>
 
@@ -1478,14 +1485,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.26.0"></script>
-<script src="./js/security.js?v=3C.26.0"></script>
-<script src="./js/api-client.js?v=3C.26.0"></script>
-<script src="./js/telegram-auth.js?v=3C.26.0"></script>
-<script src="./js/runtime-stability.js?v=3C.26.0"></script>
-<script src="./js/nevo-icons.js?v=3C.26.0"></script>
-<script src="./js/storage-migrations.js?v=3C.26.0"></script>
-<script src="./js/marketplace-app.js?v=3C.26.0"></script>
+    <script src="./js/config.js?v=3C.27.0"></script>
+<script src="./js/security.js?v=3C.27.0"></script>
+<script src="./js/api-client.js?v=3C.27.0"></script>
+<script src="./js/telegram-auth.js?v=3C.27.0"></script>
+<script src="./js/runtime-stability.js?v=3C.27.0"></script>
+<script src="./js/nevo-icons.js?v=3C.27.0"></script>
+<script src="./js/storage-migrations.js?v=3C.27.0"></script>
+<script src="./js/marketplace-app.js?v=3C.27.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

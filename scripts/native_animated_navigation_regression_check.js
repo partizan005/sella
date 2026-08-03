@@ -26,8 +26,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.26.0-native-navigation"', 'buyer build marker missing');
-requireIn(index, './css/nevo-native-navigation.css?v=3C.26.0', 'native navigation stylesheet missing');
+requireIn(index, 'data-build="3C.27.0-native-home-search"', 'buyer build marker missing');
+requireIn(index, './css/nevo-native-navigation.css?v=3C.27.0', 'native navigation stylesheet missing');
 requireIn(index, '<nav class="bottom-nav nv-bottom-nav"', 'semantic native navigation container missing');
 requireIn(index, 'aria-label="Основная навигация"', 'navigation landmark label missing');
 
@@ -92,7 +92,7 @@ for (const { name, source } of legacyFiles) {
     }
 }
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.26.0"', 'bot marketplace runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.27.0"', 'bot marketplace runtime version missing');
 
 // Basic structural guard for CSS files without pulling another parser into production deps.
 let depth = 0;

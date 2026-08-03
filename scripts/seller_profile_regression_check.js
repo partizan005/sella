@@ -98,10 +98,10 @@ for (const intent of [
     requireIn(admin, intent, `admin launch intent missing: ${intent}`);
 }
 
-requireIn(index, 'data-build="3C.26.0-native-navigation"', 'seller profile build marker missing');
-requireIn(index, './css/profile-v2.css?v=3C.26.0', 'seller profile CSS cache version missing');
-requireIn(index, './js/marketplace-app.js?v=3C.26.0', 'seller profile JS cache version missing');
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.26.0"', 'bot marketplace runtime version missing');
+requireIn(index, 'data-build="3C.27.0-native-home-search"', 'seller profile build marker missing');
+requireIn(index, './css/profile-v2.css?v=3C.27.0', 'seller profile CSS cache version missing');
+requireIn(index, './js/marketplace-app.js?v=3C.27.0', 'seller profile JS cache version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.27.0"', 'bot marketplace runtime version missing');
 
 if (violations.length) {
     console.error('Seller profile regression: FAILED');

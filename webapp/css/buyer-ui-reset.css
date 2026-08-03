@@ -28,10 +28,7 @@ body.theme-neutral .buyer-topbar {
     background: transparent;
 }
 
-body.theme-neutral .top-search-bar,
-body.theme-neutral .inline-search-results,
 body.theme-neutral .product-card,
-body.theme-neutral .home-pick-card,
 body.theme-neutral .cart-shop-group,
 body.theme-neutral .cart-total,
 body.theme-neutral .order-summary,
@@ -49,7 +46,6 @@ body.theme-neutral .filter-modal {
 
 body.theme-neutral .cat-card-img,
 body.theme-neutral .product-img,
-body.theme-neutral .home-pick-media,
 body.theme-neutral .cart-photo,
 body.theme-neutral .product-detail-img,
 body.theme-neutral .shop-logo,
@@ -115,10 +111,6 @@ body.theme-neutral [style*="#C7A98B"] {
 
 /* Page bottom spacing is owned by individual screens. */
 
-body.theme-neutral .home-section {
-    margin-top: 16px;
-}
-
 body.theme-neutral .home-section-title,
 body.theme-neutral .home-title,
 body.theme-neutral .category-title,
@@ -127,7 +119,6 @@ body.theme-neutral .page-title {
     letter-spacing: -0.025em;
 }
 
-body.theme-neutral .product-card,
-body.theme-neutral .home-pick-card {
+body.theme-neutral .product-card {
     box-shadow: 0 9px 28px rgba(28,31,51,0.055) !important;
 }

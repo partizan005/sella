@@ -13,48 +13,7 @@ body.theme-neutral .page-content {
     padding-bottom: 0 !important;
 }
 
-/* =========================================================
-   HOME NEW ARRIVALS — MORE PHOTO, LESS EMPTY BODY
-   ========================================================= */
-
-.home-pick-card {
-    display: flex !important;
-    flex-direction: column !important;
-}
-
-.home-pick-media {
-    aspect-ratio: 0.79 !important;
-    flex: 0 0 auto;
-}
-
-.home-pick-body {
-    min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding: 9px 10px 11px !important;
-}
-
-.home-pick-brand {
-    margin-bottom: 3px !important;
-}
-
-.home-pick-name {
-    min-height: 0 !important;
-    max-height: 32px !important;
-    margin: 0 !important;
-    font-size: 11.5px !important;
-    line-height: 1.35 !important;
-}
-
-.home-pick-price-row {
-    min-height: 0 !important;
-    margin-top: 5px !important;
-    align-items: center !important;
-}
-
-.home-pick-price {
-    font-size: 13px !important;
-}
+/* Home and search are owned by nevo-native-home-search.css from Stage 13.2. */
 
 /* =========================================================
    CATALOG CARDS — IMAGE-FIRST PROPORTIONS

@@ -338,7 +338,7 @@ function refreshFavoriteControls(productId) {
     document.querySelectorAll('[data-id]').forEach(button => {
         if (String(button.dataset.id || '') !== id)
             return;
-        if (button.classList.contains('fav-btn') || button.classList.contains('home-favorite-btn')) {
+        if (button.classList.contains('fav-btn') || button.classList.contains('home-favorite-btn') || button.classList.contains('search-result-favorite')) {
             button.classList.toggle('active', active);
             button.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
         }
@@ -1262,6 +1262,8 @@ function openSearch() {
         catch (e) { } });
     }
     renderSearchResults(getSearchMatches(searchQuery), searchQuery);
+    syncFullSearchClearButton();
+    hapticSelection();
 }
 function closeSearch() {
     const input = document.getElementById('searchInput');
@@ -1972,6 +1974,7 @@ function goBack() {
     }
 }
 function renderSearchResults(items, query) {
+    var _a;
     const results = document.getElementById('searchResults');
     if (!results)
         return;
@@ -1979,41 +1982,77 @@ function renderSearchResults(items, query) {
     const text = String(query || '').trim();
     if (!text) {
         results.innerHTML = `
-                    <div class="search-result-empty">
-                        <div class="search-result-empty-title">Начните поиск</div>
-                        <div class="search-result-empty-text">Введите название товара, чтобы быстро найти подходящую позицию в каталоге.</div>
-                    </div>
-                `;
+            <div class="search-result-empty">
+                <div class="search-result-empty-icon"><i data-lucide="search"></i></div>
+                <div class="search-result-empty-title">Найдите нужное</div>
+                <div class="search-result-empty-text">Ищите по названию, бренду или категории. Результаты появятся сразу.</div>
+                <div class="search-suggestions" aria-label="Популярные категории">
+                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Одежда')">Одежда</button>
+                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Обувь')">Обувь</button>
+                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Косметика')">Косметика</button>
+                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Парфюм')">Парфюм</button>
+                </div>
+            </div>
+        `;
+        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
+            window.lucide.createIcons();
         return;
     }
     if (!list.length) {
         results.innerHTML = `
-                    <div class="search-result-empty">
-                        <div class="search-result-empty-title">Ничего не найдено</div>
-                        <div class="search-result-empty-text">Попробуйте другое название или уточните запрос по категории.</div>
-                    </div>
-                `;
-        return;
-    }
-    results.innerHTML = `
-    <div class="search-results-grid">
-        ${list.map((item, index) => `
-            <div class="search-result-card" onclick="openSearchResult(${index})">
-                <div class="search-result-img">
-    ${safeHttpsUrl(item.photo)
-        ? `<img src="${escHtml(safeHttpsUrl(item.photo))}" alt="${escHtml(item.name)}">`
-        : `<div style="font-size:44px;">${escHtml(item.icon || '•')}</div>`}
-</div>
-                <div class="search-result-body">
-                    <div class="search-result-tag">${item.category === 'beauty' ? 'Beauty' : item.category === 'shoes' ? 'Shoes' : item.category === 'accessories' ? 'Аксессуары' : 'Clothes'}</div>
-                    ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
-                    <div class="search-result-name">${escHtml(item.name)}</div>
-                    <div class="search-result-price">${Number(item.price).toLocaleString()} ₽</div>
+            <div class="search-result-empty">
+                <div class="search-result-empty-icon"><i data-lucide="package-search"></i></div>
+                <div class="search-result-empty-title">Ничего не найдено</div>
+                <div class="search-result-empty-text">Проверьте написание или попробуйте более общий запрос.</div>
+                <div class="search-suggestions">
+                    <button class="search-suggestion-chip" type="button" onclick="clearFullSearch()">Очистить поиск</button>
                 </div>
             </div>
-        `).join('')}
-    </div>
-`;
+        `;
+        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
+            window.lucide.createIcons();
+        return;
+    }
+    const countLabel = list.length === 1 ? '1 результат' : `${list.length} результатов`;
+    results.innerHTML = `
+        <div class="search-native-summary">${escHtml(countLabel)}</div>
+        <div class="search-results-grid">
+            ${list.map((item, index) => {
+                const imageUrl = safeHttpsUrl(item.photo || ((item.photos || [])[0] || ''));
+                const categoryLabel = typeof formatCategoryLabel === 'function'
+                    ? formatCategoryLabel(item.category)
+                    : String(item.category || 'Каталог');
+                const favorite = isFavorite(item.id);
+                return `
+                    <div class="search-result-card" onclick="openSearchResult(${index})">
+                        <div class="search-result-img">
+                            ${imageUrl
+                                ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
+                                : `<div class="home-pick-placeholder">${escHtml(item.icon || '•')}</div>`}
+                        </div>
+                        <div class="search-result-body">
+                            <div class="search-result-tag">${escHtml(categoryLabel)}</div>
+                            ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                            <div class="search-result-name">${escHtml(item.name || 'Товар')}</div>
+                            <div class="search-result-price">${Number(item.price || 0).toLocaleString('ru-RU')} ₽</div>
+                        </div>
+                        <button
+                            class="search-result-favorite ${favorite ? 'active' : ''}"
+                            type="button"
+                            data-id="${escHtml(String(item.id || ''))}"
+                            onclick="onFavClick(event, ${inlineJsArg(item.id)})"
+                            aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
+                        >
+                            <i data-lucide="heart"></i>
+                        </button>
+                        <span class="search-result-chevron" aria-hidden="true">›</span>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
+        window.lucide.createIcons();
 }
 function normalizeSearchQuery(value) {
     return String(value || '').trim().toLowerCase();
@@ -2050,6 +2089,38 @@ function getSearchMatches(query) {
 function runSearch(query) {
     searchQuery = query;
     renderSearchResults(getSearchMatches(query), query);
+    syncFullSearchClearButton();
+}
+function syncFullSearchClearButton() {
+    const input = document.getElementById('searchInput');
+    const clearButton = document.getElementById('nativeSearchClear');
+    if (clearButton)
+        clearButton.hidden = !String((input === null || input === void 0 ? void 0 : input.value) || '').trim();
+}
+function clearFullSearch() {
+    const input = document.getElementById('searchInput');
+    searchQuery = '';
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+    renderSearchResults([], '');
+    syncFullSearchClearButton();
+    hapticSelection();
+}
+function runSearchSuggestion(query) {
+    const value = String(query || '').trim();
+    const input = document.getElementById('searchInput');
+    if (input) {
+        input.value = value;
+        input.focus();
+    }
+    hapticSelection();
+    runSearch(value);
+}
+function openSearchWithQuery(query) {
+    searchQuery = String(query || '').trim();
+    openSearch();
 }
 // === Живой поиск прямо в верхней строке (как Ozon) ===
 let _inlineSearchTimer = null;
@@ -2075,7 +2146,7 @@ function bindInlineSearch() {
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            input.blur();
+            openSearchWithQuery(input.value);
         }
     });
 }
@@ -2147,6 +2218,7 @@ function clearInlineSearch() {
     }
 }
 function openSearchResult(index) {
+    hapticSelection();
     const matches = getSearchMatches(searchQuery);
     const item = matches[index];
     if (!item)
@@ -2170,9 +2242,17 @@ function bindSearchInput() {
         return;
     searchListeningBound = true;
     input.addEventListener('input', () => {
+        syncFullSearchClearButton();
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => runSearch(input.value), 120);
     });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeSearch();
+        }
+    });
+    syncFullSearchClearButton();
 }
 function syncBottomNavState(pageId) {
     const bottomNav = document.getElementById('bottomNav');
@@ -3188,6 +3268,7 @@ function closeHomeCategory(categoryKey, options = {}) {
     }
 }
 function toggleHomeCategory(categoryKey, options = {}) {
+    hapticSelection();
     const config = HOME_CATEGORY_CONFIG[categoryKey];
     const { item, row, panel } = getHomeCategoryElements(categoryKey);
     if (!config || !item || !row || !panel)

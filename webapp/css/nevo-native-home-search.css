@@ -1,0 +1,1420 @@
+/*
+ * NEVO Stage 13.2 — native home and search
+ * Single owner for buyer home hierarchy, category navigation and search UI.
+ * Telegram-native structure with NEVO brand accents. No Liquid Glass.
+ */
+
+:root {
+    --nv-home-page-inline: var(--nv-page-inline, 16px);
+    --nv-home-card-radius: 18px;
+    --nv-home-hero-radius: 22px;
+    --nv-home-search-surface: #eef1f6;
+    --nv-home-search-text: #171b2b;
+    --nv-home-search-placeholder: #8b92a2;
+    --nv-home-category-blue: #5b7cff;
+    --nv-home-category-green: #2fc879;
+    --nv-home-category-orange: #ff9d3d;
+    --nv-home-category-pink: #ff6f91;
+    --nv-home-category-violet: #7d6cff;
+}
+
+body.theme-dark-premium {
+    --nv-home-search-surface: #202a38;
+    --nv-home-search-text: #f4f7fb;
+    --nv-home-search-placeholder: #8f9aac;
+}
+
+body.nevo-native-app .home-page,
+body.nevo-native-app .search-page {
+    width: 100%;
+    max-width: var(--buyer-page-max, 620px);
+    margin-inline: auto;
+    padding-inline: 0;
+    color: var(--nv-text);
+    background: var(--nv-bg);
+}
+
+body.nevo-native-app .home-page {
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: calc(var(--nv-bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 26px);
+}
+
+/* ===== HOME APP BAR ===== */
+
+body.nevo-native-app .buyer-topbar {
+    position: relative;
+    z-index: 24;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: 4px var(--nv-home-page-inline) 8px;
+    border: 0;
+    background: transparent;
+}
+
+body.nevo-native-app .buyer-brand-block {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+body.nevo-native-app .buyer-wordmark {
+    color: var(--nv-text);
+    font-family: var(--nv-font);
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.055em;
+}
+
+body.nevo-native-app .buyer-brand-caption {
+    position: relative;
+    top: 1px;
+    color: var(--nv-text-secondary);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+body.nevo-native-app .buyer-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.nevo-native-app .buyer-icon-btn {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--nv-border);
+    border-radius: 13px;
+    color: var(--nv-accent);
+    background: var(--nv-surface);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: transform 150ms ease, background-color 150ms ease;
+}
+
+body.nevo-native-app .buyer-icon-btn:active {
+    transform: scale(0.93);
+    background: var(--nv-surface-strong);
+}
+
+/* ===== NATIVE SEARCH ENTRY ===== */
+
+body.nevo-native-app .top-search-bar {
+    position: relative;
+    z-index: 23;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 var(--nv-home-page-inline) 14px;
+    padding: 0 13px 0 40px;
+    border: 0;
+    border-radius: 14px;
+    color: var(--nv-home-search-text);
+    background: var(--nv-home-search-surface);
+    box-shadow: none;
+    transform: none;
+    transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+body.nevo-native-app .top-search-bar:focus-within {
+    background: var(--nv-surface);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--nv-accent) 24%, transparent);
+}
+
+body.nevo-native-app .top-search-bar.search-hidden {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+body.nevo-native-app .ts-input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--nv-home-search-text);
+    background: transparent;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 550;
+}
+
+body.nevo-native-app .ts-input::placeholder {
+    color: var(--nv-home-search-placeholder);
+}
+
+body.nevo-native-app .ts-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    color: var(--nv-home-search-placeholder);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+body.nevo-native-app .ts-clear {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-strong);
+    opacity: 0;
+    transform: translateY(-50%) scale(0.78);
+    pointer-events: none;
+    transition: opacity 140ms ease, transform 140ms ease;
+}
+
+body.nevo-native-app .top-search-bar.has-text .ts-clear {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+    pointer-events: auto;
+}
+
+/* ===== INLINE SEARCH RESULTS ===== */
+
+body.nevo-native-app .inline-search-results {
+    position: relative;
+    z-index: 35;
+    display: none;
+    overflow: hidden;
+    margin: -6px var(--nv-home-page-inline) 14px;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-home-card-radius);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-floating);
+}
+
+body.nevo-native-app .inline-search-results.open {
+    display: block;
+}
+
+body.nevo-native-app .inline-search-result-item {
+    position: relative;
+    min-height: 64px;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 13px;
+    color: var(--nv-text);
+    background: transparent;
+}
+
+body.nevo-native-app .inline-search-result-item::after {
+    content: "›";
+    color: var(--nv-text-secondary);
+    font-size: 22px;
+    line-height: 1;
+}
+
+body.nevo-native-app .inline-search-result-item + .inline-search-result-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 70px;
+    right: 13px;
+    height: 1px;
+    background: var(--nv-separator);
+}
+
+body.nevo-native-app .inline-search-result-item:active {
+    background: var(--nv-surface-soft);
+}
+
+body.nevo-native-app .inline-search-result-item > img,
+body.nevo-native-app .inline-search-result-ph {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--nv-surface-strong);
+    object-fit: contain;
+}
+
+body.nevo-native-app .inline-search-result-info {
+    min-width: 0;
+}
+
+body.nevo-native-app .inline-search-result-name {
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 760;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .inline-search-result-meta {
+    margin-top: 3px;
+    overflow: hidden;
+    color: var(--nv-text-secondary);
+    font-size: 10.5px;
+    font-weight: 550;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .inline-search-empty {
+    padding: 18px 15px;
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* ===== BRAND HERO ===== */
+
+body.nevo-native-app .hero-slider {
+    position: relative;
+    height: clamp(176px, 46vw, 218px);
+    margin: 0 var(--nv-home-page-inline) 18px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--nv-home-hero-radius);
+    background: #151a2c;
+    box-shadow: 0 14px 34px rgba(20, 25, 48, 0.16);
+}
+
+body.nevo-native-app .hero-slide {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 18px;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 360ms ease;
+}
+
+body.nevo-native-app .hero-slide.active {
+    opacity: 1;
+}
+
+body.nevo-native-app .hero-slide-bg {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-size: cover;
+    transform: scale(1.01);
+}
+
+body.nevo-native-app .hero-slide-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(15, 19, 35, 0.90) 0%, rgba(15, 19, 35, 0.52) 54%, rgba(15, 19, 35, 0.16) 100%),
+        linear-gradient(180deg, rgba(15, 19, 35, 0.04), rgba(15, 19, 35, 0.38));
+}
+
+body.nevo-native-app .hero-slide-content {
+    position: relative;
+    inset: auto;
+    z-index: 2;
+    width: min(78%, 300px);
+    max-width: none;
+}
+
+body.nevo-native-app .hero-slide-kicker {
+    margin: 0 0 7px;
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+body.nevo-native-app .hero-slide-title {
+    max-width: none;
+    color: #fff;
+    font-family: var(--nv-font);
+    font-size: clamp(21px, 5.8vw, 28px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+}
+
+body.nevo-native-app .hero-slide-sub {
+    margin-top: 6px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.35;
+}
+
+body.nevo-native-app .hero-slide-chip {
+    min-height: 31px;
+    display: inline-flex;
+    align-items: center;
+    margin-top: 11px;
+    padding: 0 13px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 11px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.11);
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    font-size: 9.5px;
+    font-weight: 800;
+}
+
+body.nevo-native-app .hero-dots {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    left: auto;
+    z-index: 3;
+    display: flex;
+    gap: 5px;
+}
+
+body.nevo-native-app .hero-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.42);
+    transition: width 200ms ease, background-color 200ms ease;
+}
+
+body.nevo-native-app .hero-dot.active {
+    width: 17px;
+    background: rgba(255, 255, 255, 0.94);
+}
+
+/* ===== CATEGORY GROUP ===== */
+
+body.nevo-native-app .home-categories {
+    margin: 0 var(--nv-home-page-inline) 20px;
+}
+
+body.nevo-native-app .home-categories-head,
+body.nevo-native-app .home-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 2px 9px;
+    padding: 0;
+}
+
+body.nevo-native-app .home-categories-title,
+body.nevo-native-app .home-section-title {
+    color: var(--nv-text);
+    font-family: var(--nv-font);
+    font-size: 17px;
+    font-weight: 850;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+}
+
+body.nevo-native-app .home-categories-subtitle,
+body.nevo-native-app .home-section-subtitle {
+    margin-top: 3px;
+    color: var(--nv-text-secondary);
+    font-size: 10.5px;
+    font-weight: 520;
+    line-height: 1.3;
+}
+
+body.nevo-native-app .home-categories-all,
+body.nevo-native-app .home-section-action {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+    font: inherit;
+    font-size: 9.5px;
+    font-weight: 800;
+}
+
+body.nevo-native-app .home-section-action svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.nevo-native-app .home-category-list {
+    overflow: hidden;
+    display: block;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-home-card-radius);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-card);
+}
+
+body.nevo-native-app .home-category-item {
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.nevo-native-app .home-category-item + .home-category-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 14px;
+    left: 73px;
+    height: 1px;
+    z-index: 2;
+    background: var(--nv-separator);
+}
+
+body.nevo-native-app .home-category-row {
+    width: 100%;
+    min-height: 68px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 13px;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    text-align: left;
+    transition: background-color 130ms ease;
+}
+
+body.nevo-native-app .home-category-row:active {
+    background: var(--nv-surface-soft);
+}
+
+body.nevo-native-app .home-category-image {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: var(--nv-accent-soft);
+}
+
+body.nevo-native-app .home-category-item[data-category="clothes"] .home-category-image {
+    background: color-mix(in srgb, var(--nv-home-category-blue) 15%, transparent);
+}
+body.nevo-native-app .home-category-item[data-category="shoes"] .home-category-image {
+    background: color-mix(in srgb, var(--nv-home-category-orange) 16%, transparent);
+}
+body.nevo-native-app .home-category-item[data-category="beauty"] .home-category-image {
+    background: color-mix(in srgb, var(--nv-home-category-pink) 15%, transparent);
+}
+body.nevo-native-app .home-category-item[data-category="accessories"] .home-category-image {
+    background: color-mix(in srgb, var(--nv-home-category-green) 15%, transparent);
+}
+body.nevo-native-app .home-category-item[data-category="perfume"] .home-category-image {
+    background: color-mix(in srgb, var(--nv-home-category-violet) 15%, transparent);
+}
+
+body.nevo-native-app .home-category-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    padding: 4px;
+    box-sizing: border-box;
+    object-fit: contain;
+}
+
+body.nevo-native-app .home-category-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+body.nevo-native-app .home-category-copy strong {
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 780;
+    line-height: 1.2;
+}
+
+body.nevo-native-app .home-category-summary {
+    width: 100%;
+    margin-top: 3px;
+    overflow: hidden;
+    color: var(--nv-text-secondary);
+    font-size: 9.5px;
+    font-weight: 520;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .home-category-count {
+    min-height: 0;
+    margin-top: 3px;
+    padding: 0;
+    color: var(--nv-accent);
+    background: transparent;
+    font-size: 8.5px;
+    font-weight: 800;
+}
+
+body.nevo-native-app .home-category-count.is-skeleton {
+    width: 38px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .home-category-chevron {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-soft);
+}
+
+body.nevo-native-app .home-category-chevron svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 190ms ease;
+}
+
+body.nevo-native-app .home-category-item.expanded .home-category-chevron {
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+}
+
+body.nevo-native-app .home-category-item.expanded .home-category-chevron svg {
+    transform: rotate(180deg);
+}
+
+body.nevo-native-app .home-category-panel {
+    padding: 0 12px 12px;
+    border-top: 1px solid var(--nv-separator);
+    background: var(--nv-surface-soft);
+}
+
+body.nevo-native-app .home-category-panel[hidden] {
+    display: none;
+}
+
+body.nevo-native-app .home-subcategory-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 11px 0 3px;
+    overflow: visible;
+}
+
+body.nevo-native-app .home-subcategory-card {
+    min-width: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid var(--nv-border);
+    border-radius: 13px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    text-align: left;
+}
+
+body.nevo-native-app .home-subcategory-card:active {
+    transform: scale(0.98);
+}
+
+body.nevo-native-app .home-subcategory-image {
+    width: 40px;
+    height: 40px;
+    display: block;
+    overflow: hidden;
+    border: 0;
+    border-radius: 10px;
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .home-subcategory-image img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+body.nevo-native-app .home-subcategory-name {
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 9.5px;
+    font-weight: 760;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .home-category-open-all {
+    width: 100%;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 11px;
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+body.nevo-native-app .home-category-open-all svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* ===== NEW ARRIVALS ===== */
+
+body.nevo-native-app .home-section {
+    margin: 0 var(--nv-home-page-inline);
+}
+
+body.nevo-native-app .home-picks {
+    display: grid;
+    grid-auto-columns: minmax(142px, 44%);
+    grid-auto-flow: column;
+    gap: 10px;
+    margin: 0 calc(var(--nv-home-page-inline) * -1);
+    padding: 0 var(--nv-home-page-inline) 5px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+}
+
+body.nevo-native-app .home-picks::-webkit-scrollbar {
+    display: none;
+}
+
+body.nevo-native-app .home-pick-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--nv-border);
+    border-radius: 16px;
+    background: var(--nv-surface);
+    box-shadow: none;
+    scroll-snap-align: start;
+    transition: transform 150ms ease, background-color 150ms ease;
+}
+
+body.nevo-native-app .home-pick-card:active {
+    transform: scale(0.985);
+}
+
+body.nevo-native-app .home-pick-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 0.86;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 0;
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .home-pick-media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    padding: 7px;
+    box-sizing: border-box;
+    object-fit: contain;
+}
+
+body.nevo-native-app .home-pick-body {
+    min-height: 79px;
+    display: flex;
+    flex-direction: column;
+    padding: 9px 10px 10px;
+}
+
+body.nevo-native-app .home-pick-brand {
+    margin: 0 0 3px;
+    overflow: hidden;
+    color: var(--nv-text-secondary);
+    font-size: 8px;
+    font-weight: 850;
+    letter-spacing: 0.09em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .home-pick-name {
+    min-height: 31px;
+    max-height: 31px;
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 11px;
+    font-weight: 720;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+body.nevo-native-app .home-pick-price-row {
+    min-height: 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+body.nevo-native-app .home-pick-price {
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 850;
+    line-height: 1;
+}
+
+body.nevo-native-app .home-pick-old-price {
+    color: var(--nv-text-secondary);
+    font-size: 8.5px;
+    text-decoration: line-through;
+}
+
+body.nevo-native-app .home-favorite-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-radius: 11px;
+    color: #737b8e;
+    background: rgba(255, 255, 255, 0.90);
+    box-shadow: 0 4px 12px rgba(24, 30, 53, 0.10);
+}
+
+body.theme-dark-premium .home-favorite-btn {
+    border-color: rgba(255, 255, 255, 0.09);
+    color: #aab2c1;
+    background: rgba(27, 36, 51, 0.92);
+}
+
+body.nevo-native-app .home-favorite-btn.active {
+    color: #f04455;
+}
+
+body.nevo-native-app .home-favorite-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+body.nevo-native-app .home-discount-badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    min-height: 21px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 7px;
+    border-radius: 8px;
+    color: #fff;
+    background: #f04455;
+    font-size: 8px;
+    font-weight: 850;
+}
+
+body.nevo-native-app .home-empty-state,
+body.nevo-native-app .home-pick-skeleton {
+    border: 1px solid var(--nv-border);
+    border-radius: 16px;
+    background: var(--nv-surface);
+}
+
+/* ===== FULL SEARCH PAGE ===== */
+
+body.nevo-native-app .search-page {
+    min-height: 100dvh;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+body.nevo-native-app .native-search-header {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 7px;
+    padding: 8px var(--nv-home-page-inline) 10px;
+    border-bottom: 1px solid var(--nv-border);
+    background: color-mix(in srgb, var(--nv-bg) 97%, transparent);
+}
+
+body.nevo-native-app .native-search-back,
+body.nevo-native-app .native-search-clear {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    color: var(--nv-accent);
+    background: transparent;
+}
+
+body.nevo-native-app .native-search-back:active,
+body.nevo-native-app .native-search-clear:active {
+    background: var(--nv-accent-soft);
+}
+
+body.nevo-native-app .native-search-back svg,
+body.nevo-native-app .native-search-clear svg {
+    width: 20px;
+    height: 20px;
+}
+
+body.nevo-native-app .search-panel {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0 12px 0 36px;
+    border-radius: 13px;
+    background: var(--nv-home-search-surface);
+}
+
+body.nevo-native-app .search-panel::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    width: 15px;
+    height: 15px;
+    border: 1.8px solid var(--nv-home-search-placeholder);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+body.nevo-native-app .search-panel::after {
+    content: "";
+    position: absolute;
+    left: 25px;
+    top: 25px;
+    width: 6px;
+    height: 1.8px;
+    border-radius: 999px;
+    background: var(--nv-home-search-placeholder);
+    transform: rotate(45deg);
+    transform-origin: left center;
+}
+
+body.nevo-native-app .search-input {
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--nv-home-search-text);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 560;
+}
+
+body.nevo-native-app .search-input::placeholder {
+    color: var(--nv-home-search-placeholder);
+}
+
+body.nevo-native-app .search-results {
+    display: block;
+    padding: 14px var(--nv-home-page-inline) 0;
+}
+
+body.nevo-native-app .search-native-summary {
+    margin: 0 3px 8px;
+    color: var(--nv-text-secondary);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.nevo-native-app .search-results-grid {
+    overflow: hidden;
+    display: block;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-home-card-radius);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-card);
+}
+
+body.nevo-native-app .search-result-card {
+    position: relative;
+    min-height: 76px;
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto 20px;
+    align-items: center;
+    gap: 11px;
+    overflow: visible;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 0;
+    color: var(--nv-text);
+    background: transparent;
+    box-shadow: none;
+}
+
+body.nevo-native-app .search-result-card + .search-result-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 12px;
+    left: 81px;
+    height: 1px;
+    background: var(--nv-separator);
+}
+
+body.nevo-native-app .search-result-card:active {
+    transform: none;
+    background: var(--nv-surface-soft);
+}
+
+body.nevo-native-app .search-result-img {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 13px;
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .search-result-img img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    padding: 4px;
+    box-sizing: border-box;
+    object-fit: contain;
+}
+
+body.nevo-native-app .search-result-body {
+    min-width: 0;
+    padding: 0;
+}
+
+body.nevo-native-app .search-result-tag {
+    width: fit-content;
+    margin: 0 0 3px;
+    padding: 0;
+    border: 0;
+    color: var(--nv-accent);
+    background: transparent;
+    font-size: 8px;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.nevo-native-app .search-result-body .product-brand {
+    margin: 0 0 2px;
+    color: var(--nv-text-secondary);
+    font-size: 8px;
+    line-height: 1.2;
+}
+
+body.nevo-native-app .search-result-name {
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 12px;
+    font-weight: 760;
+    line-height: 1.28;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .search-result-price {
+    margin: 4px 0 0;
+    color: var(--nv-text);
+    font-size: 11px;
+    font-weight: 850;
+}
+
+body.nevo-native-app .search-result-favorite {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-soft);
+}
+
+body.nevo-native-app .search-result-favorite.active {
+    color: #f04455;
+    background: rgba(240, 68, 85, 0.10);
+}
+
+body.nevo-native-app .search-result-favorite svg {
+    width: 16px;
+    height: 16px;
+}
+
+body.nevo-native-app .search-result-chevron {
+    color: var(--nv-text-secondary);
+    font-size: 22px;
+    line-height: 1;
+}
+
+body.nevo-native-app .search-result-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 34px 18px 22px;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-home-card-radius);
+    background: var(--nv-surface);
+    box-shadow: none;
+    text-align: center;
+}
+
+body.nevo-native-app .search-result-empty-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 12px;
+    border-radius: 15px;
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+}
+
+body.nevo-native-app .search-result-empty-icon svg {
+    width: 23px;
+    height: 23px;
+}
+
+body.nevo-native-app .search-result-empty-title {
+    margin: 0;
+    color: var(--nv-text);
+    font-size: 15px;
+    font-weight: 820;
+}
+
+body.nevo-native-app .search-result-empty-text {
+    max-width: 260px;
+    margin-top: 5px;
+    color: var(--nv-text-secondary);
+    font-size: 10.5px;
+    line-height: 1.45;
+}
+
+body.nevo-native-app .search-suggestions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 16px;
+}
+
+body.nevo-native-app .search-suggestion-chip {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+    font: inherit;
+    font-size: 9.5px;
+    font-weight: 780;
+}
+
+/* ===== SHOP REFERRAL BANNER ===== */
+
+body.nevo-native-app #shopBanner {
+    margin: 0 var(--nv-home-page-inline) 14px;
+    padding: 14px;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-home-card-radius);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-card);
+}
+
+/* ===== ALL CATEGORIES SHEET ===== */
+
+body.all-categories-open {
+    overflow: hidden;
+}
+
+body.nevo-native-app .all-categories-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 570;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 12, 22, 0);
+    visibility: hidden;
+    pointer-events: none;
+    transition: background-color 190ms ease, visibility 190ms ease;
+}
+
+body.nevo-native-app .all-categories-overlay.open {
+    background: rgba(8, 12, 22, 0.40);
+    visibility: visible;
+    pointer-events: auto;
+}
+
+body.nevo-native-app .all-categories-sheet {
+    width: min(100%, var(--buyer-page-max, 620px));
+    max-height: 82dvh;
+    overflow: hidden;
+    border: 0;
+    border-top: 1px solid var(--nv-border);
+    border-radius: 22px 22px 0 0;
+    background: var(--nv-bg);
+    box-shadow: var(--nv-shadow-floating);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transform: translateY(102%);
+    transition: transform 260ms cubic-bezier(.22, .84, .26, 1);
+}
+
+body.nevo-native-app .all-categories-overlay.open .all-categories-sheet {
+    transform: translateY(0);
+}
+
+body.nevo-native-app .all-categories-handle {
+    width: 38px;
+    height: 4px;
+    margin: 8px auto 2px;
+    border-radius: 999px;
+    background: var(--nv-text-secondary);
+    opacity: 0.35;
+}
+
+body.nevo-native-app .all-categories-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px var(--nv-home-page-inline) 11px;
+    border-bottom: 1px solid var(--nv-border);
+}
+
+body.nevo-native-app .all-categories-eyebrow {
+    margin-bottom: 2px;
+    color: var(--nv-text-secondary);
+    font-size: 8px;
+    font-weight: 850;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+body.nevo-native-app .all-categories-header h2 {
+    margin: 0;
+    color: var(--nv-text);
+    font-size: 18px;
+    font-weight: 850;
+    letter-spacing: -0.035em;
+}
+
+body.nevo-native-app .all-categories-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .all-categories-close svg {
+    width: 18px;
+    height: 18px;
+}
+
+body.nevo-native-app .all-categories-list {
+    max-height: calc(82dvh - 76px);
+    overflow-y: auto;
+    padding: 10px var(--nv-home-page-inline) calc(18px + env(safe-area-inset-bottom));
+}
+
+body.nevo-native-app .all-category-row {
+    position: relative;
+    width: 100%;
+    min-height: 64px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    background: var(--nv-surface);
+    text-align: left;
+}
+
+body.nevo-native-app .all-category-row:first-child {
+    border-radius: var(--nv-home-card-radius) var(--nv-home-card-radius) 0 0;
+}
+
+body.nevo-native-app .all-category-row:last-child {
+    border-radius: 0 0 var(--nv-home-card-radius) var(--nv-home-card-radius);
+}
+
+body.nevo-native-app .all-category-row + .all-category-row {
+    margin-top: 0;
+}
+
+body.nevo-native-app .all-category-row + .all-category-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 12px;
+    left: 67px;
+    height: 1px;
+    background: var(--nv-separator);
+}
+
+body.nevo-native-app .all-category-image {
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .all-category-image img {
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    box-sizing: border-box;
+    object-fit: contain;
+}
+
+body.nevo-native-app .all-category-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+body.nevo-native-app .all-category-copy strong {
+    color: var(--nv-text);
+    font-size: 12px;
+    font-weight: 780;
+}
+
+body.nevo-native-app .all-category-copy small {
+    width: 100%;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--nv-text-secondary);
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .all-category-copy em {
+    margin-top: 3px;
+    color: var(--nv-accent);
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 800;
+}
+
+body.nevo-native-app .all-category-row > svg {
+    width: 16px;
+    height: 16px;
+    color: var(--nv-text-secondary);
+}
+
+@media (max-width: 360px) {
+    :root {
+        --nv-home-page-inline: 12px;
+    }
+
+    body.nevo-native-app .buyer-brand-caption {
+        display: none;
+    }
+
+    body.nevo-native-app .home-subcategory-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.nevo-native-app .home-picks {
+        grid-auto-columns: minmax(136px, 48%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.nevo-native-app .hero-slide,
+    body.nevo-native-app .hero-dot,
+    body.nevo-native-app .home-category-chevron svg,
+    body.nevo-native-app .all-categories-overlay,
+    body.nevo-native-app .all-categories-sheet,
+    body.nevo-native-app .top-search-bar,
+    body.nevo-native-app .ts-clear,
+    body.nevo-native-app .home-pick-card {
+        transition: none;
+    }
+}
