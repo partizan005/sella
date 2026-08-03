@@ -10,10 +10,6 @@ const index = read('webapp', 'index.html');
 const app = read('webapp', 'js', 'marketplace-app.js');
 const catalogCss = read('webapp', 'css', 'nevo-native-catalog-product.css');
 const homeCss = read('webapp', 'css', 'nevo-native-home-search.css');
-const buyerReset = read('webapp', 'css', 'buyer-ui-reset.css');
-const buyerFinal = read('webapp', 'css', 'buyer-final-pass.css');
-const finalInterface = read('webapp', 'css', 'final-interface.css');
-const noGlass = read('webapp', 'css', 'no-liquid-glass.css');
 const bot = read('bot', 'bot.py');
 
 const failures = [];
@@ -24,8 +20,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.30.0-native-profile-orders"', 'Stage 13.3 build marker missing');
-requireIn(index, './css/nevo-native-catalog-product.css?v=3C.30.0', 'native catalog/product stylesheet missing');
+requireIn(index, 'data-build="3C.31.0-native-cleanup"', 'Stage 13.3 build marker missing');
+requireIn(index, './css/nevo-native-catalog-product.css?v=3C.31.0', 'native catalog/product stylesheet missing');
 forbidIn(index, './css/catalog-product-refinement.css?', 'legacy catalog refinement is still loaded');
 forbidIn(index, './css/catalog-card-consistency.css?', 'legacy catalog consistency layer is still loaded');
 
@@ -87,15 +83,8 @@ requireIn(homeCss, 'min-height: 82px;', 'home category rows were not enlarged');
 requireIn(homeCss, 'font-size: 15.5px;', 'home category title was not enlarged');
 requireIn(homeCss, 'width: 54px;', 'home category media was not enlarged');
 
-forbidIn(buyerReset, '.product-card', 'buyer reset still owns catalog cards');
-forbidIn(buyerReset, '.product-detail-img', 'buyer reset still owns product media');
-forbidIn(buyerReset, '.size-btn.active', 'buyer reset still owns product variants');
-forbidIn(buyerFinal, '.product-detail', 'buyer final pass still owns product detail');
-forbidIn(buyerFinal, '.category-page .product-img', 'buyer final pass still owns catalog cards');
-forbidIn(finalInterface, '.product-action-bar', 'final interface still owns product action bar');
-forbidIn(noGlass, '.product-action-bar', 'no-liquid-glass still owns product action bar');
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.30.0"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.31.0"', 'bot runtime version missing');
 
 let depth = 0;
 for (const char of catalogCss.replace(/\/\*[\s\S]*?\*\//g, '')) {

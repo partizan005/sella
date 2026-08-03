@@ -63,7 +63,7 @@ YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
 BOT_BUILD = "3C.9.2"
-WEBAPP_RUNTIME_VERSION = "3C.30.0"
+WEBAPP_RUNTIME_VERSION = "3C.31.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 
@@ -918,7 +918,7 @@ async def activate_subscription(message: Message):
 	if plan not in ('basic', 'pro'):
 		await message.answer("❌ Неверный тариф.")
 		return
-	telegram_id = parts[2] 
+	telegram_id = parts[2]
 	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
 	target = supabase.table("sellers").select("id,plan").eq("telegram_id", telegram_id).limit(1).execute()
 	target_seller = target.data[0] if target.data else {}
@@ -1923,16 +1923,16 @@ async def support_reply_send(message: Message, state: FSMContext):
 @dp.message(F.text == "📦 Мои заказы")
 async def my_orders(message: Message):
 	seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-	
+
 	if seller_result.data and seller_result.data[0]["status"] == "active":
 		# ПРОДАВЕЦ — показываем входящие заказы
 		seller = seller_result.data[0]
 		orders = supabase.table("orders").select("*").eq("seller_id", seller["id"]).order("created_at", desc=False).limit(20).execute()
-		
+
 		if not orders.data:
 			await message.answer("У вас пока нет заказов 📦\n\nКак только покупатель оформит заказ — он появится здесь.")
 			return
-		
+
 		for order in orders.data:
 			items = order.get("items", [])
 			items_text = ", ".join([f"{i['name']} x{i['qty']}" for i in items])
@@ -2012,7 +2012,7 @@ async def check_new_products():
 			from datetime import datetime, timedelta, timezone
 			since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
 			new_products = supabase.table("products").select("id, name, price, seller_id, photo").gte("created_at", since).execute()
-			
+
 			for product in new_products.data or []:
 				seller_id = product.get("seller_id")
 				if not seller_id:
@@ -2024,7 +2024,7 @@ async def check_new_products():
 				# Берём название магазина
 				seller = supabase.table("sellers").select("shop_name").eq("id", seller_id).execute()
 				shop_name = seller.data[0]["shop_name"] if seller.data else "Магазин"
-				
+
 				for sub in subs.data or []:
 					if not buyer_notifications_enabled(sub.get("telegram_id")):
 						continue

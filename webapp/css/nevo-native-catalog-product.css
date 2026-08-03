@@ -1219,3 +1219,66 @@ body.nevo-native-app .product-action-btn-buy:disabled {
         transition: none;
     }
 }
+
+/* Stage 13.8 — media viewer, size guide and share utilities. */
+.nv-fullscreen-control {
+    position: absolute;
+    z-index: 10001;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 22px;
+    line-height: 1;
+}
+
+.nv-fullscreen-close {
+    top: 18px;
+    right: 18px;
+}
+
+.nv-fullscreen-prev,
+.nv-fullscreen-next {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.nv-fullscreen-prev { left: 14px; }
+.nv-fullscreen-next { right: 62px; }
+
+.nv-fullscreen-counter {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    z-index: 10001;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+}
+
+.nv-size-guide-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.nv-size-guide-table {
+    width: 100%;
+    min-width: 280px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.nv-size-guide-note {
+    margin-top: 14px;
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.share-option-icon-whatsapp { background: #25d366; }
+.share-option-icon-telegram { background: #229ed9; }
+.share-option-icon-copy { background: #1c1f33; }
+.share-option-icon-native { background: #555; }

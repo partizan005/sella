@@ -11,8 +11,8 @@ const assert = (condition, message) => {
 const html = read('webapp/superadmin.html');
 const css = read('webapp/css/nevo-native-superadmin.css');
 
-assert(html.includes('data-build="3C.21.0-native-control-center"'), 'superadmin build marker missing');
-assert(html.includes('./css/nevo-native-superadmin.css?v=3C.21.0'), 'native superadmin stylesheet missing');
+assert(html.includes('data-build="3C.22.0-native-cleanup"'), 'superadmin build marker missing');
+assert(html.includes('./css/nevo-native-superadmin.css?v=3C.22.0'), 'native superadmin stylesheet missing');
 assert(!html.includes('./css/superadmin.css'), 'legacy superadmin.css is still linked');
 assert(!exists('webapp/css/superadmin.css'), 'legacy superadmin.css still exists');
 assert(html.indexOf('id="superadminControlDock"') < html.indexOf('<main class="superadmin-container"'), 'control dock must be above main content');

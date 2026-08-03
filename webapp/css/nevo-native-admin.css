@@ -8306,3 +8306,190 @@ body.admin-app .empty {
         transition-duration: 0.01ms;
     }
 }
+
+/* ==========================================================================
+   Stage 13.8 — remove remaining static inline presentation from seller admin
+   ========================================================================== */
+.admin-discount-preview,
+.admin-field-help,
+.admin-dynamic-label {
+    color: var(--admin-text-secondary);
+    font-size: 11px;
+}
+
+.admin-discount-preview { margin-top: 4px; }
+.admin-field-help { margin-top: 6px; }
+
+.admin-hidden-file-input { display: none; }
+.admin-video-preview { margin-top: 8px; }
+
+.admin-description-input {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.admin-quick-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.admin-quick-options-compact { margin-top: 6px; }
+
+.admin-variant-notice,
+.admin-variant-limit-error {
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--nv-admin-warning) 55%, var(--admin-border));
+    border-radius: 12px;
+    color: var(--admin-text);
+    background: color-mix(in srgb, var(--nv-admin-warning) 11%, var(--admin-surface));
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.admin-variant-limit-error {
+    border-color: color-mix(in srgb, var(--nv-admin-danger) 55%, var(--admin-border));
+    background: color-mix(in srgb, var(--nv-admin-danger) 10%, var(--admin-surface));
+}
+
+.admin-color-create-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px auto;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+}
+
+.admin-specs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-extra-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.admin-halal-checkbox,
+.admin-subscription-consent-checkbox {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: var(--admin-accent);
+    cursor: pointer;
+}
+
+.admin-form-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.admin-form-submit { flex: 1 1 auto; }
+
+.admin-draft-indicator {
+    margin-top: 8px;
+    color: var(--admin-text-secondary);
+    font-size: 11px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.admin-renewal-copy { min-width: 0; }
+.admin-renewal-copy strong { display: block; font-size: 14px; }
+.admin-renewal-copy small {
+    display: block;
+    margin-top: 3px;
+    color: var(--admin-text-secondary);
+    line-height: 1.4;
+}
+
+.admin-renewal-action {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    color: var(--admin-accent);
+    background: var(--admin-accent-soft);
+    font-weight: 800;
+}
+
+.admin-subscription-warning {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    color: #8a5a00;
+    background: #fff7e8;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+body.admin-theme-dark .admin-subscription-warning {
+    color: #ffd58a;
+    background: rgba(216, 138, 24, 0.14);
+}
+
+.admin-test-payment-button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px dashed var(--admin-accent);
+    border-radius: 14px;
+    color: var(--admin-accent);
+    background: var(--admin-accent-soft);
+    font-weight: 750;
+}
+
+.admin-subscription-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 14px 2px 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    color: var(--admin-text-secondary);
+    background: var(--admin-surface);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.admin-subscription-consent-checkbox { margin-top: 2px; }
+
+.admin-spec-template-button,
+.admin-spec-remove {
+    border: 1px solid var(--admin-border);
+    color: var(--admin-text-secondary);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.admin-spec-template-button {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+.admin-spec-row {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr auto;
+    gap: 6px;
+}
+
+.admin-spec-remove {
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+.admin-loading-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--admin-text-secondary);
+}

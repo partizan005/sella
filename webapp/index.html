@@ -319,24 +319,19 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.30.0">
-    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.30.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.31.0">
+    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.31.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -382,7 +377,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.30.0-native-profile-orders">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.31.0-native-cleanup">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -401,49 +396,49 @@
         <div class="page-content">
 
         <!-- ГЛАВНАЯ -->
-        <div class="home-page" id="homePage" style="padding-bottom:100px;">
+        <div class="home-page" id="homePage">
             <!-- Шапка конкретного магазина (показывается только по реферальной ссылке) -->
-            <div id="shopBanner" style="display:none;background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;padding:20px;margin-bottom:16px;text-align:center;">
-                <div id="shopBannerAvatar" style="width:72px;height:72px;border-radius:50%;background:#1C1F33;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 12px;overflow:hidden;flex-shrink:0;"></div>
-                <div id="shopBannerName" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;margin-bottom:6px;"></div>
-                <div id="shopBannerDesc" style="font-size:13px;color:var(--text-secondary);line-height:1.5;"></div>
-                <div id="shopBannerInstagram" style="display:none;margin-top:10px;">
-                    <a id="shopBannerInstagramLink" href="#" target="_blank" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#C13584;text-decoration:none;">
+            <div id="shopBanner" class="nv-shop-banner" style="display:none;">
+                <div id="shopBannerAvatar" class="nv-shop-banner-avatar"></div>
+                <div id="shopBannerName" class="nv-shop-banner-name"></div>
+                <div id="shopBannerDesc" class="nv-shop-banner-description"></div>
+                <div id="shopBannerInstagram" class="nv-shop-banner-social" style="display:none;">
+                    <a id="shopBannerInstagramLink" class="nv-shop-banner-instagram" href="#" target="_blank">
                         <i data-lucide="instagram" class="lucide-stat"></i>
                         Instagram
                     </a>
                 </div>
 
                 <!-- Кнопка подписки + поделиться -->
-                <div id="shopActionsBlock" style="margin-top:12px;display:none;">
-                    <div style="display:flex;gap:8px;">
-                        <div id="shopSubscribeBlock" style="flex:1;display:none;">
-                            <button id="shopSubscribeBtn" onclick="toggleShopSubscription()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                <div id="shopActionsBlock" class="nv-shop-banner-actions" style="display:none;">
+                    <div class="nv-shop-banner-action-row">
+                        <div id="shopSubscribeBlock" class="nv-shop-banner-action-slot" style="display:none;">
+                            <button id="shopSubscribeBtn" class="nv-shop-banner-button" onclick="toggleShopSubscription()">
                                 <i id="shopSubscribeIcon" data-lucide="bell" class="lucide-xs"></i>
                                 <span id="shopSubscribeText">Подписаться</span>
                             </button>
                         </div>
-                        <button id="shopShareBtn" onclick="shareShop()" style="flex:1;padding:10px;border-radius:12px;border:1.5px solid var(--accent);background:none;color:var(--accent);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+                        <button id="shopShareBtn" class="nv-shop-banner-button" onclick="shareShop()">
                             <i data-lucide="share-2" class="lucide-xs"></i>
                             <span>Поделиться</span>
                         </button>
                     </div>
                 </div>
-            
+
                 <!-- Статистика магазина: три мини-блока (премиум-стиль, без эмодзи) -->
-                <div id="shopBannerStats" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
-                    <div style="display:flex;align-items:stretch;justify-content:center;gap:0;">
-                        <div id="shopStatRating" style="flex:1;text-align:center;display:none;">
+                <div id="shopBannerStats" class="nv-shop-banner-stats" style="display:none;">
+                    <div class="nv-shop-banner-stat-row">
+                        <div id="shopStatRating" class="nv-shop-banner-stat" style="display:none;">
                             <div id="shopStatRatingValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
                             <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">Рейтинг</div>
                         </div>
-                        <div id="shopStatReviewsDivider" style="width:1px;background:var(--border);margin:2px 0;display:none;"></div>
-                        <div id="shopStatReviews" style="flex:1;text-align:center;display:none;">
+                        <div id="shopStatReviewsDivider" class="nv-shop-banner-stat-divider" style="display:none;"></div>
+                        <div id="shopStatReviews" class="nv-shop-banner-stat" style="display:none;">
                             <div id="shopStatReviewsValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
                             <div id="shopStatReviewsLabel" style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">Отзывов</div>
                         </div>
-                        <div style="width:1px;background:var(--border);margin:2px 0;"></div>
-                        <div id="shopStatSince" style="flex:1;text-align:center;">
+                        <div class="nv-shop-banner-stat-divider"></div>
+                        <div id="shopStatSince" class="nv-shop-banner-stat">
                             <div id="shopStatSinceValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
                             <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">На платформе</div>
                         </div>
@@ -451,40 +446,40 @@
                 </div>
 
                 <!-- Рейтинг, доставка, возврат -->
-                <div id="shopBannerInfo" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;text-align:left;">
-            
-                    <div id="shopBannerRating" style="display:none;margin-bottom:10px;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;cursor:pointer;" onclick="this.nextElementSibling.classList.toggle('open')">
-                            <div style="display:flex;align-items:center;gap:8px;">
+                <div id="shopBannerInfo" class="nv-shop-banner-info" style="display:none;">
+
+                    <div id="shopBannerRating" class="nv-shop-banner-info-block" style="display:none;">
+                        <div class="nv-shop-banner-info-trigger" onclick="this.nextElementSibling.classList.toggle('open')">
+                            <div class="nv-shop-banner-info-label">
                                 <i data-lucide="star" class="lucide-stat" style="color:#fbbf24;"></i>
-                                <span style="font-size:13px;font-weight:600;color:var(--text);">Рейтинг</span>
+                                <span class="nv-shop-banner-info-title">Рейтинг</span>
                             </div>
                             <span id="shopBannerRatingValue" style="font-size:13px;font-weight:700;color:#fbbf24;"></span>
                         </div>
                     </div>
-            
-                    <div style="margin-bottom:8px;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
-                            <div style="display:flex;align-items:center;gap:8px;">
+
+                    <div class="nv-shop-banner-info-block">
+                        <div class="nv-shop-banner-info-trigger" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+                            <div class="nv-shop-banner-info-label">
                                 <i data-lucide="truck" class="lucide-stat" style="color:#3b82f6;"></i>
-                                <span style="font-size:13px;font-weight:600;color:var(--text);">Доставка</span>
+                                <span class="nv-shop-banner-info-title">Доставка</span>
                             </div>
                             <i data-lucide="chevron-down" class="lucide-xs" style="color:var(--text-secondary);"></i>
                         </div>
-                        <div id="shopBannerDelivery" style="display:none;padding:10px 14px;font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
+                        <div id="shopBannerDelivery" class="nv-shop-banner-info-content" style="display:none;"></div>
                     </div>
-            
+
                     <div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
-                            <div style="display:flex;align-items:center;gap:8px;">
+                        <div class="nv-shop-banner-info-trigger" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+                            <div class="nv-shop-banner-info-label">
                                 <i data-lucide="rotate-ccw" class="lucide-stat" style="color:#22c55e;"></i>
-                                <span style="font-size:13px;font-weight:600;color:var(--text);">Обмен и возврат</span>
+                                <span class="nv-shop-banner-info-title">Обмен и возврат</span>
                             </div>
                             <i data-lucide="chevron-down" class="lucide-xs" style="color:var(--text-secondary);"></i>
                         </div>
-                        <div id="shopBannerReturn" style="display:none;padding:10px 14px;font-size:13px;color:var(--text-secondary);line-height:1.6;"></div>
+                        <div id="shopBannerReturn" class="nv-shop-banner-info-content" style="display:none;"></div>
                     </div>
-            
+
                 </div>
             </div>
 
@@ -658,18 +653,8 @@
                         <i data-lucide="arrow-up-right"></i>
                     </button>
                 </div>
-                <div id="allShopsBtn" style="display:none; text-align:center; padding: 16px 0 8px;">
-                    <button onclick="openAllShops()" style="
-                        background: transparent;
-                        border: 1px solid var(--border);
-                        color: var(--text-secondary);
-                        padding: 10px 24px;
-                        border-radius: 999px;
-                        font-size: 13px;
-                        font-family: 'Manrope', sans-serif;
-                        font-weight: 600;
-                        cursor: pointer;
-                    ">🛍 Все магазины Nevo</button>
+                <div id="allShopsBtn" class="nv-all-shops" style="display:none;">
+                    <button class="nv-all-shops-button" onclick="openAllShops()">🛍 Все магазины Nevo</button>
                 </div>
                 <div class="home-picks" id="homePicks" aria-live="polite">
                     <div class="home-pick-skeleton" aria-hidden="true">
@@ -822,11 +807,11 @@
         </div>
 
         <!-- СТРАНИЦА ОТЗЫВОВ -->
-        <div class="reviews-page" id="reviewsPage" style="display:none;padding:0 0 100px;">
-            <div class="reviews-page-header" style="position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--border);">
-                <div style="font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text);">Отзывы</div>
+        <div class="reviews-page nv-reviews-page" id="reviewsPage" style="display:none;">
+            <div class="reviews-page-header nv-reviews-header">
+                <div class="nv-reviews-title">Отзывы</div>
             </div>
-            <div style="padding:16px;">
+            <div class="nv-reviews-content">
                 <div id="reviewsPageSummary"></div>
                 <div id="reviewsPageList"></div>
             </div>
@@ -1250,50 +1235,50 @@
             </section>
         </div>
 <!-- СТРАНИЦА ВОЗВРАТА И ОБМЕНА -->
-<div class="order-history-page" id="returnsPage" style="display:none;padding-bottom:100px;">
+<div class="order-history-page nv-returns-page" id="returnsPage" style="display:none;">
     <div class="order-history-hero">
         <div class="order-history-kicker">Покупки</div>
         <div class="order-history-title">Возврат и обмен</div>
         <div class="order-history-subtitle">Правила и порядок возврата товара</div>
     </div>
 
-    <div style="padding: 0 16px 24px;">
-        <div class="profile-card" style="padding: 18px 18px 6px;">
-            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Срок возврата</div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:18px;">
-                Если вещь не подошла, её можно вернуть в течение <b style="color:var(--text);font-weight:600;">14 дней</b> с момента получения. Это право защищено законом РФ.
+    <div class="nv-returns-content">
+        <div class="profile-card nv-returns-card">
+            <div class="nv-returns-heading">Срок возврата</div>
+            <div class="nv-returns-copy">
+                Если вещь не подошла, её можно вернуть в течение <b class="nv-returns-emphasis">14 дней</b> с момента получения. Это право защищено законом РФ.
             </div>
 
-            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Что должно сохраняться</div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:18px;">
+            <div class="nv-returns-heading">Что должно сохраняться</div>
+            <div class="nv-returns-copy nv-returns-copy-relaxed">
                 — Бирки на месте, ничего не отрезано<br>
                 — Нет следов носки и стирки<br>
                 — Заводская упаковка не повреждена
             </div>
 
-            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Что нельзя вернуть</div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:18px;">
+            <div class="nv-returns-heading">Что нельзя вернуть</div>
+            <div class="nv-returns-copy nv-returns-copy-relaxed">
                 — Нижнее бельё и купальники<br>
                 — Чулочно-носочные изделия<br>
                 — Парфюмерию и косметику, если упаковка вскрыта
             </div>
 
-            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:10px;">Как оформить возврат</div>
-            <ol style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0 0 18px 0;padding-left:18px;">
-                <li style="margin-bottom:8px;">Напишите продавцу в Telegram. Контакт указан в карточке заказа в разделе «Мои заказы».</li>
-                <li style="margin-bottom:8px;">Договоритесь с продавцом о способе возврата — обычно через любой ПВЗ Озон.</li>
-                <li style="margin-bottom:8px;">Отправьте товар обратно. Доставку возврата оплачивает покупатель, если товар качественный.</li>
+            <div class="nv-returns-heading nv-returns-heading-spaced">Как оформить возврат</div>
+            <ol class="nv-returns-list">
+                <li class="nv-returns-list-item">Напишите продавцу в Telegram. Контакт указан в карточке заказа в разделе «Мои заказы».</li>
+                <li class="nv-returns-list-item">Договоритесь с продавцом о способе возврата — обычно через любой ПВЗ Озон.</li>
+                <li class="nv-returns-list-item">Отправьте товар обратно. Доставку возврата оплачивает покупатель, если товар качественный.</li>
                 <li>Продавец возвращает деньги в течение 10 дней после получения товара.</li>
             </ol>
 
-            <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;">Если получили брак</div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:18px;">
+            <div class="nv-returns-heading">Если получили брак</div>
+            <div class="nv-returns-copy">
                 Возврат бракованного товара полностью за счёт продавца. Деньги возвращаются по полной сумме, включая стоимость доставки.
             </div>
 
-            <div style="height:1px;background:var(--border);margin:8px 0 16px;opacity:0.6;"></div>
+            <div class="nv-returns-divider"></div>
 
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;">
+            <div class="nv-returns-note">
                 Если возникли сложности с возвратом — напишите в поддержку NEVŌ. Мы помогаем разрешать спорные ситуации.
             </div>
             <button onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')"
@@ -1385,10 +1370,10 @@
 
         </div>
         <div id="photoFullscreen" class="photo-fullscreen-overlay" onclick="handleFullscreenBackdrop(event)">
-            <button id="photoFullscreenClose" type="button" onclick="event.stopPropagation(); closeFullscreen()" style="position:absolute;top:18px;right:18px;width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">×</button>
-            <button id="photoFullscreenPrev" type="button" onclick="event.stopPropagation(); fullscreenPrev()" style="display:none;position:absolute;left:14px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">‹</button>
-            <button id="photoFullscreenNext" type="button" onclick="event.stopPropagation(); fullscreenNext()" style="display:none;position:absolute;right:62px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:22px;line-height:1;z-index:10001;">›</button>
-            <div id="photoFullscreenCounter" style="display:none;position:absolute;top:22px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,0.7);font-size:13px;z-index:10001;"></div>
+            <button id="photoFullscreenClose" class="nv-fullscreen-control nv-fullscreen-close" type="button" onclick="event.stopPropagation(); closeFullscreen()">×</button>
+            <button id="photoFullscreenPrev" class="nv-fullscreen-control nv-fullscreen-prev" type="button" onclick="event.stopPropagation(); fullscreenPrev()" style="display:none;">‹</button>
+            <button id="photoFullscreenNext" class="nv-fullscreen-control nv-fullscreen-next" type="button" onclick="event.stopPropagation(); fullscreenNext()" style="display:none;">›</button>
+            <div id="photoFullscreenCounter" class="nv-fullscreen-counter" style="display:none;"></div>
             <div id="photoFullscreenStage" class="photo-fullscreen-stage">
                 <img id="photoFullscreenImg" src="" alt="">
             </div>
@@ -1404,15 +1389,15 @@
                 <div class="share-sheet-handle"></div>
                 <div class="size-guide-head">
                     <div class="size-guide-title">Таблица размеров</div>
-                    <button class="size-guide-close" onclick="closeSizeGuide()" aria-label="Закрыть"><i data-lucide="x" style="width:20px;height:20px;"></i></button>
+                    <button class="size-guide-close" onclick="closeSizeGuide()" aria-label="Закрыть"><i data-lucide="x" class="nv-icon-20"></i></button>
                 </div>
-                <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-                    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:280px;">
+                <div class="nv-size-guide-scroll">
+                    <table class="nv-size-guide-table">
                         <thead><tr id="sizeGuideModalHead"></tr></thead>
                         <tbody id="sizeGuideModalRows"></tbody>
                     </table>
                 </div>
-                <div style="margin-top:14px;font-size:12px;color:var(--text-secondary);line-height:1.5;">
+                <div class="nv-size-guide-note">
                     Все размеры указаны в сантиметрах. При сомнении выбирайте больший размер.
                 </div>
             </div>
@@ -1422,35 +1407,35 @@
             <div class="share-sheet">
                 <div class="share-sheet-handle"></div>
                 <div class="share-sheet-title">Поделиться товаром</div>
-        
+
                 <button class="share-option" onclick="shareToWhatsApp()">
-                    <span class="share-option-icon" style="background:#25D366;">
+                    <span class="share-option-icon share-option-icon-whatsapp">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.6.1l-.9 1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.3 0-.4-.1-.1-.6-1.4-.8-2-.2-.5-.4-.4-.6-.5h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9 0 1.1.8 2.2.9 2.4.1.1 1.6 2.4 3.8 3.4 1.3.6 1.9.6 2.5.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.4-.3zM12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.7 1.5 5.3L2 22l4.8-1.5c1.5.8 3.3 1.3 5.2 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg>
                     </span>
                     WhatsApp
                 </button>
-        
+
                 <button class="share-option" onclick="shareToTelegram()">
-                    <span class="share-option-icon" style="background:#229ED9;">
+                    <span class="share-option-icon share-option-icon-telegram">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.5L2.5 11.5c-.7.3-.7 1.3 0 1.6l4.8 1.8 1.8 5.7c.2.7 1.1.9 1.6.4l2.7-2.5 4.7 3.5c.7.5 1.7.1 1.9-.7l3.5-15.3c.2-1-.8-1.8-1.7-1.5zM9.8 14.6l-.5 4.1-1.4-4.5L18 7.7l-8.2 6.9z"/></svg>
                     </span>
                     Telegram
                 </button>
-        
+
                 <button class="share-option" onclick="copyShareLink(); closeShareSheet();">
-                    <span class="share-option-icon" style="background:#1C1F33;">
-                        <i data-lucide="link" style="width:20px;height:20px;"></i>
+                    <span class="share-option-icon share-option-icon-copy">
+                        <i data-lucide="link" class="nv-icon-20"></i>
                     </span>
                     Скопировать ссылку
                 </button>
-        
+
                 <button class="share-option" id="shareNativeBtn" onclick="nativeShare()" style="display:none;">
-                    <span class="share-option-icon" style="background:#555;">
-                        <i data-lucide="more-horizontal" style="width:20px;height:20px;"></i>
+                    <span class="share-option-icon share-option-icon-native">
+                        <i data-lucide="more-horizontal" class="nv-icon-20"></i>
                     </span>
                     Ещё...
                 </button>
-        
+
                 <button class="share-option share-cancel" onclick="closeShareSheet()">Отмена</button>
             </div>
         </div>
@@ -1578,14 +1563,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.30.0"></script>
-<script src="./js/security.js?v=3C.30.0"></script>
-<script src="./js/api-client.js?v=3C.30.0"></script>
-<script src="./js/telegram-auth.js?v=3C.30.0"></script>
-<script src="./js/runtime-stability.js?v=3C.30.0"></script>
-<script src="./js/nevo-icons.js?v=3C.30.0"></script>
-<script src="./js/storage-migrations.js?v=3C.30.0"></script>
-<script src="./js/marketplace-app.js?v=3C.30.0"></script>
+    <script src="./js/config.js?v=3C.31.0"></script>
+<script src="./js/security.js?v=3C.31.0"></script>
+<script src="./js/api-client.js?v=3C.31.0"></script>
+<script src="./js/telegram-auth.js?v=3C.31.0"></script>
+<script src="./js/runtime-stability.js?v=3C.31.0"></script>
+<script src="./js/nevo-icons.js?v=3C.31.0"></script>
+<script src="./js/storage-migrations.js?v=3C.31.0"></script>
+<script src="./js/marketplace-app.js?v=3C.31.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

@@ -240,3 +240,23 @@ body.nevo-native-superadmin .section-subtitle {
         transition: none;
     }
 }
+
+/* ==========================================================================
+   Stage 13.8 — final frontend cleanup utilities
+   ========================================================================== */
+
+body.theme-neutral,
+body.theme-neutral #app,
+body.theme-neutral .page-content {
+    color: var(--nv-text);
+    background-color: var(--nv-bg);
+}
+
+body.theme-neutral .page-content {
+    padding-bottom: 0;
+}
+
+.nv-icon-20 {
+    width: 20px;
+    height: 20px;
+}

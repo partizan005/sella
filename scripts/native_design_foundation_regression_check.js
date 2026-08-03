@@ -18,7 +18,7 @@ const requireIn = (source, token, message) => {
     if (!source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.30.0-native-profile-orders"', 'buyer build marker missing');
+requireIn(index, 'data-build="3C.31.0-native-cleanup"', 'buyer build marker missing');
 requireIn(index, 'class="theme-neutral nevo-native-app"', 'buyer native body class missing');
 requireIn(admin, 'nevo-native-admin', 'admin native foundation class missing');
 requireIn(superadmin, 'nevo-native-superadmin', 'superadmin native foundation class missing');
@@ -62,7 +62,7 @@ for (const token of [
 }
 
 if (core.includes('!important')) failures.push('native core must not introduce !important');
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.30.0"', 'bot runtime version not updated');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.31.0"', 'bot runtime version not updated');
 
 if (failures.length) {
     console.error('Native design foundation regression: FAILED');

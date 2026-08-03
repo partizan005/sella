@@ -1,9 +1,0 @@
-/*
- * Phase 3B.4B.9 — final buyer UI pass.
- * Catalog and product ownership moved to nevo-native-catalog-product.css in Stage 13.3.
- */
-
-/* Every individual page owns its own bottom spacing. */
-body.theme-neutral .page-content {
-    padding-bottom: 0 !important;
-}

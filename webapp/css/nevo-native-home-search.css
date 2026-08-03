@@ -1418,3 +1418,183 @@ body.nevo-native-app .all-category-row > svg {
         transition: none;
     }
 }
+
+/* Stage 13.8 — shop banner ownership moved from inline declarations. */
+.nv-shop-banner {
+    margin-bottom: 16px;
+    padding: 20px;
+    border: 1px solid var(--nv-border);
+    border-radius: 20px;
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-card);
+    text-align: center;
+}
+
+.nv-shop-banner-avatar {
+    display: flex;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    overflow: hidden;
+    border-radius: 50%;
+    color: #fff;
+    background: #1c1f33;
+    font-size: 28px;
+}
+
+.nv-shop-banner-name {
+    margin-bottom: 6px;
+    color: var(--nv-text);
+    font-family: var(--nv-font);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.nv-shop-banner-description {
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.nv-shop-banner-social,
+.nv-shop-banner-actions {
+    margin-top: 10px;
+}
+
+.nv-shop-banner-actions {
+    margin-top: 12px;
+}
+
+.nv-shop-banner-instagram {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #c13584;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.nv-shop-banner-action-row {
+    display: flex;
+    gap: 8px;
+}
+
+.nv-shop-banner-action-slot,
+.nv-shop-banner-button {
+    flex: 1 1 0;
+}
+
+.nv-shop-banner-button {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border: 1.5px solid var(--nv-accent);
+    border-radius: 12px;
+    color: var(--nv-accent);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.nv-shop-banner-stats,
+.nv-shop-banner-info {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--nv-separator);
+}
+
+.nv-shop-banner-info {
+    padding-top: 14px;
+    text-align: left;
+}
+
+.nv-shop-banner-stat-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+}
+
+.nv-shop-banner-stat {
+    flex: 1 1 0;
+    text-align: center;
+}
+
+.nv-shop-banner-stat > div:first-child {
+    color: var(--nv-text);
+    font-family: var(--nv-font);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.nv-shop-banner-stat > div:last-child {
+    margin-top: 3px;
+    color: var(--nv-text-secondary);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+
+.nv-shop-banner-stat-divider {
+    width: 1px;
+    margin: 2px 0;
+    background: var(--nv-separator);
+}
+
+.nv-shop-banner-info-block {
+    margin-bottom: 8px;
+}
+
+.nv-shop-banner-info-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--nv-surface-soft);
+    cursor: pointer;
+}
+
+.nv-shop-banner-info-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nv-shop-banner-info-title {
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.nv-shop-banner-info-content {
+    padding: 10px 14px;
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.nv-all-shops {
+    padding: 16px 0 8px;
+    text-align: center;
+}
+
+.nv-all-shops-button {
+    padding: 10px 24px;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-radius-pill);
+    color: var(--nv-text-secondary);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}

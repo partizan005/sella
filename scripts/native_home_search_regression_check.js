@@ -9,8 +9,6 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 const index = read('webapp', 'index.html');
 const app = read('webapp', 'js', 'marketplace-app.js');
 const nativeCss = read('webapp', 'css', 'nevo-native-home-search.css');
-const buyerReset = read('webapp', 'css', 'buyer-ui-reset.css');
-const buyerFinal = read('webapp', 'css', 'buyer-final-pass.css');
 const bot = read('bot', 'bot.py');
 
 const failures = [];
@@ -21,8 +19,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.30.0-native-profile-orders"', 'Stage 13.2 build marker missing');
-requireIn(index, './css/nevo-native-home-search.css?v=3C.30.0', 'native home/search stylesheet missing');
+requireIn(index, 'data-build="3C.31.0-native-cleanup"', 'Stage 13.2 build marker missing');
+requireIn(index, './css/nevo-native-home-search.css?v=3C.31.0', 'native home/search stylesheet missing');
 forbidIn(index, './css/home-refinement.css?', 'legacy home refinement is still loaded');
 forbidIn(index, './css/home-categories-accordion.css?', 'legacy home category stylesheet is still loaded');
 
@@ -75,12 +73,8 @@ requireIn(nativeCss, 'background: var(--nv-surface);', 'Telegram-native surface 
 requireIn(nativeCss, 'background: var(--nv-accent-soft);', 'NEVO accent token is not used');
 requireIn(nativeCss, 'env(safe-area-inset-bottom', 'safe-area support missing');
 
-forbidIn(buyerFinal, '.home-pick-card {\n    display: flex !important', 'legacy priority home-card ownership remains');
-forbidIn(buyerReset, 'body.theme-neutral .top-search-bar,', 'legacy reset still owns native search surface');
-forbidIn(buyerReset, 'body.theme-neutral .inline-search-results,', 'legacy reset still owns inline search surface');
-forbidIn(buyerReset, 'body.theme-neutral .home-pick-card,', 'legacy reset still owns home product cards');
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.30.0"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.31.0"', 'bot runtime version missing');
 
 let depth = 0;
 const strippedCss = nativeCss.replace(/\/\*[\s\S]*?\*\//g, '');
