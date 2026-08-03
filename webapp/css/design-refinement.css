@@ -38,10 +38,7 @@ body {
 .home-page,
 .category-page,
 .search-page,
-.cart-page,
-.order-page,
 .order-history-page,
-.order-success,
 .product-page {
     padding-top: max(8px, env(safe-area-inset-top));
 }
@@ -494,42 +491,7 @@ body {
     font-weight: 750;
 }
 
-/* ---------- Cart / checkout ---------- */
-
-.cart-page,
-.order-page {
-    padding-bottom: 108px;
-}
-
-.cart-shop-group,
-.cart-total,
-.order-summary,
-.os-section {
-    border: 1px solid rgba(28,31,51,0.055);
-    border-radius: 20px;
-    background: var(--surface);
-    box-shadow: var(--buyer-shadow-soft);
-}
-
-.cart-item {
-    background: transparent;
-}
-
-.cart-photo {
-    width: 76px;
-    height: 88px;
-    border-radius: 14px;
-    background: #F0EEE8;
-}
-
-.checkout-btn,
-.order-submit-btn,
-.os-btn-primary {
-    min-height: 50px;
-    border-radius: 16px;
-    background: linear-gradient(145deg, #272C4C, #181C31);
-    box-shadow: 0 13px 27px rgba(28,31,51,0.19);
-}
+/* Cart and checkout moved to nevo-native-cart-checkout.css in Stage 13.4. */
 
 /* ---------- Profile / orders ---------- */
 
@@ -574,7 +536,6 @@ body.theme-dark-premium .top-search-bar {
 body.theme-dark-premium .cat-card-img,
 body.theme-dark-premium .product-img,
 body.theme-dark-premium .home-pick-media,
-body.theme-dark-premium .cart-photo,
 body.theme-dark-premium .product-detail-img {
     background: #20253A;
 }

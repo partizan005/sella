@@ -319,22 +319,23 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.28.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.28.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.29.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.29.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -380,7 +381,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.28.0-native-catalog-product">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.29.0-native-cart-checkout">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -972,7 +973,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.28.0</span>
+            <span>Версия 3C.29.0</span>
         </div>
     </div>
 
@@ -1157,55 +1158,92 @@
             </div>
         </div>
         <!-- КОРЗИНА -->
-        <div class="cart-page" id="cartPage">
-            <header class="flow-page-header cart-page-header">
-                <div class="flow-page-eyebrow">Покупки</div>
-                <div class="flow-page-title-row">
-                    <div>
-                        <h1>Корзина</h1>
-                        <p>Проверьте товары перед оформлением.</p>
+        <div class="cart-page nv-cart-page" id="cartPage">
+            <header class="nv-flow-header nv-cart-header">
+                <div class="nv-flow-heading">
+                    <span class="nv-flow-kicker">Покупки</span>
+                    <div class="nv-flow-title-row">
+                        <div>
+                            <h1>Корзина</h1>
+                            <p id="cartHeaderSubtitle">Проверьте товары перед оформлением.</p>
+                        </div>
+                        <span class="nv-flow-counter" id="cartHeaderCount" hidden>0</span>
                     </div>
-                    <span class="flow-page-counter" id="cartHeaderCount">0</span>
                 </div>
             </header>
-            <div id="cartItems"></div>
-            <div class="cart-total" id="cartTotal" style="display:none">
-                <div class="cart-total-row">
-                    <div class="cart-total-label">К оплате:</div>
-                    <div class="cart-total-price" id="cartTotalPrice"></div>
+
+            <main class="nv-cart-content" id="cartItems" aria-live="polite"></main>
+
+            <section class="cart-total nv-cart-summary" id="cartTotal" style="display:none" aria-label="Итого по корзине">
+                <div class="nv-cart-summary-grid">
+                    <div class="nv-cart-summary-row">
+                        <span>Товаров</span>
+                        <strong id="cartSummaryItems">0</strong>
+                    </div>
+                    <div class="nv-cart-summary-row">
+                        <span>Магазинов</span>
+                        <strong id="cartSummaryShops">0</strong>
+                    </div>
+                    <div class="nv-cart-summary-row nv-cart-saving-row" id="cartTotalSavingRow" hidden>
+                        <span>Экономия</span>
+                        <strong id="cartTotalSaving">0 ₽</strong>
+                    </div>
+                    <div class="cart-total-row nv-cart-total-row">
+                        <div class="cart-total-label">К оплате</div>
+                        <div class="cart-total-price" id="cartTotalPrice">0 ₽</div>
+                    </div>
                 </div>
-                <button class="checkout-btn" id="openOrderBtn" onclick="openOrder()">Оформить заказ</button>
-                <div class="checkout-hint">
-                    <i data-lucide="info" style="width:13px;height:13px;flex-shrink:0;margin-top:1px;"></i>
-                    <span>После оформления вы выберете доставку и свяжетесь с продавцом для оплаты</span>
+                <button class="checkout-btn nv-primary-action" id="openOrderBtn" type="button" onclick="openOrder()">
+                    Оформить заказ
+                </button>
+                <div class="checkout-hint nv-action-hint">
+                    <i data-lucide="shield-check" aria-hidden="true"></i>
+                    <span>Остатки ещё раз проверятся перед созданием заказа</span>
                 </div>
-            </div>
+            </section>
         </div>
 
         <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
         <!-- ЭКРАН УСПЕШНОГО ЗАКАЗА -->
-        <div class="order-success" id="orderSuccessPage" style="display:none;">
-            <div class="os-head">
-                <div class="os-check"><i data-lucide="check" style="width:30px;height:30px;stroke-width:2.5;"></i></div>
+        <div class="order-success nv-order-success" id="orderSuccessPage" style="display:none;">
+            <header class="nv-success-head">
+                <div class="os-check nv-success-check" aria-hidden="true">
+                    <i data-lucide="check"></i>
+                </div>
                 <div class="os-title">Заказ оформлен</div>
                 <div class="os-subtitle" id="osSubtitle"></div>
-            </div>
-            <div class="os-section" id="osDeliveryBlock">
-                <div class="os-row"><span class="os-label">Доставка</span><span class="os-value" id="osDelivery">—</span></div>
-                <div class="os-row" id="osPickupRow" style="display:none;"><span class="os-label">Пункт выдачи</span><span class="os-value" id="osPickup">—</span></div>
-            </div>
-            <div class="os-section">
+            </header>
+
+            <section class="os-section nv-success-section" id="osDeliveryBlock">
+                <div class="nv-section-label">Получение</div>
+                <div class="os-row">
+                    <span class="os-label">Способ</span>
+                    <span class="os-value" id="osDelivery">—</span>
+                </div>
+                <div class="os-row" id="osPickupRow" style="display:none;">
+                    <span class="os-label">Пункт выдачи</span>
+                    <span class="os-value" id="osPickup">—</span>
+                </div>
+            </section>
+
+            <section class="os-section nv-success-section">
                 <div class="os-shops-label" id="osShopsLabel">Магазин</div>
                 <div id="osShopsList"></div>
-            </div>
-            <div class="os-section os-total-section">
-                <div class="os-total-row"><span class="os-total-label">К оплате</span><span class="os-total-value" id="osTotal">0 ₽</span></div>
-                <div class="os-note">
-                    <i data-lucide="package" style="width:16px;height:16px;flex-shrink:0;margin-top:1px;"></i>
-                    <span>Статус заказа доступен в разделе «Мои заказы»</span>
+            </section>
+
+            <section class="os-section os-total-section nv-success-section">
+                <div class="os-total-row">
+                    <span class="os-total-label">К оплате</span>
+                    <span class="os-total-value" id="osTotal">0 ₽</span>
                 </div>
-                <button class="os-btn-primary" onclick="closeOrderSuccess()">Перейти к заказам</button>
-            </div>
+                <div class="os-note">
+                    <i data-lucide="bell-ring" aria-hidden="true"></i>
+                    <span>Продавец свяжется с вами, а статус появится в разделе «Мои заказы»</span>
+                </div>
+                <button class="os-btn-primary nv-primary-action" type="button" onclick="closeOrderSuccess()">
+                    Перейти к заказам
+                </button>
+            </section>
         </div>
 <!-- СТРАНИЦА ВОЗВРАТА И ОБМЕНА -->
 <div class="order-history-page" id="returnsPage" style="display:none;padding-bottom:100px;">
@@ -1262,63 +1300,82 @@
         </div>
     </div>
 </div>
-        <div class="order-page" id="orderPage">
-            <header class="flow-page-header order-page-header">
-                <div class="flow-page-eyebrow">Последний шаг</div>
-                <div class="order-title">Оформление</div>
-                <p class="flow-page-subtitle">Выберите способ получения и оставьте контакты.</p>
+        <div class="order-page nv-checkout-page" id="orderPage">
+            <header class="nv-flow-header nv-checkout-header">
+                <div class="nv-flow-heading">
+                    <span class="nv-flow-kicker">Последний шаг</span>
+                    <h1 class="order-title">Оформление</h1>
+                    <p class="nv-flow-subtitle">Получение, контакты и состав заказа — всё на одном экране.</p>
+                </div>
             </header>
 
-            <!-- Табы способа доставки -->
-            <div class="delivery-tabs" id="deliveryTabs">
-                <button type="button" class="delivery-tab active" data-method="pickup" onclick="selectDeliveryMethod('pickup')">
-                    <i data-lucide="store" class="checkout-delivery-icon"></i>
-                    <span>Самовывоз</span>
-                </button>
-                <button type="button" class="delivery-tab" data-method="ozon" onclick="selectDeliveryMethod('ozon')">
-                    <i data-lucide="package-check" class="checkout-delivery-icon"></i>
-                    <span>Доставка через Озон</span>
-                </button>
-            </div>
-
-            <!-- Контент: самовывоз -->
-            <div class="delivery-content" id="pickupContent">
-                <div id="pickupShopsList"></div>
-            </div>
-
-            <!-- Контент: доставка Озон -->
-            <div class="delivery-content" id="ozonContent" style="display:none;">
-                <div class="order-field">
-                    <div class="order-label">Город получения</div>
-                    <input class="order-input" id="orderDeliveryAddress" type="text" placeholder="Например: Махачкала" autocomplete="address-level2">
-                    <div class="field-error" id="orderDeliveryAddressError"></div>
+            <section class="nv-checkout-section" aria-labelledby="checkoutDeliveryTitle">
+                <div class="nv-section-label" id="checkoutDeliveryTitle">Способ получения</div>
+                <div class="delivery-tabs nv-delivery-tabs" id="deliveryTabs" role="tablist" aria-label="Способ получения">
+                    <button type="button" class="delivery-tab active" data-method="pickup" role="tab" aria-selected="true" aria-controls="pickupContent" onclick="selectDeliveryMethod('pickup')">
+                        <span class="nv-delivery-icon"><i data-lucide="store" aria-hidden="true"></i></span>
+                        <span class="nv-delivery-copy"><strong>Самовывоз</strong><small>Из магазина</small></span>
+                    </button>
+                    <button type="button" class="delivery-tab" data-method="ozon" role="tab" aria-selected="false" aria-controls="ozonContent" onclick="selectDeliveryMethod('ozon')">
+                        <span class="nv-delivery-icon"><i data-lucide="package-check" aria-hidden="true"></i></span>
+                        <span class="nv-delivery-copy"><strong>Доставка</strong><small>Через Озон</small></span>
+                    </button>
                 </div>
-                <div class="delivery-note">Конкретный пункт выдачи вы выберете в приложении Озон, когда придёт уведомление. Телефон, указанный ниже, должен быть зарегистрирован в Озон.</div>
-            </div>
 
-            <!-- Общие поля -->
-            <div class="order-field">
-                <div class="order-label">ФИО</div>
-                <input class="order-input" id="orderName" type="text" placeholder="Ваше имя">
-                <div class="field-error" id="orderNameError"></div>
-            </div>
-            <div class="order-field">
-                <div class="order-label">Телефон</div>
-                <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99" inputmode="tel" autocomplete="tel">
-                <div class="field-error" id="orderPhoneError"></div>
-            </div>
-            <div class="order-field">
-                <div class="order-label">Тип оплаты</div>
-                <select class="order-input order-select" id="orderPayment">
-                    <option value="ask_seller" selected>Уточнить у продавца</option>
-                    <option value="online">Онлайн</option>
-                    <option value="on_delivery">При получении</option>
-                </select>
-            </div>
+                <div class="delivery-content nv-delivery-content" id="pickupContent" role="tabpanel">
+                    <div id="pickupShopsList"></div>
+                </div>
 
-            <div class="order-summary" id="orderSummary"></div>
+                <div class="delivery-content nv-delivery-content" id="ozonContent" role="tabpanel" style="display:none;">
+                    <div class="order-field">
+                        <label class="order-label" for="orderDeliveryAddress">Город получения</label>
+                        <input class="order-input" id="orderDeliveryAddress" type="text" placeholder="Например, Махачкала" autocomplete="address-level2">
+                        <div class="field-error" id="orderDeliveryAddressError" aria-live="polite"></div>
+                    </div>
+                    <div class="delivery-note">
+                        <i data-lucide="info" aria-hidden="true"></i>
+                        <span>Пункт выдачи согласуется после оформления. Телефон должен быть привязан к аккаунту Озон.</span>
+                    </div>
+                </div>
+            </section>
 
-            <button class="checkout-btn order-submit" onclick="confirmOrder()">Подтвердить заказ</button>
+            <section class="nv-checkout-section" aria-labelledby="checkoutContactTitle">
+                <div class="nv-section-label" id="checkoutContactTitle">Контактные данные</div>
+                <div class="nv-form-group">
+                    <div class="order-field nv-form-row">
+                        <label class="order-label" for="orderName">Имя и фамилия</label>
+                        <input class="order-input" id="orderName" type="text" placeholder="Как к вам обращаться" autocomplete="name">
+                        <div class="field-error" id="orderNameError" aria-live="polite"></div>
+                    </div>
+                    <div class="order-field nv-form-row">
+                        <label class="order-label" for="orderPhone">Телефон</label>
+                        <input class="order-input" id="orderPhone" type="tel" placeholder="+7 (999) 999-99-99" inputmode="tel" autocomplete="tel">
+                        <div class="field-error" id="orderPhoneError" aria-live="polite"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="nv-checkout-section" aria-labelledby="checkoutPaymentTitle">
+                <div class="nv-section-label" id="checkoutPaymentTitle">Оплата</div>
+                <div class="order-field nv-form-row nv-payment-row">
+                    <label class="order-label" for="orderPayment">Способ оплаты</label>
+                    <select class="order-input order-select" id="orderPayment">
+                        <option value="ask_seller" selected>Уточнить у продавца</option>
+                        <option value="online">Онлайн</option>
+                        <option value="on_delivery">При получении</option>
+                    </select>
+                </div>
+            </section>
+
+            <section class="nv-checkout-section nv-order-summary-section" aria-labelledby="checkoutSummaryTitle">
+                <div class="nv-section-label" id="checkoutSummaryTitle">Ваш заказ</div>
+                <div class="order-summary" id="orderSummary"></div>
+            </section>
+
+            <div class="nv-checkout-submit">
+                <button class="checkout-btn order-submit nv-primary-action" type="button" onclick="confirmOrder()">Подтвердить заказ</button>
+                <div class="nv-checkout-legal">Нажимая кнопку, вы отправляете заказ продавцу для подтверждения.</div>
+            </div>
         </div>
 
 
@@ -1517,14 +1574,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.28.0"></script>
-<script src="./js/security.js?v=3C.28.0"></script>
-<script src="./js/api-client.js?v=3C.28.0"></script>
-<script src="./js/telegram-auth.js?v=3C.28.0"></script>
-<script src="./js/runtime-stability.js?v=3C.28.0"></script>
-<script src="./js/nevo-icons.js?v=3C.28.0"></script>
-<script src="./js/storage-migrations.js?v=3C.28.0"></script>
-<script src="./js/marketplace-app.js?v=3C.28.0"></script>
+    <script src="./js/config.js?v=3C.29.0"></script>
+<script src="./js/security.js?v=3C.29.0"></script>
+<script src="./js/api-client.js?v=3C.29.0"></script>
+<script src="./js/telegram-auth.js?v=3C.29.0"></script>
+<script src="./js/runtime-stability.js?v=3C.29.0"></script>
+<script src="./js/nevo-icons.js?v=3C.29.0"></script>
+<script src="./js/storage-migrations.js?v=3C.29.0"></script>
+<script src="./js/marketplace-app.js?v=3C.29.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

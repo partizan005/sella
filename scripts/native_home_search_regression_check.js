@@ -21,8 +21,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.28.0-native-catalog-product"', 'Stage 13.2 build marker missing');
-requireIn(index, './css/nevo-native-home-search.css?v=3C.28.0', 'native home/search stylesheet missing');
+requireIn(index, 'data-build="3C.29.0-native-cart-checkout"', 'Stage 13.2 build marker missing');
+requireIn(index, './css/nevo-native-home-search.css?v=3C.29.0', 'native home/search stylesheet missing');
 forbidIn(index, './css/home-refinement.css?', 'legacy home refinement is still loaded');
 forbidIn(index, './css/home-categories-accordion.css?', 'legacy home category stylesheet is still loaded');
 
@@ -80,7 +80,7 @@ forbidIn(buyerReset, 'body.theme-neutral .top-search-bar,', 'legacy reset still 
 forbidIn(buyerReset, 'body.theme-neutral .inline-search-results,', 'legacy reset still owns inline search surface');
 forbidIn(buyerReset, 'body.theme-neutral .home-pick-card,', 'legacy reset still owns home product cards');
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.28.0"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.29.0"', 'bot runtime version missing');
 
 let depth = 0;
 const strippedCss = nativeCss.replace(/\/\*[\s\S]*?\*\//g, '');

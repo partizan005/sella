@@ -5557,59 +5557,78 @@ function openReturns() {
     if (window.lucide)
         lucide.createIcons();
 }
+function getRussianItemWord(count) {
+    const value = Math.abs(Number(count) || 0);
+    const mod10 = value % 10;
+    const mod100 = value % 100;
+    if (mod100 >= 11 && mod100 <= 14)
+        return 'товаров';
+    if (mod10 === 1)
+        return 'товар';
+    if (mod10 >= 2 && mod10 <= 4)
+        return 'товара';
+    return 'товаров';
+}
 function renderCart() {
     const container = document.getElementById('cartItems');
     if (!container) {
         console.error('[CART] cartItems container not found');
         return;
     }
-    const cartHeaderCount = document.getElementById('cartHeaderCount');
-    const cartCount = Array.isArray(cart)
+
+    const totalQuantity = Array.isArray(cart)
         ? cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0)
         : 0;
+    const cartHeaderCount = document.getElementById('cartHeaderCount');
+    const cartHeaderSubtitle = document.getElementById('cartHeaderSubtitle');
+
     if (cartHeaderCount) {
-        cartHeaderCount.textContent = cartCount > 99 ? '99+' : String(cartCount);
-        cartHeaderCount.hidden = cartCount === 0;
+        cartHeaderCount.textContent = totalQuantity > 99 ? '99+' : String(totalQuantity);
+        cartHeaderCount.hidden = totalQuantity === 0;
     }
+    if (cartHeaderSubtitle) {
+        cartHeaderSubtitle.textContent = totalQuantity > 0
+            ? `${totalQuantity} ${getRussianItemWord(totalQuantity)} в корзине`
+            : 'Проверьте товары перед оформлением.';
+    }
+
     if (!Array.isArray(cart) || cart.length === 0) {
         container.innerHTML = `
-            <div class="cart-empty">
-                <div class="cart-empty-icon"><i data-lucide="shopping-bag" style="width:30px;height:30px;color:var(--accent);"></i></div>
-                <div class="cart-empty-title">Корзина пуста</div>
-                <div class="cart-empty-text">Загляните в каталог — там уже ждут новинки от наших магазинов</div>
-                <button class="cart-empty-btn" onclick="goHome()">Перейти к покупкам</button>
-            </div>
+            <section class="cart-empty nv-empty-state">
+                <div class="cart-empty-icon"><i data-lucide="shopping-bag" aria-hidden="true"></i></div>
+                <div class="cart-empty-title">Корзина пока пуста</div>
+                <div class="cart-empty-text">Добавьте товары из каталога — выбранные размер и цвет сохранятся здесь.</div>
+                <button class="cart-empty-btn nv-primary-action" type="button" onclick="goHome()">Перейти к покупкам</button>
+            </section>
         `;
-        if (window.renderLucide)
-            window.renderLucide();
         const totalEl = document.getElementById('cartTotal');
         if (totalEl)
             totalEl.style.display = 'none';
         const openOrderBtn = document.getElementById('openOrderBtn');
         if (openOrderBtn)
             openOrderBtn.disabled = true;
+        if (window.renderLucide)
+            window.renderLucide();
         return;
     }
-    // Fallback: если у элемента нет shop_name (старая корзина) — подтянем из каталога
+
     cart.forEach(item => {
-        var _a, _b;
-        if (!item.shop_name) {
-            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
-            if (fresh) {
-                item.shop_name = ((_a = fresh.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || fresh.seller_username || 'Магазин';
-                item.shop_slug = ((_b = fresh.sellers) === null || _b === void 0 ? void 0 : _b.slug) || null;
-                item.seller_id = item.seller_id || fresh.seller_id;
-                if (fresh.previous_price && !item.previous_price)
-                    item.previous_price = Number(fresh.previous_price);
-            }
-            else {
-                item.shop_name = item.shop_name || 'Магазин';
-            }
+        if (item.shop_name)
+            return;
+        const fresh = (window._catalog || []).find(product => String(product.id) === String(item.product_id));
+        if (!fresh) {
+            item.shop_name = 'Магазин';
+            return;
         }
+        item.shop_name = (fresh.sellers && fresh.sellers.shop_name) || fresh.seller_username || 'Магазин';
+        item.shop_slug = (fresh.sellers && fresh.sellers.slug) || null;
+        item.seller_id = item.seller_id || fresh.seller_id;
+        if (fresh.previous_price && !item.previous_price)
+            item.previous_price = Number(fresh.previous_price);
     });
-    // Группировка по магазинам
+
     const groups = {};
-    cart.forEach((item, idx) => {
+    cart.forEach((item, index) => {
         const key = item.seller_id || `noshop_${item.shop_name}`;
         if (!groups[key]) {
             groups[key] = {
@@ -5621,151 +5640,150 @@ function renderCart() {
             };
         }
         groups[key].items.push(item);
-        groups[key].indices.push(idx);
+        groups[key].indices.push(index);
     });
+
     const itemHtml = (item, index) => {
         const price = Number(item.price) || 0;
         const qty = Number(item.qty) || 1;
         const photo = item.photo || (Array.isArray(item.photos) ? item.photos[0] : null);
-        const favId = String(item.product_id || item.id || '');
-        const isFav = isFavorite(favId);
+        const photoUrl = safeHttpsUrl(photo);
+        const favoriteId = String(item.product_id || item.id || '');
+        const favorite = isFavorite(favoriteId);
         const oldPrice = item.previous_price && Number(item.previous_price) > price
-            ? `<span class="cart-item-old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : '';
-        return `
-        <div class="cart-item">
-            <div class="cart-body">
-                <div class="cart-photo" onclick="openCartProduct(${index})">
-                    ${safeHttpsUrl(photo)
-            ? `<img src="${escHtml(safeHttpsUrl(photo))}" alt="${escHtml(item.name || '')}">`
-            : `<div style="font-size:32px;display:flex;align-items:center;justify-content:center;min-height:130px;">🛍</div>`}
-                </div>
-                <div style="flex:1;min-width:0;">
-                    <div class="cart-item-price">${price.toLocaleString()} ₽${oldPrice}</div>
-                    ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
-                    <div class="cart-item-name" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</div>
-                    ${(() => {
-            const selectedSize = String(item.size || '').trim();
-            const selectedColor = String(item.color || '').trim();
-            const values = [];
-            if (selectedSize) {
-                values.push(`<span class="cart-variant-static"><b>Размер</b> ${escHtml(selectedSize)}</span>`);
-            }
-            if (selectedColor) {
-                values.push(`<span class="cart-variant-static"><b>Цвет</b> ${escHtml(selectedColor)}</span>`);
-            }
-            return values.length
-                ? `<div class="cart-variant-row">${values.join('')}</div>`
-                : '';
-        })()}
-                    ${(() => {
-            // Остаток: показываем только когда мало (≤5), под характеристиками, без эмодзи
-            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
-            if (!fresh)
-                return '';
+            ? `<span class="cart-item-old-price">${Number(item.previous_price).toLocaleString('ru-RU')} ₽</span>`
+            : '';
+        const variantParts = [];
+        if (String(item.size || '').trim())
+            variantParts.push(`<span class="cart-variant-static"><b>Размер</b>${escHtml(String(item.size).trim())}</span>`);
+        if (String(item.color || '').trim())
+            variantParts.push(`<span class="cart-variant-static"><b>Цвет</b>${escHtml(String(item.color).trim())}</span>`);
+
+        const fresh = (window._catalog || []).find(product => String(product.id) === String(item.product_id));
+        let maxQty = Infinity;
+        let stockLabel = '';
+        if (fresh) {
             const availability = getVariantAvailability(fresh, item.size, item.color);
-            const stockLeft = availability.ok ? availability.maxQty : 0;
-            if (stockLeft <= 0 || stockLeft > 5)
-                return '';
-            const label = `Осталось только ${stockLeft}`;
-            return `<div class="cart-stock-left">${label}</div>`;
-        })()}
-                </div>
-            </div>
-            <div class="cart-bottom">
-                ${(() => {
-            const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
-            let maxQty = Infinity;
-            if (fresh) {
-                const availability = getVariantAvailability(fresh, item.size, item.color);
-                maxQty = availability.ok ? availability.maxQty : 0;
-            }
-            const minusDisabled = qty <= 1 ? 'disabled' : '';
-            const plusDisabled = qty >= maxQty ? 'disabled' : '';
-            return `
-                <div class="cart-item-qty">
-                    <button class="${minusDisabled}" onclick="event.stopPropagation();changeQty(${index}, -1)">−</button>
-                    <span>${qty}</span>
-                    <button class="${plusDisabled}" onclick="event.stopPropagation();changeQty(${index}, 1)">+</button>
-                </div>`;
-        })()}
-                <div style="display:flex;gap:9px;margin-right:4px">
-                    <button class="cart-action-btn fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite(${inlineJsArg(favId)});renderCart();">
-                        <i data-lucide="heart" style="width:15px;height:15px;color:${isFav ? '#e95b4f' : 'var(--text-secondary)'};${isFav ? 'fill:#e95b4f;' : ''}"></i>
+            maxQty = availability.ok ? availability.maxQty : 0;
+            if (maxQty > 0 && maxQty <= 5)
+                stockLabel = `<div class="cart-stock-left">Осталось ${maxQty} шт.</div>`;
+        }
+
+        return `
+            <article class="cart-item" data-cart-index="${index}">
+                <div class="cart-body">
+                    <button class="cart-photo" type="button" onclick="openCartProduct(${index})" aria-label="Открыть ${escHtml(item.name || 'товар')}">
+                        ${photoUrl
+                            ? `<img src="${escHtml(photoUrl)}" alt="${escHtml(item.name || 'Товар')}">`
+                            : '<span class="cart-photo-placeholder">🛍</span>'}
                     </button>
-                    <button class="cart-action-btn remove" onclick="event.stopPropagation();changeQty(${index}, -999)">
-                        <i data-lucide="trash-2" style="width:15px;height:15px;color:#d65c5c;"></i>
-                    </button>
-                </div>
-            </div>
-        </div>`;
-    };
-    try {
-        const groupsHtml = Object.values(groups).map(group => {
-            const groupTotal = group.items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
-            const groupOldTotal = group.items.reduce((s, it) => s + (Number(it.previous_price) || Number(it.price) || 0) * (Number(it.qty) || 1), 0);
-            const groupSaving = Math.max(0, groupOldTotal - groupTotal);
-            const itemsHtml = group.items.map((item, i) => itemHtml(item, group.indices[i])).join('');
-            return `
-            <div class="cart-shop-group">
-                <div class="cart-shop-header">
-                    <div style="min-width:0;">
-                        <div class="cart-shop-name">${escHtml(group.shop_name)}</div>
-                        ${(() => {
-                // Рейтинг продавца из товаров каталога
-                if (!group.seller_id)
-                    return '';
-                const sellerProducts = (window._catalog || []).filter(p => String(p.seller_id) === String(group.seller_id) && p._avgStars);
-                if (!sellerProducts.length)
-                    return '';
-                const avg = sellerProducts.reduce((s, p) => s + parseFloat(p._avgStars), 0) / sellerProducts.length;
-                return `<div class="cart-shop-rating"><i data-lucide="star" style="width:12px;height:12px;color:#F59E0B;fill:#F59E0B;"></i>${avg.toFixed(1)}</div>`;
-            })()}
+                    <div class="cart-item-copy">
+                        ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}
+                        <button class="cart-item-name" type="button" onclick="openCartProduct(${index})">${escHtml(item.name || 'Товар')}</button>
+                        <div class="cart-item-price-row">
+                            <strong class="cart-item-price">${price.toLocaleString('ru-RU')} ₽</strong>${oldPrice}
+                        </div>
+                        ${variantParts.length ? `<div class="cart-variant-row">${variantParts.join('')}</div>` : ''}
+                        ${stockLabel}
                     </div>
-                    <div class="cart-shop-total">${groupTotal.toLocaleString()} ₽</div>
                 </div>
-                ${itemsHtml}
-                ${groupSaving > 0 ? `<div class="cart-shop-saving"><span>Экономия</span><strong>${groupSaving.toLocaleString()} ₽</strong></div>` : ''}
-            </div>`;
+                <div class="cart-bottom">
+                    <div class="cart-item-qty" role="group" aria-label="Количество товара">
+                        <button type="button" ${qty <= 1 ? 'disabled' : ''} onclick="event.stopPropagation();changeQty(${index}, -1)" aria-label="Уменьшить количество">−</button>
+                        <span aria-live="polite">${qty}</span>
+                        <button type="button" ${qty >= maxQty ? 'disabled' : ''} onclick="event.stopPropagation();changeQty(${index}, 1)" aria-label="Увеличить количество">+</button>
+                    </div>
+                    <div class="cart-item-actions">
+                        <button class="cart-action-btn fav ${favorite ? 'active' : ''}" type="button" onclick="event.stopPropagation();toggleFavorite(${inlineJsArg(favoriteId)});renderCart();" aria-label="${favorite ? 'Убрать из избранного' : 'Добавить в избранное'}">
+                            <i data-lucide="heart" aria-hidden="true"></i>
+                        </button>
+                        <button class="cart-action-btn remove" type="button" onclick="event.stopPropagation();changeQty(${index}, -999)" aria-label="Удалить товар">
+                            <i data-lucide="trash-2" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </article>`;
+    };
+
+    try {
+        container.innerHTML = Object.values(groups).map(group => {
+            const groupTotal = group.items.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+            const groupOldTotal = group.items.reduce((sum, item) => sum + (Number(item.previous_price) || Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+            const groupSaving = Math.max(0, groupOldTotal - groupTotal);
+            const itemsHtml = group.items.map((item, itemIndex) => itemHtml(item, group.indices[itemIndex])).join('');
+            let ratingHtml = '';
+            if (group.seller_id) {
+                const sellerProducts = (window._catalog || []).filter(product => String(product.seller_id) === String(group.seller_id) && product._avgStars);
+                if (sellerProducts.length) {
+                    const average = sellerProducts.reduce((sum, product) => sum + parseFloat(product._avgStars), 0) / sellerProducts.length;
+                    ratingHtml = `<span class="cart-shop-rating"><i data-lucide="star" aria-hidden="true"></i>${average.toFixed(1)}</span>`;
+                }
+            }
+            return `
+                <section class="cart-shop-group" aria-label="Магазин ${escHtml(group.shop_name)}">
+                    <header class="cart-shop-header">
+                        <div class="cart-shop-copy">
+                            <span class="cart-shop-avatar" aria-hidden="true">${escHtml(String(group.shop_name || 'М').trim().charAt(0).toUpperCase())}</span>
+                            <div>
+                                <div class="cart-shop-name">${escHtml(group.shop_name)}</div>
+                                ${ratingHtml}
+                            </div>
+                        </div>
+                        <div class="cart-shop-total">${groupTotal.toLocaleString('ru-RU')} ₽</div>
+                    </header>
+                    <div class="cart-shop-items">${itemsHtml}</div>
+                    ${groupSaving > 0 ? `<div class="cart-shop-saving"><span>Экономия</span><strong>${groupSaving.toLocaleString('ru-RU')} ₽</strong></div>` : ''}
+                </section>`;
         }).join('');
-        container.innerHTML = groupsHtml;
     }
-    catch (err) {
-        console.error('[CART] render error:', err);
-        container.innerHTML = '<div style="padding:20px;color:red;">Ошибка отрисовки: ' + (err && err.message) + '</div>';
+    catch (error) {
+        console.error('[CART] render error:', error);
+        container.innerHTML = '<div class="nv-inline-error">Не удалось показать корзину. Обновите страницу.</div>';
     }
+
     const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
     const oldTotal = cart.reduce((sum, item) => sum + (Number(item.previous_price) || Number(item.price) || 0) * (Number(item.qty) || 1), 0);
-    const totalSaving = Math.max(0, oldTotal - total);
+    const saving = Math.max(0, oldTotal - total);
     const shopCount = Object.keys(groups).length;
-    const totalEl = document.getElementById('cartTotal');
-    if (totalEl)
-        totalEl.style.display = 'block';
-    const totalPriceEl = document.getElementById('cartTotalPrice');
-    if (totalPriceEl)
-        totalPriceEl.innerText = total.toLocaleString() + ' ₽';
-    const staleTotalSaving = document.getElementById('cartTotalSaving');
-    if (staleTotalSaving)
-        staleTotalSaving.remove();
-    // Проверка: есть ли в корзине позиции с qty > stock
+
+    const totalElement = document.getElementById('cartTotal');
+    if (totalElement)
+        totalElement.style.display = 'block';
+    const totalPriceElement = document.getElementById('cartTotalPrice');
+    if (totalPriceElement)
+        totalPriceElement.textContent = `${total.toLocaleString('ru-RU')} ₽`;
+    const itemsElement = document.getElementById('cartSummaryItems');
+    if (itemsElement)
+        itemsElement.textContent = String(totalQuantity);
+    const shopsElement = document.getElementById('cartSummaryShops');
+    if (shopsElement)
+        shopsElement.textContent = String(shopCount);
+    const savingRow = document.getElementById('cartTotalSavingRow');
+    const savingElement = document.getElementById('cartTotalSaving');
+    if (savingRow)
+        savingRow.hidden = saving <= 0;
+    if (savingElement)
+        savingElement.textContent = `${saving.toLocaleString('ru-RU')} ₽`;
+
     const overstockItems = cart.filter(item => {
-        const fresh = (window._catalog || []).find(p => String(p.id) === String(item.product_id));
-        if (!fresh)
+        const freshProduct = (window._catalog || []).find(product => String(product.id) === String(item.product_id));
+        if (!freshProduct)
             return false;
-        const availability = getVariantAvailability(fresh, item.size, item.color);
-        const maxQty = availability.ok ? availability.maxQty : 0;
-        return (Number(item.qty) || 0) > maxQty;
+        const availability = getVariantAvailability(freshProduct, item.size, item.color);
+        return (Number(item.qty) || 0) > (availability.ok ? availability.maxQty : 0);
     });
-    const hasOverstock = overstockItems.length > 0;
-    const openOrderBtn = document.getElementById('openOrderBtn');
-    if (openOrderBtn) {
-        openOrderBtn.disabled = hasOverstock;
-        if (hasOverstock) {
-            openOrderBtn.textContent = 'Уменьшите количество товара';
-        }
-        else {
-            openOrderBtn.textContent = shopCount > 1 ? `Оформить заказы (${shopCount} магазина)` : 'Оформить заказ';
-        }
+    const openOrderButton = document.getElementById('openOrderBtn');
+    if (openOrderButton) {
+        openOrderButton.disabled = overstockItems.length > 0;
+        openOrderButton.textContent = overstockItems.length > 0
+            ? 'Проверьте количество товаров'
+            : shopCount > 1
+                ? `Оформить заказы · ${shopCount} магазина`
+                : 'Оформить заказ';
     }
+
+    if (window.renderLucide)
+        window.renderLucide();
 }
 function openCartProduct(index) {
     const cartItem = cart[index];
@@ -5807,28 +5825,24 @@ function changeQty(index, delta) {
         saveCart();
         return;
     }
-    // Удаление (через иконку корзины) — отдельный спец-сигнал
+
     if (delta === -999) {
+        const removedName = item.name || 'Товар';
         cart.splice(index, 1);
+        saveCart();
+        updateCartBadge();
         renderCart();
-        updateCartBadge();
-        saveCart();
-        const total = cart.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
-        const el = document.getElementById('cartTotalPrice');
-        if (el)
-            el.innerText = total.toLocaleString() + ' ₽';
+        if (window.hapticImpact)
+            window.hapticImpact('light');
+        showToast(`${removedName} удалён из корзины`);
         return;
     }
-    const newQty = item.qty + delta;
-    // Нижняя граница — 1. Не даём упасть в 0 / удалить кнопкой «−»
-    if (newQty < 1) {
-        updateCartBadge();
-        saveCart();
+
+    const currentQty = Number(item.qty) || 1;
+    const nextQty = currentQty + delta;
+    if (nextQty < 1)
         return;
-    }
-    // Верхнюю границу проверяем ТОЛЬКО при увеличении (delta > 0),
-    // чтобы пользователь всегда мог уменьшить qty,
-    // даже если оно превышает текущий stock (например после смены размера)
+
     if (delta > 0) {
         const fresh = getCatalogProduct(item.product_id);
         const availability = getVariantAvailability(fresh, item.size, item.color);
@@ -5845,161 +5859,170 @@ function changeQty(index, delta) {
                 return sum;
             return sum + (Number(candidate.qty) || 0);
         }, 0);
-        if (otherQtyInScope + newQty > availability.maxQty) {
+        if (otherQtyInScope + nextQty > availability.maxQty) {
             showToast(`Доступно только ${availability.maxQty} шт.`);
             return;
         }
     }
-    item.qty = newQty;
-    renderCart(); // перерисуем — обновятся и кнопки disabled, и сумма группы
-    updateCartBadge();
+
+    item.qty = nextQty;
     saveCart();
-    const total = cart.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
-    const el = document.getElementById('cartTotalPrice');
-    if (el)
-        el.innerText = total.toLocaleString() + ' ₽';
+    updateCartBadge();
+    renderCart();
+    if (window.hapticSelection)
+        window.hapticSelection();
 }
 // ===== ЗАКАЗ =====
 // Текущий выбранный способ доставки
 let selectedDeliveryMethod = 'pickup';
 let pickupShopsCache = []; // [{seller_id, shop_name, pickup_city, pickup_address, available}]
 function selectDeliveryMethod(method) {
-    var _a;
-    selectedDeliveryMethod = method;
-    document.body.classList.toggle('delivery-pickup-mode', method === 'pickup');
-    document.body.classList.toggle('delivery-ozon-mode', method === 'ozon');
-    document.querySelectorAll('.delivery-tab').forEach(t => {
-        t.classList.toggle('active', t.dataset.method === method);
+    selectedDeliveryMethod = method === 'ozon' ? 'ozon' : 'pickup';
+    document.body.classList.toggle('delivery-pickup-mode', selectedDeliveryMethod === 'pickup');
+    document.body.classList.toggle('delivery-ozon-mode', selectedDeliveryMethod === 'ozon');
+    document.querySelectorAll('.delivery-tab').forEach(tab => {
+        const active = tab.dataset.method === selectedDeliveryMethod;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.tabIndex = active ? 0 : -1;
     });
-    const pickupEl = document.getElementById('pickupContent');
-    const ozonEl = document.getElementById('ozonContent');
-    if (pickupEl)
-        pickupEl.style.display = method === 'pickup' ? 'block' : 'none';
-    if (ozonEl)
-        ozonEl.style.display = method === 'ozon' ? 'block' : 'none';
-    updateSubmitButtonState();
-    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
-        window.lucide.createIcons();
+    const pickupElement = document.getElementById('pickupContent');
+    const ozonElement = document.getElementById('ozonContent');
+    if (pickupElement) {
+        pickupElement.style.display = selectedDeliveryMethod === 'pickup' ? 'block' : 'none';
+        pickupElement.hidden = selectedDeliveryMethod !== 'pickup';
     }
+    if (ozonElement) {
+        ozonElement.style.display = selectedDeliveryMethod === 'ozon' ? 'block' : 'none';
+        ozonElement.hidden = selectedDeliveryMethod !== 'ozon';
+    }
+    updateSubmitButtonState();
+    if (window.hapticSelection)
+        window.hapticSelection();
+    if (window.renderLucide)
+        window.renderLucide();
 }
-async function populatePickupShops() {
+function populatePickupShops() {
     const container = document.getElementById('pickupShopsList');
     if (!container)
         return;
-    container.innerHTML = '<div style="padding:14px;color:var(--text-secondary);font-size:13px;">Загрузка точек самовывоза...</div>';
+    container.innerHTML = '<div class="nv-inline-loading"><span></span>Загрузка точек самовывоза</div>';
     pickupShopsCache = [];
     try {
-        const productIds = cart.map(i => i.product_id || i.id).filter(Boolean);
+        const productIds = cart.map(item => item.product_id || item.id).filter(Boolean);
         if (!productIds.length) {
             container.innerHTML = '';
             return;
         }
         const catalogById = new Map((window._catalog || []).map(product => [String(product.id), product]));
-        const data = productIds
-            .map(productId => catalogById.get(String(productId)))
-            .filter(Boolean);
         const seen = new Set();
         const shops = [];
-        data.forEach(p => {
-            const s = p.sellers;
-            if (!s || seen.has(s.id))
-                return;
-            seen.add(s.id);
-            const addr = (s.pickup_address || '').trim();
-            shops.push({
-                seller_id: s.id,
-                shop_name: s.shop_name || 'Магазин',
-                pickup_city: s.pickup_city || '',
-                pickup_address: addr,
-                available: !!addr,
+        productIds
+            .map(productId => catalogById.get(String(productId)))
+            .filter(Boolean)
+            .forEach(product => {
+                const seller = product.sellers;
+                if (!seller || seen.has(seller.id))
+                    return;
+                seen.add(seller.id);
+                const address = String(seller.pickup_address || '').trim();
+                shops.push({
+                    seller_id: seller.id,
+                    shop_name: seller.shop_name || 'Магазин',
+                    pickup_city: seller.pickup_city || '',
+                    pickup_address: address,
+                    available: Boolean(address)
+                });
             });
-        });
         pickupShopsCache = shops;
         if (!shops.length) {
-            container.innerHTML = '<div style="padding:14px;color:var(--text-secondary);font-size:13px;">Не удалось загрузить точки самовывоза.</div>';
+            container.innerHTML = '<div class="nv-inline-error">Не удалось загрузить точки самовывоза.</div>';
+            updateSubmitButtonState();
             return;
         }
-        container.innerHTML = shops.map(s => {
-            if (s.available) {
-                const cityPart = s.pickup_city ? escHtml(s.pickup_city) + ', ' : '';
-                return `
-                            <div class="pickup-shop-card">
-                                <div class="pickup-shop-name">${escHtml(s.shop_name)}</div>
-                                <div class="pickup-shop-addr"><i data-lucide="map-pin" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;"></i>${cityPart}${escHtml(s.pickup_address)}</div>
-                            </div>`;
-            }
-            else {
-                return `
-                            <div class="pickup-shop-card unavailable">
-                                <div class="pickup-shop-name">${escHtml(s.shop_name)}</div>
-                                <div class="pickup-shop-warn">Самовывоз недоступен — выберите «Доставка по России»</div>
-                            </div>`;
-            }
+        container.innerHTML = shops.map(shop => {
+            const city = shop.pickup_city ? `${escHtml(shop.pickup_city)}, ` : '';
+            return `
+                <div class="pickup-shop-card ${shop.available ? '' : 'unavailable'}">
+                    <span class="pickup-shop-icon"><i data-lucide="${shop.available ? 'map-pin' : 'circle-alert'}" aria-hidden="true"></i></span>
+                    <div class="pickup-shop-copy">
+                        <div class="pickup-shop-name">${escHtml(shop.shop_name)}</div>
+                        ${shop.available
+                            ? `<div class="pickup-shop-addr">${city}${escHtml(shop.pickup_address)}</div>`
+                            : '<div class="pickup-shop-warn">У магазина не указан адрес самовывоза</div>'}
+                    </div>
+                    <span class="pickup-shop-state">${shop.available ? 'Доступно' : 'Недоступно'}</span>
+                </div>`;
         }).join('');
         updateSubmitButtonState();
+        if (window.renderLucide)
+            window.renderLucide();
     }
-    catch (e) {
-        console.error('populatePickupShops error:', e);
-        container.innerHTML = '<div style="padding:14px;color:#d65c5c;font-size:13px;">Ошибка загрузки. Обновите страницу.</div>';
+    catch (error) {
+        console.error('populatePickupShops error:', error);
+        container.innerHTML = '<div class="nv-inline-error">Ошибка загрузки. Обновите страницу.</div>';
+        updateSubmitButtonState();
     }
 }
 function updateSubmitButtonState() {
-    const btn = document.querySelector('.order-submit');
-    if (!btn)
+    const button = document.querySelector('.order-submit');
+    if (!button)
         return;
     if (selectedDeliveryMethod === 'pickup') {
-        const ok = pickupShopsCache.length > 0 && pickupShopsCache.every(s => s.available);
-        btn.disabled = !ok;
-        btn.textContent = ok ? 'Подтвердить самовывоз' : 'Самовывоз недоступен';
+        const available = pickupShopsCache.length > 0 && pickupShopsCache.every(shop => shop.available);
+        button.disabled = !available;
+        button.textContent = available ? 'Подтвердить самовывоз' : 'Самовывоз недоступен';
+        return;
     }
-    else {
-        btn.disabled = false;
-        btn.textContent = 'Оформить доставку';
-    }
+    button.disabled = false;
+    button.textContent = 'Оформить доставку';
 }
 function renderCheckoutSummary() {
     const summary = document.getElementById('orderSummary');
     if (!summary)
         return;
     const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
+    const shopCount = new Set(cart.map(item => String(item.seller_id || item.shop_name || 'shop'))).size;
     summary.innerHTML = `
-                <div class="order-summary-title">Ваш заказ</div>
-                <div class="checkout-summary-list">
-                    ${cart.map(item => {
-        const qty = Number(item.qty) || 1;
-        const unitPrice = Number(item.price) || 0;
-        const lineTotal = unitPrice * qty;
-        const photoUrl = safeHttpsUrl(item.photo);
-        const variantParts = [
-            item.size ? `Размер ${escHtml(String(item.size))}` : '',
-            item.color ? `Цвет ${escHtml(String(item.color))}` : '',
-            `${qty} шт.`
-        ].filter(Boolean);
-        const productTitle = [item.brand, item.name].filter(Boolean).join(' · ') || 'Товар';
-        return `
-                            <div class="checkout-summary-card">
-                                <div class="checkout-summary-photo">
-                                    ${photoUrl
-            ? `<img src="${escHtml(photoUrl)}" alt="${escHtml(item.name || 'Товар')}">`
-            : '<i data-lucide="image"></i>'}
-                                </div>
-                                <div class="checkout-summary-content">
-                                    <div class="checkout-summary-shop">${escHtml(item.shop_name || 'Магазин')}</div>
-                                    <div class="checkout-summary-name">${escHtml(productTitle)}</div>
-                                    <div class="checkout-summary-variant">${variantParts.join(' · ')}</div>
-                                    <div class="checkout-summary-price-row">
-                                        <span>${unitPrice.toLocaleString('ru-RU')} ₽ × ${qty}</span>
-                                        <strong>${lineTotal.toLocaleString('ru-RU')} ₽</strong>
-                                    </div>
-                                </div>
-                            </div>`;
-    }).join('')}
-                </div>
-                <div class="order-summary-total">
-                    <span>Итого</span>
-                    <span>${total.toLocaleString('ru-RU')} ₽</span>
-                </div>
-            `;
+        <div class="checkout-summary-list">
+            ${cart.map(item => {
+                const qty = Number(item.qty) || 1;
+                const unitPrice = Number(item.price) || 0;
+                const lineTotal = unitPrice * qty;
+                const photoUrl = safeHttpsUrl(item.photo || (Array.isArray(item.photos) ? item.photos[0] : null));
+                const variants = [
+                    item.size ? `Размер ${escHtml(String(item.size))}` : '',
+                    item.color ? `Цвет ${escHtml(String(item.color))}` : '',
+                    `${qty} шт.`
+                ].filter(Boolean);
+                const title = [item.brand, item.name].filter(Boolean).join(' · ') || 'Товар';
+                return `
+                    <article class="checkout-summary-card">
+                        <div class="checkout-summary-photo">
+                            ${photoUrl
+                                ? `<img src="${escHtml(photoUrl)}" alt="${escHtml(item.name || 'Товар')}">`
+                                : '<i data-lucide="image" aria-hidden="true"></i>'}
+                        </div>
+                        <div class="checkout-summary-content">
+                            <div class="checkout-summary-shop">${escHtml(item.shop_name || 'Магазин')}</div>
+                            <div class="checkout-summary-name">${escHtml(title)}</div>
+                            <div class="checkout-summary-variant">${variants.join(' · ')}</div>
+                            <div class="checkout-summary-price-row">
+                                <span>${unitPrice.toLocaleString('ru-RU')} ₽ × ${qty}</span>
+                                <strong>${lineTotal.toLocaleString('ru-RU')} ₽</strong>
+                            </div>
+                        </div>
+                    </article>`;
+            }).join('')}
+        </div>
+        <div class="checkout-summary-meta">
+            <span>${cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0)} ${getRussianItemWord(cart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0))}</span>
+            <span>${shopCount} ${shopCount === 1 ? 'магазин' : shopCount >= 2 && shopCount <= 4 ? 'магазина' : 'магазинов'}</span>
+        </div>
+        <div class="order-summary-total">
+            <span>Итого</span>
+            <strong>${total.toLocaleString('ru-RU')} ₽</strong>
+        </div>`;
     if (window.renderLucide)
         window.renderLucide();
 }
@@ -6101,6 +6124,8 @@ function attachPhoneMask() {
     });
 }
 function showOrderSuccess(result, deliveryInfo) {
+    if (window.hapticNotification)
+        window.hapticNotification('success');
     const orders = result.orders || [];
     const multi = orders.length > 1;
     // Подзаголовок
@@ -6178,8 +6203,12 @@ function showOrderSuccess(result, deliveryInfo) {
             el.style.display = 'none';
     });
     const screen = document.getElementById('orderSuccessPage');
-    if (screen)
+    if (screen) {
+        screen.classList.remove('is-visible');
         screen.style.display = 'block';
+        void screen.offsetWidth;
+        screen.classList.add('is-visible');
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (window.renderLucide)
         window.renderLucide();

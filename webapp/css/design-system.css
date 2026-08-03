@@ -142,8 +142,6 @@ body {
 .home-pick-btn,
 .primary-btn,
 .buy-btn,
-.checkout-btn,
-.order-submit-btn,
 #cart-toast-btn {
     background: linear-gradient(135deg,
         color-mix(in srgb, var(--button) 91%, white 9%),

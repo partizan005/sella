@@ -8,8 +8,6 @@ body.theme-neutral #app,
 body.theme-neutral .page-content,
 body.theme-neutral .home-page,
 body.theme-neutral .search-page,
-body.theme-neutral .cart-page,
-body.theme-neutral .order-page,
 body.theme-neutral .order-history-page,
 body.theme-neutral .profile-page {
     background-color: #F7F8FC !important;
@@ -26,10 +24,6 @@ body.theme-neutral .buyer-topbar {
     background: transparent;
 }
 
-body.theme-neutral .cart-shop-group,
-body.theme-neutral .cart-total,
-body.theme-neutral .order-summary,
-body.theme-neutral .os-section,
 body.theme-neutral .profile-card,
 body.theme-neutral .order-history-card,
 body.theme-neutral .modal-content,
@@ -41,33 +35,28 @@ body.theme-neutral .filter-modal {
 }
 
 body.theme-neutral .cat-card-img,
-body.theme-neutral .cart-photo,
 body.theme-neutral .shop-logo,
 body.theme-neutral .store-avatar {
     background: #EEF0F5 !important;
 }
 
-body.theme-neutral input,
-body.theme-neutral textarea,
-body.theme-neutral select,
+body.theme-neutral input:not(.order-input),
+body.theme-neutral textarea:not(.order-input),
+body.theme-neutral select:not(.order-input),
 body.theme-neutral .form-input,
-body.theme-neutral .form-select,
-body.theme-neutral .cart-variant-select {
+body.theme-neutral .form-select {
     color: #1C1F33 !important;
     background: #F2F4F8 !important;
     border-color: #E2E5ED !important;
 }
 
-body.theme-neutral input::placeholder,
-body.theme-neutral textarea::placeholder {
+body.theme-neutral input:not(.order-input)::placeholder,
+body.theme-neutral textarea:not(.order-input)::placeholder {
     color: #969CAC !important;
 }
 
 body.theme-neutral .primary-btn,
 body.theme-neutral .buy-btn,
-body.theme-neutral .checkout-btn,
-body.theme-neutral .order-submit-btn,
-body.theme-neutral .os-btn-primary,
 body.theme-neutral #cart-toast-btn {
     color: #FFFFFF !important;
     background: linear-gradient(145deg, #292E50, #1C1F33) !important;
