@@ -319,28 +319,43 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/final-interface.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.23.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.23.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/buyer-ui-reset.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/home-refinement.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/catalog-product-refinement.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/catalog-card-consistency.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/checkout-profile-refinement.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/buyer-final-pass.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/final-interface.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/home-categories-accordion.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/no-liquid-glass.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.24.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.24.0">
 <script>
-// Применяем тему ДО рендера — без белой вспышки
+// Применяем тему ДО рендера — без белой вспышки.
 (function () {
+    var mode = 'light';
     var t = 'theme-neutral';
     try {
-        t = localStorage.getItem('nevo_theme') || t;
+        mode = localStorage.getItem('nevo_theme_mode') || '';
+        if (!mode) {
+            mode = localStorage.getItem('nevo_theme') === 'theme-dark-premium' ? 'dark' : 'light';
+        }
+        if (mode === 'system') {
+            var telegramScheme = window.Telegram && window.Telegram.WebApp
+                ? window.Telegram.WebApp.colorScheme
+                : '';
+            var prefersDark = telegramScheme
+                ? telegramScheme === 'dark'
+                : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            t = prefersDark ? 'theme-dark-premium' : 'theme-neutral';
+        } else {
+            t = mode === 'dark' ? 'theme-dark-premium' : 'theme-neutral';
+        }
     }
     catch (_) { }
     document.documentElement.setAttribute('data-theme-init', t);
@@ -365,7 +380,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.23.0-compact-profile">
+<body class="theme-neutral" data-ui-freeze="3B.4B.16" data-build="3C.24.0-native-settings">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -907,7 +922,7 @@
     </div>
 
     <div id="profileSuperAdminBlock" class="profile-v2-section" style="display:none;">
-        <div class="profile-v2-section-label">Управление платформой</div>
+        <div class="profile-v2-section-label">NEVO</div>
         <div class="profile-card profile-v2-list-card">
             <button class="profile-v2-row" type="button" onclick="openSellerLink('superadmin')">
                 <span class="profile-v2-row-left">
@@ -915,8 +930,8 @@
                         <i data-lucide="shield-check" class="lucide-action"></i>
                     </span>
                     <span class="profile-v2-row-copy">
-                        <strong>Супер Админ</strong>
-                        <small>Продавцы, заказы и аудит</small>
+                        <strong>Управление платформой</strong>
+                        <small>Продавцы, заказы и безопасность</small>
                     </span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
@@ -925,32 +940,29 @@
     </div>
 
     <section class="profile-v2-section profile-v2-settings">
-        <div class="profile-v2-section-label">Приложение</div>
+        <div class="profile-v2-section-label">Настройки</div>
         <div class="profile-card profile-v2-list-card profile-v2-compact-list">
-            <div class="profile-v2-row profile-v2-row-static">
+            <button class="profile-v2-row" type="button" onclick="openThemeAppearanceSheet()" aria-haspopup="dialog" aria-controls="themeAppearanceOverlay">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon">
-                        <i data-lucide="moon" class="lucide-action" id="themeToggleIcon"></i>
+                        <i data-lucide="palette" class="lucide-action" id="themeToggleIcon"></i>
                     </span>
                     <span class="profile-v2-row-copy">
-                        <strong id="themeToggleText">Светлая тема</strong>
+                        <strong>Оформление</strong>
                     </span>
                 </span>
-                <label class="theme-toggle" aria-label="Переключить тему">
-                    <input type="checkbox" id="themeToggleInput" onchange="toggleTheme(this.checked)">
-                    <span class="theme-toggle-track"></span>
-                    <span class="theme-toggle-thumb">
-                        <i id="themeThumbIcon" data-lucide="sun" class="lucide-xs"></i>
-                    </span>
-                </label>
-            </div>
+                <span class="profile-v2-row-trailing">
+                    <span id="themeAppearanceValue">Светлое</span>
+                    <span class="profile-v2-row-arrow">›</span>
+                </span>
+            </button>
 
             <div class="profile-v2-divider profile-v2-home-divider"></div>
 
             <button class="profile-v2-row" id="addToHomeRow" type="button" onclick="addToHomeScreen()" style="display:none;">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon"><i data-lucide="smartphone" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>На экран телефона</strong></span>
+                    <span class="profile-v2-row-copy"><strong>Добавить на экран «Домой»</strong></span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
             </button>
@@ -963,7 +975,7 @@
             <button class="profile-v2-row" type="button" onclick="openReturns()">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon"><i data-lucide="refresh-ccw" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Возврат и обмен</strong></span>
+                    <span class="profile-v2-row-copy"><strong>Помощь с заказом</strong><small>Возврат, обмен и доставка</small></span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
             </button>
@@ -973,7 +985,7 @@
             <button class="profile-v2-row" type="button" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
                 <span class="profile-v2-row-left">
                     <span class="profile-v2-row-icon"><i data-lucide="message-square" class="lucide-action"></i></span>
-                    <span class="profile-v2-row-copy"><strong>Поддержка</strong></span>
+                    <span class="profile-v2-row-copy"><strong>Поддержка</strong><small>Мы всегда на связи</small></span>
                 </span>
                 <span class="profile-v2-row-arrow">›</span>
             </button>
@@ -983,7 +995,7 @@
     <div class="profile-v2-footer">
         <span>NEVO</span>
         <span class="profile-v2-footer-dot"></span>
-        <span>Версия 3C.23.0</span>
+        <span>Версия 3C.24.0</span>
     </div>
 </div>
 <!-- СТРАНИЦА ЗАКАЗОВ -->
@@ -1333,6 +1345,38 @@
         </div>
 
 
+        <div class="theme-appearance-overlay" id="themeAppearanceOverlay" aria-hidden="true" onclick="handleThemeAppearanceBackdrop(event)">
+            <section class="theme-appearance-sheet" role="dialog" aria-modal="true" aria-labelledby="themeAppearanceTitle">
+                <div class="theme-appearance-handle" aria-hidden="true"></div>
+                <header class="theme-appearance-header">
+                    <div>
+                        <div class="theme-appearance-eyebrow">Настройки</div>
+                        <h2 id="themeAppearanceTitle">Оформление</h2>
+                    </div>
+                    <button class="theme-appearance-close" type="button" onclick="closeThemeAppearanceSheet()" aria-label="Закрыть">
+                        <i data-lucide="x"></i>
+                    </button>
+                </header>
+                <div class="theme-appearance-options" role="radiogroup" aria-label="Тема приложения">
+                    <button class="theme-appearance-option" type="button" data-theme-mode="system" onclick="setThemeAppearance('system')" role="radio" aria-checked="false">
+                        <span class="theme-appearance-option-icon"><i data-lucide="smartphone"></i></span>
+                        <span class="theme-appearance-option-copy"><strong>Как в Telegram</strong><small>Следовать системной теме</small></span>
+                        <span class="theme-appearance-check"><i data-lucide="check"></i></span>
+                    </button>
+                    <button class="theme-appearance-option" type="button" data-theme-mode="light" onclick="setThemeAppearance('light')" role="radio" aria-checked="false">
+                        <span class="theme-appearance-option-icon"><i data-lucide="sun"></i></span>
+                        <span class="theme-appearance-option-copy"><strong>Светлое</strong><small>Светлый фон и мягкий контраст</small></span>
+                        <span class="theme-appearance-check"><i data-lucide="check"></i></span>
+                    </button>
+                    <button class="theme-appearance-option" type="button" data-theme-mode="dark" onclick="setThemeAppearance('dark')" role="radio" aria-checked="false">
+                        <span class="theme-appearance-option-icon"><i data-lucide="moon"></i></span>
+                        <span class="theme-appearance-option-copy"><strong>Тёмное</strong><small>Комфортно при слабом освещении</small></span>
+                        <span class="theme-appearance-check"><i data-lucide="check"></i></span>
+                    </button>
+                </div>
+            </section>
+        </div>
+
         <div class="all-categories-overlay" id="allCategoriesOverlay" aria-hidden="true" onclick="handleAllCategoriesBackdrop(event)">
             <section class="all-categories-sheet" role="dialog" aria-modal="true" aria-labelledby="allCategoriesTitle">
                 <div class="all-categories-handle" aria-hidden="true"></div>
@@ -1405,14 +1449,14 @@
             </button>
         </div>
 
-    <script src="./js/config.js?v=3C.23.0"></script>
-<script src="./js/security.js?v=3C.23.0"></script>
-<script src="./js/api-client.js?v=3C.23.0"></script>
-<script src="./js/telegram-auth.js?v=3C.23.0"></script>
-<script src="./js/runtime-stability.js?v=3C.23.0"></script>
-<script src="./js/nevo-icons.js?v=3C.23.0"></script>
-<script src="./js/storage-migrations.js?v=3C.23.0"></script>
-<script src="./js/marketplace-app.js?v=3C.23.0"></script>
+    <script src="./js/config.js?v=3C.24.0"></script>
+<script src="./js/security.js?v=3C.24.0"></script>
+<script src="./js/api-client.js?v=3C.24.0"></script>
+<script src="./js/telegram-auth.js?v=3C.24.0"></script>
+<script src="./js/runtime-stability.js?v=3C.24.0"></script>
+<script src="./js/nevo-icons.js?v=3C.24.0"></script>
+<script src="./js/storage-migrations.js?v=3C.24.0"></script>
+<script src="./js/marketplace-app.js?v=3C.24.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

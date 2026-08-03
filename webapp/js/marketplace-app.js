@@ -2054,7 +2054,7 @@ function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
 let _favPrevPage = null;
 function openSellerLink(type) {
     const seller = window._currentSellerProfile;
-    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.23.0';
+    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.24.0';
     let url = '';
     if (type === 'admin')
         url = `${base}&tab=dashboard`;
@@ -2079,7 +2079,7 @@ function openSellerLink(type) {
     else if (type === 'add')
         url = `${base}&tab=products&action=add-product`;
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.23.0';
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.24.0';
     if (url)
         window.location.href = url;
 }
@@ -2420,45 +2420,119 @@ function openCategory(type) {
 // ===== ТЕМА =====
 const SUN_ICON = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>`;
 const MOON_ICON = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
-function _updateThemeToggleUI(isDark) {
-    const input = document.getElementById('themeToggleInput');
-    const text = document.getElementById('themeToggleText');
-    const labelIcon = document.getElementById('themeToggleIcon');
-    const thumbIcon = document.getElementById('themeThumbIcon');
-    if (input)
-        input.checked = isDark;
-    if (text)
-        text.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
-    if (labelIcon)
-        labelIcon.innerHTML = isDark ? MOON_ICON : SUN_ICON;
-    if (thumbIcon)
-        thumbIcon.innerHTML = isDark ? MOON_ICON : SUN_ICON;
-}
-function applyTheme(theme) {
-    let saved = theme || 'theme-neutral';
+function getThemeAppearanceMode() {
     try {
-        if (!theme)
-            saved = localStorage.getItem('nevo_theme') || saved;
-        else
-            localStorage.setItem('nevo_theme', saved);
+        const savedMode = localStorage.getItem('nevo_theme_mode');
+        if (['system', 'light', 'dark'].includes(savedMode))
+            return savedMode;
+        return localStorage.getItem('nevo_theme') === 'theme-dark-premium' ? 'dark' : 'light';
+    }
+    catch (_) {
+        return 'light';
+    }
+}
+function resolveThemeAppearance(mode) {
+    if (mode === 'system') {
+        const telegramScheme = window.Telegram && window.Telegram.WebApp
+            ? window.Telegram.WebApp.colorScheme
+            : '';
+        const prefersDark = telegramScheme
+            ? telegramScheme === 'dark'
+            : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        return prefersDark ? 'theme-dark-premium' : 'theme-neutral';
+    }
+    return mode === 'dark' ? 'theme-dark-premium' : 'theme-neutral';
+}
+function updateThemeAppearanceUI(mode, resolvedTheme) {
+    const value = document.getElementById('themeAppearanceValue');
+    const labelIcon = document.getElementById('themeToggleIcon');
+    const labels = { system: 'Как в Telegram', light: 'Светлое', dark: 'Тёмное' };
+    if (value)
+        value.textContent = labels[mode] || labels.light;
+    if (labelIcon)
+        labelIcon.innerHTML = resolvedTheme === 'theme-dark-premium' ? MOON_ICON : SUN_ICON;
+    document.querySelectorAll('[data-theme-mode]').forEach(option => {
+        const active = option.getAttribute('data-theme-mode') === mode;
+        option.classList.toggle('is-active', active);
+        option.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+}
+function applyTheme(themeOrMode) {
+    let mode = getThemeAppearanceMode();
+    if (themeOrMode === 'theme-dark-premium' || themeOrMode === 'dark')
+        mode = 'dark';
+    else if (themeOrMode === 'theme-neutral' || themeOrMode === 'light')
+        mode = 'light';
+    else if (themeOrMode === 'system')
+        mode = 'system';
+    const resolvedTheme = resolveThemeAppearance(mode);
+    try {
+        localStorage.setItem('nevo_theme_mode', mode);
+        localStorage.setItem('nevo_theme', resolvedTheme);
     }
     catch (error) {
         console.warn('[theme] local storage unavailable:', error);
     }
     document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
-    document.body.classList.add(saved);
-    _updateThemeToggleUI(saved === 'theme-dark-premium');
+    document.body.classList.add(resolvedTheme);
+    updateThemeAppearanceUI(mode, resolvedTheme);
 }
 function toggleTheme(isDark) {
-    applyTheme(isDark ? 'theme-dark-premium' : 'theme-neutral');
+    applyTheme(isDark ? 'dark' : 'light');
 }
 function renderThemePicker() {
-    let saved = 'theme-neutral';
-    try {
-        saved = localStorage.getItem('nevo_theme') || saved;
-    }
-    catch (_) { }
-    _updateThemeToggleUI(saved === 'theme-dark-premium');
+    const mode = getThemeAppearanceMode();
+    updateThemeAppearanceUI(mode, resolveThemeAppearance(mode));
+}
+function openThemeAppearanceSheet() {
+    const overlay = document.getElementById('themeAppearanceOverlay');
+    if (!overlay)
+        return;
+    renderThemePicker();
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('theme-appearance-open');
+    if (window.NevoHaptics)
+        window.NevoHaptics.selection();
+    if (window.lucide)
+        window.lucide.createIcons();
+}
+function closeThemeAppearanceSheet() {
+    const overlay = document.getElementById('themeAppearanceOverlay');
+    if (!overlay)
+        return;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('theme-appearance-open');
+}
+function handleThemeAppearanceBackdrop(event) {
+    if (event && event.target === event.currentTarget)
+        closeThemeAppearanceSheet();
+}
+function setThemeAppearance(mode) {
+    if (!['system', 'light', 'dark'].includes(mode))
+        return;
+    applyTheme(mode);
+    if (window.NevoHaptics)
+        window.NevoHaptics.selection();
+    window.setTimeout(closeThemeAppearanceSheet, 120);
+}
+if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.onEvent === 'function') {
+    window.Telegram.WebApp.onEvent('themeChanged', () => {
+        if (getThemeAppearanceMode() === 'system')
+            applyTheme('system');
+    });
+}
+if (window.matchMedia) {
+    const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleSystemThemeChange = () => {
+        if (getThemeAppearanceMode() === 'system')
+            applyTheme('system');
+    };
+    if (typeof systemThemeQuery.addEventListener === 'function')
+        systemThemeQuery.addEventListener('change', handleSystemThemeChange);
+    else if (typeof systemThemeQuery.addListener === 'function')
+        systemThemeQuery.addListener(handleSystemThemeChange);
 }
 syncBottomNavState('homePage');
 // Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
