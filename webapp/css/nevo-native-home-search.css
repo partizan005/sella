@@ -839,12 +839,19 @@ body.theme-dark-premium .home-favorite-btn {
 }
 
 body.nevo-native-app .home-favorite-btn.active {
-    color: #f04455;
+    border-color: color-mix(in srgb, var(--nv-favorite) 34%, transparent);
+    color: var(--nv-favorite);
+    background: var(--nv-favorite-soft);
 }
 
 body.nevo-native-app .home-favorite-btn svg {
     width: 16px;
     height: 16px;
+}
+
+body.nevo-native-app .home-favorite-btn.active svg {
+    fill: var(--nv-favorite);
+    stroke: var(--nv-favorite);
 }
 
 body.nevo-native-app .home-discount-badge {
@@ -1096,13 +1103,18 @@ body.nevo-native-app .search-result-favorite {
 }
 
 body.nevo-native-app .search-result-favorite.active {
-    color: #f04455;
-    background: rgba(240, 68, 85, 0.10);
+    color: var(--nv-favorite);
+    background: var(--nv-favorite-soft);
 }
 
 body.nevo-native-app .search-result-favorite svg {
     width: 16px;
     height: 16px;
+}
+
+body.nevo-native-app .search-result-favorite.active svg {
+    fill: var(--nv-favorite);
+    stroke: var(--nv-favorite);
 }
 
 body.nevo-native-app .search-result-chevron {

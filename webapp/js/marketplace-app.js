@@ -341,12 +341,14 @@ function refreshFavoriteControls(productId) {
         if (button.classList.contains('fav-btn') || button.classList.contains('home-favorite-btn') || button.classList.contains('search-result-favorite')) {
             button.classList.toggle('active', active);
             button.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
+            button.setAttribute('aria-pressed', String(active));
         }
     });
     const productButton = document.getElementById('productFavBtn');
     if (productButton && String(((_a = window._openProduct) === null || _a === void 0 ? void 0 : _a.id) || '') === id) {
         productButton.classList.toggle('active', active);
         productButton.setAttribute('aria-label', active ? 'Удалить из избранного' : 'Добавить в избранное');
+        productButton.setAttribute('aria-pressed', String(active));
     }
 }
 const favoriteMutations = new Set();
@@ -1299,6 +1301,7 @@ function updatePage(pageId) {
     }
     if (pageId === 'profilePage')
         renderOrderHistory();
+    requestAnimationFrame(resetBuyerHorizontalViewport);
 }
 function showPage(pageId) {
     updatePage(pageId);
@@ -1683,6 +1686,7 @@ function shareCurrentSellerShop() {
     shareShopBySlug(slug);
 }
 const PROFILE_ROLE_STORAGE_KEY = 'nevo_profile_role';
+const profileRoleScrollPositions = { personal: 0, shop: 0 };
 let profileSellerVerified = false;
 
 function readProfileRolePreference() {
@@ -1699,6 +1703,10 @@ function setProfileRoleTab(tab, options = {}) {
     const requested = tab === 'shop' ? 'shop' : 'personal';
     const resolved = requested === 'shop' && profileSellerVerified ? 'shop' : 'personal';
     const page = document.getElementById('profilePage');
+    const previousRole = page && page.dataset.profileRole === 'shop' ? 'shop' : 'personal';
+    const profileVisible = Boolean(page && page.style.display !== 'none');
+    if (persist && profileVisible && previousRole !== resolved)
+        profileRoleScrollPositions[previousRole] = Math.max(0, Math.round(window.scrollY || 0));
     const personalTab = document.getElementById('profilePersonalTab');
     const shopTab = document.getElementById('profileShopTab');
     const personalPane = document.getElementById('profilePersonalPane');
@@ -1728,6 +1736,11 @@ function setProfileRoleTab(tab, options = {}) {
         catch (_) { }
     }
 
+    if (persist && profileVisible && previousRole !== resolved) {
+        requestAnimationFrame(() => {
+            window.scrollTo({ left: 0, top: Number(profileRoleScrollPositions[resolved] || 0), behavior: 'auto' });
+        });
+    }
     hapticSelection();
 }
 
@@ -2822,6 +2835,8 @@ if (window.matchMedia) {
     else if (typeof systemThemeQuery.addListener === 'function')
         systemThemeQuery.addListener(handleSystemThemeChange);
 }
+installCatalogHorizontalGuard();
+resetBuyerHorizontalViewport();
 syncBottomNavState('homePage');
 // Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
 (function () {
@@ -3861,6 +3876,67 @@ function renderCategoryFilters(category, allItems, filteredCount) {
         </div>
     `;
 }
+function formatRubles(value) {
+    const number = Number(value || 0);
+    const safeNumber = Number.isFinite(number) ? Math.round(number) : 0;
+    return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(safeNumber)} ₽`;
+}
+
+function resetBuyerHorizontalViewport() {
+    const scrollingElement = document.scrollingElement || document.documentElement;
+    if (scrollingElement && scrollingElement.scrollLeft !== 0)
+        scrollingElement.scrollLeft = 0;
+    if (document.documentElement.scrollLeft !== 0)
+        document.documentElement.scrollLeft = 0;
+    if (document.body && document.body.scrollLeft !== 0)
+        document.body.scrollLeft = 0;
+    document.querySelectorAll('.native-catalog-page, .native-products-grid').forEach(element => {
+        if (element.scrollLeft !== 0)
+            element.scrollLeft = 0;
+    });
+}
+
+function installCatalogHorizontalGuard() {
+    if (window.__nevoCatalogHorizontalGuardInstalled)
+        return;
+    window.__nevoCatalogHorizontalGuardInstalled = true;
+    let tracking = false;
+    let allowHorizontalRail = false;
+    let startX = 0;
+    let startY = 0;
+    const allowedRailSelector = '.filter-chips, .filter-row, .home-picks, .nv-size-guide-scroll, .photo-slider';
+    document.addEventListener('touchstart', event => {
+        const touch = event.touches && event.touches[0];
+        const target = event.target instanceof Element ? event.target : null;
+        const catalogPage = target && target.closest('.native-catalog-page');
+        tracking = Boolean(touch && catalogPage);
+        allowHorizontalRail = Boolean(target && target.closest(allowedRailSelector));
+        if (!tracking)
+            return;
+        startX = touch.clientX;
+        startY = touch.clientY;
+    }, { passive: true });
+    document.addEventListener('touchmove', event => {
+        if (!tracking || allowHorizontalRail || !event.touches || !event.touches[0])
+            return;
+        const touch = event.touches[0];
+        const deltaX = touch.clientX - startX;
+        const deltaY = touch.clientY - startY;
+        if (Math.abs(deltaX) > Math.abs(deltaY) + 5)
+            event.preventDefault();
+    }, { passive: false });
+    const finishGesture = () => {
+        if (tracking)
+            resetBuyerHorizontalViewport();
+        tracking = false;
+        allowHorizontalRail = false;
+    };
+    document.addEventListener('touchend', finishGesture, { passive: true });
+    document.addEventListener('touchcancel', finishGesture, { passive: true });
+    window.addEventListener('resize', resetBuyerHorizontalViewport, { passive: true });
+    window.addEventListener('orientationchange', resetBuyerHorizontalViewport, { passive: true });
+}
+
 function renderCommercePhoto(item, options = {}) {
     const photo = safeHttpsUrl(item && item.photo);
     const alt = String(options.alt || (item && item.name) || 'Товар');
@@ -3902,7 +3978,7 @@ function restoreProductReturnPosition(expectedPageId) {
         return;
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-            window.scrollTo({ top: Number(saved.scrollY || 0), behavior: 'auto' });
+            window.scrollTo({ left: 0, top: Number(saved.scrollY || 0), behavior: 'auto' });
         });
     });
 }
@@ -3924,8 +4000,8 @@ function renderCatalogProductCard(item, options = {}) {
                 ${renderCommercePhoto(item)}
                 ${discount > 0 ? `<span class="discount-badge">−${discount}%</span>` : ''}
                 ${item.video_url ? '<span class="nv-catalog-video" aria-label="Есть видео"><i data-lucide="play"></i></span>' : ''}
-                ${!hasStock ? '<span class="out-of-stock-overlay">Нет в наличии</span>' : ''}
-                <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" type="button" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="${escHtml(favoriteLabel)}">
+                ${!hasStock ? '<span class="out-of-stock-overlay"><span class="out-of-stock-label">Нет в наличии</span></span>' : ''}
+                <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" type="button" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="${escHtml(favoriteLabel)}" aria-pressed="${isFavorite(item.id) ? 'true' : 'false'}">
                     <i data-lucide="heart"></i>
                 </button>
             </div>
@@ -3935,9 +4011,9 @@ function renderCatalogProductCard(item, options = {}) {
                 ${rating}
                 <div class="nv-catalog-card-footer">
                     <div class="product-price">
-                        <span>${Number(item.price || 0).toLocaleString()} ₽</span>
+                        <span>${formatRubles(item.price)}</span>
                         ${item.previous_price && Number(item.previous_price) > Number(item.price)
-                            ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
+                            ? `<span class="old-price">${formatRubles(item.previous_price)}</span>` : ''}
                     </div>
                 </div>
             </div>
@@ -4023,7 +4099,7 @@ function renderHomePicks(items) {
         const discount = computeDiscount(item.price, item.previous_price);
         const favorite = isFavorite(item.id);
         const previousPrice = Number(item.previous_price) > Number(item.price)
-            ? `<span class="home-pick-old-price">${Number(item.previous_price).toLocaleString()} ₽</span>`
+            ? `<span class="home-pick-old-price">${formatRubles(item.previous_price)}</span>`
             : '';
         return `
                     <article class="home-pick-card" onclick="openProductByCatalogIndex(${catalogIndex})">
@@ -4044,7 +4120,7 @@ function renderHomePicks(items) {
                             ${item.brand ? `<div class="home-pick-brand">${escHtml(item.brand)}</div>` : ''}
                             <div class="home-pick-name">${escHtml(item.name || 'Товар')}</div>
                             <div class="home-pick-price-row">
-                                <span class="home-pick-price">${Number(item.price).toLocaleString()} ₽</span>
+                                <span class="home-pick-price">${formatRubles(item.price)}</span>
                                 ${previousPrice}
                             </div>
                         </div>
@@ -4294,9 +4370,9 @@ function openProductDetail(product) {
     if (priceEl) {
         const _discount = computeDiscount(product.price, product.previous_price);
         priceEl.innerHTML = `
-    <span class="nv-product-current-price">${Number(product.price || 0).toLocaleString()} ₽</span>
+    <span class="nv-product-current-price">${formatRubles(product.price)}</span>
     ${product.previous_price && Number(product.previous_price) > Number(product.price)
-            ? `<span class="nv-product-old-price">${Number(product.previous_price).toLocaleString()} ₽</span>` : ''}
+            ? `<span class="nv-product-old-price">${formatRubles(product.previous_price)}</span>` : ''}
     ${_discount > 0 ? `<span class="nv-product-discount">−${_discount}%</span>` : ''}
 `;
         // Звёзды рейтинга в карточке

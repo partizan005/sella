@@ -23,7 +23,7 @@
     padding:
         max(10px, env(safe-area-inset-top))
         var(--nv-page-inline)
-        calc(92px + env(safe-area-inset-bottom));
+        calc(var(--nv-bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 42px);
 }
 
 .nv-flow-header {
@@ -484,12 +484,13 @@
 }
 
 .cart-action-btn.fav.active {
-    color: #ef5265;
-    background: rgba(239, 82, 101, 0.11);
+    color: var(--nv-favorite);
+    background: var(--nv-favorite-soft);
 }
 
 .cart-action-btn.fav.active svg {
-    fill: currentColor;
+    fill: var(--nv-favorite);
+    stroke: var(--nv-favorite);
 }
 
 .cart-action-btn.remove {

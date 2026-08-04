@@ -153,6 +153,14 @@
     height: 20px;
 }
 
+.seller-profile-edit-icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .profile-v2-header-action-dot {
     position: absolute;
     top: 8px;
@@ -698,10 +706,9 @@
     background: var(--nv-separator);
 }
 
-.seller-profile-primary-card-accent .seller-profile-primary-icon {
+.seller-profile-primary-card .seller-profile-primary-icon.nv-semantic-icon {
     color: #fff;
-    background: linear-gradient(145deg, #7774ff, #5554dd);
-    box-shadow: 0 7px 16px rgba(83, 82, 219, 0.22);
+    box-shadow: 0 7px 16px color-mix(in srgb, currentColor 18%, transparent);
 }
 
 .seller-profile-primary-arrow {

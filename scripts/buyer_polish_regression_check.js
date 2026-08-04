@@ -24,9 +24,9 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.33.0-buyer-consistency"', 'Stage 13.10 build marker missing');
-requireIn(index, '<span>Версия 3C.33.0</span>', 'visible buyer version missing');
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.0"', 'bot runtime version missing');
+requireIn(index, 'data-build="3C.33.1-buyer-hotfix"', 'Stage 13.10 build marker missing');
+requireIn(index, '<span>Версия 3C.33.1</span>', 'visible buyer version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.1"', 'bot runtime version missing');
 
 requireIn(coreCss, 'body.nevo-native-app .page-content', 'native shell width owner missing');
 requireIn(coreCss, 'max-width: none;', 'buyer shell remains artificially narrow');

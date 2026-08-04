@@ -23,9 +23,9 @@ const profileCss = read('webapp', 'css', 'nevo-native-profile-orders.css');
 const profileBaseCss = read('webapp', 'css', 'profile-v2.css');
 const bot = read('bot', 'bot.py');
 
-requireIn(index, 'data-build="3C.33.0-buyer-consistency"', 'Stage 13.11 build marker missing');
-requireIn(index, '<span>Версия 3C.33.0</span>', 'visible buyer version missing');
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.0"', 'bot runtime version missing');
+requireIn(index, 'data-build="3C.33.1-buyer-hotfix"', 'Stage 13.11 build marker missing');
+requireIn(index, '<span>Версия 3C.33.1</span>', 'visible buyer version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.1"', 'bot runtime version missing');
 
 requireIn(app, "const mode = ['preview', 'cart', 'detail'].includes(options.mode)", 'commerce media modes missing');
 requireIn(app, 'nv-commerce-photo-image--${mode}', 'mode-specific commerce photo class missing');

@@ -25,7 +25,12 @@ body.theme-dark-premium.nevo-native-app {
 
 body.nevo-native-app .native-catalog-page {
     min-height: calc(100dvh - var(--nv-bottom-nav-total, 72px));
-    padding: 14px var(--nv-catalog-page-inline) calc(28px + var(--nv-bottom-nav-total, 72px));
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 14px var(--nv-catalog-page-inline) calc(var(--nv-bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 42px);
+    overflow-x: clip;
+    contain: inline-size;
     background: var(--nv-bg);
 }
 
@@ -158,7 +163,10 @@ body.nevo-native-app .native-catalog-page .filter-row {
     gap: 7px;
     margin: 0 -14px;
     padding: 0 14px 7px;
+    max-width: calc(100% + 28px);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
     scrollbar-width: none;
 }
 
@@ -214,14 +222,24 @@ body.nevo-native-app .native-catalog-page .filter-reset {
 /* ===== PRODUCT GRID ===== */
 
 body.nevo-native-app .native-products-grid {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 11px;
+    align-items: start;
     margin: 0;
+    overflow: visible;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
 }
 
 body.nevo-native-app .nv-catalog-card {
+    width: 100%;
     min-width: 0;
+    max-width: 100%;
+    align-self: start;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -284,12 +302,15 @@ body.nevo-native-app .nv-catalog-card .fav-btn svg {
 }
 
 body.nevo-native-app .nv-catalog-card .fav-btn.active {
-    color: var(--nv-accent);
-    background: var(--nv-accent-soft);
+    border-color: color-mix(in srgb, var(--nv-favorite) 34%, var(--nv-border));
+    color: var(--nv-favorite);
+    background: var(--nv-favorite-soft);
 }
 
 body.nevo-native-app .nv-catalog-card .fav-btn.active svg {
-    fill: currentColor;
+    color: var(--nv-favorite);
+    fill: var(--nv-favorite);
+    stroke: var(--nv-favorite);
 }
 
 body.nevo-native-app .nv-catalog-card .discount-badge,
@@ -330,22 +351,32 @@ body.nevo-native-app .nv-catalog-card .out-of-stock-overlay {
     inset: 0;
     display: grid;
     place-items: center;
-    padding: 18px;
+    padding: 14px;
     border-radius: 0;
+    background: rgba(20, 25, 38, 0.32);
+    pointer-events: none;
+}
+
+body.nevo-native-app .nv-catalog-card .out-of-stock-label {
+    max-width: calc(100% - 20px);
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
     color: #ffffff;
-    background: rgba(28, 31, 42, 0.58);
-    font-size: 11px;
+    background: rgba(18, 22, 34, 0.68);
+    box-shadow: 0 6px 18px rgba(10, 14, 24, 0.18);
+    font-size: 9.5px;
     font-weight: 820;
-    letter-spacing: 0.045em;
+    letter-spacing: 0.035em;
+    line-height: 1.15;
     text-align: center;
     text-transform: uppercase;
-    pointer-events: none;
 }
 
 body.nevo-native-app .nv-catalog-card-body {
     min-height: 0;
     display: flex;
-    flex: 1;
+    flex: 0 0 auto;
     flex-direction: column;
     padding: 10px 10px 12px;
 }
@@ -1072,13 +1103,15 @@ body.nevo-native-app .product-action-favorite svg {
 }
 
 body.nevo-native-app .product-action-favorite.active {
-    border-color: transparent;
-    color: var(--nv-accent);
-    background: var(--nv-accent-soft);
+    border-color: color-mix(in srgb, var(--nv-favorite) 34%, var(--nv-border));
+    color: var(--nv-favorite);
+    background: var(--nv-favorite-soft);
 }
 
 body.nevo-native-app .product-action-favorite.active svg {
-    fill: currentColor;
+    color: var(--nv-favorite);
+    fill: var(--nv-favorite);
+    stroke: var(--nv-favorite);
 }
 
 body.nevo-native-app .product-action-btn-cart {
