@@ -51,11 +51,11 @@ if (failures.length === 0) {
     const api = read('bot/api.py');
     const bot = read('bot/bot.py');
 
-    requireText(index, 'data-build="3C.33.1-buyer-hotfix"', 'buyer release build marker is missing');
+    requireText(index, 'data-build="3C.33.2-profile-correction"', 'buyer release build marker is missing');
     requireText(admin, 'data-admin-ui="3C.18.0-native-cleanup"', 'seller-admin release build marker is missing');
     requireText(superadmin, 'data-build="3C.22.0-native-cleanup"', 'superadmin release build marker is missing');
-    requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.1"', 'bot WebApp runtime version is missing');
-    requireText(index, '<span>Версия 3C.33.1</span>', 'visible buyer version is stale');
+    requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.2"', 'bot WebApp runtime version is missing');
+    requireText(index, '<span>Версия 3C.33.2</span>', 'visible buyer version is stale');
 
     requireText(
         app,
@@ -303,6 +303,7 @@ if (failures.length === 0) {
             'scripts/buyer_polish_regression_check.js',
             'scripts/buyer_ui_consistency_regression_check.js',
             'scripts/buyer_viewport_profile_hotfix_regression_check.js',
+            'scripts/buyer_profile_center_color_regression_check.js',
         ];
         for (const relative of componentScripts) {
             const result = spawnSync(process.execPath, [path.join(root, relative)], {

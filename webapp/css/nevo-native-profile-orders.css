@@ -92,7 +92,7 @@
     box-shadow: none;
 }
 
-.nv-buyer-profile .profile-v2-quick-icon {
+.nv-buyer-profile .profile-v2-quick-icon:not(.nv-semantic-icon) {
     width: 42px;
     height: 42px;
     border-radius: 13px;
@@ -140,7 +140,7 @@
     padding: 10px 13px;
 }
 
-.nv-buyer-profile .profile-v2-row-icon {
+.nv-buyer-profile .profile-v2-row-icon:not(.nv-semantic-icon) {
     width: 36px;
     height: 36px;
     border-radius: 11px;
@@ -1142,4 +1142,57 @@ body.theme-dark-premium .nv-review-delete {
     font-size: 13px;
     font-weight: 650;
     cursor: pointer;
+}
+
+/* Stage 13.11.2 — definitive personal profile alignment and semantic icon ownership. */
+#profilePage.nv-buyer-profile > .profile-v2-identity.profile-v2-identity--centered {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    padding: 10px 0 20px;
+    margin: 0 0 8px;
+    text-align: center;
+}
+
+#profilePage.nv-buyer-profile > .profile-v2-identity--centered > .profile-v2-identity-main {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+#profilePage.nv-buyer-profile .profile-v2-identity--centered .profile-avatar {
+    display: grid;
+    flex: 0 0 78px;
+    width: 78px;
+    height: 78px;
+    margin: 0 auto;
+    place-items: center;
+}
+
+#profilePage.nv-buyer-profile .profile-v2-identity--centered .profile-v2-identity-copy {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+#profilePage.nv-buyer-profile .profile-v2-identity--centered .profile-v2-eyebrow {
+    justify-content: center;
+}
+
+#profilePage.nv-buyer-profile .profile-v2-identity--centered .profile-v2-name,
+#profilePage.nv-buyer-profile .profile-v2-identity--centered .profile-v2-username {
+    width: 100%;
+    text-align: center;
 }

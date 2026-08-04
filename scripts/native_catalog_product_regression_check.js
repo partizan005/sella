@@ -20,8 +20,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.33.1-buyer-hotfix"', 'Stage 13.3 build marker missing');
-requireIn(index, './css/nevo-native-catalog-product.css?v=3C.33.1', 'native catalog/product stylesheet missing');
+requireIn(index, 'data-build="3C.33.2-profile-correction"', 'Stage 13.3 build marker missing');
+requireIn(index, './css/nevo-native-catalog-product.css?v=3C.33.2', 'native catalog/product stylesheet missing');
 forbidIn(index, './css/catalog-product-refinement.css?', 'legacy catalog refinement is still loaded');
 forbidIn(index, './css/catalog-card-consistency.css?', 'legacy catalog consistency layer is still loaded');
 
@@ -87,7 +87,7 @@ requireIn(homeCss, 'font-size: 17px;', 'home category title was not enlarged');
 requireIn(homeCss, 'width: 66px;', 'home category media was not enlarged');
 
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.1"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.2"', 'bot runtime version missing');
 
 let depth = 0;
 for (const char of catalogCss.replace(/\/\*[\s\S]*?\*\//g, '')) {
