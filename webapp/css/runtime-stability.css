@@ -254,16 +254,16 @@ body.superadmin-theme-dark .seller-title {
     color: var(--sa-text) !important;
 }
 
-@media (prefers-color-scheme: dark) {
-    #nevoBootSplash {
-        background: linear-gradient(145deg, #151727, #111321);
-    }
-    .nevo-runtime-splash-card > strong,
-    #nevoBootSplash .nevo-splash-name {
-        color: #FFFFFF;
-    }
-    .nevo-runtime-splash-card > span,
-    #nevoBootSplash .nevo-splash-sub {
-        color: #858AA4;
-    }
+html[data-nevo-theme="dark"] #nevoBootSplash {
+    background: linear-gradient(145deg, #151727, #111321);
+}
+
+html[data-nevo-theme="dark"] .nevo-runtime-splash-card > strong,
+html[data-nevo-theme="dark"] #nevoBootSplash .nevo-splash-name {
+    color: #FFFFFF;
+}
+
+html[data-nevo-theme="dark"] .nevo-runtime-splash-card > span,
+html[data-nevo-theme="dark"] #nevoBootSplash .nevo-splash-sub {
+    color: #858AA4;
 }

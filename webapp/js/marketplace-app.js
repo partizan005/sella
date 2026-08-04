@@ -2753,6 +2753,25 @@ function updateThemeAppearanceUI(mode, resolvedTheme) {
         option.setAttribute('aria-checked', active ? 'true' : 'false');
     });
 }
+function syncTelegramThemeChrome(resolvedMode) {
+    const webApp = window.Telegram && window.Telegram.WebApp;
+    if (!webApp)
+        return;
+    const palette = resolvedMode === 'dark'
+        ? { header: '#10141d', background: '#0d131d', bottom: '#151d29' }
+        : { header: '#f4f6fb', background: '#f4f6fb', bottom: '#ffffff' };
+    try {
+        if (typeof webApp.setHeaderColor === 'function')
+            webApp.setHeaderColor(palette.header);
+        if (typeof webApp.setBackgroundColor === 'function')
+            webApp.setBackgroundColor(palette.background);
+        if (typeof webApp.setBottomBarColor === 'function')
+            webApp.setBottomBarColor(palette.bottom);
+    }
+    catch (error) {
+        console.warn('[theme] Telegram chrome sync unavailable:', error);
+    }
+}
 function applyTheme(themeOrMode) {
     let mode = getThemeAppearanceMode();
     if (themeOrMode === 'theme-dark-premium' || themeOrMode === 'dark')
@@ -2762,6 +2781,7 @@ function applyTheme(themeOrMode) {
     else if (themeOrMode === 'system')
         mode = 'system';
     const resolvedTheme = resolveThemeAppearance(mode);
+    const resolvedMode = resolvedTheme === 'theme-dark-premium' ? 'dark' : 'light';
     try {
         localStorage.setItem('nevo_theme_mode', mode);
         localStorage.setItem('nevo_theme', resolvedTheme);
@@ -2769,8 +2789,17 @@ function applyTheme(themeOrMode) {
     catch (error) {
         console.warn('[theme] local storage unavailable:', error);
     }
+    document.documentElement.setAttribute('data-nevo-theme', resolvedMode);
+    document.documentElement.setAttribute('data-nevo-theme-mode', mode);
+    document.documentElement.style.colorScheme = resolvedMode;
     document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
     document.body.classList.add(resolvedTheme);
+    document.body.setAttribute('data-nevo-theme', resolvedMode);
+    document.body.setAttribute('data-nevo-theme-mode', mode);
+    const metaThemeColor = document.getElementById('nevoThemeColorMeta');
+    if (metaThemeColor)
+        metaThemeColor.setAttribute('content', resolvedMode === 'dark' ? '#0d131d' : '#f4f6fb');
+    syncTelegramThemeChrome(resolvedMode);
     updateThemeAppearanceUI(mode, resolvedTheme);
 }
 function toggleTheme(isDark) {

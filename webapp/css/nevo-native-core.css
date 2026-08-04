@@ -4,18 +4,20 @@
  * Component classes use the nv- prefix to avoid legacy selector collisions.
  */
 
-:root {
+:root,
+html[data-nevo-theme="light"],
+body.theme-neutral {
     --nv-font: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --nv-bg: var(--tg-theme-secondary-bg-color, #f4f6fb);
-    --nv-surface: var(--tg-theme-bg-color, #ffffff);
+    --nv-bg: #f4f6fb;
+    --nv-surface: #ffffff;
     --nv-surface-soft: #f7f8fc;
     --nv-surface-strong: #eef1f8;
-    --nv-text: var(--tg-theme-text-color, #121725);
-    --nv-text-secondary: var(--tg-theme-hint-color, #7f8799);
+    --nv-text: #121725;
+    --nv-text-secondary: #7f8799;
     --nv-border: rgba(22, 31, 54, 0.09);
     --nv-separator: rgba(22, 31, 54, 0.075);
-    --nv-accent: var(--tg-theme-button-color, #5b5ce9);
-    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent: #5b5ce9;
+    --nv-accent-text: #ffffff;
     --nv-accent-soft: rgba(91, 92, 233, 0.12);
     --nv-positive: #2cc66d;
     --nv-positive-soft: rgba(44, 198, 109, 0.12);
@@ -23,13 +25,25 @@
     --nv-favorite: #f04455;
     --nv-favorite-soft: rgba(240, 68, 85, 0.12);
     --nv-warning: #ffad33;
+    --nv-shadow-card: 0 8px 26px rgba(28, 36, 61, 0.055);
+    --nv-shadow-floating: 0 18px 48px rgba(20, 26, 47, 0.14);
+    --bg: #f4f6fb;
+    --bg-secondary: #eef0f5;
+    --surface: #ffffff;
+    --surface-2: #f2f4f8;
+    --text: #121725;
+    --text-secondary: #7f8799;
+    --border: #e5e8f0;
+    --accent: #5b5ce2;
+    --accent-soft: #ecebff;
+    --button: #5b5ce2;
+    --card-bg: #ffffff;
+    --card-border: #e5e8f0;
     --nv-radius-xs: 10px;
     --nv-radius-sm: 14px;
     --nv-radius-md: 18px;
     --nv-radius-lg: 24px;
     --nv-radius-pill: 999px;
-    --nv-shadow-card: 0 8px 26px rgba(28, 36, 61, 0.055);
-    --nv-shadow-floating: 0 18px 48px rgba(20, 26, 47, 0.14);
     --nv-page-inline: 16px;
     --nv-section-gap: 14px;
     --nv-row-height: 62px;
@@ -37,6 +51,7 @@
     --nv-motion-normal: 240ms;
 }
 
+html[data-nevo-theme="dark"],
 body.theme-dark-premium,
 body.admin-theme-dark,
 body.superadmin-theme-dark {
@@ -49,11 +64,52 @@ body.superadmin-theme-dark {
     --nv-border: rgba(255, 255, 255, 0.075);
     --nv-separator: rgba(255, 255, 255, 0.07);
     --nv-accent: #7977ff;
+    --nv-accent-text: #ffffff;
     --nv-accent-soft: rgba(121, 119, 255, 0.18);
+    --nv-positive: #2cc66d;
     --nv-positive-soft: rgba(44, 198, 109, 0.16);
+    --nv-danger: #ff5c6d;
+    --nv-favorite: #ff5264;
+    --nv-favorite-soft: rgba(255, 82, 100, 0.16);
+    --nv-warning: #ffb547;
     --nv-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.16);
     --nv-shadow-floating: 0 20px 52px rgba(0, 0, 0, 0.36);
+    --bg: #0d131d;
+    --bg-secondary: #111925;
+    --surface: #151d29;
+    --surface-2: #1a2331;
+    --text: #f4f7fb;
+    --text-secondary: #94a0b3;
+    --border: #2b3443;
+    --accent: #7977ff;
+    --accent-soft: rgba(121, 119, 255, 0.18);
+    --button: #7977ff;
+    --card-bg: #151d29;
+    --card-border: #2b3443;
 }
+
+html[data-nevo-theme="light"] {
+    color-scheme: light;
+    background: #f4f6fb;
+}
+
+html[data-nevo-theme="dark"] {
+    color-scheme: dark;
+    background: #0d131d;
+}
+
+html[data-nevo-theme="light"] body,
+html[data-nevo-theme="light"] #app,
+html[data-nevo-theme="light"] .page-content {
+    background-color: var(--nv-bg);
+}
+
+html[data-nevo-theme="dark"] body,
+html[data-nevo-theme="dark"] #app,
+html[data-nevo-theme="dark"] .page-content {
+    background-color: var(--nv-bg);
+}
+
 
 
 /* Stage 13.11.1 — root viewport lock for iOS Telegram WebView. */

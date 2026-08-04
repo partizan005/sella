@@ -19,8 +19,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.33.2-profile-correction"', 'Stage 13.2 build marker missing');
-requireIn(index, './css/nevo-native-home-search.css?v=3C.33.2', 'native home/search stylesheet missing');
+requireIn(index, 'data-build="3C.33.3-theme-isolation"', 'Stage 13.2 build marker missing');
+requireIn(index, './css/nevo-native-home-search.css?v=3C.33.3', 'native home/search stylesheet missing');
 forbidIn(index, './css/home-refinement.css?', 'legacy home refinement is still loaded');
 forbidIn(index, './css/home-categories-accordion.css?', 'legacy home category stylesheet is still loaded');
 
@@ -74,7 +74,7 @@ requireIn(nativeCss, 'background: var(--nv-accent-soft);', 'NEVO accent token is
 requireIn(nativeCss, 'env(safe-area-inset-bottom', 'safe-area support missing');
 
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.2"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.3"', 'bot runtime version missing');
 
 let depth = 0;
 const strippedCss = nativeCss.replace(/\/\*[\s\S]*?\*\//g, '');

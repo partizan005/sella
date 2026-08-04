@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, minimum-scale=1, user-scalable=no">
     <title>Nevo</title>
+    <meta name="theme-color" content="#f4f6fb" id="nevoThemeColorMeta">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -319,24 +320,25 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.33.2">
-    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.33.2">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.33.3">
+    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.33.3">
 <script>
-// Применяем тему ДО рендера — без белой вспышки.
+// Resolve the selected NEVO theme before the body renders.
 (function () {
     var mode = 'system';
-    var t = 'theme-neutral';
+    var themeClass = 'theme-neutral';
+    var resolved = 'light';
     try {
         mode = localStorage.getItem('nevo_theme_mode') || '';
         if (!mode) {
@@ -352,16 +354,22 @@
             var prefersDark = telegramScheme
                 ? telegramScheme === 'dark'
                 : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            t = prefersDark ? 'theme-dark-premium' : 'theme-neutral';
+            resolved = prefersDark ? 'dark' : 'light';
         } else {
-            t = mode === 'dark' ? 'theme-dark-premium' : 'theme-neutral';
+            resolved = mode === 'dark' ? 'dark' : 'light';
         }
+        themeClass = resolved === 'dark' ? 'theme-dark-premium' : 'theme-neutral';
     }
     catch (_) { }
-    document.documentElement.setAttribute('data-theme-init', t);
+    document.documentElement.setAttribute('data-theme-init', themeClass);
+    document.documentElement.setAttribute('data-nevo-theme', resolved);
+    document.documentElement.setAttribute('data-nevo-theme-mode', mode);
+    document.documentElement.style.colorScheme = resolved;
     document.addEventListener('DOMContentLoaded', function () {
         document.body.classList.remove('theme-neutral', 'theme-dark-premium', 'theme-soft-beauty');
-        document.body.classList.add(t);
+        document.body.classList.add(themeClass);
+        document.body.setAttribute('data-nevo-theme', resolved);
+        document.body.setAttribute('data-nevo-theme-mode', mode);
     });
 })();
 </script>
@@ -377,10 +385,10 @@
         .nevo-splash-loader{width:78px;height:4px;border-radius:999px;overflow:hidden;background:rgba(91,92,226,.12);margin-top:8px}
         .nevo-splash-loader::after{content:"";display:block;width:38%;height:100%;border-radius:inherit;background:#5b5ce2;animation:nevoSplashMove 1s ease-in-out infinite}
         @keyframes nevoSplashMove{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
-        @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
+        html[data-nevo-theme="dark"] #nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}html[data-nevo-theme="dark"] .nevo-splash-name{color:#fff}html[data-nevo-theme="dark"] .nevo-splash-sub{color:#858aa4}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.33.2-profile-correction">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.33.3-theme-isolation">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -957,7 +965,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.33.2</span>
+            <span>Версия 3C.33.3</span>
         </div>
     </div>
 
@@ -1573,14 +1581,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.33.2"></script>
-<script src="./js/security.js?v=3C.33.2"></script>
-<script src="./js/api-client.js?v=3C.33.2"></script>
-<script src="./js/telegram-auth.js?v=3C.33.2"></script>
-<script src="./js/runtime-stability.js?v=3C.33.2"></script>
-<script src="./js/nevo-icons.js?v=3C.33.2"></script>
-<script src="./js/storage-migrations.js?v=3C.33.2"></script>
-<script src="./js/marketplace-app.js?v=3C.33.2"></script>
+    <script src="./js/config.js?v=3C.33.3"></script>
+<script src="./js/security.js?v=3C.33.3"></script>
+<script src="./js/api-client.js?v=3C.33.3"></script>
+<script src="./js/telegram-auth.js?v=3C.33.3"></script>
+<script src="./js/runtime-stability.js?v=3C.33.3"></script>
+<script src="./js/nevo-icons.js?v=3C.33.3"></script>
+<script src="./js/storage-migrations.js?v=3C.33.3"></script>
+<script src="./js/marketplace-app.js?v=3C.33.3"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
