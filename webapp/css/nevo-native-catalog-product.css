@@ -263,6 +263,7 @@ body.nevo-native-app .nv-catalog-placeholder {
 
 body.nevo-native-app .nv-catalog-card .fav-btn {
     position: absolute;
+    z-index: 4;
     top: 8px;
     right: 8px;
     width: 34px;
@@ -294,9 +295,9 @@ body.nevo-native-app .nv-catalog-card .fav-btn.active svg {
 body.nevo-native-app .nv-catalog-card .discount-badge,
 body.nevo-native-app .nv-catalog-video {
     position: absolute;
+    z-index: 4;
     top: 9px;
     left: 9px;
-    z-index: 2;
     min-height: 25px;
     display: inline-flex;
     align-items: center;
@@ -325,27 +326,28 @@ body.nevo-native-app .nv-catalog-video svg {
 
 body.nevo-native-app .nv-catalog-card .out-of-stock-overlay {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    min-height: 28px;
+    z-index: 3;
+    inset: 0;
     display: grid;
     place-items: center;
-    border-radius: 9px;
-    color: #fff;
-    background: rgba(35, 39, 54, 0.76);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    padding: 18px;
+    border-radius: 0;
+    color: #ffffff;
+    background: rgba(28, 31, 42, 0.58);
+    font-size: 11px;
+    font-weight: 820;
+    letter-spacing: 0.045em;
+    text-align: center;
     text-transform: uppercase;
+    pointer-events: none;
 }
 
 body.nevo-native-app .nv-catalog-card-body {
-    min-height: 104px;
+    min-height: 0;
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: 9px 9px 10px;
+    padding: 10px 10px 12px;
 }
 
 
@@ -364,13 +366,13 @@ body.nevo-native-app .nv-catalog-card .product-brand {
 }
 
 body.nevo-native-app .nv-catalog-card .product-name {
-    min-height: 34px;
-    max-height: 34px;
+    min-height: 0;
+    max-height: 37px;
     margin: 0;
     overflow: hidden;
     color: var(--nv-text);
     font-family: var(--font-display);
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 760;
     letter-spacing: -0.02em;
     line-height: 1.28;
@@ -406,24 +408,24 @@ body.nevo-native-app .nv-catalog-card .nv-catalog-rating small {
 body.nevo-native-app .nv-catalog-card-footer {
     min-width: 0;
     display: block;
-    align-items: end;
-    margin-top: auto;
-    padding-top: 8px;
+    margin-top: 7px;
+    padding-top: 0;
 }
 
 body.nevo-native-app .nv-catalog-card .product-price {
     min-width: 0;
     min-height: 0;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 7px;
     margin: 0;
     color: var(--nv-text);
     font-family: var(--font-display);
-    font-size: 15.5px;
+    font-size: 16px;
     font-weight: 840;
     letter-spacing: -0.035em;
-    line-height: 1.05;
+    line-height: 1.08;
 }
 
 body.nevo-native-app .nv-catalog-card .old-price {

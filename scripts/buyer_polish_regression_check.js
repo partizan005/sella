@@ -24,15 +24,17 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.32.0-buyer-polish"', 'Stage 13.10 build marker missing');
-requireIn(index, '<span>Версия 3C.32.0</span>', 'visible buyer version missing');
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.32.0"', 'bot runtime version missing');
+requireIn(index, 'data-build="3C.33.0-buyer-consistency"', 'Stage 13.10 build marker missing');
+requireIn(index, '<span>Версия 3C.33.0</span>', 'visible buyer version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.0"', 'bot runtime version missing');
 
 requireIn(coreCss, 'body.nevo-native-app .page-content', 'native shell width owner missing');
 requireIn(coreCss, 'max-width: none;', 'buyer shell remains artificially narrow');
-requireIn(coreCss, '.nv-commerce-photo-fill', 'shared commerce photo background missing');
 requireIn(coreCss, '.nv-commerce-photo-image', 'shared commerce photo foreground missing');
-requireIn(coreCss, 'object-fit: contain;', 'full product photo preservation missing');
+requireIn(coreCss, '.nv-commerce-photo-image--preview', 'preview media mode missing');
+requireIn(coreCss, '.nv-commerce-photo-image--detail', 'detail media mode missing');
+requireIn(coreCss, 'object-fit: cover;', 'edge-to-edge preview photo missing');
+requireIn(coreCss, 'object-fit: contain;', 'detail photo preservation missing');
 forbidIn(designCss, 'max-width: var(--buyer-page-max);\n    margin-inline: auto;\n}\n\n.page-content', 'legacy buyer shell max-width remains active');
 
 requireIn(homeCss, 'min-height: 98px;', 'category rows are not large enough');
@@ -42,7 +44,7 @@ requireIn(homeCss, 'aspect-ratio: 3 / 4;', 'new-arrival photo ratio missing');
 forbidIn(homeCss, 'padding: 7px;', 'new-arrival image padding remains');
 
 requireIn(catalogCss, 'aspect-ratio: 3 / 4;', 'catalog photo ratio missing');
-requireIn(catalogCss, 'min-height: 104px;', 'catalog information block was not compacted');
+requireIn(catalogCss, 'min-height: 0;', 'catalog information block remains artificially tall');
 requireIn(catalogCss, 'background: transparent;', 'product detail price reset missing');
 requireIn(catalogCss, 'padding: 0;', 'photo/price reset missing');
 forbidIn(app, 'class="product-btn nv-catalog-add"', 'direct catalog add-to-cart remains');
@@ -68,17 +70,18 @@ requireIn(app, "const labels = { system: 'Авто'", 'automatic theme runtime l
 requireIn(app, "return 'system';", 'automatic theme is not the fallback');
 
 for (const token of [
-    '.profile-v2-quick-icon-orders',
-    '.profile-v2-quick-icon-favorites',
-    '.profile-icon-orange',
-    '.profile-icon-purple',
-    '.profile-icon-blue',
-    '.profile-icon-green',
-    '.profile-icon-cyan',
-    '.profile-icon-admin'
+    '.nv-semantic-icon.nv-semantic-blue',
+    '.nv-semantic-icon.nv-semantic-red',
+    '.nv-semantic-icon.nv-semantic-orange',
+    '.nv-semantic-icon.nv-semantic-purple',
+    '.nv-semantic-icon.nv-semantic-green',
+    '.nv-semantic-icon.nv-semantic-cyan',
+    '.nv-semantic-icon.nv-semantic-graphite'
 ]) {
-    requireIn(profileCss, token, `profile icon color missing: ${token}`);
+    requireIn(coreCss, token, `semantic profile icon color missing: ${token}`);
 }
+requireIn(index, 'profile-v2-quick-icon-orders nv-semantic-icon nv-semantic-blue', 'orders semantic icon class missing');
+requireIn(index, 'profile-v2-quick-icon-favorites nv-semantic-icon nv-semantic-red', 'favorites semantic icon class missing');
 
 for (const [name, source] of [
     ['core', coreCss],

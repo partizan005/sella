@@ -718,15 +718,22 @@
     justify-content: center;
     padding: 12px;
     visibility: hidden;
+    pointer-events: none;
     background: rgba(8, 12, 20, 0.38);
     opacity: 0;
     transition: opacity var(--nv-motion-normal) ease,
                 visibility var(--nv-motion-normal) ease;
 }
 
-.theme-appearance-overlay.open {
+.theme-appearance-overlay.is-open {
     visibility: visible;
+    pointer-events: auto;
     opacity: 1;
+}
+
+
+body.theme-appearance-open {
+    overflow: hidden;
 }
 
 .theme-appearance-sheet {
@@ -743,7 +750,7 @@
     transition: transform var(--nv-motion-normal) ease;
 }
 
-.theme-appearance-overlay.open .theme-appearance-sheet {
+.theme-appearance-overlay.is-open .theme-appearance-sheet {
     transform: translateY(0);
 }
 
@@ -833,6 +840,9 @@
     height: 40px;
     place-items: center;
     border-radius: 12px;
+}
+
+.theme-appearance-option-icon:not(.nv-semantic-icon) {
     color: var(--nv-accent);
     background: var(--nv-accent-soft);
 }

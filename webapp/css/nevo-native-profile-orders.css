@@ -9,37 +9,56 @@
 }
 
 .nv-buyer-profile .profile-v2-identity {
-    min-height: 92px;
-    padding: 16px;
-    margin: 0 0 12px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    background: var(--surface);
-    box-shadow: 0 8px 24px rgba(30, 24, 20, 0.05);
+    min-height: 158px;
+    display: grid;
+    place-items: center;
+    padding: 8px 0 18px;
+    margin: 0 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
 }
 
 .nv-buyer-profile .profile-v2-identity::after {
     display: none;
 }
 
+.nv-buyer-profile .profile-v2-identity-main {
+    width: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+}
+
+.nv-buyer-profile .profile-v2-identity-copy {
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+}
+
 .nv-buyer-profile .profile-avatar {
-    width: 58px;
-    height: 58px;
-    border-radius: 18px;
+    width: 78px;
+    height: 78px;
+    flex-basis: 78px;
+    border-radius: 50%;
     background: color-mix(in srgb, var(--accent) 15%, var(--surface));
     color: var(--accent);
     box-shadow: none;
 }
 
 .nv-buyer-profile .profile-v2-eyebrow {
-    margin-bottom: 4px;
+    justify-content: center;
+    margin-top: 2px;
+    margin-bottom: 0;
     font-size: 11px;
     letter-spacing: 0.4px;
     text-transform: none;
 }
 
 .nv-buyer-profile .profile-v2-name {
-    font-size: 20px;
+    font-size: 22px;
     line-height: 1.12;
     letter-spacing: -0.35px;
 }
@@ -47,16 +66,6 @@
 .nv-buyer-profile .profile-v2-username {
     margin-top: 4px;
     font-size: 13px;
-}
-
-.nv-buyer-profile .profile-v2-header-action {
-    width: 40px;
-    height: 40px;
-    border-radius: 13px;
-    border: none;
-    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-    color: var(--accent);
-    box-shadow: none;
 }
 
 .nv-buyer-profile .profile-role-tabs {
@@ -192,9 +201,28 @@
     color: var(--accent);
 }
 
-.nv-orders-refresh svg {
+.nv-orders-refresh-icon {
     width: 20px;
     height: 20px;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.nv-orders-refresh:disabled {
+    cursor: progress;
+    opacity: 0.72;
+}
+
+.nv-orders-refresh.is-loading .nv-orders-refresh-icon {
+    animation: nvOrdersRefreshSpin 0.75s linear infinite;
+}
+
+@keyframes nvOrdersRefreshSpin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .nv-order-tabs {
@@ -1108,45 +1136,4 @@ body.theme-dark-premium .nv-review-delete {
     font-size: 13px;
     font-weight: 650;
     cursor: pointer;
-}
-
-/* Stage 13.10 — semantic Telegram-style profile icon colors. */
-.nv-buyer-profile .profile-v2-quick-icon-orders {
-    color: #ffffff;
-    background: #3478f6;
-}
-
-.nv-buyer-profile .profile-v2-quick-icon-favorites {
-    color: #ffffff;
-    background: #ff3b5c;
-}
-
-.nv-buyer-profile .profile-icon-orange {
-    color: #ffffff;
-    background: #ff9500;
-}
-
-.nv-buyer-profile .profile-icon-purple {
-    color: #ffffff;
-    background: #8e5af7;
-}
-
-.nv-buyer-profile .profile-icon-blue {
-    color: #ffffff;
-    background: #3478f6;
-}
-
-.nv-buyer-profile .profile-icon-green {
-    color: #ffffff;
-    background: #31b66b;
-}
-
-.nv-buyer-profile .profile-icon-cyan {
-    color: #ffffff;
-    background: #28a9dc;
-}
-
-.nv-buyer-profile .profile-icon-admin {
-    color: #ffffff;
-    background: #262a37;
 }

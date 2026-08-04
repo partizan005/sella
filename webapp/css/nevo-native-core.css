@@ -276,7 +276,6 @@ body.nevo-native-app .page-content {
     padding-inline: 0;
 }
 
-body.nevo-native-app .nv-commerce-photo-fill,
 body.nevo-native-app .nv-commerce-photo-image {
     position: absolute;
     inset: 0;
@@ -285,21 +284,59 @@ body.nevo-native-app .nv-commerce-photo-image {
     display: block;
     padding: 0;
     border: 0;
-}
-
-body.nevo-native-app .nv-commerce-photo-fill {
-    z-index: 0;
-    object-fit: cover;
-    opacity: 0.16;
-    transform: scale(1.015);
-}
-
-body.nevo-native-app .nv-commerce-photo-image {
-    z-index: 1;
-    object-fit: contain;
     object-position: center;
 }
 
-body.theme-dark-premium.nevo-native-app .nv-commerce-photo-fill {
-    opacity: 0.12;
+body.nevo-native-app .nv-commerce-photo-image--preview,
+body.nevo-native-app .nv-commerce-photo-image--cart {
+    object-fit: cover;
+}
+
+body.nevo-native-app .nv-commerce-photo-image--detail {
+    object-fit: contain;
+}
+
+body.nevo-native-app .nv-commerce-photo-placeholder {
+    position: relative;
+    z-index: 1;
+}
+
+/* Shared semantic colors for major buyer actions. */
+.nv-semantic-icon {
+    color: #ffffff;
+}
+
+.nv-semantic-icon.nv-semantic-blue {
+    color: #ffffff;
+    background: #3478f6;
+}
+
+.nv-semantic-icon.nv-semantic-red {
+    color: #ffffff;
+    background: #ff3b5c;
+}
+
+.nv-semantic-icon.nv-semantic-orange {
+    color: #ffffff;
+    background: #ff9500;
+}
+
+.nv-semantic-icon.nv-semantic-purple {
+    color: #ffffff;
+    background: #8e5af7;
+}
+
+.nv-semantic-icon.nv-semantic-green {
+    color: #ffffff;
+    background: #31b66b;
+}
+
+.nv-semantic-icon.nv-semantic-cyan {
+    color: #ffffff;
+    background: #28a9dc;
+}
+
+.nv-semantic-icon.nv-semantic-graphite {
+    color: #ffffff;
+    background: #262a37;
 }

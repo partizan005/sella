@@ -126,7 +126,7 @@ if "function sleep(ms)" not in runtime_stability_text:
     violations.append("Stage 12.3.6: runtime Promise.race references an undefined sleep helper")
 if 'id="nevo-critical-runtime-fallback"' not in index_text:
     violations.append("Stage 12.3.6: buyer critical runtime fallback is missing")
-if 'data-build="3C.32.0-buyer-polish"' not in index_html_text:
+if 'data-build="3C.33.0-buyer-consistency"' not in index_html_text:
     violations.append("Stage 12.3.6: marketplace cache-isolated build marker is missing")
 
 bot_runtime_text = BOT_PATH.read_text(encoding="utf-8", errors="replace")
@@ -167,7 +167,7 @@ for required in ("queueMicrotask", "Promise.allSettled", "Array.prototype.flatMa
         violations.append(f"Stage 12.3.7: required mobile polyfill missing: {required}")
 if '<script async src="https://telegram.org/js/telegram-web-app.js"></script>' not in index_html_text:
     violations.append("Stage 12.3.7: Telegram SDK still blocks mobile HTML parsing")
-if './js/marketplace-app.js?v=3C.32.0' not in index_html_text:
+if './js/marketplace-app.js?v=3C.33.0' not in index_html_text:
     violations.append("Stage 12.3.7: versioned marketplace bundle is missing")
 for label, source in critical_mobile_files.items():
     if '?.' in source or '??' in source:
@@ -256,9 +256,9 @@ if "const subOrdersHtml = group.subOrders.map" in marketplace_app_text:
     violations.append("Stage 12.4: unsafe group.subOrders.map returned")
 if not storage_regression_path.exists():
     violations.append("Stage 12.4: permanent storage migration regression test is missing")
-if 'data-build="3C.32.0-buyer-polish"' not in index_html_text:
+if 'data-build="3C.33.0-buyer-consistency"' not in index_html_text:
     violations.append("Stage 12.4: production stability runtime marker is missing")
-if './js/storage-migrations.js?v=3C.32.0' not in index_html_text:
+if './js/storage-migrations.js?v=3C.33.0' not in index_html_text:
     violations.append("Stage 12.4: storage migration module is not loaded before buyer runtime")
 
 # Stage 12.5: notification permission stays Telegram-native and the profile
@@ -276,7 +276,7 @@ for required in (
     'id="profileWriteAccessCard"',
     'id="profileNotificationToggle"',
     'onchange="toggleProfileNotifications(this.checked)"',
-    './css/profile-v2.css?v=3C.32.0',
+    './css/profile-v2.css?v=3C.33.0',
 ):
     if required not in index_html_text:
         violations.append(f"Stage 12.5 profile notification UI missing: {required}")

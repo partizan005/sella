@@ -918,11 +918,28 @@ function getOrderSellerTelegramId(subOrder) {
 }
 async function refreshBuyerOrders() {
     const container = document.getElementById('orderTabContent');
+    const refreshButton = document.getElementById('ordersRefreshButton');
+    if (refreshButton && refreshButton.disabled)
+        return;
+    if (refreshButton) {
+        refreshButton.disabled = true;
+        refreshButton.classList.add('is-loading');
+        refreshButton.setAttribute('aria-busy', 'true');
+    }
     if (container)
         container.innerHTML = '<div class="nv-orders-loading"><span></span><span></span><span></span></div>';
     hapticImpact('light');
-    await loadOrdersFromSupabase();
-    renderOrderHistory();
+    try {
+        await loadOrdersFromSupabase();
+        renderOrderHistory();
+    }
+    finally {
+        if (refreshButton) {
+            refreshButton.disabled = false;
+            refreshButton.classList.remove('is-loading');
+            refreshButton.removeAttribute('aria-busy');
+        }
+    }
 }
 function findOrderGroup(groupKey) {
     const target = String(groupKey || '');
@@ -1385,7 +1402,6 @@ function syncProfileWriteAccessUI(options = {}) {
     const row = document.getElementById('profileWriteAccessCard');
     const toggle = document.getElementById('profileNotificationToggle');
     const switchLabel = document.getElementById('profileNotificationSwitch');
-    const headerDot = document.getElementById('profileNotificationHeaderDot');
     const webApp = getMarketplaceWebApp();
     const supported = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.requestWriteAccess) === 'function';
     const writeAccessGranted = options.granted === true
@@ -1399,8 +1415,6 @@ function syncProfileWriteAccessUI(options = {}) {
         row.classList.toggle('is-unsupported', !supported);
         row.classList.toggle('is-loading', loading || !profileNotificationPreferenceLoaded);
     }
-    if (headerDot)
-        headerDot.classList.toggle('is-enabled', effectiveEnabled);
     if (toggle) {
         toggle.checked = effectiveEnabled;
         toggle.disabled = !supported || loading || !profileNotificationPreferenceLoaded;
@@ -1515,16 +1529,6 @@ async function toggleProfileNotifications(enabled) {
     }
 }
 
-function focusProfileNotifications() {
-    setProfileRoleTab('personal', { persist: false });
-    const row = document.getElementById('profileWriteAccessCard');
-    if (!row)
-        return;
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const toggle = document.getElementById('profileNotificationToggle');
-    if (toggle && !toggle.disabled)
-        toggle.focus({ preventScroll: true });
-}
 function getSellerPlanLabel(plan) {
     const key = String(plan || 'free').trim().toLowerCase();
     return ({
@@ -2775,6 +2779,11 @@ function openThemeAppearanceSheet() {
         window.NevoHaptics.selection();
     if (window.lucide)
         window.lucide.createIcons();
+    window.setTimeout(() => {
+        const activeOption = overlay.querySelector('.theme-appearance-option.is-active');
+        if (activeOption)
+            activeOption.focus({ preventScroll: true });
+    }, 40);
 }
 function closeThemeAppearanceSheet() {
     const overlay = document.getElementById('themeAppearanceOverlay');
@@ -3856,11 +3865,12 @@ function renderCommercePhoto(item, options = {}) {
     const photo = safeHttpsUrl(item && item.photo);
     const alt = String(options.alt || (item && item.name) || 'Товар');
     const placeholder = String(options.placeholder || (item && item.icon) || '🛍');
+    const mode = ['preview', 'cart', 'detail'].includes(options.mode)
+        ? options.mode
+        : 'preview';
     if (!photo)
-        return `<span class="nv-catalog-placeholder" aria-hidden="true">${escHtml(placeholder)}</span>`;
-    return `
-        <img class="nv-commerce-photo-fill" src="${escHtml(photo)}" alt="" aria-hidden="true" loading="lazy">
-        <img class="nv-commerce-photo-image" src="${escHtml(photo)}" alt="${escHtml(alt)}" loading="lazy">`;
+        return `<span class="nv-catalog-placeholder nv-commerce-photo-placeholder nv-commerce-photo-placeholder--${mode}" aria-hidden="true">${escHtml(placeholder)}</span>`;
+    return `<img class="nv-commerce-photo-image nv-commerce-photo-image--${mode}" src="${escHtml(photo)}" alt="${escHtml(alt)}" loading="lazy" decoding="async">`;
 }
 
 function getVisibleBuyerPageId() {
@@ -5828,9 +5838,15 @@ function renderCart() {
             <article class="cart-item" data-cart-index="${index}">
                 <div class="cart-body">
                     <button class="cart-photo" type="button" onclick="openCartProduct(${index})" aria-label="Открыть ${escHtml(item.name || 'товар')}">
-                        ${photoUrl
-                            ? `<img src="${escHtml(photoUrl)}" alt="${escHtml(item.name || 'Товар')}">`
-                            : '<span class="cart-photo-placeholder">🛍</span>'}
+                        ${renderCommercePhoto({
+                            photo: photoUrl,
+                            name: item.name,
+                            icon: '🛍'
+                        }, {
+                            mode: 'cart',
+                            alt: item.name || 'Товар',
+                            placeholder: '🛍'
+                        })}
                     </button>
                     <div class="cart-item-copy">
                         ${item.brand ? `<div class="cart-brand">${escHtml(item.brand)}</div>` : ''}

@@ -24,8 +24,8 @@ function forbidIn(haystack, needle, message) {
     }
 }
 
-requireIn(index, 'data-build="3C.32.0-buyer-polish"', 'Stage 13.4 build marker missing');
-requireIn(index, './css/nevo-native-cart-checkout.css?v=3C.32.0', 'native cart/checkout stylesheet missing');
+requireIn(index, 'data-build="3C.33.0-buyer-consistency"', 'Stage 13.4 build marker missing');
+requireIn(index, './css/nevo-native-cart-checkout.css?v=3C.33.0', 'native cart/checkout stylesheet missing');
 requireIn(index, 'class="cart-page nv-cart-page"', 'native cart page missing');
 requireIn(index, 'class="order-page nv-checkout-page"', 'native checkout page missing');
 requireIn(index, 'class="order-success nv-order-success"', 'native success page missing');
@@ -63,6 +63,6 @@ forbidIn(marketplaceCss, '.cart-page {', 'marketplace.css still owns cart page')
 forbidIn(marketplaceCss, '.order-page {', 'marketplace.css still owns checkout page');
 forbidIn(marketplaceCss, '.order-success {', 'marketplace.css still owns success page');
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.32.0"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.0"', 'bot runtime version missing');
 
 console.log('Native cart and checkout regression: PASSED');

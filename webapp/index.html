@@ -319,19 +319,19 @@
     }, 13000);
 })();
 </script>
-    <link rel="stylesheet" href="./css/tokens.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/marketplace.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/design-system.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.32.0">
-    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.32.0">
+    <link rel="stylesheet" href="./css/tokens.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/marketplace.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/design-system.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/design-refinement.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/nevo-native-navigation.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/profile-v2.css?v=3C.33.0">
+    <link rel="stylesheet" href="./css/nevo-native-profile-orders.css?v=3C.33.0">
 <script>
 // Применяем тему ДО рендера — без белой вспышки.
 (function () {
@@ -380,7 +380,7 @@
         @media(prefers-color-scheme:dark){#nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}.nevo-splash-name{color:#fff}.nevo-splash-sub{color:#858aa4}}
     </style>
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.32.0-buyer-polish">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.33.0-buyer-consistency">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -827,19 +827,14 @@
         <div class="profile-v2-identity-main">
             <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
             <div class="profile-v2-identity-copy">
+                <div class="profile-v2-name" id="profileName">Профиль</div>
+                <div class="profile-v2-username" id="profileUsername">Проверяем Telegram-сессию</div>
                 <div class="profile-v2-eyebrow">
                     <span class="profile-v2-online-dot"></span>
                     Telegram-профиль
                 </div>
-                <div class="profile-v2-name" id="profileName">Профиль</div>
-                <div class="profile-v2-username" id="profileUsername">Проверяем Telegram-сессию</div>
             </div>
         </div>
-        <button class="profile-v2-header-action" id="profileNotificationHeaderButton" type="button"
-            onclick="focusProfileNotifications()" aria-label="Настроить уведомления">
-            <i data-lucide="bell" class="lucide-action"></i>
-            <span class="profile-v2-header-action-dot" id="profileNotificationHeaderDot"></span>
-        </button>
     </section>
 
     <nav class="nv-segmented profile-role-tabs" id="profileRoleTabs" role="tablist" aria-label="Раздел профиля" hidden>
@@ -856,7 +851,7 @@
     <div class="profile-role-pane nv-tab-panel" id="profilePersonalPane" role="tabpanel" aria-labelledby="profilePersonalTab">
         <section class="profile-v2-quick-grid" aria-label="Быстрые действия">
             <button class="profile-v2-quick-card" type="button" onclick="openOrders()">
-                <span class="profile-v2-quick-icon profile-v2-quick-icon-orders">
+                <span class="profile-v2-quick-icon profile-v2-quick-icon-orders nv-semantic-icon nv-semantic-blue">
                     <i data-lucide="package-check" class="lucide-action"></i>
                 </span>
                 <span class="profile-v2-quick-copy">
@@ -867,7 +862,7 @@
             </button>
 
             <button class="profile-v2-quick-card" type="button" onclick="openFavorites('profile')">
-                <span class="profile-v2-quick-icon profile-v2-quick-icon-favorites">
+                <span class="profile-v2-quick-icon profile-v2-quick-icon-favorites nv-semantic-icon nv-semantic-red">
                     <i data-lucide="heart" class="lucide-action"></i>
                 </span>
                 <span class="profile-v2-quick-copy">
@@ -879,7 +874,7 @@
         </section>
 
         <section class="profile-v2-notification-row" id="profileWriteAccessCard" aria-labelledby="profileNotificationTitle">
-            <span class="profile-v2-notification-icon profile-icon-orange" aria-hidden="true">
+            <span class="profile-v2-notification-icon profile-icon-orange nv-semantic-icon nv-semantic-orange" aria-hidden="true">
                 <i data-lucide="bell-ring" class="lucide-action"></i>
             </span>
             <strong id="profileNotificationTitle">Уведомления в Telegram</strong>
@@ -895,7 +890,7 @@
             <div class="profile-card profile-v2-list-card">
                 <button class="profile-v2-row" type="button" onclick="openSellerLink('superadmin')">
                     <span class="profile-v2-row-left">
-                        <span class="profile-v2-row-icon profile-v2-row-icon-admin profile-icon-admin">
+                        <span class="profile-v2-row-icon profile-v2-row-icon-admin profile-icon-admin nv-semantic-icon nv-semantic-graphite">
                             <i data-lucide="shield-check" class="lucide-action"></i>
                         </span>
                         <span class="profile-v2-row-copy">
@@ -913,7 +908,7 @@
             <div class="profile-card profile-v2-list-card profile-v2-compact-list">
                 <button class="profile-v2-row" type="button" onclick="openThemeAppearanceSheet()" aria-haspopup="dialog" aria-controls="themeAppearanceOverlay">
                     <span class="profile-v2-row-left">
-                        <span class="profile-v2-row-icon profile-icon-purple">
+                        <span class="profile-v2-row-icon profile-icon-purple nv-semantic-icon nv-semantic-purple">
                             <i data-lucide="palette" class="lucide-action" id="themeToggleIcon"></i>
                         </span>
                         <span class="profile-v2-row-copy"><strong>Оформление</strong></span>
@@ -928,7 +923,7 @@
 
                 <button class="profile-v2-row" id="addToHomeRow" type="button" onclick="addToHomeScreen()" style="display:none;">
                     <span class="profile-v2-row-left">
-                        <span class="profile-v2-row-icon profile-icon-blue"><i data-lucide="smartphone" class="lucide-action"></i></span>
+                        <span class="profile-v2-row-icon profile-icon-blue nv-semantic-icon nv-semantic-blue"><i data-lucide="smartphone" class="lucide-action"></i></span>
                         <span class="profile-v2-row-copy"><strong>Добавить на экран «Домой»</strong></span>
                     </span>
                     <span class="profile-v2-row-arrow">›</span>
@@ -941,7 +936,7 @@
             <div class="profile-card profile-v2-list-card profile-v2-compact-list">
                 <button class="profile-v2-row" type="button" onclick="openReturns()">
                     <span class="profile-v2-row-left">
-                        <span class="profile-v2-row-icon profile-icon-green"><i data-lucide="refresh-ccw" class="lucide-action"></i></span>
+                        <span class="profile-v2-row-icon profile-icon-green nv-semantic-icon nv-semantic-green"><i data-lucide="refresh-ccw" class="lucide-action"></i></span>
                         <span class="profile-v2-row-copy"><strong>Помощь с заказом</strong><small>Возврат, обмен и доставка</small></span>
                     </span>
                     <span class="profile-v2-row-arrow">›</span>
@@ -951,7 +946,7 @@
 
                 <button class="profile-v2-row" type="button" onclick="tg.openTelegramLink('https://t.me/nevo_app_bot')">
                     <span class="profile-v2-row-left">
-                        <span class="profile-v2-row-icon profile-icon-cyan"><i data-lucide="message-square" class="lucide-action"></i></span>
+                        <span class="profile-v2-row-icon profile-icon-cyan nv-semantic-icon nv-semantic-cyan"><i data-lucide="message-square" class="lucide-action"></i></span>
                         <span class="profile-v2-row-copy"><strong>Поддержка</strong><small>Мы всегда на связи</small></span>
                     </span>
                     <span class="profile-v2-row-arrow">›</span>
@@ -962,7 +957,7 @@
         <div class="profile-v2-footer">
             <span>NEVO</span>
             <span class="profile-v2-footer-dot"></span>
-            <span>Версия 3C.32.0</span>
+            <span>Версия 3C.33.0</span>
         </div>
     </div>
 
@@ -1043,8 +1038,13 @@
             <h1>Мои заказы</h1>
             <p>Статусы, товары, получение и подтверждённые отзывы.</p>
         </div>
-        <button class="nv-orders-refresh" type="button" onclick="refreshBuyerOrders()" aria-label="Обновить заказы">
-            <i data-lucide="refresh-cw" aria-hidden="true"></i>
+        <button class="nv-orders-refresh" id="ordersRefreshButton" type="button" onclick="refreshBuyerOrders()" aria-label="Обновить заказы">
+            <svg class="nv-orders-refresh-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20 6v5h-5"></path>
+                <path d="M4 18v-5h5"></path>
+                <path d="M6.1 9a7 7 0 0 1 11.6-2.6L20 11"></path>
+                <path d="M17.9 15a7 7 0 0 1-11.6 2.6L4 13"></path>
+            </svg>
         </button>
     </header>
 
@@ -1087,7 +1087,7 @@
                 </section>
 
                 <button class="product-seller-contact" id="productContactBtn" type="button" style="display:none;">
-                    <span class="product-seller-contact-icon"><i data-lucide="message-circle"></i></span>
+                    <span class="product-seller-contact-icon nv-semantic-icon nv-semantic-blue"><i data-lucide="message-circle"></i></span>
                     <span class="product-seller-contact-copy">
                         <strong>Написать продавцу</strong>
                         <small>Наличие, доставка и детали товара</small>
@@ -1309,11 +1309,11 @@
                 <div class="nv-section-label" id="checkoutDeliveryTitle">Способ получения</div>
                 <div class="delivery-tabs nv-delivery-tabs" id="deliveryTabs" role="tablist" aria-label="Способ получения">
                     <button type="button" class="delivery-tab active" data-method="pickup" role="tab" aria-selected="true" aria-controls="pickupContent" onclick="selectDeliveryMethod('pickup')">
-                        <span class="nv-delivery-icon"><i data-lucide="store" aria-hidden="true"></i></span>
+                        <span class="nv-delivery-icon nv-semantic-icon nv-semantic-purple"><i data-lucide="store" aria-hidden="true"></i></span>
                         <span class="nv-delivery-copy"><strong>Самовывоз</strong><small>Из магазина</small></span>
                     </button>
                     <button type="button" class="delivery-tab" data-method="ozon" role="tab" aria-selected="false" aria-controls="ozonContent" onclick="selectDeliveryMethod('ozon')">
-                        <span class="nv-delivery-icon"><i data-lucide="package-check" aria-hidden="true"></i></span>
+                        <span class="nv-delivery-icon nv-semantic-icon nv-semantic-green"><i data-lucide="package-check" aria-hidden="true"></i></span>
                         <span class="nv-delivery-copy"><strong>Доставка</strong><small>Через Озон</small></span>
                     </button>
                 </div>
@@ -1462,17 +1462,17 @@
                 </header>
                 <div class="theme-appearance-options" role="radiogroup" aria-label="Тема приложения">
                     <button class="theme-appearance-option" type="button" data-theme-mode="system" onclick="setThemeAppearance('system')" role="radio" aria-checked="false">
-                        <span class="theme-appearance-option-icon"><i data-lucide="smartphone"></i></span>
+                        <span class="theme-appearance-option-icon nv-semantic-icon nv-semantic-blue"><i data-lucide="smartphone"></i></span>
                         <span class="theme-appearance-option-copy"><strong>Авто</strong><small>Следовать теме Telegram или телефона</small></span>
                         <span class="theme-appearance-check"><i data-lucide="check"></i></span>
                     </button>
                     <button class="theme-appearance-option" type="button" data-theme-mode="light" onclick="setThemeAppearance('light')" role="radio" aria-checked="false">
-                        <span class="theme-appearance-option-icon"><i data-lucide="sun"></i></span>
+                        <span class="theme-appearance-option-icon nv-semantic-icon nv-semantic-orange"><i data-lucide="sun"></i></span>
                         <span class="theme-appearance-option-copy"><strong>Светлое</strong><small>Светлый фон и мягкий контраст</small></span>
                         <span class="theme-appearance-check"><i data-lucide="check"></i></span>
                     </button>
                     <button class="theme-appearance-option" type="button" data-theme-mode="dark" onclick="setThemeAppearance('dark')" role="radio" aria-checked="false">
-                        <span class="theme-appearance-option-icon"><i data-lucide="moon"></i></span>
+                        <span class="theme-appearance-option-icon nv-semantic-icon nv-semantic-purple"><i data-lucide="moon"></i></span>
                         <span class="theme-appearance-option-copy"><strong>Тёмное</strong><small>Комфортно при слабом освещении</small></span>
                         <span class="theme-appearance-check"><i data-lucide="check"></i></span>
                     </button>
@@ -1570,14 +1570,14 @@
             </button>
         </nav>
 
-    <script src="./js/config.js?v=3C.32.0"></script>
-<script src="./js/security.js?v=3C.32.0"></script>
-<script src="./js/api-client.js?v=3C.32.0"></script>
-<script src="./js/telegram-auth.js?v=3C.32.0"></script>
-<script src="./js/runtime-stability.js?v=3C.32.0"></script>
-<script src="./js/nevo-icons.js?v=3C.32.0"></script>
-<script src="./js/storage-migrations.js?v=3C.32.0"></script>
-<script src="./js/marketplace-app.js?v=3C.32.0"></script>
+    <script src="./js/config.js?v=3C.33.0"></script>
+<script src="./js/security.js?v=3C.33.0"></script>
+<script src="./js/api-client.js?v=3C.33.0"></script>
+<script src="./js/telegram-auth.js?v=3C.33.0"></script>
+<script src="./js/runtime-stability.js?v=3C.33.0"></script>
+<script src="./js/nevo-icons.js?v=3C.33.0"></script>
+<script src="./js/storage-migrations.js?v=3C.33.0"></script>
+<script src="./js/marketplace-app.js?v=3C.33.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
