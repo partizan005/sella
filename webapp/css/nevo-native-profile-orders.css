@@ -1109,3 +1109,44 @@ body.theme-dark-premium .nv-review-delete {
     font-weight: 650;
     cursor: pointer;
 }
+
+/* Stage 13.10 — semantic Telegram-style profile icon colors. */
+.nv-buyer-profile .profile-v2-quick-icon-orders {
+    color: #ffffff;
+    background: #3478f6;
+}
+
+.nv-buyer-profile .profile-v2-quick-icon-favorites {
+    color: #ffffff;
+    background: #ff3b5c;
+}
+
+.nv-buyer-profile .profile-icon-orange {
+    color: #ffffff;
+    background: #ff9500;
+}
+
+.nv-buyer-profile .profile-icon-purple {
+    color: #ffffff;
+    background: #8e5af7;
+}
+
+.nv-buyer-profile .profile-icon-blue {
+    color: #ffffff;
+    background: #3478f6;
+}
+
+.nv-buyer-profile .profile-icon-green {
+    color: #ffffff;
+    background: #31b66b;
+}
+
+.nv-buyer-profile .profile-icon-cyan {
+    color: #ffffff;
+    background: #28a9dc;
+}
+
+.nv-buyer-profile .profile-icon-admin {
+    color: #ffffff;
+    background: #262a37;
+}

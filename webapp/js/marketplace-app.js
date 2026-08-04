@@ -611,6 +611,7 @@ let buyNowCartBackup = null;
 let buyNowReturnCategory = null;
 let currentCategory = null;
 let currentProduct = null;
+let productReturnState = null;
 let selectedSize = null;
 let selectedColor = null;
 let orderHistory = [];
@@ -1997,16 +1998,12 @@ function goBack() {
         currentProduct = null;
         if (currentCategory === 'search') {
             openSearch();
+            restoreProductReturnPosition('searchPage');
         }
         else if (currentCategory === 'favorites') {
-            const prev = _favPrevPage;
-            _favPrevPage = null;
-            if (prev === 'profile') {
-                openProfile();
-            }
-            else {
-                openHomePage();
-            }
+            updatePage('favoritesPage');
+            renderFavoritesPage();
+            restoreProductReturnPosition('favoritesPage');
         }
         else if (window._cartReturnToCart) {
             window._cartReturnToCart = false;
@@ -2015,18 +2012,27 @@ function goBack() {
         }
         else if (currentCategory === 'clothes') {
             updatePage('clothesPage');
+            restoreProductReturnPosition('clothesPage');
         }
         else if (currentCategory === 'beauty') {
             updatePage('beautyPage');
+            restoreProductReturnPosition('beautyPage');
         }
         else if (currentCategory === 'shoes') {
             updatePage('shoesPage');
+            restoreProductReturnPosition('shoesPage');
         }
         else if (currentCategory === 'accessories') {
             updatePage('accessoriesPage');
+            restoreProductReturnPosition('accessoriesPage');
+        }
+        else if (currentCategory === 'perfume') {
+            updatePage('perfumePage');
+            restoreProductReturnPosition('perfumePage');
         }
         else {
             openHomePage();
+            restoreProductReturnPosition('homePage');
         }
     }
     else if (currentCategory === 'order') {
@@ -2268,6 +2274,7 @@ function openInlineResult(index) {
     if (box)
         box.classList.remove('open');
     currentCategory = 'search';
+    captureProductReturnState('searchPage', 'search');
     openProductDetail(item);
 }
 function clearInlineSearch() {
@@ -2302,6 +2309,7 @@ function openSearchResult(index) {
     if (searchPage)
         searchPage.style.display = 'none';
     currentCategory = 'search';
+    captureProductReturnState('searchPage', 'search');
     openProductDetail(item);
 }
 function bindSearchInput() {
@@ -2350,7 +2358,7 @@ function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
 let _favPrevPage = null;
 function openSellerLink(type) {
     const seller = window._currentSellerProfile;
-    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.24.0';
+    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.18.0';
     let url = '';
     if (type === 'admin')
         url = `${base}&tab=dashboard`;
@@ -2375,7 +2383,7 @@ function openSellerLink(type) {
     else if (type === 'add')
         url = `${base}&tab=products&action=add-product`;
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.24.0';
+        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.22.0';
     if (url)
         window.location.href = url;
 }
@@ -2644,7 +2652,6 @@ function renderFavoritesPage() {
     }
     grid.innerHTML = items.map(item => renderCatalogProductCard(item, {
         openAction: `openFavProduct(${inlineJsArg(item.id)})`,
-        addAction: `addToCart(window._catalog.find(p=>String(p.id)===${inlineJsArg(item.id)}))`,
         favoriteLabel: 'Удалить из избранного'
     })).join('');
     if (window.renderLucide)
@@ -2655,6 +2662,7 @@ function openFavProduct(productId) {
     if (!product)
         return;
     currentCategory = 'favorites';
+    captureProductReturnState('favoritesPage', 'favorites');
     openProductDetail(product);
 }
 function navigateToCategory(type, options = {}) {
@@ -2696,10 +2704,10 @@ function getThemeAppearanceMode() {
         const savedMode = localStorage.getItem('nevo_theme_mode');
         if (['system', 'light', 'dark'].includes(savedMode))
             return savedMode;
-        return localStorage.getItem('nevo_theme') === 'theme-dark-premium' ? 'dark' : 'light';
+        return localStorage.getItem('nevo_theme') ? (localStorage.getItem('nevo_theme') === 'theme-dark-premium' ? 'dark' : 'light') : 'system';
     }
     catch (_) {
-        return 'light';
+        return 'system';
     }
 }
 function resolveThemeAppearance(mode) {
@@ -2717,7 +2725,7 @@ function resolveThemeAppearance(mode) {
 function updateThemeAppearanceUI(mode, resolvedTheme) {
     const value = document.getElementById('themeAppearanceValue');
     const labelIcon = document.getElementById('themeToggleIcon');
-    const labels = { system: 'Как в Telegram', light: 'Светлое', dark: 'Тёмное' };
+    const labels = { system: 'Авто', light: 'Светлое', dark: 'Тёмное' };
     if (value)
         value.textContent = labels[mode] || labels.light;
     if (labelIcon)
@@ -3844,26 +3852,66 @@ function renderCategoryFilters(category, allItems, filteredCount) {
         </div>
     `;
 }
+function renderCommercePhoto(item, options = {}) {
+    const photo = safeHttpsUrl(item && item.photo);
+    const alt = String(options.alt || (item && item.name) || 'Товар');
+    const placeholder = String(options.placeholder || (item && item.icon) || '🛍');
+    if (!photo)
+        return `<span class="nv-catalog-placeholder" aria-hidden="true">${escHtml(placeholder)}</span>`;
+    return `
+        <img class="nv-commerce-photo-fill" src="${escHtml(photo)}" alt="" aria-hidden="true" loading="lazy">
+        <img class="nv-commerce-photo-image" src="${escHtml(photo)}" alt="${escHtml(alt)}" loading="lazy">`;
+}
+
+function getVisibleBuyerPageId() {
+    const pageIds = ['homePage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'searchPage', 'cartPage', 'profilePage', 'ordersPage'];
+    return pageIds.find(pageId => {
+        const page = document.getElementById(pageId);
+        return page && page.style.display !== 'none';
+    }) || 'homePage';
+}
+
+function captureProductReturnState(pageId = getVisibleBuyerPageId(), category = currentCategory) {
+    productReturnState = {
+        pageId,
+        category: category || null,
+        scrollY: Math.max(0, Math.round(window.scrollY || 0))
+    };
+    try {
+        const nextState = Object.assign({}, window.history.state || {}, {
+            nevoProductReturn: productReturnState
+        });
+        window.history.replaceState(nextState, document.title);
+    }
+    catch (_) { }
+}
+
+function restoreProductReturnPosition(expectedPageId) {
+    const saved = productReturnState || (window.history.state && window.history.state.nevoProductReturn);
+    if (!saved || (expectedPageId && saved.pageId !== expectedPageId))
+        return;
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            window.scrollTo({ top: Number(saved.scrollY || 0), behavior: 'auto' });
+        });
+    });
+}
+
 function renderCatalogProductCard(item, options = {}) {
     const discount = computeDiscount(item.price, item.previous_price);
     const stock = totalStock(item);
     const hasStock = item._variantsLoaded
         ? stock > 0
         : (stock > 0 || (!item.stock && !item.size_stock));
-    const lowStock = stock > 0 && stock <= 3;
     const openAction = String(options.openAction || '');
-    const addAction = String(options.addAction || '');
     const favoriteLabel = String(options.favoriteLabel || 'В избранное');
-    const photo = safeHttpsUrl(item.photo);
     const rating = item._avgStars
         ? `<div class="nv-catalog-rating"><i data-lucide="star"></i><span>${escHtml(item._avgStars)}</span>${item._reviewCount ? `<small>${Number(item._reviewCount)} ${pluralReviews(Number(item._reviewCount))}</small>` : ''}</div>`
         : '';
     return `
         <article class="product-card nv-catalog-card${hasStock ? '' : ' is-unavailable'}" onclick="${openAction}">
             <div class="product-img nv-catalog-media">
-                ${photo
-                    ? `<img src="${escHtml(photo)}" alt="${escHtml(item.name)}" loading="lazy">`
-                    : `<span class="nv-catalog-placeholder" aria-hidden="true">🛍</span>`}
+                ${renderCommercePhoto(item)}
                 ${discount > 0 ? `<span class="discount-badge">−${discount}%</span>` : ''}
                 ${item.video_url ? '<span class="nv-catalog-video" aria-label="Есть видео"><i data-lucide="play"></i></span>' : ''}
                 ${!hasStock ? '<span class="out-of-stock-overlay">Нет в наличии</span>' : ''}
@@ -3872,24 +3920,15 @@ function renderCatalogProductCard(item, options = {}) {
                 </button>
             </div>
             <div class="product-info nv-catalog-card-body">
-                <div class="card-meta">
-                    ${item.pickup_city ? `<span class="card-meta-badge pickup"><i data-lucide="map-pin"></i>${escHtml(item.pickup_city)}</span>` : ''}
-                    ${item.is_halal ? '<span class="card-meta-badge halal">☪ Халяль</span>' : ''}
-                </div>
                 ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
                 <div class="product-name">${escHtml(item.name)}</div>
                 ${rating}
-                ${renderColorSwatches(item.colors)}
-                ${lowStock ? `<div class="stock-warning">Осталось ${stock} шт</div>` : ''}
                 <div class="nv-catalog-card-footer">
                     <div class="product-price">
                         <span>${Number(item.price || 0).toLocaleString()} ₽</span>
                         ${item.previous_price && Number(item.previous_price) > Number(item.price)
                             ? `<span class="old-price">${Number(item.previous_price).toLocaleString()} ₽</span>` : ''}
                     </div>
-                    <button class="product-btn nv-catalog-add" type="button" ${hasStock ? `onclick="event.stopPropagation();${addAction}"` : 'disabled'} aria-label="${hasStock ? 'Добавить в корзину' : 'Нет в наличии'}">
-                        <i data-lucide="shopping-bag"></i>
-                    </button>
                 </div>
             </div>
         </article>`;
@@ -3908,8 +3947,7 @@ function renderProductsGrid(grid, items, category) {
         return;
     }
     grid.innerHTML = items.map((item, index) => renderCatalogProductCard(item, {
-        openAction: `openProductById(${inlineJsArg(category)}, ${index})`,
-        addAction: `addToCartById(${inlineJsArg(category)}, ${index})`
+        openAction: `openProductById(${inlineJsArg(category)}, ${index})`
     })).join('');
     if (window.renderLucide)
         window.renderLucide();
@@ -3972,7 +4010,6 @@ function renderHomePicks(items) {
     }
     picks.innerHTML = list.map(item => {
         const catalogIndex = (window._catalog || []).findIndex(product => String(product.id) === String(item.id));
-        const imageUrl = safeHttpsUrl(item.photo);
         const discount = computeDiscount(item.price, item.previous_price);
         const favorite = isFavorite(item.id);
         const previousPrice = Number(item.previous_price) > Number(item.price)
@@ -3991,9 +4028,7 @@ function renderHomePicks(items) {
                             >
                                 <i data-lucide="heart"></i>
                             </button>
-                            ${imageUrl
-            ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
-            : `<div class="home-pick-placeholder">${escHtml(item.icon || '🛍')}</div>`}
+                            ${renderCommercePhoto(item, { placeholder: item.icon || '🛍' })}
                         </div>
                         <div class="home-pick-body">
                             ${item.brand ? `<div class="home-pick-brand">${escHtml(item.brand)}</div>` : ''}
@@ -4025,6 +4060,7 @@ function openProductByCatalogIndex(index) {
     const item = (window._catalog || [])[index];
     if (!item)
         return;
+    captureProductReturnState('homePage', null);
     openProductDetail(item);
 }
 function openProductById(category, index) {
@@ -4032,6 +4068,14 @@ function openProductById(category, index) {
     const item = (_b = (_a = window._products) === null || _a === void 0 ? void 0 : _a[category]) === null || _b === void 0 ? void 0 : _b[index];
     if (!item)
         return;
+    const pageMap = {
+        clothes: 'clothesPage',
+        beauty: 'beautyPage',
+        shoes: 'shoesPage',
+        accessories: 'accessoriesPage',
+        perfume: 'perfumePage'
+    };
+    captureProductReturnState(pageMap[category] || 'homePage', category);
     openProductDetail(item);
 }
 function addToCartById(category, index) {

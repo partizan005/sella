@@ -249,8 +249,7 @@ body.nevo-native-app .inline-search-result-item > img,
 body.nevo-native-app .inline-search-result-ph {
     width: 46px;
     height: 46px;
-    display: grid;
-    place-items: center;
+    display: block;
     overflow: hidden;
     border-radius: 12px;
     background: var(--nv-surface-strong);
@@ -488,7 +487,7 @@ body.nevo-native-app .home-category-item + .home-category-item::before {
     position: absolute;
     top: 0;
     right: 16px;
-    left: 88px;
+    left: 100px;
     height: 1px;
     z-index: 2;
     background: var(--nv-separator);
@@ -496,12 +495,12 @@ body.nevo-native-app .home-category-item + .home-category-item::before {
 
 body.nevo-native-app .home-category-row {
     width: 100%;
-    min-height: 82px;
+    min-height: 98px;
     display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) 32px;
+    grid-template-columns: 66px minmax(0, 1fr) 34px;
     align-items: center;
-    gap: 13px;
-    padding: 12px 15px;
+    gap: 14px;
+    padding: 14px 15px;
     border: 0;
     color: inherit;
     background: transparent;
@@ -514,13 +513,13 @@ body.nevo-native-app .home-category-row:active {
 }
 
 body.nevo-native-app .home-category-image {
-    width: 54px;
-    height: 54px;
+    width: 66px;
+    height: 66px;
     display: grid;
     place-items: center;
     overflow: hidden;
     border: 0;
-    border-radius: 16px;
+    border-radius: 18px;
     background: var(--nv-accent-soft);
 }
 
@@ -544,9 +543,9 @@ body.nevo-native-app .home-category-image img {
     width: 100%;
     height: 100%;
     display: block;
-    padding: 3px;
+    padding: 0;
     box-sizing: border-box;
-    object-fit: contain;
+    object-fit: cover;
 }
 
 body.nevo-native-app .home-category-copy {
@@ -558,7 +557,7 @@ body.nevo-native-app .home-category-copy {
 
 body.nevo-native-app .home-category-copy strong {
     color: var(--nv-text);
-    font-size: 15.5px;
+    font-size: 17px;
     font-weight: 790;
     line-height: 1.2;
 }
@@ -568,7 +567,7 @@ body.nevo-native-app .home-category-summary {
     margin-top: 3px;
     overflow: hidden;
     color: var(--nv-text-secondary);
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 540;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -581,7 +580,7 @@ body.nevo-native-app .home-category-count {
     padding: 0;
     color: var(--nv-accent);
     background: transparent;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
 }
 
@@ -716,7 +715,7 @@ body.nevo-native-app .home-section {
 
 body.nevo-native-app .home-picks {
     display: grid;
-    grid-auto-columns: minmax(142px, 44%);
+    grid-auto-columns: minmax(154px, 46%);
     grid-auto-flow: column;
     gap: 10px;
     margin: 0 calc(var(--nv-home-page-inline) * -1);
@@ -751,28 +750,22 @@ body.nevo-native-app .home-pick-card:active {
 body.nevo-native-app .home-pick-media {
     position: relative;
     width: 100%;
-    aspect-ratio: 0.86;
-    display: grid;
-    place-items: center;
+    aspect-ratio: 3 / 4;
+    display: block;
     overflow: hidden;
     border-radius: 0;
     background: var(--nv-surface-strong);
 }
 
-body.nevo-native-app .home-pick-media img {
-    width: 100%;
-    height: 100%;
-    display: block;
-    padding: 7px;
+body.nevo-native-app .home-pick-media > img {
     box-sizing: border-box;
-    object-fit: contain;
 }
 
 body.nevo-native-app .home-pick-body {
-    min-height: 79px;
+    min-height: 72px;
     display: flex;
     flex-direction: column;
-    padding: 9px 10px 10px;
+    padding: 8px 9px 9px;
 }
 
 body.nevo-native-app .home-pick-brand {
@@ -824,6 +817,7 @@ body.nevo-native-app .home-pick-old-price {
 
 body.nevo-native-app .home-favorite-btn {
     position: absolute;
+    z-index: 3;
     top: 8px;
     right: 8px;
     width: 30px;

@@ -9,7 +9,7 @@ const app = fs.readFileSync(path.join(root, 'webapp', 'js', 'marketplace-app.js'
 const css = fs.readFileSync(path.join(root, 'webapp', 'css', 'profile-v2.css'), 'utf8');
 
 const requiredIndex = [
-  'data-build="3C.31.0-native-cleanup"',
+  'data-build="3C.32.0-buyer-polish"',
   '<div class="profile-v2-section-label">NEVO</div>',
   '<strong>Управление платформой</strong>',
   '<small>Продавцы, заказы и безопасность</small>',
@@ -23,7 +23,9 @@ const requiredIndex = [
   'id="themeAppearanceOverlay"',
   'data-theme-mode="system"',
   'data-theme-mode="light"',
-  'data-theme-mode="dark"'
+  'data-theme-mode="dark"',
+  '<strong>Авто</strong>',
+  'id="themeAppearanceValue">Авто</span>'
 ];
 
 for (const token of requiredIndex) {
@@ -55,7 +57,8 @@ const requiredApp = [
   'function closeThemeAppearanceSheet()',
   'function setThemeAppearance(mode)',
   "localStorage.setItem('nevo_theme_mode', mode)",
-  "getThemeAppearanceMode() === 'system'"
+  "getThemeAppearanceMode() === 'system'",
+  "const labels = { system: 'Авто'"
 ];
 
 for (const token of requiredApp) {

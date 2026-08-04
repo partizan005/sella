@@ -27,12 +27,6 @@ body {
 #app,
 .page-content {
     width: 100%;
-    max-width: var(--buyer-page-max);
-    margin-inline: auto;
-}
-
-.page-content {
-    padding-inline: var(--buyer-page-pad);
 }
 
 .home-page,
@@ -94,12 +88,10 @@ body {
     border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
     border-radius: 14px;
     color: var(--text);
-    background: color-mix(in srgb, var(--surface) 84%, transparent);
+    background: var(--surface);
     box-shadow:
         0 6px 16px rgba(23, 27, 52, 0.055),
         inset 0 1px 0 rgba(255,255,255,0.82);
-    backdrop-filter: blur(16px) saturate(1.35);
-    -webkit-backdrop-filter: blur(16px) saturate(1.35);
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -191,10 +183,8 @@ body {
     border: 1px solid rgba(255,255,255,0.34);
     border-radius: 999px;
     color: var(--nevo-navy-950);
-    background: rgba(255, 253, 248, 0.91);
+    background: #fffdf8;
     box-shadow: 0 8px 18px rgba(0,0,0,0.14);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     font-size: 11px;
     font-weight: 750;
 }
@@ -430,11 +420,6 @@ body {
     object-fit: contain;
 }
 
-.product-detail-info {
-    margin: -1px var(--buyer-page-pad) 0;
-    padding: 19px 1px 18px;
-}
-
 .product-detail-brand {
     font-family: var(--font-ui);
     font-size: 10px;
@@ -453,12 +438,6 @@ body {
     letter-spacing: -0.025em;
 }
 
-.product-detail-price {
-    color: var(--nevo-navy-900);
-    font-size: 21px;
-    font-weight: 850;
-}
-
 .product-delivery {
     overflow: hidden;
     border: 1px solid rgba(28,31,51,0.06);
@@ -472,10 +451,8 @@ body {
     right: 0;
     padding: 9px var(--buyer-page-pad) calc(9px + env(safe-area-inset-bottom));
     border-top: 1px solid rgba(255,255,255,0.68);
-    background: rgba(255,253,248,0.78);
+    background: var(--surface);
     box-shadow: 0 -14px 36px rgba(23,27,52,0.11);
-    backdrop-filter: blur(26px) saturate(1.65);
-    -webkit-backdrop-filter: blur(26px) saturate(1.65);
 }
 
 .product-action-bar-inner {
@@ -541,8 +518,7 @@ body.theme-dark-premium .product-detail-img {
 }
 
 body.theme-dark-premium .product-price,
-body.theme-dark-premium .home-pick-price,
-body.theme-dark-premium .product-detail-price {
+body.theme-dark-premium .home-pick-price {
     color: #FFFDF8;
 }
 

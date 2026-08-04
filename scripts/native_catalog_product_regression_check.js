@@ -20,8 +20,8 @@ const forbidIn = (source, token, message) => {
     if (source.includes(token)) failures.push(message);
 };
 
-requireIn(index, 'data-build="3C.31.0-native-cleanup"', 'Stage 13.3 build marker missing');
-requireIn(index, './css/nevo-native-catalog-product.css?v=3C.31.0', 'native catalog/product stylesheet missing');
+requireIn(index, 'data-build="3C.32.0-buyer-polish"', 'Stage 13.3 build marker missing');
+requireIn(index, './css/nevo-native-catalog-product.css?v=3C.32.0', 'native catalog/product stylesheet missing');
 forbidIn(index, './css/catalog-product-refinement.css?', 'legacy catalog refinement is still loaded');
 forbidIn(index, './css/catalog-card-consistency.css?', 'legacy catalog consistency layer is still loaded');
 
@@ -44,7 +44,6 @@ for (const token of [
     'class="product-card nv-catalog-card',
     'class="product-img nv-catalog-media"',
     'class="nv-catalog-card-footer"',
-    'class="product-btn nv-catalog-add"',
     "meta.className = 'product-meta-badges'",
     'class="nv-product-current-price"',
     'class="nv-product-old-price"',
@@ -78,13 +77,17 @@ forbidIn(catalogCss, '-webkit-backdrop-filter: blur', 'native catalog/product st
 requireIn(catalogCss, 'background: var(--nv-surface);', 'Telegram-native surface token is not used');
 requireIn(catalogCss, 'background: var(--nv-accent);', 'NEVO accent token is not used');
 requireIn(catalogCss, 'env(safe-area-inset-bottom', 'product action safe-area support missing');
+forbidIn(app, 'class="product-btn nv-catalog-add"', 'catalog cards must not expose direct add-to-cart');
+requireIn(app, 'function captureProductReturnState(', 'catalog return state capture missing');
+requireIn(app, 'function restoreProductReturnPosition(', 'catalog scroll restoration missing');
+requireIn(app, 'function renderCommercePhoto(', 'shared commerce photo renderer missing');
 
-requireIn(homeCss, 'min-height: 82px;', 'home category rows were not enlarged');
-requireIn(homeCss, 'font-size: 15.5px;', 'home category title was not enlarged');
-requireIn(homeCss, 'width: 54px;', 'home category media was not enlarged');
+requireIn(homeCss, 'min-height: 98px;', 'home category rows were not enlarged');
+requireIn(homeCss, 'font-size: 17px;', 'home category title was not enlarged');
+requireIn(homeCss, 'width: 66px;', 'home category media was not enlarged');
 
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.31.0"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.32.0"', 'bot runtime version missing');
 
 let depth = 0;
 for (const char of catalogCss.replace(/\/\*[\s\S]*?\*\//g, '')) {
