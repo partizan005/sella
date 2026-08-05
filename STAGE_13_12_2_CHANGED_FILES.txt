@@ -1,0 +1,4 @@
+STAGE_13_12_2_CHANGED_FILES.txt
+docs/STAGE_13_12_2_ORDER_STATE_MACHINE_EMERGENCY_FIX.md
+scripts/order_state_machine_regression_check.py
+sql/20260806_stage13_12_2_order_state_machine_emergency_fix.sql
