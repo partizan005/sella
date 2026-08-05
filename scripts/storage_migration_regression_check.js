@@ -25,7 +25,10 @@ const legacyOrder = {
     createdAt: '2026-07-01T10:00:00Z',
     items: [{ name: 'Старый товар', qty: 1, price: 1000 }],
     total: 1000,
-    status: 'Принят'
+    status: 'Принят',
+    name: 'Иван',
+    phone: '+79990000000',
+    address: 'Секретный адрес'
 };
 
 const storage = new MemoryStorage({
@@ -54,8 +57,11 @@ assert.deepEqual(JSON.parse(storage.getItem(storageModule.KEYS.seenNotifications
 assert.deepEqual(JSON.parse(storage.getItem(storageModule.KEYS.filters)), { sortBy: 'newest' });
 assert.equal(storage.getItem(storageModule.KEYS.pendingCheckout), null);
 assert.ok(storage.getItem(storageModule.STORAGE_BACKUP_PREFIX + storageModule.KEYS.seenNotifications));
-assert.ok(storage.getItem(storageModule.STORAGE_BACKUP_PREFIX + storageModule.KEYS.orderHistory));
+assert.equal(storage.getItem(storageModule.STORAGE_BACKUP_PREFIX + storageModule.KEYS.orderHistory), null);
 assert.ok(storage.getItem(storageModule.STORAGE_BACKUP_PREFIX + storageModule.KEYS.cart));
+assert.equal(Object.hasOwn(migratedOrders[0], 'name'), false);
+assert.equal(Object.hasOwn(migratedOrders[0], 'phone'), false);
+assert.equal(Object.hasOwn(migratedOrders[0], 'address'), false);
 
 const snapshot = Object.fromEntries(storage.values.entries());
 const second = storageModule.runMigrations(storage);

@@ -62,8 +62,8 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.9.2"
-WEBAPP_RUNTIME_VERSION = "3C.33.3"
+BOT_BUILD = "3C.10.0"
+WEBAPP_RUNTIME_VERSION = "3C.34.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
 
@@ -300,6 +300,13 @@ def parse_utc_datetime(value):
         return parsed.astimezone(timezone.utc)
     except (TypeError, ValueError):
         return None
+
+
+def _rpc_json_payload(response):
+	data = getattr(response, "data", response)
+	if isinstance(data, list):
+		return data[0] if data and isinstance(data[0], dict) else {}
+	return data if isinstance(data, dict) else {}
 
 
 def subscription_table_ready():
@@ -1223,31 +1230,17 @@ async def successful_payment(message: Message):
 		return
 
 	charge_id = str(payment.telegram_payment_charge_id or "").strip()
-	provider_charge_id = str(
-		payment.provider_payment_charge_id or ""
-	).strip()
-	# Monthly NEVO invoices are always created as Telegram recurring subscriptions.
-	# The explicit fallback keeps compatibility with aiogram 3.13, which may not
-	# expose the newer SuccessfulPayment flags as model attributes.
+	provider_charge_id = str(payment.provider_payment_charge_id or "").strip()
 	is_recurring = (
 		(billing_period == "monthly" and not is_test)
 		or bool(payment_field(payment, "is_recurring", False))
 	)
-	is_first_recurring = bool(
-		payment_field(payment, "is_first_recurring", False)
-	)
-	expiration_unix = payment_field(
-		payment,
-		"subscription_expiration_date",
-		None,
-	)
+	is_first_recurring = bool(payment_field(payment, "is_first_recurring", False))
+	expiration_unix = payment_field(payment, "subscription_expiration_date", None)
 	subscription_expiry_dt = None
 	if expiration_unix:
 		try:
-			subscription_expiry_dt = datetime.fromtimestamp(
-				int(expiration_unix),
-				tz=timezone.utc,
-			)
+			subscription_expiry_dt = datetime.fromtimestamp(int(expiration_unix), tz=timezone.utc)
 		except (TypeError, ValueError, OSError):
 			subscription_expiry_dt = None
 
@@ -1263,117 +1256,40 @@ async def successful_payment(message: Message):
 		else "one-time"
 	)
 	payment_key = f"{charge_id}:{payment_marker}"
-
 	now = datetime.now(timezone.utc)
-	existing_payment = None
-	if subscription_table_ready():
-		try:
-			result = (
-				supabase.table("subscription_payments")
-				.select("*")
-				.eq("payment_key", payment_key)
-				.limit(1)
-				.execute()
-			)
-			existing_payment = result.data[0] if result.data else None
-		except Exception as error:
-			print(f"Payment lookup error: {error}", flush=True)
-
-	if existing_payment and existing_payment.get("status") == "applied":
-		return
-
-	applied_expiry = parse_utc_datetime(
-		(existing_payment or {}).get("applied_expires_at")
-	)
-
-	if is_test and not applied_expiry:
-		applied_expiry = (
-			parse_utc_datetime(seller.get("plan_expires_at"))
-			or now
-		)
-
-	if not applied_expiry:
-		if is_recurring and subscription_expiry_dt:
-			applied_expiry = subscription_expiry_dt
-
-		if not applied_expiry:
-			base_date = now
-			current_plan = str(seller.get("plan") or "free").lower()
-			current_expiry = parse_utc_datetime(
-				seller.get("plan_expires_at")
-			)
-			if (
-				current_plan == plan
-				and current_expiry
-				and current_expiry > now
-			):
-				base_date = current_expiry
-			applied_expiry = base_date + timedelta(days=offer["days"])
-
-	row = {
-		"payment_key": payment_key,
-		"seller_id": seller["id"],
-		"telegram_id": telegram_id,
-		"plan": plan,
-		"billing_period": billing_period,
-		"stars": offer["stars"],
-		"currency": payment.currency,
-		"invoice_payload": payment.invoice_payload,
-		"terms_version": (
-			f"{SUBSCRIPTION_TERMS_VERSION}-test"
-			if is_test
-			else SUBSCRIPTION_TERMS_VERSION
-		),
-		"telegram_payment_charge_id": charge_id,
-		"provider_payment_charge_id": provider_charge_id or None,
-		"is_recurring": is_recurring,
-		"is_first_recurring": is_first_recurring,
-		"subscription_expiration_date": (
-			subscription_expiry_dt.isoformat()
-			if subscription_expiry_dt
-			else None
-		),
-		"applied_expires_at": applied_expiry.isoformat(),
-		"auto_renew_enabled": is_recurring,
-		"status": "received",
-		"paid_at": now.isoformat(),
-		"updated_at": now.isoformat(),
-	}
 
 	try:
-		if existing_payment:
-			(
-				supabase.table("subscription_payments")
-				.update(row)
-				.eq("id", existing_payment["id"])
-				.execute()
-			)
-		else:
-			supabase.table("subscription_payments").insert(row).execute()
-
-		if not is_test:
-			(
-				supabase.table("sellers")
-				.update({
-					"plan": plan,
-					"plan_expires_at": applied_expiry.isoformat(),
-					"stars_paid": offer["stars"],
-					"active": True,
-				})
-				.eq("id", seller["id"])
-				.execute()
-			)
-
-		(
-			supabase.table("subscription_payments")
-			.update({
-				"status": "applied",
-				"error_message": None,
-				"updated_at": datetime.now(timezone.utc).isoformat(),
-			})
-			.eq("payment_key", payment_key)
-			.execute()
-		)
+		response = supabase.rpc(
+			"nevo_apply_subscription_payment",
+			{
+				"p_payment_key": payment_key,
+				"p_seller_id": seller["id"],
+				"p_telegram_id": telegram_id,
+				"p_plan": plan,
+				"p_billing_period": billing_period,
+				"p_stars": offer["stars"],
+				"p_currency": payment.currency,
+				"p_invoice_payload": payment.invoice_payload,
+				"p_terms_version": (
+					f"{SUBSCRIPTION_TERMS_VERSION}-test"
+					if is_test
+					else SUBSCRIPTION_TERMS_VERSION
+				),
+				"p_telegram_payment_charge_id": charge_id,
+				"p_provider_payment_charge_id": provider_charge_id or None,
+				"p_is_recurring": is_recurring,
+				"p_is_first_recurring": is_first_recurring,
+				"p_subscription_expiration_date": (
+					subscription_expiry_dt.isoformat() if subscription_expiry_dt else None
+				),
+				"p_paid_at": now.isoformat(),
+				"p_is_test": is_test,
+			},
+		).execute()
+		result = _rpc_json_payload(response)
+		if not result.get("ok"):
+			raise RuntimeError("atomic subscription RPC returned no success marker")
+		applied_expiry = parse_utc_datetime(result.get("applied_expires_at")) or now
 		record_bot_audit_event(
 			actor_telegram_id=telegram_id,
 			actor_role="seller",
@@ -1387,23 +1303,11 @@ async def successful_payment(message: Message):
 				"stars": offer["stars"],
 				"recurring": is_recurring,
 				"test_mode": is_test,
+				"reused": bool(result.get("reused")),
 			},
 		)
 	except Exception as error:
-		print(f"Subscription activation error: {error}", flush=True)
-		try:
-			(
-				supabase.table("subscription_payments")
-				.update({
-					"status": "failed",
-					"error_message": str(error)[:500],
-					"updated_at": datetime.now(timezone.utc).isoformat(),
-				})
-				.eq("payment_key", payment_key)
-				.execute()
-			)
-		except Exception:
-			pass
+		print(f"Atomic subscription activation error: {error}", flush=True)
 		await message.answer(
 			"Платёж получен Telegram, но тариф не обновился автоматически. "
 			"Поддержка уже может проверить платёж по идентификатору."
@@ -1412,23 +1316,21 @@ async def successful_payment(message: Message):
 			ADMIN_CHAT_ID,
 			f"⚠️ Не применился Stars-платёж\n"
 			f"Seller: {seller['id']}\nUser: {telegram_id}\n"
-			f"Charge: {charge_id}\nError: {error}",
+			f"Charge: {charge_id}\nError: {str(error)[:300]}",
 		)
 		return
 
+	if result.get("reused"):
+		return
 	if is_test:
 		await message.answer(
 			"🧪 Тестовый платёж NEVO прошёл успешно!\n\n"
 			"✅ Telegram подтвердил оплату 1 ⭐\n"
-			"✅ Платёж записан в subscription_payments\n"
+			"✅ Платёж записан атомарно\n"
 			"ℹ️ Текущий тариф магазина не изменён."
 		)
 	else:
-		period_text = (
-			"30 дней · автопродление включено"
-			if is_recurring
-			else "365 дней · разовая оплата"
-		)
+		period_text = "30 дней · автопродление включено" if is_recurring else "365 дней · разовая оплата"
 		await message.answer(
 			f"🎉 Оплата прошла успешно!\n\n"
 			f"✅ Тариф {offer['name']} активирован\n"
@@ -1596,49 +1498,6 @@ async def forward_to_buyer(message: Message, state: FSMContext):
 	await message.answer("✅ Ответ отправлен покупателю!")
 	await state.clear()
 
-def _bot_order_is_cancelled(status):
-	value = str(status or "").lower()
-	return "отмен" in value or "cancel" in value
-
-
-def _bot_restore_order_stock(order):
-	items = order.get("items") or []
-	product_ids = list({item.get("id") for item in items if item.get("id")})
-	if not product_ids:
-		return
-
-	try:
-		products = supabase.table("products").select("id, stock, size_stock").in_("id", product_ids).execute()
-	except Exception as error:
-		print(f"❌ restore stock fetch failed: {error}")
-		return
-
-	by_id = {str(product.get("id")): product for product in (products.data or [])}
-	for item in items:
-		product = by_id.get(str(item.get("id")))
-		if not product:
-			continue
-		try:
-			qty = max(0, int(item.get("qty") or 0))
-		except (TypeError, ValueError):
-			qty = 0
-		if qty <= 0:
-			continue
-
-		size = str(item.get("size") or "").strip()
-		size_stock = product.get("size_stock") if isinstance(product.get("size_stock"), dict) else None
-		try:
-			if size_stock and size and size in size_stock:
-				updated = dict(size_stock)
-				updated[size] = int(updated.get(size) or 0) + qty
-				supabase.table("products").update({"size_stock": updated}).eq("id", item.get("id")).execute()
-			else:
-				stock = int(product.get("stock") or 0) + qty
-				supabase.table("products").update({"stock": stock}).eq("id", item.get("id")).execute()
-		except Exception as error:
-			print(f"❌ restore stock failed for {item.get('id')}: {error}")
-
-
 @dp.callback_query(lambda c: c.data.startswith("order_status_"))
 async def update_order_status(callback: CallbackQuery):
 	parts = callback.data.split("_")
@@ -1651,11 +1510,10 @@ async def update_order_status(callback: CallbackQuery):
 		return
 
 	seller_id = seller_check.data[0]["id"]
-	order_check = supabase.table("orders").select("*").eq("id", order_id).eq("seller_id", seller_id).execute()
+	order_check = supabase.table("orders").select("id,status").eq("id", order_id).eq("seller_id", seller_id).execute()
 	if not order_check.data:
 		await callback.answer("⛔ Это не ваш заказ")
 		return
-	order_snapshot = order_check.data[0]
 
 	status_map = {
 		"accepted": "✅ Принят",
@@ -1667,10 +1525,47 @@ async def update_order_status(callback: CallbackQuery):
 	}
 	status_text = status_map.get(status, status)
 
-	if status == "cancelled" and not _bot_order_is_cancelled(order_snapshot.get("status")):
-		_bot_restore_order_stock(order_snapshot)
-
-	supabase.table("orders").update({"status": status_text}).eq("id", order_id).execute()
+	try:
+		transition_response = supabase.rpc(
+			"nevo_transition_order_status",
+			{
+				"p_order_id": str(order_id),
+				"p_seller_id": str(seller_id),
+				"p_new_status": status_text,
+			},
+		).execute()
+		transition_result = _rpc_json_payload(transition_response)
+		if not transition_result.get("ok"):
+			raise RuntimeError("atomic transition returned no success marker")
+		if transition_result.get("unchanged"):
+			await callback.answer("Статус уже установлен", show_alert=False)
+			return
+		record_bot_audit_event(
+			actor_telegram_id=callback.from_user.id,
+			actor_role="seller",
+			seller_id=seller_id,
+			action="order.status_change",
+			entity_type="order",
+			entity_id=order_id,
+			metadata={
+				"to_status": status_text,
+				"inventory_state": transition_result.get("inventory_state"),
+			},
+		)
+	except Exception as error:
+		print(f"❌ atomic order transition failed: {error}", flush=True)
+		record_bot_audit_event(
+			actor_telegram_id=callback.from_user.id,
+			actor_role="seller",
+			seller_id=seller_id,
+			action="order.status_change",
+			entity_type="order",
+			entity_id=order_id,
+			outcome="failed",
+			metadata={"to_status": status_text},
+		)
+		await callback.answer("Не удалось изменить статус. Повторите позже.", show_alert=True)
+		return
 
 	# Получаем заказ и shop_name
 	order_res = supabase.table("orders").select("*").eq("id", order_id).execute()

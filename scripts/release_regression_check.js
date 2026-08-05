@@ -51,11 +51,11 @@ if (failures.length === 0) {
     const api = read('bot/api.py');
     const bot = read('bot/bot.py');
 
-    requireText(index, 'data-build="3C.33.3-theme-isolation"', 'buyer release build marker is missing');
+    requireText(index, 'data-build="3C.34.0-release-security-gate"', 'buyer release build marker is missing');
     requireText(admin, 'data-admin-ui="3C.18.0-native-cleanup"', 'seller-admin release build marker is missing');
     requireText(superadmin, 'data-build="3C.22.0-native-cleanup"', 'superadmin release build marker is missing');
-    requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.3"', 'bot WebApp runtime version is missing');
-    requireText(index, '<span>Версия 3C.33.3</span>', 'visible buyer version is stale');
+    requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.34.0"', 'bot WebApp runtime version is missing');
+    requireText(index, '<span>Версия 3C.34.0</span>', 'visible buyer version is stale');
 
     requireText(
         app,
@@ -305,6 +305,7 @@ if (failures.length === 0) {
             'scripts/buyer_viewport_profile_hotfix_regression_check.js',
             'scripts/buyer_profile_center_color_regression_check.js',
             'scripts/buyer_theme_isolation_regression_check.js',
+            'scripts/release_security_gate_frontend_check.js',
         ];
         for (const relative of componentScripts) {
             const result = spawnSync(process.execPath, [path.join(root, relative)], {
@@ -323,17 +324,17 @@ for (const message of warnings) console.warn(`WARNING: ${message}`);
 for (const message of blockers) console.warn(`RELEASE BLOCKER: ${message}`);
 
 if (failures.length) {
-    console.error('Stage 13.9 release regression: FAILED');
+    console.error('Stage 13.12 release regression: FAILED');
     for (const message of failures) console.error(`- ${message}`);
     process.exit(1);
 }
 
 if (strictRelease && blockers.length) {
-    console.error('Stage 13.9 strict public-release gate: BLOCKED');
+    console.error('Stage 13.12 strict public-release gate: BLOCKED');
     for (const message of blockers) console.error(`- ${message}`);
     process.exit(2);
 }
 
 console.log(
-    `Stage 13.9 source regression: PASSED (${blockers.length} known public-release blocker${blockers.length === 1 ? '' : 's'})`,
+    `Stage 13.12 source regression: PASSED (${blockers.length} known public-release blocker${blockers.length === 1 ? '' : 's'})`,
 );

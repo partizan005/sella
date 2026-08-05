@@ -18,6 +18,8 @@ import contextvars
 import ipaddress
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+if not BOT_TOKEN:
+    raise RuntimeError("BOT_TOKEN environment variable is required")
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 
 
@@ -76,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.19.3"
+API_VERSION = "3C.20.0"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -472,8 +474,9 @@ def parse_and_verify_init_data(init_data: str):
             return None, "No user id"
 
         return telegram_id, None
-    except Exception as e:
-        return None, str(e)
+    except Exception as error:
+        print(f"[telegram_auth] invalid init_data: {type(error).__name__}", flush=True)
+        return None, "Invalid init_data"
 
 def extract_username_from_init_data(init_data: str) -> str:
     try:
@@ -2109,7 +2112,7 @@ async def send_order(request):
                             cdek_top = f"Доставка СДЭК: {delivery_address}\n\n"
                         else:
                             cdek_top = ""
-                            
+
                         buyer_text = (
                             f"Заказ оформлен\n\n"
                             f"Магазинов: {len(created_orders)}\n\n"
@@ -2581,8 +2584,13 @@ async def notify_seller(request):
             )
 
         return web.json_response({"ok": True})
-    except Exception as e:
-        return web.json_response({"ok": False, "error": str(e)}, status=500)
+    except Exception as error:
+        request_id = uuid.uuid4().hex
+        print(f"[notify_seller] request_id={request_id} error={error}", flush=True)
+        return web.json_response(
+            {"ok": False, "error": "Internal error", "request_id": request_id},
+            status=500,
+        )
 
 # C5: only these status values may be set by a seller
 # Чистый flow для нового кода: assembly → shipped → done

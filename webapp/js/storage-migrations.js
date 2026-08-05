@@ -11,8 +11,8 @@
     'use strict';
 
     const STORAGE_SCHEMA_KEY = 'nevo_storage_schema_version';
-    const STORAGE_SCHEMA_VERSION = 2;
-    const STORAGE_BACKUP_PREFIX = 'nevo_storage_backup_v2_';
+    const STORAGE_SCHEMA_VERSION = 3;
+    const STORAGE_BACKUP_PREFIX = 'nevo_storage_backup_v3_';
     const MAX_BACKUP_CHARS = 200000;
 
     const KEYS = Object.freeze({
@@ -164,6 +164,20 @@
             .filter(Boolean);
     }
 
+
+    function sanitizeOrderHistoryForStorage(value) {
+        return normalizeOrderHistoryCollection(value).map(function (entry) {
+            const sanitized = Object.assign({}, entry);
+            delete sanitized.name;
+            delete sanitized.phone;
+            delete sanitized.address;
+            delete sanitized.buyer_name;
+            delete sanitized.buyer_phone;
+            delete sanitized.buyer_address;
+            return sanitized;
+        });
+    }
+
     function normalizeCart(value) {
         if (!Array.isArray(value)) return [];
         return value
@@ -197,12 +211,12 @@
 
     function normalizePendingCheckout(value) {
         if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-        if (!String(value.id || '').trim() || !String(value.signature || '').trim()) return null;
+        if (!String(value.id || '').trim() || !String(value.signatureHash || '').trim()) return null;
         const createdAt = Number(value.createdAt || 0);
         if (!Number.isFinite(createdAt) || createdAt <= 0) return null;
         return {
             id: String(value.id),
-            signature: String(value.signature),
+            signatureHash: String(value.signatureHash),
             createdAt: createdAt
         };
     }
@@ -224,7 +238,9 @@
         }
     }
 
-    function migrateJsonValue(storage, key, fallback, normalizer, result) {
+    function migrateJsonValue(storage, key, fallback, normalizer, result, options) {
+        options = options || {};
+        const sensitive = options.sensitive === true;
         const rawValue = storage.getItem(key);
         if (rawValue === null) return;
 
@@ -233,7 +249,7 @@
             parsed = JSON.parse(rawValue);
         }
         catch (error) {
-            const backupKey = backupRawValue(storage, key, rawValue, 'json-parse-failed');
+            const backupKey = sensitive ? null : backupRawValue(storage, key, rawValue, 'json-parse-failed');
             if (backupKey) result.backups.push(backupKey);
             parsed = cloneFallback(fallback);
         }
@@ -243,13 +259,13 @@
             normalized = normalizer(parsed);
         }
         catch (error) {
-            const backupKey = backupRawValue(storage, key, rawValue, 'normalization-failed');
+            const backupKey = sensitive ? null : backupRawValue(storage, key, rawValue, 'normalization-failed');
             if (backupKey) result.backups.push(backupKey);
             normalized = cloneFallback(fallback);
         }
 
         if (normalized === null || normalized === undefined) {
-            const backupKey = backupRawValue(storage, key, rawValue, 'schema-migration-v2');
+            const backupKey = sensitive ? null : backupRawValue(storage, key, rawValue, 'schema-migration-v3');
             if (backupKey && !result.backups.includes(backupKey)) result.backups.push(backupKey);
             storage.removeItem(key);
             result.repaired.push(key);
@@ -258,7 +274,7 @@
 
         const serialized = JSON.stringify(normalized);
         if (serialized !== rawValue) {
-            const backupKey = backupRawValue(storage, key, rawValue, 'schema-migration-v2');
+            const backupKey = sensitive ? null : backupRawValue(storage, key, rawValue, 'schema-migration-v3');
             if (backupKey && !result.backups.includes(backupKey)) result.backups.push(backupKey);
             storage.setItem(key, serialized);
             result.repaired.push(key);
@@ -287,12 +303,16 @@
                 ? parsedVersion
                 : 0;
 
-            migrateJsonValue(storage, KEYS.orderHistory, [], normalizeOrderHistoryCollection, result);
+            storage.removeItem('nevo_storage_backup_v2_' + KEYS.orderHistory);
+            storage.removeItem('nevo_storage_backup_v2_' + KEYS.pendingCheckout);
+            storage.removeItem('nevo_storage_backup_v3_' + KEYS.orderHistory);
+            storage.removeItem('nevo_storage_backup_v3_' + KEYS.pendingCheckout);
+            migrateJsonValue(storage, KEYS.orderHistory, [], sanitizeOrderHistoryForStorage, result, { sensitive: true });
             migrateJsonValue(storage, KEYS.cart, [], normalizeCart, result);
             migrateJsonValue(storage, KEYS.favorites, [], normalizeStringArray, result);
             migrateJsonValue(storage, KEYS.seenNotifications, [], normalizeStringArray, result);
             migrateJsonValue(storage, KEYS.filters, { sortBy: 'newest' }, normalizeFilters, result);
-            migrateJsonValue(storage, KEYS.pendingCheckout, null, normalizePendingCheckout, result);
+            migrateJsonValue(storage, KEYS.pendingCheckout, null, normalizePendingCheckout, result, { sensitive: true });
 
             storage.setItem(STORAGE_SCHEMA_KEY, String(STORAGE_SCHEMA_VERSION));
             return result;
@@ -305,7 +325,9 @@
         }
     }
 
-    function readJson(storage, key, fallback) {
+    function readJson(storage, key, fallback, options) {
+        options = options || {};
+        const sensitive = options.sensitive === true;
         if (!storage || typeof storage.getItem !== 'function') return cloneFallback(fallback);
         const rawValue = storage.getItem(key);
         if (rawValue === null) return cloneFallback(fallback);
@@ -313,7 +335,7 @@
             return JSON.parse(rawValue);
         }
         catch (_) {
-            backupRawValue(storage, key, rawValue, 'runtime-json-parse-failed');
+            if (!sensitive) backupRawValue(storage, key, rawValue, 'runtime-json-parse-failed');
             return cloneFallback(fallback);
         }
     }
@@ -328,6 +350,7 @@
         normalizeOrderHistoryItems: normalizeOrderHistoryItems,
         normalizeOrderHistoryGroup: normalizeOrderHistoryGroup,
         normalizeOrderHistoryCollection: normalizeOrderHistoryCollection,
+        sanitizeOrderHistoryForStorage: sanitizeOrderHistoryForStorage,
         getOrderHistorySummary: getOrderHistorySummary,
         normalizeCart: normalizeCart,
         normalizeStringArray: normalizeStringArray,

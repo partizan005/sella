@@ -619,11 +619,17 @@ let selectedColor = null;
 let orderHistory = [];
 function loadOrderHistory() {
     try {
-        const parsed = window.NEVO_STORAGE.readJson(localStorage, ORDER_HISTORY_STORAGE_KEY, []);
+        const parsed = window.NEVO_STORAGE.readJson(
+            localStorage,
+            ORDER_HISTORY_STORAGE_KEY,
+            [],
+            { sensitive: true }
+        );
         const normalized = normalizeOrderHistoryCollection(parsed);
-        orderHistory = normalized;
-        if (JSON.stringify(parsed) !== JSON.stringify(normalized))
-            localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(normalized));
+        const persisted = window.NEVO_STORAGE.sanitizeOrderHistoryForStorage(normalized);
+        orderHistory = normalizeOrderHistoryCollection(persisted);
+        if (JSON.stringify(parsed) !== JSON.stringify(persisted))
+            localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(persisted));
     }
     catch (error) {
         console.error('[order-history] load failed:', error);
@@ -634,7 +640,10 @@ function loadOrderHistory() {
 function saveOrderHistory() {
     orderHistory = normalizeOrderHistoryCollection(orderHistory);
     try {
-        localStorage.setItem(ORDER_HISTORY_STORAGE_KEY, JSON.stringify(orderHistory));
+        localStorage.setItem(
+            ORDER_HISTORY_STORAGE_KEY,
+            JSON.stringify(window.NEVO_STORAGE.sanitizeOrderHistoryForStorage(orderHistory))
+        );
     }
     catch (error) {
         console.warn('[order-history] local cache write failed:', error);
@@ -6518,10 +6527,32 @@ function createCheckoutUuid() {
         return value.toString(16);
     });
 }
-function getStableCheckoutId(signature) {
+async function hashCheckoutSignature(signature) {
+    const value = String(signature || '');
+    try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+            const digest = await window.crypto.subtle.digest(
+                'SHA-256',
+                new TextEncoder().encode(value)
+            );
+            return Array.from(new Uint8Array(digest))
+                .map(byte => byte.toString(16).padStart(2, '0'))
+                .join('');
+        }
+    }
+    catch (_) { }
+    let hash = 2166136261;
+    for (let index = 0; index < value.length; index += 1) {
+        hash ^= value.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
+    }
+    return `fnv1a-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+async function getStableCheckoutId(signature) {
+    const signatureHash = await hashCheckoutSignature(signature);
     try {
         const saved = JSON.parse(localStorage.getItem(PENDING_CHECKOUT_KEY) || 'null');
-        if ((saved === null || saved === void 0 ? void 0 : saved.id) && saved.signature === signature
+        if ((saved === null || saved === void 0 ? void 0 : saved.id) && saved.signatureHash === signatureHash
             && Date.now() - Number(saved.createdAt || 0) < PENDING_CHECKOUT_TTL_MS) {
             return saved.id;
         }
@@ -6531,13 +6562,14 @@ function getStableCheckoutId(signature) {
     try {
         localStorage.setItem(PENDING_CHECKOUT_KEY, JSON.stringify({
             id,
-            signature,
+            signatureHash,
             createdAt: Date.now(),
         }));
     }
     catch (_) { }
     return id;
 }
+
 function clearStableCheckoutId(checkoutId) {
     try {
         const saved = JSON.parse(localStorage.getItem(PENDING_CHECKOUT_KEY) || 'null');
@@ -6636,7 +6668,7 @@ async function confirmOrder() {
             delivery_address: methodValue === 'ozon' ? deliveryAddressValue : '',
             items: orderItems,
         });
-        const checkoutId = getStableCheckoutId(checkoutSignature);
+        const checkoutId = await getStableCheckoutId(checkoutSignature);
         const body = {
             init_data: checkoutInitData,
             checkout_id: checkoutId,

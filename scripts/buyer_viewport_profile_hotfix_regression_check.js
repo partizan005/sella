@@ -15,9 +15,9 @@ const profile = read('webapp/css/nevo-native-profile-orders.css');
 const profileBase = read('webapp/css/profile-v2.css');
 const bot = read('bot/bot.py');
 
-assert(index.includes('data-build="3C.33.3-theme-isolation"'), 'hotfix build marker missing');
-assert(index.includes('<span>Версия 3C.33.3</span>'), 'visible version missing');
-assert(bot.includes('WEBAPP_RUNTIME_VERSION = "3C.33.3"'), 'bot runtime version missing');
+assert(index.includes('data-build="3C.34.0-release-security-gate"'), 'hotfix build marker missing');
+assert(index.includes('<span>Версия 3C.34.0</span>'), 'visible version missing');
+assert(bot.includes('WEBAPP_RUNTIME_VERSION = "3C.34.0"'), 'bot runtime version missing');
 assert(core.includes('overflow-x: clip;'), 'root horizontal viewport lock missing');
 assert(core.includes('overscroll-behavior-x: none;'), 'root horizontal overscroll lock missing');
 assert(catalog.includes('contain: inline-size;'), 'catalog inline containment missing');

@@ -12,10 +12,10 @@ const admin = read('webapp/admin.html');
 const superadmin = read('webapp/superadmin.html');
 const bot = read('bot/bot.py');
 
-assert(index.includes('data-build="3C.33.3-theme-isolation"'), 'buyer cleanup build marker missing');
+assert(index.includes('data-build="3C.34.0-release-security-gate"'), 'buyer cleanup build marker missing');
 assert(admin.includes('data-admin-ui="3C.18.0-native-cleanup"'), 'admin cleanup build marker missing');
 assert(superadmin.includes('data-build="3C.22.0-native-cleanup"'), 'superadmin cleanup build marker missing');
-assert(bot.includes('WEBAPP_RUNTIME_VERSION = "3C.33.3"'), 'bot runtime version missing');
+assert(bot.includes('WEBAPP_RUNTIME_VERSION = "3C.34.0"'), 'bot runtime version missing');
 
 const obsoleteFiles = [
     'webapp/css/buyer-final-pass.css',

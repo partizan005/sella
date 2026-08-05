@@ -15,8 +15,8 @@ function rejectIn(source, token, message) {
     if (source.includes(token)) throw new Error(`${message}: ${token}`);
 }
 
-requireIn(index, 'data-build="3C.33.3-theme-isolation"', 'Stage 13.5 build marker missing');
-requireIn(index, './css/nevo-native-profile-orders.css?v=3C.33.3', 'native profile/orders stylesheet missing');
+requireIn(index, 'data-build="3C.34.0-release-security-gate"', 'Stage 13.5 build marker missing');
+requireIn(index, './css/nevo-native-profile-orders.css?v=3C.34.0', 'native profile/orders stylesheet missing');
 requireIn(index, 'class="order-history-page profile-page-v2 nv-buyer-profile" id="profilePage"', 'native buyer profile marker missing');
 requireIn(index, 'class="order-history-page nv-orders-page" id="ordersPage"', 'native order page marker missing');
 requireIn(index, 'class="nv-order-tabs"', 'native order tabs missing');
@@ -42,6 +42,6 @@ rejectIn(css, '!important', 'new Stage 13.5 CSS must not use !important');
 rejectIn(css, 'backdrop-filter', 'Stage 13.5 must not use Liquid Glass');
 rejectIn(css, '-webkit-backdrop-filter', 'Stage 13.5 must not use Liquid Glass');
 
-requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.3"', 'bot runtime version missing');
+requireIn(bot, 'WEBAPP_RUNTIME_VERSION = "3C.34.0"', 'bot runtime version missing');
 
 console.log('Native profile and orders regression: PASSED');

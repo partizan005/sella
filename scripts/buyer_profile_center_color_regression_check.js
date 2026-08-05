@@ -17,7 +17,7 @@ const index = read('webapp/index.html');
 const css = read('webapp/css/nevo-native-profile-orders.css');
 const bot = read('bot/bot.py');
 
-assert(index.includes('data-build="3C.33.3-theme-isolation"'), 'profile correction build marker missing');
+assert(index.includes('data-build="3C.34.0-release-security-gate"'), 'profile correction build marker missing');
 assert(index.includes('class="profile-v2-identity profile-v2-identity--centered"'), 'dedicated centered profile header class missing');
 assert(index.includes('profile-v2-quick-icon-orders nv-semantic-icon nv-semantic-blue'), 'orders icon is not semantic blue');
 assert(index.includes('profile-v2-quick-icon-favorites nv-semantic-icon nv-semantic-red'), 'favorites icon is not semantic red');
@@ -36,6 +36,6 @@ assert(css.includes('flex-direction: column;'), 'profile identity is not forced 
 assert(css.includes('align-items: center;'), 'profile identity is not centered');
 assert(css.includes('text-align: center;'), 'profile text is not centered');
 assert(!css.includes('!important'), 'profile correction CSS contains !important');
-assert(bot.includes('WEBAPP_RUNTIME_VERSION = "3C.33.3"'), 'bot runtime version missing');
+assert(bot.includes('WEBAPP_RUNTIME_VERSION = "3C.34.0"'), 'bot runtime version missing');
 
 console.log('Buyer profile center/color regression: PASSED');

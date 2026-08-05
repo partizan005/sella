@@ -25,7 +25,7 @@ const cart = read('webapp/css/nevo-native-cart-checkout.css');
 const navigation = read('webapp/css/nevo-native-navigation.css');
 const bot = read('bot/bot.py');
 
-requireText(index, 'data-build="3C.33.3-theme-isolation"', 'buyer build marker is stale');
+requireText(index, 'data-build="3C.34.0-release-security-gate"', 'buyer build marker is stale');
 requireText(index, 'id="nevoThemeColorMeta"', 'theme-color meta is missing');
 requireText(index, "document.documentElement.setAttribute('data-nevo-theme', resolved);", 'early theme isolation attribute is missing');
 requireText(index, "document.documentElement.setAttribute('data-nevo-theme-mode', mode);", 'early theme mode attribute is missing');
@@ -65,10 +65,10 @@ for (const [name, source] of [
     requireText(source, 'var(--nv-', `${name} UI is not connected to native theme tokens`);
 }
 
-requireText(index, './css/nevo-native-core.css?v=3C.33.3', 'native core cache version is stale');
-requireText(index, './js/marketplace-app.js?v=3C.33.3', 'buyer runtime cache version is stale');
-requireText(index, '<span>Версия 3C.33.3</span>', 'visible profile version is stale');
-requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.33.3"', 'bot WebApp cache version is stale');
+requireText(index, './css/nevo-native-core.css?v=3C.34.0', 'native core cache version is stale');
+requireText(index, './js/marketplace-app.js?v=3C.34.0', 'buyer runtime cache version is stale');
+requireText(index, '<span>Версия 3C.34.0</span>', 'visible profile version is stale');
+requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.34.0"', 'bot WebApp cache version is stale');
 
 if (failures.length) {
     console.error('Stage 13.11.3 theme isolation regression: FAILED');
