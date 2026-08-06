@@ -4,6 +4,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.exceptions import TelegramNetworkError
 import asyncio
 import os
 import re
@@ -63,7 +64,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.10.2"
+BOT_BUILD = "3C.10.3"
 WEBAPP_RUNTIME_VERSION = "3C.34.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
@@ -2657,6 +2658,37 @@ async def check_subscriptions():
 
 		await asyncio.sleep(3600)
 
+
+async def clear_webhook_safely():
+	"""Best-effort webhook cleanup that never kills the whole app on a transient Telegram timeout."""
+	max_attempts = 3
+	for attempt in range(1, max_attempts + 1):
+		try:
+			await bot.delete_webhook(
+				drop_pending_updates=True,
+				request_timeout=10,
+			)
+			print(
+				f"[bot_startup] webhook cleanup complete attempt={attempt}",
+				flush=True,
+			)
+			return True
+		except TelegramNetworkError as error:
+			print(
+				f"[bot_startup] webhook cleanup network error "
+				f"attempt={attempt}/{max_attempts}: {error}",
+				flush=True,
+			)
+			if attempt < max_attempts:
+				await asyncio.sleep(attempt)
+
+	print(
+		"[bot_startup] webhook cleanup skipped after transient network timeouts; "
+		"starting polling with built-in retry",
+		flush=True,
+	)
+	return False
+
 async def main():
 	import sys
 	import os
@@ -2678,7 +2710,7 @@ async def main():
 	asyncio.create_task(check_price_drops())
 	asyncio.create_task(check_new_products())
 
-	await bot.delete_webhook(drop_pending_updates=True)
+	await clear_webhook_safely()
 	await dp.start_polling(
 		bot,
 		allowed_updates=dp.resolve_used_update_types()
