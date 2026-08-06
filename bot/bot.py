@@ -1,5 +1,5 @@
 from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
+from aiogram.types import Message, ReplyKeyboardRemove, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton as TelegramInlineKeyboardButton, CallbackQuery
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -12,6 +12,7 @@ import uuid
 import aiohttp
 import base64
 import json
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from supabase import create_client
@@ -62,7 +63,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.10.1"
+BOT_BUILD = "3C.10.2"
 WEBAPP_RUNTIME_VERSION = "3C.34.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
@@ -138,6 +139,154 @@ bot = Bot(token=TOKEN)
 storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+BOT_UI_SETTINGS_TABLE = "nevo_bot_ui_settings"
+BOT_UI_SETTINGS_ID = "default"
+BOT_UI_CACHE_TTL_SECONDS = 60
+BOT_UI_EMOJI_SLOTS = (
+	("brand", "Фирменный знак NEVO"),
+	("open", "Открыть NEVO"),
+	("orders", "Заказы"),
+	("store", "Магазин"),
+	("admin", "Управление магазином"),
+	("link", "Ссылка на магазин"),
+	("support", "Поддержка"),
+	("assembly", "В сборку"),
+	("shipping", "Отправлен"),
+	("pickup", "Готов к выдаче"),
+	("done", "Выполнен"),
+	("cancel", "Отменить"),
+)
+_BOT_UI_CACHE = {"loaded_at": 0.0, "emoji_ids": {}}
+_BOT_UI_MISSING_TABLE_LOGGED = False
+
+
+def _bot_ui_env_emoji_ids():
+	return {
+		key: value
+		for key, _label in BOT_UI_EMOJI_SLOTS
+		if (value := os.getenv(f"NEVO_EMOJI_{key.upper()}", "").strip())
+	}
+
+
+def get_bot_emoji_ids(force=False):
+	"""Load persistent custom emoji IDs with a short in-process cache."""
+	global _BOT_UI_MISSING_TABLE_LOGGED
+	now = time.monotonic()
+	if (
+		not force
+		and _BOT_UI_CACHE["loaded_at"]
+		and now - _BOT_UI_CACHE["loaded_at"] < BOT_UI_CACHE_TTL_SECONDS
+	):
+		return dict(_BOT_UI_CACHE["emoji_ids"])
+
+	emoji_ids = _bot_ui_env_emoji_ids()
+	try:
+		response = (
+			supabase.table(BOT_UI_SETTINGS_TABLE)
+			.select("emoji_ids")
+			.eq("id", BOT_UI_SETTINGS_ID)
+			.limit(1)
+			.execute()
+		)
+		if response.data:
+			stored = response.data[0].get("emoji_ids") or {}
+			if isinstance(stored, dict):
+				emoji_ids.update({
+					str(key): str(value)
+					for key, value in stored.items()
+					if str(value or "").strip()
+				})
+		_BOT_UI_MISSING_TABLE_LOGGED = False
+	except Exception as error:
+		if not _BOT_UI_MISSING_TABLE_LOGGED:
+			print(f"[bot_ui] settings unavailable: {error}", flush=True)
+			_BOT_UI_MISSING_TABLE_LOGGED = True
+
+	_BOT_UI_CACHE["loaded_at"] = now
+	_BOT_UI_CACHE["emoji_ids"] = emoji_ids
+	return dict(emoji_ids)
+
+
+def save_bot_emoji_ids(emoji_ids, updated_by):
+	clean = {
+		key: str(emoji_ids.get(key) or "").strip()
+		for key, _label in BOT_UI_EMOJI_SLOTS
+		if str(emoji_ids.get(key) or "").strip()
+	}
+	supabase.table(BOT_UI_SETTINGS_TABLE).upsert(
+		{
+			"id": BOT_UI_SETTINGS_ID,
+			"emoji_ids": clean,
+			"updated_by": str(updated_by),
+			"updated_at": datetime.now(timezone.utc).isoformat(),
+		},
+		on_conflict="id",
+	).execute()
+	_BOT_UI_CACHE["loaded_at"] = 0.0
+	_BOT_UI_CACHE["emoji_ids"] = {}
+	return get_bot_emoji_ids(force=True)
+
+
+def _infer_button_appearance(text):
+	value = str(text or "").strip().lower()
+	if "отмен" in value or "удал" in value:
+		return "cancel", "danger"
+	if "выполн" in value or "готово" in value:
+		return "done", "success"
+	if "отправ" in value or "достав" in value:
+		return "shipping", "primary"
+	if "готов к выдаче" in value or "самовывоз" in value:
+		return "pickup", "primary"
+	if "в сбор" in value or "принять заказ" in value:
+		return "assembly", "primary"
+	if "поддерж" in value or "написать" in value or "ответить" in value:
+		return "support", None
+	if "оплат" in value or "тариф" in value or "подпис" in value or "услов" in value:
+		return "brand", "primary"
+	if "ссылка" in value or "поделиться" in value:
+		return "link", None
+	if "супер админ" in value or "управлен" in value or "админк" in value:
+		return "admin", "primary"
+	if "магазин" in value or "продавц" in value:
+		return "store", None
+	if "заказ" in value or "покупк" in value:
+		return "orders", None
+	if "nevo" in value or "открыть" in value:
+		return "open", "primary"
+	return None, None
+
+
+def nevo_button(*, text, emoji_key=None, style=None, **kwargs):
+	"""Build an inline button with persistent custom emoji and semantic color."""
+	inferred_emoji, inferred_style = _infer_button_appearance(text)
+	emoji_key = emoji_key or inferred_emoji
+	style = style or inferred_style
+	payload = {"text": text, **kwargs}
+	custom_emoji_id = get_bot_emoji_ids().get(str(emoji_key or ""))
+	if custom_emoji_id:
+		payload["icon_custom_emoji_id"] = custom_emoji_id
+	if style:
+		payload["style"] = style
+	return TelegramInlineKeyboardButton(**payload)
+
+
+def _extract_custom_emoji_id(message):
+	for entity in list(message.entities or []) + list(message.caption_entities or []):
+		entity_type = getattr(entity.type, "value", entity.type)
+		if entity_type == "custom_emoji" and entity.custom_emoji_id:
+			return str(entity.custom_emoji_id)
+	return ""
+
+
+async def remove_legacy_reply_keyboard(message):
+	"""Silently retire the old persistent reply keyboard for existing users."""
+	try:
+		marker = await message.answer("\u2063", reply_markup=ReplyKeyboardRemove())
+		await marker.delete()
+	except Exception as error:
+		print(f"[bot_ui] legacy keyboard cleanup skipped: {error}", flush=True)
+
 
 NOTIFICATION_PREFERENCES_TABLE = "buyer_notification_preferences"
 
@@ -344,42 +493,52 @@ def _order_status_reply_markup(order_id, seller_id, delivery_method, status_valu
 		f"seller_id={seller_id}&tab=orders"
 	)
 	open_admin_row = [
-		InlineKeyboardButton(
-			text="📋 Открыть заказы",
+		nevo_button(
+			text="Открыть заказы",
 			web_app=WebAppInfo(url=admin_url),
 		)
 	]
 	cancel_row = [
-		InlineKeyboardButton(
-			text="❌ Отменить",
+		nevo_button(
+			text="Отменить",
+			emoji_key="cancel",
+			style="danger",
 			callback_data=f"order_status_{order_id}_cancelled",
 		)
 	]
 	kind = _order_status_kind(status_value)
 	if kind == "pending":
 		rows = [[
-			InlineKeyboardButton(
-				text="📦 В сборку",
+			nevo_button(
+				text="В сборку",
+				emoji_key="assembly",
+				style="primary",
 				callback_data=f"order_status_{order_id}_assembly",
 			)
 		], cancel_row, open_admin_row]
 	elif kind == "assembly":
 		next_button = (
-			InlineKeyboardButton(
-				text="🏪 Готов к выдаче",
+			nevo_button(
+				text="Готов к выдаче",
+				emoji_key="pickup",
+				style="primary",
 				callback_data=f"order_status_{order_id}_ready",
 			)
 			if delivery_method == "pickup"
-			else InlineKeyboardButton(
-				text="🚚 Отправлен",
+			else nevo_button(
+				text="Отправлен",
+				emoji_key="shipping",
+				style="primary",
 				callback_data=f"order_status_{order_id}_shipped",
 			)
 		)
 		rows = [[next_button], cancel_row, open_admin_row]
 	elif kind in {"ready", "shipped"}:
 		rows = [[
-			InlineKeyboardButton(
-				text="✔️ Выполнен",
+			nevo_button(
+				text="Выполнен",
+				emoji_key="done",
+				style="success",
 				callback_data=f"order_status_{order_id}_done",
 			)
 		], cancel_row, open_admin_row]
@@ -580,37 +739,107 @@ class SupportState(StatesGroup):
 	waiting_message = State()
 	waiting_reply = State()
 
+class EmojiSetupState(StatesGroup):
+	waiting_custom_emoji = State()
+
 # ===== МЕНЮ =====
 def get_main_menu():
-	return ReplyKeyboardMarkup(
-		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=build_marketplace_url()))],
-			[KeyboardButton(text="🏪 Стать продавцом")],
-			[KeyboardButton(text="📦 Мои заказы"), KeyboardButton(text="💬 Поддержка")]
-		],
-		resize_keyboard=True
-	)
+	return InlineKeyboardMarkup(inline_keyboard=[
+		[nevo_button(
+			text="Открыть NEVO",
+			emoji_key="open",
+			style="primary",
+			web_app=WebAppInfo(url=build_marketplace_url()),
+		)],
+		[nevo_button(
+			text="Мои заказы",
+			emoji_key="orders",
+			web_app=WebAppInfo(url=build_marketplace_url(page="orders")),
+		)],
+		[nevo_button(
+			text="Стать продавцом",
+			emoji_key="store",
+			callback_data="menu_become_seller",
+		)],
+		[nevo_button(
+			text="Поддержка",
+			emoji_key="support",
+			callback_data="menu_support",
+		)],
+	])
+
 
 def get_owner_menu(seller_id=None):
-	return ReplyKeyboardMarkup(
-		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=build_marketplace_url()))],
-			[KeyboardButton(text="⚙️ Моя админка")],
-			[KeyboardButton(text="🛠 Супер Админ")]
-		],
-		resize_keyboard=True
+	admin_url = (
+		f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
+		if seller_id
+		else "https://sella-chi.vercel.app/admin.html"
 	)
+	return InlineKeyboardMarkup(inline_keyboard=[
+		[nevo_button(
+			text="Открыть NEVO",
+			emoji_key="open",
+			style="primary",
+			web_app=WebAppInfo(url=build_marketplace_url()),
+		)],
+		[nevo_button(
+			text="Управление магазином",
+			emoji_key="admin",
+			style="primary",
+			web_app=WebAppInfo(url=admin_url),
+		)],
+		[nevo_button(
+			text="Суперадмин",
+			emoji_key="admin",
+			web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+		)],
+		[nevo_button(
+			text="Настроить эмодзи",
+			emoji_key="brand",
+			callback_data="emoji_setup_start",
+		)],
+	])
+
 
 def get_seller_menu(seller_id=None, is_admin=False):
 	if is_admin:
 		return get_owner_menu(seller_id=seller_id)
-	return ReplyKeyboardMarkup(
-		keyboard=[
-			[KeyboardButton(text="🛍 Открыть Nevo", web_app=WebAppInfo(url=build_marketplace_url()))],
-			[KeyboardButton(text="⚙️ Моя админка")],
-			[KeyboardButton(text="🔗 Моя ссылка"), KeyboardButton(text="📦 Мои заказы")],
-			[KeyboardButton(text="💬 Поддержка")]
-		], resize_keyboard=True)
+	admin_url = (
+		f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
+		if seller_id
+		else "https://sella-chi.vercel.app/admin.html"
+	)
+	orders_url = f"{admin_url}&tab=orders" if "?" in admin_url else f"{admin_url}?tab=orders"
+	return InlineKeyboardMarkup(inline_keyboard=[
+		[nevo_button(
+			text="Открыть NEVO",
+			emoji_key="open",
+			style="primary",
+			web_app=WebAppInfo(url=build_marketplace_url()),
+		)],
+		[nevo_button(
+			text="Управление магазином",
+			emoji_key="admin",
+			style="primary",
+			web_app=WebAppInfo(url=admin_url),
+		)],
+		[nevo_button(
+			text="Заказы магазина",
+			emoji_key="orders",
+			web_app=WebAppInfo(url=orders_url),
+		)],
+		[nevo_button(
+			text="Ссылка на магазин",
+			emoji_key="link",
+			callback_data="menu_shop_link",
+		)],
+		[nevo_button(
+			text="Поддержка",
+			emoji_key="support",
+			callback_data="menu_support",
+		)],
+	])
+
 
 async def send_subscription_menu(message: Message):
 	seller, seller_rows = get_canonical_seller(message.from_user.id)
@@ -674,20 +903,20 @@ async def send_subscription_menu(message: Message):
 		f"{expires_text}\n\n"
 		f"Выберите тариф для оплаты:",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(
-				text="📦 Бизнес — 1290 ⭐ / 30 дней · автопродление",
+			[nevo_button(
+				text="Бизнес — 1290 ⭐ / 30 дней · автопродление",
 				callback_data="subscribe_basic_monthly"
 			)],
-			[InlineKeyboardButton(
-				text="📦 Бизнес — 12900 ⭐ / год",
+			[nevo_button(
+				text="Бизнес — 12900 ⭐ / год",
 				callback_data="subscribe_basic_yearly"
 			)],
-			[InlineKeyboardButton(
-				text="🚀 Pro — 2490 ⭐ / 30 дней · автопродление",
+			[nevo_button(
+				text="Pro — 2490 ⭐ / 30 дней · автопродление",
 				callback_data="subscribe_pro_monthly"
 			)],
-			[InlineKeyboardButton(
-				text="🚀 Pro — 24900 ⭐ / год",
+			[nevo_button(
+				text="Pro — 24900 ⭐ / год",
 				callback_data="subscribe_pro_yearly"
 			)],
 		])
@@ -698,6 +927,7 @@ async def send_subscription_menu(message: Message):
 @dp.message(Command("start"))
 async def start(message: Message, state: FSMContext):
 	await state.clear()
+	await remove_legacy_reply_keyboard(message)
 
 	if message.text and 'terms' in message.text:
 		await message.answer(SUBSCRIPTION_TERMS_TEXT)
@@ -716,8 +946,8 @@ async def start(message: Message, state: FSMContext):
 			f"💬 Написать продавцу {shop_name}\n\n"
 			f"Напишите ваше сообщение — мы передадим его продавцу:",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(
-					text=f"✍️ Написать {shop_name}",
+				[nevo_button(
+					text=f"Написать {shop_name}",
 					callback_data=f"msg_seller_{seller_telegram_id}"
 				)],
 			])
@@ -736,7 +966,7 @@ async def start(message: Message, state: FSMContext):
 			f"{shop_desc}\n\n"
 			f"Нажмите кнопку чтобы открыть магазин 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(text=f"Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
+				[nevo_button(text=f"Открыть {shop_name}", web_app=WebAppInfo(url=shop_url))],
 			])
 		)
 		return
@@ -757,7 +987,7 @@ async def start(message: Message, state: FSMContext):
 					f"💰 {int(price):,} ₽\n\n"
 					f"Нажмите кнопку чтобы открыть товар 👇",
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-						[InlineKeyboardButton(text=f"Открыть в NEVO", web_app=WebAppInfo(url=product_url))],
+						[nevo_button(text=f"Открыть в NEVO", web_app=WebAppInfo(url=product_url))],
 					])
 				)
 			else:
@@ -773,9 +1003,9 @@ async def start(message: Message, state: FSMContext):
 	if seller:
 		if seller["status"] == "active":
 			await message.answer(
-				f"👋 С возвращением, {seller['name']}!\n\n"
-				f"🏪 Ваш магазин: {seller['shop_name']}\n"
-				f"✅ Статус: Активен",
+				"NEVO для продавца\n\n"
+				f"{seller['shop_name']}\n"
+				"Магазин активен. Управляйте товарами, заказами и витриной в одном месте.",
 				reply_markup=get_seller_menu(seller_id=seller['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
 			)
 		elif seller["status"] == "pending":
@@ -792,12 +1022,186 @@ async def start(message: Message, state: FSMContext):
 			)
 	else:
 		await message.answer(
-			f"👋 Привет, {message.from_user.first_name}!\n\n"
-			"Добро пожаловать в Nevo 🛍\n"
-			"Маркетплейс одежды и косметики в Telegram\n\n"
-			"Нажмите кнопку ниже чтобы открыть магазин 👇",
+			"NEVO\n\n"
+			"Покупки и магазины внутри Telegram.\n\n"
+			"Находите товары, оформляйте заказы и следите за их статусом в одном приложении.",
 			reply_markup=get_main_menu()
 		)
+@dp.callback_query(F.data == "menu_become_seller")
+async def menu_become_seller(callback: CallbackQuery, state: FSMContext):
+	await callback.answer()
+	seller, _seller_rows = get_canonical_seller(callback.from_user.id)
+	if seller:
+		status = str(seller.get("status") or "").lower()
+		if status == "rejected":
+			await state.update_data(existing_seller_id=seller.get("id"))
+		elif status == "pending":
+			await callback.message.answer(
+				"Ваша заявка уже на рассмотрении. Мы сообщим, когда магазин будет активирован."
+			)
+			return
+		else:
+			await callback.message.answer(
+				"Ваш магазин уже создан.",
+				reply_markup=get_seller_menu(
+					seller_id=seller.get("id"),
+					is_admin=callback.from_user.id == ADMIN_CHAT_ID,
+				),
+			)
+			return
+	await callback.message.answer(
+		"Создание магазина в NEVO\n\nВведите название магазина."
+	)
+	await state.set_state(SellerRegistration.waiting_shop_name)
+
+
+@dp.callback_query(F.data == "menu_support")
+async def menu_support(callback: CallbackQuery, state: FSMContext):
+	await callback.answer()
+	await state.clear()
+	await state.update_data(support_kind="general")
+	await callback.message.answer(
+		"Поддержка NEVO\n\nОпишите вопрос одним сообщением. Мы ответим в этом чате.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[nevo_button(
+			text="Отменить",
+			emoji_key="cancel",
+			style="danger",
+			callback_data="support_cancel",
+		)]])
+	)
+	await state.set_state(SupportState.waiting_message)
+
+
+@dp.callback_query(F.data == "menu_shop_link")
+async def menu_shop_link(callback: CallbackQuery):
+	await callback.answer()
+	seller, _seller_rows = get_canonical_seller(callback.from_user.id)
+	if not seller:
+		await callback.message.answer("Магазин не найден.")
+		return
+	slug = str(seller.get("slug") or "").strip()
+	if not slug:
+		await callback.message.answer("Публичная ссылка магазина ещё не создана.")
+		return
+	tg_url = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{slug}"
+	await callback.message.answer(
+		f"Ссылка на магазин\n\n{tg_url}\n\nЕё можно отправлять покупателям и размещать в каналах.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[nevo_button(
+			text="Открыть магазин",
+			emoji_key="store",
+			style="primary",
+			web_app=WebAppInfo(url=build_marketplace_url(shop=slug)),
+		)]])
+	)
+
+
+async def _start_emoji_setup(target_message, actor_id, state):
+	if actor_id != ADMIN_CHAT_ID:
+		return False
+	await state.clear()
+	await state.update_data(emoji_index=0, emoji_ids={})
+	key, label = BOT_UI_EMOJI_SLOTS[0]
+	await target_message.answer(
+		"Настройка анимированных эмодзи NEVO\n\n"
+		f"1/{len(BOT_UI_EMOJI_SLOTS)} · {label}\n\n"
+		"Отправьте один Telegram Custom Emoji отдельным сообщением.\n"
+		"Для выхода: /emoji_cancel"
+	)
+	await state.set_state(EmojiSetupState.waiting_custom_emoji)
+	return True
+
+
+@dp.message(Command("emoji_setup"))
+async def emoji_setup_command(message: Message, state: FSMContext):
+	await _start_emoji_setup(message, message.from_user.id, state)
+
+
+@dp.callback_query(F.data == "emoji_setup_start")
+async def emoji_setup_callback(callback: CallbackQuery, state: FSMContext):
+	if callback.from_user.id != ADMIN_CHAT_ID:
+		await callback.answer("Нет доступа", show_alert=True)
+		return
+	await callback.answer()
+	await _start_emoji_setup(callback.message, callback.from_user.id, state)
+
+
+@dp.message(Command("emoji_cancel"))
+async def emoji_setup_cancel_command(message: Message, state: FSMContext):
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	await state.clear()
+	await message.answer("Настройка эмодзи отменена.")
+
+
+@dp.message(EmojiSetupState.waiting_custom_emoji)
+async def emoji_setup_receive(message: Message, state: FSMContext):
+	if message.from_user.id != ADMIN_CHAT_ID:
+		return
+	custom_emoji_id = _extract_custom_emoji_id(message)
+	if not custom_emoji_id:
+		await message.answer(
+			"Это не Telegram Custom Emoji. Отправьте один анимированный эмодзи из Premium-набора."
+		)
+		return
+	data = await state.get_data()
+	index = int(data.get("emoji_index") or 0)
+	emoji_ids = dict(data.get("emoji_ids") or {})
+	if index >= len(BOT_UI_EMOJI_SLOTS):
+		await state.clear()
+		return
+	key, label = BOT_UI_EMOJI_SLOTS[index]
+	emoji_ids[key] = custom_emoji_id
+	index += 1
+	if index < len(BOT_UI_EMOJI_SLOTS):
+		next_key, next_label = BOT_UI_EMOJI_SLOTS[index]
+		await state.update_data(emoji_index=index, emoji_ids=emoji_ids)
+		await message.answer(
+			f"Сохранено: {label}\n\n"
+			f"{index + 1}/{len(BOT_UI_EMOJI_SLOTS)} · {next_label}\n"
+			"Отправьте следующий анимированный эмодзи."
+		)
+		return
+	try:
+		saved = save_bot_emoji_ids(emoji_ids, message.from_user.id)
+		record_bot_audit_event(
+			actor_telegram_id=message.from_user.id,
+			actor_role="superadmin",
+			action="bot.ui.custom_emoji.updated",
+			entity_type="bot_ui_settings",
+			entity_id=BOT_UI_SETTINGS_ID,
+			metadata={"slots": sorted(saved.keys()), "count": len(saved)},
+		)
+	except Exception as error:
+		print(f"[bot_ui] emoji save failed: {error}", flush=True)
+		await message.answer(
+			"Не удалось сохранить эмодзи. Сначала примените SQL Stage 13.14.1 и повторите /emoji_setup."
+		)
+		await state.clear()
+		return
+	await state.clear()
+	try:
+		await message.answer(
+			"Анимированные эмодзи сохранены. Ниже — живой предпросмотр.",
+			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+				[nevo_button(text="Открыть NEVO", emoji_key="open", style="primary", web_app=WebAppInfo(url=build_marketplace_url()))],
+				[nevo_button(text="В сборку", emoji_key="assembly", style="primary", callback_data="emoji_preview")],
+				[nevo_button(text="Отправлен", emoji_key="shipping", style="primary", callback_data="emoji_preview")],
+				[nevo_button(text="Выполнен", emoji_key="done", style="success", callback_data="emoji_preview")],
+				[nevo_button(text="Отменить", emoji_key="cancel", style="danger", callback_data="emoji_preview")],
+			]),
+		)
+	except Exception as error:
+		print(f"[bot_ui] custom emoji preview failed: {error}", flush=True)
+		await message.answer(
+			"ID сохранены, но Telegram не разрешил показать Custom Emoji. Проверьте Telegram Premium у владельца бота."
+		)
+
+
+@dp.callback_query(F.data == "emoji_preview")
+async def emoji_preview_noop(callback: CallbackQuery):
+	await callback.answer("Предпросмотр")
+
+
 @dp.message(F.write_access_allowed)
 async def write_access_allowed(message: Message):
 	"""Confirm Telegram write access without treating client data as authorization."""
@@ -823,7 +1227,7 @@ async def write_access_allowed(message: Message):
 
 # ===== РЕГИСТРАЦИЯ ПРОДАВЦА =====
 
-@dp.message(F.text == "🏪 Стать продавцом")
+@dp.message(F.text.in_({"🏪 Стать продавцом", "Стать продавцом"}))
 async def become_seller(message: Message, state: FSMContext):
 	seller, seller_rows = get_canonical_seller(message.from_user.id)
 	if seller:
@@ -838,7 +1242,7 @@ async def become_seller(message: Message, state: FSMContext):
 			await message.answer("Вы уже зарегистрированы как продавец! 😊")
 			return
 	await message.answer(
-		"🏪 Регистрация магазина в Nevo\n\n"
+		"🏪 Регистрация магазина в NEVO\n\n"
 		"Давайте создадим ваш магазин!\n\n"
 		"Введите название вашего магазина:"
 	)
@@ -1098,7 +1502,7 @@ async def payment_support_command(message: Message, state: FSMContext):
 		"Опишите платёж: тариф, дату, сумму Stars и что произошло. "
 		"Не отправляйте данные банковской карты.",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="❌ Отмена", callback_data="support_cancel")]
+			[nevo_button(text="Отменить", callback_data="support_cancel")]
 		]),
 	)
 	await state.set_state(SupportState.waiting_message)
@@ -1155,12 +1559,12 @@ async def show_subscription_confirmation(callback: CallbackQuery):
 		"Продолжая, вы подтверждаете, что прочитали и принимаете "
 		"условия подписки.",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(
-				text="📄 Прочитать условия",
+			[nevo_button(
+				text="Прочитать условия",
 				callback_data="subscription_terms",
 			)],
-			[InlineKeyboardButton(
-				text=f"✅ Согласен · оплатить {offer['stars']} ⭐",
+			[nevo_button(
+				text=f"Согласен · оплатить {offer['stars']} ⭐",
 				callback_data=(
 					f"confirm_subscribe_{plan}_{billing_period}"
 				),
@@ -1211,7 +1615,7 @@ async def process_subscription(callback: CallbackQuery):
 		await callback.message.answer(
 			f"Счёт готов: NEVO {offer['name']}",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-				InlineKeyboardButton(
+				nevo_button(
 					text=f"Оплатить {offer['stars']} ⭐",
 					url=invoice_url,
 				)
@@ -1424,26 +1828,26 @@ async def open_fresh_marketplace(message: Message):
 	await message.answer(
 		"🛍 Откройте актуальную версию NEVO:",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-			InlineKeyboardButton(
-				text="🛍 Открыть NEVO",
+			nevo_button(
+				text="Открыть NEVO",
 				web_app=WebAppInfo(url=build_marketplace_url(source="app_command")),
 			)
 		]])
 	)
 
 
-@dp.message(F.text == "🛠 Супер Админ")
+@dp.message(F.text.in_({"🛠 Супер Админ", "Суперадмин"}))
 async def super_admin(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
 		return
 	await message.answer(
 		"👑 Супер Админ панель",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="🛠 Открыть Супер Админ", web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL))]
+			[nevo_button(text="Открыть Суперадмин", web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL))]
 		])
 	)
 
-@dp.message(F.text == "⚙️ Моя админка")
+@dp.message(F.text.in_({"⚙️ Моя админка", "Управление магазином"}))
 async def my_admin(message: Message):
 	seller, seller_rows = get_canonical_seller(message.from_user.id)
 	if not seller or seller.get("status") != "active":
@@ -1456,11 +1860,11 @@ async def my_admin(message: Message):
 	await message.answer(
 		f"🏪 {seller['shop_name']}\n\nОткройте панель управления:",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="⚙️ Открыть управление", web_app=WebAppInfo(url=admin_url))]
+			[nevo_button(text="Открыть управление", web_app=WebAppInfo(url=admin_url))]
 		])
 	)
 # ===== ДРУГИЕ =====
-@dp.message(F.text == "🔗 Моя ссылка")
+@dp.message(F.text.in_({"🔗 Моя ссылка", "Ссылка на магазин"}))
 async def my_link(message: Message):
 	seller, seller_rows = get_canonical_seller(message.from_user.id)
 	if not seller:
@@ -1476,7 +1880,7 @@ async def my_link(message: Message):
 		f"{tg_url}\n\n"
 		f"Покупатель нажимает ссылку → открывается ваш магазин прямо в Telegram! 😊",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="🛍 Открыть мой магазин", web_app=WebAppInfo(url=build_marketplace_url()))],
+			[nevo_button(text="Открыть мой магазин", web_app=WebAppInfo(url=build_marketplace_url()))],
 		])
 	)
 @dp.callback_query(lambda c: c.data.startswith("msg_seller_"))
@@ -1516,8 +1920,8 @@ async def forward_to_seller(message: Message, state: FSMContext):
 		f"🆔 {buyer_username}\n\n"
 		f"📝 {message.text}",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(
-				text="↩️ Ответить покупателю",
+			[nevo_button(
+				text="Ответить покупателю",
 				callback_data=f"reply_buyer_{message.from_user.id}"
 			)]
 		])
@@ -1567,8 +1971,8 @@ async def forward_to_buyer(message: Message, state: FSMContext):
 		f"💬 Ответ от продавца {shop_name}\n\n"
 		f"📝 {message.text}",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(
-				text="✍️ Ответить продавцу",
+			[nevo_button(
+				text="Ответить продавцу",
 				callback_data=f"msg_seller_{message.from_user.id}"
 			)]
 		])
@@ -1805,7 +2209,7 @@ async def update_order_status(callback: CallbackQuery):
 				f"✔️ Заказ выполнен\n\n"
 				f"🏪 {shop_name}\n"
 				f"🆔 #{short_id}\n\n"
-				f"Спасибо что выбрали Nevo! 🙏\n\n"
+				f"Спасибо что выбрали NEVO! 🙏\n\n"
 				f"Будем рады отзыву в карточке товара."
 			),
 			"cancelled": (
@@ -1825,7 +2229,7 @@ async def update_order_status(callback: CallbackQuery):
 					int(buyer_id),
 					buyer_text,
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-						InlineKeyboardButton(text="📦 Мои покупки", web_app=WebAppInfo(url=build_marketplace_url(page="orders")))
+						nevo_button(text="Мои покупки", web_app=WebAppInfo(url=build_marketplace_url(page="orders")))
 					]])
 				)
 			except Exception as e:
@@ -1834,18 +2238,18 @@ async def update_order_status(callback: CallbackQuery):
 	# Меняем клавиатуру по типу получения.
 	delivery_method = (order_data.get("delivery_method") or "") if order_res.data else ""
 	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}&tab=orders"
-	open_admin_row = [InlineKeyboardButton(text="📋 Открыть заказы", web_app=WebAppInfo(url=admin_url))]
-	cancel_row = [InlineKeyboardButton(text="❌ Отменить", callback_data=f"order_status_{order_id}_cancelled")]
+	open_admin_row = [nevo_button(text="Открыть заказы", web_app=WebAppInfo(url=admin_url))]
+	cancel_row = [nevo_button(text="Отменить", callback_data=f"order_status_{order_id}_cancelled")]
 
 	if status == "assembly":
 		next_status_button = (
-			InlineKeyboardButton(text="🏪 Готов к выдаче", callback_data=f"order_status_{order_id}_ready")
+			nevo_button(text="Готов к выдаче", callback_data=f"order_status_{order_id}_ready")
 			if delivery_method == "pickup"
-			else InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order_id}_shipped")
+			else nevo_button(text="Отправлен", callback_data=f"order_status_{order_id}_shipped")
 		)
 		next_rows = [[next_status_button], cancel_row, open_admin_row]
 	elif status in {"ready", "shipped"}:
-		next_rows = [[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order_id}_done")], cancel_row, open_admin_row]
+		next_rows = [[nevo_button(text="Выполнен", callback_data=f"order_status_{order_id}_done")], cancel_row, open_admin_row]
 	elif status in {"done", "cancelled"}:
 		next_rows = [open_admin_row]
 	else:
@@ -1860,15 +2264,15 @@ async def update_order_status(callback: CallbackQuery):
 
 	await callback.answer(f"Статус: {status_text}", show_alert=True)
 
-@dp.message(F.text == "💬 Поддержка")
+@dp.message(F.text.in_({"💬 Поддержка", "Поддержка"}))
 async def support(message: Message, state: FSMContext):
 	await state.clear()
 	await state.update_data(support_kind="general")
 	await message.answer(
-		"💬 Поддержка Nevo\n\n"
+		"Поддержка NEVO\n\n"
 		"Опишите вашу проблему или вопрос — мы ответим в ближайшее время 👇",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(text="❌ Отмена", callback_data="support_cancel")]
+			[nevo_button(text="Отменить", callback_data="support_cancel")]
 		])
 	)
 	await state.set_state(SupportState.waiting_message)
@@ -1916,8 +2320,8 @@ async def support_message_received(message: Message, state: FSMContext):
 		f"{role}\n\n"
 		f"📝 {message.text}",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[InlineKeyboardButton(
-				text="↩️ Ответить",
+			[nevo_button(
+				text="Ответить",
 				callback_data=f"support_reply_{user.id}"
 			)]
 		])
@@ -1961,7 +2365,7 @@ async def support_reply_send(message: Message, state: FSMContext):
 	try:
 		await bot.send_message(
 			int(user_id),
-			f"💬 Ответ от поддержки Nevo\n\n"
+			f"Ответ поддержки NEVO\n\n"
 			f"{message.text}\n\n"
 			f"Если остались вопросы — нажмите 💬 Поддержка"
 		)
@@ -1971,7 +2375,7 @@ async def support_reply_send(message: Message, state: FSMContext):
 
 	await state.clear()
 
-@dp.message(F.text == "📦 Мои заказы")
+@dp.message(F.text.in_({"📦 Мои заказы", "Мои заказы"}))
 async def my_orders(message: Message):
 	seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
 
@@ -2018,20 +2422,20 @@ async def my_orders(message: Message):
 				"ask_seller":  "❓ Уточнить у продавца",
 			}.get(payment_method, "—")
 			admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller['id']}&tab=orders"
-			open_admin_row = [InlineKeyboardButton(text="📋 Открыть заказы", web_app=WebAppInfo(url=admin_url))]
-			cancel_row = [InlineKeyboardButton(text="❌ Отменить", callback_data=f"order_status_{order['id']}_cancelled")]
+			open_admin_row = [nevo_button(text="Открыть заказы", web_app=WebAppInfo(url=admin_url))]
+			cancel_row = [nevo_button(text="Отменить", callback_data=f"order_status_{order['id']}_cancelled")]
 
 			if status == "Новый":
-				kb_rows = [[InlineKeyboardButton(text="📦 В сборку", callback_data=f"order_status_{order['id']}_assembly")], cancel_row, open_admin_row]
+				kb_rows = [[nevo_button(text="В сборку", callback_data=f"order_status_{order['id']}_assembly")], cancel_row, open_admin_row]
 			elif status == "📦 В сборке":
 				next_button = (
-					InlineKeyboardButton(text="🏪 Готов к выдаче", callback_data=f"order_status_{order['id']}_ready")
+					nevo_button(text="Готов к выдаче", callback_data=f"order_status_{order['id']}_ready")
 					if delivery_method == "pickup"
-					else InlineKeyboardButton(text="🚚 Отправлен", callback_data=f"order_status_{order['id']}_shipped")
+					else nevo_button(text="Отправлен", callback_data=f"order_status_{order['id']}_shipped")
 				)
 				kb_rows = [[next_button], cancel_row, open_admin_row]
 			elif status in {"🚚 Отправлен", "🏪 Готов к выдаче"}:
-				kb_rows = [[InlineKeyboardButton(text="✔️ Выполнен", callback_data=f"order_status_{order['id']}_done")], cancel_row, open_admin_row]
+				kb_rows = [[nevo_button(text="Выполнен", callback_data=f"order_status_{order['id']}_done")], cancel_row, open_admin_row]
 			else:
 				kb_rows = [open_admin_row]
 
@@ -2051,9 +2455,9 @@ async def my_orders(message: Message):
 	else:
 		# ПОКУПАТЕЛЬ — отправляем в приложение
 		await message.answer(
-			"🛍 Ваши заказы и их статусы доступны в приложении Nevo 👇",
+			"🛍 Ваши заказы и их статусы доступны в приложении NEVO 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[InlineKeyboardButton(text="📦 Мои заказы", web_app=WebAppInfo(url=build_marketplace_url()))]
+				[nevo_button(text="Мои заказы", web_app=WebAppInfo(url=build_marketplace_url()))]
 			])
 		)
 async def check_new_products():
@@ -2087,8 +2491,8 @@ async def check_new_products():
 							f"{int(float(product['price'])):,} ₽\n\n"
 							f"Откройте магазин чтобы посмотреть 👇",
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-								[InlineKeyboardButton(
-									text="🛍 Открыть магазин",
+								[nevo_button(
+									text="Открыть магазин",
 									web_app=WebAppInfo(url=build_marketplace_url())
 								)]
 							])
@@ -2134,8 +2538,8 @@ async def check_price_drops():
 							f"Стало: {int(float(price)):,} ₽\n\n"
 							f"Откройте карточку товара 👇",
 							reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-								[InlineKeyboardButton(
-									text="🛍 Открыть карточку",
+								[nevo_button(
+									text="Открыть карточку",
 									web_app=WebAppInfo(url=product_url)
 								)]
 							])
@@ -2186,8 +2590,8 @@ async def check_subscriptions():
 						"После окончания магазин останется активным на тарифе Старт. "
 						"Товары сверх лимита 5 будут скрыты.",
 						reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-							InlineKeyboardButton(
-								text="💎 Продлить подписку",
+							nevo_button(
+								text="Продлить подписку",
 								callback_data=(
 									"subscribe_basic_monthly"
 									if seller["plan"] == "basic"
@@ -2239,8 +2643,8 @@ async def check_subscriptions():
 						f"Скрыто товаров сверх лимита: {hidden_count}.\n\n"
 						"После продления их можно снова опубликовать.",
 						reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-							InlineKeyboardButton(
-								text="💎 Выбрать тариф",
+							nevo_button(
+								text="Выбрать тариф",
 								callback_data="subscribe_basic_monthly",
 							)
 						]]),

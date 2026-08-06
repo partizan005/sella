@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.1"
+API_VERSION = "3C.20.2"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -90,6 +90,66 @@ def spawn_background_task(coro):
     return task
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+BOT_UI_SETTINGS_TABLE = "nevo_bot_ui_settings"
+BOT_UI_SETTINGS_ID = "default"
+BOT_UI_CACHE_TTL_SECONDS = 60
+_BOT_UI_CACHE = {"loaded_at": 0.0, "emoji_ids": {}}
+
+
+def _bot_ui_env_emoji_ids():
+    keys = (
+        "brand", "open", "orders", "store", "admin", "link",
+        "support", "assembly", "shipping", "pickup", "done", "cancel",
+    )
+    return {
+        key: value
+        for key in keys
+        if (value := os.getenv(f"NEVO_EMOJI_{key.upper()}", "").strip())
+    }
+
+
+def get_bot_emoji_ids(force=False):
+    now = time.monotonic()
+    if (
+        not force
+        and _BOT_UI_CACHE["loaded_at"]
+        and now - _BOT_UI_CACHE["loaded_at"] < BOT_UI_CACHE_TTL_SECONDS
+    ):
+        return dict(_BOT_UI_CACHE["emoji_ids"])
+    emoji_ids = _bot_ui_env_emoji_ids()
+    try:
+        response = (
+            supabase.table(BOT_UI_SETTINGS_TABLE)
+            .select("emoji_ids")
+            .eq("id", BOT_UI_SETTINGS_ID)
+            .limit(1)
+            .execute()
+        )
+        if response.data:
+            stored = response.data[0].get("emoji_ids") or {}
+            if isinstance(stored, dict):
+                emoji_ids.update({
+                    str(key): str(value)
+                    for key, value in stored.items()
+                    if str(value or "").strip()
+                })
+    except Exception as error:
+        print(f"[bot_ui] API settings unavailable: {error}", flush=True)
+    _BOT_UI_CACHE["loaded_at"] = now
+    _BOT_UI_CACHE["emoji_ids"] = emoji_ids
+    return dict(emoji_ids)
+
+
+def _telegram_inline_button(text, *, emoji_key=None, style=None, **action):
+    button = {"text": text, **action}
+    custom_emoji_id = get_bot_emoji_ids().get(str(emoji_key or ""))
+    if custom_emoji_id:
+        button["icon_custom_emoji_id"] = custom_emoji_id
+    if style:
+        button["style"] = style
+    return button
+
 
 NOTIFICATION_PREFERENCES_TABLE = "buyer_notification_preferences"
 
@@ -1997,7 +2057,7 @@ async def send_order(request):
                             cdek_top_line = ""
 
                         admin_text = (
-                            f"🛍 Новый заказ Nevo!\n\n"
+                            f"Новый заказ NEVO\n\n"
                             f"👤 {buyer_name}\n"
                             f"📞 {buyer_phone}\n"
                             f"{delivery_label}\n"
@@ -2040,7 +2100,7 @@ async def send_order(request):
                             addr_block = f"📍 СДЭК (легаси): {delivery_address}\n"
 
                         seller_text = (
-                            f"🛍 Новый заказ\n\n"
+                            f"Новый заказ\n\n"
                             f"🆔 #{short_id}\n\n"
                             f"👤 {buyer_name}\n"
                             f"📞 {buyer_phone}\n"
@@ -2060,10 +2120,10 @@ async def send_order(request):
                         keyboard = {
                             "inline_keyboard": [
                                 [
-                                    {"text": "📦 В сборку", "callback_data": f"order_status_{o['order_id']}_assembly"},
+                                    _telegram_inline_button("В сборку", emoji_key="assembly", style="primary", callback_data=f"order_status_{o['order_id']}_assembly"),
                                 ],
                                 [
-                                    {"text": "📋 Открыть заказы", "web_app": {"url": admin_orders_url}},
+                                    _telegram_inline_button("Открыть заказы", emoji_key="orders", web_app={"url": admin_orders_url}),
                                 ],
                             ]
                         }
@@ -2092,13 +2152,11 @@ async def send_order(request):
                             buyer_addr_block = f"📍 СДЭК: {delivery_address}\n"
 
                         inline_keyboard = [[
-                            {"text": "📦 Мои покупки",
-                             "web_app": {"url": "https://sella-chi.vercel.app?page=orders"}}
+                            _telegram_inline_button("Мои покупки", emoji_key="orders", style="primary", web_app={"url": "https://sella-chi.vercel.app?page=orders"})
                         ]]
                         if only.get("telegram_id"):
                             inline_keyboard.append([
-                                {"text": "💬 Написать продавцу",
-                                 "url": f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}"}
+                                _telegram_inline_button("Написать продавцу", emoji_key="support", url=f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}")
                             ])
                         buyer_text = (
                             f"Заказ оформлен\n\n"
@@ -2142,8 +2200,7 @@ async def send_order(request):
                             f"Статус заказа — в разделе «Мои заказы»."
                         )
                         inline_keyboard = [[
-                            {"text": "📦 Мои покупки",
-                             "web_app": {"url": "https://sella-chi.vercel.app?page=orders"}}
+                            _telegram_inline_button("Мои покупки", emoji_key="orders", style="primary", web_app={"url": "https://sella-chi.vercel.app?page=orders"})
                         ]]
 
                     if buyer_notifications_enabled(buyer_telegram_id):
@@ -2833,7 +2890,7 @@ async def update_order_status(request):
                     f"✔️ Заказ выполнен\n\n"
                     f"{shop_name}\n"
                     f"Заказ #{short_id}\n\n"
-                    f"Спасибо, что выбрали Nevo!"
+                    f"Спасибо, что выбрали NEVO!"
                 )
             elif status == "❌ Отменён":
                 text = (
@@ -2852,10 +2909,12 @@ async def update_order_status(request):
                         "chat_id": buyer_id,
                         "text": text,
                         "reply_markup": {
-                            "inline_keyboard": [[{
-                                "text": "📦 Мои покупки",
-                                "web_app": {"url": "https://sella-chi.vercel.app?page=orders"},
-                            }]]
+                            "inline_keyboard": [[_telegram_inline_button(
+                                "Мои покупки",
+                                emoji_key="orders",
+                                style="primary",
+                                web_app={"url": "https://sella-chi.vercel.app?page=orders"},
+                            )]]
                         },
                     },
                 )
@@ -3119,14 +3178,12 @@ async def send_price_drop_notifications(product_id, product_name, old_price, new
     )
 
     reply_markup = {
-        "inline_keyboard": [[
-            {
-                "text": "🛍 Открыть карточку",
-                "web_app": {
-                    "url": product_url
-                }
-            }
-        ]]
+        "inline_keyboard": [[_telegram_inline_button(
+            "Открыть карточку",
+            emoji_key="open",
+            style="primary",
+            web_app={"url": product_url},
+        )]]
     }
 
     timeout = aiohttp.ClientTimeout(total=12)
