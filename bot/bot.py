@@ -62,7 +62,7 @@ ADMIN_SECRET = os.getenv("ADMIN_SECRET", "")
 YOOMONEY_WALLET = os.getenv("YOOMONEY_WALLET", "")
 YOOMONEY_SECRET = os.getenv("YOOMONEY_SECRET", "")
 
-BOT_BUILD = "3C.10.0"
+BOT_BUILD = "3C.10.1"
 WEBAPP_RUNTIME_VERSION = "3C.34.0"
 WEBAPP_BASE_URL = "https://sella-chi.vercel.app/index.html"
 
@@ -307,6 +307,85 @@ def _rpc_json_payload(response):
 	if isinstance(data, list):
 		return data[0] if data and isinstance(data[0], dict) else {}
 	return data if isinstance(data, dict) else {}
+
+
+def _order_transition_error_code(error):
+	raw = str(error or "")
+	marker = "NEVO_ERROR:"
+	token = raw.split(marker, 1)[1].split("\n", 1)[0] if marker in raw else ""
+	return token.split(":", 1)[0]
+
+
+def _order_status_kind(status_value):
+	value = str(status_value or "").strip().lower()
+	if "cancel" in value or "отмен" in value:
+		return "cancelled"
+	if "done" in value or "completed" in value or "выполн" in value:
+		return "done"
+	if "ready" in value or "готов" in value:
+		return "ready"
+	if "shipped" in value or "отправ" in value:
+		return "shipped"
+	if (
+		"assembly" in value
+		or "accepted" in value
+		or "сбор" in value
+		or "принят" in value
+	):
+		return "assembly"
+	if value in {"", "pending", "new", "новый"} or "нов" in value:
+		return "pending"
+	return "unknown"
+
+
+def _order_status_reply_markup(order_id, seller_id, delivery_method, status_value):
+	admin_url = (
+		f"https://sella-chi.vercel.app/admin.html?"
+		f"seller_id={seller_id}&tab=orders"
+	)
+	open_admin_row = [
+		InlineKeyboardButton(
+			text="📋 Открыть заказы",
+			web_app=WebAppInfo(url=admin_url),
+		)
+	]
+	cancel_row = [
+		InlineKeyboardButton(
+			text="❌ Отменить",
+			callback_data=f"order_status_{order_id}_cancelled",
+		)
+	]
+	kind = _order_status_kind(status_value)
+	if kind == "pending":
+		rows = [[
+			InlineKeyboardButton(
+				text="📦 В сборку",
+				callback_data=f"order_status_{order_id}_assembly",
+			)
+		], cancel_row, open_admin_row]
+	elif kind == "assembly":
+		next_button = (
+			InlineKeyboardButton(
+				text="🏪 Готов к выдаче",
+				callback_data=f"order_status_{order_id}_ready",
+			)
+			if delivery_method == "pickup"
+			else InlineKeyboardButton(
+				text="🚚 Отправлен",
+				callback_data=f"order_status_{order_id}_shipped",
+			)
+		)
+		rows = [[next_button], cancel_row, open_admin_row]
+	elif kind in {"ready", "shipped"}:
+		rows = [[
+			InlineKeyboardButton(
+				text="✔️ Выполнен",
+				callback_data=f"order_status_{order_id}_done",
+			)
+		], cancel_row, open_admin_row]
+	else:
+		rows = [open_admin_row]
+	return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def subscription_table_ready():
@@ -1553,7 +1632,84 @@ async def update_order_status(callback: CallbackQuery):
 			},
 		)
 	except Exception as error:
-		print(f"❌ atomic order transition failed: {error}", flush=True)
+		error_code = _order_transition_error_code(error)
+		conflict_codes = {
+			"ORDER_STATUS_TERMINAL",
+			"INVALID_ORDER_STATUS_TRANSITION",
+			"UNKNOWN_ORDER_STATUS",
+		}
+		current_order = None
+		if error_code in conflict_codes:
+			try:
+				current_response = (
+					supabase.table("orders")
+					.select("status,delivery_method")
+					.eq("id", order_id)
+					.eq("seller_id", seller_id)
+					.limit(1)
+					.execute()
+				)
+				current_order = (
+					current_response.data[0]
+					if current_response.data
+					else None
+				)
+			except Exception as refresh_error:
+				print(
+					f"[order_status_callback] refresh failed order={order_id} "
+					f"error_type={type(refresh_error).__name__}",
+					flush=True,
+				)
+
+			current_status = (
+				current_order.get("status") if current_order else order_check.data[0].get("status")
+			)
+			print(
+				"[order_status_callback] rejected safely: "
+				f"order={order_id} current_status={current_status} "
+				f"requested_status={status_text} code=ORDER_STATUS_CONFLICT",
+				flush=True,
+			)
+			if callback.message and current_order:
+				try:
+					await callback.message.edit_reply_markup(
+						reply_markup=_order_status_reply_markup(
+							order_id,
+							seller_id,
+							current_order.get("delivery_method") or "",
+							current_status,
+						)
+					)
+				except Exception as edit_error:
+					print(
+						f"[order_status_callback] keyboard refresh failed "
+						f"order={order_id} error_type={type(edit_error).__name__}",
+						flush=True,
+					)
+			record_bot_audit_event(
+				actor_telegram_id=callback.from_user.id,
+				actor_role="seller",
+				seller_id=seller_id,
+				action="order.status_change",
+				entity_type="order",
+				entity_id=order_id,
+				outcome="failure",
+				metadata={
+					"to_status": status_text,
+					"current_status": current_status,
+					"error_code": "ORDER_STATUS_CONFLICT",
+				},
+			)
+			await callback.answer(
+				"Заказ уже изменён на другом устройстве. Статус обновлён.",
+				show_alert=True,
+			)
+			return
+
+		print(
+			f"❌ atomic order transition failed: error_type={type(error).__name__}",
+			flush=True,
+		)
 		record_bot_audit_event(
 			actor_telegram_id=callback.from_user.id,
 			actor_role="seller",
@@ -1561,8 +1717,8 @@ async def update_order_status(callback: CallbackQuery):
 			action="order.status_change",
 			entity_type="order",
 			entity_id=order_id,
-			outcome="failed",
-			metadata={"to_status": status_text},
+			outcome="failure",
+			metadata={"to_status": status_text, "error_code": "ORDER_STATUS_FAILED"},
 		)
 		await callback.answer("Не удалось изменить статус. Повторите позже.", show_alert=True)
 		return

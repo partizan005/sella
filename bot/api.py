@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.0"
+API_VERSION = "3C.20.1"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -1531,6 +1531,22 @@ def _checkout_rpc_error(error):
     return messages.get(code, (500, "Не удалось безопасно оформить заказ"))
 
 
+def _order_transition_rpc_error(error):
+    """Map database state-machine rejections to a safe seller-facing conflict."""
+    raw = str(error or "")
+    marker = "NEVO_ERROR:"
+    token = raw.split(marker, 1)[1].split('\n', 1)[0] if marker in raw else ""
+    code = token.split(':', 1)[0]
+    conflict_codes = {
+        "ORDER_STATUS_TERMINAL",
+        "INVALID_ORDER_STATUS_TRANSITION",
+        "UNKNOWN_ORDER_STATUS",
+    }
+    if code in conflict_codes:
+        return 409, "Заказ уже изменён на другом устройстве", "ORDER_STATUS_CONFLICT"
+    return 500, "Не удалось изменить статус заказа", "ORDER_STATUS_FAILED"
+
+
 async def send_order(request):
     try:
         data = await request.json()
@@ -2689,13 +2705,77 @@ async def update_order_status(request):
             ).execute()
             transition_result = _rpc_json_payload(transition_response)
         except Exception as transition_error:
-            status_code, message = _checkout_rpc_error(transition_error)
-            print(
-                f"[update_order_status] atomic transition failed: {transition_error}",
-                flush=True,
+            status_code, message, error_code = _order_transition_rpc_error(
+                transition_error
+            )
+            current_status = old_status
+            current_inventory_state = order.get("inventory_state")
+            try:
+                current_response = (
+                    supabase.table("orders")
+                    .select("status,inventory_state")
+                    .eq("id", order_id)
+                    .eq("seller_id", seller_id)
+                    .limit(1)
+                    .execute()
+                )
+                if current_response.data:
+                    current_status = current_response.data[0].get("status")
+                    current_inventory_state = current_response.data[0].get(
+                        "inventory_state"
+                    )
+            except Exception as refresh_error:
+                print(
+                    f"[update_order_status] status refresh failed order={order_id}: "
+                    f"{type(refresh_error).__name__}",
+                    flush=True,
+                )
+
+            if error_code == "ORDER_STATUS_CONFLICT":
+                print(
+                    "[update_order_status] rejected safely: "
+                    f"order={order_id} current_status={current_status} "
+                    f"requested_status={status} code={error_code}",
+                    flush=True,
+                )
+            else:
+                print(
+                    "[update_order_status] atomic transition failed: "
+                    f"order={order_id} code={error_code} "
+                    f"error_type={type(transition_error).__name__}",
+                    flush=True,
+                )
+
+            record_audit_event(
+                request,
+                actor_telegram_id=caller_telegram_id,
+                actor_role=(
+                    "superadmin"
+                    if str(caller_telegram_id) == str(ADMIN_CHAT_ID)
+                    else "seller"
+                ),
+                seller_id=seller_id,
+                action="order.status_change",
+                entity_type="order",
+                entity_id=order_id,
+                outcome="failure",
+                request_id=audit_request_id,
+                metadata={
+                    "from_status": old_status,
+                    "to_status": status,
+                    "current_status": current_status,
+                    "error_code": error_code,
+                },
             )
             return web.json_response(
-                {"ok": False, "error": message},
+                {
+                    "ok": False,
+                    "error": message,
+                    "code": error_code,
+                    "current_status": current_status,
+                    "inventory_state": current_inventory_state,
+                    "reload": error_code == "ORDER_STATUS_CONFLICT",
+                },
                 status=status_code,
             )
 

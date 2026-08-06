@@ -6378,7 +6378,13 @@ async function updateOrderStatus(orderId, status, btn) {
         const result = await res.json();
 
         if (!res.ok || !result.ok) {
-            throw new Error(result.error || 'Ошибка обновления статуса');
+            const requestError = new Error(
+                result.error || 'Ошибка обновления статуса'
+            );
+            requestError.code = result.code || 'ORDER_STATUS_FAILED';
+            requestError.currentStatus = result.current_status || null;
+            requestError.shouldReload = result.reload === true;
+            throw requestError;
         }
 
         const order = adminOrdersCache.find(
@@ -6413,8 +6419,17 @@ async function updateOrderStatus(orderId, status, btn) {
         renderAdminOrders();
         showToast('Статус заказа обновлён');
     } catch (error) {
-        console.warn('update order status error:', error);
-        showToast('Не удалось обновить статус');
+        if (error?.code === 'ORDER_STATUS_CONFLICT') {
+            console.info('order status conflict handled safely', {
+                orderId,
+                currentStatus: error.currentStatus
+            });
+            showToast('Заказ уже изменён на другом устройстве');
+            await loadOrders(ordersPage);
+        } else {
+            console.warn('update order status error:', error);
+            showToast('Не удалось обновить статус');
+        }
     } finally {
         if (btn) {
             btn.disabled = false;
