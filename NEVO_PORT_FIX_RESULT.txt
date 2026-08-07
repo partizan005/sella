@@ -1,0 +1,25 @@
+﻿**********************
+Начало записи сценария Windows PowerShell
+Время начала: 20260807211532
+Имя пользователя: LAPTOP-368S9E8R\Шуана
+Запуск от имени пользователя: LAPTOP-368S9E8R\Шуана
+Имя конфигурации: 
+Компьютер: LAPTOP-368S9E8R (Microsoft Windows NT 10.0.26200.0)
+Ведущее приложение: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Program Files\cursor\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+ИД процесса: 15412
+PSVersion: 5.1.26100.8875
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.8875
+BuildVersion: 10.0.26100.8875
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Транскрибирование запущено, выходной файл D:\Sella\NEVO_PORT_FIX_RESULT.txt
+]633;D;0]633;A]633;P;Cwd=D:\x5cSellaPS D:\Sella> ]633;B
+PS>Stop-Transcript
+**********************
+Конец записи протокола Windows PowerShell
+Время окончания: 20260807211547
+**********************
