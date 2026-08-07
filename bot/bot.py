@@ -4,7 +4,7 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.exceptions import TelegramNetworkError
+from aiogram.exceptions import TelegramConflictError, TelegramNetworkError
 import asyncio
 import os
 import re
@@ -2710,11 +2710,35 @@ async def main():
 	asyncio.create_task(check_price_drops())
 	asyncio.create_task(check_new_products())
 
-	await clear_webhook_safely()
-	await dp.start_polling(
-		bot,
-		allowed_updates=dp.resolve_used_update_types()
-	)
+	# During a Timeweb rolling deploy the previous container may still
+	# own Telegram getUpdates while the new HTTP instance is health-checked.
+	# Keep HTTP /health independent and give the platform time to switch.
+	print("[bot_startup] HTTP ready; Telegram polling starts after 15s deploy grace", flush=True)
+	await asyncio.sleep(15)
+
+	while True:
+		try:
+			await clear_webhook_safely()
+			print("[bot_startup] starting Telegram polling", flush=True)
+			await dp.start_polling(
+				bot,
+				allowed_updates=dp.resolve_used_update_types()
+			)
+			break
+		except asyncio.CancelledError:
+			raise
+		except TelegramNetworkError as error:
+			print(
+				f"[bot_startup] Telegram network error: {error}; retry in 5s",
+				flush=True,
+			)
+			await asyncio.sleep(5)
+		except TelegramConflictError as error:
+			print(
+				f"[bot_startup] Telegram polling conflict: {error}; retry in 10s",
+				flush=True,
+			)
+			await asyncio.sleep(10)
 
 if __name__ == "__main__":
 	import traceback
