@@ -6690,6 +6690,20 @@ async def stop_online_presence_worker(app):
         pass
 
 
+_HEALTH_LIVE_LOGGED = False
+
+
+async def health_live(request):
+    """Minimal liveness probe. Must not depend on DB, Telegram or external APIs."""
+    global _HEALTH_LIVE_LOGGED
+
+    if not _HEALTH_LIVE_LOGGED:
+        print("[health] /health/live -> 200", flush=True)
+        _HEALTH_LIVE_LOGGED = True
+
+    return web.json_response({"ok": True})
+
+
 async def health(request):
     return web.json_response({
         "ok": True,
@@ -6789,6 +6803,7 @@ app.on_startup.append(start_online_presence_worker)
 app.on_cleanup.append(stop_online_presence_worker)
 app.on_cleanup.append(stop_rate_limit_worker)
 app.on_cleanup.append(stop_reservation_worker)
+app.router.add_get("/health/live", health_live)
 app.router.add_get("/health", health)
 app.router.add_post("/media/upload", media_upload)
 app.router.add_route('OPTIONS', '/media/upload', lambda r: web.Response())
