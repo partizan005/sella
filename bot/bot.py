@@ -2689,6 +2689,42 @@ async def clear_webhook_safely():
 	)
 	return False
 
+async def verify_local_http_health(port: int):
+	"""Verify local liveness before bot workloads start."""
+	url = f"http://127.0.0.1:{port}/health/live"
+	timeout = aiohttp.ClientTimeout(total=3)
+	last_error = None
+
+	for attempt in range(1, 11):
+		try:
+			async with aiohttp.ClientSession(timeout=timeout) as session:
+				async with session.get(url) as response:
+					body = await response.text()
+
+					if response.status == 200:
+						print(
+							f"[startup] SELF_HEALTH_OK status={response.status} body={body[:120]}",
+							flush=True,
+						)
+						return
+
+					last_error = f"HTTP {response.status}: {body[:120]}"
+
+		except Exception as error:
+			last_error = repr(error)
+
+		print(
+			f"[startup] self-health attempt={attempt}/10 failed: {last_error}",
+			flush=True,
+		)
+
+		await asyncio.sleep(0.5)
+
+	raise RuntimeError(
+		f"Local HTTP healthcheck failed: {last_error}"
+	)
+
+
 async def main():
 	import sys
 	import os
@@ -2700,26 +2736,30 @@ async def main():
 	api_module = importlib.util.module_from_spec(_spec)
 	_spec.loader.exec_module(api_module)
 
+	http_port = 8080
+
 	runner = web.AppRunner(api_module.app)
 	await runner.setup()
-	site = web.TCPSite(runner, '0.0.0.0', int(os.getenv("PORT", 80)))
+
+	site = web.TCPSite(runner, "0.0.0.0", http_port)
 	await site.start()
-	print(f"API запущен на порту {os.getenv('PORT', 8080)} · build {BOT_BUILD}", flush=True)
+	print(f"[startup] HTTP_BIND_OK 0.0.0.0:{http_port} build={BOT_BUILD}", flush=True)
+
+	await verify_local_http_health(http_port)
+	print("[startup] TIMEWEB_READY", flush=True)
+
+	# Keep the deployment health window free of bot/background workloads.
+	await asyncio.sleep(45)
 
 	asyncio.create_task(check_subscriptions())
 	asyncio.create_task(check_price_drops())
 	asyncio.create_task(check_new_products())
-
-	# During a Timeweb rolling deploy the previous container may still
-	# own Telegram getUpdates while the new HTTP instance is health-checked.
-	# Keep HTTP /health independent and give the platform time to switch.
-	print("[bot_startup] HTTP ready; Telegram polling starts after 15s deploy grace", flush=True)
-	await asyncio.sleep(15)
+	print("[startup] BACKGROUND_TASKS_STARTED", flush=True)
 
 	while True:
 		try:
 			await clear_webhook_safely()
-			print("[bot_startup] starting Telegram polling", flush=True)
+			print("[startup] TELEGRAM_POLLING_START", flush=True)
 			await dp.start_polling(
 				bot,
 				allowed_updates=dp.resolve_used_update_types()
