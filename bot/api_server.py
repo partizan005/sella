@@ -1,5 +1,7 @@
+import asyncio
 import os
 
+import aiohttp
 from aiohttp import web
 
 from api import API_VERSION, app
@@ -21,7 +23,27 @@ def resolve_port() -> int:
     return port
 
 
-if __name__ == "__main__":
+async def verify_local_liveness(port: int) -> None:
+    url = f"http://127.0.0.1:{port}/health/live"
+    timeout = aiohttp.ClientTimeout(total=5)
+
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        async with session.get(url) as response:
+            body = await response.text()
+
+            if response.status != 200:
+                raise RuntimeError(
+                    f"local liveness returned HTTP {response.status}: {body}"
+                )
+
+            print(
+                f"[api_startup] SELF_HEALTH_OK "
+                f"status={response.status} body={body}",
+                flush=True,
+            )
+
+
+async def run_api() -> None:
     port = resolve_port()
 
     print(
@@ -30,10 +52,40 @@ if __name__ == "__main__":
         flush=True,
     )
 
-    web.run_app(
+    runner = web.AppRunner(
         app,
+        access_log=None,
+    )
+
+    await runner.setup()
+
+    site = web.TCPSite(
+        runner,
         host="0.0.0.0",
         port=port,
-        access_log=None,
-        print=None,
     )
+
+    try:
+        await site.start()
+
+        print(
+            f"[api_startup] HTTP_BIND_OK "
+            f"0.0.0.0:{port} build={API_VERSION}",
+            flush=True,
+        )
+
+        await verify_local_liveness(port)
+
+        print(
+            "[api_startup] TIMEWEB_READY",
+            flush=True,
+        )
+
+        await asyncio.Event().wait()
+
+    finally:
+        await runner.cleanup()
+
+
+if __name__ == "__main__":
+    asyncio.run(run_api())
