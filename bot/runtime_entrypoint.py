@@ -14,7 +14,7 @@ ROLE = (
 
 TARGETS = {
     "api": BASE_DIR / "api_server.py",
-    "bot": BASE_DIR / "bot.py",
+    "bot": BASE_DIR / "bot_service.py",
 }
 
 target = TARGETS.get(ROLE)

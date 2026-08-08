@@ -141,6 +141,17 @@ storage = MemoryStorage()
 dp = Dispatcher(storage=storage)
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+# Stage 14.3: distributed singleton ownership for Telegram long polling.
+BOT_RUNTIME_LEASE_NAME = "telegram-polling"
+BOT_RUNTIME_LEASE_TTL_SECONDS = 60
+BOT_RUNTIME_LEASE_HEARTBEAT_SECONDS = 10
+BOT_RUNTIME_LEASE_SAFE_WINDOW_SECONDS = 45
+BOT_RUNTIME_LEASE_RETRY_SECONDS = 5
+BOT_RUNTIME_OWNER_ID = str(uuid.uuid4())
+
+# Dedicated client for lease RPC traffic.
+lease_supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
 BOT_UI_SETTINGS_TABLE = "nevo_bot_ui_settings"
 BOT_UI_SETTINGS_ID = "default"
 BOT_UI_CACHE_TTL_SECONDS = 60
@@ -2689,25 +2700,226 @@ async def clear_webhook_safely():
 	)
 	return False
 
-async def main():
-    print(f"[bot_startup] ROLE=bot build={BOT_BUILD}", flush=True)
+class BotRuntimeLeaseLost(RuntimeError):
+    """Polling must stop because singleton ownership is no longer safe."""
 
-    asyncio.create_task(check_subscriptions())
-    asyncio.create_task(check_price_drops())
-    asyncio.create_task(check_new_products())
-    print("[bot_startup] BACKGROUND_TASKS_STARTED", flush=True)
+
+def _lease_rpc_payload(response):
+    data = getattr(response, "data", None)
+    if isinstance(data, list):
+        if not data:
+            return {}
+        data = data[0]
+    return data if isinstance(data, dict) else {}
+
+
+def _claim_bot_runtime_lease_sync():
+    response = lease_supabase.rpc(
+        "nevo_claim_runtime_lease",
+        {
+            "p_lease_name": BOT_RUNTIME_LEASE_NAME,
+            "p_owner_id": BOT_RUNTIME_OWNER_ID,
+            "p_ttl_seconds": BOT_RUNTIME_LEASE_TTL_SECONDS,
+        },
+    ).execute()
+    return _lease_rpc_payload(response)
+
+
+def _renew_bot_runtime_lease_sync():
+    response = lease_supabase.rpc(
+        "nevo_renew_runtime_lease",
+        {
+            "p_lease_name": BOT_RUNTIME_LEASE_NAME,
+            "p_owner_id": BOT_RUNTIME_OWNER_ID,
+            "p_ttl_seconds": BOT_RUNTIME_LEASE_TTL_SECONDS,
+        },
+    ).execute()
+    return _lease_rpc_payload(response)
+
+
+def _release_bot_runtime_lease_sync():
+    response = lease_supabase.rpc(
+        "nevo_release_runtime_lease",
+        {
+            "p_lease_name": BOT_RUNTIME_LEASE_NAME,
+            "p_owner_id": BOT_RUNTIME_OWNER_ID,
+        },
+    ).execute()
+    return _lease_rpc_payload(response)
+
+
+async def wait_for_bot_runtime_lease():
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            result = await asyncio.to_thread(_claim_bot_runtime_lease_sync)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            print(
+                "[bot_lease] claim network/database error "
+                f"attempt={attempt}: {error}",
+                flush=True,
+            )
+            await asyncio.sleep(BOT_RUNTIME_LEASE_RETRY_SECONDS)
+            continue
+
+        if result.get("acquired") is True:
+            print(
+                "[bot_lease] ACQUIRED "
+                f"name={BOT_RUNTIME_LEASE_NAME} "
+                f"owner={BOT_RUNTIME_OWNER_ID}",
+                flush=True,
+            )
+            return
+
+        current_owner = str(result.get("owner_id") or "")
+        lease_until = str(result.get("lease_until") or "")
+        print(
+            "[bot_lease] STANDBY "
+            f"name={BOT_RUNTIME_LEASE_NAME} "
+            f"current_owner={current_owner[:8]} "
+            f"lease_until={lease_until}",
+            flush=True,
+        )
+        await asyncio.sleep(BOT_RUNTIME_LEASE_RETRY_SECONDS)
+
+
+async def bot_runtime_lease_heartbeat(lost_event: asyncio.Event):
+    safe_deadline = time.monotonic() + BOT_RUNTIME_LEASE_SAFE_WINDOW_SECONDS
+
+    while not lost_event.is_set():
+        await asyncio.sleep(BOT_RUNTIME_LEASE_HEARTBEAT_SECONDS)
+
+        try:
+            result = await asyncio.to_thread(_renew_bot_runtime_lease_sync)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            seconds_left = max(0.0, safe_deadline - time.monotonic())
+            print(
+                "[bot_lease] heartbeat error "
+                f"safe_seconds_left={seconds_left:.1f}: {error}",
+                flush=True,
+            )
+            if seconds_left <= 0:
+                print(
+                    "[bot_lease] SAFE_WINDOW_EXPIRED; polling must stop",
+                    flush=True,
+                )
+                lost_event.set()
+                return
+            continue
+
+        if result.get("renewed") is not True:
+            print("[bot_lease] LOST; database owner changed", flush=True)
+            lost_event.set()
+            return
+
+        safe_deadline = time.monotonic() + BOT_RUNTIME_LEASE_SAFE_WINDOW_SECONDS
+        print("[bot_lease] RENEWED", flush=True)
+
+
+async def release_bot_runtime_lease():
+    try:
+        result = await asyncio.to_thread(_release_bot_runtime_lease_sync)
+        print(
+            "[bot_lease] RELEASED="
+            f"{bool(result.get('released'))}",
+            flush=True,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as error:
+        print(f"[bot_lease] release error: {error}", flush=True)
+
+
+async def run_lease_owned_bot():
+    lease_lost = asyncio.Event()
+    heartbeat_task = asyncio.create_task(
+        bot_runtime_lease_heartbeat(lease_lost)
+    )
+    worker_tasks = []
+    polling_task = None
+    lease_watch_task = None
+
+    try:
+        await clear_webhook_safely()
+
+        worker_tasks = [
+            asyncio.create_task(check_subscriptions()),
+            asyncio.create_task(check_price_drops()),
+            asyncio.create_task(check_new_products()),
+        ]
+        print("[bot_startup] BACKGROUND_TASKS_STARTED", flush=True)
+        print("[bot_startup] TELEGRAM_POLLING_START", flush=True)
+
+        polling_task = asyncio.create_task(
+            dp.start_polling(
+                bot,
+                allowed_updates=dp.resolve_used_update_types(),
+            )
+        )
+        lease_watch_task = asyncio.create_task(lease_lost.wait())
+
+        done, _pending = await asyncio.wait(
+            {polling_task, lease_watch_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+
+        if lease_watch_task in done and lease_lost.is_set():
+            print(
+                "[bot_lease] STOPPING_POLLING_BEFORE_LEASE_EXPIRY",
+                flush=True,
+            )
+            polling_task.cancel()
+            await asyncio.gather(polling_task, return_exceptions=True)
+            raise BotRuntimeLeaseLost("Telegram polling lease was lost")
+
+        lease_watch_task.cancel()
+        await asyncio.gather(lease_watch_task, return_exceptions=True)
+        return await polling_task
+
+    finally:
+        if lease_watch_task is not None:
+            lease_watch_task.cancel()
+
+        heartbeat_task.cancel()
+
+        for task in worker_tasks:
+            task.cancel()
+
+        cleanup_tasks = [heartbeat_task, *worker_tasks]
+        if lease_watch_task is not None:
+            cleanup_tasks.append(lease_watch_task)
+
+        if cleanup_tasks:
+            await asyncio.gather(*cleanup_tasks, return_exceptions=True)
+
+
+async def main():
+    print(
+        f"[bot_startup] ROLE=bot build={BOT_BUILD} "
+        f"lease_owner={BOT_RUNTIME_OWNER_ID}",
+        flush=True,
+    )
 
     while True:
+        await wait_for_bot_runtime_lease()
+
         try:
-            await clear_webhook_safely()
-            print("[bot_startup] TELEGRAM_POLLING_START", flush=True)
-            await dp.start_polling(
-                bot,
-                allowed_updates=dp.resolve_used_update_types()
-            )
+            await run_lease_owned_bot()
             break
         except asyncio.CancelledError:
             raise
+        except BotRuntimeLeaseLost as error:
+            print(
+                f"[bot_lease] runtime lease lost: {error}; "
+                "returning to standby",
+                flush=True,
+            )
+            await asyncio.sleep(1)
         except TelegramNetworkError as error:
             print(
                 f"[bot_startup] Telegram network error: {error}; retry in 5s",
@@ -2716,11 +2928,13 @@ async def main():
             await asyncio.sleep(5)
         except TelegramConflictError as error:
             print(
-                f"[bot_startup] Telegram polling conflict: {error}; retry in 10s",
+                "[bot_startup] UNEXPECTED Telegram polling conflict: "
+                f"{error}; releasing lease and retrying in 10s",
                 flush=True,
             )
             await asyncio.sleep(10)
-
+        finally:
+            await release_bot_runtime_lease()
 
 if __name__ == "__main__":
 	import traceback
