@@ -3,6 +3,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PORT=8080
+ENV NEVO_RUNTIME_ROLE=api
 
 WORKDIR /app
 
@@ -17,4 +18,4 @@ WORKDIR /app/bot
 
 EXPOSE 8080
 
-CMD ["python", "bot.py"]
+CMD ["python", "runtime_entrypoint.py"]

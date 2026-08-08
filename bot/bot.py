@@ -2689,96 +2689,38 @@ async def clear_webhook_safely():
 	)
 	return False
 
-async def verify_local_http_health(port: int):
-	"""Verify local liveness before bot workloads start."""
-	url = f"http://127.0.0.1:{port}/health/live"
-	timeout = aiohttp.ClientTimeout(total=3)
-	last_error = None
-
-	for attempt in range(1, 11):
-		try:
-			async with aiohttp.ClientSession(timeout=timeout) as session:
-				async with session.get(url) as response:
-					body = await response.text()
-
-					if response.status == 200:
-						print(
-							f"[startup] SELF_HEALTH_OK status={response.status} body={body[:120]}",
-							flush=True,
-						)
-						return
-
-					last_error = f"HTTP {response.status}: {body[:120]}"
-
-		except Exception as error:
-			last_error = repr(error)
-
-		print(
-			f"[startup] self-health attempt={attempt}/10 failed: {last_error}",
-			flush=True,
-		)
-
-		await asyncio.sleep(0.5)
-
-	raise RuntimeError(
-		f"Local HTTP healthcheck failed: {last_error}"
-	)
-
-
 async def main():
-	import sys
-	import os
-	import importlib.util
-	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-	from aiohttp import web
-	_api_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "api.py")
-	_spec = importlib.util.spec_from_file_location("nevo_api", _api_path)
-	api_module = importlib.util.module_from_spec(_spec)
-	_spec.loader.exec_module(api_module)
+    print(f"[bot_startup] ROLE=bot build={BOT_BUILD}", flush=True)
 
-	http_port = 8080
+    asyncio.create_task(check_subscriptions())
+    asyncio.create_task(check_price_drops())
+    asyncio.create_task(check_new_products())
+    print("[bot_startup] BACKGROUND_TASKS_STARTED", flush=True)
 
-	runner = web.AppRunner(api_module.app)
-	await runner.setup()
+    while True:
+        try:
+            await clear_webhook_safely()
+            print("[bot_startup] TELEGRAM_POLLING_START", flush=True)
+            await dp.start_polling(
+                bot,
+                allowed_updates=dp.resolve_used_update_types()
+            )
+            break
+        except asyncio.CancelledError:
+            raise
+        except TelegramNetworkError as error:
+            print(
+                f"[bot_startup] Telegram network error: {error}; retry in 5s",
+                flush=True,
+            )
+            await asyncio.sleep(5)
+        except TelegramConflictError as error:
+            print(
+                f"[bot_startup] Telegram polling conflict: {error}; retry in 10s",
+                flush=True,
+            )
+            await asyncio.sleep(10)
 
-	site = web.TCPSite(runner, "0.0.0.0", http_port)
-	await site.start()
-	print(f"[startup] HTTP_BIND_OK 0.0.0.0:{http_port} build={BOT_BUILD}", flush=True)
-
-	await verify_local_http_health(http_port)
-	print("[startup] TIMEWEB_READY", flush=True)
-
-	# Keep the deployment health window free of bot/background workloads.
-	await asyncio.sleep(45)
-
-	asyncio.create_task(check_subscriptions())
-	asyncio.create_task(check_price_drops())
-	asyncio.create_task(check_new_products())
-	print("[startup] BACKGROUND_TASKS_STARTED", flush=True)
-
-	while True:
-		try:
-			await clear_webhook_safely()
-			print("[startup] TELEGRAM_POLLING_START", flush=True)
-			await dp.start_polling(
-				bot,
-				allowed_updates=dp.resolve_used_update_types()
-			)
-			break
-		except asyncio.CancelledError:
-			raise
-		except TelegramNetworkError as error:
-			print(
-				f"[bot_startup] Telegram network error: {error}; retry in 5s",
-				flush=True,
-			)
-			await asyncio.sleep(5)
-		except TelegramConflictError as error:
-			print(
-				f"[bot_startup] Telegram polling conflict: {error}; retry in 10s",
-				flush=True,
-			)
-			await asyncio.sleep(10)
 
 if __name__ == "__main__":
 	import traceback
