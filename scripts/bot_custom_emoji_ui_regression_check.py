@@ -35,8 +35,8 @@ sql_text = SQL.read_text(encoding="utf-8")
 ast.parse(bot_text, filename=str(BOT))
 ast.parse(api_text, filename=str(API))
 
-require("aiogram==3.30.0" in req_text, "aiogram must be pinned to 3.30.0")
-require('BOT_BUILD = "3C.10.2"' in bot_text, "bot build must be 3C.10.2")
+require("aiogram==3.29.1" in req_text, "aiogram must be pinned to 3.29.1")
+require('BOT_BUILD = "3C.10.3"' in bot_text, "bot build must be 3C.10.3")
 require('API_VERSION = "3C.20.2"' in api_text, "API build must be 3C.20.2")
 
 for token in (
@@ -109,9 +109,9 @@ for slot in expected_slots:
 
 print("Stage 13.14.1 bot custom emoji UI: PASSED")
 print(json.dumps({
-    "bot_build": "3C.10.2",
+    "bot_build": "3C.10.3",
     "api_build": "3C.20.2",
-    "aiogram": "3.30.0",
+    "aiogram": "3.29.1",
     "emoji_slots": len(expected_slots),
     "menus": "inline",
     "styles": ["primary", "success", "danger"],

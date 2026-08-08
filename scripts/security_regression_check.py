@@ -1037,7 +1037,7 @@ route_pairs = re.findall(
     api_text,
 )
 for route, handler in route_pairs:
-    if route == "/health":
+    if route in {"/health", "/health/live"}:
         continue
     match = re.search(
         rf"async def {re.escape(handler)}\(request\):(?P<body>.*?)(?=\nasync def |\napp = web\.Application|\Z)",
