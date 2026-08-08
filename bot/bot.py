@@ -2478,18 +2478,18 @@ async def check_new_products():
 			# Берём товары добавленные за последние 24 часа
 			from datetime import datetime, timedelta, timezone
 			since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-			new_products = supabase.table("products").select("id, name, price, seller_id, photo").gte("created_at", since).execute()
+			new_products = await asyncio.to_thread(lambda: supabase.table("products").select("id, name, price, seller_id, photo").gte("created_at", since).execute())
 
 			for product in new_products.data or []:
 				seller_id = product.get("seller_id")
 				if not seller_id:
 					continue
 				# Ищем подписчиков магазина
-				subs = supabase.table("shop_subscriptions").select("telegram_id").eq("seller_id", seller_id).execute()
+				subs = await asyncio.to_thread(lambda: supabase.table("shop_subscriptions").select("telegram_id").eq("seller_id", seller_id).execute())
 				if not subs.data:
 					continue
 				# Берём название магазина
-				seller = supabase.table("sellers").select("shop_name").eq("id", seller_id).execute()
+				seller = await asyncio.to_thread(lambda: supabase.table("sellers").select("shop_name").eq("id", seller_id).execute())
 				shop_name = seller.data[0]["shop_name"] if seller.data else "Магазин"
 
 				for sub in subs.data or []:
@@ -2518,7 +2518,7 @@ async def check_new_products():
 async def check_price_drops():
 	while True:
 		try:
-			products = supabase.table("products").select("id, name, price, previous_price, seller_id, photo, price_drop_sent").execute()
+			products = await asyncio.to_thread(lambda: supabase.table("products").select("id, name, price, previous_price, seller_id, photo, price_drop_sent").execute())
 			for product in products.data or []:
 				price = product.get("price")
 				prev = product.get("previous_price")
@@ -2530,7 +2530,7 @@ async def check_price_drops():
 				if product.get("price_drop_sent"):
 					continue
 				# Цена снизилась и уведомление ещё не отправлялось
-				favs = supabase.table("favorites").select("telegram_id").eq("product_id", product["id"]).execute()
+				favs = await asyncio.to_thread(lambda: supabase.table("favorites").select("telegram_id").eq("product_id", product["id"]).execute())
 				recipients = favs.data or []
 				sent_count = 0
 				product_url = build_marketplace_url(
@@ -2563,9 +2563,9 @@ async def check_price_drops():
 				# Если получателей нет или хотя бы одно сообщение доставлено,
 				# считаем снижение обработанным. При полном сбое повторим через час.
 				if not recipients or sent_count > 0:
-					supabase.table("products").update(
+					await asyncio.to_thread(lambda: supabase.table("products").update(
 						{"price_drop_sent": True}
-					).eq("id", product["id"]).execute()
+					).eq("id", product["id"]).execute())
 		except Exception as e:
 			print(f"Price drop check error: {e}")
 		await asyncio.sleep(3600)
@@ -2579,12 +2579,12 @@ async def check_subscriptions():
 
 			# Warn only when Telegram auto-renewal is not active.
 			expiring = (
-				supabase.table("sellers")
+				await asyncio.to_thread(lambda: supabase.table("sellers")
 				.select("*")
 				.neq("plan", "free")
 				.lte("plan_expires_at", soon)
 				.gte("plan_expires_at", now.isoformat())
-				.execute()
+				.execute())
 			)
 			for seller in expiring.data or []:
 				if recurring_is_enabled(seller["id"]):
@@ -2613,23 +2613,23 @@ async def check_subscriptions():
 						]]),
 					)
 					(
-						supabase.table("sellers")
+						await asyncio.to_thread(lambda: supabase.table("sellers")
 						.update({
 							"subscription_expiring_notified_at": now.isoformat()
 						})
 						.eq("id", seller["id"])
-						.execute()
+						.execute())
 					)
 				except Exception as error:
 					print(f"Subscription warning error: {error}", flush=True)
 
 			# Expiry downgrades to Start instead of disabling the shop.
 			expired = (
-				supabase.table("sellers")
+				await asyncio.to_thread(lambda: supabase.table("sellers")
 				.select("*")
 				.neq("plan", "free")
 				.lt("plan_expires_at", now.isoformat())
-				.execute()
+				.execute())
 			)
 			for seller in expired.data or []:
 				hidden_count = hide_products_over_limit(
@@ -2637,7 +2637,7 @@ async def check_subscriptions():
 					PRODUCT_LIMITS["free"],
 				)
 				(
-					supabase.table("sellers")
+					await asyncio.to_thread(lambda: supabase.table("sellers")
 					.update({
 						"plan": "free",
 						"plan_expires_at": None,
@@ -2645,7 +2645,7 @@ async def check_subscriptions():
 						"subscription_expired_notified_at": now.isoformat(),
 					})
 					.eq("id", seller["id"])
-					.execute()
+					.execute())
 				)
 				try:
 					await bot.send_message(
