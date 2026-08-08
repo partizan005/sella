@@ -74,7 +74,7 @@ if (failures.length === 0) {
         'external shop link is missing noopener/noreferrer protection',
     );
 
-    const productionOrigin = 'https://partizan005-sella-40a6.twc1.net';
+    const productionOrigin = 'https://nevo-api.twc1.net';
     requireText(index, `var API_ORIGIN = '${productionOrigin}';`, 'index API origin is not the production Timeweb origin');
     requireText(config, `API_URL: '${productionOrigin}'`, 'config API origin is not the production Timeweb origin');
 

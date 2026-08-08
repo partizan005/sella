@@ -482,7 +482,7 @@ function _shareProductData() {
     if (!product)
         return null;
     return {
-        url: `https://partizan005-sella-40a6.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
+        url: `https://nevo-api.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
         text: `${product.name} — ${Number(product.price).toLocaleString()} ₽`,
         title: product.name || 'Nevo',
     };
@@ -519,7 +519,7 @@ function copyProductLink() {
     const product = window._openProduct;
     if (!product)
         return;
-    const url = `https://partizan005-sella-40a6.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`;
+    const url = `https://nevo-api.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`;
     try {
         trackEvent(product.id, 'share');
     }
@@ -597,7 +597,7 @@ function _shareShopData() {
         return null;
     const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'NEVO';
     return {
-        url: `https://partizan005-sella-40a6.twc1.net/share/shop/${encodeURIComponent(String(slug || ''))}`,
+        url: `https://nevo-api.twc1.net/share/shop/${encodeURIComponent(String(slug || ''))}`,
         text: `${name} — магазин на NEVO`,
         title: name,
     };

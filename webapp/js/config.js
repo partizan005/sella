@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     const config = Object.freeze({
-        API_URL: 'https://partizan005-sella-40a6.twc1.net',
+        API_URL: 'https://nevo-api.twc1.net',
         SUPABASE_URL: 'https://afuqlhopqxuxiyrmckwo.supabase.co',
         SUPABASE_KEY: 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd'
     });
