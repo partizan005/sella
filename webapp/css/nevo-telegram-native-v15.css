@@ -1768,3 +1768,150 @@ body.admin-theme-dark .admin-control-dock {
         grid-template-columns: 1fr !important;
     }
 }
+
+/* ============================================================
+   Stage 15.5A — seller workspace becomes a real separate screen
+   Reference: approved Telegram-native buyer/seller triptych
+   ============================================================ */
+
+#profilePage > .profile-v2-identity {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 76px !important;
+    align-items: center !important;
+    padding: 8px 6px 12px !important;
+    margin: 0 0 6px !important;
+    text-align: left !important;
+}
+
+#profilePage > .profile-v2-identity > .profile-v2-identity-main {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+
+#profilePage > .profile-v2-identity .profile-avatar {
+    flex: 0 0 58px !important;
+    width: 58px !important;
+    height: 58px !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+}
+
+#profilePage > .profile-v2-identity .profile-v2-identity-copy {
+    display: flex !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+
+#profilePage > .profile-v2-identity .profile-v2-name,
+#profilePage > .profile-v2-identity .profile-v2-username {
+    width: 100% !important;
+    max-width: none !important;
+    text-align: left !important;
+}
+
+#profilePage > .profile-v2-identity .profile-v2-eyebrow {
+    justify-content: flex-start !important;
+    margin-top: 2px !important;
+}
+
+.profile-seller-entry {
+    margin-top: 12px !important;
+}
+
+.profile-seller-entry .profile-v2-list-card {
+    overflow: hidden;
+    border: 0.5px solid rgba(0, 122, 255, 0.10) !important;
+    background: rgba(0, 122, 255, 0.055) !important;
+}
+
+.profile-seller-entry .profile-v2-row {
+    min-height: 56px !important;
+}
+
+.profile-seller-entry .profile-v2-row-copy strong {
+    font-weight: 600 !important;
+}
+
+.seller-workspace-page {
+    display: none;
+    min-height: 100%;
+    padding: 10px 12px calc(92px + env(safe-area-inset-bottom));
+    color: var(--nv-text);
+    background: var(--nv-bg);
+}
+
+.seller-workspace-page .seller-reference-shell {
+    margin: 0 !important;
+}
+
+.seller-workspace-page .seller-profile-hero-main,
+.seller-reference-hero .seller-profile-hero-main {
+    padding-right: 0 !important;
+}
+
+.seller-workspace-page .seller-reference-hero .seller-profile-identity {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+.seller-workspace-page .seller-reference-hero .seller-profile-identity h2,
+.seller-workspace-page .seller-reference-hero .seller-profile-identity p {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.seller-workspace-page .seller-reference-open-shop {
+    max-width: 132px !important;
+}
+
+.seller-workspace-page .seller-reference-top-actions {
+    max-width: none !important;
+}
+
+body:has(#sellerWorkspacePage:not([style*="display: none"])) .nv-context-cart {
+    display: none !important;
+}
+
+#profileRoleTabs {
+    display: none !important;
+}
+
+.seller-workspace-page .seller-reference-section-title {
+    margin-top: 14px !important;
+}
+
+@media (max-width: 390px) {
+    .seller-workspace-page .seller-reference-top {
+        grid-template-columns: minmax(0, 1fr) 76px !important;
+    }
+
+    .seller-workspace-page .seller-reference-top-actions {
+        grid-template-columns: 34px 34px !important;
+    }
+
+    .seller-workspace-page .seller-reference-open-shop {
+        width: 34px !important;
+        padding: 0 !important;
+    }
+
+    .seller-workspace-page .seller-reference-open-shop span {
+        display: none !important;
+    }
+}

@@ -896,7 +896,7 @@
        <!-- ПРОФИЛЬ -->
        <div class="order-history-page profile-page-v2 nv-buyer-profile" id="profilePage" data-profile-role="personal">
 
-    <section class="profile-v2-identity profile-v2-identity--centered" id="profileHero" aria-labelledby="profileName">
+    <section class="profile-v2-identity" id="profileHero" aria-labelledby="profileName">
         <div class="profile-v2-identity-main">
             <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
             <div class="profile-v2-identity-copy">
@@ -910,16 +910,7 @@
         </div>
     </section>
 
-    <nav class="nv-segmented profile-role-tabs" id="profileRoleTabs" role="tablist" aria-label="Раздел профиля" hidden>
-        <button class="nv-segmented-button" id="profilePersonalTab" type="button" role="tab"
-            aria-selected="true" aria-controls="profilePersonalPane" onclick="setProfileRoleTab('personal')">
-            <span class="profile-role-tab-label">Личное</span>
-        </button>
-        <button class="nv-segmented-button" id="profileShopTab" type="button" role="tab"
-            aria-selected="false" aria-controls="profileShopPane" onclick="setProfileRoleTab('shop')">
-            <span class="profile-role-tab-label"><span class="profile-role-tab-dot"></span>Для продавца</span>
-        </button>
-    </nav>
+
 
     <div class="profile-role-pane nv-tab-panel" id="profilePersonalPane" role="tabpanel" aria-labelledby="profilePersonalTab">
         <section class="profile-v2-quick-grid" aria-label="Быстрые действия">
@@ -957,6 +948,23 @@
                 <span class="profile-v2-switch-thumb" aria-hidden="true"></span>
             </label>
         </section>
+
+        <div id="profileSellerEntry" class="profile-v2-section profile-seller-entry" hidden>
+            <div class="profile-card profile-v2-list-card">
+                <button class="profile-v2-row" type="button" onclick="openSellerWorkspace()">
+                    <span class="profile-v2-row-left">
+                        <span class="profile-v2-row-icon nv-semantic-icon nv-semantic-blue">
+                            <i data-lucide="store" class="lucide-action"></i>
+                        </span>
+                        <span class="profile-v2-row-copy">
+                            <strong>Для продавца</strong>
+                            <small>Управление магазином и продажами</small>
+                        </span>
+                    </span>
+                    <span class="profile-v2-row-arrow">›</span>
+                </button>
+            </div>
+        </div>
 
         <div id="profileSuperAdminBlock" class="profile-v2-section" style="display:none;">
             <div class="profile-v2-section-label">NEVO</div>
@@ -1034,8 +1042,12 @@
         </div>
     </div>
 
-    <div class="profile-role-pane nv-tab-panel" id="profileShopPane" role="tabpanel" aria-labelledby="profileShopTab" hidden>
-        <div id="profileSellerBlock" class="profile-v2-section seller-profile-v3 seller-reference-shell" style="display:none;">
+
+</div>
+
+<!-- ПРОДАВЕЦ — ОТДЕЛЬНЫЙ TELEGRAM-NATIVE ЭКРАН -->
+<div class="order-history-page seller-workspace-page" id="sellerWorkspacePage" style="display:none;">
+<div id="profileSellerBlock" class="profile-v2-section seller-profile-v3 seller-reference-shell" style="display:none;">
             <section class="seller-profile-hero seller-reference-hero" id="profileSellerHero" aria-labelledby="profileSellerName">
                 <div class="seller-reference-top">
                     <div class="seller-profile-hero-main">
@@ -1130,8 +1142,8 @@
                 </button>
             </section>
         </div>
-    </div>
 </div>
+
 <!-- СТРАНИЦА ЗАКАЗОВ -->
 <div class="order-history-page nv-orders-page" id="ordersPage" style="display:none;">
     <header class="nv-orders-header">

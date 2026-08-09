@@ -190,6 +190,7 @@ function updateTelegramBackButton(pageId) {
         pageId === 'perfumePage' ||
         pageId === 'favoritesPage' ||
         pageId === 'ordersPage' ||
+        pageId === 'sellerWorkspacePage' ||
         pageId === 'returnsPage' ||
         pageId === 'productPage' ||
         pageId === 'orderPage' ||
@@ -1175,7 +1176,7 @@ document.addEventListener('keydown', event => {
 // ===== НАВИГАЦИЯ =====
 const NAV_VISIBLE_PAGES = new Set([
     'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-    'accessoriesPage', 'perfumePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage'
+    'accessoriesPage', 'perfumePage', 'cartPage', 'profilePage', 'sellerWorkspacePage', 'favoritesPage', 'ordersPage'
 ]);
 const NAV_ACTIVE_KEYS = {
     homePage: 'home',
@@ -1186,6 +1187,7 @@ const NAV_ACTIVE_KEYS = {
     accessoriesPage: 'catalog',
     perfumePage: 'catalog',
     profilePage: 'profile',
+    sellerWorkspacePage: 'profile',
     favoritesPage: 'favorites',
     ordersPage: 'orders'
 };
@@ -1300,7 +1302,7 @@ function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, item
     };
 }
 function updatePage(pageId) {
-    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'].forEach(id => {
+    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el)
             el.style.display = 'none';
@@ -1720,68 +1722,35 @@ function readProfileRolePreference() {
     }
 }
 
-function setProfileRoleTab(tab, options = {}) {
-    const persist = options.persist !== false;
-    const requested = tab === 'shop' ? 'shop' : 'personal';
-    const resolved = requested === 'shop' && profileSellerVerified ? 'shop' : 'personal';
-    const page = document.getElementById('profilePage');
-    const previousRole = page && page.dataset.profileRole === 'shop' ? 'shop' : 'personal';
-    const profileVisible = Boolean(page && page.style.display !== 'none');
-    if (persist && profileVisible && previousRole !== resolved)
-        profileRoleScrollPositions[previousRole] = Math.max(0, Math.round(window.scrollY || 0));
-    const personalTab = document.getElementById('profilePersonalTab');
-    const shopTab = document.getElementById('profileShopTab');
-    const personalPane = document.getElementById('profilePersonalPane');
-    const shopPane = document.getElementById('profileShopPane');
-
-    if (page)
-        page.dataset.profileRole = resolved;
-    if (personalTab) {
-        const active = resolved === 'personal';
-        personalTab.setAttribute('aria-selected', String(active));
-        personalTab.tabIndex = active ? 0 : -1;
+function openSellerWorkspace() {
+    if (!profileSellerVerified) {
+        showToast('Магазин продавца ещё не доступен');
+        return;
     }
-    if (shopTab) {
-        const active = resolved === 'shop';
-        shopTab.setAttribute('aria-selected', String(active));
-        shopTab.tabIndex = active ? 0 : -1;
-    }
-    if (personalPane)
-        personalPane.hidden = resolved !== 'personal';
-    if (shopPane)
-        shopPane.hidden = resolved !== 'shop';
-
-    if (persist && profileSellerVerified) {
-        try {
-            localStorage.setItem(PROFILE_ROLE_STORAGE_KEY, resolved);
-        }
-        catch (_) { }
-    }
-
-    if (persist && profileVisible && previousRole !== resolved) {
-        requestAnimationFrame(() => {
-            window.scrollTo({ left: 0, top: Number(profileRoleScrollPositions[resolved] || 0), behavior: 'auto' });
-        });
-    }
+    currentCategory = null;
+    currentProduct = null;
+    updatePage('sellerWorkspacePage');
     hapticSelection();
+}
+
+function setProfileRoleTab(tab, options = {}) {
+    if (tab === 'shop') {
+        openSellerWorkspace();
+        return;
+    }
+    const page = document.getElementById('profilePage');
+    if (page)
+        page.dataset.profileRole = 'personal';
 }
 
 function syncProfileRoleTabs(options = {}) {
     profileSellerVerified = options.hasSeller === true;
-    const tabs = document.getElementById('profileRoleTabs');
-    if (tabs)
-        tabs.hidden = !profileSellerVerified;
-
-    if (!profileSellerVerified) {
-        setProfileRoleTab('personal', { persist: false });
-        return;
-    }
-
-    const profilePage = document.getElementById('profilePage');
-    const preferred = options.restore === false
-        ? ((profilePage && profilePage.dataset.profileRole) || 'personal')
-        : readProfileRolePreference();
-    setProfileRoleTab(preferred, { persist: false });
+    const entry = document.getElementById('profileSellerEntry');
+    if (entry)
+        entry.hidden = !profileSellerVerified;
+    const page = document.getElementById('profilePage');
+    if (page)
+        page.dataset.profileRole = 'personal';
 }
 
 async function openProfile() {
@@ -2021,6 +1990,11 @@ async function loadOrdersFromSupabase() {
 }
 function goBack() {
     var _a;
+    const sellerWorkspacePage = document.getElementById('sellerWorkspacePage');
+    if (sellerWorkspacePage && sellerWorkspacePage.style.display !== 'none') {
+        openProfile();
+        return;
+    }
     if ((_a = document.getElementById('allCategoriesOverlay')) === null || _a === void 0 ? void 0 : _a.classList.contains('open')) {
         closeAllCategoriesSheet();
         return;
@@ -6502,7 +6476,7 @@ function showOrderSuccess(result, deliveryInfo) {
     if (osTotal)
         osTotal.innerText = `${Number(result.total).toLocaleString('ru-RU')} ₽`;
     // Показ экрана (прячем все остальные)
-    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
+    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el)
             el.style.display = 'none';
