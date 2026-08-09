@@ -1051,3 +1051,720 @@ body:has(#profilePage[data-profile-role="shop"]:not([style*="display: none"])) .
         display: none !important;
     }
 }
+
+/* ============================================================
+   Stage 15.4B — GLOBAL TELEGRAM NATIVE VISUAL PARITY
+   Reference lock: approved NEVO profile / seller / orders triptych
+   ============================================================ */
+
+/* ---------- Global rhythm ---------- */
+:root {
+    --nv-ref-page: var(--tg-theme-secondary-bg-color, #f4f4f7);
+    --nv-ref-card: var(--tg-theme-bg-color, #ffffff);
+    --nv-ref-line: rgba(60, 60, 67, 0.16);
+    --nv-ref-muted: var(--tg-theme-hint-color, #8e8e93);
+    --nv-ref-blue: var(--tg-theme-button-color, #007aff);
+    --nv-ref-card-radius: 13px;
+    --nv-ref-small-radius: 10px;
+}
+
+body.nevo-native-app,
+body.nevo-native-admin,
+body.nevo-native-superadmin {
+    background: var(--nv-ref-page) !important;
+}
+
+body.nevo-native-app *,
+body.nevo-native-admin *,
+body.nevo-native-superadmin * {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.header,
+.admin-topbar {
+    border-bottom: 0.5px solid var(--nv-ref-line) !important;
+    background: var(--nv-ref-card) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* ---------- Buyer profile: lock to compact Telegram identity ---------- */
+#profilePage .profile-v2-identity,
+#profilePage .profile-v2-identity--centered {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#profilePage[data-profile-role="personal"] .profile-v2-identity-main,
+#profilePage[data-profile-role="personal"] .profile-v2-identity--centered .profile-v2-identity-main {
+    display: grid !important;
+    grid-template-columns: 58px minmax(0, 1fr) auto !important;
+    width: 100% !important;
+    align-items: center !important;
+    gap: 12px !important;
+    text-align: left !important;
+}
+
+#profilePage[data-profile-role="personal"] .profile-v2-identity-copy,
+#profilePage[data-profile-role="personal"] .profile-v2-identity--centered .profile-v2-identity-copy {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    text-align: left !important;
+}
+
+#profilePage[data-profile-role="personal"] .profile-v2-name,
+#profilePage[data-profile-role="personal"] .profile-v2-username {
+    width: 100% !important;
+    max-width: none !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#profilePage[data-profile-role="personal"] .profile-v2-eyebrow {
+    position: static !important;
+    display: inline-flex !important;
+    align-self: flex-start !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+    margin: 3px 0 0 !important;
+    padding: 0 !important;
+    white-space: nowrap;
+}
+
+/* Buyer sections: reference-like grouped cards */
+.profile-v2-quick-card,
+.profile-v2-notification-row,
+.profile-v2-list-card {
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: var(--nv-ref-card-radius) !important;
+    background: var(--nv-ref-card) !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-quick-card {
+    min-height: 72px !important;
+    padding: 10px 12px !important;
+}
+
+.profile-v2-notification-row {
+    min-height: 62px !important;
+}
+
+.profile-v2-row {
+    min-height: 50px !important;
+}
+
+.profile-v2-section-label {
+    margin: 18px 8px 7px !important;
+    color: var(--nv-ref-muted) !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    font-weight: 400 !important;
+}
+
+/* ---------- Seller hero: exact hierarchy from reference ---------- */
+#profilePage[data-profile-role="shop"] #profileHero {
+    display: none !important;
+}
+
+.seller-reference-hero {
+    min-height: 0 !important;
+    padding: 14px 14px 13px !important;
+    border-radius: 18px !important;
+}
+
+.seller-reference-top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 8px !important;
+}
+
+.seller-reference-hero .seller-profile-hero-main {
+    display: grid !important;
+    grid-template-columns: 58px minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+.seller-reference-hero .seller-profile-logo {
+    width: 58px !important;
+    height: 58px !important;
+    flex-basis: 58px !important;
+}
+
+.seller-reference-hero .seller-profile-identity {
+    display: flex !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+}
+
+.seller-reference-hero .seller-profile-identity h2 {
+    width: 100% !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    color: #fff !important;
+    font-size: 19px !important;
+    line-height: 23px !important;
+    font-weight: 650 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.seller-reference-hero .seller-profile-identity p {
+    width: 100% !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    margin-top: 1px !important;
+    color: rgba(255,255,255,.88) !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.seller-reference-hero .seller-profile-eyebrow {
+    width: auto !important;
+    max-width: 100% !important;
+    margin-top: 4px !important;
+    padding: 2px 7px !important;
+    font-size: 10.5px !important;
+    line-height: 14px !important;
+    white-space: nowrap !important;
+}
+
+.seller-reference-top-actions {
+    display: grid !important;
+    grid-template-columns: auto 34px !important;
+    gap: 6px !important;
+    width: auto !important;
+    max-width: none !important;
+}
+
+.seller-reference-open-shop {
+    width: auto !important;
+    max-width: 122px !important;
+    min-height: 34px !important;
+    padding: 0 9px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+}
+
+.seller-reference-hero .seller-profile-settings {
+    width: 34px !important;
+    height: 34px !important;
+}
+
+.seller-reference-hero > .seller-profile-plan {
+    display: none !important;
+}
+
+.seller-reference-metrics {
+    margin-top: 13px !important;
+}
+
+.seller-reference-metrics .seller-profile-metric {
+    min-height: 43px !important;
+    padding: 4px 5px !important;
+}
+
+.seller-reference-metrics .seller-profile-metric span {
+    margin-bottom: 2px !important;
+    font-size: 9.5px !important;
+    line-height: 12px !important;
+}
+
+.seller-reference-metrics .seller-profile-metric strong {
+    font-size: 15px !important;
+    line-height: 19px !important;
+}
+
+.seller-reference-section-title {
+    margin: 15px 4px 7px !important;
+    font-size: 16px !important;
+    line-height: 20px !important;
+}
+
+.seller-reference-grid {
+    gap: 8px !important;
+}
+
+.seller-reference-card {
+    min-height: 66px !important;
+    grid-template-columns: 36px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 9px 10px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 12px !important;
+}
+
+.seller-reference-icon {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 9px !important;
+}
+
+.seller-reference-copy strong {
+    font-size: 13px !important;
+    line-height: 17px !important;
+}
+
+.seller-reference-copy small {
+    font-size: 10.5px !important;
+    line-height: 13px !important;
+}
+
+/* Buyer cart never belongs inside seller workspace. */
+body:has(#profilePage[data-profile-role="shop"]:not([style*="display: none"])) .nv-context-cart {
+    display: none !important;
+}
+
+/* ---------- Bottom nav: reference density ---------- */
+.bottom-nav.nv-bottom-nav,
+.admin-control-dock {
+    border-top: 0.5px solid var(--nv-ref-line) !important;
+    background: rgba(255,255,255,.98) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.bottom-nav.nv-bottom-nav {
+    min-height: 58px !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-icon {
+    width: 23px !important;
+    height: 23px !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-label {
+    font-size: 9px !important;
+    line-height: 11px !important;
+    font-weight: 500 !important;
+}
+
+/* ---------- Context cart: light sticky bar ---------- */
+.nv-context-cart {
+    min-height: 44px !important;
+    grid-template-columns: 32px minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    padding: 6px 10px !important;
+    border: 0.5px solid rgba(60,60,67,.08) !important;
+    border-radius: 13px !important;
+    bottom: calc(63px + env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,.09) !important;
+}
+
+.nv-context-cart-icon {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 8px !important;
+}
+
+.nv-context-cart-copy strong {
+    font-size: 13px !important;
+    line-height: 16px !important;
+}
+
+.nv-context-cart-copy small,
+.nv-context-cart-action {
+    font-size: 10.5px !important;
+}
+
+/* ---------- Catalog: eliminate "unfinished" visual feel ---------- */
+.nv-catalog-hub {
+    padding: 10px 12px 88px !important;
+}
+
+.nv-catalog-hub-header {
+    padding: 4px 4px 9px !important;
+}
+
+.nv-catalog-hub-header h1 {
+    font-size: 24px !important;
+    line-height: 29px !important;
+}
+
+.nv-catalog-hub-header p,
+.nv-catalog-hub-kicker {
+    display: none !important;
+}
+
+.nv-catalog-search-entry {
+    min-height: 36px !important;
+    margin: 0 0 14px !important;
+    border-radius: 9px !important;
+}
+
+.nv-catalog-hub-section {
+    margin-top: 14px !important;
+}
+
+.nv-catalog-hub-section-head h2 {
+    font-size: 18px !important;
+    line-height: 22px !important;
+}
+
+.nv-catalog-category-grid {
+    gap: 8px !important;
+}
+
+.nv-catalog-category-grid > button {
+    min-height: 118px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 13px !important;
+}
+
+.nv-catalog-category-grid > button img,
+.nv-catalog-category-placeholder {
+    height: 82px !important;
+}
+
+.nv-catalog-category-placeholder {
+    background:
+        linear-gradient(145deg, rgba(0,122,255,.08), rgba(0,122,255,.02)),
+        var(--nv-ref-card) !important;
+}
+
+.nv-catalog-category-grid > button > span:last-child {
+    padding: 7px 10px 9px !important;
+    font-size: 13px !important;
+}
+
+.nv-catalog-quick-list {
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 12px !important;
+}
+
+.nv-catalog-quick-list button {
+    min-height: 47px !important;
+}
+
+/* ---------- Buyer orders: reference-style compact order screen ---------- */
+.nv-orders-page {
+    padding: 10px 12px 88px !important;
+    background: var(--nv-ref-page) !important;
+}
+
+.nv-orders-header {
+    align-items: center !important;
+    margin: 0 0 10px !important;
+    padding: 0 2px !important;
+}
+
+.nv-orders-kicker,
+.nv-orders-header-copy p {
+    display: none !important;
+}
+
+.nv-orders-header-copy h1 {
+    margin: 0 !important;
+    font-size: 22px !important;
+    line-height: 27px !important;
+    letter-spacing: -0.02em !important;
+}
+
+.nv-orders-refresh {
+    width: 34px !important;
+    height: 34px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 10px !important;
+    background: var(--nv-ref-card) !important;
+}
+
+.nv-order-tabs {
+    gap: 2px !important;
+    padding: 2px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 10px !important;
+    background: rgba(118,118,128,.12) !important;
+}
+
+.nv-order-tab {
+    min-height: 34px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+}
+
+.nv-order-tab.is-active {
+    color: #fff !important;
+    background: var(--nv-ref-blue) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- Seller admin: make existing order manager look like the reference ---------- */
+body.nevo-native-admin .admin-container {
+    max-width: 760px !important;
+    padding: 10px 12px 90px !important;
+}
+
+body.nevo-native-admin .admin-page-header {
+    margin-bottom: 10px !important;
+    padding: 0 2px !important;
+}
+
+body.nevo-native-admin .admin-page-eyebrow,
+body.nevo-native-admin .admin-page-header > div > p {
+    display: none !important;
+}
+
+body.nevo-native-admin .admin-page-header h1 {
+    margin: 0 !important;
+    font-size: 22px !important;
+    line-height: 27px !important;
+    letter-spacing: -0.02em !important;
+}
+
+body.nevo-native-admin .admin-icon-button,
+body.nevo-native-admin .admin-add-button {
+    width: 34px !important;
+    height: 34px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 10px !important;
+    background: var(--nv-ref-card) !important;
+    box-shadow: none !important;
+}
+
+body.nevo-native-admin .admin-order-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    margin-bottom: 8px !important;
+}
+
+body.nevo-native-admin .admin-order-search {
+    min-height: 36px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: rgba(118,118,128,.12) !important;
+}
+
+body.nevo-native-admin .admin-order-search input {
+    font-size: 13px !important;
+}
+
+body.nevo-native-admin .admin-order-overview {
+    display: none !important;
+}
+
+body.nevo-native-admin .admin-order-filter-rail {
+    display: flex !important;
+    gap: 3px !important;
+    overflow-x: auto !important;
+    margin: 0 0 10px !important;
+    padding: 2px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 10px !important;
+    background: var(--nv-ref-card) !important;
+    scrollbar-width: none;
+}
+
+body.nevo-native-admin .admin-order-filter-rail::-webkit-scrollbar {
+    display: none;
+}
+
+body.nevo-native-admin .admin-order-filter-rail button {
+    min-height: 32px !important;
+    flex: 0 0 auto !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    white-space: nowrap;
+}
+
+body.nevo-native-admin .admin-order-filter-rail button.active {
+    color: #fff !important;
+    background: var(--nv-ref-blue) !important;
+}
+
+body.nevo-native-admin .admin-orders-list {
+    display: grid !important;
+    gap: 8px !important;
+}
+
+body.nevo-native-admin .admin-order-card {
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 11px !important;
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: 13px !important;
+    background: var(--nv-ref-card) !important;
+    box-shadow: none !important;
+}
+
+body.nevo-native-admin .admin-order-card-header {
+    align-items: flex-start !important;
+    margin-bottom: 8px !important;
+}
+
+body.nevo-native-admin .admin-order-number {
+    font-size: 15px !important;
+    line-height: 19px !important;
+    font-weight: 650 !important;
+}
+
+body.nevo-native-admin .admin-order-date {
+    margin-top: 1px !important;
+    color: var(--nv-ref-muted) !important;
+    font-size: 10.5px !important;
+}
+
+body.nevo-native-admin .admin-order-header-badges {
+    gap: 4px !important;
+}
+
+body.nevo-native-admin .admin-order-delivery-badge,
+body.nevo-native-admin .admin-order-status-badge {
+    min-height: 23px !important;
+    padding: 3px 7px !important;
+    border-radius: 7px !important;
+    font-size: 10px !important;
+    font-weight: 550 !important;
+}
+
+body.nevo-native-admin .admin-order-buyer-card,
+body.nevo-native-admin .admin-order-logistics,
+body.nevo-native-admin .admin-order-items {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.nevo-native-admin .admin-order-buyer-card {
+    min-height: 42px !important;
+    padding: 7px 0 !important;
+    border-top: 0.5px solid var(--nv-ref-line) !important;
+}
+
+body.nevo-native-admin .admin-order-buyer-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+}
+
+body.nevo-native-admin .admin-order-buyer-copy strong {
+    font-size: 12.5px !important;
+}
+
+body.nevo-native-admin .admin-order-logistics {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+    gap: 6px !important;
+    padding: 7px 0 !important;
+    border-top: 0.5px solid var(--nv-ref-line) !important;
+}
+
+body.nevo-native-admin .admin-order-items {
+    padding: 7px 0 !important;
+    border-top: 0.5px solid var(--nv-ref-line) !important;
+}
+
+body.nevo-native-admin .admin-order-items-title {
+    margin-bottom: 5px !important;
+    color: var(--nv-ref-muted) !important;
+    font-size: 10px !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+body.nevo-native-admin .admin-order-total-row {
+    min-height: 34px !important;
+    padding: 7px 0 !important;
+    border-top: 0.5px solid var(--nv-ref-line) !important;
+}
+
+body.nevo-native-admin .admin-order-actions {
+    gap: 6px !important;
+    padding-top: 8px !important;
+    border-top: 0.5px solid var(--nv-ref-line) !important;
+}
+
+body.nevo-native-admin .admin-order-action {
+    min-height: 34px !important;
+    border-radius: 9px !important;
+    font-size: 11px !important;
+}
+
+/* ---------- Admin dashboard / product / profile cards ---------- */
+body.nevo-native-admin .admin-metric-card,
+body.nevo-native-admin .admin-dashboard-section,
+body.nevo-native-admin .form-card,
+body.nevo-native-admin .admin-product-editor,
+body.nevo-native-admin .admin-profile-card,
+body.nevo-native-superadmin .card,
+body.nevo-native-superadmin .seller-card {
+    border: 0.5px solid var(--nv-ref-line) !important;
+    border-radius: var(--nv-ref-card-radius) !important;
+    background: var(--nv-ref-card) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- Product / cart / checkout: same visual language ---------- */
+.nv-product-summary,
+.product-description-card,
+.nv-product-options,
+.product-seller-contact,
+.cart-item,
+.order-form,
+.nv-checkout-card,
+.nv-delivery-content {
+    border-color: var(--nv-ref-line) !important;
+    border-radius: var(--nv-ref-card-radius) !important;
+    background: var(--nv-ref-card) !important;
+    box-shadow: none !important;
+}
+
+.nv-product-page,
+.cart-page,
+.order-page,
+.order-success-page {
+    background: var(--nv-ref-page) !important;
+}
+
+/* ---------- Dark theme: retain native surfaces ---------- */
+html[data-nevo-theme="dark"] .bottom-nav.nv-bottom-nav,
+html[data-nevo-theme="dark"] .admin-control-dock,
+body.theme-dark-premium .bottom-nav.nv-bottom-nav,
+body.admin-theme-dark .admin-control-dock {
+    background: rgba(28,28,30,.98) !important;
+}
+
+/* ---------- Narrow iPhone ---------- */
+@media (max-width: 390px) {
+    .seller-reference-top-actions {
+        grid-template-columns: 34px 34px !important;
+    }
+
+    .seller-reference-open-shop {
+        width: 34px !important;
+        padding: 0 !important;
+    }
+
+    .seller-reference-open-shop span {
+        display: none !important;
+    }
+
+    body.nevo-native-admin .admin-order-logistics {
+        grid-template-columns: 1fr !important;
+    }
+}

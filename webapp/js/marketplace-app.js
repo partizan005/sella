@@ -1644,15 +1644,10 @@ function renderSellerWorkspace(seller) {
     if (name)
         name.textContent = String(seller.shop_name || 'Мой магазин');
     if (meta) {
-        const parts = [];
-        if (slug)
-            parts.push(`@${slug}`);
-        if (expiry && plan !== 'free')
-            parts.push(`до ${expiry}`);
-        meta.textContent = parts.join(' · ') || 'Витрина продавца NEVO';
+        meta.textContent = slug ? `@${slug}` : 'Витрина продавца NEVO';
     }
     if (statusText)
-        statusText.textContent = active ? 'Магазин активен' : 'Требует внимания';
+        statusText.textContent = active ? 'Онлайн' : 'Требует внимания';
     if (statusDot)
         statusDot.classList.toggle('is-inactive', !active);
     if (planBadge) {
