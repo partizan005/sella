@@ -889,3 +889,165 @@ body.nevo-native-superadmin select {
     .seller-reference-grid { gap: 8px; }
     .seller-reference-card { padding: 9px; }
 }
+
+/* ============================================================
+   Stage 15.4A V2 — visual parity corrections from production screenshots
+   ============================================================ */
+
+/* Buyer identity must be an actual compact Telegram row, not a centered stack. */
+#profilePage[data-profile-role="personal"] .profile-v2-identity-main,
+#profilePage[data-profile-role="personal"] .profile-v2-identity--centered .profile-v2-identity-main {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    text-align: left !important;
+}
+
+#profilePage[data-profile-role="personal"] .profile-v2-identity-copy,
+#profilePage[data-profile-role="personal"] .profile-v2-identity--centered .profile-v2-identity-copy {
+    display: flex !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    text-align: left !important;
+}
+
+#profilePage[data-profile-role="personal"] .profile-v2-eyebrow {
+    position: static !important;
+    display: inline-flex !important;
+    width: auto !important;
+    max-width: 100% !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    align-self: flex-start !important;
+    margin-left: 0 !important;
+    text-align: left !important;
+}
+
+/* Seller hero: production screenshot showed legacy width constraints truncating NevoAdmin -> N... */
+.seller-reference-top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+}
+
+.seller-reference-hero .seller-profile-hero-main {
+    display: grid !important;
+    grid-template-columns: 62px minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: none !important;
+    align-items: center !important;
+}
+
+.seller-reference-hero .seller-profile-identity {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+}
+
+.seller-reference-hero .seller-profile-identity h2,
+.seller-reference-hero .seller-profile-identity p {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.seller-reference-hero .seller-profile-eyebrow {
+    width: auto !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    flex-wrap: nowrap !important;
+}
+
+.seller-reference-top-actions {
+    width: auto !important;
+    max-width: 148px !important;
+    flex-wrap: nowrap !important;
+}
+
+.seller-reference-open-shop {
+    min-width: 0 !important;
+    max-width: 105px !important;
+    padding: 0 8px !important;
+    white-space: nowrap !important;
+    font-size: 11px !important;
+}
+
+.seller-reference-open-shop span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Plan is already represented by the Subscription card; hiding this removes the stray PRO pill. */
+.seller-reference-hero > .seller-profile-plan {
+    display: none !important;
+}
+
+/* Metrics pull closer to reference after removing the plan pill. */
+.seller-reference-metrics {
+    margin-top: 16px !important;
+}
+
+/* Buyer cart should not cover the seller's management workspace. */
+body:has(#profilePage[data-profile-role="shop"]:not([style*="display: none"])) .nv-context-cart {
+    display: none !important;
+}
+
+/* Lighter contextual cart for buyer pages. */
+.nv-context-cart {
+    min-height: 46px !important;
+    grid-template-columns: 34px minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+    padding: 6px 10px !important;
+    border-radius: 13px !important;
+    bottom: calc(64px + env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.10) !important;
+}
+
+.nv-context-cart-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+}
+
+.nv-context-cart-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+.nv-context-cart-copy strong {
+    font-size: 14px !important;
+    line-height: 17px !important;
+}
+
+.nv-context-cart-copy small,
+.nv-context-cart-action {
+    font-size: 11px !important;
+}
+
+/* Extra narrow devices: preserve full seller name first; collapse CTA text second. */
+@media (max-width: 390px) {
+    .seller-reference-top-actions {
+        max-width: 84px !important;
+    }
+
+    .seller-reference-open-shop {
+        width: 34px !important;
+        padding: 0 !important;
+    }
+
+    .seller-reference-open-shop span {
+        display: none !important;
+    }
+}
