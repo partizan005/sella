@@ -1186,9 +1186,10 @@ const NAV_ACTIVE_KEYS = {
     shoesPage: 'catalog',
     accessoriesPage: 'catalog',
     perfumePage: 'catalog',
+    cartPage: 'cart',
     profilePage: 'profile',
     sellerWorkspacePage: 'profile',
-    favoritesPage: 'favorites',
+    favoritesPage: 'profile',
     ordersPage: 'orders'
 };
 const NAV_ICON_ANIMATION_MS = 560;
@@ -1201,7 +1202,7 @@ function prefersReducedNavigationMotion() {
 function findBottomNavItem(target) {
     let node = target;
     while (node && node !== document) {
-        if (node.classList && node.classList.contains('nav-item'))
+        if (node.classList && node.classList.contains('nevo-ref-tabbar-item'))
             return node;
         node = node.parentNode;
     }
@@ -1212,7 +1213,7 @@ function playBottomNavIconAnimation(navKey, options = {}) {
     const nav = document.getElementById('bottomNav');
     if (!nav || !navKey)
         return;
-    const item = nav.querySelector(`.nav-item[data-nav="${navKey}"]`);
+    const item = nav.querySelector(`.nevo-ref-tabbar-item[data-nav="${navKey}"]`);
     if (!item)
         return;
     if (options.haptic !== false)
@@ -1722,9 +1723,27 @@ function readProfileRolePreference() {
     }
 }
 
+function resetReferenceViewport(pageId) {
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            document.documentElement.scrollLeft = 0;
+            document.body.scrollLeft = 0;
+            const page = document.getElementById(pageId);
+            if (page) {
+                page.scrollTop = 0;
+                page.scrollLeft = 0;
+            }
+        });
+    });
+}
+
+function openReferencePlaceholder(label) {
+    hapticSelection();
+    showToast(`${String(label || 'Раздел')} — подключаем к финальному интерфейсу`);
+}
+
 function openSellerWorkspace() {
-    /* Stage 15.6 — Final Canonical Reference Lock: openSellerWorkspace scroll reset */
-    requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
     if (!profileSellerVerified) {
         showToast('Магазин продавца ещё не доступен');
         return;
@@ -1732,6 +1751,7 @@ function openSellerWorkspace() {
     currentCategory = null;
     currentProduct = null;
     updatePage('sellerWorkspacePage');
+    resetReferenceViewport('sellerWorkspacePage');
     hapticSelection();
 }
 
@@ -1756,11 +1776,10 @@ function syncProfileRoleTabs(options = {}) {
 }
 
 async function openProfile() {
-    /* Stage 15.6 — Final Canonical Reference Lock: openProfile scroll reset */
-    requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
     currentCategory = null;
     currentProduct = null;
     updatePage('profilePage');
+    resetReferenceViewport('profilePage');
     const profilePage = document.getElementById('profilePage');
     if (profilePage)
         profilePage.classList.add('is-profile-loading');
@@ -2352,19 +2371,18 @@ function syncBottomNavState(pageId) {
     if (!bottomNav)
         return;
     bottomNav.classList.toggle('hidden', !NAV_VISIBLE_PAGES.has(pageId) || pageId === 'searchPage');
-    bottomNav.querySelectorAll('.nav-item').forEach(item => {
+    bottomNav.querySelectorAll('.nevo-ref-tabbar-item').forEach(item => {
         item.classList.remove('active');
         item.removeAttribute('aria-current');
     });
     const activeKey = NAV_ACTIVE_KEYS[pageId];
     if (activeKey) {
-        const activeItem = bottomNav.querySelector(`.nav-item[data-nav="${activeKey}"]`);
+        const activeItem = bottomNav.querySelector(`.nevo-ref-tabbar-item[data-nav="${activeKey}"]`);
         if (activeItem) {
             activeItem.classList.add('active');
             activeItem.setAttribute('aria-current', 'page');
         }
     }
-    syncContextCartBar();
 }
 function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
     const items = cart.map(item => { var _a; return ({ name: item.name, qty: item.qty, price: item.price, photo: item.photo || ((_a = item.photos) === null || _a === void 0 ? void 0 : _a[0]) || null }); });
@@ -5773,7 +5791,17 @@ function syncContextCartBar() {
         totalEl.textContent = `${amount.toLocaleString('ru-RU')} ₽`;
 }
 function updateCartBadge() {
-    syncContextCartBar();
+    const total = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+    const badge = document.getElementById('cartBadge');
+    if (!badge)
+        return;
+    animateBottomNavBadge(badge, total);
+    badge.textContent = total > 99 ? '99+' : String(total);
+    badge.hidden = total === 0;
+    badge.setAttribute('aria-label', `В корзине: ${total}`);
+    const button = badge.closest ? badge.closest('.nevo-ref-tabbar-item') : null;
+    if (button)
+        button.setAttribute('aria-label', total > 0 ? `Корзина, товаров: ${total}` : 'Корзина');
 }
 function updateFavBadge() {
     const badge = document.getElementById('favBadge');
@@ -5805,19 +5833,43 @@ function updateProfileFavCount() {
     el.innerText = `${count} ${word}`;
 }
 function updateProfileOrderCount() {
+    const count = Array.isArray(orderHistory) ? orderHistory.length : 0;
     const el = document.getElementById('profileOrderCount');
-    if (!el)
-        return;
-    const count = orderHistory.length;
-    const mod10 = count % 10, mod100 = count % 100;
-    let word = 'заказов';
-    if (mod100 < 11 || mod100 > 14) {
-        if (mod10 === 1)
-            word = 'заказ';
-        else if (mod10 >= 2 && mod10 <= 4)
-            word = 'заказа';
+    if (el) {
+        const mod10 = count % 10, mod100 = count % 100;
+        let word = 'заказов';
+        if (mod100 < 11 || mod100 > 14) {
+            if (mod10 === 1)
+                word = 'заказ';
+            else if (mod10 >= 2 && mod10 <= 4)
+                word = 'заказа';
+        }
+        el.innerText = `${count} ${word}`;
     }
-    el.innerText = `${count} ${word}`;
+    const counters = { processing: 0, delivery: 0, received: 0, returns: 0 };
+    (orderHistory || []).forEach(group => {
+        const statuses = (group.subOrders || []).map(sub =>
+            String(sub.status || sub.rawStatus || '').toLocaleLowerCase('ru-RU')).join(' ');
+        if (statuses.includes('отправ') || statuses.includes('пути'))
+            counters.delivery += 1;
+        else if (group.allDone || statuses.includes('выполн') || statuses.includes('доставл') || statuses.includes('заверш'))
+            counters.received += 1;
+        else if (!statuses.includes('отмен'))
+            counters.processing += 1;
+    });
+    const mapping = {
+        profileOrderProcessingCount: counters.processing,
+        profileOrderDeliveryCount: counters.delivery,
+        profileOrderReceivedCount: counters.received,
+        profileOrderReturnsCount: counters.returns
+    };
+    Object.entries(mapping).forEach(([id, value]) => {
+        const target = document.getElementById(id);
+        if (!target)
+            return;
+        target.textContent = String(value);
+        target.hidden = value <= 0;
+    });
 }
 async function openOrders() {
     updatePage('ordersPage');
