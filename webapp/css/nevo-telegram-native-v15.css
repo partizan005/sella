@@ -1915,3 +1915,470 @@ body:has(#sellerWorkspacePage:not([style*="display: none"])) .nv-context-cart {
         display: none !important;
     }
 }
+
+/* ============================================================
+   Stage 15.5B — Telegram Reference Visual Lock
+   Goal: palette / typography / icon treatment / density
+   Reference: approved NEVO buyer + seller + orders triptych
+   No business/API/BOT changes.
+   ============================================================ */
+
+:root {
+    --nv15-bg: #f4f4f7;
+    --nv15-surface: #ffffff;
+    --nv15-surface-soft: #f7f7f9;
+    --nv15-text: #111111;
+    --nv15-muted: #8e8e93;
+    --nv15-separator: rgba(60, 60, 67, .14);
+    --nv15-blue: #007aff;
+    --nv15-green: #34c759;
+    --nv15-red: #ff3b30;
+    --nv15-orange: #ff9500;
+    --nv15-purple: #af52de;
+    --nv15-radius: 12px;
+    --nv15-icon-radius: 9px;
+}
+
+body.nevo-native-app,
+#app,
+.page-content,
+#profilePage,
+#sellerWorkspacePage,
+.nv-orders-page,
+.nv-catalog-hub {
+    background: var(--nv15-bg) !important;
+    color: var(--nv15-text) !important;
+}
+
+.header {
+    background: rgba(255,255,255,.98) !important;
+    border-bottom: .5px solid var(--nv15-separator) !important;
+    box-shadow: none !important;
+}
+
+body.nevo-native-app,
+body.nevo-native-app button,
+body.nevo-native-app input,
+body.nevo-native-app textarea,
+body.nevo-native-app select {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                 "Inter", "Segoe UI", sans-serif !important;
+}
+
+#profilePage .profile-v2-name {
+    font-size: 18px !important;
+    line-height: 22px !important;
+    font-weight: 600 !important;
+    letter-spacing: -.2px !important;
+}
+
+#profilePage .profile-v2-username {
+    margin-top: 1px !important;
+    color: var(--nv15-muted) !important;
+    font-size: 13px !important;
+    line-height: 17px !important;
+    font-weight: 400 !important;
+}
+
+#profilePage .profile-v2-eyebrow {
+    color: var(--nv15-blue) !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    font-weight: 500 !important;
+}
+
+.profile-v2-quick-copy strong,
+.profile-v2-row-copy strong,
+.profile-v2-notification-copy strong,
+.seller-reference-copy strong {
+    color: var(--nv15-text) !important;
+    font-weight: 500 !important;
+    letter-spacing: -.1px !important;
+}
+
+.profile-v2-quick-copy strong,
+.profile-v2-row-copy strong,
+.profile-v2-notification-copy strong {
+    font-size: 14px !important;
+    line-height: 18px !important;
+}
+
+.profile-v2-quick-copy small,
+.profile-v2-row-copy small,
+.profile-v2-notification-copy small,
+.seller-reference-copy small {
+    color: var(--nv15-muted) !important;
+    font-weight: 400 !important;
+}
+
+.profile-v2-quick-copy small,
+.profile-v2-row-copy small,
+.profile-v2-notification-copy small {
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+}
+
+.profile-v2-section-label {
+    margin: 16px 10px 6px !important;
+    color: var(--nv15-muted) !important;
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+    font-weight: 400 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+#profilePage {
+    padding: 12px 12px calc(82px + env(safe-area-inset-bottom)) !important;
+}
+
+#profilePage > .profile-v2-identity {
+    min-height: 68px !important;
+    padding: 6px 8px 10px !important;
+    margin: 0 0 4px !important;
+}
+
+#profilePage > .profile-v2-identity > .profile-v2-identity-main {
+    gap: 10px !important;
+}
+
+#profilePage > .profile-v2-identity .profile-avatar {
+    width: 54px !important;
+    height: 54px !important;
+    flex-basis: 54px !important;
+}
+
+.profile-v2-quick-grid {
+    gap: 8px !important;
+}
+
+.profile-v2-quick-card {
+    min-height: 64px !important;
+    padding: 9px 11px !important;
+    border: .5px solid var(--nv15-separator) !important;
+    border-radius: var(--nv15-radius) !important;
+    background: var(--nv15-surface) !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-notification-row,
+.profile-v2-list-card {
+    border: .5px solid var(--nv15-separator) !important;
+    border-radius: var(--nv15-radius) !important;
+    background: var(--nv15-surface) !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-notification-row {
+    min-height: 56px !important;
+    padding: 8px 11px !important;
+}
+
+.profile-v2-row {
+    min-height: 47px !important;
+    padding: 7px 11px !important;
+}
+
+.profile-v2-row + .profile-v2-row {
+    border-top: .5px solid var(--nv15-separator) !important;
+}
+
+.profile-seller-entry .profile-v2-list-card {
+    background: rgba(0,122,255,.055) !important;
+    border-color: rgba(0,122,255,.12) !important;
+}
+
+.profile-v2-row-icon,
+.profile-v2-quick-icon,
+.profile-v2-notification-icon,
+.seller-reference-icon,
+.seller-profile-primary-icon,
+.nv-semantic-icon {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+    border: 0 !important;
+    border-radius: var(--nv15-icon-radius) !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-row-icon svg,
+.profile-v2-quick-icon svg,
+.profile-v2-notification-icon svg,
+.seller-reference-icon svg,
+.seller-profile-primary-icon svg,
+.nv-semantic-icon svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke-width: 1.9 !important;
+}
+
+.nv-semantic-blue,
+.profile-v2-quick-icon-orders {
+    background: rgba(0,122,255,.10) !important;
+    color: var(--nv15-blue) !important;
+}
+
+.nv-semantic-red,
+.profile-v2-quick-icon-favorites {
+    background: rgba(255,59,48,.10) !important;
+    color: var(--nv15-red) !important;
+}
+
+.nv-semantic-orange {
+    background: rgba(255,149,0,.11) !important;
+    color: var(--nv15-orange) !important;
+}
+
+.nv-semantic-purple {
+    background: rgba(175,82,222,.10) !important;
+    color: var(--nv15-purple) !important;
+}
+
+.nv-semantic-green {
+    background: rgba(52,199,89,.10) !important;
+    color: var(--nv15-green) !important;
+}
+
+.profile-v2-switch-track {
+    width: 46px !important;
+    height: 28px !important;
+    background: #e9e9ea !important;
+}
+
+.profile-v2-switch-thumb {
+    width: 24px !important;
+    height: 24px !important;
+}
+
+.profile-v2-switch input:checked + .profile-v2-switch-track {
+    background: var(--nv15-green) !important;
+}
+
+#sellerWorkspacePage {
+    padding: 10px 12px calc(82px + env(safe-area-inset-bottom)) !important;
+}
+
+.seller-reference-hero {
+    padding: 12px 12px 11px !important;
+    border-radius: 16px !important;
+    background:
+        linear-gradient(135deg, #0a84ff 0%, #007aff 60%, #0873df 100%) !important;
+    box-shadow: none !important;
+}
+
+.seller-reference-top {
+    gap: 8px !important;
+}
+
+.seller-reference-hero .seller-profile-hero-main {
+    grid-template-columns: 52px minmax(0, 1fr) !important;
+    gap: 9px !important;
+}
+
+.seller-reference-hero .seller-profile-logo {
+    width: 52px !important;
+    height: 52px !important;
+    flex-basis: 52px !important;
+    border-width: 1.5px !important;
+}
+
+.seller-reference-hero .seller-profile-identity h2 {
+    font-size: 17px !important;
+    line-height: 21px !important;
+    font-weight: 600 !important;
+    letter-spacing: -.2px !important;
+}
+
+.seller-reference-hero .seller-profile-identity p {
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+    font-weight: 400 !important;
+}
+
+.seller-reference-hero .seller-profile-eyebrow {
+    min-height: 20px !important;
+    margin-top: 3px !important;
+    padding: 2px 7px !important;
+    border-radius: 999px !important;
+    background: rgba(52,199,89,.94) !important;
+    font-size: 10px !important;
+    line-height: 14px !important;
+    font-weight: 500 !important;
+}
+
+.seller-reference-open-shop,
+.seller-reference-hero .seller-profile-settings {
+    min-height: 31px !important;
+    height: 31px !important;
+    border-radius: 9px !important;
+    background: rgba(255,255,255,.13) !important;
+    border: .5px solid rgba(255,255,255,.20) !important;
+    box-shadow: none !important;
+}
+
+.seller-reference-open-shop {
+    padding: 0 9px !important;
+    font-size: 10.5px !important;
+    font-weight: 500 !important;
+}
+
+.seller-reference-hero .seller-profile-settings {
+    width: 31px !important;
+}
+
+.seller-reference-metrics {
+    margin-top: 11px !important;
+    border-radius: 0 !important;
+}
+
+.seller-reference-metrics .seller-profile-metric {
+    min-height: 39px !important;
+    padding: 4px !important;
+}
+
+.seller-reference-metrics .seller-profile-metric + .seller-profile-metric {
+    border-left: .5px solid rgba(255,255,255,.25) !important;
+}
+
+.seller-reference-metrics .seller-profile-metric span {
+    color: rgba(255,255,255,.78) !important;
+    font-size: 9px !important;
+    line-height: 12px !important;
+    font-weight: 400 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+.seller-reference-metrics .seller-profile-metric strong {
+    color: #fff !important;
+    font-size: 14px !important;
+    line-height: 18px !important;
+    font-weight: 600 !important;
+}
+
+.seller-reference-section-title {
+    margin: 14px 4px 6px !important;
+    font-size: 15px !important;
+    line-height: 19px !important;
+    font-weight: 600 !important;
+}
+
+.seller-reference-grid {
+    gap: 7px !important;
+}
+
+.seller-reference-card {
+    min-height: 61px !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px 9px !important;
+    border: .5px solid var(--nv15-separator) !important;
+    border-radius: var(--nv15-radius) !important;
+    background: var(--nv15-surface) !important;
+    box-shadow: none !important;
+}
+
+.seller-reference-copy strong {
+    font-size: 13px !important;
+    line-height: 16px !important;
+}
+
+.seller-reference-copy small {
+    font-size: 10.5px !important;
+    line-height: 13px !important;
+}
+
+.seller-reference-card .seller-reference-arrow {
+    color: #c7c7cc !important;
+}
+
+.bottom-nav.nv-bottom-nav {
+    min-height: 58px !important;
+    height: 58px !important;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)) !important;
+    border-top: .5px solid var(--nv15-separator) !important;
+    background: rgba(255,255,255,.98) !important;
+    box-shadow: none !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item,
+.bottom-nav.nv-bottom-nav .nav-pill {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-icon {
+    width: 22px !important;
+    height: 22px !important;
+    color: #8e8e93 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-icon svg {
+    width: 22px !important;
+    height: 22px !important;
+    stroke-width: 1.8 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-label {
+    margin-top: 2px !important;
+    color: #8e8e93 !important;
+    font-size: 9px !important;
+    line-height: 11px !important;
+    font-weight: 400 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-icon,
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-label {
+    color: var(--nv15-blue) !important;
+}
+
+.nv-context-cart {
+    min-height: 42px !important;
+    padding: 5px 9px !important;
+    border: .5px solid var(--nv15-separator) !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,.98) !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08) !important;
+}
+
+.nv-context-cart-icon {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 8px !important;
+    background: rgba(0,122,255,.10) !important;
+    color: var(--nv15-blue) !important;
+}
+
+html[data-nevo-theme="dark"],
+html[data-nevo-theme="dark"] body.nevo-native-app {
+    --nv15-bg: #1c1c1e;
+    --nv15-surface: #2c2c2e;
+    --nv15-surface-soft: #242426;
+    --nv15-text: #ffffff;
+    --nv15-muted: #98989d;
+    --nv15-separator: rgba(84,84,88,.55);
+}
+
+html[data-nevo-theme="dark"] .header,
+body.theme-dark-premium .header {
+    background: rgba(28,28,30,.98) !important;
+}
+
+html[data-nevo-theme="dark"] .bottom-nav.nv-bottom-nav,
+body.theme-dark-premium .bottom-nav.nv-bottom-nav {
+    background: rgba(28,28,30,.98) !important;
+}
+
+.header,
+.bottom-nav,
+.profile-v2-quick-card,
+.profile-v2-notification-row,
+.profile-v2-list-card,
+.seller-reference-hero,
+.seller-reference-card,
+.nv-context-cart {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
