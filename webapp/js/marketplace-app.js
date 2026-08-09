@@ -1173,12 +1173,21 @@ document.addEventListener('keydown', event => {
     }
 });
 // ===== НАВИГАЦИЯ =====
-const NAV_VISIBLE_PAGES = new Set(['homePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage']);
+const NAV_VISIBLE_PAGES = new Set([
+    'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
+    'accessoriesPage', 'perfumePage', 'cartPage', 'profilePage', 'favoritesPage', 'ordersPage'
+]);
 const NAV_ACTIVE_KEYS = {
     homePage: 'home',
-    cartPage: 'cart',
+    catalogHubPage: 'catalog',
+    clothesPage: 'catalog',
+    beautyPage: 'catalog',
+    shoesPage: 'catalog',
+    accessoriesPage: 'catalog',
+    perfumePage: 'catalog',
     profilePage: 'profile',
-    favoritesPage: 'favorites'
+    favoritesPage: 'favorites',
+    ordersPage: 'orders'
 };
 const NAV_ICON_ANIMATION_MS = 560;
 let bottomNavAnimationsBound = false;
@@ -1291,7 +1300,7 @@ function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, item
     };
 }
 function updatePage(pageId) {
-    ['homePage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'].forEach(id => {
+    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el)
             el.style.display = 'none';
@@ -1332,6 +1341,15 @@ function openHomePage() {
     currentCategory = null;
     currentProduct = null;
     updatePage('homePage');
+}
+function openCatalog() {
+    applyTheme();
+    document.body.classList.remove('search-mode');
+    currentCategory = 'catalog';
+    currentProduct = null;
+    updatePage('catalogHubPage');
+    if (window.renderLucide)
+        window.renderLucide();
 }
 function openSearch() {
     currentCategory = null;
@@ -2373,6 +2391,7 @@ function syncBottomNavState(pageId) {
             activeItem.setAttribute('aria-current', 'page');
         }
     }
+    syncContextCartBar();
 }
 function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
     const items = cart.map(item => { var _a; return ({ name: item.name, qty: item.qty, price: item.price, photo: item.photo || ((_a = item.photos) === null || _a === void 0 ? void 0 : _a[0]) || null }); });
@@ -3988,7 +4007,7 @@ function renderCommercePhoto(item, options = {}) {
 }
 
 function getVisibleBuyerPageId() {
-    const pageIds = ['homePage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'searchPage', 'cartPage', 'profilePage', 'ordersPage'];
+    const pageIds = ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'searchPage', 'cartPage', 'profilePage', 'ordersPage'];
     return pageIds.find(pageId => {
         const page = document.getElementById(pageId);
         return page && page.style.display !== 'none';
@@ -5764,18 +5783,24 @@ function addToCart(product, options = {}) {
     if (!options.silent)
         showCartToast();
 }
+function syncContextCartBar() {
+    const bar = document.getElementById('contextCartBar');
+    if (!bar)
+        return;
+    const count = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+    const amount = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+    const cartPage = document.getElementById('cartPage');
+    const cartVisible = Boolean(cartPage && cartPage.style.display !== 'none');
+    bar.hidden = count <= 0 || cartVisible;
+    const countEl = document.getElementById('contextCartBarCount');
+    const totalEl = document.getElementById('contextCartBarTotal');
+    if (countEl)
+        countEl.textContent = `${count} ${getRussianItemWord(count)}`;
+    if (totalEl)
+        totalEl.textContent = `${amount.toLocaleString('ru-RU')} ₽`;
+}
 function updateCartBadge() {
-    const total = cart.reduce((sum, item) => sum + item.qty, 0);
-    const badge = document.getElementById('cartBadge');
-    if (badge) {
-        animateBottomNavBadge(badge, total);
-        badge.textContent = total > 99 ? '99+' : String(total);
-        badge.hidden = total === 0;
-        badge.setAttribute('aria-label', `В корзине: ${total}`);
-        const button = badge.closest ? badge.closest('.nav-item') : null;
-        if (button)
-            button.setAttribute('aria-label', total > 0 ? `Корзина, товаров: ${total}` : 'Корзина');
-    }
+    syncContextCartBar();
 }
 function updateFavBadge() {
     const badge = document.getElementById('favBadge');
@@ -6482,7 +6507,7 @@ function showOrderSuccess(result, deliveryInfo) {
     if (osTotal)
         osTotal.innerText = `${Number(result.total).toLocaleString('ru-RU')} ₽`;
     // Показ экрана (прячем все остальные)
-    ['homePage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
+    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el)
             el.style.display = 'none';

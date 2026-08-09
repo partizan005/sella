@@ -789,6 +789,70 @@
             </div>
         </div>
 
+        <div class="nv-catalog-hub" id="catalogHubPage" style="display:none;">
+            <header class="nv-catalog-hub-header">
+                <div>
+                    <span class="nv-catalog-hub-kicker">NEVO</span>
+                    <h1>Каталог</h1>
+                    <p>Товары, категории и быстрый поиск.</p>
+                </div>
+            </header>
+
+            <button class="nv-catalog-search-entry" type="button" onclick="openSearch()" aria-label="Поиск товаров, брендов и магазинов">
+                <i data-lucide="search" aria-hidden="true"></i>
+                <span>Поиск товаров, брендов и магазинов</span>
+            </button>
+
+            <section class="nv-catalog-hub-section" aria-labelledby="nvCatalogCategoriesTitle">
+                <div class="nv-catalog-hub-section-head">
+                    <h2 id="nvCatalogCategoriesTitle">Категории</h2>
+                    <button type="button" onclick="openAllCategoriesSheet()">Все</button>
+                </div>
+                <div class="nv-catalog-category-grid">
+                    <button type="button" onclick="openCategory('clothes')">
+                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="" loading="lazy">
+                        <span>Одежда</span>
+                    </button>
+                    <button type="button" onclick="openCategory('shoes')">
+                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="" loading="lazy">
+                        <span>Обувь</span>
+                    </button>
+                    <button type="button" onclick="openCategory('beauty')">
+                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="" loading="lazy">
+                        <span>Красота</span>
+                    </button>
+                    <button type="button" onclick="openCategory('accessories')">
+                        <span class="nv-catalog-category-placeholder"><i data-lucide="watch"></i></span>
+                        <span>Аксессуары</span>
+                    </button>
+                    <button type="button" onclick="openCategory('perfume')">
+                        <span class="nv-catalog-category-placeholder"><i data-lucide="sparkles"></i></span>
+                        <span>Парфюм</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="nv-catalog-hub-section">
+                <div class="nv-catalog-hub-section-head">
+                    <h2>Быстрый выбор</h2>
+                </div>
+                <div class="nv-catalog-quick-list">
+                    <button type="button" onclick="navigateToCategory('shoes')">
+                        <span><i data-lucide="footprints"></i>Обувь</span><span>›</span>
+                    </button>
+                    <button type="button" onclick="navigateToCategory('clothes')">
+                        <span><i data-lucide="shirt"></i>Одежда</span><span>›</span>
+                    </button>
+                    <button type="button" onclick="navigateToCategory('accessories')">
+                        <span><i data-lucide="watch"></i>Аксессуары</span><span>›</span>
+                    </button>
+                    <button type="button" onclick="navigateToCategory('perfume')">
+                        <span><i data-lucide="sparkles"></i>Парфюм</span><span>›</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+
         <div class="category-page native-catalog-page native-favorites-page" id="favoritesPage" style="display:none;">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
@@ -853,7 +917,7 @@
         </button>
         <button class="nv-segmented-button" id="profileShopTab" type="button" role="tab"
             aria-selected="false" aria-controls="profileShopPane" onclick="setProfileRoleTab('shop')">
-            <span class="profile-role-tab-label"><span class="profile-role-tab-dot"></span>Магазин</span>
+            <span class="profile-role-tab-label"><span class="profile-role-tab-dot"></span>Для продавца</span>
         </button>
     </nav>
 
@@ -1524,61 +1588,30 @@
             </section>
         </div>
 
+        <button class="nv-context-cart" id="contextCartBar" type="button" onclick="openCart()" hidden aria-label="Открыть корзину">
+            <span class="nv-context-cart-icon"><i data-lucide="shopping-bag"></i></span>
+            <span class="nv-context-cart-copy">
+                <strong id="contextCartBarCount">Корзина</strong>
+                <small id="contextCartBarTotal"></small>
+            </span>
+            <span class="nv-context-cart-action">Корзина <span>›</span></span>
+        </button>
+
         <nav class="bottom-nav nv-bottom-nav" id="bottomNav" aria-label="Основная навигация">
             <button class="nav-item" data-nav="home" type="button" onclick="goHome()" aria-label="Главная">
-                <span class="nav-pill">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg class="nv-nav-svg nv-nav-home" viewBox="0 0 24 24">
-                            <path class="nv-nav-home-fill" data-part d="M5.5 10.3 12 5l6.5 5.3v8.2H5.5z"></path>
-                            <path class="nv-home-roof" data-part d="M3.8 10.4 12 3.8l8.2 6.6"></path>
-                            <path class="nv-home-body" data-part d="M6.2 9.2v10.1h11.6V9.2"></path>
-                            <path class="nv-home-door" data-part d="M9.8 19.3v-5.1h4.4v5.1"></path>
-                        </svg>
-                    </span>
-                    <span class="nav-label">Главная</span>
-                </span>
+                <span class="nav-pill"><span class="nav-icon" aria-hidden="true"><i data-lucide="house"></i></span><span class="nav-label">Главная</span></span>
             </button>
-
+            <button class="nav-item" data-nav="catalog" type="button" onclick="openCatalog()" aria-label="Каталог">
+                <span class="nav-pill"><span class="nav-icon" aria-hidden="true"><i data-lucide="layout-grid"></i></span><span class="nav-label">Каталог</span></span>
+            </button>
             <button class="nav-item" data-nav="favorites" type="button" onclick="openFavorites()" aria-label="Избранное">
-                <span class="nav-pill">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg class="nv-nav-svg nv-nav-heart" viewBox="0 0 24 24">
-                            <path class="nv-nav-heart-fill" data-part d="M12 20.1 4.5 13a5 5 0 0 1 7.5-6.6A5 5 0 0 1 19.5 13z"></path>
-                            <path class="nv-heart-outline" data-part d="M20.3 5.7a5.1 5.1 0 0 0-7.2 0L12 6.8l-1.1-1.1a5.1 5.1 0 0 0-7.2 7.2l1.1 1.1L12 21.1l7.2-7.1 1.1-1.1a5.1 5.1 0 0 0 0-7.2Z"></path>
-                        </svg>
-                        <span class="nav-count-badge" id="favBadge" hidden></span>
-                    </span>
-                    <span class="nav-label">Избранное</span>
-                </span>
+                <span class="nav-pill"><span class="nav-icon" aria-hidden="true"><i data-lucide="heart"></i><span class="nav-count-badge" id="favBadge" hidden></span></span><span class="nav-label">Избранное</span></span>
             </button>
-
-            <button class="nav-item" data-nav="cart" type="button" onclick="openCart()" aria-label="Корзина">
-                <span class="nav-pill">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg class="nv-nav-svg nv-nav-bag" viewBox="0 0 24 24">
-                            <path class="nv-nav-bag-fill" data-part d="M5.2 8.5h13.6l-.8 11H6z"></path>
-                            <path class="nv-bag-handle" data-part d="M8.5 9V7.2a3.5 3.5 0 0 1 7 0V9"></path>
-                            <path class="nv-bag-body" data-part d="M5.2 8.5h13.6l-.8 11H6z"></path>
-                            <circle class="nv-bag-item" data-part cx="12" cy="5" r="1.2" fill="currentColor" stroke="none" opacity="0"></circle>
-                        </svg>
-                        <span class="nav-count-badge" id="cartBadge" hidden></span>
-                    </span>
-                    <span class="nav-label">Корзина</span>
-                </span>
+            <button class="nav-item" data-nav="orders" type="button" onclick="openOrders()" aria-label="Заказы">
+                <span class="nav-pill"><span class="nav-icon" aria-hidden="true"><i data-lucide="package-check"></i></span><span class="nav-label">Заказы</span></span>
             </button>
-
             <button class="nav-item" data-nav="profile" type="button" onclick="openProfile()" aria-label="Профиль">
-                <span class="nav-pill">
-                    <span class="nav-icon" aria-hidden="true">
-                        <svg class="nv-nav-svg nv-nav-profile" viewBox="0 0 24 24">
-                            <circle class="nv-nav-profile-fill" data-part cx="12" cy="8" r="3.5"></circle>
-                            <path class="nv-nav-profile-fill" data-part d="M5.3 20c.8-4 3-6 6.7-6s5.9 2 6.7 6z"></path>
-                            <circle class="nv-profile-head" data-part cx="12" cy="8" r="3.5"></circle>
-                            <path class="nv-profile-shoulders" data-part d="M5.3 20c.8-4 3-6 6.7-6s5.9 2 6.7 6"></path>
-                        </svg>
-                    </span>
-                    <span class="nav-label">Профиль</span>
-                </span>
+                <span class="nav-pill"><span class="nav-icon" aria-hidden="true"><i data-lucide="user-round"></i></span><span class="nav-label">Профиль</span></span>
             </button>
         </nav>
 
