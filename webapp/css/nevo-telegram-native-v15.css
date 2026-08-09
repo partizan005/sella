@@ -61,7 +61,7 @@ html[data-nevo-theme="dark"],
 body.theme-dark-premium,
 body.admin-theme-dark,
 body.superadmin-theme-dark {
-    --nv-bg: var(--tg-theme-secondary-bg-color, #000000);
+    --nv-bg: #18181a;
     --nv-surface: var(--tg-theme-bg-color, #1c1c1e);
     --nv-surface-soft: #2c2c2e;
     --nv-surface-strong: #3a3a3c;

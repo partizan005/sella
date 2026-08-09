@@ -5,11 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, minimum-scale=1, user-scalable=no">
     <title>Nevo</title>
     <meta name="theme-color" content="#f4f6fb" id="nevoThemeColorMeta">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <script async src="https://telegram.org/js/telegram-web-app.js"></script>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
 <script id="nevo-legacy-polyfills">
 /* NEVO compatibility floor for older Telegram mobile WebViews. */
@@ -375,7 +371,7 @@
 </script>
 
     <style id="nevo-local-splash-style">
-        #nevoBootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8f9ff 0%,#eef0fb 52%,#f8f7ff 100%);transition:opacity .3s ease,visibility .3s ease;font-family:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+        #nevoBootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8f9ff 0%,#eef0fb 52%,#f8f7ff 100%);transition:opacity .3s ease,visibility .3s ease;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif}
         #nevoBootSplash.nevo-splash-hide{opacity:0;visibility:hidden;pointer-events:none}
         .nevo-splash-card{display:flex;flex-direction:column;align-items:center;gap:13px;transform:translateY(-4vh)}
         .nevo-splash-mark{width:82px;height:82px;border-radius:28px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#696be8,#4f50ce);box-shadow:0 22px 50px rgba(79,80,206,.25),inset 0 1px 0 rgba(255,255,255,.4)}
@@ -387,10 +383,10 @@
         @keyframes nevoSplashMove{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
         html[data-nevo-theme="dark"] #nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}html[data-nevo-theme="dark"] .nevo-splash-name{color:#fff}html[data-nevo-theme="dark"] .nevo-splash-sub{color:#858aa4}
     </style>
-    <link rel="stylesheet" href="./css/nevo-telegram-native-v15.css?v=15.2.0">
-    <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.8.0">
+    <link rel="stylesheet" href="./css/nevo-telegram-native-v15.css?v=15.9.0">
+    <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.9.0">
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.8-reference-orders">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.9-final-ui-system">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -442,17 +438,17 @@
                 <div id="shopBannerStats" class="nv-shop-banner-stats" style="display:none;">
                     <div class="nv-shop-banner-stat-row">
                         <div id="shopStatRating" class="nv-shop-banner-stat" style="display:none;">
-                            <div id="shopStatRatingValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
+                            <div id="shopStatRatingValue" style="font-family:var(--nv-font);font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
                             <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">Рейтинг</div>
                         </div>
                         <div id="shopStatReviewsDivider" class="nv-shop-banner-stat-divider" style="display:none;"></div>
                         <div id="shopStatReviews" class="nv-shop-banner-stat" style="display:none;">
-                            <div id="shopStatReviewsValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
+                            <div id="shopStatReviewsValue" style="font-family:var(--nv-font);font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
                             <div id="shopStatReviewsLabel" style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">Отзывов</div>
                         </div>
                         <div class="nv-shop-banner-stat-divider"></div>
                         <div id="shopStatSince" class="nv-shop-banner-stat">
-                            <div id="shopStatSinceValue" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
+                            <div id="shopStatSinceValue" style="font-family:var(--nv-font);font-weight:800;font-size:20px;color:var(--text);line-height:1.1;"></div>
                             <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;letter-spacing:0.02em;">На платформе</div>
                         </div>
                     </div>
@@ -1569,11 +1565,32 @@
         </div>
 
         <nav class="nevo-ref-tabbar" id="bottomNav" aria-label="Основная навигация">
-    <button class="nevo-ref-tabbar-item" data-nav="home" type="button" onclick="goHome()" aria-label="Главная"><span class="nevo-ref-tabbar-icon"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span><span>Главная</span></button>
-    <button class="nevo-ref-tabbar-item" data-nav="catalog" type="button" onclick="openCatalog()" aria-label="Каталог"><span class="nevo-ref-tabbar-icon"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><span>Каталог</span></button>
-    <button class="nevo-ref-tabbar-item" data-nav="cart" type="button" onclick="openCart()" aria-label="Корзина"><span class="nevo-ref-tabbar-icon"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 8H7"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="nevo-ref-tabbar-badge" id="cartBadge" hidden>0</span></span><span>Корзина</span></button>
-    <button class="nevo-ref-tabbar-item" data-nav="orders" type="button" onclick="openOrders()" aria-label="Заказы"><span class="nevo-ref-tabbar-icon"><svg viewBox="0 0 24 24"><path d="M7 3h10a2 2 0 0 1 2 2v16l-3-2-4 2-4-2-3 2V5a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6"/></svg></span><span>Заказы</span></button>
-    <button class="nevo-ref-tabbar-item" data-nav="profile" type="button" onclick="openProfile()" aria-label="Профиль"><span class="nevo-ref-tabbar-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/></svg></span><span>Профиль</span></button>
+    <button class="nevo-ref-tabbar-item" data-nav="home" type="button" onclick="goHome()" aria-label="Главная">
+        <span class="nevo-ref-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28"><path d="M3.8 13.1 14 4.4l10.2 8.7"/><path d="M6.3 11.8v11.1h5.1v-6.8h5.2v6.8h5.1V11.8"/></svg>
+        </span><span>Главная</span>
+    </button>
+    <button class="nevo-ref-tabbar-item" data-nav="catalog" type="button" onclick="openCatalog()" aria-label="Каталог">
+        <span class="nevo-ref-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28"><rect x="4.3" y="4.3" width="7.2" height="7.2" rx="2.1"/><rect x="16.5" y="4.3" width="7.2" height="7.2" rx="2.1"/><rect x="4.3" y="16.5" width="7.2" height="7.2" rx="2.1"/><rect x="16.5" y="16.5" width="7.2" height="7.2" rx="2.1"/></svg>
+        </span><span>Каталог</span>
+    </button>
+    <button class="nevo-ref-tabbar-item" data-nav="cart" type="button" onclick="openCart()" aria-label="Корзина">
+        <span class="nevo-ref-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28"><path d="M3.7 5.2h2.6l2.2 11.1a2.4 2.4 0 0 0 2.4 1.9h8.8a2.4 2.4 0 0 0 2.3-1.8l1.4-7.1H7.1"/><circle cx="11.1" cy="22.6" r="1.5"/><circle cx="20.6" cy="22.6" r="1.5"/></svg>
+            <span class="nevo-ref-tabbar-badge" id="cartBadge" hidden>0</span>
+        </span><span>Корзина</span>
+    </button>
+    <button class="nevo-ref-tabbar-item" data-nav="orders" type="button" onclick="openOrders()" aria-label="Заказы">
+        <span class="nevo-ref-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28"><path d="M7.2 3.8h13.6a2 2 0 0 1 2 2v18.4l-4-2.6-4.8 2.6-4.8-2.6-4 2.6V5.8a2 2 0 0 1 2-2Z"/><path d="M9.5 10h9M9.5 14.3h9"/></svg>
+        </span><span>Заказы</span>
+    </button>
+    <button class="nevo-ref-tabbar-item" data-nav="profile" type="button" onclick="openProfile()" aria-label="Профиль">
+        <span class="nevo-ref-tabbar-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28"><circle cx="14" cy="8.7" r="4.1"/><path d="M5.5 24.1a8.5 8.5 0 0 1 17 0"/></svg>
+        </span><span>Профиль</span>
+    </button>
 </nav>
 
     <script src="./js/config.js?v=3C.34.0"></script>
@@ -1583,7 +1600,7 @@
 <script src="./js/runtime-stability.js?v=3C.34.0"></script>
 <script src="./js/nevo-icons.js?v=3C.34.0"></script>
 <script src="./js/storage-migrations.js?v=3C.34.0"></script>
-<script src="./js/marketplace-app.js?v=3C.34.0-ui15.8.0"></script>
+<script src="./js/marketplace-app.js?v=3C.34.0-ui15.9.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

@@ -447,3 +447,350 @@ body.theme-dark-premium #ordersPage.nevo-ref-orders-page {
         font-size: 10.5px;
     }
 }
+
+/* ============================================================
+   NEVO Stage 15.9B — Final Telegram-native shared UI system
+   Single late owner for shared buyer surfaces.
+   ============================================================ */
+
+:root,
+html[data-nevo-theme="light"],
+body.theme-neutral {
+    --nevo-system-bg: #f2f2f7;
+    --nevo-system-surface: #ffffff;
+    --nevo-system-surface-2: #f7f7fa;
+    --nevo-system-surface-3: #e9e9ee;
+    --nevo-system-text: #111111;
+    --nevo-system-text-2: #8e8e93;
+    --nevo-system-line: rgba(60,60,67,.16);
+    --nevo-system-blue: #007aff;
+    --nevo-system-blue-soft: rgba(0,122,255,.11);
+    --nevo-system-green: #34c759;
+    --nevo-system-orange: #ff9500;
+    --nevo-system-red: #ff3b30;
+    --nevo-system-purple: #af52de;
+    --nevo-system-tabbar: rgba(255,255,255,.985);
+
+    --nv-bg: var(--nevo-system-bg);
+    --nv-surface: var(--nevo-system-surface);
+    --nv-surface-soft: var(--nevo-system-surface-2);
+    --nv-surface-strong: var(--nevo-system-surface-3);
+    --nv-text: var(--nevo-system-text);
+    --nv-text-secondary: var(--nevo-system-text-2);
+    --nv-border: var(--nevo-system-line);
+    --nv-separator: var(--nevo-system-line);
+    --nv-accent: var(--nevo-system-blue);
+    --bg: var(--nevo-system-bg);
+    --bg-secondary: var(--nevo-system-bg);
+    --surface: var(--nevo-system-surface);
+    --surface-2: var(--nevo-system-surface-2);
+    --card-bg: var(--nevo-system-surface);
+    --card-border: var(--nevo-system-line);
+    --text: var(--nevo-system-text);
+    --text-secondary: var(--nevo-system-text-2);
+    --border: var(--nevo-system-line);
+    --accent: var(--nevo-system-blue);
+}
+
+html[data-nevo-theme="dark"],
+body.theme-dark-premium {
+    --nevo-system-bg: #18181a;
+    --nevo-system-surface: #232325;
+    --nevo-system-surface-2: #2c2c2e;
+    --nevo-system-surface-3: #3a3a3c;
+    --nevo-system-text: #f5f5f7;
+    --nevo-system-text-2: #98989d;
+    --nevo-system-line: rgba(84,84,88,.46);
+    --nevo-system-blue: #0a84ff;
+    --nevo-system-blue-soft: rgba(10,132,255,.16);
+    --nevo-system-green: #30d158;
+    --nevo-system-orange: #ff9f0a;
+    --nevo-system-red: #ff453a;
+    --nevo-system-purple: #bf5af2;
+    --nevo-system-tabbar: rgba(28,28,30,.985);
+
+    --nv-bg: var(--nevo-system-bg);
+    --nv-surface: var(--nevo-system-surface);
+    --nv-surface-soft: var(--nevo-system-surface-2);
+    --nv-surface-strong: var(--nevo-system-surface-3);
+    --nv-text: var(--nevo-system-text);
+    --nv-text-secondary: var(--nevo-system-text-2);
+    --nv-border: var(--nevo-system-line);
+    --nv-separator: var(--nevo-system-line);
+    --nv-accent: var(--nevo-system-blue);
+    --bg: var(--nevo-system-bg);
+    --bg-secondary: var(--nevo-system-bg);
+    --surface: var(--nevo-system-surface);
+    --surface-2: var(--nevo-system-surface-2);
+    --card-bg: var(--nevo-system-surface);
+    --card-border: var(--nevo-system-line);
+    --text: var(--nevo-system-text);
+    --text-secondary: var(--nevo-system-text-2);
+    --border: var(--nevo-system-line);
+    --accent: var(--nevo-system-blue);
+}
+
+html,
+body,
+body.nevo-native-app,
+body.nevo-native-app button,
+body.nevo-native-app input,
+body.nevo-native-app textarea,
+body.nevo-native-app select {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+                 "Segoe UI", Roboto, Arial, sans-serif !important;
+}
+
+body.nevo-native-app,
+body.nevo-native-app #app,
+body.nevo-native-app .page-content {
+    background: var(--nevo-system-bg) !important;
+    color: var(--nevo-system-text) !important;
+}
+
+body.nevo-native-app .home-page,
+body.nevo-native-app .nv-catalog-hub,
+body.nevo-native-app .native-catalog-page,
+body.nevo-native-app .nv-cart-page,
+body.nevo-native-app .nv-checkout-page,
+body.nevo-native-app .nv-product-page,
+body.nevo-native-app .nv-returns-page,
+body.nevo-native-app .nevo-ref-page,
+body.nevo-native-app .nevo-ref-orders-page {
+    background: var(--nevo-system-bg) !important;
+    color: var(--nevo-system-text) !important;
+}
+
+body.nevo-native-app .home-category-item,
+body.nevo-native-app .home-category-panel,
+body.nevo-native-app .nv-catalog-quick-list,
+body.nevo-native-app .nv-cart-summary,
+body.nevo-native-app .cart-shop,
+body.nevo-native-app .product-seller-contact,
+body.nevo-native-app .product-description-card,
+body.nevo-native-app .nv-product-options,
+body.nevo-native-app .product-info-tabs,
+body.nevo-native-app .nv-returns-card,
+body.nevo-native-app .nv-order-card,
+body.nevo-native-app .nv-orders-empty,
+body.nevo-native-app .order-history-error {
+    background: var(--nevo-system-surface) !important;
+    color: var(--nevo-system-text) !important;
+    border-color: var(--nevo-system-line) !important;
+    box-shadow: none !important;
+}
+
+html[data-nevo-theme="dark"] body.nevo-native-app .product-detail-info,
+html[data-nevo-theme="dark"] body.nevo-native-app .nv-cart-content,
+html[data-nevo-theme="dark"] body.nevo-native-app .nv-orders-content,
+html[data-nevo-theme="dark"] body.nevo-native-app .nv-returns-content {
+    background: var(--nevo-system-bg) !important;
+}
+
+#bottomNav.nevo-ref-tabbar {
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+    grid-template-columns: repeat(5, minmax(0,1fr)) !important;
+    padding: 5px 3px calc(5px + env(safe-area-inset-bottom, 0px)) !important;
+    border-top: .5px solid var(--nevo-system-line) !important;
+    background: var(--nevo-system-tabbar) !important;
+    color: var(--nevo-system-text-2) !important;
+    overflow: hidden !important;
+    transform: none !important;
+    box-shadow: none !important;
+}
+.nevo-ref-tabbar-item {
+    min-height: 53px !important;
+    gap: 1px !important;
+    color: var(--nevo-system-text-2) !important;
+}
+.nevo-ref-tabbar-item.active {
+    color: var(--nevo-system-blue) !important;
+}
+.nevo-ref-tabbar-icon {
+    width: 31px !important;
+    height: 29px !important;
+}
+.nevo-ref-tabbar-icon > svg {
+    width: 27px !important;
+    height: 27px !important;
+    stroke-width: 1.9 !important;
+}
+.nevo-ref-tabbar-item > span:last-child {
+    font-size: 10px !important;
+    line-height: 12px !important;
+    font-weight: 500 !important;
+}
+.nevo-ref-tabbar-badge {
+    top: -4px !important;
+    right: -9px !important;
+    min-width: 18px !important;
+    height: 18px !important;
+    font-size: 9px !important;
+    background: var(--nevo-system-blue) !important;
+    border-color: var(--nevo-system-tabbar) !important;
+}
+
+.nevo-ref-icon-tile {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+}
+.nevo-ref-icon-tile svg {
+    width: 22px !important;
+    height: 22px !important;
+    stroke-width: 1.8 !important;
+}
+.nevo-ref-line-icon {
+    width: 28px !important;
+    height: 28px !important;
+}
+.nevo-ref-line-icon svg {
+    width: 22px !important;
+    height: 22px !important;
+    stroke-width: 1.8 !important;
+}
+.nevo-ref-state-icon {
+    width: 34px !important;
+    height: 31px !important;
+}
+.nevo-ref-state-icon > svg {
+    width: 26px !important;
+    height: 26px !important;
+    stroke-width: 1.8 !important;
+}
+
+.nevo-ref-card,
+.nevo-ref-seller-card {
+    background: var(--nevo-system-surface) !important;
+    border-color: var(--nevo-system-line) !important;
+    color: var(--nevo-system-text) !important;
+}
+.nevo-ref-seller-entry > button {
+    background: var(--nevo-system-blue-soft) !important;
+    border-color: rgba(10,132,255,.20) !important;
+}
+
+.nevo-ref-seller-hero {
+    background: linear-gradient(135deg,#4d93f5 0%,#3d85ed 55%,#3378df 100%) !important;
+}
+.nevo-ref-seller-metrics {
+    border-top: 0 !important;
+}
+.nevo-ref-seller-metrics > button + button {
+    border-left: 0 !important;
+}
+.nevo-ref-open-shop > span {
+    transform: translateY(1px) !important;
+}
+
+.theme-appearance-overlay,
+.nevo-ref-order-filter-overlay,
+.share-sheet-overlay,
+.all-categories-overlay,
+.notification-overlay {
+    background: rgba(0,0,0,.34) !important;
+}
+.theme-appearance-sheet,
+.nevo-ref-order-filter-sheet,
+.share-sheet,
+.all-categories-sheet,
+.notification-panel {
+    background: var(--nevo-system-surface) !important;
+    color: var(--nevo-system-text) !important;
+    border-color: var(--nevo-system-line) !important;
+    border-radius: 18px 18px 0 0 !important;
+    box-shadow: 0 -12px 34px rgba(0,0,0,.18) !important;
+}
+.theme-appearance-handle,
+.nevo-ref-sheet-handle,
+.share-sheet-handle,
+.all-categories-handle,
+.notification-handle {
+    background: rgba(142,142,147,.42) !important;
+}
+.theme-appearance-option {
+    min-height: 58px !important;
+    background: transparent !important;
+    color: var(--nevo-system-text) !important;
+}
+.theme-appearance-option + .theme-appearance-option::before {
+    background: var(--nevo-system-line) !important;
+}
+.theme-appearance-option-copy strong {
+    color: var(--nevo-system-text) !important;
+    font-size: 15px !important;
+    font-weight: 550 !important;
+}
+.theme-appearance-option-copy small {
+    color: var(--nevo-system-text-2) !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+}
+.theme-appearance-check {
+    border-color: var(--nevo-system-text-2) !important;
+}
+.theme-appearance-option.is-active .theme-appearance-check {
+    background: var(--nevo-system-blue) !important;
+    border-color: var(--nevo-system-blue) !important;
+}
+
+.nevo-ref-orders-page .nv-order-card,
+.nevo-ref-orders-page .nv-suborder,
+.nevo-ref-orders-page .nv-order-items,
+.nevo-ref-orders-page .nv-order-meta,
+.nevo-ref-orders-page .nv-order-card-total {
+    background: transparent !important;
+    color: var(--nevo-system-text) !important;
+}
+.nevo-ref-orders-page .nv-order-repeat,
+.nevo-ref-orders-page .nv-order-review-action {
+    background: var(--nevo-system-blue-soft) !important;
+    color: var(--nevo-system-blue) !important;
+    border: .5px solid rgba(10,132,255,.24) !important;
+}
+.nevo-ref-orders-page .nv-order-contact {
+    background: var(--nevo-system-surface-2) !important;
+    color: var(--nevo-system-text) !important;
+    border: .5px solid var(--nevo-system-line) !important;
+}
+
+body.nevo-native-app .nv-flow-title-row h1,
+body.nevo-native-app .nv-catalog-hub-header h1,
+body.nevo-native-app .native-catalog-heading h1,
+body.nevo-native-app .nevo-ref-orders-header h1 {
+    font-weight: 650 !important;
+    letter-spacing: -.3px !important;
+}
+body.nevo-native-app .home-section-title,
+body.nevo-native-app .home-categories-title,
+body.nevo-native-app .nv-catalog-hub-section-head h2,
+body.nevo-native-app .nevo-ref-section-title {
+    font-weight: 600 !important;
+}
+
+body.nevo-native-app button:focus {
+    outline: none !important;
+}
+body.nevo-native-app button:focus-visible {
+    outline: 2px solid rgba(10,132,255,.45) !important;
+    outline-offset: -2px !important;
+}
+
+@media (max-width: 390px) {
+    #bottomNav.nevo-ref-tabbar {
+        grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    }
+    .nevo-ref-tabbar-icon > svg {
+        width: 26px !important;
+        height: 26px !important;
+    }
+    .nevo-ref-tabbar-item > span:last-child {
+        font-size: 9.5px !important;
+    }
+}

@@ -2959,7 +2959,7 @@ function applyTheme(themeOrMode) {
     document.body.setAttribute('data-nevo-theme-mode', mode);
     const metaThemeColor = document.getElementById('nevoThemeColorMeta');
     if (metaThemeColor)
-        metaThemeColor.setAttribute('content', resolvedMode === 'dark' ? '#0d131d' : '#f4f6fb');
+        metaThemeColor.setAttribute('content', resolvedMode === 'dark' ? '#18181a' : '#f2f2f7');
     syncTelegramThemeChrome(resolvedMode);
     updateThemeAppearanceUI(mode, resolvedTheme);
 }
@@ -3232,24 +3232,75 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', () => scheduleMarketplaceRecovery('pageshow'));
 window.addEventListener('focus', () => scheduleMarketplaceRecovery('focus'));
 function openMenu() {
-    const visiblePage = ['homePage', 'clothesPage', 'beautyPage', 'productPage', 'cartPage', 'orderPage']
-        .find(id => { var _a; return ((_a = document.getElementById(id)) === null || _a === void 0 ? void 0 : _a.style.display) === 'block'; });
-    const closeText = visiblePage === 'homePage' ? 'Закрыть' : 'Назад';
-    window.Telegram.WebApp.showPopup({
-        title: 'Nevo',
-        message: 'Меню приложения',
+    const webApp = getMarketplaceWebApp();
+    const visiblePage = [
+        'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
+        'accessoriesPage', 'perfumePage', 'productPage', 'cartPage', 'ordersPage',
+        'profilePage', 'sellerWorkspacePage', 'orderPage'
+    ].find(id => {
+        const node = document.getElementById(id);
+        return node && node.style.display === 'block';
+    });
+
+    if (!webApp || typeof webApp.showPopup !== 'function') {
+        showToast('Меню доступно внутри Telegram');
+        return;
+    }
+
+    const closeText = visiblePage === 'homePage' ? 'Закрыть NEVO' : 'Назад';
+    webApp.showPopup({
+        title: 'NEVO',
+        message: 'Действия',
         buttons: [
-            { id: 'share', type: 'default', text: '🔗 Поделиться' },
-            { id: 'refresh', type: 'default', text: '🔄 Обновить' },
-            { id: 'support', type: 'default', text: '💬 Связаться с магазином' },
+            { id: 'share', type: 'default', text: 'Поделиться' },
+            { id: 'refresh', type: 'default', text: 'Обновить' },
+            { id: 'support', type: 'default', text: 'Поддержка' },
             { id: 'close', type: 'cancel', text: closeText }
         ]
-    }, (btnId) => {
-        if (btnId === 'refresh')
+    }, btnId => {
+        if (btnId === 'share') {
+            if (visiblePage === 'productPage' && typeof shareProduct === 'function') {
+                shareProduct();
+                return;
+            }
+            if (window._shopSlug && typeof shareShop === 'function') {
+                shareShop();
+                return;
+            }
+            if (navigator.share) {
+                navigator.share({
+                    title: 'NEVO',
+                    text: 'NEVO — marketplace внутри Telegram',
+                    url: window.location.href
+                }).catch(() => {});
+                return;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(window.location.href)
+                    .then(() => showToast('Ссылка скопирована'))
+                    .catch(() => showToast('Не удалось скопировать ссылку'));
+            }
+            return;
+        }
+
+        if (btnId === 'refresh') {
             location.reload();
+            return;
+        }
+
+        if (btnId === 'support') {
+            try {
+                webApp.openTelegramLink('https://t.me/nevo_app_bot');
+            }
+            catch (_) {
+                window.location.href = 'https://t.me/nevo_app_bot';
+            }
+            return;
+        }
+
         if (btnId === 'close') {
             if (visiblePage === 'homePage') {
-                window.Telegram.WebApp.close();
+                webApp.close();
             }
             else {
                 goBack();
