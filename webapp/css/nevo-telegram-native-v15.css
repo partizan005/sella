@@ -2491,3 +2491,619 @@ body.theme-dark-premium .nv-context-cart {
         line-height: 12.5px !important;
     }
 }
+
+/* ============================================================
+   Stage 15.6 — Final Canonical Reference Lock
+   Canonical source: approved Buyer / Seller / Orders triptych
+   This is the final visual contract for NEVO.
+   ============================================================ */
+
+:root {
+    --nevo-final-bg: #F2F2F7;
+    --nevo-final-surface: #FFFFFF;
+    --nevo-final-text: #000000;
+    --nevo-final-secondary: #8E8E93;
+    --nevo-final-tertiary: #C7C7CC;
+    --nevo-final-separator: rgba(60, 60, 67, .18);
+
+    --nevo-final-blue: #007AFF;
+    --nevo-final-green: #34C759;
+    --nevo-final-orange: #FF9500;
+    --nevo-final-red: #FF3B30;
+    --nevo-final-purple: #AF52DE;
+
+    --nevo-final-page-x: 14px;
+    --nevo-final-section-gap: 12px;
+    --nevo-final-card-radius: 12px;
+    --nevo-final-hero-radius: 16px;
+    --nevo-final-icon-box: 34px;
+    --nevo-final-row-h: 50px;
+}
+
+body.nevo-native-app,
+#app,
+.page-content,
+#profilePage,
+#sellerWorkspacePage,
+.nv-orders-page,
+.nv-catalog-hub {
+    background: var(--nevo-final-bg) !important;
+    color: var(--nevo-final-text) !important;
+}
+
+body.nevo-native-app,
+body.nevo-native-app button,
+body.nevo-native-app input,
+body.nevo-native-app textarea,
+body.nevo-native-app select {
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "SF Pro Text",
+        "SF Pro Display",
+        "Inter",
+        "Segoe UI",
+        sans-serif !important;
+    letter-spacing: 0 !important;
+}
+
+.header {
+    background: rgba(255,255,255,.985) !important;
+    border-bottom: .5px solid var(--nevo-final-separator) !important;
+    box-shadow: none !important;
+}
+
+#profilePage {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding: 12px var(--nevo-final-page-x) calc(76px + env(safe-area-inset-bottom)) !important;
+    scroll-margin-top: 0 !important;
+}
+
+#profilePage > .profile-v2-identity {
+    min-height: 68px !important;
+    margin: 0 0 10px !important;
+    padding: 4px 6px !important;
+    align-items: center !important;
+}
+
+#profilePage > .profile-v2-identity > .profile-v2-identity-main {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+#profilePage > .profile-v2-identity .profile-avatar {
+    width: 56px !important;
+    height: 56px !important;
+    flex: 0 0 56px !important;
+    margin: 0 !important;
+}
+
+#profilePage > .profile-v2-identity .profile-v2-identity-copy {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 1px !important;
+    margin: 0 !important;
+}
+
+#profilePage .profile-v2-name {
+    font-size: 17px !important;
+    line-height: 21px !important;
+    font-weight: 600 !important;
+    color: var(--nevo-final-text) !important;
+}
+
+#profilePage .profile-v2-username {
+    margin-top: 1px !important;
+    font-size: 12.5px !important;
+    line-height: 16px !important;
+    font-weight: 400 !important;
+    color: var(--nevo-final-secondary) !important;
+}
+
+#profilePage .profile-v2-eyebrow {
+    margin-top: 3px !important;
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+    font-weight: 500 !important;
+    color: var(--nevo-final-blue) !important;
+}
+
+.profile-v2-quick-card,
+.profile-v2-notification-row,
+.profile-v2-list-card {
+    border: .5px solid var(--nevo-final-separator) !important;
+    border-radius: var(--nevo-final-card-radius) !important;
+    background: var(--nevo-final-surface) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.profile-v2-quick-grid {
+    gap: 8px !important;
+    margin-bottom: 10px !important;
+}
+
+.profile-v2-quick-card {
+    min-height: 64px !important;
+    padding: 9px 11px !important;
+}
+
+.profile-v2-notification-row {
+    min-height: 56px !important;
+    padding: 8px 11px !important;
+    margin-top: 10px !important;
+}
+
+.profile-v2-row {
+    min-height: var(--nevo-final-row-h) !important;
+    padding: 7px 11px !important;
+}
+
+.profile-v2-row + .profile-v2-row {
+    border-top: .5px solid var(--nevo-final-separator) !important;
+}
+
+.profile-v2-section-label {
+    margin: 16px 8px 6px !important;
+    color: var(--nevo-final-secondary) !important;
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+    font-weight: 400 !important;
+    text-transform: none !important;
+}
+
+.profile-v2-quick-copy strong,
+.profile-v2-row-copy strong,
+.profile-v2-notification-copy strong {
+    color: var(--nevo-final-text) !important;
+    font-size: 14px !important;
+    line-height: 18px !important;
+    font-weight: 500 !important;
+}
+
+.profile-v2-quick-copy small,
+.profile-v2-row-copy small,
+.profile-v2-notification-copy small {
+    color: var(--nevo-final-secondary) !important;
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+    font-weight: 400 !important;
+}
+
+.profile-v2-row-arrow {
+    color: var(--nevo-final-tertiary) !important;
+    font-size: 22px !important;
+    font-weight: 300 !important;
+}
+
+.profile-seller-entry {
+    margin-top: 10px !important;
+}
+
+.profile-seller-entry .profile-v2-list-card {
+    background: rgba(0,122,255,.055) !important;
+    border-color: rgba(0,122,255,.13) !important;
+}
+
+.profile-seller-entry .profile-v2-row {
+    min-height: 56px !important;
+}
+
+.profile-v2-row-icon,
+.profile-v2-quick-icon,
+.profile-v2-notification-icon,
+.seller-reference-icon,
+.seller-profile-primary-icon,
+.nv-semantic-icon {
+    width: var(--nevo-final-icon-box) !important;
+    height: var(--nevo-final-icon-box) !important;
+    flex: 0 0 var(--nevo-final-icon-box) !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-row-icon svg,
+.profile-v2-quick-icon svg,
+.profile-v2-notification-icon svg,
+.seller-reference-icon svg,
+.seller-profile-primary-icon svg,
+.nv-semantic-icon svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke-width: 1.85 !important;
+}
+
+.nv-semantic-blue,
+.profile-v2-quick-icon-orders {
+    background: rgba(0,122,255,.105) !important;
+    color: var(--nevo-final-blue) !important;
+}
+
+.nv-semantic-red,
+.profile-v2-quick-icon-favorites {
+    background: rgba(255,59,48,.10) !important;
+    color: var(--nevo-final-red) !important;
+}
+
+.nv-semantic-orange {
+    background: rgba(255,149,0,.105) !important;
+    color: var(--nevo-final-orange) !important;
+}
+
+.nv-semantic-purple {
+    background: rgba(175,82,222,.10) !important;
+    color: var(--nevo-final-purple) !important;
+}
+
+.nv-semantic-green {
+    background: rgba(52,199,89,.10) !important;
+    color: var(--nevo-final-green) !important;
+}
+
+#sellerWorkspacePage {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 100% !important;
+    padding: 10px var(--nevo-final-page-x) calc(76px + env(safe-area-inset-bottom)) !important;
+    background: var(--nevo-final-bg) !important;
+}
+
+.seller-reference-shell {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+.seller-reference-hero {
+    box-sizing: border-box !important;
+    min-height: 172px !important;
+    padding: 13px 13px 12px !important;
+    border-radius: var(--nevo-final-hero-radius) !important;
+    background: linear-gradient(135deg, #0A84FF 0%, #007AFF 58%, #1473DA 100%) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+
+.seller-reference-top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 10px !important;
+}
+
+.seller-reference-hero .seller-profile-hero-main {
+    display: grid !important;
+    grid-template-columns: 54px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding-right: 0 !important;
+    min-width: 0 !important;
+}
+
+.seller-reference-hero .seller-profile-logo {
+    width: 54px !important;
+    height: 54px !important;
+    flex: 0 0 54px !important;
+    border: 1.5px solid rgba(255,255,255,.92) !important;
+}
+
+.seller-reference-hero .seller-profile-identity {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+
+.seller-reference-hero .seller-profile-identity h2 {
+    width: 100% !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    color: #fff !important;
+    font-size: 17px !important;
+    line-height: 21px !important;
+    font-weight: 600 !important;
+}
+
+.seller-reference-hero .seller-profile-identity p {
+    width: 100% !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    color: rgba(255,255,255,.86) !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    font-weight: 400 !important;
+}
+
+.seller-reference-hero .seller-profile-eyebrow {
+    display: inline-flex !important;
+    width: fit-content !important;
+    min-height: 21px !important;
+    align-items: center !important;
+    margin-top: 4px !important;
+    padding: 2px 8px !important;
+    border-radius: 999px !important;
+    color: #fff !important;
+    background: var(--nevo-final-green) !important;
+    border: 0 !important;
+    font-size: 10.5px !important;
+    line-height: 15px !important;
+    font-weight: 500 !important;
+}
+
+.seller-reference-top-actions {
+    display: grid !important;
+    grid-template-columns: auto 34px !important;
+    gap: 7px !important;
+    align-items: start !important;
+}
+
+.seller-reference-open-shop,
+.seller-reference-hero .seller-profile-settings {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 9px !important;
+    border: .5px solid rgba(255,255,255,.24) !important;
+    color: #fff !important;
+    background: rgba(255,255,255,.15) !important;
+    box-shadow:
+        inset 0 .5px 0 rgba(255,255,255,.22),
+        0 1px 4px rgba(0,40,120,.08) !important;
+}
+
+.seller-reference-open-shop {
+    max-width: 150px !important;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+    line-height: 14px !important;
+    font-weight: 500 !important;
+    white-space: nowrap !important;
+}
+
+.seller-reference-hero .seller-profile-settings {
+    width: 34px !important;
+    padding: 0 !important;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .seller-reference-open-shop,
+    .seller-reference-hero .seller-profile-settings {
+        background: rgba(255,255,255,.13) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(1.10) !important;
+        backdrop-filter: blur(12px) saturate(1.10) !important;
+    }
+}
+
+.seller-reference-metrics {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    margin-top: 14px !important;
+    padding-top: 10px !important;
+    border-top: .5px solid rgba(255,255,255,.22) !important;
+}
+
+.seller-reference-metrics .seller-profile-metric {
+    min-height: 46px !important;
+    padding: 2px 5px !important;
+    text-align: center !important;
+}
+
+.seller-reference-metrics .seller-profile-metric + .seller-profile-metric {
+    border-left: .5px solid rgba(255,255,255,.23) !important;
+}
+
+.seller-reference-metrics .seller-profile-metric span {
+    color: rgba(255,255,255,.76) !important;
+    font-size: 9.5px !important;
+    line-height: 12px !important;
+    font-weight: 400 !important;
+    text-transform: none !important;
+}
+
+.seller-reference-metrics .seller-profile-metric strong {
+    margin-top: 3px !important;
+    color: #fff !important;
+    font-size: 15px !important;
+    line-height: 19px !important;
+    font-weight: 600 !important;
+}
+
+.seller-reference-section-title {
+    margin: 16px 4px 7px !important;
+    color: var(--nevo-final-text) !important;
+    font-size: 15.5px !important;
+    line-height: 20px !important;
+    font-weight: 600 !important;
+}
+
+.seller-reference-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+}
+
+.seller-reference-card {
+    box-sizing: border-box !important;
+    min-height: 64px !important;
+    grid-template-columns: 34px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 9px !important;
+    border: .5px solid var(--nevo-final-separator) !important;
+    border-radius: var(--nevo-final-card-radius) !important;
+    background: var(--nevo-final-surface) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.seller-reference-copy {
+    min-width: 0 !important;
+}
+
+.seller-reference-copy strong {
+    color: var(--nevo-final-text) !important;
+    font-size: 13.5px !important;
+    line-height: 17px !important;
+    font-weight: 500 !important;
+}
+
+.seller-reference-copy small {
+    margin-top: 2px !important;
+    color: var(--nevo-final-secondary) !important;
+    font-size: 10.5px !important;
+    line-height: 13.5px !important;
+    font-weight: 400 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+}
+
+.seller-reference-arrow {
+    color: var(--nevo-final-tertiary) !important;
+    font-size: 19px !important;
+    font-weight: 300 !important;
+}
+
+.bottom-nav.nv-bottom-nav {
+    box-sizing: border-box !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    min-height: calc(58px + env(safe-area-inset-bottom)) !important;
+    height: calc(58px + env(safe-area-inset-bottom)) !important;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)) !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-top: .5px solid var(--nevo-final-separator) !important;
+    background: rgba(255,255,255,.985) !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item,
+.bottom-nav.nv-bottom-nav .nav-pill {
+    min-width: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-icon {
+    width: 22px !important;
+    height: 22px !important;
+    color: var(--nevo-final-secondary) !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-icon svg {
+    width: 22px !important;
+    height: 22px !important;
+    stroke-width: 1.8 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-label {
+    margin-top: 2px !important;
+    color: var(--nevo-final-secondary) !important;
+    font-size: 9px !important;
+    line-height: 11px !important;
+    font-weight: 400 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-icon,
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-label {
+    color: var(--nevo-final-blue) !important;
+}
+
+.nv-context-cart {
+    left: var(--nevo-final-page-x) !important;
+    right: var(--nevo-final-page-x) !important;
+    bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+    min-height: 44px !important;
+    padding: 6px 9px !important;
+    border: .5px solid rgba(60,60,67,.16) !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,.96) !important;
+    box-shadow:
+        0 7px 24px rgba(0,0,0,.10),
+        inset 0 .5px 0 rgba(255,255,255,.70) !important;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .nv-context-cart {
+        background: rgba(255,255,255,.78) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(1.14) !important;
+        backdrop-filter: blur(18px) saturate(1.14) !important;
+    }
+}
+
+#profilePage,
+#sellerWorkspacePage {
+    overflow: visible !important;
+}
+
+@media (max-width: 390px) {
+    :root {
+        --nevo-final-page-x: 12px;
+    }
+
+    .seller-reference-hero {
+        min-height: 168px !important;
+    }
+
+    .seller-reference-open-shop {
+        max-width: 132px !important;
+        padding: 0 8px !important;
+        font-size: 10.5px !important;
+    }
+
+    .seller-reference-copy strong {
+        font-size: 13px !important;
+    }
+
+    .seller-reference-copy small {
+        font-size: 10px !important;
+        line-height: 13px !important;
+    }
+}
+
+html[data-nevo-theme="dark"],
+html[data-nevo-theme="dark"] body.nevo-native-app {
+    --nevo-final-bg: #1C1C1E;
+    --nevo-final-surface: #2C2C2E;
+    --nevo-final-text: #FFFFFF;
+    --nevo-final-secondary: #98989D;
+    --nevo-final-tertiary: #636366;
+    --nevo-final-separator: rgba(84,84,88,.55);
+}
+
+html[data-nevo-theme="dark"] .header,
+body.theme-dark-premium .header,
+html[data-nevo-theme="dark"] .bottom-nav.nv-bottom-nav,
+body.theme-dark-premium .bottom-nav.nv-bottom-nav {
+    background: rgba(28,28,30,.985) !important;
+}
+
+html[data-nevo-theme="dark"] .nv-context-cart,
+body.theme-dark-premium .nv-context-cart {
+    background: rgba(44,44,46,.95) !important;
+    border-color: rgba(255,255,255,.10) !important;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    html[data-nevo-theme="dark"] .nv-context-cart,
+    body.theme-dark-premium .nv-context-cart {
+        background: rgba(44,44,46,.78) !important;
+    }
+}

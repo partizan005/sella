@@ -1723,6 +1723,8 @@ function readProfileRolePreference() {
 }
 
 function openSellerWorkspace() {
+    /* Stage 15.6 — Final Canonical Reference Lock: openSellerWorkspace scroll reset */
+    requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
     if (!profileSellerVerified) {
         showToast('Магазин продавца ещё не доступен');
         return;
@@ -1754,6 +1756,8 @@ function syncProfileRoleTabs(options = {}) {
 }
 
 async function openProfile() {
+    /* Stage 15.6 — Final Canonical Reference Lock: openProfile scroll reset */
+    requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
     currentCategory = null;
     currentProduct = null;
     updatePage('profilePage');
