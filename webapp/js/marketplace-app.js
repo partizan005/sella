@@ -1541,6 +1541,7 @@ function openCart() {
     if (cp)
         cp.style.display = 'block';
     renderCart();
+    resetReferenceViewport('cartPage');
 }
 function renderProfileAvatar(user) {
     const avatarEl = document.getElementById('profileAvatar');
@@ -2919,8 +2920,8 @@ function syncTelegramThemeChrome(resolvedMode) {
     if (!webApp)
         return;
     const palette = resolvedMode === 'dark'
-        ? { header: '#10141d', background: '#0d131d', bottom: '#151d29' }
-        : { header: '#f4f6fb', background: '#f4f6fb', bottom: '#ffffff' };
+        ? { header: '#18181a', background: '#18181a', bottom: '#1c1c1e' }
+        : { header: '#f2f2f7', background: '#f2f2f7', bottom: '#ffffff' };
     try {
         if (typeof webApp.setHeaderColor === 'function')
             webApp.setHeaderColor(palette.header);
@@ -3231,82 +3232,113 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pageshow', () => scheduleMarketplaceRecovery('pageshow'));
 window.addEventListener('focus', () => scheduleMarketplaceRecovery('focus'));
-function openMenu() {
-    const webApp = getMarketplaceWebApp();
-    const visiblePage = [
+let nevoActionMenuPage = 'homePage';
+
+function getNevoVisiblePageForMenu() {
+    const ids = [
         'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-        'accessoriesPage', 'perfumePage', 'productPage', 'cartPage', 'ordersPage',
-        'profilePage', 'sellerWorkspacePage', 'orderPage'
-    ].find(id => {
+        'accessoriesPage', 'perfumePage', 'favoritesPage', 'productPage',
+        'cartPage', 'ordersPage', 'profilePage', 'sellerWorkspacePage',
+        'orderPage', 'orderSuccessPage'
+    ];
+    return ids.find(id => {
         const node = document.getElementById(id);
         return node && node.style.display === 'block';
-    });
+    }) || 'homePage';
+}
 
-    if (!webApp || typeof webApp.showPopup !== 'function') {
-        showToast('Меню доступно внутри Telegram');
+function openMenu() {
+    const overlay = document.getElementById('nevoActionMenuOverlay');
+    if (!overlay) {
+        showToast('Меню временно недоступно');
         return;
     }
+    nevoActionMenuPage = getNevoVisiblePageForMenu();
+    const closeText = document.getElementById('nevoActionMenuCloseText');
+    if (closeText)
+        closeText.textContent = nevoActionMenuPage === 'homePage' ? 'Закрыть NEVO' : 'Назад';
+    overlay.classList.add('is-open');
+    overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('nevo-action-menu-open');
+    hapticSelection();
+}
 
-    const closeText = visiblePage === 'homePage' ? 'Закрыть NEVO' : 'Назад';
-    webApp.showPopup({
-        title: 'NEVO',
-        message: 'Действия',
-        buttons: [
-            { id: 'share', type: 'default', text: 'Поделиться' },
-            { id: 'refresh', type: 'default', text: 'Обновить' },
-            { id: 'support', type: 'default', text: 'Поддержка' },
-            { id: 'close', type: 'cancel', text: closeText }
-        ]
-    }, btnId => {
-        if (btnId === 'share') {
-            if (visiblePage === 'productPage' && typeof shareProduct === 'function') {
-                shareProduct();
-                return;
-            }
-            if (window._shopSlug && typeof shareShop === 'function') {
-                shareShop();
-                return;
-            }
-            if (navigator.share) {
-                navigator.share({
+function closeNevoActionMenu() {
+    const overlay = document.getElementById('nevoActionMenuOverlay');
+    if (!overlay)
+        return;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('nevo-action-menu-open');
+}
+
+function handleNevoActionMenuBackdrop(event) {
+    if (event && event.target === event.currentTarget)
+        closeNevoActionMenu();
+}
+
+async function runNevoActionMenuAction(action) {
+    closeNevoActionMenu();
+
+    if (action === 'share') {
+        if (nevoActionMenuPage === 'productPage' && typeof shareProduct === 'function') {
+            shareProduct();
+            return;
+        }
+        if (window._shopSlug && typeof shareShop === 'function') {
+            shareShop();
+            return;
+        }
+        if (navigator.share) {
+            try {
+                await navigator.share({
                     title: 'NEVO',
                     text: 'NEVO — marketplace внутри Telegram',
                     url: window.location.href
-                }).catch(() => {});
+                });
                 return;
             }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(window.location.href)
-                    .then(() => showToast('Ссылка скопирована'))
-                    .catch(() => showToast('Не удалось скопировать ссылку'));
-            }
-            return;
+            catch (_) { }
         }
-
-        if (btnId === 'refresh') {
-            location.reload();
-            return;
-        }
-
-        if (btnId === 'support') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
             try {
+                await navigator.clipboard.writeText(window.location.href);
+                showToast('Ссылка скопирована');
+                return;
+            }
+            catch (_) { }
+        }
+        showToast('Не удалось поделиться ссылкой');
+        return;
+    }
+
+    if (action === 'refresh') {
+        location.reload();
+        return;
+    }
+
+    if (action === 'support') {
+        const webApp = getMarketplaceWebApp();
+        try {
+            if (webApp && typeof webApp.openTelegramLink === 'function') {
                 webApp.openTelegramLink('https://t.me/nevo_app_bot');
+                return;
             }
-            catch (_) {
-                window.location.href = 'https://t.me/nevo_app_bot';
-            }
+        }
+        catch (_) { }
+        window.location.href = 'https://t.me/nevo_app_bot';
+        return;
+    }
+
+    if (action === 'close') {
+        if (nevoActionMenuPage === 'homePage') {
+            const webApp = getMarketplaceWebApp();
+            if (webApp && typeof webApp.close === 'function')
+                webApp.close();
             return;
         }
-
-        if (btnId === 'close') {
-            if (visiblePage === 'homePage') {
-                webApp.close();
-            }
-            else {
-                goBack();
-            }
-        }
-    });
+        goBack();
+    }
 }
 // ===== SUPABASE =====
 function normalizeCategory(value) {
