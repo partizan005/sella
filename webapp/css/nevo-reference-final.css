@@ -49,14 +49,14 @@ html[data-nevo-theme="dark"]{
 .nevo-ref-bottom-links{margin-top:10px}.nevo-ref-icon-tile{display:grid;width:34px;height:34px;place-items:center;border-radius:9px}.nevo-ref-icon-tile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .nevo-ref-icon-tile.is-blue{color:var(--nevo-ref-blue);background:rgba(0,122,255,.10)}.nevo-ref-icon-tile.is-orange{color:var(--nevo-ref-orange);background:rgba(255,149,0,.11)}.nevo-ref-icon-tile.is-green{color:var(--nevo-ref-green);background:rgba(52,199,89,.10)}.nevo-ref-icon-tile.is-purple{color:var(--nevo-ref-purple);background:rgba(175,82,222,.10)}.nevo-ref-icon-tile.is-yellow{color:#d99a00;background:rgba(255,204,0,.14)}
 .nevo-ref-runtime-only,#profilePage .nevo-ref-runtime-only{display:none!important}.nevo-ref-sr-only{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
-#sellerWorkspacePage.nevo-ref-seller-page{padding-top:10px!important}.nevo-ref-seller-shell{width:100%;min-width:0}.nevo-ref-seller-hero{box-sizing:border-box;width:100%;min-height:168px;overflow:hidden;padding:13px 13px 11px;border-radius:16px;color:#fff;background:radial-gradient(circle at 95% 108%,rgba(255,255,255,.10) 0 24%,transparent 25%),linear-gradient(135deg,#0a84ff 0%,#087df2 55%,#176ed7 100%)}
+#sellerWorkspacePage.nevo-ref-seller-page{padding-top:10px!important}.nevo-ref-seller-shell{width:100%;min-width:0}.nevo-ref-seller-hero{box-sizing:border-box;width:100%;min-height:168px;overflow:hidden;padding:13px 13px 11px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#4a8ff4 0%,#3a82ee 58%,#3477dc 100%)}
 .nevo-ref-seller-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.nevo-ref-seller-identity{display:grid;min-width:0;grid-template-columns:55px minmax(0,1fr);gap:10px;align-items:center}
 .nevo-ref-seller-logo{display:grid;width:55px;height:55px;place-items:center;overflow:hidden;border:1.5px solid rgba(255,255,255,.92);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px;font-weight:600}.nevo-ref-seller-logo img{width:100%;height:100%;object-fit:cover}
 .nevo-ref-seller-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start}.nevo-ref-seller-copy h2{width:100%;overflow:hidden;margin:0;color:#fff;font-size:17.5px;line-height:21px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.nevo-ref-seller-copy p{width:100%;overflow:hidden;margin:1px 0 0;color:rgba(255,255,255,.86);font-size:11.5px;line-height:15px;text-overflow:ellipsis;white-space:nowrap}
 .nevo-ref-online{display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:2px 7px;border-radius:999px;background:var(--nevo-ref-green);color:#fff;font-size:10px;line-height:14px;font-weight:500}.nevo-ref-online>span:first-child{width:6px;height:6px;border-radius:50%;background:#fff}
 .nevo-ref-open-shop{display:inline-flex;min-height:34px;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:.5px solid rgba(255,255,255,.25);border-radius:9px;background:rgba(255,255,255,.14);color:#fff;font-size:10.5px;line-height:14px;font-weight:500;white-space:nowrap}.nevo-ref-open-shop svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @supports((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.nevo-ref-open-shop{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08)}}
-.nevo-ref-seller-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;padding-top:10px;border-top:.5px solid rgba(255,255,255,.22)}.nevo-ref-seller-metrics>button{display:flex;min-width:0;min-height:44px;flex-direction:column;align-items:center;justify-content:center;padding:2px 4px;border:0;background:transparent;color:#fff}.nevo-ref-seller-metrics>button+button{border-left:.5px solid rgba(255,255,255,.23)}
+.nevo-ref-seller-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:11px;padding-top:7px;border-top:0}.nevo-ref-seller-metrics>button{display:flex;min-width:0;min-height:44px;flex-direction:column;align-items:center;justify-content:center;padding:2px 4px;border:0;background:transparent;color:#fff}.nevo-ref-seller-metrics>button+button{border-left:0}
 .nevo-ref-seller-metrics span{color:rgba(255,255,255,.76);font-size:9px;line-height:12px;font-weight:400}.nevo-ref-seller-metrics strong{max-width:100%;overflow:hidden;margin-top:3px;color:#fff;font-size:14.5px;line-height:18px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
 .nevo-ref-section-title{margin:15px 4px 7px;color:var(--nevo-ref-text);font-size:15.5px;line-height:20px;font-weight:600}.nevo-ref-seller-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .nevo-ref-seller-card{display:grid;box-sizing:border-box;min-width:0;min-height:64px;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;padding:8px 9px;border:.5px solid var(--nevo-ref-line);border-radius:var(--nevo-ref-radius);background:var(--nevo-ref-card);color:var(--nevo-ref-text);text-align:left;box-shadow:none}
@@ -69,3 +69,381 @@ html[data-nevo-theme="dark"] #bottomNav.nevo-ref-tabbar{background:rgba(28,28,30
 .nevo-ref-tabbar-badge{position:absolute;top:-5px;right:-10px;display:grid;min-width:17px;height:17px;place-items:center;padding:0 4px;border:2px solid var(--nevo-ref-card);border-radius:999px;background:var(--nevo-ref-blue);color:#fff;font-size:8.5px;line-height:1;font-weight:650}
 @media(max-width:350px){:root{--nevo-ref-page-x:11px}.nevo-ref-open-shop{width:34px;padding:0}.nevo-ref-open-shop>span{display:none}.nevo-ref-seller-identity{grid-template-columns:50px minmax(0,1fr)}.nevo-ref-seller-logo{width:50px;height:50px}.nevo-ref-seller-card strong{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){.nevo-ref-tabbar-item,.nevo-ref-seller-card,.nevo-ref-list-row,.nevo-ref-seller-entry>button{animation:none!important;transition:none!important}}
+
+/* ============================================================
+   NEVO Stage 15.8 — Final reference polish + Buyer Orders
+   ============================================================ */
+
+:root {
+    --nevo-ref-hero-blue-start: #4a8ff4;
+    --nevo-ref-hero-blue-mid: #3a82ee;
+    --nevo-ref-hero-blue-end: #3477dc;
+}
+
+body.nevo-native-app,
+body.nevo-native-app * {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif !important;
+}
+
+.nevo-ref-tabbar-item:focus,
+.nevo-ref-seller-card:focus,
+.nevo-ref-list-row:focus,
+.nevo-ref-open-shop:focus {
+    outline: none !important;
+}
+.nevo-ref-tabbar-item:focus-visible,
+.nevo-ref-seller-card:focus-visible,
+.nevo-ref-list-row:focus-visible,
+.nevo-ref-open-shop:focus-visible {
+    outline: 2px solid rgba(0,122,255,.42) !important;
+    outline-offset: -2px !important;
+}
+
+.nevo-ref-open-shop > span {
+    transform: translateY(1px);
+}
+
+.nevo-ref-icon-tile {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
+}
+.nevo-ref-icon-tile svg,
+.nevo-ref-line-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+    stroke-width: 1.75 !important;
+}
+.nevo-ref-state-icon > svg,
+.nevo-ref-tabbar-icon > svg {
+    width: 23px !important;
+    height: 23px !important;
+    stroke-width: 1.75 !important;
+}
+
+.nevo-ref-seller-card {
+    border-color: rgba(84,84,88,.32) !important;
+}
+html[data-nevo-theme="light"] .nevo-ref-seller-card,
+body.theme-neutral .nevo-ref-seller-card {
+    border-color: rgba(60,60,67,.12) !important;
+}
+.nevo-ref-seller-card strong {
+    font-weight: 520 !important;
+}
+.nevo-ref-seller-card small {
+    font-weight: 400 !important;
+}
+
+/* Buyer orders — canonical reference component */
+#ordersPage.nevo-ref-orders-page {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    margin: 0 !important;
+    padding: 12px var(--nevo-ref-page-x) calc(78px + env(safe-area-inset-bottom)) !important;
+    background: var(--nevo-ref-bg) !important;
+    color: var(--nevo-ref-text) !important;
+}
+
+.nevo-ref-orders-header {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1px 2px 8px;
+}
+.nevo-ref-orders-header h1 {
+    margin: 0;
+    color: var(--nevo-ref-text);
+    font-size: 24px;
+    line-height: 29px;
+    font-weight: 650;
+    letter-spacing: -.35px;
+}
+.nevo-ref-orders-header p {
+    margin: 2px 0 0;
+    color: var(--nevo-ref-muted);
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 400;
+}
+.nevo-ref-orders-refresh {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    padding: 0;
+    border: .5px solid var(--nevo-ref-line);
+    border-radius: 10px;
+    background: var(--nevo-ref-card);
+    color: var(--nevo-ref-blue);
+}
+.nevo-ref-orders-refresh svg,
+.nevo-ref-orders-filter svg,
+.nevo-ref-orders-search > svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.nevo-ref-orders-refresh svg { width: 18px; height: 18px; }
+
+.nevo-ref-orders-tools {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 38px;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.nevo-ref-orders-search {
+    display: grid;
+    min-height: 38px;
+    grid-template-columns: 18px minmax(0,1fr) 24px;
+    gap: 7px;
+    align-items: center;
+    padding: 0 9px;
+    border-radius: 10px;
+    background: rgba(118,118,128,.12);
+    color: var(--nevo-ref-muted);
+}
+.nevo-ref-orders-search > svg { width: 18px; height: 18px; }
+.nevo-ref-orders-search input {
+    min-width: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--nevo-ref-text);
+    font-size: 13px;
+    line-height: 18px;
+}
+.nevo-ref-orders-search input::placeholder { color: var(--nevo-ref-muted); }
+.nevo-ref-orders-search button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nevo-ref-muted);
+    font-size: 21px;
+    line-height: 22px;
+}
+.nevo-ref-orders-filter {
+    position: relative;
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    padding: 0;
+    border: .5px solid var(--nevo-ref-line);
+    border-radius: 10px;
+    background: var(--nevo-ref-card);
+    color: var(--nevo-ref-text);
+}
+.nevo-ref-orders-filter svg { width: 19px; height: 19px; }
+.nevo-ref-filter-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border: 1.5px solid var(--nevo-ref-card);
+    border-radius: 50%;
+    background: var(--nevo-ref-blue);
+}
+
+.nevo-ref-order-tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    margin: 0 0 10px;
+    padding: 2px;
+    border-radius: 10px;
+    background: rgba(118,118,128,.12);
+    scrollbar-width: none;
+}
+.nevo-ref-order-tabs::-webkit-scrollbar { display: none; }
+.nevo-ref-order-tabs > button {
+    min-height: 32px;
+    flex: 1 0 auto;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--nevo-ref-muted);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.nevo-ref-order-tabs > button.is-active {
+    background: var(--nevo-ref-card);
+    color: var(--nevo-ref-text);
+    box-shadow: 0 1px 2px rgba(0,0,0,.10);
+}
+.nevo-ref-order-tabs > button span {
+    margin-left: 2px;
+    color: inherit;
+    font-size: 9.5px;
+}
+
+.nevo-ref-orders-content {
+    display: grid;
+    gap: 9px;
+}
+
+.nevo-ref-orders-page .nv-order-card {
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 11px !important;
+    border: .5px solid var(--nevo-ref-line) !important;
+    border-radius: 13px !important;
+    background: var(--nevo-ref-card) !important;
+    color: var(--nevo-ref-text) !important;
+    box-shadow: none !important;
+}
+.nevo-ref-orders-page .nv-order-card-head {
+    margin-bottom: 7px !important;
+}
+.nevo-ref-orders-page .nv-order-card-head strong,
+.nevo-ref-orders-page .nv-suborder-head strong,
+.nevo-ref-orders-page .nv-order-item-copy strong,
+.nevo-ref-orders-page .nv-order-card-total strong {
+    color: var(--nevo-ref-text) !important;
+}
+.nevo-ref-orders-page .nv-order-card-head span,
+.nevo-ref-orders-page .nv-order-card-head code,
+.nevo-ref-orders-page .nv-suborder-head > div > span,
+.nevo-ref-orders-page .nv-order-meta small,
+.nevo-ref-orders-page .nv-order-item-copy span,
+.nevo-ref-orders-page .nv-suborder-foot,
+.nevo-ref-orders-page .nv-order-card-total span {
+    color: var(--nevo-ref-muted) !important;
+}
+.nevo-ref-orders-page .nv-suborder {
+    margin-top: 7px !important;
+    padding-top: 8px !important;
+    border-top: .5px solid var(--nevo-ref-line) !important;
+    background: transparent !important;
+}
+.nevo-ref-orders-page .nv-order-item { padding: 7px 0 !important; }
+.nevo-ref-orders-page .nv-order-item-media { border-radius: 9px !important; }
+.nevo-ref-orders-page .nv-order-progress { margin: 8px 0 !important; }
+.nevo-ref-orders-page .nv-order-meta {
+    margin-top: 8px !important;
+    padding-top: 8px !important;
+    border-top: .5px solid var(--nevo-ref-line) !important;
+}
+.nevo-ref-orders-page .nv-order-card-total {
+    padding-top: 8px !important;
+    border-top: .5px solid var(--nevo-ref-line) !important;
+}
+.nevo-ref-orders-page .nv-order-contact,
+.nevo-ref-orders-page .nv-order-repeat,
+.nevo-ref-orders-page .nv-order-review-action {
+    border-radius: 9px !important;
+    font-weight: 500 !important;
+}
+
+.nevo-ref-order-filter-overlay {
+    position: fixed;
+    z-index: 500;
+    inset: 0;
+    display: none;
+    align-items: flex-end;
+    background: rgba(0,0,0,.28);
+}
+.nevo-ref-order-filter-overlay.is-open { display: flex; }
+.nevo-ref-order-filter-sheet {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 7px 14px calc(14px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    background: var(--nevo-ref-card);
+    color: var(--nevo-ref-text);
+}
+.nevo-ref-sheet-handle {
+    width: 34px;
+    height: 4px;
+    margin: 0 auto 9px;
+    border-radius: 999px;
+    background: rgba(142,142,147,.42);
+}
+.nevo-ref-order-filter-sheet header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.nevo-ref-order-filter-sheet h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+}
+.nevo-ref-order-filter-sheet header button {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(118,118,128,.12);
+    color: var(--nevo-ref-muted);
+    font-size: 21px;
+}
+.nevo-ref-filter-label {
+    margin: 16px 2px 7px;
+    color: var(--nevo-ref-muted);
+    font-size: 11px;
+}
+.nevo-ref-filter-options {
+    display: grid;
+    overflow: hidden;
+    border: .5px solid var(--nevo-ref-line);
+    border-radius: 11px;
+}
+.nevo-ref-filter-options button {
+    min-height: 46px;
+    padding: 0 12px;
+    border: 0;
+    border-top: .5px solid var(--nevo-ref-line);
+    background: var(--nevo-ref-card);
+    color: var(--nevo-ref-text);
+    text-align: left;
+    font-size: 13px;
+}
+.nevo-ref-filter-options button:first-child { border-top: 0; }
+.nevo-ref-filter-options button.is-active {
+    color: var(--nevo-ref-blue);
+    font-weight: 550;
+}
+.nevo-ref-filter-reset {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    border: 0;
+    border-radius: 10px;
+    background: rgba(255,59,48,.09);
+    color: var(--nevo-ref-red);
+    font-size: 13px;
+    font-weight: 550;
+}
+
+html[data-nevo-theme="light"] #ordersPage.nevo-ref-orders-page,
+body.theme-neutral #ordersPage.nevo-ref-orders-page {
+    background: #f2f2f7 !important;
+    color: #0a0a0a !important;
+}
+html[data-nevo-theme="dark"] #ordersPage.nevo-ref-orders-page,
+body.theme-dark-premium #ordersPage.nevo-ref-orders-page {
+    background: #1c1c1e !important;
+    color: #fff !important;
+}
+
+@media (max-width:390px) {
+    .nevo-ref-order-tabs > button {
+        padding-left: 8px;
+        padding-right: 8px;
+        font-size: 10.5px;
+    }
+}

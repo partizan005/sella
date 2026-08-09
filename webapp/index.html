@@ -388,9 +388,9 @@
         html[data-nevo-theme="dark"] #nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}html[data-nevo-theme="dark"] .nevo-splash-name{color:#fff}html[data-nevo-theme="dark"] .nevo-splash-sub{color:#858aa4}
     </style>
     <link rel="stylesheet" href="./css/nevo-telegram-native-v15.css?v=15.2.0">
-    <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.7.0">
+    <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.8.0">
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.7-reference-rebuild">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.8-reference-orders">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -1063,36 +1063,60 @@
 </div>
 
 <!-- СТРАНИЦА ЗАКАЗОВ -->
-<div class="order-history-page nv-orders-page" id="ordersPage" style="display:none;">
-    <header class="nv-orders-header">
-        <div class="nv-orders-header-copy">
-            <span class="nv-orders-kicker">Покупки</span>
-            <h1>Мои заказы</h1>
-            <p>Статусы, товары, получение и подтверждённые отзывы.</p>
+<div class="order-history-page nevo-ref-orders-page" id="ordersPage" style="display:none;">
+    <header class="nevo-ref-orders-header">
+        <div>
+            <h1>Заказы</h1>
+            <p>Покупки, доставка и завершённые заказы</p>
         </div>
-        <button class="nv-orders-refresh" id="ordersRefreshButton" type="button" onclick="refreshBuyerOrders()" aria-label="Обновить заказы">
-            <svg class="nv-orders-refresh-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M20 6v5h-5"></path>
-                <path d="M4 18v-5h5"></path>
+        <button class="nevo-ref-orders-refresh" id="ordersRefreshButton" type="button" onclick="refreshBuyerOrders()" aria-label="Обновить заказы">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path>
                 <path d="M6.1 9a7 7 0 0 1 11.6-2.6L20 11"></path>
                 <path d="M17.9 15a7 7 0 0 1-11.6 2.6L4 13"></path>
             </svg>
         </button>
     </header>
 
-    <nav class="nv-order-tabs" role="tablist" aria-label="Фильтр заказов">
-        <button class="nv-order-tab is-active" id="tabActive" type="button" role="tab" aria-selected="true" aria-controls="orderTabContent" onclick="switchOrderTab('active')">
-            Актуальные
-            <span id="activeOrdersCount">0</span>
+    <div class="nevo-ref-orders-tools">
+        <label class="nevo-ref-orders-search" for="orderSearchInput">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+            <input id="orderSearchInput" type="search" inputmode="search" autocomplete="off" placeholder="Поиск по заказам" oninput="setOrderSearch(this.value)">
+            <button id="orderSearchClear" type="button" onclick="clearOrderSearch()" aria-label="Очистить поиск" hidden>×</button>
+        </label>
+        <button class="nevo-ref-orders-filter" id="orderFilterButton" type="button" onclick="toggleOrderFilterSheet()" aria-label="Фильтры">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>
+            <span class="nevo-ref-filter-dot" id="orderFilterDot" hidden></span>
         </button>
-        <button class="nv-order-tab" id="tabDone" type="button" role="tab" aria-selected="false" aria-controls="orderTabContent" onclick="switchOrderTab('done')">
-            Завершённые
-            <span id="doneOrdersCount">0</span>
-        </button>
+    </div>
+
+    <nav class="nevo-ref-order-tabs" role="tablist" aria-label="Статус заказа">
+        <button class="is-active" id="tabAll" type="button" role="tab" aria-selected="true" onclick="switchOrderTab('all')">Все <span id="allOrdersCount">0</span></button>
+        <button id="tabProcessing" type="button" role="tab" aria-selected="false" onclick="switchOrderTab('processing')">В обработке <span id="processingOrdersCount">0</span></button>
+        <button id="tabDelivery" type="button" role="tab" aria-selected="false" onclick="switchOrderTab('delivery')">Доставка <span id="deliveryOrdersCount">0</span></button>
+        <button id="tabDone" type="button" role="tab" aria-selected="false" onclick="switchOrderTab('done')">Завершено <span id="doneOrdersCount">0</span></button>
     </nav>
 
-    <main class="nv-orders-content" id="orderTabContent" role="tabpanel" aria-live="polite"></main>
+    <main class="nevo-ref-orders-content" id="orderTabContent" role="tabpanel" aria-live="polite"></main>
+
+    <div class="nevo-ref-order-filter-overlay" id="orderFilterOverlay" aria-hidden="true" onclick="handleOrderFilterBackdrop(event)">
+        <section class="nevo-ref-order-filter-sheet" role="dialog" aria-modal="true" aria-labelledby="orderFilterTitle">
+            <div class="nevo-ref-sheet-handle" aria-hidden="true"></div>
+            <header>
+                <h2 id="orderFilterTitle">Фильтры</h2>
+                <button type="button" onclick="closeOrderFilterSheet()" aria-label="Закрыть">×</button>
+            </header>
+            <div class="nevo-ref-filter-label">Получение</div>
+            <div class="nevo-ref-filter-options" role="radiogroup" aria-label="Способ получения">
+                <button class="is-active" type="button" data-order-delivery-filter="all" onclick="setOrderDeliveryFilter('all')">Все способы</button>
+                <button type="button" data-order-delivery-filter="pickup" onclick="setOrderDeliveryFilter('pickup')">Самовывоз</button>
+                <button type="button" data-order-delivery-filter="delivery" onclick="setOrderDeliveryFilter('delivery')">Доставка</button>
+            </div>
+            <button class="nevo-ref-filter-reset" type="button" onclick="resetOrderFilters()">Сбросить фильтры</button>
+        </section>
+    </div>
 </div>
+
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail nv-product-page" id="productPage">
             <section class="nv-product-media" aria-label="Фото и видео товара">
@@ -1559,7 +1583,7 @@
 <script src="./js/runtime-stability.js?v=3C.34.0"></script>
 <script src="./js/nevo-icons.js?v=3C.34.0"></script>
 <script src="./js/storage-migrations.js?v=3C.34.0"></script>
-<script src="./js/marketplace-app.js?v=3C.34.0-ui15.7.0"></script>
+<script src="./js/marketplace-app.js?v=3C.34.0-ui15.8.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

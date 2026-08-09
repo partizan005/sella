@@ -676,22 +676,136 @@ function getStatusClass(status) {
         return 'order-status-accepted';
     return 'order-status-pending';
 }
-let currentOrderTab = 'active';
+let currentOrderTab = 'all';
+let currentOrderSearch = '';
+let currentOrderDeliveryFilter = 'all';
+
+function getOrderGroupState(group) {
+    const subOrders = Array.isArray(group && group.subOrders) ? group.subOrders : [];
+    const states = subOrders.map(sub => getStatusClass(String((sub && sub.status) || '')));
+    if (group && group.allDone)
+        return 'done';
+    if (states.some(state => state === 'order-status-shipped'))
+        return 'delivery';
+    if (states.length && states.every(state =>
+        state === 'order-status-done' || state === 'order-status-cancelled'))
+        return 'done';
+    return 'processing';
+}
+
+function getOrderSearchText(group) {
+    const parts = [
+        String((group && group.id) || ''),
+        String((group && group.checkoutId) || ''),
+        String((group && group.address) || '')
+    ];
+    const subOrders = Array.isArray(group && group.subOrders) ? group.subOrders : [];
+    subOrders.forEach(sub => {
+        parts.push(String((sub && sub.id) || ''));
+        parts.push(String((sub && sub.shopName) || ''));
+        (Array.isArray(sub && sub.items) ? sub.items : []).forEach(item => {
+            parts.push(String((item && item.name) || ''));
+            parts.push(String((item && item.brand) || ''));
+        });
+    });
+    return parts.join(' ').toLocaleLowerCase('ru-RU');
+}
+
+function orderMatchesDeliveryFilter(group) {
+    if (currentOrderDeliveryFilter === 'all')
+        return true;
+    const method = String((group && group.deliveryMethod) || '').toLocaleLowerCase('ru-RU');
+    if (currentOrderDeliveryFilter === 'pickup')
+        return method === 'pickup';
+    return method !== 'pickup';
+}
+
 function switchOrderTab(tab) {
-    currentOrderTab = tab === 'done' ? 'done' : 'active';
-    const tabActive = document.getElementById('tabActive');
-    const tabDone = document.getElementById('tabDone');
-    const activeSelected = currentOrderTab === 'active';
-    if (tabActive) {
-        tabActive.classList.toggle('is-active', activeSelected);
-        tabActive.setAttribute('aria-selected', activeSelected ? 'true' : 'false');
-    }
-    if (tabDone) {
-        tabDone.classList.toggle('is-active', !activeSelected);
-        tabDone.setAttribute('aria-selected', activeSelected ? 'false' : 'true');
-    }
+    const allowed = new Set(['all', 'processing', 'delivery', 'done']);
+    currentOrderTab = allowed.has(tab) ? tab : 'all';
+    const tabs = {
+        all: 'tabAll',
+        processing: 'tabProcessing',
+        delivery: 'tabDelivery',
+        done: 'tabDone'
+    };
+    Object.entries(tabs).forEach(([key, id]) => {
+        const node = document.getElementById(id);
+        if (!node)
+            return;
+        const selected = key === currentOrderTab;
+        node.classList.toggle('is-active', selected);
+        node.setAttribute('aria-selected', selected ? 'true' : 'false');
+    });
     hapticSelection();
     renderOrderHistory();
+}
+
+function setOrderSearch(value) {
+    currentOrderSearch = String(value || '').trim().toLocaleLowerCase('ru-RU');
+    const clear = document.getElementById('orderSearchClear');
+    if (clear)
+        clear.hidden = !currentOrderSearch;
+    renderOrderHistory();
+}
+
+function clearOrderSearch() {
+    currentOrderSearch = '';
+    const input = document.getElementById('orderSearchInput');
+    if (input)
+        input.value = '';
+    const clear = document.getElementById('orderSearchClear');
+    if (clear)
+        clear.hidden = true;
+    renderOrderHistory();
+}
+
+function toggleOrderFilterSheet() {
+    const overlay = document.getElementById('orderFilterOverlay');
+    if (!overlay)
+        return;
+    const open = !overlay.classList.contains('is-open');
+    overlay.classList.toggle('is-open', open);
+    overlay.setAttribute('aria-hidden', open ? 'false' : 'true');
+    hapticSelection();
+}
+
+function closeOrderFilterSheet() {
+    const overlay = document.getElementById('orderFilterOverlay');
+    if (!overlay)
+        return;
+    overlay.classList.remove('is-open');
+    overlay.setAttribute('aria-hidden', 'true');
+}
+
+function handleOrderFilterBackdrop(event) {
+    const overlay = document.getElementById('orderFilterOverlay');
+    if (overlay && event && event.target === overlay)
+        closeOrderFilterSheet();
+}
+
+function setOrderDeliveryFilter(value) {
+    currentOrderDeliveryFilter = value === 'pickup' || value === 'delivery' ? value : 'all';
+    document.querySelectorAll('[data-order-delivery-filter]').forEach(button => {
+        button.classList.toggle('is-active', button.dataset.orderDeliveryFilter === currentOrderDeliveryFilter);
+    });
+    const dot = document.getElementById('orderFilterDot');
+    if (dot)
+        dot.hidden = currentOrderDeliveryFilter === 'all';
+    hapticSelection();
+    renderOrderHistory();
+}
+
+function resetOrderFilters() {
+    currentOrderDeliveryFilter = 'all';
+    document.querySelectorAll('[data-order-delivery-filter]').forEach(button => {
+        button.classList.toggle('is-active', button.dataset.orderDeliveryFilter === 'all');
+    });
+    const dot = document.getElementById('orderFilterDot');
+    if (dot)
+        dot.hidden = true;
+    clearOrderSearch();
+    closeOrderFilterSheet();
 }
 function renderOrderHistoryUnsafe() {
     const container = document.getElementById('orderTabContent');
@@ -699,24 +813,52 @@ function renderOrderHistoryUnsafe() {
         return;
 
     orderHistory = normalizeOrderHistoryCollection(orderHistory);
-    const activeCount = orderHistory.filter(order => !order.allDone).length;
-    const doneCount = orderHistory.filter(order => order.allDone).length;
-    const activeCounter = document.getElementById('activeOrdersCount');
-    const doneCounter = document.getElementById('doneOrdersCount');
-    if (activeCounter)
-        activeCounter.textContent = String(activeCount);
-    if (doneCounter)
-        doneCounter.textContent = String(doneCount);
 
-    const filtered = orderHistory.filter(order => currentOrderTab === 'done' ? order.allDone : !order.allDone);
+    const stateCounts = { all: orderHistory.length, processing: 0, delivery: 0, done: 0 };
+    orderHistory.forEach(order => {
+        const state = getOrderGroupState(order);
+        if (stateCounts[state] !== undefined)
+            stateCounts[state] += 1;
+    });
+    const countTargets = {
+        allOrdersCount: stateCounts.all,
+        processingOrdersCount: stateCounts.processing,
+        deliveryOrdersCount: stateCounts.delivery,
+        doneOrdersCount: stateCounts.done
+    };
+    Object.entries(countTargets).forEach(([id, value]) => {
+        const target = document.getElementById(id);
+        if (target)
+            target.textContent = String(value);
+    });
+
+    const filtered = orderHistory.filter(order => {
+        const state = getOrderGroupState(order);
+        if (currentOrderTab !== 'all' && state !== currentOrderTab)
+            return false;
+        if (currentOrderSearch && !getOrderSearchText(order).includes(currentOrderSearch))
+            return false;
+        return orderMatchesDeliveryFilter(order);
+    });
+
     if (!filtered.length) {
-        const isActive = currentOrderTab === 'active';
+        const labels = {
+            all: 'Заказов пока нет',
+            processing: 'Заказов в обработке нет',
+            delivery: 'Заказов в доставке нет',
+            done: 'Завершённых заказов нет'
+        };
+        const filteredMode = Boolean(currentOrderSearch || currentOrderDeliveryFilter !== 'all');
         container.innerHTML = `
             <section class="nv-orders-empty">
-                <span class="nv-orders-empty-icon"><i data-lucide="${isActive ? 'package-search' : 'badge-check'}" aria-hidden="true"></i></span>
-                <h2>${isActive ? 'Активных заказов нет' : 'Завершённых заказов нет'}</h2>
-                <p>${isActive ? 'Добавьте товары в корзину и оформите первый заказ.' : 'Выполненные и отменённые заказы появятся здесь.'}</p>
-                ${isActive ? '<button type="button" onclick="goHome()">Перейти в каталог</button>' : ''}
+                <span class="nv-orders-empty-icon"><i data-lucide="package-search" aria-hidden="true"></i></span>
+                <h2>${labels[currentOrderTab] || labels.all}</h2>
+                <p>${filteredMode
+                    ? 'Попробуйте изменить поиск или сбросить фильтры.'
+                    : 'Здесь появятся ваши покупки и их статусы.'}</p>
+                ${filteredMode
+                    ? '<button type="button" onclick="resetOrderFilters()">Сбросить фильтры</button>'
+                    : '<button type="button" onclick="goHome()">Перейти в каталог</button>'}
             </section>`;
         if (window.lucide)
             lucide.createIcons();
@@ -751,7 +893,7 @@ function renderOrderHistoryUnsafe() {
                 const productId = resolveReviewProductId(item);
                 const photoUrl = safeHttpsUrl(item.photo || (Array.isArray(item.photos) ? item.photos[0] : null));
                 const variants = [item.size ? `Размер ${item.size}` : '', item.color || ''].filter(Boolean);
-                const canReview = currentOrderTab === 'done' && item._reviewCompleted && productId;
+                const canReview = Boolean(item._reviewCompleted && productId);
                 return `
                     <article class="nv-order-item">
                         <button class="nv-order-item-media" type="button" ${productId ? `onclick="openProductDirect(${inlineJsArg(String(productId))})"` : 'disabled'} aria-label="Открыть товар">
@@ -810,7 +952,7 @@ function renderOrderHistoryUnsafe() {
                     <span>Итого</span>
                     <strong>${Number(group.totalAmount || group.total || 0).toLocaleString()} ₽</strong>
                 </footer>
-                ${currentOrderTab === 'done' ? `<button class="nv-order-repeat" type="button" onclick="repeatOrderGroup(${inlineJsArg(groupKey)})"><i data-lucide="rotate-ccw"></i>Повторить заказ</button>` : ''}
+                ${getOrderGroupState(group) === 'done' ? `<button class="nv-order-repeat" type="button" onclick="repeatOrderGroup(${inlineJsArg(groupKey)})"><i data-lucide="rotate-ccw"></i>Повторить заказ</button>` : ''}
             </article>`;
     }).join('');
 
@@ -1740,7 +1882,7 @@ function resetReferenceViewport(pageId) {
 
 function openReferencePlaceholder(label) {
     hapticSelection();
-    showToast(`${String(label || 'Раздел')} — подключаем к финальному интерфейсу`);
+    showToast(`«${String(label || 'Раздел')}» — в разработке`);
 }
 
 function openSellerWorkspace() {
