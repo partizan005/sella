@@ -1,0 +1,440 @@
+/*
+ * NEVO Stage 15.2 — Telegram Native Design System Foundation
+ * Visual-only compatibility layer. No business logic or navigation behavior.
+ */
+
+:root,
+html[data-nevo-theme="light"],
+body.theme-neutral,
+body.admin-theme-light,
+body.superadmin-theme-light {
+    --nv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+
+    --nv-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface: var(--tg-theme-bg-color, #ffffff);
+    --nv-surface-soft: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface-strong: #e9e9ee;
+
+    --nv-text: var(--tg-theme-text-color, #111111);
+    --nv-text-secondary: var(--tg-theme-hint-color, #8e8e93);
+    --nv-border: rgba(60, 60, 67, 0.16);
+    --nv-separator: rgba(60, 60, 67, 0.20);
+
+    --nv-accent: var(--tg-theme-button-color, #007aff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(0, 122, 255, 0.10);
+
+    --nv-positive: #34c759;
+    --nv-positive-soft: rgba(52, 199, 89, 0.12);
+    --nv-danger: #ff3b30;
+    --nv-favorite: #ff2d55;
+    --nv-favorite-soft: rgba(255, 45, 85, 0.12);
+    --nv-warning: #ff9500;
+
+    --nv-radius-xs: 8px;
+    --nv-radius-sm: 10px;
+    --nv-radius-md: 12px;
+    --nv-radius-lg: 14px;
+    --nv-radius-pill: 999px;
+    --nv-page-inline: 12px;
+    --nv-section-gap: 18px;
+    --nv-row-height: 52px;
+
+    --nv-shadow-card: none;
+    --nv-shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.12);
+
+    --bg: var(--nv-bg);
+    --bg-secondary: var(--nv-bg);
+    --surface: var(--nv-surface);
+    --surface-2: var(--nv-surface-soft);
+    --text: var(--nv-text);
+    --text-secondary: var(--nv-text-secondary);
+    --border: var(--nv-border);
+    --accent: var(--nv-accent);
+    --accent-soft: var(--nv-accent-soft);
+    --button: var(--nv-accent);
+    --card-bg: var(--nv-surface);
+    --card-border: var(--nv-border);
+}
+
+html[data-nevo-theme="dark"],
+body.theme-dark-premium,
+body.admin-theme-dark,
+body.superadmin-theme-dark {
+    --nv-bg: var(--tg-theme-secondary-bg-color, #000000);
+    --nv-surface: var(--tg-theme-bg-color, #1c1c1e);
+    --nv-surface-soft: #2c2c2e;
+    --nv-surface-strong: #3a3a3c;
+
+    --nv-text: var(--tg-theme-text-color, #ffffff);
+    --nv-text-secondary: var(--tg-theme-hint-color, #98989d);
+    --nv-border: rgba(84, 84, 88, 0.48);
+    --nv-separator: rgba(84, 84, 88, 0.60);
+
+    --nv-accent: var(--tg-theme-button-color, #0a84ff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(10, 132, 255, 0.16);
+
+    --nv-positive: #30d158;
+    --nv-positive-soft: rgba(48, 209, 88, 0.16);
+    --nv-danger: #ff453a;
+    --nv-favorite: #ff375f;
+    --nv-favorite-soft: rgba(255, 55, 95, 0.16);
+    --nv-warning: #ff9f0a;
+
+    --nv-shadow-card: none;
+    --nv-shadow-floating: 0 10px 34px rgba(0, 0, 0, 0.34);
+}
+
+html,
+body,
+button,
+input,
+textarea,
+select {
+    font-family: var(--nv-font) !important;
+}
+
+body.nevo-native-app,
+body.nevo-native-admin,
+body.nevo-native-superadmin {
+    background: var(--nv-bg);
+    color: var(--nv-text);
+}
+
+/* Telegram grouped surfaces */
+.nv-surface,
+.profile-card,
+.profile-v2-list-card,
+.profile-v2-notification-row,
+.profile-v2-quick-card,
+.seller-profile-primary-card {
+    box-shadow: none !important;
+}
+
+.profile-v2-section-label,
+.nv-section-label {
+    margin-left: 16px;
+    margin-bottom: 7px;
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.profile-v2-list-card,
+.profile-v2-notification-row {
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--nv-surface) !important;
+}
+
+.profile-v2-row {
+    min-height: 52px;
+    padding: 8px 14px !important;
+}
+
+.profile-v2-row + .profile-v2-row,
+.profile-v2-divider {
+    border-color: var(--nv-separator) !important;
+}
+
+.profile-v2-row-copy strong {
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+.profile-v2-row-copy small,
+.profile-v2-row-trailing {
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.profile-v2-row-arrow,
+.profile-v2-quick-arrow,
+.seller-profile-primary-arrow {
+    color: #c7c7cc !important;
+    font-weight: 400 !important;
+}
+
+/* Buyer profile — closer to Telegram profile/settings */
+.profile-page-v2 {
+    padding-left: 12px;
+    padding-right: 12px;
+    background: var(--nv-bg) !important;
+}
+
+.profile-v2-identity {
+    min-height: 96px;
+    padding: 10px 4px 14px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-identity::after {
+    content: none !important;
+}
+
+.profile-avatar {
+    flex-basis: 72px;
+    width: 72px;
+    height: 72px;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--nv-accent) !important;
+    box-shadow: none !important;
+}
+
+.profile-v2-name {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.profile-v2-username {
+    margin-top: 1px;
+    color: var(--nv-text-secondary);
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.profile-v2-eyebrow {
+    margin-top: 4px;
+    color: var(--nv-accent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.profile-v2-online-dot {
+    width: 7px;
+    height: 7px;
+    box-shadow: none;
+}
+
+/* Telegram-style segmented control */
+.nv-segmented {
+    gap: 2px !important;
+    padding: 2px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: rgba(118, 118, 128, 0.12) !important;
+}
+
+.nv-segmented-button {
+    min-height: 32px !important;
+    border-radius: 7px !important;
+    color: var(--nv-text) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+}
+
+.nv-segmented-button[aria-selected="true"] {
+    background: var(--nv-surface) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Buyer quick actions remain functional; visual weight becomes native */
+.profile-v2-quick-grid {
+    gap: 10px !important;
+}
+
+.profile-v2-quick-card {
+    min-height: 68px;
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--nv-surface) !important;
+}
+
+.profile-v2-quick-copy strong {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.profile-v2-quick-copy small {
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+}
+
+/* iOS/Telegram-like semantic icon tiles */
+.profile-v2-row-icon,
+.profile-v2-quick-icon,
+.profile-v2-notification-icon,
+.seller-profile-primary-icon {
+    border: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+}
+
+/* Switch */
+.profile-v2-switch-track {
+    background: #e9e9ea !important;
+}
+
+.profile-v2-switch input:checked + .profile-v2-switch-track {
+    background: #34c759 !important;
+}
+
+html[data-nevo-theme="dark"] .profile-v2-switch-track,
+body.theme-dark-premium .profile-v2-switch-track {
+    background: #39393d !important;
+}
+
+/* Seller identity: NEVO commerce layer inside Telegram */
+.seller-profile-v3 {
+    margin-top: 8px;
+}
+
+.seller-profile-hero {
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 18px !important;
+    color: #ffffff !important;
+    background: linear-gradient(135deg, #0a84ff 0%, #007aff 58%, #0064d9 100%) !important;
+    box-shadow: none !important;
+}
+
+.seller-profile-hero h2,
+.seller-profile-hero p,
+.seller-profile-hero .seller-profile-eyebrow,
+.seller-profile-hero .seller-profile-plan,
+.seller-profile-hero button {
+    color: #ffffff !important;
+}
+
+.seller-profile-logo {
+    border: 2px solid rgba(255, 255, 255, 0.82) !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: none !important;
+}
+
+.seller-profile-settings,
+.seller-profile-plan,
+.seller-profile-hero-actions button {
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+}
+
+.seller-profile-status-dot {
+    background: #30d158 !important;
+    box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.20) !important;
+}
+
+.seller-profile-metrics {
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--nv-surface) !important;
+    box-shadow: none !important;
+}
+
+.seller-profile-metric + .seller-profile-metric {
+    border-left-color: var(--nv-separator) !important;
+}
+
+.seller-profile-metric strong {
+    color: var(--nv-text) !important;
+}
+
+.seller-profile-metric span {
+    color: var(--nv-text-secondary) !important;
+}
+
+.seller-profile-primary-grid {
+    gap: 10px !important;
+}
+
+.seller-profile-primary-card {
+    min-height: 72px;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--nv-surface) !important;
+}
+
+.seller-profile-primary-card strong {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.seller-profile-primary-card small {
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+}
+
+/* Bottom navigation foundation.
+ * Stage 15.3 changes information architecture to 5 tabs.
+ */
+.bottom-nav.nv-bottom-nav {
+    border-top: 0.5px solid var(--nv-separator) !important;
+    background: color-mix(in srgb, var(--nv-surface) 97%, transparent) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item {
+    color: var(--nv-text-secondary) !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active {
+    color: var(--nv-accent) !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-icon {
+    color: var(--nv-accent) !important;
+    background: transparent !important;
+    transform: none !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-label {
+    font-family: var(--nv-font) !important;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+}
+
+.bottom-nav.nv-bottom-nav .nav-item.active .nav-label {
+    color: var(--nv-accent) !important;
+    font-weight: 500 !important;
+}
+
+/* Admin/superadmin visual bridge.
+ * Seller admin remains separate until functional parity is reached.
+ */
+body.nevo-native-admin,
+body.nevo-native-superadmin {
+    background: var(--nv-bg) !important;
+}
+
+body.nevo-native-admin button,
+body.nevo-native-admin input,
+body.nevo-native-admin textarea,
+body.nevo-native-admin select,
+body.nevo-native-superadmin button,
+body.nevo-native-superadmin input,
+body.nevo-native-superadmin textarea,
+body.nevo-native-superadmin select {
+    font-family: var(--nv-font) !important;
+}
+
+/* Explicitly no Liquid Glass. */
+.bottom-nav,
+.profile-card,
+.profile-v2-list-card,
+.profile-v2-quick-card,
+.profile-v2-notification-row,
+.seller-profile-hero,
+.seller-profile-metrics,
+.seller-profile-primary-card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
