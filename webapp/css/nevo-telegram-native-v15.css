@@ -2382,3 +2382,112 @@ body.theme-dark-premium .bottom-nav.nv-bottom-nav {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
+
+/* ============================================================
+   Stage 15.5C — Copy, Information Architecture & Selective Micro-Glass
+   Scope:
+   - truthful seller labels on existing actions only
+   - micro-glass ONLY on genuinely floating controls
+   - ordinary cards and bottom navigation remain flat Telegram-native
+   ============================================================ */
+
+/* Keep the core interface flat. */
+.bottom-nav.nv-bottom-nav,
+.profile-v2-quick-card,
+.profile-v2-notification-row,
+.profile-v2-list-card,
+.seller-reference-card,
+.seller-reference-hero {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Floating cart: solid fallback first. */
+.nv-context-cart {
+    background: rgba(255, 255, 255, .96) !important;
+    border-color: rgba(60, 60, 67, .16) !important;
+    box-shadow:
+        0 7px 24px rgba(0, 0, 0, .10),
+        inset 0 .5px 0 rgba(255, 255, 255, .70) !important;
+}
+
+/* Seller hero controls: restrained translucent treatment, not a glass card. */
+.seller-reference-open-shop,
+.seller-reference-hero .seller-profile-settings {
+    background: rgba(255, 255, 255, .15) !important;
+    border-color: rgba(255, 255, 255, .26) !important;
+    box-shadow:
+        inset 0 .5px 0 rgba(255, 255, 255, .20),
+        0 1px 4px rgba(0, 60, 140, .08) !important;
+}
+
+.seller-reference-open-shop:active,
+.seller-reference-hero .seller-profile-settings:active {
+    background: rgba(255, 255, 255, .23) !important;
+    transform: scale(.97);
+}
+
+/* Only devices that actually support blur get the micro-glass layer. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .nv-context-cart {
+        background: rgba(255, 255, 255, .78) !important;
+        -webkit-backdrop-filter: blur(18px) saturate(1.14) !important;
+        backdrop-filter: blur(18px) saturate(1.14) !important;
+    }
+
+    .seller-reference-open-shop,
+    .seller-reference-hero .seller-profile-settings {
+        background: rgba(255, 255, 255, .13) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(1.10) !important;
+        backdrop-filter: blur(12px) saturate(1.10) !important;
+    }
+}
+
+/* Dark theme keeps the same idea without milky/fake glass. */
+html[data-nevo-theme="dark"] .nv-context-cart,
+body.theme-dark-premium .nv-context-cart {
+    background: rgba(44, 44, 46, .95) !important;
+    border-color: rgba(255, 255, 255, .10) !important;
+    box-shadow:
+        0 8px 26px rgba(0, 0, 0, .28),
+        inset 0 .5px 0 rgba(255, 255, 255, .06) !important;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    html[data-nevo-theme="dark"] .nv-context-cart,
+    body.theme-dark-premium .nv-context-cart {
+        background: rgba(44, 44, 46, .78) !important;
+    }
+}
+
+/* Small tactile polish; does not change navigation or business behavior. */
+.seller-reference-card,
+.profile-seller-entry .profile-v2-row,
+.nv-context-cart {
+    transition:
+        transform .14s ease,
+        background-color .14s ease,
+        border-color .14s ease,
+        box-shadow .14s ease !important;
+}
+
+.seller-reference-card:active,
+.profile-seller-entry .profile-v2-row:active {
+    transform: scale(.985);
+}
+
+/* Long Russian copy must stay compact instead of forcing oversized cards. */
+.seller-reference-copy small {
+    -webkit-line-clamp: 2 !important;
+}
+
+@media (max-width: 370px) {
+    .seller-reference-copy strong {
+        font-size: 12.5px !important;
+    }
+
+    .seller-reference-copy small {
+        font-size: 10px !important;
+        line-height: 12.5px !important;
+    }
+}
