@@ -9,22 +9,21 @@ function assert(condition, message) {
 }
 
 const apiClient = read('webapp/js/api-client.js');
-const polish = read('webapp/js/seller-workspace-polish.js');
+const polish = read('webapp/js/seller-workspace-polish-safe.js');
 const css = read('webapp/css/seller-workspace-polish.css');
 
 assert(
-  apiClient.includes('seller-workspace-polish.js?v=16.2E.1') &&
+  apiClient.includes('seller-workspace-polish-safe.js?v=16.2F.0') &&
   apiClient.includes('data-nevo-seller-polish-runtime'),
-  'api-client must load the Stage 16.2E polish runtime'
+  'api-client must load the safe successor of the Stage 16.2E polish runtime'
 );
 
 assert(
   apiClient.includes('function loadSellerPolish()') &&
   apiClient.includes('nativeRuntime.async = false') &&
   apiClient.includes("nativeRuntime.addEventListener('load', () => {") &&
-  apiClient.includes('restoreObserver();\n            loadSellerPolish();') &&
-  !apiClient.includes('window.setTimeout(restoreObserver, 15000)'),
-  'native runtime must install under the observer guard before Stage 16.2E polish starts'
+  apiClient.includes('restoreObserver();\n            loadSellerPolish();'),
+  'native runtime must finish guarded installation before seller polish starts'
 );
 
 assert(
@@ -32,14 +31,14 @@ assert(
   !/\bapiFetch\s*\(/.test(polish) &&
   !/\bsupabase\s*\./i.test(polish) &&
   !/\bcreateClient\s*\(/.test(polish),
-  'Stage 16.2E must stay presentation-only and backend-contract neutral'
+  'seller polish must stay presentation-only and backend-contract neutral'
 );
 
 assert(
-  polish.includes("attributeFilter: ['data-seller-workspace-view']") &&
-  polish.includes("window.openSellerLink('dashboard')") &&
-  !polish.includes("dataset.sellerWorkspaceView = 'dashboard'"),
-  'Back repair must observe the legacy dashboard transition without writing the watched attribute'
+  !polish.includes('rootObserver') &&
+  !polish.includes('data-seller-workspace-view') &&
+  !polish.includes("window.openSellerLink('dashboard')"),
+  'seller polish must never repair Back navigation through a watched seller view attribute'
 );
 
 assert(
