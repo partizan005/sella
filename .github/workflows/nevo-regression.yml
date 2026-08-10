@@ -48,3 +48,52 @@ jobs:
 
       - name: Stage 16.1 regression
         run: node scripts/stage16_1_home_control_plane_regression_check.js
+
+  production-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/stage16-1-home-control-plane'
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe Timeweb API
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+
+          base = 'https://nevo-api.twc1.net'
+
+          def get(path):
+              request = urllib.request.Request(
+                  base + path,
+                  headers={'User-Agent': 'NEVO-Stage16-Production-Smoke/1.0'},
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  body = response.read(100000).decode('utf-8')
+                  print(path, 'HTTP', response.status, body[:1000])
+                  if response.status != 200:
+                      raise SystemExit(f'{path} returned HTTP {response.status}')
+                  return json.loads(body)
+
+          health = get('/health/live')
+          if health.get('ok') is not True:
+              raise SystemExit('health/live is not healthy')
+
+          home = get('/public/home')
+          banners = home.get('banners') if isinstance(home, dict) else None
+          if home.get('ok') is not True or home.get('complete') is not True:
+              raise SystemExit('public/home control config is not complete')
+          if not isinstance(banners, list) or len(banners) != 3:
+              raise SystemExit('public/home must expose exactly 3 Stage 16.1 slots')
+
+          expected = [
+              'Двигайся красиво. Носи достойно.',
+              'Уход и beauty',
+              'Аромат, который остаётся в памяти',
+          ]
+          actual = [str(item.get('title') or '') for item in banners]
+          if actual != expected:
+              raise SystemExit(f'unexpected production banners: {actual!r}')
+
+          print('STAGE_16_1_PRODUCTION_API_OK')
+          PY
