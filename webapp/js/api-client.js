@@ -202,16 +202,52 @@ var __rest = (this && this.__rest) || function (s, e) {
         document.head.appendChild(profile);
     }
 
-    // Stage 16.2D emergency kill switch.
-    // The Telegram-native convergence layer is temporarily disabled after a
-    // confirmed MutationObserver render loop on Seller Workspace entry. The
-    // proven Stage 16.2 unified workspace remains active as the safe fallback.
-    const enableTelegramNativeSeller = false;
-    if (enableTelegramNativeSeller && !document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
+    /* Stage 16.2D.2 observer guard.
+     * The native convergence runtime watches Seller Workspace visibility. Its
+     * original attributeFilter also watched data-seller-workspace-view, while
+     * renderHome writes that same attribute. On WebKit this created a self-
+     * triggering render loop. Guard exactly that one observer registration;
+     * all other MutationObservers keep native behavior.
+     */
+    if (!document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
+        const NativeMutationObserver = window.MutationObserver;
+        let sellerObserverGuardArmed = typeof NativeMutationObserver === 'function';
+        if (sellerObserverGuardArmed) {
+            window.MutationObserver = function NevoGuardedMutationObserver(callback) {
+                const observer = new NativeMutationObserver(callback);
+                const nativeObserve = observer.observe.bind(observer);
+                observer.observe = function (target, options) {
+                    let safeOptions = options;
+                    if (
+                        sellerObserverGuardArmed &&
+                        target && target.id === 'sellerWorkspacePage' &&
+                        options && Array.isArray(options.attributeFilter) &&
+                        options.attributeFilter.includes('data-seller-workspace-view')
+                    ) {
+                        sellerObserverGuardArmed = false;
+                        safeOptions = Object.assign({}, options, {
+                            attributeFilter: options.attributeFilter.filter(name => name !== 'data-seller-workspace-view')
+                        });
+                    }
+                    return nativeObserve(target, safeOptions);
+                };
+                return observer;
+            };
+            window.MutationObserver.prototype = NativeMutationObserver.prototype;
+        }
+
+        const restoreObserver = () => {
+            if (typeof NativeMutationObserver === 'function' && window.MutationObserver !== NativeMutationObserver) {
+                window.MutationObserver = NativeMutationObserver;
+            }
+        };
         const nativeRuntime = document.createElement('script');
-        nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2D.1';
+        nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2D.2';
         nativeRuntime.async = true;
-        nativeRuntime.dataset.nevoSellerTelegramRuntime = '16.2D.1';
+        nativeRuntime.dataset.nevoSellerTelegramRuntime = '16.2D.2';
+        nativeRuntime.addEventListener('load', restoreObserver, { once: true });
+        nativeRuntime.addEventListener('error', restoreObserver, { once: true });
         document.head.appendChild(nativeRuntime);
+        window.setTimeout(restoreObserver, 15000);
     }
 })();
