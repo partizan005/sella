@@ -289,7 +289,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     document.head.appendChild(script);
 })();
 
-/* Stage 16.2 unified seller workspace bootstrap. */
+/* Stage 16.2F unified seller workspace bootstrap. */
 (function () {
     'use strict';
     const path = String(window.location.pathname || '/').toLowerCase();
@@ -320,9 +320,9 @@ var __rest = (this && this.__rest) || function (s, e) {
     function loadSellerNavigationStability() {
         if (document.querySelector('script[data-nevo-seller-navigation-stability]')) return;
         const stability = document.createElement('script');
-        stability.src = './js/seller-navigation-stability.js?v=16.2E.3';
+        stability.src = './js/seller-navigation-stability.js?v=16.2F.0';
         stability.async = false;
-        stability.dataset.nevoSellerNavigationStability = '16.2E.3';
+        stability.dataset.nevoSellerNavigationStability = '16.2F.0';
         document.head.appendChild(stability);
     }
 
@@ -333,66 +333,22 @@ var __rest = (this && this.__rest) || function (s, e) {
             return;
         }
         const polish = document.createElement('script');
-        polish.src = './js/seller-workspace-polish.js?v=16.2E.1';
+        polish.src = './js/seller-workspace-polish.js?v=16.2F.0';
         polish.async = true;
-        polish.dataset.nevoSellerPolishRuntime = '16.2E.1';
+        polish.dataset.nevoSellerPolishRuntime = '16.2F.0';
         polish.addEventListener('load', loadSellerNavigationStability, { once: true });
         polish.addEventListener('error', loadSellerNavigationStability, { once: true });
         document.head.appendChild(polish);
     }
 
-    /* Stage 16.2E.2 freeze hotfix.
-     * The D.2 observer guard is intentionally active only while the native
-     * runtime installs. The polish runtime also watches sellerWorkspacePage;
-     * loading both scripts independently with async made execution order
-     * nondeterministic on WebKit, so polish could consume the one-shot guard
-     * first and re-enable the original render loop. Serialize them: native
-     * installs and restores MutationObserver first, then polish may start.
-     */
     const existingNativeRuntime = document.querySelector('script[data-nevo-seller-telegram-runtime]');
     if (!existingNativeRuntime) {
-        const NativeMutationObserver = window.MutationObserver;
-        let sellerObserverGuardArmed = typeof NativeMutationObserver === 'function';
-        if (sellerObserverGuardArmed) {
-            window.MutationObserver = function NevoGuardedMutationObserver(callback) {
-                const observer = new NativeMutationObserver(callback);
-                const nativeObserve = observer.observe.bind(observer);
-                observer.observe = function (target, options) {
-                    let safeOptions = options;
-                    if (
-                        sellerObserverGuardArmed &&
-                        target && target.id === 'sellerWorkspacePage' &&
-                        options && Array.isArray(options.attributeFilter) &&
-                        options.attributeFilter.includes('data-seller-workspace-view')
-                    ) {
-                        sellerObserverGuardArmed = false;
-                        safeOptions = Object.assign({}, options, {
-                            attributeFilter: options.attributeFilter.filter(name => name !== 'data-seller-workspace-view')
-                        });
-                    }
-                    return nativeObserve(target, safeOptions);
-                };
-                return observer;
-            };
-            window.MutationObserver.prototype = NativeMutationObserver.prototype;
-        }
-        const restoreObserver = () => {
-            if (typeof NativeMutationObserver === 'function' && window.MutationObserver !== NativeMutationObserver) {
-                window.MutationObserver = NativeMutationObserver;
-            }
-        };
         const nativeRuntime = document.createElement('script');
-        nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2D.2';
+        nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2F.0';
         nativeRuntime.async = false;
-        nativeRuntime.dataset.nevoSellerTelegramRuntime = '16.2D.2';
-        nativeRuntime.addEventListener('load', () => {
-            restoreObserver();
-            loadSellerPolish();
-        }, { once: true });
-        nativeRuntime.addEventListener('error', () => {
-            restoreObserver();
-            loadSellerNavigationStability();
-        }, { once: true });
+        nativeRuntime.dataset.nevoSellerTelegramRuntime = '16.2F.0';
+        nativeRuntime.addEventListener('load', loadSellerPolish, { once: true });
+        nativeRuntime.addEventListener('error', loadSellerNavigationStability, { once: true });
         document.head.appendChild(nativeRuntime);
     } else if (window.NEVO_SELLER_TELEGRAM) {
         loadSellerPolish();
