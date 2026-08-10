@@ -7,6 +7,8 @@
   let root = null;
   let editorObserver = null;
   let rootObserver = null;
+  let variantObserver = null;
+  let overlayObserver = null;
 
   function qs(sel, host) { return (host || document).querySelector(sel); }
   function qsa(sel, host) { return Array.from((host || document).querySelectorAll(sel)); }
@@ -111,45 +113,32 @@
     addRow.append(entry, add);
     host.append(selected, addRow);
 
-    if (kind === 'size') {
-      const presets = node('div', 'swe-presets');
-      [
-        ['XS–XXL', ['XS','S','M','L','XL','XXL']],
-        ['36–44', ['36','37','38','39','40','41','42','43','44']],
-        ['42–54', ['42','44','46','48','50','52','54']]
-      ].forEach(([label, preset]) => {
-        const b = node('button', 'swe-preset', label);
-        b.type = 'button';
-        b.addEventListener('click', () => {
-          const next = cleanList(input.value);
-          preset.forEach(v => { if (!next.includes(v)) next.push(v); });
-          input.value = next.join(',');
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          rebuild.click();
-          renderChipEditor(host, input, rebuild, kind);
-          haptic();
-        });
-        presets.appendChild(b);
+    const presets = node('div', 'swe-presets');
+    const presetRows = kind === 'size'
+      ? [
+          ['XS–XXL', ['XS','S','M','L','XL','XXL']],
+          ['36–44', ['36','37','38','39','40','41','42','43','44']],
+          ['42–54', ['42','44','46','48','50','52','54']]
+        ]
+      : [
+          ['Чёрный', ['Чёрный']], ['Белый', ['Белый']], ['Бежевый', ['Бежевый']],
+          ['Коричневый', ['Коричневый']], ['Серый', ['Серый']], ['Синий', ['Синий']]
+        ];
+    presetRows.forEach(([label, preset]) => {
+      const b = node('button', 'swe-preset', label);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        const next = cleanList(input.value);
+        preset.forEach(v => { if (!next.includes(v)) next.push(v); });
+        input.value = next.join(',');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        rebuild.click();
+        renderChipEditor(host, input, rebuild, kind);
+        haptic();
       });
-      host.appendChild(presets);
-    } else {
-      const presets = node('div', 'swe-presets');
-      ['Чёрный','Белый','Бежевый','Коричневый','Серый','Синий'].forEach(value => {
-        const b = node('button', 'swe-preset', value);
-        b.type = 'button';
-        b.addEventListener('click', () => {
-          const next = cleanList(input.value);
-          if (!next.includes(value)) next.push(value);
-          input.value = next.join(',');
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-          rebuild.click();
-          renderChipEditor(host, input, rebuild, kind);
-          haptic();
-        });
-        presets.appendChild(b);
-      });
-      host.appendChild(presets);
-    }
+      presets.appendChild(b);
+    });
+    host.appendChild(presets);
   }
 
   function enhanceVariants(sheet) {
@@ -224,25 +213,39 @@
     return result;
   }
 
+  function refreshCharacteristics(sheet) {
+    const textarea = qs('textarea[data-swe-structured]', sheet);
+    if (!textarea) return;
+    const parsed = parseSpecs(textarea.value);
+    const material = qs('[data-swe-characteristic="material"]', sheet);
+    const country = qs('[data-swe-characteristic="country"]', sheet);
+    const extra = qs('[data-swe-characteristic="extra"]', sheet);
+    if (material) material.value = parsed.material;
+    if (country) country.value = parsed.country;
+    if (extra) extra.value = parsed.extra;
+  }
+
   function enhanceCharacteristics(sheet) {
     const textarea = qsa('textarea', sheet).find(t => String(t.placeholder || '').includes('Материал: Хлопок'));
-    if (!textarea || textarea.dataset.sweStructured === BUILD) return;
+    if (!textarea) return;
+    if (textarea.dataset.sweStructured === BUILD) { refreshCharacteristics(sheet); return; }
     textarea.dataset.sweStructured = BUILD;
     const parsed = parseSpecs(textarea.value);
     const shell = node('div', 'swe-characteristics');
-    const make = (label, value, placeholder) => {
+    const make = (key, label, value, placeholder) => {
       const wrap = node('label', 'swe-characteristic-row');
       wrap.appendChild(node('span', '', label));
       const input = node('input', 'swe-characteristic-input');
       input.type = 'text';
       input.value = value || '';
       input.placeholder = placeholder || '';
+      input.dataset.sweCharacteristic = key;
       wrap.appendChild(input);
       return { wrap, input };
     };
-    const material = make('Материал', parsed.material, 'Хлопок');
-    const country = make('Страна', parsed.country, 'Россия');
-    const extra = make('Дополнительно', parsed.extra, 'Состав или особенности');
+    const material = make('material', 'Материал', parsed.material, 'Хлопок');
+    const country = make('country', 'Страна', parsed.country, 'Россия');
+    const extra = make('extra', 'Дополнительно', parsed.extra, 'Состав или особенности');
     const sync = () => {
       const lines = [];
       if (material.input.value.trim()) lines.push('Материал: ' + material.input.value.trim());
@@ -257,22 +260,50 @@
     shell.append(material.wrap, country.wrap, extra.wrap);
   }
 
-  function enhanceEditor(sheet) {
-    if (!sheet) return;
+  function installVariantObserver(sheet) {
+    if (variantObserver) variantObserver.disconnect();
+    const host = qs('.swp-variant-grid', sheet);
+    if (!host) return;
+    variantObserver = new MutationObserver(() => enhanceStockRows(sheet));
+    variantObserver.observe(host, { childList: true });
+  }
+
+  function refreshEditor(sheet) {
     enhanceVariants(sheet);
     enhanceStockRows(sheet);
     enhanceCharacteristics(sheet);
+  }
+
+  function installOverlayObserver(sheet) {
+    if (overlayObserver) overlayObserver.disconnect();
+    const overlay = sheet.closest('.swp-editor-overlay');
+    if (!overlay) return;
+    overlayObserver = new MutationObserver(records => {
+      if (!records.some(r => r.type === 'attributes')) return;
+      if (!overlay.hidden && overlay.getAttribute('aria-hidden') !== 'true') {
+        window.requestAnimationFrame(() => refreshEditor(sheet));
+      }
+    });
+    overlayObserver.observe(overlay, { attributes: true, attributeFilter: ['hidden', 'aria-hidden'] });
+  }
+
+  function mountEditorEnhancement(sheet) {
+    if (!sheet || sheet.dataset.sweMounted === BUILD) return;
+    sheet.dataset.sweMounted = BUILD;
+    refreshEditor(sheet);
+    installVariantObserver(sheet);
+    installOverlayObserver(sheet);
   }
 
   function installEditorObserver() {
     if (editorObserver) return;
     editorObserver = new MutationObserver(() => {
       const sheet = qs('.swp-editor-sheet');
-      if (sheet) enhanceEditor(sheet);
+      if (sheet && sheet.dataset.sweMounted !== BUILD) mountEditorEnhancement(sheet);
     });
     editorObserver.observe(document.body, { childList: true, subtree: true });
     const existing = qs('.swp-editor-sheet');
-    if (existing) enhanceEditor(existing);
+    if (existing) mountEditorEnhancement(existing);
   }
 
   function loadCss() {
