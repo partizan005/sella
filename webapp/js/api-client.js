@@ -201,4 +201,11 @@ var __rest = (this && this.__rest) || function (s, e) {
         profile.dataset.nevoSellerProfileRuntime = '16.2.0';
         document.head.appendChild(profile);
     }
+    if (!document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
+        const nativeRuntime = document.createElement('script');
+        nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2D.1';
+        nativeRuntime.async = true;
+        nativeRuntime.dataset.nevoSellerTelegramRuntime = '16.2D.1';
+        document.head.appendChild(nativeRuntime);
+    }
 })();
