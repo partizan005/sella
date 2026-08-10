@@ -1,12 +1,9 @@
-/* Stage 16.2E — Seller UX polish. Presentation only; trusted API contracts stay unchanged. */
+/* Stage 16.2F — Seller UX polish without navigation observers. */
 (function () {
   'use strict';
 
-  const BUILD = '16.2E.1';
-  const ROOT_ID = 'sellerWorkspacePage';
-  let root = null;
+  const BUILD = '16.2F.0';
   let editorObserver = null;
-  let rootObserver = null;
   let variantObserver = null;
   let overlayObserver = null;
 
@@ -21,7 +18,7 @@
   function haptic() {
     try {
       const h = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-      h && h.selectionChanged && h.selectionChanged();
+      if (h && typeof h.selectionChanged === 'function') h.selectionChanged();
     } catch (_) {}
   }
   function cleanList(value) {
@@ -38,32 +35,6 @@
       const label = qs(':scope > span', field);
       return label && String(label.textContent || '').trim().startsWith(startsWith);
     }) || null;
-  }
-
-  function syncNativeDashboardAfterLegacyBack() {
-    if (!root || root.dataset.sellerWorkspaceView !== 'dashboard') return;
-    const home = qs('.sn-seller-home', root);
-    const legacy = document.getElementById('profileSellerBlock');
-    const homeVisible = home && !home.hidden;
-    const legacyVisible = legacy && legacy.style.display !== 'none';
-    if ((!homeVisible || legacyVisible) && typeof window.openSellerLink === 'function') {
-      window.setTimeout(() => {
-        const current = document.getElementById(ROOT_ID);
-        if (current && current.dataset.sellerWorkspaceView === 'dashboard') {
-          window.openSellerLink('dashboard');
-        }
-      }, 0);
-    }
-  }
-
-  function installBackRepair() {
-    if (!root || rootObserver) return;
-    rootObserver = new MutationObserver(records => {
-      if (records.some(r => r.type === 'attributes' && r.attributeName === 'data-seller-workspace-view')) {
-        syncNativeDashboardAfterLegacyBack();
-      }
-    });
-    rootObserver.observe(root, { attributes: true, attributeFilter: ['data-seller-workspace-view'] });
   }
 
   function chip(text, onRemove) {
@@ -85,7 +56,11 @@
       rebuild.click();
       renderChipEditor(host, input, rebuild, kind);
     })));
-    if (!values.length) selected.appendChild(node('span', 'swe-empty-chip-hint', kind === 'size' ? 'Размеры пока не добавлены' : 'Цвета пока не добавлены'));
+    if (!values.length) {
+      selected.appendChild(node('span', 'swe-empty-chip-hint', kind === 'size'
+        ? 'Размеры пока не добавлены'
+        : 'Цвета пока не добавлены'));
+    }
 
     const addRow = node('div', 'swe-chip-add-row');
     const entry = node('input', 'swe-chip-input');
@@ -107,8 +82,11 @@
       haptic();
     };
     add.addEventListener('click', commit);
-    entry.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit(); }
+    entry.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ',') {
+        event.preventDefault();
+        commit();
+      }
     });
     addRow.append(entry, add);
     host.append(selected, addRow);
@@ -189,8 +167,8 @@
         input.dispatchEvent(new Event('input', { bubbles: true }));
         haptic();
       };
-      minus.addEventListener('click', e => { e.preventDefault(); step(-1); });
-      plus.addEventListener('click', e => { e.preventDefault(); step(1); });
+      minus.addEventListener('click', event => { event.preventDefault(); step(-1); });
+      plus.addEventListener('click', event => { event.preventDefault(); step(1); });
       input.classList.add('swe-stock-input');
       input.before(minus);
       input.after(plus);
@@ -202,7 +180,10 @@
     const extras = [];
     String(value || '').split(/\n+/).forEach(line => {
       const idx = line.indexOf(':');
-      if (idx < 0) { if (line.trim()) extras.push(line.trim()); return; }
+      if (idx < 0) {
+        if (line.trim()) extras.push(line.trim());
+        return;
+      }
       const key = line.slice(0, idx).trim().toLowerCase();
       const val = line.slice(idx + 1).trim();
       if (key === 'материал') result.material = val;
@@ -228,7 +209,10 @@
   function enhanceCharacteristics(sheet) {
     const textarea = qsa('textarea', sheet).find(t => String(t.placeholder || '').includes('Материал: Хлопок'));
     if (!textarea) return;
-    if (textarea.dataset.sweStructured === BUILD) { refreshCharacteristics(sheet); return; }
+    if (textarea.dataset.sweStructured === BUILD) {
+      refreshCharacteristics(sheet);
+      return;
+    }
     textarea.dataset.sweStructured = BUILD;
     const parsed = parseSpecs(textarea.value);
     const shell = node('div', 'swe-characteristics');
@@ -254,7 +238,7 @@
       textarea.value = lines.join('\n');
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    [material.input, country.input, extra.input].forEach(i => i.addEventListener('input', sync));
+    [material.input, country.input, extra.input].forEach(input => input.addEventListener('input', sync));
     textarea.classList.add('swe-source-field');
     textarea.parentElement.insertBefore(shell, textarea);
     shell.append(material.wrap, country.wrap, extra.wrap);
@@ -279,7 +263,7 @@
     const overlay = sheet.closest('.swp-editor-overlay');
     if (!overlay) return;
     overlayObserver = new MutationObserver(records => {
-      if (!records.some(r => r.type === 'attributes')) return;
+      if (!records.some(record => record.type === 'attributes')) return;
       if (!overlay.hidden && overlay.getAttribute('aria-hidden') !== 'true') {
         window.requestAnimationFrame(() => refreshEditor(sheet));
       }
@@ -310,19 +294,17 @@
     if (qs('link[data-nevo-seller-polish]')) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = './css/seller-workspace-polish.css?v=' + encodeURIComponent(BUILD);
+    link.href = './css/seller-workspace-polish.css?v=16.2E.1';
     link.dataset.nevoSellerPolish = BUILD;
     document.head.appendChild(link);
   }
 
   function install() {
-    root = document.getElementById(ROOT_ID);
+    const root = document.getElementById('sellerWorkspacePage');
     if (!root) return false;
     document.body.classList.add('nevo-seller-polish-ready');
     loadCss();
-    installBackRepair();
     installEditorObserver();
-    syncNativeDashboardAfterLegacyBack();
     return true;
   }
 
