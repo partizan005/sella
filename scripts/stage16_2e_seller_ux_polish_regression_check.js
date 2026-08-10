@@ -19,6 +19,15 @@ assert(
 );
 
 assert(
+  apiClient.includes('function loadSellerPolish()') &&
+  apiClient.includes('nativeRuntime.async = false') &&
+  apiClient.includes("nativeRuntime.addEventListener('load', () => {") &&
+  apiClient.includes('restoreObserver();\n            loadSellerPolish();') &&
+  !apiClient.includes('window.setTimeout(restoreObserver, 15000)'),
+  'native runtime must install under the observer guard before Stage 16.2E polish starts'
+);
+
+assert(
   !/\bapiJson\s*\(/.test(polish) &&
   !/\bapiFetch\s*\(/.test(polish) &&
   !/\bsupabase\s*\./i.test(polish) &&

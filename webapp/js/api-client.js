@@ -197,8 +197,25 @@ var __rest = (this && this.__rest) || function (s, e) {
         document.head.appendChild(profile);
     }
 
-    /* Stage 16.2D.2 observer guard. */
-    if (!document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
+    function loadSellerPolish() {
+        if (document.querySelector('script[data-nevo-seller-polish-runtime]')) return;
+        const polish = document.createElement('script');
+        polish.src = './js/seller-workspace-polish.js?v=16.2E.1';
+        polish.async = true;
+        polish.dataset.nevoSellerPolishRuntime = '16.2E.1';
+        document.head.appendChild(polish);
+    }
+
+    /* Stage 16.2E.2 freeze hotfix.
+     * The D.2 observer guard is intentionally active only while the native
+     * runtime installs. The polish runtime also watches sellerWorkspacePage;
+     * loading both scripts independently with async made execution order
+     * nondeterministic on WebKit, so polish could consume the one-shot guard
+     * first and re-enable the original render loop. Serialize them: native
+     * installs and restores MutationObserver first, then polish may start.
+     */
+    const existingNativeRuntime = document.querySelector('script[data-nevo-seller-telegram-runtime]');
+    if (!existingNativeRuntime) {
         const NativeMutationObserver = window.MutationObserver;
         let sellerObserverGuardArmed = typeof NativeMutationObserver === 'function';
         if (sellerObserverGuardArmed) {
@@ -231,20 +248,17 @@ var __rest = (this && this.__rest) || function (s, e) {
         };
         const nativeRuntime = document.createElement('script');
         nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2D.2';
-        nativeRuntime.async = true;
+        nativeRuntime.async = false;
         nativeRuntime.dataset.nevoSellerTelegramRuntime = '16.2D.2';
-        nativeRuntime.addEventListener('load', restoreObserver, { once: true });
+        nativeRuntime.addEventListener('load', () => {
+            restoreObserver();
+            loadSellerPolish();
+        }, { once: true });
         nativeRuntime.addEventListener('error', restoreObserver, { once: true });
         document.head.appendChild(nativeRuntime);
-        window.setTimeout(restoreObserver, 15000);
-    }
-
-    /* Stage 16.2E presentation/UX polish. It does not own auth or API data. */
-    if (!document.querySelector('script[data-nevo-seller-polish-runtime]')) {
-        const polish = document.createElement('script');
-        polish.src = './js/seller-workspace-polish.js?v=16.2E.1';
-        polish.async = true;
-        polish.dataset.nevoSellerPolishRuntime = '16.2E.1';
-        document.head.appendChild(polish);
+    } else if (window.NEVO_SELLER_TELEGRAM) {
+        loadSellerPolish();
+    } else {
+        existingNativeRuntime.addEventListener('load', loadSellerPolish, { once: true });
     }
 })();
