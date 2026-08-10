@@ -384,9 +384,9 @@
         html[data-nevo-theme="dark"] #nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}html[data-nevo-theme="dark"] .nevo-splash-name{color:#fff}html[data-nevo-theme="dark"] .nevo-splash-sub{color:#858aa4}
     </style>
     <link rel="stylesheet" href="./css/nevo-telegram-native-v15.css?v=15.9E3">
-    <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.9E3">
+    <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.9G2">
 </head>
-<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.9E3-ownership-cleanup">
+<body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.9G2-startup-reference-polish">
     <div id="nevoBootSplash" role="status" aria-label="NEVO загружается">
         <div class="nevo-splash-card">
             <div class="nevo-splash-mark">
@@ -405,7 +405,7 @@
         <div class="page-content">
 
         <!-- ГЛАВНАЯ -->
-        <div class="home-page" id="homePage">
+        <div class="home-page" id="homePage" aria-hidden="false">
             <!-- Шапка конкретного магазина (показывается только по реферальной ссылке) -->
             <div id="shopBanner" class="nv-shop-banner" style="display:none;">
                 <div id="shopBannerAvatar" class="nv-shop-banner-avatar"></div>
@@ -681,7 +681,7 @@
         </div>
 
         <!-- КАТЕГОРИИ КАТАЛОГА -->
-        <div class="category-page native-catalog-page" id="clothesPage" data-catalog-category="clothes">
+        <div class="category-page native-catalog-page" id="clothesPage" data-catalog-category="clothes" hidden aria-hidden="true" style="display:none;">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
                     <span class="native-catalog-kicker">Каталог NEVO</span>
@@ -702,7 +702,7 @@
             </div>
         </div>
 
-        <div class="category-page native-catalog-page" id="beautyPage" data-catalog-category="beauty">
+        <div class="category-page native-catalog-page" id="beautyPage" data-catalog-category="beauty" hidden aria-hidden="true" style="display:none;">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
                     <span class="native-catalog-kicker">Каталог NEVO</span>
@@ -723,7 +723,7 @@
             </div>
         </div>
 
-        <div class="category-page native-catalog-page" id="shoesPage" data-catalog-category="shoes">
+        <div class="category-page native-catalog-page" id="shoesPage" data-catalog-category="shoes" hidden aria-hidden="true" style="display:none;">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
                     <span class="native-catalog-kicker">Каталог NEVO</span>
@@ -744,7 +744,7 @@
             </div>
         </div>
 
-        <div class="category-page native-catalog-page" id="accessoriesPage" data-catalog-category="accessories">
+        <div class="category-page native-catalog-page" id="accessoriesPage" data-catalog-category="accessories" hidden aria-hidden="true" style="display:none;">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
                     <span class="native-catalog-kicker">Каталог NEVO</span>
@@ -765,7 +765,7 @@
             </div>
         </div>
 
-        <div class="category-page native-catalog-page" id="perfumePage" data-catalog-category="perfume">
+        <div class="category-page native-catalog-page" id="perfumePage" data-catalog-category="perfume" hidden aria-hidden="true" style="display:none;">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
                     <span class="native-catalog-kicker">Каталог NEVO</span>
@@ -786,7 +786,7 @@
             </div>
         </div>
 
-        <div class="nv-catalog-hub" id="catalogHubPage" style="display:none;">
+        <div class="nv-catalog-hub" id="catalogHubPage" style="display:none;" hidden aria-hidden="true">
             <header class="nv-catalog-hub-header">
                 <div>
                     <span class="nv-catalog-hub-kicker">NEVO</span>
@@ -850,7 +850,7 @@
             </section>
         </div>
 
-        <div class="category-page native-catalog-page native-favorites-page" id="favoritesPage" style="display:none;">
+        <div class="category-page native-catalog-page native-favorites-page" id="favoritesPage" style="display:none;" hidden aria-hidden="true">
             <header class="native-catalog-header">
                 <div class="native-catalog-heading">
                     <span class="native-catalog-kicker">Личная подборка</span>
@@ -864,7 +864,7 @@
             <div class="products-grid native-products-grid" id="favoritesGrid" aria-live="polite"></div>
         </div>
         <!-- ПОИСК -->
-        <div class="search-page" id="searchPage">
+        <div class="search-page" id="searchPage" hidden aria-hidden="true" style="display:none;">
             <header class="native-search-header" aria-label="Поиск по каталогу">
                 <button class="native-search-back" type="button" onclick="closeSearch()" aria-label="Вернуться назад">
                     <i data-lucide="chevron-left"></i>
@@ -891,7 +891,7 @@
         </div>
 
        <!-- ПРОФИЛЬ -->
-<div class="nevo-ref-page nevo-ref-profile" id="profilePage" data-profile-role="personal">
+<div class="nevo-ref-page nevo-ref-profile" id="profilePage" data-profile-role="personal" hidden aria-hidden="true" style="display:none;">
     <div id="profilePersonalPane">
         <section class="nevo-ref-profile-identity" id="profileHero" aria-labelledby="profileName">
             <div class="nevo-ref-avatar" id="profileAvatar" aria-hidden="true"></div>
@@ -920,13 +920,8 @@
         <section class="nevo-ref-card nevo-ref-orders-overview" aria-label="Мои заказы">
             <header class="nevo-ref-orders-overview-head">
                 <div>
-                    <span class="nevo-ref-orders-main-icon" aria-hidden="true">
-                        <svg viewBox="0 0 64 64">
-                            <path d="M12 21.5 32 11l20 10.5L32 32 12 21.5Z" fill="currentColor"/>
-                            <path d="M12 21.5V43l20 10 20-10V21.5L32 32 12 21.5Z" fill="currentColor" opacity=".82"/>
-                            <path d="M32 32v21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-                            <path d="m43.5 10.5 4.3 4.3 7.2-7.2" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
+                    <span class="nevo-ref-inline-icon is-brown" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/></svg>
                     </span>
                     <strong>Мои заказы</strong>
                     <span id="profileOrderCount" class="nevo-ref-sr-only">0 заказов</span>
@@ -1017,7 +1012,7 @@
 </div>
 
 <!-- ПРОДАВЕЦ — ОТДЕЛЬНЫЙ TELEGRAM-NATIVE ЭКРАН -->
-<div class="nevo-ref-page nevo-ref-seller-page" id="sellerWorkspacePage" style="display:none;">
+<div class="nevo-ref-page nevo-ref-seller-page" id="sellerWorkspacePage" style="display:none;" hidden aria-hidden="true">
     <div class="nevo-ref-seller-shell" id="profileSellerBlock" style="display:none;">
         <section class="nevo-ref-seller-hero" id="profileSellerHero" aria-labelledby="profileSellerName">
             <div class="nevo-ref-seller-top">
@@ -1064,7 +1059,7 @@
 </div>
 
 <!-- СТРАНИЦА ЗАКАЗОВ -->
-<div class="order-history-page nevo-ref-orders-page" id="ordersPage" style="display:none;">
+<div class="order-history-page nevo-ref-orders-page" id="ordersPage" style="display:none;" hidden aria-hidden="true">
     <header class="nevo-ref-orders-header">
         <div>
             <h1>Заказы</h1>
@@ -1119,7 +1114,7 @@
 </div>
 
         <!-- СТРАНИЦА ТОВАРА -->
-        <div class="product-detail nv-product-page" id="productPage">
+        <div class="product-detail nv-product-page" id="productPage" hidden aria-hidden="true" style="display:none;">
             <section class="nv-product-media" aria-label="Фото и видео товара">
                 <div class="product-detail-img" id="productImg"></div>
                 <div class="product-media-actions">
@@ -1211,7 +1206,7 @@
             </div>
         </div>
         <!-- КОРЗИНА -->
-        <div class="cart-page nv-cart-page" id="cartPage">
+        <div class="cart-page nv-cart-page" id="cartPage" hidden aria-hidden="true" style="display:none;">
             <header class="nv-flow-header nv-cart-header">
                 <div class="nv-flow-heading">
                     <span class="nv-flow-kicker">Покупки</span>
@@ -1258,7 +1253,7 @@
 
         <!-- ОФОРМЛЕНИЕ ЗАКАЗА -->
         <!-- ЭКРАН УСПЕШНОГО ЗАКАЗА -->
-        <div class="order-success nv-order-success" id="orderSuccessPage" style="display:none;">
+        <div class="order-success nv-order-success" id="orderSuccessPage" style="display:none;" hidden aria-hidden="true">
             <header class="nv-success-head">
                 <div class="os-check nv-success-check" aria-hidden="true">
                     <i data-lucide="check"></i>
@@ -1299,7 +1294,7 @@
             </section>
         </div>
 <!-- СТРАНИЦА ВОЗВРАТА И ОБМЕНА -->
-<div class="order-history-page nv-returns-page" id="returnsPage" style="display:none;">
+<div class="order-history-page nv-returns-page" id="returnsPage" style="display:none;" hidden aria-hidden="true">
     <div class="order-history-hero">
         <div class="order-history-kicker">Покупки</div>
         <div class="order-history-title">Возврат и обмен</div>
@@ -1353,7 +1348,7 @@
         </div>
     </div>
 </div>
-        <div class="order-page nv-checkout-page" id="orderPage">
+        <div class="order-page nv-checkout-page" id="orderPage" hidden aria-hidden="true" style="display:none;">
             <header class="nv-flow-header nv-checkout-header">
                 <div class="nv-flow-heading">
                     <span class="nv-flow-kicker">Последний шаг</span>
@@ -1587,7 +1582,7 @@
         </div>
 
         <nav class="nevo-ref-tabbar" id="bottomNav" aria-label="Основная навигация">
-    <button class="nevo-ref-tabbar-item" data-nav="home" type="button" onclick="goHome()" aria-label="Главная">
+    <button class="nevo-ref-tabbar-item active" data-nav="home" type="button" onclick="goHome()" aria-label="Главная" aria-current="page">
         <span class="nevo-ref-tabbar-icon" aria-hidden="true">
             <svg viewBox="0 0 28 28"><path class="nevo-tg-fill" d="M13.05 3.75a1.5 1.5 0 0 1 1.9 0l9.15 7.55c.68.56.28 1.66-.6 1.66h-1.25v8.82a2 2 0 0 1-2 2h-4.1v-6.35h-4.3v6.35h-4.1a2 2 0 0 1-2-2v-8.82H4.5c-.88 0-1.28-1.1-.6-1.66l9.15-7.55Z"/></svg>
         </span><span>Главная</span>
@@ -1622,7 +1617,7 @@
 <script src="./js/runtime-stability.js?v=3C.34.0"></script>
 <script src="./js/nevo-icons.js?v=3C.34.0"></script>
 <script src="./js/storage-migrations.js?v=3C.34.0"></script>
-<script src="./js/marketplace-app.js?v=3C.34.0-ui15.9E3"></script>
+<script src="./js/marketplace-app.js?v=3C.34.0-ui15.9G2"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {

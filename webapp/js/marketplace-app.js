@@ -3038,7 +3038,7 @@ if (window.matchMedia) {
 }
 installCatalogHorizontalGuard();
 resetBuyerHorizontalViewport();
-syncBottomNavState('homePage');
+updatePage('homePage');
 // Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
 (function () {
     const hints = ['Искать платье…', 'Искать кроссовки…', 'Искать парфюм…', 'Искать сумку…', 'Искать косметику…', 'Искать товары и магазины…'];
