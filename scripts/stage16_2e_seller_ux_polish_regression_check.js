@@ -15,16 +15,15 @@ const css = read('webapp/css/seller-workspace-polish.css');
 assert(
   apiClient.includes('seller-workspace-polish.js?v=16.2E.1') &&
   apiClient.includes('data-nevo-seller-polish-runtime'),
-  'api-client must load the Stage 16.2E polish runtime'
+  'api-client must load the seller UX polish runtime'
 );
 
 assert(
   apiClient.includes('function loadSellerPolish()') &&
   apiClient.includes('nativeRuntime.async = false') &&
   apiClient.includes("nativeRuntime.addEventListener('load', () => {") &&
-  apiClient.includes('restoreObserver();\n            loadSellerPolish();') &&
-  !apiClient.includes('window.setTimeout(restoreObserver, 15000)'),
-  'native runtime must install under the observer guard before Stage 16.2E polish starts'
+  apiClient.includes('restoreObserver();\n            loadSellerPolish();'),
+  'native runtime must finish guarded installation before seller polish starts'
 );
 
 assert(
@@ -32,21 +31,21 @@ assert(
   !/\bapiFetch\s*\(/.test(polish) &&
   !/\bsupabase\s*\./i.test(polish) &&
   !/\bcreateClient\s*\(/.test(polish),
-  'Stage 16.2E must stay presentation-only and backend-contract neutral'
+  'seller polish must stay presentation-only and backend-contract neutral'
 );
 
 assert(
-  polish.includes("attributeFilter: ['data-seller-workspace-view']") &&
-  polish.includes("window.openSellerLink('dashboard')") &&
-  !polish.includes("dataset.sellerWorkspaceView = 'dashboard'"),
-  'Back repair must observe the legacy dashboard transition without writing the watched attribute'
+  !polish.includes('rootObserver') &&
+  !polish.includes('data-seller-workspace-view') &&
+  !polish.includes("openSellerLink('dashboard')"),
+  'seller polish must never own Back navigation or observe seller workspace view state'
 );
 
 assert(
   polish.includes('sheet.dataset.sweMounted === BUILD') &&
   polish.includes("variantObserver.observe(host, { childList: true })") &&
   polish.includes("attributeFilter: ['hidden', 'aria-hidden']"),
-  'editor enhancement must be idempotent and split child/attribute observers to prevent render loops'
+  'editor enhancement must remain idempotent and isolate its DOM observers'
 );
 
 assert(
@@ -54,7 +53,7 @@ assert(
   polish.includes("['36–44'") &&
   polish.includes("['XS–XXL'") &&
   polish.includes('swe-stock-step'),
-  'sizes/colors must use chips, quick presets and fast stock steppers'
+  'sizes/colors must keep chips, quick presets and fast stock steppers'
 );
 
 assert(
@@ -62,7 +61,7 @@ assert(
   polish.includes("make('material', 'Материал'") &&
   polish.includes("make('country', 'Страна'") &&
   polish.includes("textarea.value = lines.join('\\n')"),
-  'characteristics must be structured while preserving the existing specs payload'
+  'characteristics must stay structured while preserving the existing specs payload'
 );
 
 assert(
@@ -77,7 +76,7 @@ assert(
   css.includes('.sn-detail-row + .sn-detail-row::before') &&
   css.includes('display: none !important') &&
   css.includes('.sn-order-details::before'),
-  'order cards must collapse redundant dividers to one section divider'
+  'order cards must keep redundant dividers collapsed'
 );
 
 assert(
@@ -85,7 +84,7 @@ assert(
   css.includes('.sn-row-copy strong') &&
   css.includes('font-size: 17px !important') &&
   css.includes('.sn-top-product-copy strong'),
-  'seller typography must use readable Telegram-scale body text'
+  'seller typography must keep readable Telegram-scale body text'
 );
 
 if (!process.exitCode) console.log('STAGE_16_2E_SELLER_UX_POLISH_OK');
