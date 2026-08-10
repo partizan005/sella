@@ -1,5 +1,7 @@
 import asyncio
 import os
+import re
+import urllib.parse
 
 import aiohttp
 from aiohttp import web
@@ -19,6 +21,36 @@ TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
 })
+TELEGRAM_BOT_USERNAME = "nevo_app_bot"
+TELEGRAM_MINI_APP_SHORT_NAME = "nevo"
+
+
+def _telegram_mini_app_url(start_param: str = "") -> str:
+    base = f"https://t.me/{TELEGRAM_BOT_USERNAME}/{TELEGRAM_MINI_APP_SHORT_NAME}"
+    value = str(start_param or "").strip()
+    if not value:
+        return base
+    return f"{base}?startapp={urllib.parse.quote(value, safe='')}"
+
+
+def _share_redirect_start_param(path: str):
+    raw = str(path or "")
+    product_prefix = "/share/product/"
+    shop_prefix = "/share/shop/"
+
+    if raw.startswith(product_prefix):
+        value = urllib.parse.unquote(raw[len(product_prefix):]).strip()
+        if re.fullmatch(r"[A-Za-z0-9_-]{1,120}", value):
+            return f"product_{value}"
+        return ""
+
+    if raw.startswith(shop_prefix):
+        value = urllib.parse.unquote(raw[len(shop_prefix):]).strip().lower()
+        if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}", value):
+            return f"shop_{value}"
+        return ""
+
+    return None
 
 
 @web.middleware
@@ -28,8 +60,17 @@ async def telegram_only_public_middleware(request, handler):
     Browser UI checks are only UX. This middleware is the server-side boundary:
     a normal browser cannot fetch the buyer catalog or controlled Home payload
     without initData whose signature validates against the NEVO bot token.
+    Legacy share pages are redirects only; they never serialize marketplace
+    product/shop data to a normal browser.
     """
-    if request.method == "OPTIONS" or request.path not in TELEGRAM_ONLY_PUBLIC_PATHS:
+    if request.method == "OPTIONS":
+        return await handler(request)
+
+    share_start_param = _share_redirect_start_param(request.path)
+    if share_start_param is not None:
+        raise web.HTTPFound(location=_telegram_mini_app_url(share_start_param))
+
+    if request.path not in TELEGRAM_ONLY_PUBLIC_PATHS:
         return await handler(request)
 
     init_data = request.headers.get("X-Telegram-Init-Data", "").strip()
