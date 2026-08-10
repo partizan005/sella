@@ -50,6 +50,15 @@ assert(
 );
 
 assert(
+  navigation.includes("title !== 'Открыть витрину'") &&
+  navigation.includes("window.openSellerLink('shop')") &&
+  navigation.includes('event.stopImmediatePropagation()') &&
+  navigation.includes("document.addEventListener('click'") &&
+  navigation.includes('}, true);'),
+  'seller storefront action must stay inside the current Mini App and intercept the old external openLink route'
+);
+
+assert(
   !/\bapiJson\s*\(/.test(navigation) &&
   !/\bapiFetch\s*\(/.test(navigation) &&
   !/\bsupabase\s*\./i.test(navigation),
