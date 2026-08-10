@@ -45,9 +45,12 @@
             #nevoTelegramOnlyGate{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;background:#f2f2f7;color:#111;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;text-align:center}
             #nevoTelegramOnlyGate .nto-card{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:12px}
             #nevoTelegramOnlyGate .nto-icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#007aff;color:#fff;font-size:31px;font-weight:700}
+            #nevoTelegramOnlyGate .nto-icon.is-checking{animation:nto-pulse 1.05s ease-in-out infinite alternate}
             #nevoTelegramOnlyGate h1{margin:8px 0 0;font-size:24px;line-height:1.16;letter-spacing:-.02em}
             #nevoTelegramOnlyGate p{margin:0;color:#8e8e93;font-size:16px;line-height:1.4;max-width:330px}
             #nevoTelegramOnlyGate button{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:12px;background:#007aff;color:#fff;font:600 17px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif}
+            @keyframes nto-pulse{from{opacity:.55;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+            @media(prefers-reduced-motion:reduce){#nevoTelegramOnlyGate .nto-icon.is-checking{animation:none}}
             @media(prefers-color-scheme:dark){#nevoTelegramOnlyGate{background:#000;color:#fff}#nevoTelegramOnlyGate p{color:#8e8e93}}
         `;
         document.head.appendChild(style);
@@ -59,35 +62,52 @@
         document.documentElement.classList.remove('nevo-telegram-only-blocked');
     }
 
-    function showGate() {
+    function showGate(mode) {
         if (currentInitData()) { removeGate(); return; }
-        if (gate && gate.isConnected) return;
+        const checking = mode === 'checking';
         addGateStyles();
         document.documentElement.classList.add('nevo-telegram-only-blocked');
-        gate = document.createElement('div');
-        gate.id = 'nevoTelegramOnlyGate';
-        gate.setAttribute('role', 'dialog');
-        gate.setAttribute('aria-modal', 'true');
-        const card = document.createElement('div');
-        card.className = 'nto-card';
-        const icon = document.createElement('div');
-        icon.className = 'nto-icon';
-        icon.textContent = 'N';
-        const title = document.createElement('h1');
-        title.textContent = 'NEVO работает только в Telegram';
-        const text = document.createElement('p');
-        text.textContent = 'Откройте мини-приложение через Telegram. Каталог и оформление заказов во внешнем браузере недоступны.';
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = 'Открыть в Telegram';
-        button.addEventListener('click', () => { window.location.href = telegramLaunch(''); });
-        card.append(icon, title, text, button);
-        gate.appendChild(card);
-        (document.body || document.documentElement).appendChild(gate);
+        if (!gate || !gate.isConnected) {
+            gate = document.createElement('div');
+            gate.id = 'nevoTelegramOnlyGate';
+            gate.setAttribute('role', 'dialog');
+            gate.setAttribute('aria-modal', 'true');
+            const card = document.createElement('div');
+            card.className = 'nto-card';
+            const icon = document.createElement('div');
+            icon.className = 'nto-icon';
+            icon.dataset.ntoIcon = '1';
+            icon.textContent = 'N';
+            const title = document.createElement('h1');
+            title.dataset.ntoTitle = '1';
+            const text = document.createElement('p');
+            text.dataset.ntoText = '1';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.ntoOpen = '1';
+            button.addEventListener('click', () => { window.location.href = telegramLaunch(''); });
+            card.append(icon, title, text, button);
+            gate.appendChild(card);
+            (document.body || document.documentElement).appendChild(gate);
+        }
+        const icon = gate.querySelector('[data-nto-icon]');
+        const title = gate.querySelector('[data-nto-title]');
+        const text = gate.querySelector('[data-nto-text]');
+        const button = gate.querySelector('[data-nto-open]');
+        if (icon) icon.classList.toggle('is-checking', checking);
+        if (title) title.textContent = checking ? 'Проверяем Telegram…' : 'NEVO работает только в Telegram';
+        if (text) text.textContent = checking
+            ? 'Подтверждаем безопасный запуск мини-приложения.'
+            : 'Откройте мини-приложение через Telegram. Каталог и оформление заказов во внешнем браузере недоступны.';
+        if (button) {
+            button.hidden = checking;
+            button.textContent = 'Открыть в Telegram';
+        }
     }
 
     async function verifyTelegramContainer() {
         if (currentInitData()) { removeGate(); return true; }
+        showGate('checking');
         let initData = '';
         try {
             if (typeof window.waitForTelegramSession === 'function') {
@@ -98,7 +118,7 @@
             removeGate();
             return true;
         }
-        showGate();
+        showGate('blocked');
         return false;
     }
 
@@ -285,6 +305,7 @@
     }
 
     function install() {
+        showGate('checking');
         installSellerExternalLinkGuard();
         void verifyTelegramContainer();
 
