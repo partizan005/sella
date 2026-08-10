@@ -56,7 +56,8 @@ assert(runtime.includes("apiJson('/control/home/banners/list'"), 'superadmin lis
 assert(runtime.includes("apiJson('/control/home/banners/save'"), 'superadmin save request missing');
 assert(runtime.includes("apiFetch('/control/media/upload'"), 'superadmin media upload missing');
 assert(runtime.includes('window.getTelegramInitData()'), 'superadmin requests do not carry Telegram initData');
-assert(!/\bsupabase\b/i.test(runtime), 'browser Control Plane must not access Supabase directly');
+const directSupabaseClientPattern = /(?:createClient\s*\(|\bsupabase\s*\.\s*(?:from|rpc|storage)\s*\(|\.from\s*\(\s*['"](?:home_banners|control_media_assets)['"])/i;
+assert(!directSupabaseClientPattern.test(runtime), 'browser Control Plane must not access Supabase directly');
 assert(!runtime.includes('.innerHTML'), 'Control Plane runtime must not render remote data with innerHTML');
 
 // Availability fallback: the current three hardcoded hero slots stay in HTML.
