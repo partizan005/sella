@@ -47,6 +47,7 @@ jobs:
           node --check webapp/js/control-plane-runtime.js
           node --check webapp/js/seller-workspace-runtime.js
           node --check webapp/js/seller-workspace-products.js
+          node --check webapp/js/seller-workspace-profile.js
           node --check webapp/js/marketplace-app.js
 
       - name: Stage 16.1 regression
