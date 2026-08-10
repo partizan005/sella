@@ -34,6 +34,13 @@ assert(
 );
 
 assert(
+  polish.includes('sheet.dataset.sweMounted === BUILD') &&
+  polish.includes("variantObserver.observe(host, { childList: true })") &&
+  polish.includes("attributeFilter: ['hidden', 'aria-hidden']"),
+  'editor enhancement must be idempotent and split child/attribute observers to prevent render loops'
+);
+
+assert(
   polish.includes('swe-selected-chips') &&
   polish.includes("['36–44'") &&
   polish.includes("['XS–XXL'") &&
@@ -43,8 +50,8 @@ assert(
 
 assert(
   polish.includes('swe-characteristics') &&
-  polish.includes("make('Материал'") &&
-  polish.includes("make('Страна'") &&
+  polish.includes("make('material', 'Материал'") &&
+  polish.includes("make('country', 'Страна'") &&
   polish.includes("textarea.value = lines.join('\\n')"),
   'characteristics must be structured while preserving the existing specs payload'
 );
