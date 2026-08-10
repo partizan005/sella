@@ -136,6 +136,28 @@ var __rest = (this && this.__rest) || function (s, e) {
     window.apiJson = apiJson;
 })();
 
+/* Stage 16.2 compatibility entrypoint.
+ * Old Telegram messages/bookmarks may still open admin.html. Route them into
+ * the canonical marketplace Seller Workspace without treating seller_id as
+ * authorization; backend endpoints verify Telegram initData again.
+ */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    if (!path.endsWith('/admin.html')) return;
+    const params = new URLSearchParams(window.location.search);
+    const allowedTabs = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
+    const requestedTab = String(params.get('tab') || 'dashboard').toLowerCase();
+    const tab = allowedTabs.has(requestedTab) ? requestedTab : 'dashboard';
+    const target = new URL('./index.html', window.location.href);
+    target.searchParams.set('workspace', 'seller');
+    target.searchParams.set('tab', tab);
+    const sellerHint = String(params.get('seller_id') || '').trim();
+    if (sellerHint) target.searchParams.set('seller_id', sellerHint);
+    target.searchParams.set('v', '16.2.0');
+    window.location.replace(target.href);
+})();
+
 /* Stage 16.1 shared feature bootstrap. */
 (function () {
     'use strict';
@@ -171,5 +193,12 @@ var __rest = (this && this.__rest) || function (s, e) {
         products.async = true;
         products.dataset.nevoSellerProductsRuntime = '16.2.0';
         document.head.appendChild(products);
+    }
+    if (!document.querySelector('script[data-nevo-seller-profile-runtime]')) {
+        const profile = document.createElement('script');
+        profile.src = './js/seller-workspace-profile.js?v=16.2.0';
+        profile.async = true;
+        profile.dataset.nevoSellerProfileRuntime = '16.2.0';
+        document.head.appendChild(profile);
     }
 })();
