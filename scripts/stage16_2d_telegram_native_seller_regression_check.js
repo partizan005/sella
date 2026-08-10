@@ -17,17 +17,17 @@ const profile = read('webapp/js/seller-workspace-profile.js');
 const browserSeller = native + '\n' + baseRuntime + '\n' + products + '\n' + profile;
 
 assert(
-    apiClient.includes('seller-workspace-telegram.js?v=16.2D.2') &&
-    apiClient.includes("dataset.nevoSellerTelegramRuntime = '16.2D.2'"),
-    'api-client must load guarded Telegram-native seller runtime last'
+    apiClient.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+    apiClient.includes("dataset.nevoSellerTelegramRuntime = '16.2F.0'"),
+    'api-client must load the hardened Telegram-native seller runtime with a fresh cache version'
 );
 assert(
-    apiClient.includes('NevoGuardedMutationObserver') &&
-    apiClient.includes("target.id === 'sellerWorkspacePage'") &&
-    apiClient.includes("options.attributeFilter.includes('data-seller-workspace-view')") &&
-    apiClient.includes("name !== 'data-seller-workspace-view'") &&
-    apiClient.includes('restoreObserver'),
-    'Stage 16.2D must guard the self-triggering Seller Workspace observer and restore native MutationObserver'
+    !apiClient.includes('NevoGuardedMutationObserver') &&
+    !apiClient.includes('restoreObserver') &&
+    native.includes("attributeFilter: ['style', 'class']") &&
+    !native.includes("attributeFilter: ['style', 'class', 'data-seller-workspace-view']") &&
+    !native.includes("new MutationObserver(sortVariantRows).observe(document.body"),
+    'Seller runtime must not depend on MutationObserver monkey-patching or global body observers'
 );
 assert(
     !apiClient.includes('const enableTelegramNativeSeller = false'),
