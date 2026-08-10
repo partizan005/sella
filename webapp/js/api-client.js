@@ -136,11 +136,29 @@ var __rest = (this && this.__rest) || function (s, e) {
     window.apiJson = apiJson;
 })();
 
-/* Stage 16.1 shared feature bootstrap.
- * The Home Control Plane is intentionally external to marketplace-app.js and
- * superadmin.html so both existing UI owners remain untouched. The feature
- * module is loaded only for the buyer entrypoint and Control Center.
+/* Stage 16.2 compatibility entrypoint.
+ * Old Telegram messages/bookmarks may still open admin.html. Route them into
+ * the canonical marketplace Seller Workspace without treating seller_id as
+ * authorization; backend endpoints verify Telegram initData again.
  */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    if (!path.endsWith('/admin.html')) return;
+    const params = new URLSearchParams(window.location.search);
+    const allowedTabs = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
+    const requestedTab = String(params.get('tab') || 'dashboard').toLowerCase();
+    const tab = allowedTabs.has(requestedTab) ? requestedTab : 'dashboard';
+    const target = new URL('./index.html', window.location.href);
+    target.searchParams.set('workspace', 'seller');
+    target.searchParams.set('tab', tab);
+    const sellerHint = String(params.get('seller_id') || '').trim();
+    if (sellerHint) target.searchParams.set('seller_id', sellerHint);
+    target.searchParams.set('v', '16.2.0');
+    window.location.replace(target.href);
+})();
+
+/* Stage 16.1 shared feature bootstrap. */
 (function () {
     'use strict';
     const path = String(window.location.pathname || '/').toLowerCase();
@@ -154,4 +172,33 @@ var __rest = (this && this.__rest) || function (s, e) {
     script.async = true;
     script.dataset.nevoControlPlaneRuntime = '16.1.0';
     document.head.appendChild(script);
+})();
+
+/* Stage 16.2 unified seller workspace bootstrap. */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    const isMarketplace = path === '/' || path.endsWith('/index.html');
+    if (!isMarketplace) return;
+    if (!document.querySelector('script[data-nevo-seller-workspace-runtime]')) {
+        const runtime = document.createElement('script');
+        runtime.src = './js/seller-workspace-runtime.js?v=16.2.0';
+        runtime.async = true;
+        runtime.dataset.nevoSellerWorkspaceRuntime = '16.2.0';
+        document.head.appendChild(runtime);
+    }
+    if (!document.querySelector('script[data-nevo-seller-products-runtime]')) {
+        const products = document.createElement('script');
+        products.src = './js/seller-workspace-products.js?v=16.2.0';
+        products.async = true;
+        products.dataset.nevoSellerProductsRuntime = '16.2.0';
+        document.head.appendChild(products);
+    }
+    if (!document.querySelector('script[data-nevo-seller-profile-runtime]')) {
+        const profile = document.createElement('script');
+        profile.src = './js/seller-workspace-profile.js?v=16.2.0';
+        profile.async = true;
+        profile.dataset.nevoSellerProfileRuntime = '16.2.0';
+        document.head.appendChild(profile);
+    }
 })();

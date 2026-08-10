@@ -1,0 +1,296 @@
+/* Stage 16.2 — Unified Seller Workspace.
+ * Every selector is scoped to #sellerWorkspacePage so seller UI cannot leak
+ * into buyer pages or the standalone compatibility admin.
+ */
+#sellerWorkspacePage.nevo-seller-workspace-v2 {
+    --sw-accent: var(--accent, #6f70e8);
+    --sw-surface: var(--surface, #ffffff);
+    --sw-bg: var(--bg, #f4f6fb);
+    --sw-text: var(--text, #202124);
+    --sw-muted: var(--text-secondary, #7c808d);
+    --sw-border: var(--border, rgba(34, 38, 55, .09));
+}
+
+#sellerWorkspacePage .seller-workspace-dock {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 12px 10px;
+    margin: 0 -2px 12px;
+    background: color-mix(in srgb, var(--sw-bg) 92%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    scrollbar-width: none;
+}
+#sellerWorkspacePage .seller-workspace-dock::-webkit-scrollbar { display: none; }
+#sellerWorkspacePage .seller-workspace-dock[hidden] { display: none !important; }
+
+#sellerWorkspacePage .seller-workspace-tab {
+    flex: 0 0 auto;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--sw-border);
+    border-radius: 999px;
+    background: var(--sw-surface);
+    color: var(--sw-muted);
+    font: 650 12px/1 var(--font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+    -webkit-tap-highlight-color: transparent;
+}
+#sellerWorkspacePage .seller-workspace-tab svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#sellerWorkspacePage .seller-workspace-tab.is-active {
+    color: var(--sw-accent);
+    border-color: color-mix(in srgb, var(--sw-accent) 32%, var(--sw-border));
+    background: color-mix(in srgb, var(--sw-accent) 10%, var(--sw-surface));
+}
+
+#sellerWorkspacePage .seller-workspace-panel {
+    display: none;
+    padding: 0 2px 14px;
+}
+#sellerWorkspacePage .seller-workspace-panel.is-active { display: block; }
+
+#sellerWorkspacePage .seller-workspace-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 4px 14px;
+}
+#sellerWorkspacePage .seller-workspace-page-head > div { min-width: 0; }
+#sellerWorkspacePage .seller-workspace-page-head span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--sw-accent);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+#sellerWorkspacePage .seller-workspace-page-head h2 {
+    margin: 0;
+    color: var(--sw-text);
+    font-size: 23px;
+    line-height: 1.12;
+    letter-spacing: -.02em;
+}
+#sellerWorkspacePage .seller-workspace-page-head p {
+    margin: 5px 0 0;
+    color: var(--sw-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+#sellerWorkspacePage .seller-workspace-primary-action {
+    flex: 0 0 auto;
+    min-width: 42px;
+    min-height: 42px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--sw-accent);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 500;
+}
+
+#sellerWorkspacePage .seller-workspace-list,
+#sellerWorkspacePage .seller-workspace-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#sellerWorkspacePage .seller-workspace-card {
+    overflow: hidden;
+    border: 1px solid var(--sw-border);
+    border-radius: 18px;
+    background: var(--sw-surface);
+    color: var(--sw-text);
+    box-shadow: 0 8px 24px rgba(36, 39, 56, .045);
+}
+#sellerWorkspacePage .seller-workspace-card-body { padding: 14px; }
+
+#sellerWorkspacePage .seller-product-row {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+}
+#sellerWorkspacePage .seller-product-media {
+    width: 68px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--sw-bg) 88%, white 12%);
+}
+#sellerWorkspacePage .seller-product-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+#sellerWorkspacePage .seller-product-copy { min-width: 0; }
+#sellerWorkspacePage .seller-product-copy strong {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--sw-text);
+    font-size: 14px;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+#sellerWorkspacePage .seller-product-copy span,
+#sellerWorkspacePage .seller-product-copy small {
+    display: block;
+    margin-top: 4px;
+    color: var(--sw-muted);
+    font-size: 11px;
+}
+#sellerWorkspacePage .seller-product-price {
+    color: var(--sw-text);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+#sellerWorkspacePage .seller-order-card { padding: 14px; }
+#sellerWorkspacePage .seller-order-head,
+#sellerWorkspacePage .seller-order-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+}
+#sellerWorkspacePage .seller-order-head strong { font-size: 14px; }
+#sellerWorkspacePage .seller-order-head span,
+#sellerWorkspacePage .seller-order-meta,
+#sellerWorkspacePage .seller-order-items {
+    color: var(--sw-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+#sellerWorkspacePage .seller-order-meta { margin-top: 9px; }
+#sellerWorkspacePage .seller-order-items { margin-top: 7px; }
+#sellerWorkspacePage .seller-order-total {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--sw-border);
+    font-size: 13px;
+}
+#sellerWorkspacePage .seller-order-total strong { font-size: 16px; }
+#sellerWorkspacePage .seller-order-actions {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    margin-top: 11px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+}
+#sellerWorkspacePage .seller-order-actions::-webkit-scrollbar { display:none; }
+#sellerWorkspacePage .seller-order-actions button,
+#sellerWorkspacePage .seller-workspace-secondary-action {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--sw-border);
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--sw-bg) 64%, var(--sw-surface));
+    color: var(--sw-text);
+    font-size: 11px;
+    font-weight: 650;
+}
+#sellerWorkspacePage .seller-order-actions button:disabled { opacity: .45; }
+
+#sellerWorkspacePage .seller-workspace-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+#sellerWorkspacePage .seller-workspace-metric { padding: 14px; }
+#sellerWorkspacePage .seller-workspace-metric span {
+    color: var(--sw-muted);
+    font-size: 11px;
+}
+#sellerWorkspacePage .seller-workspace-metric strong {
+    display: block;
+    margin-top: 5px;
+    color: var(--sw-text);
+    font-size: 22px;
+    line-height: 1.05;
+}
+
+#sellerWorkspacePage .seller-workspace-profile-card { padding: 16px; }
+#sellerWorkspacePage .seller-workspace-profile-card h3 {
+    margin: 0;
+    color: var(--sw-text);
+    font-size: 17px;
+}
+#sellerWorkspacePage .seller-workspace-profile-card p {
+    margin: 6px 0 0;
+    color: var(--sw-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+#sellerWorkspacePage .seller-workspace-profile-meta {
+    display: grid;
+    gap: 9px;
+    margin-top: 15px;
+}
+#sellerWorkspacePage .seller-workspace-profile-meta div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 9px;
+    border-top: 1px solid var(--sw-border);
+    font-size: 12px;
+}
+#sellerWorkspacePage .seller-workspace-profile-meta span { color: var(--sw-muted); }
+#sellerWorkspacePage .seller-workspace-profile-meta strong {
+    max-width: 62%;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#sellerWorkspacePage .seller-workspace-state {
+    padding: 26px 16px;
+    border: 1px dashed var(--sw-border);
+    border-radius: 18px;
+    color: var(--sw-muted);
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.45;
+}
+#sellerWorkspacePage .seller-workspace-state strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--sw-text);
+    font-size: 15px;
+}
+
+@media (max-width: 390px) {
+    #sellerWorkspacePage .seller-product-row {
+        grid-template-columns: 58px minmax(0, 1fr);
+    }
+    #sellerWorkspacePage .seller-product-media {
+        width: 58px;
+        height: 68px;
+    }
+    #sellerWorkspacePage .seller-product-price {
+        grid-column: 2;
+        justify-self: start;
+    }
+}

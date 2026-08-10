@@ -6,11 +6,13 @@ from aiohttp import web
 
 from api import API_VERSION, app
 from control_plane import register_control_plane
+from seller_workspace import register_seller_workspace
 
 
 # Register optional marketplace-management routes before aiohttp freezes the
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
 register_control_plane(app)
+register_seller_workspace(app)
 
 
 def resolve_port() -> int:

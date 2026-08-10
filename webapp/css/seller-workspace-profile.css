@@ -1,0 +1,240 @@
+/* Stage 16.2C — shop settings and subscription, scoped to Seller Workspace. */
+#sellerWorkspacePage .swprofile-identity {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+#sellerWorkspacePage .swprofile-avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--surface) 75%, var(--accent) 25%);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+}
+
+#sellerWorkspacePage .swprofile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+#sellerWorkspacePage .swprofile-identity-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#sellerWorkspacePage .swprofile-identity-copy strong {
+    font-family: var(--font-display);
+    font-size: 16px;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+#sellerWorkspacePage .swprofile-identity-copy span,
+#sellerWorkspacePage .swprofile-help,
+#sellerWorkspacePage .swprofile-terms {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#sellerWorkspacePage .swprofile-card {
+    margin-bottom: 12px;
+}
+
+#sellerWorkspacePage .swprofile-card > h3 {
+    font-family: var(--font-display);
+    font-size: 16px;
+    color: var(--text);
+    margin: 0 0 4px;
+}
+
+#sellerWorkspacePage .swprofile-card > h4 {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--text);
+    margin: 16px 0 10px;
+}
+
+#sellerWorkspacePage .swprofile-logo-row,
+#sellerWorkspacePage .swprofile-renewal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 12px 0;
+}
+
+#sellerWorkspacePage .swprofile-logo-row > span,
+#sellerWorkspacePage .swprofile-renewal strong {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 650;
+}
+
+#sellerWorkspacePage .swprofile-renewal > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#sellerWorkspacePage .swprofile-renewal span {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+#sellerWorkspacePage .swprofile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+#sellerWorkspacePage .swprofile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#sellerWorkspacePage .swprofile-field.is-full {
+    grid-column: 1 / -1;
+}
+
+#sellerWorkspacePage .swprofile-field > span {
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--text-secondary);
+}
+
+#sellerWorkspacePage .swprofile-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--surface) 94%, var(--bg) 6%);
+    color: var(--text);
+    padding: 11px 12px;
+    outline: none;
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+}
+
+#sellerWorkspacePage .swprofile-input:focus {
+    border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+#sellerWorkspacePage .seller-workspace-primary-button {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--button);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+#sellerWorkspacePage .seller-workspace-primary-button:disabled,
+#sellerWorkspacePage .seller-workspace-secondary-action:disabled,
+#sellerWorkspacePage .swprofile-offer:disabled {
+    opacity: .55;
+}
+
+#sellerWorkspacePage .swprofile-plan-summary {
+    margin-top: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%);
+}
+
+#sellerWorkspacePage .swprofile-plan-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#sellerWorkspacePage .swprofile-plan-summary span,
+#sellerWorkspacePage .swprofile-plan-summary small {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+#sellerWorkspacePage .swprofile-plan-summary strong {
+    font-family: var(--font-display);
+    font-size: 19px;
+    color: var(--text);
+}
+
+#sellerWorkspacePage .swprofile-offers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#sellerWorkspacePage .swprofile-offer {
+    min-height: 62px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 94%, white 6%);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    text-align: left;
+}
+
+#sellerWorkspacePage .swprofile-offer strong {
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+#sellerWorkspacePage .swprofile-offer span {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+#sellerWorkspacePage .swprofile-terms {
+    display: block;
+    margin-top: 10px;
+}
+
+@media (max-width: 560px) {
+    #sellerWorkspacePage .swprofile-identity {
+        grid-template-columns: auto 1fr;
+    }
+    #sellerWorkspacePage .swprofile-identity > .seller-workspace-secondary-action {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+    #sellerWorkspacePage .swprofile-grid,
+    #sellerWorkspacePage .swprofile-offers {
+        grid-template-columns: 1fr;
+    }
+    #sellerWorkspacePage .swprofile-field.is-full {
+        grid-column: auto;
+    }
+}
