@@ -136,11 +136,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     window.apiJson = apiJson;
 })();
 
-/* Stage 16.1 shared feature bootstrap.
- * The Home Control Plane is intentionally external to marketplace-app.js and
- * superadmin.html so both existing UI owners remain untouched. The feature
- * module is loaded only for the buyer entrypoint and Control Center.
- */
+/* Stage 16.1 shared feature bootstrap. */
 (function () {
     'use strict';
     const path = String(window.location.pathname || '/').toLowerCase();
@@ -156,21 +152,24 @@ var __rest = (this && this.__rest) || function (s, e) {
     document.head.appendChild(script);
 })();
 
-/* Stage 16.2 unified seller workspace bootstrap.
- * Only the marketplace entrypoint receives the in-app seller runtime. The
- * standalone admin remains untouched until parity and compatibility checks are
- * complete.
- */
+/* Stage 16.2 unified seller workspace bootstrap. */
 (function () {
     'use strict';
     const path = String(window.location.pathname || '/').toLowerCase();
     const isMarketplace = path === '/' || path.endsWith('/index.html');
     if (!isMarketplace) return;
-    if (document.querySelector('script[data-nevo-seller-workspace-runtime]')) return;
-
-    const script = document.createElement('script');
-    script.src = './js/seller-workspace-runtime.js?v=16.2.0';
-    script.async = true;
-    script.dataset.nevoSellerWorkspaceRuntime = '16.2.0';
-    document.head.appendChild(script);
+    if (!document.querySelector('script[data-nevo-seller-workspace-runtime]')) {
+        const runtime = document.createElement('script');
+        runtime.src = './js/seller-workspace-runtime.js?v=16.2.0';
+        runtime.async = true;
+        runtime.dataset.nevoSellerWorkspaceRuntime = '16.2.0';
+        document.head.appendChild(runtime);
+    }
+    if (!document.querySelector('script[data-nevo-seller-products-runtime]')) {
+        const products = document.createElement('script');
+        products.src = './js/seller-workspace-products.js?v=16.2.0';
+        products.async = true;
+        products.dataset.nevoSellerProductsRuntime = '16.2.0';
+        document.head.appendChild(products);
+    }
 })();
