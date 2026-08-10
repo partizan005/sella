@@ -4,7 +4,7 @@ import os
 import aiohttp
 from aiohttp import web
 
-from api import API_VERSION, app
+from api import API_VERSION, app, parse_and_verify_init_data
 from control_plane import register_control_plane
 from seller_workspace import register_seller_workspace
 
@@ -13,6 +13,45 @@ from seller_workspace import register_seller_workspace
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
 register_control_plane(app)
 register_seller_workspace(app)
+
+
+TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
+    "/public-catalog",
+    "/public/home",
+})
+
+
+@web.middleware
+async def telegram_only_public_middleware(request, handler):
+    """Fail closed for marketplace data outside a signed Telegram Mini App.
+
+    Browser UI checks are only UX. This middleware is the server-side boundary:
+    a normal browser cannot fetch the buyer catalog or controlled Home payload
+    without initData whose signature validates against the NEVO bot token.
+    """
+    if request.method == "OPTIONS" or request.path not in TELEGRAM_ONLY_PUBLIC_PATHS:
+        return await handler(request)
+
+    init_data = request.headers.get("X-Telegram-Init-Data", "").strip()
+    telegram_id, auth_error = parse_and_verify_init_data(init_data)
+    if auth_error or not telegram_id:
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Open NEVO inside Telegram",
+                "code": "TELEGRAM_ONLY",
+                "api_version": API_VERSION,
+            },
+            status=403,
+        )
+
+    request["nevo_telegram_id"] = str(telegram_id)
+    return await handler(request)
+
+
+# Keep the existing CORS middleware outermost; this inner gate executes before
+# the protected handler and the CORS layer still decorates its 403 response.
+app.middlewares.append(telegram_only_public_middleware)
 
 
 def resolve_port() -> int:
