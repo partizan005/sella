@@ -16,11 +16,14 @@ const backend = read('bot/seller_workspace.py');
 const apiClient = read('webapp/js/api-client.js');
 const runtime = read('webapp/js/seller-workspace-runtime.js');
 const products = read('webapp/js/seller-workspace-products.js');
+const profile = read('webapp/js/seller-workspace-profile.js');
 const css = read('webapp/css/seller-workspace-v2.css');
 const productsCss = read('webapp/css/seller-workspace-products.css');
+const profileCss = read('webapp/css/seller-workspace-profile.css');
 const marketplace = read('webapp/index.html');
 const admin = read('webapp/admin.html');
-const sellerBrowserCode = runtime + '\n' + products;
+const sellerBrowserCode = runtime + '\n' + products + '\n' + profile;
+const sellerCss = css + '\n' + productsCss + '\n' + profileCss;
 
 assert(
     apiServer.includes('register_seller_workspace(app)'),
@@ -80,15 +83,38 @@ assert(
     'product saves must include exact variants and legacy inventory mirrors'
 );
 assert(
+    profile.includes("post('/update-shop'") &&
+    profile.includes("post('/update-logo'") &&
+    profile.includes("'/media/upload'") &&
+    profile.includes("post('/subscription-status'") &&
+    profile.includes("post('/subscription-invoice'") &&
+    profile.includes("post('/subscription-renewal'"),
+    'shop settings and subscription must stay inside trusted Seller Workspace APIs'
+);
+assert(
+    profile.includes("'X-Media-Kind': 'shop_logo'") &&
+    profile.includes("canvas.toBlob(resolve, 'image/png'"),
+    'shop logo upload must preserve trusted media normalization'
+);
+assert(
     runtime.includes("window.openSellerLink = internalOpenSellerLink") &&
     runtime.includes("legacyOpenSellerLink = window.openSellerLink") &&
-    products.includes('previousOpenSellerLink = window.openSellerLink'),
+    products.includes('previousOpenSellerLink = window.openSellerLink') &&
+    profile.includes('previousOpenSellerLink = window.openSellerLink'),
     'workspace must intercept seller navigation while preserving compatibility fallback'
 );
 assert(
+    apiClient.includes("path.endsWith('/admin.html')") &&
+    apiClient.includes("target.searchParams.set('workspace', 'seller')") &&
+    apiClient.includes("target.searchParams.set('tab', tab)") &&
+    apiClient.includes('window.location.replace(target.href)'),
+    'legacy admin links must redirect into the canonical in-app Seller Workspace'
+);
+assert(
     apiClient.includes('seller-workspace-runtime.js?v=16.2.0') &&
-    apiClient.includes('seller-workspace-products.js?v=16.2.0'),
-    'marketplace bootstrap must load Seller Workspace and product parity modules'
+    apiClient.includes('seller-workspace-products.js?v=16.2.0') &&
+    apiClient.includes('seller-workspace-profile.js?v=16.2.0'),
+    'marketplace bootstrap must load all unified Seller Workspace modules'
 );
 assert(
     marketplace.includes('id="sellerWorkspacePage"'),
@@ -96,17 +122,18 @@ assert(
 );
 assert(
     admin.includes('data-admin-ui=') && admin.includes('id="adminControlDock"'),
-    'standalone admin fallback must remain intact until parity is verified'
+    'standalone admin compatibility document must remain intact while old links redirect'
 );
 assert(
     css.includes('#sellerWorkspacePage') &&
     productsCss.includes('#sellerWorkspacePage') &&
-    !/^\s*body\s*\{/m.test(css + '\n' + productsCss) &&
-    !/^\s*\.header\s*\{/m.test(css + '\n' + productsCss) &&
-    !/^\s*\.container\s*\{/m.test(css + '\n' + productsCss),
+    profileCss.includes('#sellerWorkspacePage') &&
+    !/^\s*body\s*\{/m.test(sellerCss) &&
+    !/^\s*\.header\s*\{/m.test(sellerCss) &&
+    !/^\s*\.container\s*\{/m.test(sellerCss),
     'Seller Workspace CSS must stay scoped and must not redefine buyer globals'
 );
 
 if (!process.exitCode) {
-    console.log('STAGE_16_2_PRODUCTS_PARITY_OK');
+    console.log('STAGE_16_2_UNIFIED_WORKSPACE_OK');
 }
