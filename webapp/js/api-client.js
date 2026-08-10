@@ -3,7 +3,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
         t[p] = s[p];
     if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+        for (var i = 0, p = Object.getOwnPropertySymbols(s), n = p.length; i < n; i++) {
             if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
                 t[p[i]] = s[p[i]];
         }
@@ -134,4 +134,24 @@ var __rest = (this && this.__rest) || function (s, e) {
     window.NevoApiError = NevoApiError;
     window.apiFetch = apiFetch;
     window.apiJson = apiJson;
+})();
+
+/* Stage 16.1 shared feature bootstrap.
+ * The Home Control Plane is intentionally external to marketplace-app.js and
+ * superadmin.html so both existing UI owners remain untouched. The feature
+ * module is loaded only for the buyer entrypoint and Control Center.
+ */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    const isMarketplace = path === '/' || path.endsWith('/index.html');
+    const isControlCenter = path.endsWith('/superadmin.html');
+    if (!isMarketplace && !isControlCenter) return;
+    if (document.querySelector('script[data-nevo-control-plane-runtime]')) return;
+
+    const script = document.createElement('script');
+    script.src = './js/control-plane-runtime.js?v=16.1.0';
+    script.async = true;
+    script.dataset.nevoControlPlaneRuntime = '16.1.0';
+    document.head.appendChild(script);
 })();
