@@ -1,0 +1,31 @@
+name: Stage 16.2E.3 Production Smoke
+
+on:
+  push:
+    branches:
+      - verify-stage16-2e3-production
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Timeweb boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          health_code="$(curl -sS -o /tmp/health -w '%{http_code}' --max-time 20 https://nevo-api.twc1.net/health/live)"
+          catalog_code="$(curl -sS -o /tmp/catalog -w '%{http_code}' --max-time 20 https://nevo-api.twc1.net/public-catalog || true)"
+          home_code="$(curl -sS -o /tmp/home -w '%{http_code}' --max-time 20 https://nevo-api.twc1.net/public/home || true)"
+          echo "health=$health_code body=$(cat /tmp/health)"
+          echo "catalog=$catalog_code body=$(cat /tmp/catalog)"
+          echo "home=$home_code body=$(cat /tmp/home)"
+          test "$health_code" = "200"
+          test "$catalog_code" = "403"
+          test "$home_code" = "403"
+          grep -q 'TELEGRAM_ONLY' /tmp/catalog
+          grep -q 'TELEGRAM_ONLY' /tmp/home
+          echo STAGE_16_2E3_PRODUCTION_TELEGRAM_ONLY_OK
