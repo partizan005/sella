@@ -31,11 +31,12 @@ html[data-nevo-theme="dark"]{
 .nevo-ref-balance-copy{display:flex;min-width:0;flex-direction:column}.nevo-ref-balance-copy small{color:var(--nevo-ref-text);font-size:11.5px;line-height:15px;font-weight:500}
 .nevo-ref-balance-copy strong{margin-top:1px;color:var(--nevo-ref-text);font-size:18px;line-height:22px;font-weight:650}
 .nevo-ref-text-action{padding:7px 0 7px 8px;border:0;background:transparent;color:var(--nevo-ref-blue);font-size:12px;line-height:16px;font-weight:500}
-.nevo-ref-orders-overview{margin-top:10px;padding:10px 10px 9px}.nevo-ref-orders-overview-head{display:flex;align-items:center;justify-content:space-between;min-height:30px;padding:0 2px 7px}
-.nevo-ref-orders-overview-head>div{display:inline-flex;min-width:0;align-items:center;gap:7px}.nevo-ref-orders-overview-head strong{font-size:13.5px;line-height:18px;font-weight:550}
+.nevo-ref-orders-overview{margin-top:10px;padding:12px 10px 10px}.nevo-ref-orders-overview-head{display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:0 2px 8px}
+.nevo-ref-orders-overview-head>div{display:inline-flex;min-width:0;align-items:center;gap:10px}.nevo-ref-orders-overview-head strong{font-size:15.5px;line-height:20px;font-weight:600}
 .nevo-ref-orders-overview-head>button{border:0;background:transparent;color:var(--nevo-ref-blue);font-size:11.5px;line-height:15px;font-weight:500}
-.nevo-ref-inline-icon{display:grid;width:25px;height:25px;place-items:center;border-radius:7px}.nevo-ref-inline-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nevo-ref-inline-icon.is-brown{background:#f3e6d6;color:#9a6a3e}.nevo-ref-order-state-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding-top:5px}
+.nevo-ref-orders-main-icon{display:grid;width:52px;height:52px;flex:0 0 52px;place-items:center;color:#0a84ff;background:transparent;border:0;border-radius:0}
+.nevo-ref-orders-main-icon svg{display:block;width:51px;height:51px;overflow:visible}
+.nevo-ref-order-state-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding-top:5px}
 .nevo-ref-order-state-grid>button{display:flex;min-width:0;min-height:58px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:3px 1px;border:0;background:transparent;color:var(--nevo-ref-text)}
 .nevo-ref-order-state-grid small{max-width:100%;overflow:hidden;font-size:9.5px;line-height:12px;font-weight:400;text-overflow:ellipsis;white-space:nowrap}
 .nevo-ref-state-icon{position:relative;display:grid;width:30px;height:28px;place-items:center}.nevo-ref-state-icon>svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
@@ -540,6 +541,9 @@ body.nevo-native-app select {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
                  "Segoe UI", Roboto, Arial, sans-serif !important;
 }
+
+/* Canonical page visibility: runtime owns hidden state. */
+body.nevo-native-app [hidden] { display: none !important; }
 
 body.nevo-native-app,
 body.nevo-native-app #app,

@@ -1445,25 +1445,35 @@ function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, item
     };
 }
 function updatePage(pageId) {
-    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'].forEach(id => {
+    const pageIds = [
+        'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
+        'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage',
+        'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage',
+        'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'
+    ];
+
+    pageIds.forEach(id => {
         const el = document.getElementById(id);
-        if (el)
-            el.style.display = 'none';
+        if (!el)
+            return;
+        const active = id === pageId;
+        el.hidden = !active;
+        el.style.display = active ? 'block' : 'none';
+        el.setAttribute('aria-hidden', active ? 'false' : 'true');
     });
-    const target = document.getElementById(pageId);
-    if (target)
-        target.style.display = 'block';
+
     syncBottomNavState(pageId);
     updateTelegramBackButton(pageId);
     updateProductActionBar(pageId === 'productPage');
-    if (pageId === 'searchPage') {
+
+    if (pageId === 'searchPage')
         document.body.classList.add('search-mode');
-    }
-    else {
+    else
         document.body.classList.remove('search-mode');
-    }
+
     if (pageId === 'profilePage')
         renderOrderHistory();
+
     requestAnimationFrame(resetBuyerHorizontalViewport);
 }
 function showPage(pageId) {
@@ -4223,10 +4233,14 @@ function renderCommercePhoto(item, options = {}) {
 }
 
 function getVisibleBuyerPageId() {
-    const pageIds = ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'searchPage', 'cartPage', 'profilePage', 'ordersPage'];
+    const pageIds = [
+        'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
+        'accessoriesPage', 'perfumePage', 'favoritesPage', 'searchPage',
+        'cartPage', 'profilePage', 'ordersPage'
+    ];
     return pageIds.find(pageId => {
         const page = document.getElementById(pageId);
-        return page && page.style.display !== 'none';
+        return page && !page.hidden && page.style.display !== 'none';
     }) || 'homePage';
 }
 
