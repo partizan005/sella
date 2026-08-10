@@ -1,9 +1,9 @@
-/* Stage 16.2F — Seller UX polish without navigation observers. */
+/* Stage 16.2F — Seller UX polish without navigation or global body observers. */
 (function () {
   'use strict';
 
   const BUILD = '16.2F.0';
-  let editorObserver = null;
+  let editorWaitTimer = null;
   let variantObserver = null;
   let overlayObserver = null;
 
@@ -272,29 +272,42 @@
   }
 
   function mountEditorEnhancement(sheet) {
-    if (!sheet || sheet.dataset.sweMounted === BUILD) return;
+    if (!sheet || sheet.dataset.sweMounted === BUILD) return false;
     sheet.dataset.sweMounted = BUILD;
     refreshEditor(sheet);
     installVariantObserver(sheet);
     installOverlayObserver(sheet);
+    return true;
   }
 
-  function installEditorObserver() {
-    if (editorObserver) return;
-    editorObserver = new MutationObserver(() => {
+  function installEditorMount() {
+    const mountIfReady = () => {
       const sheet = qs('.swp-editor-sheet');
-      if (sheet && sheet.dataset.sweMounted !== BUILD) mountEditorEnhancement(sheet);
-    });
-    editorObserver.observe(document.body, { childList: true, subtree: true });
-    const existing = qs('.swp-editor-sheet');
-    if (existing) mountEditorEnhancement(existing);
+      if (!sheet) return false;
+      mountEditorEnhancement(sheet);
+      if (editorWaitTimer !== null) {
+        window.clearInterval(editorWaitTimer);
+        editorWaitTimer = null;
+      }
+      return true;
+    };
+
+    if (mountIfReady() || editorWaitTimer !== null) return;
+    let tries = 0;
+    editorWaitTimer = window.setInterval(() => {
+      tries += 1;
+      if (mountIfReady() || tries >= 120) {
+        window.clearInterval(editorWaitTimer);
+        editorWaitTimer = null;
+      }
+    }, 100);
   }
 
   function loadCss() {
     if (qs('link[data-nevo-seller-polish]')) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = './css/seller-workspace-polish.css?v=16.2E.1';
+    link.href = './css/seller-workspace-polish.css?v=16.2F.0';
     link.dataset.nevoSellerPolish = BUILD;
     document.head.appendChild(link);
   }
@@ -304,7 +317,7 @@
     if (!root) return false;
     document.body.classList.add('nevo-seller-polish-ready');
     loadCss();
-    installEditorObserver();
+    installEditorMount();
     return true;
   }
 
