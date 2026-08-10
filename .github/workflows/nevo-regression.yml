@@ -67,3 +67,6 @@ jobs:
 
       - name: Stage 16.2E.3 Telegram-only stability regression
         run: node scripts/stage16_2e3_telegram_only_stability_regression_check.js
+
+      - name: Stage 16.2F Telegram-only hardening regression
+        run: node scripts/stage16_2f_telegram_only_hardening_regression_check.js
