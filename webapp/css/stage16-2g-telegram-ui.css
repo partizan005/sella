@@ -1,0 +1,909 @@
+/* Stage 16.2G — Telegram-native buyer orders + Seller Workspace polish.
+ * Presentation only. Opaque surfaces, compact grouped rows, no Liquid Glass.
+ */
+
+/* ---------- Shared Telegram rhythm ---------- */
+#sellerWorkspacePage.nevo-seller-telegram-native,
+.nv-orders-page,
+.nv-buyer-profile {
+  --g-bg: var(--nv-bg, var(--bg, #f2f2f7));
+  --g-surface: var(--nv-surface, var(--surface, #fff));
+  --g-text: var(--nv-text, var(--text, #111));
+  --g-muted: var(--nv-text-secondary, var(--text-secondary, #8e8e93));
+  --g-separator: var(--nv-separator, var(--border, rgba(60,60,67,.18)));
+  --g-blue: var(--nv-accent, var(--accent, #007aff));
+  --g-green: var(--nv-positive, #34c759);
+  --g-orange: var(--nv-warning, #ff9500);
+  --g-red: var(--nv-danger, #ff3b30);
+  --g-purple: #af52de;
+  --g-radius: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+
+/* ---------- Seller page hierarchy ---------- */
+#sellerWorkspacePage .seller-workspace-page-head,
+#sellerWorkspacePage .sn-page-head {
+  min-height: 64px !important;
+  padding: 12px 4px 10px !important;
+  gap: 12px !important;
+}
+#sellerWorkspacePage .seller-workspace-page-head h2,
+#sellerWorkspacePage .sn-page-head h1 {
+  font-size: 21px !important;
+  line-height: 1.15 !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em !important;
+}
+#sellerWorkspacePage .seller-workspace-page-head p,
+#sellerWorkspacePage .sn-page-head p {
+  margin-top: 3px !important;
+  max-width: 310px;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  color: var(--g-muted) !important;
+}
+#sellerWorkspacePage .sn-section-label {
+  margin: 18px 16px 7px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  color: var(--g-muted) !important;
+}
+
+/* True optical centre: no text glyph baseline dependency. */
+#sellerWorkspacePage .seller-workspace-primary-action {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background:
+    linear-gradient(#fff,#fff) center / 16px 2px no-repeat,
+    linear-gradient(#fff,#fff) center / 2px 16px no-repeat,
+    var(--g-blue) !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* ---------- Seller home ---------- */
+#sellerWorkspacePage .sn-seller-identity {
+  padding: 8px 12px 16px !important;
+}
+#sellerWorkspacePage .sn-seller-avatar {
+  width: 70px !important;
+  height: 70px !important;
+}
+#sellerWorkspacePage .sn-seller-identity h1 {
+  margin-top: 9px !important;
+  font-size: 21px !important;
+  font-weight: 650 !important;
+}
+#sellerWorkspacePage .sn-seller-identity p {
+  margin-top: 3px !important;
+  font-size: 14px !important;
+}
+#sellerWorkspacePage .sn-settings-group {
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+  box-shadow: none !important;
+}
+#sellerWorkspacePage .sn-settings-row {
+  min-height: 58px !important;
+  grid-template-columns: 30px minmax(0,1fr) auto !important;
+  gap: 12px !important;
+  padding: 7px 12px !important;
+}
+#sellerWorkspacePage .sn-row-copy strong {
+  font-size: 16px !important;
+  font-weight: 450 !important;
+}
+#sellerWorkspacePage .sn-row-copy small {
+  margin-top: 2px !important;
+  font-size: 13px !important;
+  line-height: 1.25 !important;
+}
+
+/* ---------- Product editor: variants ---------- */
+.swe-variant-editor {
+  gap: 12px !important;
+}
+.swe-variant-block {
+  padding: 0 !important;
+  gap: 8px !important;
+}
+.swe-field-title {
+  padding: 0 2px;
+  color: var(--g-text, #111) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+.swe-selected-chips {
+  gap: 6px !important;
+}
+.swe-chip {
+  min-height: 36px !important;
+  padding: 7px 11px !important;
+  border-radius: 9px !important;
+  background: color-mix(in srgb, var(--g-blue, #007aff) 12%, transparent) !important;
+  color: var(--g-blue, #007aff) !important;
+  font-size: 15px !important;
+  font-weight: 550 !important;
+}
+.swe-chip-add-row {
+  grid-template-columns: minmax(0,1fr) 42px !important;
+  gap: 7px !important;
+}
+.swe-chip-input {
+  height: 42px !important;
+  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  background: rgba(118,118,128,.10) !important;
+  font-size: 16px !important;
+}
+.swe-chip-add {
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  background:
+    linear-gradient(#fff,#fff) center / 14px 2px no-repeat,
+    linear-gradient(#fff,#fff) center / 2px 14px no-repeat,
+    var(--g-blue, #007aff) !important;
+}
+/* Old grouped presets are replaced by Stage 16.2G fast selectors. */
+.swe-presets { display: none !important; }
+.s2g-fast-select {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 1px;
+}
+.s2g-fast-select-label {
+  color: var(--g-muted, #8e8e93);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.s2g-fast-select-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.s2g-fast-choice {
+  min-width: 40px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(118,118,128,.10);
+  color: var(--g-text, #111);
+  font: 500 15px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.s2g-fast-choice.is-selected {
+  background: var(--g-blue, #007aff);
+  color: #fff;
+}
+.s2g-color-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+  border: .5px solid rgba(60,60,67,.24);
+  background: var(--s2g-color, #8e8e93);
+}
+.s2g-fast-choice.is-selected .s2g-color-dot {
+  border-color: rgba(255,255,255,.72);
+}
+.s2g-stock-heading {
+  margin: 14px 0 5px;
+  color: var(--g-text, #111);
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.s2g-stock-help {
+  margin: 0 0 7px;
+  color: var(--g-muted, #8e8e93);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.swp-variant-row {
+  min-height: 52px !important;
+  grid-template-columns: minmax(0,1fr) 34px 48px 34px !important;
+  gap: 7px !important;
+  padding: 6px 0 !important;
+}
+.swp-variant-row > span:first-child {
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+}
+.swe-stock-step {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: rgba(118,118,128,.10) !important;
+  color: var(--g-blue, #007aff) !important;
+  font-size: 22px !important;
+}
+.swe-stock-input {
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 34px !important;
+  border-radius: 9px !important;
+  background: rgba(118,118,128,.10) !important;
+  font-size: 16px !important;
+  font-weight: 550 !important;
+}
+
+/* ---------- Characteristics: explicit Telegram group ---------- */
+.swe-characteristics {
+  position: relative;
+  overflow: hidden;
+  border-radius: 11px !important;
+  background: var(--g-surface, #fff) !important;
+}
+.swe-characteristics::before {
+  content: 'Характеристики товара';
+  display: block;
+  padding: 10px 12px 7px;
+  color: var(--g-muted, #8e8e93);
+  background: var(--g-bg, #f2f2f7);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.swe-characteristics::after {
+  content: 'Эти данные покупатель увидит в карточке товара.';
+  display: block;
+  padding: 8px 12px 10px;
+  color: var(--g-muted, #8e8e93);
+  background: var(--g-bg, #f2f2f7);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.swe-characteristic-row {
+  min-height: 52px !important;
+  grid-template-columns: 118px minmax(0,1fr) !important;
+  padding: 6px 12px !important;
+  background: var(--g-surface, #fff);
+}
+.swe-characteristic-row > span,
+.swe-characteristic-input {
+  font-size: 16px !important;
+}
+.swe-characteristic-input {
+  color: var(--g-muted, #8e8e93) !important;
+}
+
+/* ---------- Seller orders: one card, one divider ---------- */
+#sellerWorkspacePage .sn-orders-list {
+  gap: 12px !important;
+}
+#sellerWorkspacePage .sn-order-card {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+  box-shadow: none !important;
+}
+#sellerWorkspacePage .sn-order-card-head {
+  min-height: 54px !important;
+  padding: 10px 13px 8px !important;
+}
+#sellerWorkspacePage .sn-order-card-head strong {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+#sellerWorkspacePage .sn-order-card-head div > span {
+  margin-top: 2px !important;
+  font-size: 13px !important;
+}
+/* One status location only: the actionable Status row below. */
+#sellerWorkspacePage .sn-status-badge {
+  display: none !important;
+}
+#sellerWorkspacePage .sn-order-items::before,
+#sellerWorkspacePage .sn-order-item + .sn-order-item::before,
+#sellerWorkspacePage .sn-detail-row + .sn-detail-row::before {
+  display: none !important;
+  content: none !important;
+}
+#sellerWorkspacePage .sn-order-item {
+  min-height: 82px !important;
+  grid-template-columns: 56px minmax(0,1fr) auto !important;
+  gap: 10px !important;
+  padding: 7px 13px 10px !important;
+}
+#sellerWorkspacePage .sn-order-item-media {
+  width: 56px !important;
+  height: 68px !important;
+  border-radius: 8px !important;
+}
+#sellerWorkspacePage .sn-order-item-copy strong {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+}
+#sellerWorkspacePage .sn-order-item-copy span,
+#sellerWorkspacePage .sn-order-item-copy small {
+  font-size: 13px !important;
+}
+#sellerWorkspacePage .sn-order-item-price {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+#sellerWorkspacePage .sn-order-details {
+  position: relative;
+  padding: 7px 13px 9px !important;
+}
+#sellerWorkspacePage .sn-order-details::before {
+  display: block !important;
+  height: .5px !important;
+  margin: 0 0 4px !important;
+  background: var(--g-separator) !important;
+}
+#sellerWorkspacePage .sn-detail-row {
+  min-height: 40px !important;
+  padding: 6px 0 !important;
+  font-size: 15px !important;
+}
+#sellerWorkspacePage .sn-detail-row > span:first-child {
+  color: var(--g-muted) !important;
+  font-size: 14px !important;
+}
+#sellerWorkspacePage .sn-detail-value {
+  color: var(--g-text) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+#sellerWorkspacePage .sn-status-value {
+  font-size: 15px !important;
+  font-weight: 550 !important;
+}
+#sellerWorkspacePage .sn-order-total {
+  min-height: 44px !important;
+  padding-top: 7px !important;
+}
+#sellerWorkspacePage .sn-order-total strong {
+  font-size: 17px !important;
+}
+
+/* ---------- Seller analytics: Telegram grouped rows ---------- */
+#sellerWorkspacePage .sn-metrics-group {
+  display: block !important;
+  overflow: hidden;
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+}
+#sellerWorkspacePage .sn-metric-cell {
+  min-height: 56px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 13px !important;
+}
+#sellerWorkspacePage .sn-metric-cell::before,
+#sellerWorkspacePage .sn-metric-cell::after {
+  display: none !important;
+  content: none !important;
+}
+#sellerWorkspacePage .sn-metric-cell + .sn-metric-cell {
+  border-top: .5px solid var(--g-separator);
+}
+#sellerWorkspacePage .sn-metric-cell span {
+  color: var(--g-text) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+}
+#sellerWorkspacePage .sn-metric-cell strong {
+  margin: 0 !important;
+  color: var(--g-blue) !important;
+  font-size: 20px !important;
+  line-height: 1.1 !important;
+  font-weight: 650 !important;
+  text-align: right;
+}
+#sellerWorkspacePage .sn-top-products-group {
+  overflow: hidden;
+  border-radius: var(--g-radius) !important;
+}
+#sellerWorkspacePage .sn-top-product-row {
+  min-height: 72px !important;
+  grid-template-columns: 52px minmax(0,1fr) auto !important;
+  gap: 10px !important;
+  padding: 7px 12px !important;
+}
+#sellerWorkspacePage .sn-top-product-row + .sn-top-product-row::before {
+  left: 74px !important;
+}
+#sellerWorkspacePage .sn-top-product-media {
+  width: 52px !important;
+  height: 60px !important;
+  border-radius: 8px !important;
+}
+#sellerWorkspacePage .sn-top-product-copy strong {
+  font-size: 16px !important;
+}
+#sellerWorkspacePage .sn-top-product-copy span {
+  margin-top: 2px !important;
+  font-size: 13px !important;
+}
+#sellerWorkspacePage .sn-top-product-value strong {
+  font-size: 18px !important;
+}
+#sellerWorkspacePage .sn-top-product-value span {
+  font-size: 12px !important;
+}
+
+/* ---------- Seller settings ---------- */
+#sellerWorkspacePage .swprofile-identity {
+  min-height: 76px !important;
+  margin-bottom: 10px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+  box-shadow: none !important;
+}
+#sellerWorkspacePage .swprofile-avatar {
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 50% !important;
+}
+#sellerWorkspacePage .swprofile-identity-copy strong {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+#sellerWorkspacePage .swprofile-identity-copy span {
+  font-size: 13px !important;
+}
+#sellerWorkspacePage .swprofile-card {
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+#sellerWorkspacePage .swprofile-card > h3,
+#sellerWorkspacePage .swprofile-card > h4 {
+  margin: 17px 16px 7px !important;
+  color: var(--g-muted) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+#sellerWorkspacePage .swprofile-help {
+  display: none !important;
+}
+#sellerWorkspacePage .swprofile-logo-row,
+#sellerWorkspacePage .swprofile-grid,
+#sellerWorkspacePage .swprofile-plan-summary,
+#sellerWorkspacePage .swprofile-renewal,
+#sellerWorkspacePage .swprofile-offers {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+  box-shadow: none !important;
+}
+#sellerWorkspacePage .swprofile-logo-row {
+  min-height: 54px !important;
+  padding: 8px 12px !important;
+}
+#sellerWorkspacePage .swprofile-grid {
+  display: block !important;
+}
+#sellerWorkspacePage .swprofile-field,
+#sellerWorkspacePage .swprofile-field.is-full {
+  min-height: 54px !important;
+  display: grid !important;
+  grid-template-columns: minmax(118px, 38%) minmax(0,1fr) !important;
+  align-items: center;
+  gap: 10px !important;
+  padding: 6px 12px !important;
+}
+#sellerWorkspacePage .swprofile-field > span,
+#sellerWorkspacePage .swprofile-logo-row > span,
+#sellerWorkspacePage .swprofile-renewal strong {
+  color: var(--g-text) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+}
+#sellerWorkspacePage .swprofile-input {
+  min-height: 38px !important;
+  padding: 8px 0 !important;
+  color: var(--g-muted) !important;
+  text-align: right !important;
+  font-size: 16px !important;
+}
+#sellerWorkspacePage textarea.swprofile-input {
+  min-height: 64px !important;
+}
+#sellerWorkspacePage .seller-workspace-primary-button {
+  min-height: 48px !important;
+  border-radius: var(--g-radius) !important;
+  font-size: 16px !important;
+  box-shadow: none !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary {
+  padding: 11px 12px !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary strong {
+  font-size: 18px !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary span,
+#sellerWorkspacePage .swprofile-plan-summary small {
+  font-size: 13px !important;
+}
+#sellerWorkspacePage .swprofile-offer {
+  min-height: 54px !important;
+  padding: 8px 12px !important;
+}
+#sellerWorkspacePage .swprofile-offer strong {
+  font-size: 16px !important;
+}
+#sellerWorkspacePage .swprofile-offer span {
+  font-size: 15px !important;
+}
+
+/* ---------- Buyer profile: “Мои заказы” as a Telegram settings group ---------- */
+.nv-buyer-profile .nevo-ref-orders-overview {
+  padding: 0 !important;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+  box-shadow: none !important;
+}
+.nv-buyer-profile .nevo-ref-orders-overview-head {
+  min-height: 56px;
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px !important;
+  border: 0 !important;
+}
+.nv-buyer-profile .nevo-ref-orders-overview-head > div {
+  display: grid !important;
+  grid-template-columns: 32px minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+}
+.nv-buyer-profile .nevo-ref-orders-overview-head .nevo-ref-inline-icon {
+  width: 32px !important;
+  height: 32px !important;
+  display: grid;
+  place-items: center;
+  border-radius: 8px !important;
+  background: var(--g-orange) !important;
+  color: #fff !important;
+}
+.nv-buyer-profile .nevo-ref-orders-overview-head .nevo-ref-inline-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.nv-buyer-profile .nevo-ref-orders-overview-head strong {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+}
+.nv-buyer-profile .nevo-ref-orders-overview-head > button {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--g-blue) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+.nv-buyer-profile .nevo-ref-order-state-grid {
+  display: block !important;
+  padding: 0 !important;
+  border-top: .5px solid var(--g-separator);
+}
+.nv-buyer-profile .nevo-ref-order-state-grid > button {
+  position: relative;
+  width: 100%;
+  min-height: 54px;
+  display: grid !important;
+  grid-template-columns: 32px minmax(0,1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--g-text) !important;
+  text-align: left;
+}
+.nv-buyer-profile .nevo-ref-order-state-grid > button::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  justify-self: end;
+  border-top: 1.5px solid #c7c7cc;
+  border-right: 1.5px solid #c7c7cc;
+  transform: rotate(45deg);
+}
+.nv-buyer-profile .nevo-ref-order-state-grid > button + button::before {
+  content: '';
+  position: absolute;
+  left: 54px;
+  right: 0;
+  top: 0;
+  height: .5px;
+  background: var(--g-separator);
+}
+.nv-buyer-profile .nevo-ref-state-icon {
+  width: 32px !important;
+  height: 32px !important;
+  display: grid !important;
+  place-items: center;
+  border-radius: 8px !important;
+  color: #fff !important;
+}
+.nv-buyer-profile .nevo-ref-order-state-grid > button:nth-child(1) .nevo-ref-state-icon { background: var(--g-orange) !important; }
+.nv-buyer-profile .nevo-ref-order-state-grid > button:nth-child(2) .nevo-ref-state-icon { background: var(--g-blue) !important; }
+.nv-buyer-profile .nevo-ref-order-state-grid > button:nth-child(3) .nevo-ref-state-icon { background: var(--g-green) !important; }
+.nv-buyer-profile .nevo-ref-state-icon svg {
+  width: 19px !important;
+  height: 19px !important;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.nv-buyer-profile .nevo-ref-order-state-grid small {
+  font-size: 16px !important;
+  line-height: 1.2 !important;
+  color: var(--g-text) !important;
+}
+.nv-buyer-profile .nevo-ref-count-badge {
+  top: -4px !important;
+  right: -5px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 4px !important;
+  border: 2px solid var(--g-surface) !important;
+  background: var(--g-red) !important;
+  color: #fff !important;
+  font-size: 10px !important;
+}
+
+/* ---------- Buyer orders page ---------- */
+.nv-orders-page {
+  width: min(100%, 760px) !important;
+  margin: 0 auto !important;
+  padding: 10px 12px calc(var(--nv-bottom-nav-height, 62px) + env(safe-area-inset-bottom, 0px) + 26px) !important;
+  background: var(--g-bg) !important;
+}
+.nv-orders-header {
+  min-height: 62px;
+  align-items: center !important;
+  margin-bottom: 8px !important;
+}
+.nv-orders-kicker { display: none !important; }
+.nv-orders-header h1 {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif !important;
+  font-size: 21px !important;
+  line-height: 1.15 !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em !important;
+}
+.nv-orders-header p {
+  margin-top: 3px !important;
+  max-width: 300px !important;
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+.nv-orders-refresh {
+  width: 36px !important;
+  height: 36px !important;
+  flex-basis: 36px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(118,118,128,.10) !important;
+  box-shadow: none !important;
+}
+.nv-order-tabs {
+  gap: 2px !important;
+  padding: 2px !important;
+  margin-bottom: 10px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(118,118,128,.12) !important;
+}
+.nv-order-tab {
+  min-height: 34px !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+.nv-order-tab.is-active {
+  background: var(--g-surface) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08) !important;
+}
+.nv-orders-content {
+  gap: 10px !important;
+}
+.nv-order-card {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: var(--g-radius) !important;
+  background: var(--g-surface) !important;
+  box-shadow: none !important;
+}
+.nv-order-card-head {
+  min-height: 52px;
+  align-items: center !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+}
+.nv-order-card-head span {
+  font-size: 12px !important;
+}
+.nv-order-card-head strong {
+  margin-top: 2px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+.nv-order-card-head code {
+  padding: 4px 6px !important;
+  border-radius: 7px !important;
+  background: rgba(118,118,128,.10) !important;
+  color: var(--g-muted) !important;
+  font-size: 10px !important;
+}
+.nv-suborder + .nv-suborder {
+  border-top: .5px solid var(--g-separator) !important;
+}
+.nv-suborder-head {
+  min-height: 50px;
+  align-items: center !important;
+  padding: 8px 12px 6px !important;
+}
+.nv-suborder-head > div > span {
+  font-size: 12px !important;
+}
+.nv-suborder-head > div > strong {
+  margin-top: 2px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+.nv-suborder-head .order-history-status {
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+}
+/* Telegram clarity beats a decorative progress rail. */
+.nv-order-progress {
+  display: none !important;
+}
+.nv-order-items {
+  padding: 0 12px !important;
+}
+.nv-order-item {
+  grid-template-columns: 54px minmax(0,1fr) !important;
+  gap: 10px !important;
+  padding: 8px 0 !important;
+  border-top: 0 !important;
+}
+.nv-order-item + .nv-order-item {
+  border-top: .5px solid var(--g-separator) !important;
+}
+.nv-order-item-media {
+  width: 54px !important;
+  height: 66px !important;
+  border-radius: 8px !important;
+  background: rgba(118,118,128,.10) !important;
+}
+.nv-order-item-copy > strong {
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+  font-weight: 500 !important;
+}
+.nv-order-item-copy > span {
+  margin-top: 2px !important;
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+}
+.nv-order-review-action {
+  min-height: 32px !important;
+  margin-top: 7px !important;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: rgba(0,122,255,.10) !important;
+  color: var(--g-blue) !important;
+}
+.nv-suborder-foot,
+.nv-order-card-total {
+  min-height: 48px;
+  padding: 8px 12px !important;
+  border-top: 0 !important;
+}
+.nv-suborder-foot span,
+.nv-order-card-total span {
+  font-size: 13px !important;
+}
+.nv-order-card-total strong {
+  font-size: 17px !important;
+  font-weight: 650 !important;
+}
+.nv-order-meta {
+  display: block !important;
+  gap: 0 !important;
+  margin: 4px 12px 0 !important;
+  padding: 4px 0 !important;
+  border-top: .5px solid var(--g-separator) !important;
+}
+.nv-order-meta > div {
+  min-height: 46px !important;
+  grid-template-columns: 30px minmax(0,1fr) !important;
+  gap: 8px !important;
+}
+.nv-order-meta > div + div {
+  border-top: 0 !important;
+}
+.nv-order-meta > div > svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--g-blue) !important;
+}
+.nv-order-meta strong {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+.nv-order-meta small {
+  margin-top: 1px !important;
+  font-size: 12px !important;
+}
+.nv-order-repeat {
+  width: 100% !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-top: .5px solid var(--g-separator) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--g-blue) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+
+@media (max-width: 380px) {
+  #sellerWorkspacePage .seller-workspace-page-head h2,
+  #sellerWorkspacePage .sn-page-head h1,
+  .nv-orders-header h1 {
+    font-size: 20px !important;
+  }
+  .s2g-fast-choice {
+    min-width: 38px;
+    padding-inline: 9px;
+  }
+  .swe-characteristic-row {
+    grid-template-columns: 106px minmax(0,1fr) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s2g-fast-choice,
+  .nv-order-tab,
+  .nv-orders-refresh {
+    transition: none !important;
+    animation: none !important;
+  }
+}
