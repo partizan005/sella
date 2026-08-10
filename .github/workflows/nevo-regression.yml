@@ -49,6 +49,7 @@ jobs:
           node --check webapp/js/seller-workspace-products.js
           node --check webapp/js/seller-workspace-profile.js
           node --check webapp/js/seller-workspace-telegram.js
+          node --check webapp/js/seller-workspace-polish.js
           node --check webapp/js/marketplace-app.js
 
       - name: Stage 16.1 regression
@@ -59,3 +60,6 @@ jobs:
 
       - name: Stage 16.2D Telegram-native regression
         run: node scripts/stage16_2d_telegram_native_seller_regression_check.js
+
+      - name: Stage 16.2E seller UX polish regression
+        run: node scripts/stage16_2e_seller_ux_polish_regression_check.js
