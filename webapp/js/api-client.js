@@ -201,7 +201,13 @@ var __rest = (this && this.__rest) || function (s, e) {
         profile.dataset.nevoSellerProfileRuntime = '16.2.0';
         document.head.appendChild(profile);
     }
-    if (!document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
+
+    // Stage 16.2D emergency kill switch.
+    // The Telegram-native convergence layer is temporarily disabled after a
+    // confirmed MutationObserver render loop on Seller Workspace entry. The
+    // proven Stage 16.2 unified workspace remains active as the safe fallback.
+    const enableTelegramNativeSeller = false;
+    if (enableTelegramNativeSeller && !document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
         const nativeRuntime = document.createElement('script');
         nativeRuntime.src = './js/seller-workspace-telegram.js?v=16.2D.1';
         nativeRuntime.async = true;
