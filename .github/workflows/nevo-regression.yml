@@ -36,6 +36,7 @@ jobs:
             bot/api.py \
             bot/api_server.py \
             bot/control_plane.py \
+            bot/seller_workspace.py \
             bot/bot.py \
             bot/bot_service.py \
             bot/runtime_entrypoint.py
@@ -44,7 +45,11 @@ jobs:
         run: |
           node --check webapp/js/api-client.js
           node --check webapp/js/control-plane-runtime.js
+          node --check webapp/js/seller-workspace-runtime.js
           node --check webapp/js/marketplace-app.js
 
       - name: Stage 16.1 regression
         run: node scripts/stage16_1_home_control_plane_regression_check.js
+
+      - name: Stage 16.2 foundation regression
+        run: node scripts/stage16_2_unified_seller_workspace_regression_check.js
