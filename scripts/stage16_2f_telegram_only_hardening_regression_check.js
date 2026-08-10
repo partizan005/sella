@@ -12,6 +12,7 @@ const apiClient = read('webapp/js/api-client.js');
 const apiServer = read('bot/api_server.py');
 const api = read('bot/api.py');
 const navigation = read('webapp/js/seller-navigation-stability.js');
+const native = read('webapp/js/seller-workspace-telegram.js');
 const polish = read('webapp/js/seller-workspace-polish.js');
 const migration = read('sql/20260810_stage16_2f_telegram_only_catalog_access.sql');
 
@@ -67,6 +68,24 @@ assert(
 );
 
 assert(
+  native.includes('function telegramShopUrl') &&
+  native.includes('https://t.me/nevo_app_bot/nevo') &&
+  !native.includes("const origin = 'https://sella-chi.vercel.app'") &&
+  native.includes("attributeFilter: ['style', 'class']") &&
+  !native.includes("data-seller-workspace-view']") &&
+  !native.includes('new MutationObserver(sortVariantRows).observe(document.body'),
+  'native seller runtime must not expose Vercel storefront URLs or keep global/view feedback observers'
+);
+
+assert(
+  apiClient.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+  apiClient.includes('seller-workspace-polish.js?v=16.2F.0') &&
+  apiClient.includes('seller-navigation-stability.js?v=16.2F.0') &&
+  !apiClient.includes('NevoGuardedMutationObserver'),
+  'Telegram WebView must receive fresh Stage 16.2F seller scripts without observer monkey-patching'
+);
+
+assert(
   navigation.includes("target === 'dashboard' && sellerHomeReady()") &&
   navigation.includes('now - lastAt < 220') &&
   !/\bapiJson\s*\(/.test(navigation) &&
@@ -79,10 +98,12 @@ assert(
   !polish.includes('rootObserver') &&
   !polish.includes('data-seller-workspace-view') &&
   !polish.includes("openSellerLink('dashboard')") &&
+  !polish.includes('editorObserver.observe(document.body') &&
+  polish.includes('editorWaitTimer') &&
   polish.includes('swe-selected-chips') &&
   polish.includes('swe-stock-step') &&
   polish.includes('swe-characteristics'),
-  'seller polish must retain editor UX but contain no navigation feedback observer'
+  'seller polish must retain editor UX without navigation or document.body observers'
 );
 
 assert(
