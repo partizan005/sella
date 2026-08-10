@@ -37,6 +37,7 @@ jobs:
             bot/api_server.py \
             bot/control_plane.py \
             bot/seller_workspace.py \
+            bot/telegram_only.py \
             bot/bot.py \
             bot/bot_service.py \
             bot/runtime_entrypoint.py
@@ -49,7 +50,8 @@ jobs:
           node --check webapp/js/seller-workspace-products.js
           node --check webapp/js/seller-workspace-profile.js
           node --check webapp/js/seller-workspace-telegram.js
-          node --check webapp/js/seller-workspace-polish.js
+          node --check webapp/js/seller-workspace-polish-safe.js
+          node --check webapp/js/telegram-only-runtime.js
           node --check webapp/js/marketplace-app.js
 
       - name: Stage 16.1 regression
@@ -63,3 +65,6 @@ jobs:
 
       - name: Stage 16.2E seller UX polish regression
         run: node scripts/stage16_2e_seller_ux_polish_regression_check.js
+
+      - name: Stage 16.2F Telegram-only security regression
+        run: node scripts/stage16_2f_telegram_only_regression_check.js
