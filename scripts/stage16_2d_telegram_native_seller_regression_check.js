@@ -1,0 +1,81 @@
+const fs = require('fs');
+
+function read(path) { return fs.readFileSync(path, 'utf8'); }
+function assert(condition, message) {
+    if (!condition) {
+        console.error('STAGE_16_2D_FAIL:', message);
+        process.exitCode = 1;
+    }
+}
+
+const apiClient = read('webapp/js/api-client.js');
+const native = read('webapp/js/seller-workspace-telegram.js');
+const css = read('webapp/css/seller-workspace-telegram.css');
+const baseRuntime = read('webapp/js/seller-workspace-runtime.js');
+const products = read('webapp/js/seller-workspace-products.js');
+const profile = read('webapp/js/seller-workspace-profile.js');
+const browserSeller = native + '\n' + baseRuntime + '\n' + products + '\n' + profile;
+
+assert(
+    apiClient.includes('seller-workspace-telegram.js?v=16.2D.1'),
+    'api-client must load Telegram-native seller runtime last'
+);
+assert(
+    !/\bcreateClient\s*\(/.test(browserSeller) &&
+    !/\bsupabase\s*\.\s*from\s*\(/.test(browserSeller) &&
+    !/\bdb\s*\.\s*from\s*\(/.test(browserSeller) &&
+    !/\bdb\s*\.\s*storage\b/.test(browserSeller),
+    'Seller Workspace must remain backend-only in the browser'
+);
+assert(
+    native.includes("post('/seller-orders'") &&
+    native.includes("post('/seller-analytics'") &&
+    native.includes("post('/seller-products'") &&
+    native.includes("post('/update-order-status'"),
+    'native seller runtime must preserve trusted API contracts'
+);
+assert(
+    native.includes('item && item.photo') && native.includes('sn-order-item-media'),
+    'seller orders must render the immutable order item photo snapshot'
+);
+assert(
+    native.includes('Object.entries(data.product_stats)') &&
+    native.includes('stat.view') &&
+    !native.includes('Object.values(data.product_stats)'),
+    'analytics must preserve product ids and use backend singular stat keys'
+);
+assert(
+    native.includes('terminalStatus(order && order.status)') &&
+    native.includes('sn-action-sheet'),
+    'terminal orders must not expose status mutations and active orders use an action sheet'
+);
+assert(
+    css.includes('body.nevo-seller-native-active #bottomNav') &&
+    css.includes('display: none !important'),
+    'buyer bottom navigation must be hidden only inside Seller Workspace'
+);
+assert(
+    css.includes('#sellerWorkspacePage .seller-workspace-dock') &&
+    css.includes('--sn-radius: var(--nv-radius-md, 12px)') &&
+    css.includes('--sn-inline: var(--nv-page-inline, 12px)'),
+    'seller layout must inherit canonical Telegram-native spacing and grouped radius tokens'
+);
+assert(
+    css.includes('.sn-settings-group') &&
+    css.includes('.sn-settings-row') &&
+    css.includes('.sn-metrics-group') &&
+    css.includes('.sn-order-item'),
+    'Telegram grouped settings, analytics and order primitives are missing'
+);
+assert(
+    css.includes('-webkit-backdrop-filter: none !important') &&
+    css.includes('backdrop-filter: none !important'),
+    'product editor footer must remain opaque and non-glass'
+);
+assert(
+    native.includes("window.NEVO_SELLER_WORKSPACE.open('products')") &&
+    native.includes("window.NEVO_SELLER_WORKSPACE.open('profile')"),
+    'visual convergence must reuse existing functional workspace modules instead of duplicating business logic'
+);
+
+if (!process.exitCode) console.log('STAGE_16_2D_TELEGRAM_NATIVE_OK');
