@@ -14,6 +14,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     'use strict';
     const DEFAULT_TIMEOUT_MS = 15000;
     const API_ORIGIN = new URL(window.NEVO_CONFIG.API_URL).origin;
+    const TELEGRAM_REQUIRED_PATHS = new Set(['/public-catalog', '/public/home']);
     class NevoApiError extends Error {
         constructor(message, details = {}) {
             var _a;
@@ -41,10 +42,36 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
         return url.href;
     }
+    async function telegramInitDataForUrl(url) {
+        let parsed;
+        try { parsed = new URL(url); } catch (_) { return ''; }
+        if (!TELEGRAM_REQUIRED_PATHS.has(parsed.pathname)) return '';
+        let initData = typeof window.getTelegramInitData === 'function'
+            ? String(window.getTelegramInitData() || '')
+            : '';
+        if (!initData && typeof window.waitForTelegramSession === 'function') {
+            try {
+                initData = String(await window.waitForTelegramSession({ timeoutMs: 5000, intervalMs: 60 }) || '');
+            } catch (_) {}
+        }
+        if (!initData) {
+            throw new NevoApiError('NEVO доступен только внутри Telegram', {
+                code: 'TELEGRAM_SESSION_REQUIRED',
+                status: 403,
+                url
+            });
+        }
+        return initData;
+    }
     async function apiFetch(path, options = {}) {
         var _a;
         const url = resolveApiUrl(path);
         const { timeoutMs = DEFAULT_TIMEOUT_MS, headers: customHeaders, signal: externalSignal } = options, fetchOptions = __rest(options, ["timeoutMs", "headers", "signal"]);
+        const headers = new Headers(customHeaders || {});
+        const verifiedInitData = await telegramInitDataForUrl(url);
+        if (verifiedInitData && !headers.has('X-Telegram-Init-Data')) {
+            headers.set('X-Telegram-Init-Data', verifiedInitData);
+        }
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
         let timeoutTriggered = false;
         let timeoutId = null;
@@ -63,7 +90,6 @@ var __rest = (this && this.__rest) || function (s, e) {
                     controller.abort();
             }, timeoutMs);
         }
-        const headers = new Headers(customHeaders || {});
         const requestOptions = Object.assign(Object.assign({}, fetchOptions), { headers, signal: controller ? controller.signal : externalSignal, credentials: fetchOptions.credentials || 'omit', cache: fetchOptions.cache || 'no-store' });
         try {
             return await fetch(url, requestOptions);
@@ -83,6 +109,7 @@ var __rest = (this && this.__rest) || function (s, e) {
                     cause: error
                 });
             }
+            if (error instanceof NevoApiError) throw error;
             throw new NevoApiError('Не удалось связаться с сервером', {
                 code: 'API_NETWORK_ERROR',
                 url,
@@ -154,6 +181,19 @@ var __rest = (this && this.__rest) || function (s, e) {
     window.location.replace(target.href);
 })();
 
+/* Stage 16.2F Telegram-only browser boundary and navigation owner. */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    const isMarketplace = path === '/' || path.endsWith('/index.html');
+    if (!isMarketplace || document.querySelector('script[data-nevo-telegram-only-runtime]')) return;
+    const script = document.createElement('script');
+    script.src = './js/telegram-only-runtime.js?v=16.2F.0';
+    script.async = false;
+    script.dataset.nevoTelegramOnlyRuntime = '16.2F.0';
+    document.head.appendChild(script);
+})();
+
 /* Stage 16.1 shared feature bootstrap. */
 (function () {
     'use strict';
@@ -200,20 +240,15 @@ var __rest = (this && this.__rest) || function (s, e) {
     function loadSellerPolish() {
         if (document.querySelector('script[data-nevo-seller-polish-runtime]')) return;
         const polish = document.createElement('script');
-        polish.src = './js/seller-workspace-polish.js?v=16.2E.1';
+        polish.src = './js/seller-workspace-polish-safe.js?v=16.2F.0';
         polish.async = true;
-        polish.dataset.nevoSellerPolishRuntime = '16.2E.1';
+        polish.dataset.nevoSellerPolishRuntime = '16.2F.0';
         document.head.appendChild(polish);
     }
 
-    /* Stage 16.2E.2 freeze hotfix.
-     * The D.2 observer guard is intentionally active only while the native
-     * runtime installs. The polish runtime also watches sellerWorkspacePage;
-     * loading both scripts independently with async made execution order
-     * nondeterministic on WebKit, so polish could consume the one-shot guard
-     * first and re-enable the original render loop. Serialize them: native
-     * installs and restores MutationObserver first, then polish may start.
-     */
+    /* Guard the legacy 16.2D visibility observer while it installs. The 16.2F
+     * polish no longer watches seller navigation state, so there is no second
+     * observer competing for this one-shot guard. */
     const existingNativeRuntime = document.querySelector('script[data-nevo-seller-telegram-runtime]');
     if (!existingNativeRuntime) {
         const NativeMutationObserver = window.MutationObserver;
