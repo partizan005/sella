@@ -1,10 +1,10 @@
-/* Stage 16.2D — Telegram-native Seller Workspace convergence.
+/* Stage 16.2F — Telegram-native Seller Workspace convergence.
  * Presentation/routing only. Seller authority remains on trusted backend APIs.
  */
 (function () {
     'use strict';
 
-    const BUILD = '16.2D.1';
+    const BUILD = '16.2F.0';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze([
         { label: 'В сборке', status: '📦 В сборке', icon: 'box' },
@@ -156,16 +156,16 @@
         return plan || 'Старт';
     }
 
-    function publicShopUrl(value) {
-        const slug = clean(value && value.slug, 100);
-        const origin = 'https://sella-chi.vercel.app';
-        return slug ? `${origin}/index.html?shop=${encodeURIComponent(slug)}` : `${origin}/index.html`;
+    function telegramShopUrl(value) {
+        const slug = clean(value && value.slug, 100).toLowerCase();
+        const base = 'https://t.me/nevo_app_bot/nevo';
+        return slug ? `${base}?startapp=${encodeURIComponent(`shop_${slug}`)}` : base;
     }
 
     async function shareShop() {
         const value = seller();
         if (!value) return;
-        const url = publicShopUrl(value);
+        const url = telegramShopUrl(value);
         const title = clean(value.shop_name, 100) || 'Магазин NEVO';
         try {
             if (navigator.share) {
@@ -177,10 +177,10 @@
         }
         try {
             await navigator.clipboard.writeText(url);
-            toast('Ссылка на магазин скопирована');
+            toast('Telegram-ссылка на магазин скопирована');
         } catch (_) {
             const tg = window.Telegram && window.Telegram.WebApp;
-            if (tg && typeof tg.openLink === 'function') tg.openLink(url);
+            if (tg && typeof tg.openTelegramLink === 'function') tg.openTelegramLink(url);
         }
     }
 
@@ -230,10 +230,7 @@
         const actions = el('div', 'sn-settings-group');
         actions.append(
             settingsRow({ title: 'Открыть витрину', iconName: 'store', tone: 'green', onClick: () => {
-                const url = publicShopUrl(value);
-                const tg = window.Telegram && window.Telegram.WebApp;
-                if (tg && typeof tg.openLink === 'function') tg.openLink(url);
-                else window.open(url, '_blank', 'noopener,noreferrer');
+                if (typeof window.openSellerLink === 'function') window.openSellerLink('shop');
             }}),
             settingsRow({ title: 'Поделиться магазином', iconName: 'share', tone: 'blue', onClick: shareShop })
         );
@@ -666,9 +663,8 @@
         installNavigation();
         new MutationObserver(syncVisibility).observe(root, {
             attributes: true,
-            attributeFilter: ['style', 'class', 'data-seller-workspace-view']
+            attributeFilter: ['style', 'class']
         });
-        new MutationObserver(sortVariantRows).observe(document.body, { childList: true, subtree: true });
         syncVisibility();
         sortVariantRows();
         deepLink();
