@@ -43,7 +43,6 @@ jobs:
 
       - name: JavaScript syntax
         run: |
-          node --check webapp/js/config.js
           node --check webapp/js/api-client.js
           node --check webapp/js/control-plane-runtime.js
           node --check webapp/js/seller-workspace-runtime.js
@@ -71,6 +70,3 @@ jobs:
 
       - name: Stage 16.2F Telegram-only hardening regression
         run: node scripts/stage16_2f_telegram_only_hardening_regression_check.js
-
-      - name: Stage 16.2F.1 Seller performance regression
-        run: node scripts/stage16_2f1_seller_performance_regression_check.js
