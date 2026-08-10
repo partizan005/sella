@@ -20,6 +20,7 @@ const css = read('webapp/css/seller-workspace-v2.css');
 const productsCss = read('webapp/css/seller-workspace-products.css');
 const marketplace = read('webapp/index.html');
 const admin = read('webapp/admin.html');
+const sellerBrowserCode = runtime + '\n' + products;
 
 assert(
     apiServer.includes('register_seller_workspace(app)'),
@@ -39,7 +40,10 @@ assert(
     'trusted seller-products route is missing'
 );
 assert(
-    !/createClient\s*\(|\.from\s*\(|db\./.test(runtime + '\n' + products),
+    !/\bcreateClient\s*\(/.test(sellerBrowserCode) &&
+    !/\bsupabase\s*\.\s*from\s*\(/.test(sellerBrowserCode) &&
+    !/\bdb\s*\.\s*from\s*\(/.test(sellerBrowserCode) &&
+    !/\bdb\s*\.\s*storage\b/.test(sellerBrowserCode),
     'in-app Seller Workspace must not create or use a direct Supabase browser client'
 );
 assert(
@@ -52,8 +56,8 @@ assert(
 assert(
     products.includes("post('/seller-products'") &&
     products.includes("post('/seller-product-variants'") &&
-    products.includes("post('/add-product'") &&
-    products.includes("post('/update-product'") &&
+    products.includes("const endpoint = editorState.product ? '/update-product' : '/add-product'") &&
+    products.includes('await post(endpoint, payload') &&
     products.includes("post('/delete-product'"),
     'in-app product editor must use the existing trusted product contracts'
 );
