@@ -1,0 +1,55 @@
+name: Stage 16.2 Production Smoke
+
+on:
+  push:
+    branches:
+      - stage16-2-unified-seller-workspace
+
+permissions:
+  contents: read
+
+jobs:
+  production-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wait for Timeweb and verify Seller Workspace API
+        shell: bash
+        run: |
+          set -euo pipefail
+          API='https://nevo-api.twc1.net'
+          FRONT='https://sella-chi.vercel.app'
+
+          ready=0
+          for attempt in $(seq 1 16); do
+            health=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 15 "$API/health/live" || true)
+            seller=$(curl -sS -o /tmp/seller.json -w '%{http_code}' --max-time 15 \
+              -X POST "$API/seller-products" \
+              -H 'Content-Type: application/json' \
+              --data '{}' || true)
+            echo "attempt=$attempt health=$health seller_products=$seller"
+            if [ "$health" = '200' ] && [ "$seller" = '403' ]; then
+              ready=1
+              break
+            fi
+            sleep 15
+          done
+
+          test "$ready" = '1'
+          grep -q 'Auth required' /tmp/seller.json
+
+          for asset in \
+            '/js/api-client.js' \
+            '/js/seller-workspace-runtime.js' \
+            '/js/seller-workspace-products.js' \
+            '/js/seller-workspace-profile.js'; do
+            code=$(curl -sS -o /tmp/asset -w '%{http_code}' --max-time 15 "$FRONT$asset")
+            echo "asset=$asset status=$code"
+            test "$code" = '200'
+          done
+
+          curl -sS --max-time 15 "$FRONT/js/api-client.js" -o /tmp/api-client.js
+          grep -q "workspace.*seller" /tmp/api-client.js
+          grep -q 'seller-workspace-profile.js?v=16.2.0' /tmp/api-client.js
+
+          echo 'STAGE_16_2_PRODUCTION_BOUNDARY_OK'
