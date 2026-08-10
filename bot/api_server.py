@@ -7,12 +7,14 @@ from aiohttp import web
 from api import API_VERSION, app
 from control_plane import register_control_plane
 from seller_workspace import register_seller_workspace
+from telegram_only import register_telegram_only
 
 
-# Register optional marketplace-management routes before aiohttp freezes the
-# router during AppRunner.setup(). Business logic stays isolated from api.py.
+# Register optional marketplace-management routes and the buyer Telegram-only
+# boundary before aiohttp freezes the application during AppRunner.setup().
 register_control_plane(app)
 register_seller_workspace(app)
+register_telegram_only(app)
 
 
 def resolve_port() -> int:
