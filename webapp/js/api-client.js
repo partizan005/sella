@@ -136,11 +136,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     window.apiJson = apiJson;
 })();
 
-/* Stage 16.2 compatibility entrypoint.
- * Old Telegram messages/bookmarks may still open admin.html. Route them into
- * the canonical marketplace Seller Workspace without treating seller_id as
- * authorization; backend endpoints verify Telegram initData again.
- */
+/* Stage 16.2 compatibility entrypoint. */
 (function () {
     'use strict';
     const path = String(window.location.pathname || '/').toLowerCase();
@@ -166,7 +162,6 @@ var __rest = (this && this.__rest) || function (s, e) {
     const isControlCenter = path.endsWith('/superadmin.html');
     if (!isMarketplace && !isControlCenter) return;
     if (document.querySelector('script[data-nevo-control-plane-runtime]')) return;
-
     const script = document.createElement('script');
     script.src = './js/control-plane-runtime.js?v=16.1.0';
     script.async = true;
@@ -202,13 +197,7 @@ var __rest = (this && this.__rest) || function (s, e) {
         document.head.appendChild(profile);
     }
 
-    /* Stage 16.2D.2 observer guard.
-     * The native convergence runtime watches Seller Workspace visibility. Its
-     * original attributeFilter also watched data-seller-workspace-view, while
-     * renderHome writes that same attribute. On WebKit this created a self-
-     * triggering render loop. Guard exactly that one observer registration;
-     * all other MutationObservers keep native behavior.
-     */
+    /* Stage 16.2D.2 observer guard. */
     if (!document.querySelector('script[data-nevo-seller-telegram-runtime]')) {
         const NativeMutationObserver = window.MutationObserver;
         let sellerObserverGuardArmed = typeof NativeMutationObserver === 'function';
@@ -235,7 +224,6 @@ var __rest = (this && this.__rest) || function (s, e) {
             };
             window.MutationObserver.prototype = NativeMutationObserver.prototype;
         }
-
         const restoreObserver = () => {
             if (typeof NativeMutationObserver === 'function' && window.MutationObserver !== NativeMutationObserver) {
                 window.MutationObserver = NativeMutationObserver;
@@ -249,5 +237,14 @@ var __rest = (this && this.__rest) || function (s, e) {
         nativeRuntime.addEventListener('error', restoreObserver, { once: true });
         document.head.appendChild(nativeRuntime);
         window.setTimeout(restoreObserver, 15000);
+    }
+
+    /* Stage 16.2E presentation/UX polish. It does not own auth or API data. */
+    if (!document.querySelector('script[data-nevo-seller-polish-runtime]')) {
+        const polish = document.createElement('script');
+        polish.src = './js/seller-workspace-polish.js?v=16.2E.1';
+        polish.async = true;
+        polish.dataset.nevoSellerPolishRuntime = '16.2E.1';
+        document.head.appendChild(polish);
     }
 })();
