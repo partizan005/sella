@@ -59,6 +59,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import urllib.error
           import urllib.request
 
           base = 'https://nevo-api.twc1.net'
@@ -95,5 +96,25 @@ jobs:
           if actual != expected:
               raise SystemExit(f'unexpected production banners: {actual!r}')
 
+          protected = urllib.request.Request(
+              base + '/control/home/banners/list',
+              data=b'{}',
+              method='POST',
+              headers={
+                  'Content-Type': 'application/json',
+                  'User-Agent': 'NEVO-Stage16-Production-Smoke/1.0',
+              },
+          )
+          try:
+              urllib.request.urlopen(protected, timeout=20)
+          except urllib.error.HTTPError as error:
+              body = error.read(10000).decode('utf-8', 'replace')
+              print('/control/home/banners/list HTTP', error.code, body[:500])
+              if error.code != 403:
+                  raise SystemExit(f'protected control endpoint returned HTTP {error.code}')
+          else:
+              raise SystemExit('protected control endpoint accepted missing initData')
+
           print('STAGE_16_1_PRODUCTION_API_OK')
+          print('STAGE_16_1_CONTROL_AUTH_OK')
           PY
