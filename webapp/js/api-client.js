@@ -155,3 +155,22 @@ var __rest = (this && this.__rest) || function (s, e) {
     script.dataset.nevoControlPlaneRuntime = '16.1.0';
     document.head.appendChild(script);
 })();
+
+/* Stage 16.2 unified seller workspace bootstrap.
+ * Only the marketplace entrypoint receives the in-app seller runtime. The
+ * standalone admin remains untouched until parity and compatibility checks are
+ * complete.
+ */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    const isMarketplace = path === '/' || path.endsWith('/index.html');
+    if (!isMarketplace) return;
+    if (document.querySelector('script[data-nevo-seller-workspace-runtime]')) return;
+
+    const script = document.createElement('script');
+    script.src = './js/seller-workspace-runtime.js?v=16.2.0';
+    script.async = true;
+    script.dataset.nevoSellerWorkspaceRuntime = '16.2.0';
+    document.head.appendChild(script);
+})();
