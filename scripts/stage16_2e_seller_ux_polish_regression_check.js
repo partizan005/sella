@@ -13,17 +13,17 @@ const polish = read('webapp/js/seller-workspace-polish.js');
 const css = read('webapp/css/seller-workspace-polish.css');
 
 assert(
-  apiClient.includes('seller-workspace-polish.js?v=16.2E.1') &&
-  apiClient.includes('data-nevo-seller-polish-runtime'),
-  'api-client must load the seller UX polish runtime'
+  apiClient.includes('seller-workspace-polish.js?v=16.2F.0') &&
+  apiClient.includes("dataset.nevoSellerPolishRuntime = '16.2F.0'"),
+  'api-client must load the hardened seller UX polish runtime with a fresh cache version'
 );
 
 assert(
   apiClient.includes('function loadSellerPolish()') &&
   apiClient.includes('nativeRuntime.async = false') &&
-  apiClient.includes("nativeRuntime.addEventListener('load', () => {") &&
-  apiClient.includes('restoreObserver();\n            loadSellerPolish();'),
-  'native runtime must finish guarded installation before seller polish starts'
+  apiClient.includes("nativeRuntime.addEventListener('load', loadSellerPolish") &&
+  !apiClient.includes('NevoGuardedMutationObserver'),
+  'native runtime must load deterministically without MutationObserver monkey-patching'
 );
 
 assert(
@@ -42,10 +42,12 @@ assert(
 );
 
 assert(
-  polish.includes('sheet.dataset.sweMounted === BUILD') &&
+  !polish.includes('editorObserver.observe(document.body') &&
+  polish.includes('editorWaitTimer') &&
+  polish.includes('tries >= 120') &&
   polish.includes("variantObserver.observe(host, { childList: true })") &&
   polish.includes("attributeFilter: ['hidden', 'aria-hidden']"),
-  'editor enhancement must remain idempotent and isolate its DOM observers'
+  'seller polish must avoid permanent document.body observation and keep only editor-scoped observers'
 );
 
 assert(
@@ -68,7 +70,7 @@ assert(
   css.includes('.seller-workspace-primary-action') &&
   css.includes('place-items: center !important') &&
   css.includes('padding: 0 !important'),
-  'add-product plus button must be optically centered'
+  'add-product plus button must remain optically centered by CSS contract'
 );
 
 assert(
