@@ -1,0 +1,85 @@
+name: Stage 16.2I.1 Apply
+
+on:
+  push:
+    branches:
+      - stage16-2i1-seller-ui-consolidation
+    paths:
+      - scripts/stage16_2i1_apply_consolidation.py
+      - .github/workflows/stage16-2i1-apply.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stage16-2i1-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: stage16-2i1-seller-ui-consolidation
+          fetch-depth: 0
+
+      - name: Apply guarded consolidation
+        run: python scripts/stage16_2i1_apply_consolidation.py
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/config.js
+          node --check webapp/js/api-client.js
+          node --check webapp/js/seller-workspace-runtime.js
+          node --check webapp/js/seller-workspace-products.js
+          node --check webapp/js/seller-workspace-profile.js
+          node --check webapp/js/seller-workspace-telegram.js
+          node --check webapp/js/seller-workspace-polish.js
+          node --check webapp/js/seller-navigation-stability.js
+          node --check webapp/js/stage16-2g-telegram-ui.js
+          node --check webapp/js/stage16-2h-seller-ux.js
+          node --check webapp/js/dz-brand-runtime.js
+          node --check webapp/js/runtime-stability.js
+          node --check webapp/js/marketplace-app.js
+          node --check scripts/stage16_2i_seller_ux_regression_check.js
+
+      - name: DZ brand regression
+        run: python scripts/dz_brand_cutover_regression_check.py
+
+      - name: Full Seller Workspace regression gate
+        run: |
+          node scripts/stage16_1_home_control_plane_regression_check.js
+          node scripts/stage16_2_unified_seller_workspace_regression_check.js
+          node scripts/stage16_2d_telegram_native_seller_regression_check.js
+          node scripts/stage16_2e_seller_ux_polish_regression_check.js
+          node scripts/stage16_2e3_telegram_only_stability_regression_check.js
+          node scripts/stage16_2f_telegram_only_hardening_regression_check.js
+          node scripts/stage16_2g_telegram_ui_polish_regression_check.js
+          node scripts/stage16_2h_seller_ux_regression_check.js
+          node scripts/stage16_2i_seller_ux_regression_check.js
+
+      - name: Diff integrity
+        run: |
+          git diff --check
+          git status --short
+
+      - name: Commit consolidated owners
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A webapp
+          git add .github/workflows/nevo-regression.yml
+          git add scripts/stage16_2_unified_seller_workspace_regression_check.js
+          git add scripts/stage16_2d_telegram_native_seller_regression_check.js
+          git add scripts/stage16_2e_seller_ux_polish_regression_check.js
+          git add scripts/stage16_2f_telegram_only_hardening_regression_check.js
+          git add scripts/stage16_2g_telegram_ui_polish_regression_check.js
+          git add scripts/stage16_2h_seller_ux_regression_check.js
+          git add scripts/stage16_2i_seller_ux_regression_check.js
+          echo "=== STAGED FILES ==="
+          git diff --cached --name-only
+          test -n "$(git diff --cached --name-only)"
+          git commit -m "refactor(ui): consolidate DZ seller workspace owners"
+          git push origin HEAD:stage16-2i1-seller-ui-consolidation
