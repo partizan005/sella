@@ -57,9 +57,11 @@ jobs:
           node --check webapp/js/seller-navigation-stability.js
           node --check webapp/js/stage16-2g-telegram-ui.js
           node --check webapp/js/stage16-2h-seller-ux.js
+          node --check webapp/js/stage16-2i-seller-ux.js
           node --check webapp/js/dz-brand-runtime.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
+          node --check scripts/stage16_2i_seller_ux_regression_check.js
 
       - name: DZ brand cutover regression
         run: python scripts/dz_brand_cutover_regression_check.py
@@ -87,3 +89,6 @@ jobs:
 
       - name: Stage 16.2H seller UX corrections regression
         run: node scripts/stage16_2h_seller_ux_regression_check.js
+
+      - name: Stage 16.2I seller UX polish regression
+        run: node scripts/stage16_2i_seller_ux_regression_check.js

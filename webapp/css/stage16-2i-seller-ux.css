@@ -1,0 +1,324 @@
+/* Stage 16.2I — Seller UX micro-polish.
+ * Presentation only. Trusted backend authority and exact-SKU data model remain unchanged.
+ */
+
+#sellerWorkspacePage,
+.swp-editor-sheet {
+  --s2i-blue: var(--g-blue, var(--nv-accent, #007aff));
+  --s2i-text: var(--g-text, var(--nv-text, #111));
+  --s2i-muted: var(--g-muted, var(--nv-text-secondary, #8e8e93));
+  --s2i-surface: var(--g-surface, var(--nv-surface, #fff));
+  --s2i-bg: var(--g-bg, var(--nv-bg, #f2f2f7));
+  --s2i-separator: var(--g-separator, var(--nv-separator, rgba(60, 60, 67, .18)));
+  --s2i-danger: #ff3b30;
+  --s2i-warning: #ff9500;
+}
+
+/* Analytics: one DZ blue accent for the important number, label stays secondary. */
+#sellerWorkspacePage .sn-metric-cell strong {
+  color: var(--s2i-blue) !important;
+}
+
+/* Product editor close: geometric cross, independent from font baseline. */
+.swp-editor-sheet .swp-editor-close {
+  position: relative !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  overflow: hidden !important;
+}
+.swp-editor-sheet .swp-editor-close::before,
+.swp-editor-sheet .swp-editor-close::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 17px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--s2i-text);
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+.swp-editor-sheet .swp-editor-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* Validation should point to the exact problem instead of leaving an error at the top. */
+.swp-editor-sheet .s2i-invalid {
+  position: relative;
+  border-radius: 14px !important;
+  outline: 2px solid color-mix(in srgb, var(--s2i-danger) 58%, transparent) !important;
+  outline-offset: 2px;
+}
+.swp-editor-sheet .s2i-invalid .swp-input,
+.swp-editor-sheet .s2i-invalid .swp-select,
+.swp-editor-sheet .s2i-invalid .swp-textarea {
+  background: color-mix(in srgb, var(--s2i-danger) 6%, var(--s2i-surface)) !important;
+}
+.swp-editor-sheet .swp-editor-status[data-tone="error"] {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--s2i-danger) 8%, transparent);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* Delete is no longer next to Save. */
+.swp-editor-sheet .swp-editor-footer {
+  grid-template-columns: 1fr !important;
+}
+.swp-editor-sheet .s2i-danger-zone {
+  margin: 4px 0 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--s2i-danger) 6%, var(--s2i-surface));
+}
+.swp-editor-sheet .s2i-danger-copy strong {
+  display: block;
+  color: var(--s2i-text);
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 650;
+}
+.swp-editor-sheet .s2i-danger-copy span {
+  display: block;
+  margin-top: 4px;
+  color: var(--s2i-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.swp-editor-sheet .s2i-danger-zone .swp-delete-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: color-mix(in srgb, var(--s2i-danger) 11%, transparent) !important;
+  color: var(--s2i-danger) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* Product list: operational stock status without opening the editor. */
+#sellerWorkspacePage .s2i-stock-line {
+  display: block;
+  margin-top: 5px;
+  color: var(--s2i-muted);
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 550;
+}
+#sellerWorkspacePage .s2i-stock-line.is-low { color: var(--s2i-warning); }
+#sellerWorkspacePage .s2i-stock-line.is-empty { color: var(--s2i-danger); }
+
+/* Native unsaved-changes sheet. */
+.s2i-discard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 520;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, .34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+.s2i-discard-overlay[hidden] { display: none !important; }
+.s2i-discard-overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.s2i-discard-sheet {
+  width: min(100%, 520px);
+  padding: 18px 16px 14px;
+  border-radius: 22px;
+  background: var(--s2i-surface, #fff);
+  color: var(--s2i-text, #111);
+  box-shadow: 0 22px 70px rgba(0, 0, 0, .22);
+  transform: translateY(12px);
+  transition: transform .18s ease;
+}
+.s2i-discard-overlay.is-open .s2i-discard-sheet { transform: translateY(0); }
+.s2i-discard-sheet h3 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.s2i-discard-sheet p {
+  margin: 7px 0 16px;
+  color: var(--s2i-muted, #8e8e93);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.s2i-discard-actions {
+  display: grid;
+  gap: 8px;
+}
+.s2i-discard-actions button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.s2i-discard-continue {
+  background: var(--s2i-blue, #007aff);
+  color: #fff;
+}
+.s2i-discard-close {
+  background: color-mix(in srgb, var(--s2i-danger, #ff3b30) 9%, transparent);
+  color: var(--s2i-danger, #ff3b30);
+}
+
+/* Subscription: calmer type hierarchy and an intentional choose -> continue flow. */
+#sellerWorkspacePage [data-swprofile-subscription] > h3 {
+  font-weight: 650 !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary > div > span,
+#sellerWorkspacePage .swprofile-plan-summary small,
+#sellerWorkspacePage .swprofile-renewal span,
+#sellerWorkspacePage .swprofile-terms {
+  font-weight: 450 !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary strong {
+  font-weight: 700 !important;
+}
+#sellerWorkspacePage .swprofile-renewal strong {
+  font-weight: 600 !important;
+}
+#sellerWorkspacePage .s2i-payment-source,
+#sellerWorkspacePage .s2i-payment-source-title,
+#sellerWorkspacePage .s2i-payment-source-terms {
+  display: none !important;
+}
+#sellerWorkspacePage .s2i-plan-manager {
+  margin-top: 18px;
+}
+#sellerWorkspacePage .s2i-plan-manager-head h4 {
+  margin: 0;
+  color: var(--s2i-text);
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 650;
+}
+#sellerWorkspacePage .s2i-plan-manager-head p {
+  margin: 5px 0 12px;
+  color: var(--s2i-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+#sellerWorkspacePage .s2i-period-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
+  background: rgba(118, 118, 128, .12);
+}
+#sellerWorkspacePage .s2i-period-button {
+  min-height: 39px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--s2i-muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+#sellerWorkspacePage .s2i-period-button.is-selected {
+  background: var(--s2i-surface);
+  color: var(--s2i-text);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+#sellerWorkspacePage .s2i-plan-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+#sellerWorkspacePage .s2i-plan-option {
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--s2i-surface);
+  color: var(--s2i-text);
+  text-align: left;
+}
+#sellerWorkspacePage .s2i-plan-option.is-selected {
+  border-color: var(--s2i-blue);
+  background: color-mix(in srgb, var(--s2i-blue) 5%, var(--s2i-surface));
+}
+#sellerWorkspacePage .s2i-plan-option-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+#sellerWorkspacePage .s2i-plan-option strong {
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 650;
+}
+#sellerWorkspacePage .s2i-current-badge {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--s2i-blue) 10%, transparent);
+  color: var(--s2i-blue);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+}
+#sellerWorkspacePage .s2i-plan-price {
+  color: var(--s2i-blue);
+  font-size: 18px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+#sellerWorkspacePage .s2i-plan-continue {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--s2i-blue);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.1;
+  font-weight: 650;
+}
+#sellerWorkspacePage .s2i-plan-continue:disabled {
+  opacity: .42;
+}
+#sellerWorkspacePage .s2i-plan-note {
+  display: block;
+  margin: 9px 3px 0;
+  color: var(--s2i-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 450;
+}
+
+@media (max-width: 390px) {
+  #sellerWorkspacePage .s2i-plan-options {
+    grid-template-columns: 1fr;
+  }
+}
