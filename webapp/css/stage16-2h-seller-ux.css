@@ -1,0 +1,539 @@
+/* Stage 16.2H — Seller Workspace UX corrections after production review.
+ * Presentation only. Keeps trusted backend authority and exact-SKU variant logic intact.
+ */
+
+#sellerWorkspacePage,
+.swp-editor-sheet {
+  --s2h-radius: 18px;
+  --s2h-radius-small: 14px;
+  --s2h-control: rgba(118, 118, 128, .10);
+  --s2h-separator: var(--g-separator, var(--nv-separator, rgba(60, 60, 67, .18)));
+  --s2h-blue: var(--g-blue, var(--nv-accent, #007aff));
+  --s2h-surface: var(--g-surface, var(--nv-surface, #fff));
+  --s2h-bg: var(--g-bg, var(--nv-bg, #f2f2f7));
+  --s2h-text: var(--g-text, var(--nv-text, #111));
+  --s2h-muted: var(--g-muted, var(--nv-text-secondary, #8e8e93));
+}
+
+/* 1. Add-product plus: optical centre independent from font baseline/background painting. */
+#sellerWorkspacePage .seller-workspace-primary-action {
+  position: relative !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--s2h-blue) !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  overflow: hidden !important;
+}
+#sellerWorkspacePage .seller-workspace-primary-action::before,
+#sellerWorkspacePage .seller-workspace-primary-action::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#sellerWorkspacePage .seller-workspace-primary-action::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* Product editor: give every major section its own readable rhythm. */
+.swp-editor-sheet .swp-section {
+  border-radius: var(--s2h-radius) !important;
+}
+.swp-editor-sheet .s2h-description-section,
+.swp-editor-sheet .s2h-inventory-section,
+.swp-editor-sheet .s2h-characteristics-section {
+  padding: 16px !important;
+  background: var(--s2h-surface) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.swp-editor-sheet .s2h-description-section .swp-section-title,
+.swp-editor-sheet .s2h-inventory-section .swp-section-title,
+.swp-editor-sheet .s2h-characteristics-section .swp-section-title {
+  margin: 0 !important;
+  color: var(--s2h-text) !important;
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em !important;
+}
+.s2h-section-intro {
+  margin: 5px 0 14px;
+  color: var(--s2h-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* 3. Description: no cramped textarea. */
+.swp-editor-sheet .s2h-description-section .swp-textarea {
+  min-height: 150px !important;
+  padding: 14px 15px !important;
+  border: 0 !important;
+  border-radius: var(--s2h-radius-small) !important;
+  background: var(--s2h-control) !important;
+  color: var(--s2h-text) !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  resize: vertical !important;
+}
+
+/* 2. Sizes / colours / stock: one coherent Telegram group, old source controls stay functional but invisible. */
+.swp-editor-sheet .s2h-inventory-section > .swp-grid,
+.swp-editor-sheet .s2h-inventory-section > .swp-secondary-button,
+.swp-editor-sheet .swe-source-field,
+.swp-editor-sheet .swe-selected-chips,
+.swp-editor-sheet .swe-chip-add-row,
+.swp-editor-sheet .swe-presets {
+  display: none !important;
+}
+.swp-editor-sheet .swe-variant-editor {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+}
+.swp-editor-sheet .swe-variant-block {
+  padding: 14px !important;
+  border-radius: var(--s2h-radius-small) !important;
+  background: var(--s2h-bg) !important;
+  gap: 10px !important;
+}
+.swp-editor-sheet .swe-field-title {
+  padding: 0 !important;
+  font-size: 17px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  color: var(--s2h-text) !important;
+}
+.swp-editor-sheet .s2g-fast-select {
+  gap: 10px !important;
+  padding: 0 !important;
+}
+.swp-editor-sheet .s2g-fast-select-label {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  color: var(--s2h-muted) !important;
+}
+.swp-editor-sheet .s2g-fast-select-row {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)) !important;
+  gap: 8px !important;
+}
+.swp-editor-sheet .s2g-fast-choice {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  padding: 9px 8px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: rgba(118, 118, 128, .12) !important;
+  color: var(--s2h-text) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+.swp-editor-sheet .s2g-fast-choice.is-selected {
+  background: var(--s2h-blue) !important;
+  color: #fff !important;
+}
+.swp-editor-sheet .s2g-color-dot {
+  width: 16px !important;
+  height: 16px !important;
+  flex-basis: 16px !important;
+}
+.s2h-custom-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 2px;
+}
+.s2h-custom-entry input {
+  min-width: 0;
+  height: 44px;
+  padding: 0 13px;
+  border: 0;
+  outline: none;
+  border-radius: 12px;
+  background: var(--s2h-surface);
+  color: var(--s2h-text);
+  font: 500 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+.s2h-custom-entry button {
+  min-width: 92px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--s2h-blue);
+  color: #fff;
+  font: 650 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+.s2h-custom-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+.s2h-custom-value {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--s2h-blue) 12%, transparent);
+  color: var(--s2h-blue);
+  font: 600 14px/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+.s2h-custom-value::after {
+  content: '×';
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.swp-editor-sheet .s2g-stock-heading {
+  margin: 18px 0 4px !important;
+  font-size: 18px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  color: var(--s2h-text) !important;
+}
+.swp-editor-sheet .s2g-stock-help {
+  margin: 0 0 10px !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  color: var(--s2h-muted) !important;
+}
+.swp-editor-sheet .swp-variant-summary {
+  margin: 12px 0 8px !important;
+  color: var(--s2h-muted) !important;
+  font-size: 14px !important;
+}
+.swp-editor-sheet .swp-variant-grid {
+  overflow: hidden;
+  border-radius: var(--s2h-radius-small) !important;
+  background: var(--s2h-bg) !important;
+}
+.swp-editor-sheet .swp-variant-row {
+  min-height: 64px !important;
+  grid-template-columns: minmax(0, 1fr) 42px 56px 42px !important;
+  gap: 8px !important;
+  padding: 9px 12px !important;
+  border: 0 !important;
+}
+.swp-editor-sheet .swp-variant-row + .swp-variant-row {
+  border-top: .5px solid var(--s2h-separator) !important;
+}
+.swp-editor-sheet .swp-variant-row > span:first-child {
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+  font-weight: 550 !important;
+}
+.swp-editor-sheet .swe-stock-step {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  font-size: 24px !important;
+  background: var(--s2h-surface) !important;
+}
+.swp-editor-sheet .swe-stock-input {
+  width: 56px !important;
+  min-width: 56px !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  background: var(--s2h-surface) !important;
+  font-size: 17px !important;
+}
+
+/* 3. Characteristics: larger stacked fields instead of a squeezed two-column table. */
+.swp-editor-sheet .swe-characteristics {
+  overflow: hidden !important;
+  border-radius: var(--s2h-radius-small) !important;
+  background: var(--s2h-bg) !important;
+}
+.swp-editor-sheet .swe-characteristics::before,
+.swp-editor-sheet .swe-characteristics::after {
+  display: none !important;
+  content: none !important;
+}
+.swp-editor-sheet .swe-characteristic-row {
+  min-height: 78px !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 7px !important;
+  padding: 12px 14px !important;
+  background: transparent !important;
+}
+.swp-editor-sheet .swe-characteristic-row + .swe-characteristic-row {
+  border-top: .5px solid var(--s2h-separator) !important;
+}
+.swp-editor-sheet .swe-characteristic-row > span {
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  font-weight: 600 !important;
+  color: var(--s2h-muted) !important;
+}
+.swp-editor-sheet .swe-characteristic-input {
+  width: 100% !important;
+  min-height: 42px !important;
+  padding: 9px 11px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--s2h-surface) !important;
+  color: var(--s2h-text) !important;
+  text-align: left !important;
+  font-size: 16px !important;
+}
+
+/* 4. Analytics returns to compact 2x2 cards. */
+#sellerWorkspacePage .sn-metrics-group {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+#sellerWorkspacePage .sn-metric-cell {
+  min-height: 96px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 13px 14px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--s2h-surface) !important;
+}
+#sellerWorkspacePage .sn-metric-cell + .sn-metric-cell {
+  border-top: 0 !important;
+}
+#sellerWorkspacePage .sn-metric-cell span {
+  color: var(--s2h-muted) !important;
+  font-size: 14px !important;
+  line-height: 1.25 !important;
+  font-weight: 500 !important;
+}
+#sellerWorkspacePage .sn-metric-cell strong {
+  margin: 0 !important;
+  color: var(--s2h-text) !important;
+  font-size: 23px !important;
+  line-height: 1.05 !important;
+  font-weight: 750 !important;
+  text-align: left !important;
+}
+
+/* 5–6. Settings: larger share CTA, cleaner logo row and roomier rounded groups. */
+#sellerWorkspacePage .swprofile-identity,
+#sellerWorkspacePage .swprofile-logo-row,
+#sellerWorkspacePage .swprofile-grid,
+#sellerWorkspacePage .swprofile-plan-summary,
+#sellerWorkspacePage .swprofile-renewal,
+#sellerWorkspacePage .swprofile-offers {
+  border-radius: var(--s2h-radius) !important;
+}
+#sellerWorkspacePage .swprofile-identity {
+  min-height: 84px !important;
+  padding: 12px 14px !important;
+}
+#sellerWorkspacePage .swprofile-identity .seller-workspace-secondary-action {
+  min-height: 46px !important;
+  padding: 0 16px !important;
+  border-radius: 14px !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+}
+#sellerWorkspacePage .swprofile-logo-row {
+  min-height: 64px !important;
+  margin-bottom: 11px !important;
+  padding: 10px 14px !important;
+}
+#sellerWorkspacePage .swprofile-logo-row > span {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+}
+#sellerWorkspacePage .swprofile-logo-row .seller-workspace-secondary-action {
+  min-height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--s2h-blue) !important;
+  font-size: 16px !important;
+  line-height: 1.2 !important;
+  font-weight: 600 !important;
+}
+#sellerWorkspacePage .swprofile-field,
+#sellerWorkspacePage .swprofile-field.is-full {
+  min-height: 62px !important;
+  padding: 8px 14px !important;
+}
+#sellerWorkspacePage .swprofile-field + .swprofile-field {
+  border-top: .5px solid var(--s2h-separator);
+}
+#sellerWorkspacePage .swprofile-field > span {
+  font-size: 16px !important;
+}
+#sellerWorkspacePage .swprofile-input {
+  min-height: 42px !important;
+  font-size: 16px !important;
+}
+#sellerWorkspacePage textarea.swprofile-input {
+  min-height: 84px !important;
+  line-height: 1.4 !important;
+}
+
+/* 7. Pickup city select stays native-looking while the trusted source input remains hidden. */
+#sellerWorkspacePage .s2h-pickup-source {
+  display: none !important;
+}
+#sellerWorkspacePage .s2h-pickup-select,
+#sellerWorkspacePage .s2h-pickup-custom {
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  outline: none !important;
+  border-radius: 12px !important;
+  background: var(--s2h-control) !important;
+  color: var(--s2h-text) !important;
+  text-align: left !important;
+  font-size: 16px !important;
+}
+#sellerWorkspacePage .s2h-pickup-custom {
+  margin-top: 8px;
+}
+
+/* 8. Subscription: move up and make current plan + offers feel intentional. */
+#sellerWorkspacePage [data-swprofile-subscription].swprofile-card {
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+}
+#sellerWorkspacePage [data-swprofile-subscription] > h3 {
+  margin: 18px 4px 9px !important;
+  color: var(--s2h-text) !important;
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary {
+  min-height: 116px !important;
+  padding: 16px !important;
+  background: color-mix(in srgb, var(--s2h-blue) 10%, var(--s2h-surface)) !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary span {
+  color: var(--s2h-muted) !important;
+  font-size: 14px !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary strong {
+  margin-top: 5px !important;
+  color: var(--s2h-text) !important;
+  font-size: 26px !important;
+  line-height: 1.05 !important;
+  font-weight: 760 !important;
+}
+#sellerWorkspacePage .swprofile-plan-summary small {
+  margin-top: 8px !important;
+  color: var(--s2h-muted) !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+#sellerWorkspacePage .swprofile-renewal {
+  min-height: 70px !important;
+  margin-top: 10px !important;
+  padding: 12px 14px !important;
+}
+#sellerWorkspacePage .swprofile-renewal strong {
+  font-size: 16px !important;
+}
+#sellerWorkspacePage .swprofile-renewal span {
+  margin-top: 3px !important;
+  font-size: 14px !important;
+}
+#sellerWorkspacePage [data-swprofile-subscription] > h4 {
+  margin: 18px 4px 9px !important;
+  color: var(--s2h-text) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+#sellerWorkspacePage .swprofile-offers {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+#sellerWorkspacePage .swprofile-offer {
+  min-height: 86px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 13px 14px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--s2h-surface) !important;
+  text-align: left !important;
+}
+#sellerWorkspacePage .swprofile-offer strong {
+  font-size: 17px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+}
+#sellerWorkspacePage .swprofile-offer span {
+  color: var(--s2h-blue) !important;
+  font-size: 16px !important;
+  line-height: 1.15 !important;
+  font-weight: 650 !important;
+}
+#sellerWorkspacePage .swprofile-terms {
+  display: block;
+  margin: 10px 4px 0 !important;
+  color: var(--s2h-muted) !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+
+@media (max-width: 360px) {
+  #sellerWorkspacePage .sn-metric-cell {
+    min-height: 90px !important;
+    padding: 12px !important;
+  }
+  #sellerWorkspacePage .sn-metric-cell strong {
+    font-size: 21px !important;
+  }
+  #sellerWorkspacePage .swprofile-offer {
+    min-height: 82px !important;
+    padding: 12px !important;
+  }
+  .swp-editor-sheet .swp-variant-row {
+    grid-template-columns: minmax(0, 1fr) 38px 50px 38px !important;
+    gap: 6px !important;
+    padding-inline: 10px !important;
+  }
+  .swp-editor-sheet .swe-stock-step {
+    width: 38px !important;
+    height: 38px !important;
+  }
+  .swp-editor-sheet .swe-stock-input {
+    width: 50px !important;
+    min-width: 50px !important;
+    height: 38px !important;
+  }
+}
