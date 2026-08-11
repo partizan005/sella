@@ -1,4 +1,5 @@
 /* NEVO shared Mini App runtime stability layer.
+ * Internal runtime name is retained for compatibility while DZ is the external brand.
  * Keeps the launch screen visible until Telegram context is available,
  * prevents accidental vertical collapse where supported, and reapplies
  * viewport/theme state after iOS WebView lifecycle changes.
@@ -7,13 +8,48 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
+    const DZ_BRAND_BUILD = '16.DZ.0';
     let splashClosed = false;
     let bootPromise = null;
     let hardBootTimer = null;
+
+    function dzMarkSvg() {
+        return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><text x="32" y="40" text-anchor="middle" fill="currentColor" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="27" font-weight="850" letter-spacing="-1">DZ</text></svg>';
+    }
+
+    function applyDzBootstrapBrand() {
+        if (/\bNEVO\b|\bNevo\b|NEVŌ/i.test(document.title || '')) {
+            document.title = String(document.title || '').replace(/NEVŌ/gi, 'DZ').replace(/\bNEVO\b/gi, 'DZ');
+        }
+        const splash = document.getElementById('nevoBootSplash');
+        if (!splash)
+            return;
+        splash.setAttribute('aria-label', 'DZ загружается');
+        const name = splash.querySelector('.nevo-splash-name, .nevo-runtime-splash-card strong');
+        if (name)
+            name.textContent = 'DZ';
+        const mark = splash.querySelector('.nevo-splash-mark, .nevo-runtime-splash-mark');
+        if (mark)
+            mark.innerHTML = dzMarkSvg();
+    }
+
+    function loadDzBrandRuntime() {
+        if (document.querySelector('script[data-dz-brand-runtime-loader]'))
+            return;
+        const script = document.createElement('script');
+        script.src = './js/dz-brand-runtime.js?v=' + encodeURIComponent(DZ_BRAND_BUILD);
+        script.async = false;
+        script.dataset.dzBrandRuntimeLoader = DZ_BRAND_BUILD;
+        document.head.appendChild(script);
+    }
+
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
     }
     root.classList.add('nevo-runtime-booting');
+    applyDzBootstrapBrand();
+    loadDzBrandRuntime();
+
     function waitForDom() {
         if (document.readyState !== 'loading')
             return Promise.resolve();
@@ -23,21 +59,21 @@
     }
     function ensureSplash() {
         let splash = document.getElementById('nevoBootSplash');
-        if (splash)
+        if (splash) {
+            applyDzBootstrapBrand();
             return splash;
+        }
         splash = document.createElement('div');
         splash.id = 'nevoBootSplash';
         splash.setAttribute('role', 'status');
         splash.setAttribute('aria-live', 'polite');
-        splash.setAttribute('aria-label', 'NEVO загружается');
+        splash.setAttribute('aria-label', 'DZ загружается');
         splash.innerHTML = `
             <div class="nevo-runtime-splash-card">
                 <div class="nevo-runtime-splash-mark" aria-hidden="true">
-                    <svg viewBox="0 0 64 64" fill="none">
-                        <path d="M17 47V17l30 30V17" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
-                    </svg>
+                    ${dzMarkSvg()}
                 </div>
-                <strong>NEVŌ</strong>
+                <strong>DZ</strong>
                 <span id="nevoBootStatus">ПОДКЛЮЧАЕМ TELEGRAM</span>
                 <div class="nevo-runtime-splash-loader"><i></i></div>
             </div>`;
@@ -95,6 +131,7 @@
             var _a, _b, _c;
             await waitForDom();
             ensureSplash();
+            applyDzBootstrapBrand();
             applySuperadminTheme();
             const telegram = window.NEVO_TELEGRAM;
             (_a = telegram === null || telegram === void 0 ? void 0 : telegram.init) === null || _a === void 0 ? void 0 : _a.call(telegram, {
@@ -140,12 +177,14 @@
         var _a, _b;
         if (document.visibilityState === 'visible') {
             (_b = (_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(_a);
+            applyDzBootstrapBrand();
             applySuperadminTheme();
         }
     });
     window.addEventListener('focus', () => {
         var _a, _b;
         (_b = (_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(_a);
+        applyDzBootstrapBrand();
         applySuperadminTheme();
     });
     window.NEVO_RUNTIME = Object.freeze({
