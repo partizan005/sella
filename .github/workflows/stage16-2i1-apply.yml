@@ -74,7 +74,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A webapp
-          git add .github/workflows/nevo-regression.yml
           git add scripts/stage16_2_unified_seller_workspace_regression_check.js
           git add scripts/stage16_2d_telegram_native_seller_regression_check.js
           git add scripts/stage16_2e_seller_ux_polish_regression_check.js
