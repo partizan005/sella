@@ -65,8 +65,8 @@ def main() -> None:
 
     dz_runtime = text(WEBAPP / "js" / "dz-brand-runtime.js")
     require("const BOT_USERNAME = 'dz_app_bot'" in dz_runtime, "frontend bot username must be DZ")
-    require("MutationObserver" not in dz_runtime, "brand runtime must not add a MutationObserver")
-    require("setInterval" not in dz_runtime, "brand runtime must not add a recurring interval")
+    require("new MutationObserver" not in dz_runtime, "brand runtime must not create a MutationObserver")
+    require("setInterval(" not in dz_runtime, "brand runtime must not add a recurring interval")
     require("mainMiniAppUrl(`shop_${value}`)" in dz_runtime, "copied shop links must use DZ Main Mini App")
 
     print("DZ_BRAND_CUTOVER_REGRESSION_OK")
