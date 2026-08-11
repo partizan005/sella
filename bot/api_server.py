@@ -6,6 +6,16 @@ import urllib.parse
 import aiohttp
 from aiohttp import web
 
+from dz_brand import (
+    DZ_BOT_USERNAME,
+    dz_mini_app_url,
+    install_aiohttp_telegram_branding,
+)
+
+# api.py sends some notifications and invoice requests directly through
+# Telegram Bot API. Install the external-brand boundary before importing it.
+install_aiohttp_telegram_branding()
+
 from api import API_VERSION, app, parse_and_verify_init_data
 from control_plane import register_control_plane
 from seller_workspace import register_seller_workspace
@@ -21,16 +31,11 @@ TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
 })
-TELEGRAM_BOT_USERNAME = "nevo_app_bot"
-TELEGRAM_MINI_APP_SHORT_NAME = "nevo"
+TELEGRAM_BOT_USERNAME = DZ_BOT_USERNAME
 
 
 def _telegram_mini_app_url(start_param: str = "") -> str:
-    base = f"https://t.me/{TELEGRAM_BOT_USERNAME}/{TELEGRAM_MINI_APP_SHORT_NAME}"
-    value = str(start_param or "").strip()
-    if not value:
-        return base
-    return f"{base}?startapp={urllib.parse.quote(value, safe='')}"
+    return dz_mini_app_url(start_param)
 
 
 def _share_redirect_start_param(path: str):
@@ -59,7 +64,7 @@ async def telegram_only_public_middleware(request, handler):
 
     Browser UI checks are only UX. This middleware is the server-side boundary:
     a normal browser cannot fetch the buyer catalog or controlled Home payload
-    without initData whose signature validates against the NEVO bot token.
+    without initData whose signature validates against the configured bot token.
     Legacy share pages are redirect-only and never serialize marketplace data
     to a normal browser.
     """
@@ -79,13 +84,14 @@ async def telegram_only_public_middleware(request, handler):
         return web.json_response(
             {
                 "ok": False,
-                "error": "Open NEVO inside Telegram",
+                "error": "Open DZ inside Telegram",
                 "code": "TELEGRAM_ONLY",
                 "api_version": API_VERSION,
             },
             status=403,
         )
 
+    # Internal request key is intentionally left unchanged for compatibility.
     request["nevo_telegram_id"] = str(telegram_id)
     return await handler(request)
 
