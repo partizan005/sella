@@ -11,3 +11,29 @@
     window.SUPABASE_URL = config.SUPABASE_URL;
     window.SUPABASE_KEY = config.SUPABASE_KEY;
 })();
+
+/* Stage 16.2G — Telegram-native UI polish bootstrap.
+ * Marketplace presentation only; no data or auth authority lives here.
+ */
+(function () {
+    'use strict';
+    const path = String(window.location.pathname || '/').toLowerCase();
+    const isMarketplace = path === '/' || path.endsWith('/index.html');
+    if (!isMarketplace) return;
+
+    if (!document.querySelector('link[data-nevo-stage16-2g-ui]')) {
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = './css/stage16-2g-telegram-ui.css?v=16.2G.0';
+        style.dataset.nevoStage16_2gUi = '16.2G.0';
+        document.head.appendChild(style);
+    }
+
+    if (!document.querySelector('script[data-nevo-stage16-2g-ui]')) {
+        const runtime = document.createElement('script');
+        runtime.src = './js/stage16-2g-telegram-ui.js?v=16.2G.0';
+        runtime.async = false;
+        runtime.dataset.nevoStage16_2gUi = '16.2G.0';
+        document.head.appendChild(runtime);
+    }
+})();
