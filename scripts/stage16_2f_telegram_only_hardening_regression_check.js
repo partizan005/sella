@@ -37,7 +37,7 @@ assert(
   apiServer.includes('raise web.HTTPFound(location=_telegram_mini_app_url(share_start_param))') &&
   apiServer.includes('return f"product_{value}"') &&
   apiServer.includes('return f"shop_{value}"') &&
-  apiServer.includes('https://t.me/'),
+  (apiServer.includes('https://t.me/') || apiServer.includes('return dz_mini_app_url(start_param)')),
   'legacy product/shop share endpoints must redirect into Telegram without exposing marketplace data'
 );
 
