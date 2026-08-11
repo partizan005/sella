@@ -1,121 +1,46 @@
 const fs = require('fs');
-
 function read(path) { return fs.readFileSync(path, 'utf8'); }
 function assert(condition, message) {
   if (!condition) {
-    console.error('STAGE_16_2I_FAIL:', message);
+    console.error('STAGE_16_2I1_FAIL:', message);
     process.exitCode = 1;
   }
 }
-
-const runtime = read('webapp/js/stage16-2i-seller-ux.js');
-const css = read('webapp/css/stage16-2i-seller-ux.css');
-const loader = read('webapp/js/stage16-2g-telegram-ui.js');
-const profile = read('webapp/js/seller-workspace-profile.js');
 const products = read('webapp/js/seller-workspace-products.js');
+const productsCss = read('webapp/css/seller-workspace-products.css');
+const profile = read('webapp/js/seller-workspace-profile.js');
+const profileCss = read('webapp/css/seller-workspace-profile.css');
+const polish = read('webapp/js/seller-workspace-polish.js');
+const hRuntime = read('webapp/js/stage16-2h-seller-ux.js');
+const hCss = read('webapp/css/stage16-2h-seller-ux.css');
+const loader = read('webapp/js/stage16-2g-telegram-ui.js');
+const apiClient = read('webapp/js/api-client.js');
+const config = read('webapp/js/config.js');
+const marketplace = read('webapp/index.html');
 
-assert(
-  !/\bnew\s+MutationObserver\s*\(/.test(runtime) &&
-  !/\bsetInterval\s*\(/.test(runtime) &&
-  !/requestAnimationFrame\s*\(\s*function\s+loop/.test(runtime),
-  'Stage 16.2I must keep the no-observer/no-recurring-loop performance contract'
-);
-
-assert(
-  css.includes('#sellerWorkspacePage .sn-metric-cell strong') &&
-  css.includes('color: var(--s2i-blue) !important'),
-  '2x2 analytics values must use the canonical blue accent'
-);
-
-assert(
-  css.includes('.swp-editor-sheet .swp-editor-close::before') &&
-  css.includes('.swp-editor-sheet .swp-editor-close::after') &&
-  css.includes('translate(-50%, -50%) rotate(45deg)') &&
-  css.includes('translate(-50%, -50%) rotate(-45deg)'),
-  'editor close icon must be geometric instead of font-baseline dependent'
-);
-
-assert(
-  runtime.includes('Есть несохранённые изменения') &&
-  runtime.includes('Продолжить редактирование') &&
-  runtime.includes('Закрыть без сохранения') &&
-  runtime.includes('editorFingerprint') &&
-  runtime.includes('isEditorDirty()'),
-  'product editor must protect unsaved changes before user-driven closing'
-);
-
-assert(
-  runtime.includes('validationError(sheet)') &&
-  runtime.includes("scrollIntoView({ behavior: 'smooth', block: 'center' })") &&
-  runtime.includes("failure.focus.focus({ preventScroll: true })") &&
-  css.includes('.s2i-invalid'),
-  'save validation must move the seller to the exact invalid field'
-);
-
-assert(
-  runtime.includes('installDeleteZone(sheet)') &&
-  runtime.includes("deleteButton.textContent = 'Удалить товар'") &&
-  css.includes('.s2i-danger-zone') &&
-  css.includes('.swp-editor-footer') &&
-  css.includes('grid-template-columns: 1fr !important'),
-  'delete must be separated from the primary Save action'
-);
-
-assert(
-  runtime.includes("post('/seller-products'") &&
-  runtime.includes("post('/seller-product-variants'") &&
-  runtime.includes('window.apiJson') &&
-  runtime.includes('seller_id: sellerId() || null') &&
-  runtime.includes('Нет в наличии') &&
-  runtime.includes('Осталось ${total}') &&
-  runtime.includes('Остаток ${total}') &&
-  !/\bcreateClient\s*\(/.test(runtime) &&
-  !/\bsupabase\s*\.\s*from\s*\(/i.test(runtime),
-  'list stock must use existing trusted seller APIs and never browser Supabase authority'
-);
-
-assert(
-  runtime.includes('s2i-plan-manager') &&
-  runtime.includes("['monthly', 'Месяц']") &&
-  runtime.includes("['yearly', 'Год']") &&
-  runtime.includes("'Продолжить'") &&
-  runtime.includes('sourceButton.click()') &&
-  css.includes('.s2i-payment-source') &&
-  css.includes('display: none !important') &&
-  css.includes('.s2i-plan-option.is-selected'),
-  'subscription must use choose-period/choose-plan/confirm flow over the existing trusted invoice action'
-);
-
-assert(
-  profile.includes("button.textContent = 'Создаём счёт…'") &&
-  runtime.includes('s2i-payment-source'),
-  'legacy invoice action may remain internal, but its DOM mutation must be hidden behind the new manager'
-);
-
-assert(
-  loader.includes("const BOT_USERNAME = 'dz_app_bot'") &&
-  loader.includes("const base = `https://t.me/${BOT_USERNAME}`") &&
-  !loader.includes('MINI_APP_SHORT_NAME') &&
-  loader.includes("script.src = './js/stage16-2i-seller-ux.js?v=16.2I.0'") &&
-  loader.includes("dataset.nevoStage16_2iLoader = '16.2I.0'"),
-  'seller UI must load Stage 16.2I and share directly through the DZ Main Mini App'
-);
-
-assert(
-  products.includes('variantsByProduct = variantMap') &&
-  products.includes("await post('/seller-product-variants')"),
-  'core Seller Workspace exact-SKU loading contract must remain intact'
-);
-
+assert(!fs.existsSync('webapp/js/stage16-2i-seller-ux.js') && !fs.existsSync('webapp/css/stage16-2i-seller-ux.css') && !loader.includes('stage16-2i-seller-ux'), 'Stage 16.2I sidecar must be retired');
+assert(products.includes('function productStockTotal(product)') && products.includes('variantsByProduct.get(productId)') && products.includes('Нет в наличии') && products.includes('Осталось ${total}') && products.includes('Остаток ${total}'), 'stock must render from existing owner data');
+assert(products.includes("const minus = node('button', 'swe-stock-step', '−')") && products.includes("const plus = node('button', 'swe-stock-step', '+')") && !polish.includes('variantObserver') && !polish.includes('enhanceStockRows'), 'stock steppers must belong to product owner');
+assert(products.includes('function editorFingerprint()') && products.includes('function isEditorDirty()') && products.includes('Есть несохранённые изменения') && products.includes('Продолжить редактирование') && products.includes('Закрыть без сохранения'), 'unsaved changes must belong to product editor');
+assert(products.includes('function showValidationError(error)') && products.includes("scrollIntoView({ behavior: 'smooth', block: 'center' })") && productsCss.includes('.swp-invalid'), 'validation must target the exact field');
+assert(products.includes("dangerZone.classList.add('swp-danger-zone')") && products.includes("deleteButton = node('button', 'swp-delete-button', 'Удалить товар')") && products.includes('footer.appendChild(saveButton)'), 'delete must be separated from Save');
+assert(productsCss.includes('.swp-editor-close::before') && productsCss.includes('width: 32px !important') && productsCss.includes('right: 14px !important'), 'close X must be small, geometric and right-aligned');
+assert(profile.includes('function renderPlanManager(card, currentPlan)') && profile.includes("['monthly', 'Месяц']") && profile.includes("['yearly', 'Год']") && profile.includes('buyOffer(selectedOffer, continueButton)') && !profile.includes("const offers = node('div', 'swprofile-offers')"), 'subscription must have one owner DOM');
+const subscriptionIndex = profile.indexOf('panel.appendChild(subscriptionCard());');
+const settingsIndex = profile.indexOf('panel.appendChild(settingsCard());');
+assert(subscriptionIndex >= 0 && settingsIndex >= 0 && subscriptionIndex < settingsIndex && !hRuntime.includes('function moveSubscription('), 'subscription order must be source-owned');
+assert(profileCss.includes('--sw-radius-group: 20px') && profileCss.includes('--sw-radius-card: 24px') && productsCss.includes('--sw-radius-control: 16px') && hCss.includes('var(--sw-radius-card, 24px)'), 'radius hierarchy must be consolidated');
+assert(hCss.includes('color: var(--s2h-blue) !important'), 'analytics values must remain blue');
+assert(!polish.includes('MutationObserver') && !polish.includes('setInterval') && polish.includes("document.addEventListener('nevo:seller-product-editor-open'"), 'polish runtime must be event-driven');
+assert(apiClient.includes('seller-workspace-products.js?v=16.2I.1') && apiClient.includes('seller-workspace-profile.js?v=16.2I.1') && apiClient.includes('seller-workspace-polish.js?v=16.2I.1') && config.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must deliver consolidation');
+assert(!/\bcreateClient\s*\(/.test(products) && !/\bsupabase\s*\.\s*from\s*\(/i.test(products) && !/\bcreateClient\s*\(/.test(profile), 'no browser Supabase authority');
 if (!process.exitCode) {
-  console.log('STAGE_16_2I_SELLER_UX_OK');
-  console.log('analytics=blue_values');
-  console.log('editor_close=geometric');
-  console.log('editor_unsaved=protected');
-  console.log('editor_validation=field_targeted');
-  console.log('editor_delete=safe_location');
-  console.log('product_stock=list_visible');
-  console.log('subscription=choose_then_confirm');
-  console.log('share=dz_main_mini_app');
-  console.log('performance=no_observers_no_recurring_timers');
+  console.log('STAGE_16_2I_1_SELLER_UI_CONSOLIDATION_OK');
+  console.log('stock=owner_rendered');
+  console.log('stock_steppers=owner_rendered');
+  console.log('editor=owner_safe');
+  console.log('subscription=single_owner_dom');
+  console.log('radius=20_24_16');
+  console.log('sidecar=retired');
+  console.log('polish=event_driven');
 }

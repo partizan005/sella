@@ -4,8 +4,8 @@
 
 #sellerWorkspacePage,
 .swp-editor-sheet {
-  --s2h-radius: 18px;
-  --s2h-radius-small: 14px;
+  --s2h-radius: var(--sw-radius-group, 20px);
+  --s2h-radius-small: var(--sw-radius-control, 16px);
   --s2h-control: rgba(118, 118, 128, .10);
   --s2h-separator: var(--g-separator, var(--nv-separator, rgba(60, 60, 67, .18)));
   --s2h-blue: var(--g-blue, var(--nv-accent, #007aff));
@@ -137,7 +137,7 @@
   min-height: 44px !important;
   padding: 9px 8px !important;
   border: 0 !important;
-  border-radius: 12px !important;
+  border-radius: var(--s2h-radius-small) !important;
   background: rgba(118, 118, 128, .12) !important;
   color: var(--s2h-text) !important;
   font-size: 15px !important;
@@ -244,7 +244,7 @@
 .swp-editor-sheet .swe-stock-step {
   width: 42px !important;
   height: 42px !important;
-  border-radius: 12px !important;
+  border-radius: var(--s2h-radius-small) !important;
   font-size: 24px !important;
   background: var(--s2h-surface) !important;
 }
@@ -252,7 +252,7 @@
   width: 56px !important;
   min-width: 56px !important;
   height: 42px !important;
-  border-radius: 12px !important;
+  border-radius: var(--s2h-radius-small) !important;
   background: var(--s2h-surface) !important;
   font-size: 17px !important;
 }
@@ -290,7 +290,7 @@
   min-height: 42px !important;
   padding: 9px 11px !important;
   border: 0 !important;
-  border-radius: 12px !important;
+  border-radius: var(--s2h-radius-small) !important;
   background: var(--s2h-surface) !important;
   color: var(--s2h-text) !important;
   text-align: left !important;
@@ -315,7 +315,7 @@
   gap: 8px !important;
   padding: 13px 14px !important;
   border: 0 !important;
-  border-radius: 16px !important;
+  border-radius: var(--sw-radius-card, 24px) !important;
   background: var(--s2h-surface) !important;
 }
 #sellerWorkspacePage .sn-metric-cell + .sn-metric-cell {
@@ -329,7 +329,7 @@
 }
 #sellerWorkspacePage .sn-metric-cell strong {
   margin: 0 !important;
-  color: var(--s2h-text) !important;
+  color: var(--s2h-blue) !important;
   font-size: 23px !important;
   line-height: 1.05 !important;
   font-weight: 750 !important;
@@ -408,7 +408,7 @@
   padding: 8px 10px !important;
   border: 0 !important;
   outline: none !important;
-  border-radius: 12px !important;
+  border-radius: var(--s2h-radius-small) !important;
   background: var(--s2h-control) !important;
   color: var(--s2h-text) !important;
   text-align: left !important;
@@ -418,97 +418,7 @@
   margin-top: 8px;
 }
 
-/* 8. Subscription: move up and make current plan + offers feel intentional. */
-#sellerWorkspacePage [data-swprofile-subscription].swprofile-card {
-  margin: 0 0 14px !important;
-  padding: 0 !important;
-}
-#sellerWorkspacePage [data-swprofile-subscription] > h3 {
-  margin: 18px 4px 9px !important;
-  color: var(--s2h-text) !important;
-  font-size: 19px !important;
-  line-height: 1.2 !important;
-  font-weight: 700 !important;
-}
-#sellerWorkspacePage .swprofile-plan-summary {
-  min-height: 116px !important;
-  padding: 16px !important;
-  background: color-mix(in srgb, var(--s2h-blue) 10%, var(--s2h-surface)) !important;
-}
-#sellerWorkspacePage .swprofile-plan-summary span {
-  color: var(--s2h-muted) !important;
-  font-size: 14px !important;
-}
-#sellerWorkspacePage .swprofile-plan-summary strong {
-  margin-top: 5px !important;
-  color: var(--s2h-text) !important;
-  font-size: 26px !important;
-  line-height: 1.05 !important;
-  font-weight: 760 !important;
-}
-#sellerWorkspacePage .swprofile-plan-summary small {
-  margin-top: 8px !important;
-  color: var(--s2h-muted) !important;
-  font-size: 14px !important;
-  line-height: 1.35 !important;
-}
-#sellerWorkspacePage .swprofile-renewal {
-  min-height: 70px !important;
-  margin-top: 10px !important;
-  padding: 12px 14px !important;
-}
-#sellerWorkspacePage .swprofile-renewal strong {
-  font-size: 16px !important;
-}
-#sellerWorkspacePage .swprofile-renewal span {
-  margin-top: 3px !important;
-  font-size: 14px !important;
-}
-#sellerWorkspacePage [data-swprofile-subscription] > h4 {
-  margin: 18px 4px 9px !important;
-  color: var(--s2h-text) !important;
-  font-size: 18px !important;
-  font-weight: 700 !important;
-}
-#sellerWorkspacePage .swprofile-offers {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 10px !important;
-  padding: 0 !important;
-  background: transparent !important;
-  overflow: visible !important;
-}
-#sellerWorkspacePage .swprofile-offer {
-  min-height: 86px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  padding: 13px 14px !important;
-  border: 0 !important;
-  border-radius: 16px !important;
-  background: var(--s2h-surface) !important;
-  text-align: left !important;
-}
-#sellerWorkspacePage .swprofile-offer strong {
-  font-size: 17px !important;
-  line-height: 1.2 !important;
-  font-weight: 700 !important;
-}
-#sellerWorkspacePage .swprofile-offer span {
-  color: var(--s2h-blue) !important;
-  font-size: 16px !important;
-  line-height: 1.15 !important;
-  font-weight: 650 !important;
-}
-#sellerWorkspacePage .swprofile-terms {
-  display: block;
-  margin: 10px 4px 0 !important;
-  color: var(--s2h-muted) !important;
-  font-size: 13px !important;
-  line-height: 1.35 !important;
-}
+/* Subscription presentation is owned by seller-workspace-profile.css after Stage 16.2I.1. */
 
 @media (max-width: 360px) {
   #sellerWorkspacePage .sn-metric-cell {
@@ -517,10 +427,6 @@
   }
   #sellerWorkspacePage .sn-metric-cell strong {
     font-size: 21px !important;
-  }
-  #sellerWorkspacePage .swprofile-offer {
-    min-height: 82px !important;
-    padding: 12px !important;
   }
   .swp-editor-sheet .swp-variant-row {
     grid-template-columns: minmax(0, 1fr) 38px 50px 38px !important;

@@ -304,16 +304,16 @@ var __rest = (this && this.__rest) || function (s, e) {
     }
     if (!document.querySelector('script[data-nevo-seller-products-runtime]')) {
         const products = document.createElement('script');
-        products.src = './js/seller-workspace-products.js?v=16.2.0';
+        products.src = './js/seller-workspace-products.js?v=16.2I.1';
         products.async = true;
-        products.dataset.nevoSellerProductsRuntime = '16.2.0';
+        products.dataset.nevoSellerProductsRuntime = '16.2I.1';
         document.head.appendChild(products);
     }
     if (!document.querySelector('script[data-nevo-seller-profile-runtime]')) {
         const profile = document.createElement('script');
-        profile.src = './js/seller-workspace-profile.js?v=16.2.0';
+        profile.src = './js/seller-workspace-profile.js?v=16.2I.1';
         profile.async = true;
-        profile.dataset.nevoSellerProfileRuntime = '16.2.0';
+        profile.dataset.nevoSellerProfileRuntime = '16.2I.1';
         document.head.appendChild(profile);
     }
 
@@ -333,9 +333,9 @@ var __rest = (this && this.__rest) || function (s, e) {
             return;
         }
         const polish = document.createElement('script');
-        polish.src = './js/seller-workspace-polish.js?v=16.2F.0';
+        polish.src = './js/seller-workspace-polish.js?v=16.2I.1';
         polish.async = true;
-        polish.dataset.nevoSellerPolishRuntime = '16.2F.0';
+        polish.dataset.nevoSellerPolishRuntime = '16.2I.1';
         polish.addEventListener('load', loadSellerNavigationStability, { once: true });
         polish.addEventListener('error', loadSellerNavigationStability, { once: true });
         document.head.appendChild(polish);

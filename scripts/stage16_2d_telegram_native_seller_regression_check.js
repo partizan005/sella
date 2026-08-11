@@ -69,7 +69,7 @@ assert(
 );
 assert(
     css.includes('#sellerWorkspacePage .seller-workspace-dock') &&
-    css.includes('--sn-radius: var(--nv-radius-md, 12px)') &&
+    css.includes('--sn-radius: var(--sw-radius-group)') &&
     css.includes('--sn-inline: var(--nv-page-inline, 12px)'),
     'seller layout must inherit canonical Telegram-native spacing and grouped radius tokens'
 );

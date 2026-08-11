@@ -155,7 +155,7 @@
 
 #sellerWorkspacePage .seller-workspace-primary-button:disabled,
 #sellerWorkspacePage .seller-workspace-secondary-action:disabled,
-#sellerWorkspacePage .swprofile-offer:disabled {
+#sellerWorkspacePage .swprofile-plan-continue:disabled {
     opacity: .55;
 }
 
@@ -185,37 +185,6 @@
     color: var(--text);
 }
 
-#sellerWorkspacePage .swprofile-offers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-}
-
-#sellerWorkspacePage .swprofile-offer {
-    min-height: 62px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--surface) 94%, white 6%);
-    color: var(--text);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 4px;
-    text-align: left;
-}
-
-#sellerWorkspacePage .swprofile-offer strong {
-    font-size: 12px;
-    line-height: 1.2;
-}
-
-#sellerWorkspacePage .swprofile-offer span {
-    font-size: 11px;
-    color: var(--accent);
-    font-weight: 700;
-}
 
 #sellerWorkspacePage .swprofile-terms {
     display: block;
@@ -230,11 +199,127 @@
         grid-column: 1 / -1;
         width: 100%;
     }
-    #sellerWorkspacePage .swprofile-grid,
-    #sellerWorkspacePage .swprofile-offers {
+    #sellerWorkspacePage .swprofile-grid {
         grid-template-columns: 1fr;
     }
     #sellerWorkspacePage .swprofile-field.is-full {
         grid-column: auto;
     }
+}
+
+
+/* Stage 16.2I.1 — profile owns one subscription surface and canonical radii. */
+#sellerWorkspacePage {
+    --sw-radius-group: 20px;
+    --sw-radius-card: 24px;
+    --sw-radius-control: 16px;
+    --sw-radius-action: 18px;
+}
+#sellerWorkspacePage .swprofile-card,
+#sellerWorkspacePage .swprofile-identity { border-radius: var(--sw-radius-group) !important; }
+#sellerWorkspacePage .swprofile-input { border-radius: var(--sw-radius-control) !important; }
+#sellerWorkspacePage .seller-workspace-primary-button,
+#sellerWorkspacePage .seller-workspace-secondary-action { border-radius: var(--sw-radius-action) !important; }
+#sellerWorkspacePage [data-swprofile-subscription] { margin-bottom: 14px !important; }
+#sellerWorkspacePage [data-swprofile-subscription] > h3 {
+    margin: 0 0 5px;
+    font-size: 19px;
+    line-height: 1.2;
+    font-weight: 700;
+}
+#sellerWorkspacePage .swprofile-plan-summary {
+    margin-top: 12px;
+    min-height: 108px;
+    padding: 16px;
+    border: 0;
+    border-radius: var(--sw-radius-card) !important;
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+#sellerWorkspacePage .swprofile-plan-summary span,
+#sellerWorkspacePage .swprofile-plan-summary small { font-size: 14px; line-height: 1.35; font-weight: 400; }
+#sellerWorkspacePage .swprofile-plan-summary strong { margin-top: 4px; font-size: 24px; line-height: 1.08; font-weight: 700; }
+#sellerWorkspacePage .swprofile-plan-manager { margin-top: 18px; }
+#sellerWorkspacePage .swprofile-plan-manager-head h4 { margin: 0; font-size: 18px; line-height: 1.2; font-weight: 650; }
+#sellerWorkspacePage .swprofile-plan-manager-head p { margin: 5px 0 12px; color: var(--text-secondary); font-size: 14px; line-height: 1.4; }
+#sellerWorkspacePage .swprofile-period-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 3px;
+    border-radius: var(--sw-radius-control);
+    background: rgba(118,118,128,.12);
+}
+#sellerWorkspacePage .swprofile-period-button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+}
+#sellerWorkspacePage .swprofile-period-button.is-selected {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+#sellerWorkspacePage .swprofile-plan-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+#sellerWorkspacePage .swprofile-plan-option {
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px;
+    border: 1.5px solid transparent;
+    border-radius: var(--sw-radius-card);
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+}
+#sellerWorkspacePage .swprofile-plan-option.is-selected {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+#sellerWorkspacePage .swprofile-plan-option-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+#sellerWorkspacePage .swprofile-plan-option strong { font-size: 17px; line-height: 1.2; font-weight: 650; }
+#sellerWorkspacePage .swprofile-current-badge {
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+}
+#sellerWorkspacePage .swprofile-plan-price { color: var(--accent); font-size: 18px; line-height: 1.15; font-weight: 700; }
+#sellerWorkspacePage .swprofile-plan-continue {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 12px;
+    border: 0;
+    border-radius: var(--sw-radius-action);
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+}
+#sellerWorkspacePage .swprofile-plan-continue:disabled { opacity: .42; }
+#sellerWorkspacePage .swprofile-plan-note,
+#sellerWorkspacePage [data-swprofile-subscription] .swprofile-terms {
+    display: block;
+    margin: 9px 3px 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+@media (max-width: 360px) {
+    #sellerWorkspacePage .swprofile-plan-options { grid-template-columns: 1fr; }
 }

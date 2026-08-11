@@ -31,9 +31,9 @@
 
     if (!document.querySelector('script[data-nevo-stage16-2g-ui]')) {
         const runtime = document.createElement('script');
-        runtime.src = './js/stage16-2g-telegram-ui.js?v=16.2G.0';
+        runtime.src = './js/stage16-2g-telegram-ui.js?v=16.2I.1';
         runtime.async = false;
-        runtime.dataset.nevoStage16_2gUi = '16.2G.0';
+        runtime.dataset.nevoStage16_2gUi = '16.2I.1';
         document.head.appendChild(runtime);
     }
 })();

@@ -10,11 +10,12 @@ function assert(condition, message) {
 
 const apiClient = read('webapp/js/api-client.js');
 const polish = read('webapp/js/seller-workspace-polish.js');
+const products = read('webapp/js/seller-workspace-products.js');
 const css = read('webapp/css/seller-workspace-polish.css');
 
 assert(
-  apiClient.includes('seller-workspace-polish.js?v=16.2F.0') &&
-  apiClient.includes("dataset.nevoSellerPolishRuntime = '16.2F.0'"),
+  apiClient.includes('seller-workspace-polish.js?v=16.2I.1') &&
+  apiClient.includes("dataset.nevoSellerPolishRuntime = '16.2I.1'"),
   'api-client must load the hardened seller UX polish runtime with a fresh cache version'
 );
 
@@ -42,20 +43,21 @@ assert(
 );
 
 assert(
-  !polish.includes('editorObserver.observe(document.body') &&
-  polish.includes('editorWaitTimer') &&
-  polish.includes('tries >= 120') &&
-  polish.includes("variantObserver.observe(host, { childList: true })") &&
-  polish.includes("attributeFilter: ['hidden', 'aria-hidden']"),
-  'seller polish must avoid permanent document.body observation and keep only editor-scoped observers'
+  !polish.includes('MutationObserver') &&
+  !polish.includes('setInterval') &&
+  !polish.includes('editorWaitTimer') &&
+  polish.includes("document.addEventListener('nevo:seller-product-editor-open'") &&
+  polish.includes('window.requestAnimationFrame(mountEditor)'),
+  'seller polish must be event-driven without observers or recurring timers'
 );
 
 assert(
   polish.includes('swe-selected-chips') &&
   polish.includes("['36–44'") &&
   polish.includes("['XS–XXL'") &&
-  polish.includes('swe-stock-step'),
-  'sizes/colors must keep chips, quick presets and fast stock steppers'
+  products.includes("const minus = node('button', 'swe-stock-step', '−')") &&
+  products.includes("const plus = node('button', 'swe-stock-step', '+')"),
+  'sizes/colors keep chips and presets while exact stock steppers belong to the product owner'
 );
 
 assert(

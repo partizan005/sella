@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2.0';
+    const BUILD = '16.2I.1';
     const SHOP_ORIGIN = 'https://sella-chi.vercel.app';
     const OFFERS = Object.freeze([
         { plan: 'basic', period: 'monthly', label: 'Бизнес · месяц', stars: 1290 },
@@ -18,6 +18,8 @@
     let previousOpenSellerLink = null;
     let sellerState = null;
     let subscriptionState = null;
+    let selectedSubscriptionPlan = '';
+    let selectedSubscriptionPeriod = 'monthly';
 
     function sellerId() {
         const seller = sellerState || window._currentSellerProfile || null;
@@ -78,7 +80,7 @@
 
     async function post(path, payload, timeoutMs) {
         const session = initData();
-        if (!session) throw new Error('Откройте NEVO через Telegram');
+        if (!session) throw new Error('Откройте DZ через Telegram');
         const result = await window.apiJson(path, {
             method: 'POST',
             timeoutMs: timeoutMs || 15000,
@@ -143,7 +145,7 @@
         const seller = sellerState || window._currentSellerProfile;
         if (!seller) return;
         const url = publicShopUrl(seller);
-        const title = clean(seller.shop_name, 100) || 'Магазин NEVO';
+        const title = clean(seller.shop_name, 100) || 'Магазин DZ';
         try {
             if (navigator.share) {
                 await navigator.share({ title, text: title, url });
@@ -306,10 +308,15 @@
         });
     }
 
+    function offerFor(plan, period) {
+        return OFFERS.find(offer => offer.plan === plan && offer.period === period) || null;
+    }
+
     async function buyOffer(offer, button) {
+        if (!offer || !button || button.disabled) return;
         button.disabled = true;
-        const old = button.textContent;
-        button.textContent = 'Создаём счёт…';
+        const oldText = button.textContent;
+        button.textContent = 'Открываем оплату…';
         try {
             const data = await post('/subscription-invoice', {
                 plan: offer.plan,
@@ -319,6 +326,7 @@
             if (!data.invoice_url) throw new Error('Ссылка на оплату не получена');
             const status = await openInvoice(data.invoice_url);
             if (status === 'paid') {
+                selectedSubscriptionPlan = '';
                 haptic('success');
                 toast('Платёж получен');
                 await loadSeller();
@@ -329,8 +337,10 @@
             haptic('error');
             toast(error.message || 'Не удалось открыть оплату');
         } finally {
-            button.disabled = false;
-            button.textContent = old;
+            if (button.isConnected) {
+                button.disabled = false;
+                button.textContent = oldText;
+            }
         }
     }
 
@@ -436,6 +446,61 @@
         return card;
     }
 
+    function renderPlanManager(card, currentPlan) {
+        const manager = node('section', 'swprofile-plan-manager');
+        const head = node('div', 'swprofile-plan-manager-head');
+        head.appendChild(node('h4', '', 'Сменить тариф'));
+        head.appendChild(node('p', '', 'Выберите период и тариф. Оплата откроется только после подтверждения.'));
+        manager.appendChild(head);
+
+        const periodSwitch = node('div', 'swprofile-period-switch');
+        [['monthly', 'Месяц'], ['yearly', 'Год']].forEach(([value, label]) => {
+            const selected = selectedSubscriptionPeriod === value;
+            const button = node('button', 'swprofile-period-button' + (selected ? ' is-selected' : ''), label);
+            button.type = 'button';
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            button.addEventListener('click', () => {
+                selectedSubscriptionPeriod = value;
+                renderSubscription();
+                haptic();
+            });
+            periodSwitch.appendChild(button);
+        });
+        manager.appendChild(periodSwitch);
+
+        const options = node('div', 'swprofile-plan-options');
+        ['basic', 'pro'].forEach(plan => {
+            const offer = offerFor(plan, selectedSubscriptionPeriod);
+            if (!offer) return;
+            const selected = selectedSubscriptionPlan === plan;
+            const option = node('button', 'swprofile-plan-option' + (selected ? ' is-selected' : ''));
+            option.type = 'button';
+            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            const top = node('span', 'swprofile-plan-option-top');
+            top.appendChild(node('strong', '', planLabel(plan)));
+            if (currentPlan === plan) top.appendChild(node('span', 'swprofile-current-badge', 'Текущий'));
+            option.appendChild(top);
+            option.appendChild(node('span', 'swprofile-plan-price', `${offer.stars.toLocaleString('ru-RU')} Stars`));
+            option.addEventListener('click', () => {
+                selectedSubscriptionPlan = plan;
+                renderSubscription();
+                haptic();
+            });
+            options.appendChild(option);
+        });
+        manager.appendChild(options);
+
+        const selectedOffer = offerFor(selectedSubscriptionPlan, selectedSubscriptionPeriod);
+        const continueButton = node('button', 'swprofile-plan-continue', 'Продолжить');
+        continueButton.type = 'button';
+        continueButton.disabled = !selectedOffer;
+        continueButton.addEventListener('click', () => buyOffer(selectedOffer, continueButton));
+        manager.appendChild(continueButton);
+        manager.appendChild(node('small', 'swprofile-plan-note', 'Сейчас оплата проходит через Telegram Stars. Способ оплаты можно заменить без изменения сценария выбора тарифа.'));
+        card.appendChild(manager);
+        card.appendChild(node('small', 'swprofile-terms', 'Продолжая оплату, продавец подтверждает согласие с условиями подписки DZ.'));
+    }
+
     function renderSubscription() {
         if (!panel) return;
         const card = panel.querySelector('[data-swprofile-subscription]');
@@ -475,19 +540,7 @@
             card.appendChild(renewal);
         }
 
-        const title = node('h4', '', 'Выбрать тариф');
-        card.appendChild(title);
-        const offers = node('div', 'swprofile-offers');
-        OFFERS.forEach(offer => {
-            const button = node('button', 'swprofile-offer');
-            button.type = 'button';
-            button.appendChild(node('strong', '', offer.label));
-            button.appendChild(node('span', '', `${offer.stars.toLocaleString('ru-RU')} Stars`));
-            button.addEventListener('click', () => buyOffer(offer, button));
-            offers.appendChild(button);
-        });
-        card.appendChild(offers);
-        card.appendChild(node('small', 'swprofile-terms', 'Продолжая оплату, продавец подтверждает согласие с условиями подписки NEVO.'));
+        renderPlanManager(card, plan);
     }
 
     async function renderProfile() {
@@ -506,8 +559,8 @@
             panel.replaceChildren(head);
             panel.appendChild(identityCard());
             renderIdentity();
-            panel.appendChild(settingsCard());
             panel.appendChild(subscriptionCard());
+            panel.appendChild(settingsCard());
             await loadSubscription();
         } catch (error) {
             panel.replaceChildren(head);

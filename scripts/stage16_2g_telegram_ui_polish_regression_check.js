@@ -14,8 +14,8 @@ const css = read('webapp/css/stage16-2g-telegram-ui.css');
 
 assert(
   config.includes('stage16-2g-telegram-ui.css?v=16.2G.0') &&
-  config.includes('stage16-2g-telegram-ui.js?v=16.2G.0') &&
-  config.includes("dataset.nevoStage16_2gUi = '16.2G.0'"),
+  config.includes('stage16-2g-telegram-ui.js?v=16.2I.1') &&
+  config.includes("runtime.dataset.nevoStage16_2gUi = '16.2I.1'"),
   'config must load the Stage 16.2G presentation layer with a fresh cache version'
 );
 
