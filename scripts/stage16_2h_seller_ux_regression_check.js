@@ -44,19 +44,33 @@ must(css, '.swprofile-identity .seller-workspace-secondary-action', 'larger shar
 must(css, '.swprofile-logo-row .seller-workspace-secondary-action', 'flat logo action');
 must(css, '[data-swprofile-subscription]', 'subscription styling');
 
-// Pickup regions and required city groups.
+// Pickup regions and current city coverage.
 [
   'Дагестан',
   'Чеченская Республика',
   'Ингушетия',
   'Кабардино-Балкария',
   'Махачкала',
-  'Грозный',
-  'Магас',
-  'Нальчик',
   'Южно-Сухокумск',
+  'Грозный',
+  'Аргун',
+  'Гудермес',
+  'Ачхой-Мартан',
+  'Курчалой',
+  'Наурская',
+  'Ойсхара',
+  'Серноводское',
+  'Урус-Мартан',
+  'Шали',
+  'Шелковская',
+  'Магас',
   'Сунжа',
-  'Тырныауз'
+  'Нальчик',
+  'Нарткала',
+  'Майский',
+  'Терек',
+  'Тырныауз',
+  'Чегем'
 ].forEach(value => must(js, `'${value}'`, `pickup value ${value}`));
 
 // Trusted save contract remains the original hidden source field.
