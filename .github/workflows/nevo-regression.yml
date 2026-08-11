@@ -39,7 +39,10 @@ jobs:
             bot/seller_workspace.py \
             bot/bot.py \
             bot/bot_service.py \
-            bot/runtime_entrypoint.py
+            bot/runtime_entrypoint.py \
+            bot/dz_brand.py \
+            bot/dz_bot_entrypoint.py \
+            scripts/dz_brand_cutover_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -54,7 +57,12 @@ jobs:
           node --check webapp/js/seller-navigation-stability.js
           node --check webapp/js/stage16-2g-telegram-ui.js
           node --check webapp/js/stage16-2h-seller-ux.js
+          node --check webapp/js/dz-brand-runtime.js
+          node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
+
+      - name: DZ brand cutover regression
+        run: python scripts/dz_brand_cutover_regression_check.py
 
       - name: Stage 16.1 regression
         run: node scripts/stage16_1_home_control_plane_regression_check.js
