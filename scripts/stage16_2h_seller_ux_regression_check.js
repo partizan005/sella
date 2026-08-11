@@ -18,10 +18,12 @@ function mustNot(text, needle, label) {
 const loader = read('webapp/js/stage16-2g-telegram-ui.js');
 const js = read('webapp/js/stage16-2h-seller-ux.js');
 const css = read('webapp/css/stage16-2h-seller-ux.css');
+const profile = read('webapp/js/seller-workspace-profile.js');
+const profileCss = read('webapp/css/seller-workspace-profile.css');
 
-must(loader, './js/stage16-2h-seller-ux.js?v=16.2H.0', '16.2H runtime loader');
+must(loader, './js/stage16-2h-seller-ux.js?v=16.2I.1', '16.2H runtime loader');
 must(js, './css/stage16-2h-seller-ux.css?v=', '16.2H CSS loader');
-must(js, "const BUILD = '16.2H.0'", '16.2H build marker');
+must(js, "const BUILD = '16.2I.1'", '16.2H build marker');
 
 // Keep the corrective runtime bounded and observer-free.
 mustNot(js, 'MutationObserver', 'MutationObserver in 16.2H runtime');
@@ -38,11 +40,16 @@ must(css, '.s2h-characteristics-section', 'roomy characteristics section');
 // Analytics must be compact 2x2.
 must(css, 'grid-template-columns: repeat(2, minmax(0, 1fr)) !important;', '2x2 analytics grid');
 
-// Profile corrections.
-must(js, 'moveSubscription(profile)', 'subscription repositioning');
+// Profile corrections. Subscription order is now owned directly by seller-workspace-profile.js.
+mustNot(js, 'function moveSubscription(', 'duplicate subscription DOM mover');
+const subscriptionIndex = profile.indexOf('panel.appendChild(subscriptionCard());');
+const settingsIndex = profile.indexOf('panel.appendChild(settingsCard());');
+if (subscriptionIndex < 0 || settingsIndex < 0 || subscriptionIndex > settingsIndex) {
+  throw new Error('Subscription must render before settings');
+}
 must(css, '.swprofile-identity .seller-workspace-secondary-action', 'larger share action');
 must(css, '.swprofile-logo-row .seller-workspace-secondary-action', 'flat logo action');
-must(css, '[data-swprofile-subscription]', 'subscription styling');
+must(profileCss, '.swprofile-plan-manager', 'single-owner subscription styling');
 
 // Pickup regions and current city coverage.
 [

@@ -314,3 +314,164 @@
     .swp-field.is-full { grid-column: auto; }
     .swp-media-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+/* Stage 16.2I.1 — canonical product-owner presentation. */
+#sellerWorkspacePage,
+.swp-editor-sheet {
+    --sw-radius-group: 20px;
+    --sw-radius-card: 24px;
+    --sw-radius-control: 16px;
+    --sw-radius-action: 18px;
+}
+.swp-editor-sheet .swp-section { border-radius: var(--sw-radius-group) !important; }
+.swp-editor-sheet .swp-input,
+.swp-editor-sheet .swp-select,
+.swp-editor-sheet .swp-textarea,
+.swp-editor-sheet .swp-upload-button,
+.swp-editor-sheet .swp-ai-button,
+.swp-editor-sheet .swp-secondary-button { border-radius: var(--sw-radius-control) !important; }
+.swp-editor-sheet .swp-media-item { border-radius: var(--sw-radius-control) !important; }
+
+#sellerWorkspacePage .swp-product-stock {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-secondary, #8e8e93);
+    font-size: 12px;
+    line-height: 1.25;
+    font-weight: 500;
+}
+#sellerWorkspacePage .swp-product-stock.is-low { color: #ff9500 !important; }
+#sellerWorkspacePage .swp-product-stock.is-empty { color: #ff3b30 !important; }
+
+.swp-editor-sheet .swp-variant-row {
+    grid-template-columns: minmax(0, 1fr) 42px 56px 42px;
+    gap: 8px;
+}
+.swp-editor-sheet .swe-stock-step {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--sw-radius-control);
+    background: color-mix(in srgb, var(--surface, #fff) 86%, var(--bg, #f2f2f7));
+    color: var(--text, #111);
+    font-size: 23px;
+    line-height: 1;
+}
+.swp-editor-sheet .swe-stock-input {
+    width: 56px;
+    min-width: 56px;
+    height: 42px;
+    padding-inline: 4px;
+    border-radius: var(--sw-radius-control) !important;
+    text-align: center !important;
+}
+
+.swp-editor-sheet .swp-editor-header {
+    position: relative;
+    padding-right: 58px !important;
+}
+.swp-editor-sheet .swp-editor-close {
+    position: absolute !important;
+    right: 14px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    overflow: hidden !important;
+}
+.swp-editor-sheet .swp-editor-close::before,
+.swp-editor-sheet .swp-editor-close::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 13px;
+    height: 1.7px;
+    border-radius: 999px;
+    background: var(--text, #202124);
+    transform: translate(-50%, -50%) rotate(45deg);
+    pointer-events: none;
+}
+.swp-editor-sheet .swp-editor-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+.swp-editor-sheet .swp-invalid {
+    outline: 2px solid color-mix(in srgb, #ff3b30 52%, transparent) !important;
+    outline-offset: 2px;
+    border-radius: var(--sw-radius-control) !important;
+}
+.swp-editor-sheet .swp-editor-status[data-tone="error"] {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    padding: 8px 11px;
+    border-radius: var(--sw-radius-control);
+    background: color-mix(in srgb, #ff3b30 8%, transparent);
+}
+.swp-editor-sheet .swp-danger-zone {
+    background: color-mix(in srgb, #ff3b30 5%, var(--surface, #fff)) !important;
+}
+.swp-editor-sheet .swp-danger-copy {
+    margin: 0 0 12px;
+    color: var(--text-secondary, #8e8e93);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.swp-editor-sheet .swp-danger-zone .swp-delete-button {
+    width: 100%;
+    min-height: 46px;
+    border: 0 !important;
+    border-radius: var(--sw-radius-action) !important;
+    background: color-mix(in srgb, #ff3b30 10%, transparent) !important;
+    color: #ff3b30 !important;
+    font-size: 15px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-editor-footer { grid-template-columns: 1fr !important; }
+.swp-editor-sheet .swp-save-button { border-radius: var(--sw-radius-action) !important; }
+
+.swp-discard-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 520;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+    background: rgba(0, 0, 0, .34);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+}
+.swp-discard-overlay[hidden] { display: none !important; }
+.swp-discard-overlay.is-open { opacity: 1; pointer-events: auto; }
+.swp-discard-sheet {
+    width: min(100%, 520px);
+    padding: 18px 16px 14px;
+    border-radius: var(--sw-radius-card);
+    background: var(--nv-surface, var(--surface, #fff));
+    color: var(--nv-text, var(--text, #111));
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .22);
+    transform: translateY(12px);
+    transition: transform .18s ease;
+}
+.swp-discard-overlay.is-open .swp-discard-sheet { transform: translateY(0); }
+.swp-discard-sheet h3 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 700; }
+.swp-discard-sheet p { margin: 7px 0 16px; color: var(--nv-text-secondary, #8e8e93); font-size: 14px; line-height: 1.4; }
+.swp-discard-actions { display: grid; gap: 8px; }
+.swp-discard-actions button { min-height: 48px; border: 0; border-radius: var(--sw-radius-action); font-size: 16px; font-weight: 600; }
+.swp-discard-keep { background: var(--nv-accent, #007aff); color: #fff; }
+.swp-discard-close { background: color-mix(in srgb, #ff3b30 9%, transparent); color: #ff3b30; }

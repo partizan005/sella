@@ -19,7 +19,11 @@ body.nevo-seller-native-active #bottomNav {
     --sn-danger: var(--nv-danger, #ff3b30);
     --sn-success: var(--nv-positive, #34c759);
     --sn-warning: var(--nv-warning, #ff9500);
-    --sn-radius: var(--nv-radius-md, 12px);
+    --sw-radius-group: 20px;
+    --sw-radius-card: 24px;
+    --sw-radius-control: 16px;
+    --sw-radius-action: 18px;
+    --sn-radius: var(--sw-radius-group);
     --sn-inline: var(--nv-page-inline, 12px);
     padding-left: var(--sn-inline) !important;
     padding-right: var(--sn-inline) !important;
@@ -263,7 +267,7 @@ body.nevo-seller-native-active #bottomNav {
     min-height: 36px !important;
     padding: 8px 11px !important;
     border: 0 !important;
-    border-radius: 10px !important;
+    border-radius: var(--sw-radius-control) !important;
     background: var(--sn-soft) !important;
     color: var(--sn-text) !important;
     font-size: 15px !important;
@@ -299,7 +303,7 @@ body.nevo-seller-native-active #bottomNav {
 #sellerWorkspacePage .seller-product-media {
     width: 56px !important;
     height: 64px !important;
-    border-radius: 8px !important;
+    border-radius: 12px !important;
     background: var(--sn-soft) !important;
 }
 #sellerWorkspacePage .seller-product-media img {

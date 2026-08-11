@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.2H.0';
+  const BUILD = '16.2I.1';
   const PICKUP_GROUPS = Object.freeze([
     ['Дагестан', [
       'Махачкала', 'Буйнакск', 'Дагестанские Огни', 'Дербент', 'Избербаш',
@@ -288,20 +288,12 @@
     }
   }
 
-  function moveSubscription(profilePanel) {
-    const identity = qs('[data-swprofile-identity]', profilePanel);
-    const subscription = qs('[data-swprofile-subscription]', profilePanel);
-    if (!identity || !subscription) return;
-    subscription.classList.add('s2h-subscription-card');
-    if (identity.nextElementSibling !== subscription) identity.after(subscription);
-  }
 
   function decorateProfile() {
     const root = qs('#sellerWorkspacePage');
     if (!root) return;
     const profile = qs('[data-seller-workspace-panel="profile"]', root);
     if (!profile || !profile.classList.contains('is-active')) return;
-    moveSubscription(profile);
     decoratePickupCity(profile);
     document.documentElement.dataset.nevoStage16_2hProfile = BUILD;
   }

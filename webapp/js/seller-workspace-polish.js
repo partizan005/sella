@@ -1,11 +1,8 @@
-/* Stage 16.2F — Seller UX polish without navigation or global body observers. */
+/* Stage 16.2I.1 — editor presentation helpers owned by explicit product-editor events. */
 (function () {
   'use strict';
 
-  const BUILD = '16.2F.0';
-  let editorWaitTimer = null;
-  let variantObserver = null;
-  let overlayObserver = null;
+  const BUILD = '16.2I.1';
 
   function qs(sel, host) { return (host || document).querySelector(sel); }
   function qsa(sel, host) { return Array.from((host || document).querySelectorAll(sel)); }
@@ -24,9 +21,9 @@
   function cleanList(value) {
     const seen = new Set();
     return String(value || '').split(',').map(v => v.trim()).filter(v => {
-      const k = v.toLowerCase();
-      if (!v || seen.has(k)) return false;
-      seen.add(k);
+      const key = v.toLowerCase();
+      if (!v || seen.has(key)) return false;
+      seen.add(key);
       return true;
     });
   }
@@ -36,31 +33,24 @@
       return label && String(label.textContent || '').trim().startsWith(startsWith);
     }) || null;
   }
-
   function chip(text, onRemove) {
-    const b = node('button', 'swe-chip', text);
-    b.type = 'button';
-    b.addEventListener('click', () => { haptic(); onRemove(); });
-    b.setAttribute('aria-label', 'Удалить ' + text);
-    return b;
+    const button = node('button', 'swe-chip', text);
+    button.type = 'button';
+    button.addEventListener('click', () => { haptic(); onRemove(); });
+    button.setAttribute('aria-label', 'Удалить ' + text);
+    return button;
   }
-
   function renderChipEditor(host, input, rebuild, kind) {
     const values = cleanList(input.value);
     host.replaceChildren();
     const selected = node('div', 'swe-selected-chips');
     values.forEach(value => selected.appendChild(chip(value, () => {
-      const next = cleanList(input.value).filter(v => v !== value);
-      input.value = next.join(',');
+      input.value = cleanList(input.value).filter(item => item !== value).join(',');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       rebuild.click();
       renderChipEditor(host, input, rebuild, kind);
     })));
-    if (!values.length) {
-      selected.appendChild(node('span', 'swe-empty-chip-hint', kind === 'size'
-        ? 'Размеры пока не добавлены'
-        : 'Цвета пока не добавлены'));
-    }
+    if (!values.length) selected.appendChild(node('span', 'swe-empty-chip-hint', kind === 'size' ? 'Размеры пока не добавлены' : 'Цвета пока не добавлены'));
 
     const addRow = node('div', 'swe-chip-add-row');
     const entry = node('input', 'swe-chip-input');
@@ -73,7 +63,7 @@
       const value = String(entry.value || '').trim();
       if (!value) return;
       const next = cleanList(input.value);
-      if (!next.some(v => v.toLowerCase() === value.toLowerCase())) next.push(value);
+      if (!next.some(item => item.toLowerCase() === value.toLowerCase())) next.push(value);
       input.value = next.join(',');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       entry.value = '';
@@ -92,37 +82,29 @@
     host.append(selected, addRow);
 
     const presets = node('div', 'swe-presets');
-    const presetRows = kind === 'size'
-      ? [
-          ['XS–XXL', ['XS','S','M','L','XL','XXL']],
-          ['36–44', ['36','37','38','39','40','41','42','43','44']],
-          ['42–54', ['42','44','46','48','50','52','54']]
-        ]
-      : [
-          ['Чёрный', ['Чёрный']], ['Белый', ['Белый']], ['Бежевый', ['Бежевый']],
-          ['Коричневый', ['Коричневый']], ['Серый', ['Серый']], ['Синий', ['Синий']]
-        ];
-    presetRows.forEach(([label, preset]) => {
-      const b = node('button', 'swe-preset', label);
-      b.type = 'button';
-      b.addEventListener('click', () => {
+    const rows = kind === 'size'
+      ? [['XS–XXL', ['XS','S','M','L','XL','XXL']], ['36–44', ['36','37','38','39','40','41','42','43','44']], ['42–54', ['42','44','46','48','50','52','54']]]
+      : [['Чёрный', ['Чёрный']], ['Белый', ['Белый']], ['Бежевый', ['Бежевый']], ['Коричневый', ['Коричневый']], ['Серый', ['Серый']], ['Синий', ['Синий']]];
+    rows.forEach(([label, preset]) => {
+      const button = node('button', 'swe-preset', label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
         const next = cleanList(input.value);
-        preset.forEach(v => { if (!next.includes(v)) next.push(v); });
+        preset.forEach(value => { if (!next.includes(value)) next.push(value); });
         input.value = next.join(',');
         input.dispatchEvent(new Event('input', { bubbles: true }));
         rebuild.click();
         renderChipEditor(host, input, rebuild, kind);
         haptic();
       });
-      presets.appendChild(b);
+      presets.appendChild(button);
     });
     host.appendChild(presets);
   }
-
   function enhanceVariants(sheet) {
     const sizeField = fieldByLabel(sheet, 'Размеры через запятую');
     const colorField = fieldByLabel(sheet, 'Цвета через запятую');
-    const rebuild = qsa('button', sheet).find(b => String(b.textContent || '').includes('Перестроить варианты'));
+    const rebuild = qsa('button', sheet).find(button => String(button.textContent || '').includes('Перестроить варианты'));
     if (!sizeField || !colorField || !rebuild) return;
     const sizes = qs('input', sizeField);
     const colors = qs('input', colorField);
@@ -151,41 +133,17 @@
     renderChipEditor(qs('[data-swe-sizes]', shell), sizes, rebuild, 'size');
     renderChipEditor(qs('[data-swe-colors]', shell), colors, rebuild, 'color');
   }
-
-  function enhanceStockRows(sheet) {
-    qsa('.swp-variant-row', sheet).forEach(row => {
-      if (row.dataset.sweStockEnhanced === BUILD) return;
-      const input = qs('input[type="number"]', row);
-      if (!input) return;
-      row.dataset.sweStockEnhanced = BUILD;
-      const minus = node('button', 'swe-stock-step', '−');
-      const plus = node('button', 'swe-stock-step', '+');
-      minus.type = plus.type = 'button';
-      const step = delta => {
-        const current = Math.max(0, Number(input.value) || 0);
-        input.value = String(Math.max(0, current + delta));
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        haptic();
-      };
-      minus.addEventListener('click', event => { event.preventDefault(); step(-1); });
-      plus.addEventListener('click', event => { event.preventDefault(); step(1); });
-      input.classList.add('swe-stock-input');
-      input.before(minus);
-      input.after(plus);
-    });
-  }
-
   function parseSpecs(value) {
     const result = { material: '', country: '', extra: '' };
     const extras = [];
     String(value || '').split(/\n+/).forEach(line => {
-      const idx = line.indexOf(':');
-      if (idx < 0) {
+      const index = line.indexOf(':');
+      if (index < 0) {
         if (line.trim()) extras.push(line.trim());
         return;
       }
-      const key = line.slice(0, idx).trim().toLowerCase();
-      const val = line.slice(idx + 1).trim();
+      const key = line.slice(0, index).trim().toLowerCase();
+      const val = line.slice(index + 1).trim();
       if (key === 'материал') result.material = val;
       else if (key === 'страна') result.country = val;
       else extras.push(line.trim());
@@ -193,7 +151,6 @@
     result.extra = extras.join(' · ');
     return result;
   }
-
   function refreshCharacteristics(sheet) {
     const textarea = qs('textarea[data-swe-structured]', sheet);
     if (!textarea) return;
@@ -205,9 +162,8 @@
     if (country) country.value = parsed.country;
     if (extra) extra.value = parsed.extra;
   }
-
   function enhanceCharacteristics(sheet) {
-    const textarea = qsa('textarea', sheet).find(t => String(t.placeholder || '').includes('Материал: Хлопок'));
+    const textarea = qsa('textarea', sheet).find(item => String(item.placeholder || '').includes('Материал: Хлопок'));
     if (!textarea) return;
     if (textarea.dataset.sweStructured === BUILD) {
       refreshCharacteristics(sheet);
@@ -243,87 +199,34 @@
     textarea.parentElement.insertBefore(shell, textarea);
     shell.append(material.wrap, country.wrap, extra.wrap);
   }
-
-  function installVariantObserver(sheet) {
-    if (variantObserver) variantObserver.disconnect();
-    const host = qs('.swp-variant-grid', sheet);
-    if (!host) return;
-    variantObserver = new MutationObserver(() => enhanceStockRows(sheet));
-    variantObserver.observe(host, { childList: true });
-  }
-
   function refreshEditor(sheet) {
+    if (!sheet) return;
     enhanceVariants(sheet);
-    enhanceStockRows(sheet);
     enhanceCharacteristics(sheet);
   }
-
-  function installOverlayObserver(sheet) {
-    if (overlayObserver) overlayObserver.disconnect();
-    const overlay = sheet.closest('.swp-editor-overlay');
-    if (!overlay) return;
-    overlayObserver = new MutationObserver(records => {
-      if (!records.some(record => record.type === 'attributes')) return;
-      if (!overlay.hidden && overlay.getAttribute('aria-hidden') !== 'true') {
-        window.requestAnimationFrame(() => refreshEditor(sheet));
-      }
-    });
-    overlayObserver.observe(overlay, { attributes: true, attributeFilter: ['hidden', 'aria-hidden'] });
-  }
-
-  function mountEditorEnhancement(sheet) {
-    if (!sheet || sheet.dataset.sweMounted === BUILD) return false;
+  function mountEditor() {
+    const sheet = qs('.swp-editor-sheet');
+    if (!sheet) return;
     sheet.dataset.sweMounted = BUILD;
     refreshEditor(sheet);
-    installVariantObserver(sheet);
-    installOverlayObserver(sheet);
-    return true;
   }
-
-  function installEditorMount() {
-    const mountIfReady = () => {
-      const sheet = qs('.swp-editor-sheet');
-      if (!sheet) return false;
-      mountEditorEnhancement(sheet);
-      if (editorWaitTimer !== null) {
-        window.clearInterval(editorWaitTimer);
-        editorWaitTimer = null;
-      }
-      return true;
-    };
-
-    if (mountIfReady() || editorWaitTimer !== null) return;
-    let tries = 0;
-    editorWaitTimer = window.setInterval(() => {
-      tries += 1;
-      if (mountIfReady() || tries >= 120) {
-        window.clearInterval(editorWaitTimer);
-        editorWaitTimer = null;
-      }
-    }, 100);
-  }
-
   function loadCss() {
     if (qs('link[data-nevo-seller-polish]')) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = './css/seller-workspace-polish.css?v=16.2F.0';
+    link.href = './css/seller-workspace-polish.css?v=16.2I.1';
     link.dataset.nevoSellerPolish = BUILD;
     document.head.appendChild(link);
   }
-
   function install() {
     const root = document.getElementById('sellerWorkspacePage');
     if (!root) return false;
     document.body.classList.add('nevo-seller-polish-ready');
     loadCss();
-    installEditorMount();
+    document.addEventListener('nevo:seller-product-editor-open', () => window.requestAnimationFrame(mountEditor));
+    mountEditor();
     return true;
   }
-
-  let tries = 0;
-  const timer = window.setInterval(() => {
-    tries += 1;
-    if (install() || tries > 80) window.clearInterval(timer);
-  }, 100);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });
+  else install();
 })();

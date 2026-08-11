@@ -112,8 +112,8 @@ assert(
 );
 assert(
     apiClient.includes('seller-workspace-runtime.js?v=16.2.0') &&
-    apiClient.includes('seller-workspace-products.js?v=16.2.0') &&
-    apiClient.includes('seller-workspace-profile.js?v=16.2.0'),
+    apiClient.includes('seller-workspace-products.js?v=16.2I.1') &&
+    apiClient.includes('seller-workspace-profile.js?v=16.2I.1'),
     'marketplace bootstrap must load all unified Seller Workspace modules'
 );
 assert(

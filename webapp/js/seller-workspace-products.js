@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2.0';
+    const BUILD = '16.2I.1';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
@@ -54,6 +54,7 @@
     let editorStatus = null;
     let saveButton = null;
     let deleteButton = null;
+    let discardOverlay = null;
 
     function seller() { return window._currentSellerProfile || null; }
     function sellerId() { return seller() && seller().id != null ? String(seller().id) : ''; }
@@ -109,7 +110,7 @@
 
     async function post(path, payload, timeoutMs) {
         const session = initData();
-        if (!session) throw new Error('Откройте NEVO через Telegram');
+        if (!session) throw new Error('Откройте DZ через Telegram');
         const result = await window.apiJson(path, {
             method: 'POST',
             timeoutMs: timeoutMs || 15000,
@@ -170,6 +171,25 @@
         return safeImage(product.photo || photos[0]);
     }
 
+    function productStockTotal(product) {
+        const productId = product && product.id != null ? String(product.id) : '';
+        const variants = productId ? (variantsByProduct.get(productId) || []) : [];
+        if (variants.length) {
+            return variants.reduce((sum, row) => sum + Math.max(0, Number(row.stock) || 0), 0);
+        }
+        if (product && product.size_stock && typeof product.size_stock === 'object') {
+            return Object.values(product.size_stock)
+                .reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
+        }
+        return Math.max(0, Number(product && product.stock) || 0);
+    }
+
+    function productStockLabel(total) {
+        if (total <= 0) return ['Нет в наличии', 'is-empty'];
+        if (total <= 3) return [`Осталось ${total}`, 'is-low'];
+        return [`Остаток ${total}`, ''];
+    }
+
     function renderList() {
         if (!panel) return;
         const list = panel.querySelector('[data-swp-products-list]');
@@ -205,6 +225,9 @@
             copy.appendChild(node('strong', '', clean(product.name, 150) || 'Без названия'));
             const detail = [clean(product.brand, 70), clean(product.subcategory || product.category, 70)].filter(Boolean).join(' · ');
             copy.appendChild(node('span', '', detail || 'Товар магазина'));
+            const totalStock = productStockTotal(product);
+            const [stockText, stockTone] = productStockLabel(totalStock);
+            copy.appendChild(node('small', 'swp-product-stock' + (stockTone ? ' ' + stockTone : ''), stockText));
             const published = !(product.extra_fields && product.extra_fields.is_published === false);
             const status = node('small', 'swp-product-status ' + (published ? 'is-live' : 'is-hidden'), published ? 'Опубликован' : 'Скрыт');
             copy.appendChild(status);
@@ -440,7 +463,21 @@
             const stock = textInput('number', Math.max(0, Number(rowData.stock) || 0));
             stock.min = '0';
             stock.max = '1000000';
-            row.appendChild(stock);
+            stock.classList.add('swe-stock-input');
+            const minus = node('button', 'swe-stock-step', '−');
+            const plus = node('button', 'swe-stock-step', '+');
+            minus.type = plus.type = 'button';
+            minus.setAttribute('aria-label', 'Уменьшить остаток');
+            plus.setAttribute('aria-label', 'Увеличить остаток');
+            const stepStock = delta => {
+                const current = Math.max(0, Number(stock.value) || 0);
+                stock.value = String(Math.max(0, current + delta));
+                stock.dispatchEvent(new Event('input', { bubbles: true }));
+                haptic();
+            };
+            minus.addEventListener('click', event => { event.preventDefault(); stepStock(-1); });
+            plus.addEventListener('click', event => { event.preventDefault(); stepStock(1); });
+            row.append(minus, stock, plus);
             host.appendChild(row);
         });
     }
@@ -649,19 +686,136 @@
         return result;
     }
 
+    function validationError(message, target, focus) {
+        const error = new Error(message);
+        error.swpTarget = target || focus || null;
+        error.swpFocus = focus || null;
+        return error;
+    }
+
+    function clearValidation() {
+        if (!editor) return;
+        editor.querySelectorAll('.swp-invalid').forEach(element => element.classList.remove('swp-invalid'));
+    }
+
+    function showValidationError(error) {
+        clearValidation();
+        const target = error && error.swpTarget;
+        const focus = error && error.swpFocus;
+        if (target && target.classList) target.classList.add('swp-invalid');
+        editorTone(error && error.message ? error.message : 'Проверьте данные товара', 'error');
+        const scrollTarget = target || focus;
+        if (scrollTarget && typeof scrollTarget.scrollIntoView === 'function') {
+            scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (focus && typeof focus.focus === 'function') {
+            window.setTimeout(() => {
+                try { focus.focus({ preventScroll: true }); }
+                catch (_) { focus.focus(); }
+            }, 260);
+        }
+        haptic('error');
+    }
+
+    function editorFingerprint() {
+        if (!editorState || !editor) return '';
+        const sheet = editor.querySelector('.swp-editor-sheet');
+        if (!sheet) return '';
+        const fields = Array.from(sheet.querySelectorAll(
+            '.swp-input, .swp-select, .swp-textarea, .swp-switch-row input[type="checkbox"]'
+        )).map(field => ({
+            tag: field.tagName,
+            type: field.type || '',
+            value: field.type === 'checkbox' ? Boolean(field.checked) : String(field.value || '')
+        }));
+        const photos = editorState.photos.map(item => String(item.url || item.preview || item.key || ''));
+        const video = editorState.videoFile
+            ? [String(editorState.videoFile.name || ''), Number(editorState.videoFile.size || 0), Number(editorState.videoFile.lastModified || 0)]
+            : String(editorState.videoUrl || '');
+        return JSON.stringify({ fields, photos, video });
+    }
+
+    function isEditorDirty() {
+        return Boolean(editorState && editorState.baseline && editorFingerprint() !== editorState.baseline);
+    }
+
+    function ensureDiscardOverlay() {
+        if (discardOverlay && discardOverlay.isConnected) return discardOverlay;
+        const overlay = node('div', 'swp-discard-overlay');
+        overlay.hidden = true;
+        const sheet = node('section', 'swp-discard-sheet');
+        sheet.setAttribute('role', 'alertdialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.appendChild(node('h3', '', 'Есть несохранённые изменения'));
+        sheet.appendChild(node('p', '', 'Если закрыть редактор сейчас, изменения в товаре будут потеряны.'));
+        const actions = node('div', 'swp-discard-actions');
+        const keep = node('button', 'swp-discard-keep', 'Продолжить редактирование');
+        const discard = node('button', 'swp-discard-close', 'Закрыть без сохранения');
+        keep.type = discard.type = 'button';
+        keep.addEventListener('click', hideDiscardOverlay);
+        discard.addEventListener('click', async () => {
+            hideDiscardOverlay();
+            await closeEditor();
+        });
+        actions.append(keep, discard);
+        sheet.appendChild(actions);
+        overlay.appendChild(sheet);
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) hideDiscardOverlay();
+        });
+        document.body.appendChild(overlay);
+        discardOverlay = overlay;
+        return overlay;
+    }
+
+    function showDiscardOverlay() {
+        const overlay = ensureDiscardOverlay();
+        overlay.hidden = false;
+        window.requestAnimationFrame(() => overlay.classList.add('is-open'));
+        haptic();
+    }
+
+    function hideDiscardOverlay() {
+        if (!discardOverlay) return;
+        discardOverlay.classList.remove('is-open');
+        window.setTimeout(() => {
+            if (discardOverlay && !discardOverlay.classList.contains('is-open')) discardOverlay.hidden = true;
+        }, 180);
+    }
+
+    async function requestCloseEditor() {
+        if (isEditorDirty()) {
+            showDiscardOverlay();
+            return;
+        }
+        await closeEditor();
+    }
+
     function validateForm() {
         const name = clean(editorFields.name.value, 200);
         const price = Number(editorFields.price.value);
-        if (!name) throw new Error('Укажите название товара');
-        if (!Number.isFinite(price) || price < 1 || price > 10000000) throw new Error('Укажите корректную цену');
-        const category = editorFields.category.value;
-        if (!SUBCATEGORIES[category]) throw new Error('Выберите категорию');
-        if (['clothes','shoes'].includes(category) && !editorFields.audience.value) {
-            throw new Error('Укажите, для кого товар');
+        if (!name) throw validationError('Укажите название товара', editorFields.name.closest('.swp-field'), editorFields.name);
+        if (!Number.isFinite(price) || price < 1 || price > 10000000) {
+            throw validationError('Укажите корректную цену', editorFields.price.closest('.swp-field'), editorFields.price);
         }
-        if (!editorState.photos.length) throw new Error('Добавьте хотя бы одно фото');
+        const category = editorFields.category.value;
+        if (!SUBCATEGORIES[category]) {
+            throw validationError('Выберите категорию', editorFields.category.closest('.swp-field'), editorFields.category);
+        }
+        if (['clothes','shoes'].includes(category) && !editorFields.audience.value) {
+            throw validationError('Укажите, для кого товар', editorFields.audience.closest('.swp-field'), editorFields.audience);
+        }
+        if (!editorState.photos.length) {
+            throw validationError('Добавьте хотя бы одно фото', editorFields.mediaSection, editorFields.photoButton);
+        }
         const rows = currentVariantRows();
-        if (!rows.length || rows.length > 200) throw new Error('Проверьте варианты и остатки');
+        if (!rows.length || rows.length > 200) {
+            throw validationError(
+                'Проверьте варианты и остатки',
+                editorFields.inventorySection,
+                editorFields.variantHost.querySelector('input') || editorFields.rebuild
+            );
+        }
     }
 
     async function uploadPendingMedia() {
@@ -685,7 +839,7 @@
     async function saveProduct() {
         if (!editorState || saveButton.disabled) return;
         try { validateForm(); }
-        catch (error) { editorTone(error.message, 'error'); return; }
+        catch (error) { showValidationError(error); return; }
 
         saveButton.disabled = true;
         if (deleteButton) deleteButton.disabled = true;
@@ -789,6 +943,8 @@
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.addEventListener('click', event => event.stopPropagation());
+        sheet.addEventListener('input', clearValidation);
+        sheet.addEventListener('change', clearValidation);
         sheet.appendChild(node('div', 'swp-editor-handle'));
         const header = node('header', 'swp-editor-header');
         const headerCopy = node('div');
@@ -799,7 +955,7 @@
         const close = node('button', 'swp-editor-close', '×');
         close.type = 'button';
         close.setAttribute('aria-label', 'Закрыть');
-        close.addEventListener('click', () => closeEditor());
+        close.addEventListener('click', requestCloseEditor);
         header.append(headerCopy, close);
         sheet.appendChild(header);
 
@@ -920,24 +1076,32 @@
         const halalSwitch = switchRow('Халяль', 'Для косметики и парфюмерии.');
         scroll.appendChild(publication);
 
-        sheet.appendChild(scroll);
-        const footer = node('footer', 'swp-editor-footer');
-        deleteButton = node('button', 'swp-delete-button', 'Удалить');
+        const dangerZone = section('Удаление товара');
+        dangerZone.classList.add('swp-danger-zone');
+        dangerZone.appendChild(node('p', 'swp-danger-copy', 'Товар исчезнет из магазина. Это действие нельзя отменить.'));
+        deleteButton = node('button', 'swp-delete-button', 'Удалить товар');
         deleteButton.type = 'button';
         deleteButton.addEventListener('click', deleteProduct);
+        dangerZone.appendChild(deleteButton);
+        scroll.appendChild(dangerZone);
+
+        sheet.appendChild(scroll);
+        const footer = node('footer', 'swp-editor-footer');
         saveButton = node('button', 'swp-save-button', 'Сохранить');
         saveButton.type = 'button';
         saveButton.addEventListener('click', saveProduct);
-        footer.append(deleteButton, saveButton);
+        footer.appendChild(saveButton);
         sheet.appendChild(footer);
         editor.appendChild(sheet);
-        editor.addEventListener('click', () => closeEditor());
+        editor.addEventListener('click', requestCloseEditor);
         document.body.appendChild(editor);
 
         editorFields = {
             title, name, brand, price, previousPrice, category, subcategory, audience,
             extraHost, mediaHost, photoInput, photoButton, aiButton, videoInput, videoLabel,
+            mediaSection: media,
             description, sizes, colors, rebuild, variantSummary, variantHost, specs,
+            inventorySection: inventory, dangerZone,
             published: publishedSwitch.checkbox, halal: halalSwitch.checkbox, halalRow: halalSwitch.row
         };
         category.addEventListener('change', () => {
@@ -1013,10 +1177,13 @@
         renderMedia();
         renderVariants(false);
         deleteButton.hidden = !product;
+        editorFields.dangerZone.hidden = !product;
         editorTone('', '');
+        editorState.baseline = editorFingerprint();
         editor.hidden = false;
         editor.setAttribute('aria-hidden', 'false');
         requestAnimationFrame(() => editor.classList.add('is-open'));
+        document.dispatchEvent(new CustomEvent('nevo:seller-product-editor-open'));
         haptic();
     }
 
@@ -1034,6 +1201,8 @@
     async function closeEditor(options) {
         if (!editor || editor.hidden) return;
         const keepUploaded = Boolean(options && options.keepUploaded);
+        hideDiscardOverlay();
+        clearValidation();
         editor.classList.remove('is-open');
         editor.setAttribute('aria-hidden', 'true');
         if (!keepUploaded) await cleanupUnsavedUploads();

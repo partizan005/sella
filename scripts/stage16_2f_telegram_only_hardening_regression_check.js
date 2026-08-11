@@ -14,6 +14,7 @@ const api = read('bot/api.py');
 const navigation = read('webapp/js/seller-navigation-stability.js');
 const native = read('webapp/js/seller-workspace-telegram.js');
 const polish = read('webapp/js/seller-workspace-polish.js');
+const products = read('webapp/js/seller-workspace-products.js');
 const migration = read('sql/20260810_stage16_2f_telegram_only_catalog_access.sql');
 
 assert(
@@ -79,7 +80,7 @@ assert(
 
 assert(
   apiClient.includes('seller-workspace-telegram.js?v=16.2F.0') &&
-  apiClient.includes('seller-workspace-polish.js?v=16.2F.0') &&
+  apiClient.includes('seller-workspace-polish.js?v=16.2I.1') &&
   apiClient.includes('seller-navigation-stability.js?v=16.2F.0') &&
   !apiClient.includes('NevoGuardedMutationObserver'),
   'Telegram WebView must receive fresh Stage 16.2F seller scripts without observer monkey-patching'
@@ -96,14 +97,14 @@ assert(
 
 assert(
   !polish.includes('rootObserver') &&
+  !polish.includes('MutationObserver') &&
+  !polish.includes('setInterval') &&
   !polish.includes('data-seller-workspace-view') &&
   !polish.includes("openSellerLink('dashboard')") &&
-  !polish.includes('editorObserver.observe(document.body') &&
-  polish.includes('editorWaitTimer') &&
   polish.includes('swe-selected-chips') &&
-  polish.includes('swe-stock-step') &&
+  products.includes('swe-stock-step') &&
   polish.includes('swe-characteristics'),
-  'seller polish must retain editor UX without navigation or document.body observers'
+  'seller polish retains editor presentation without navigation, observers or stock ownership'
 );
 
 assert(

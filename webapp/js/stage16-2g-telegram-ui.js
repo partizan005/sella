@@ -240,23 +240,15 @@
   function loadStage16_2h() {
     if (document.querySelector('script[data-nevo-stage16-2h-loader]')) return;
     const script = document.createElement('script');
-    script.src = './js/stage16-2h-seller-ux.js?v=16.2H.0';
-    script.dataset.nevoStage16_2hLoader = '16.2H.0';
+    script.src = './js/stage16-2h-seller-ux.js?v=16.2I.1';
+    script.dataset.nevoStage16_2hLoader = '16.2I.1';
     document.head.appendChild(script);
   }
 
-  function loadStage16_2i() {
-    if (document.querySelector('script[data-nevo-stage16-2i-loader]')) return;
-    const script = document.createElement('script');
-    script.src = './js/stage16-2i-seller-ux.js?v=16.2I.0';
-    script.dataset.nevoStage16_2iLoader = '16.2I.0';
-    document.head.appendChild(script);
-  }
 
   function install() {
     document.documentElement.dataset.nevoStage16_2g = BUILD;
     loadStage16_2h();
-    loadStage16_2i();
     /* Window capture runs before legacy document-capture sharing handlers. */
     window.addEventListener('click', handleCaptureClick, true);
     document.addEventListener('focusin', event => {
