@@ -5,8 +5,7 @@
   'use strict';
 
   const BUILD = '16.2G.0';
-  const BOT_USERNAME = 'nevo_app_bot';
-  const MINI_APP_SHORT_NAME = 'nevo';
+  const BOT_USERNAME = 'dz_app_bot';
   const SIZE_CHOICES = Object.freeze([
     'XS','S','M','L','XL','XXL',
     '36','37','38','39','40','41','42','43','44','45','46','48','50','52','54'
@@ -44,7 +43,7 @@
   }
 
   function telegramMiniAppUrl(slug) {
-    const base = `https://t.me/${BOT_USERNAME}/${MINI_APP_SHORT_NAME}`;
+    const base = `https://t.me/${BOT_USERNAME}`;
     const value = clean(slug, 100).toLowerCase();
     return value ? `${base}?startapp=${encodeURIComponent(`shop_${value}`)}` : base;
   }
@@ -65,7 +64,7 @@
       toast('Поделиться можно только внутри Telegram');
       return;
     }
-    const title = clean(seller.shop_name, 100) || 'Магазин NEVO';
+    const title = clean(seller.shop_name, 100) || 'Магазин DZ';
     app.openTelegramLink(telegramShareUrl(telegramMiniAppUrl(slug), title));
     haptic();
   }
@@ -246,9 +245,18 @@
     document.head.appendChild(script);
   }
 
+  function loadStage16_2i() {
+    if (document.querySelector('script[data-nevo-stage16-2i-loader]')) return;
+    const script = document.createElement('script');
+    script.src = './js/stage16-2i-seller-ux.js?v=16.2I.0';
+    script.dataset.nevoStage16_2iLoader = '16.2I.0';
+    document.head.appendChild(script);
+  }
+
   function install() {
     document.documentElement.dataset.nevoStage16_2g = BUILD;
     loadStage16_2h();
+    loadStage16_2i();
     /* Window capture runs before legacy document-capture sharing handlers. */
     window.addEventListener('click', handleCaptureClick, true);
     document.addEventListener('focusin', event => {
