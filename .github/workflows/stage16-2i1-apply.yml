@@ -6,6 +6,7 @@ on:
       - stage16-2i1-seller-ui-consolidation
     paths:
       - scripts/stage16_2i1_apply_consolidation.py
+      - scripts/stage16_2i1_runner_hotfix.py
       - .github/workflows/stage16-2i1-apply.yml
 
 permissions:
@@ -24,6 +25,9 @@ jobs:
         with:
           ref: stage16-2i1-seller-ui-consolidation
           fetch-depth: 0
+
+      - name: Narrow guarded runner
+        run: python scripts/stage16_2i1_runner_hotfix.py
 
       - name: Apply guarded consolidation
         run: python scripts/stage16_2i1_apply_consolidation.py
