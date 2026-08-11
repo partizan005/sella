@@ -7,7 +7,7 @@ from aiohttp import web
 
 
 BASE_DIR = Path(__file__).resolve().parent
-BOT_PATH = BASE_DIR / "bot.py"
+BOT_PATH = BASE_DIR / "dz_bot_entrypoint.py"
 
 STATE = {
     "child": None,
