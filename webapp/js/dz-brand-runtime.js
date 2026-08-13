@@ -11,6 +11,11 @@
   const BUILD = '16.DZ.0';
   const BOT_USERNAME = 'dz_app_bot';
   const BOT_BASE = `https://t.me/${BOT_USERNAME}`;
+  const COMPLIANCE_URLS = Object.freeze({
+    tariffs: './terms.html#tariffs',
+    documents: './documents.html',
+    support: './support.html'
+  });
   const OLD_BOT_PREFIXES = Object.freeze([
     'https://t.me/nevo_app_bot/nevo',
     'https://t.me/nevo_app_bot'
@@ -156,6 +161,12 @@
     window[name] = wrapped;
   }
 
+  function scheduleComplianceRefresh() {
+    window.setTimeout(patchComplianceUi, 100);
+    window.setTimeout(patchComplianceUi, 600);
+    window.setTimeout(patchComplianceUi, 1200);
+  }
+
   function patchAppFunctions() {
     ['_shareData', '_shareShopData', '_shareProductData'].forEach(wrapShareProvider);
 
@@ -196,6 +207,17 @@
       replacement.__dzBrandReplaced = true;
       window.copyShopLink = replacement;
     }
+
+    const openSellerLink = window.openSellerLink;
+    if (typeof openSellerLink === 'function' && !openSellerLink.__dzComplianceWrapped) {
+      const wrappedSellerLink = function () {
+        const result = openSellerLink.apply(this, arguments);
+        scheduleComplianceRefresh();
+        return result;
+      };
+      wrappedSellerLink.__dzComplianceWrapped = true;
+      window.openSellerLink = wrappedSellerLink;
+    }
   }
 
   function patchNativeShare() {
@@ -210,11 +232,102 @@
     } catch (_) {}
   }
 
+  function ensurePaymentReadinessStyles() {
+    if (document.querySelector('link[data-dz-payment-readiness]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = './css/payment-readiness.css?v=16.PR.0';
+    link.dataset.dzPaymentReadiness = '16.PR.0';
+    document.head.appendChild(link);
+  }
+
+  function openCompliancePage(path) {
+    const url = new URL(path, window.location.href).href;
+    const app = window.Telegram && window.Telegram.WebApp;
+    try {
+      if (app && typeof app.openLink === 'function') {
+        app.openLink(url);
+        return;
+      }
+    } catch (_) {}
+    window.location.href = url;
+  }
+
+  function makeComplianceRow(key, title, subtitle, path) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'nevo-ref-list-row';
+    button.dataset.dzComplianceLink = key;
+
+    const icon = document.createElement('span');
+    icon.className = 'nevo-ref-line-icon is-blue';
+    icon.textContent = key === 'tariffs' ? '₽' : '§';
+
+    const copy = document.createElement('span');
+    copy.style.minWidth = '0';
+    copy.style.flex = '1';
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    strong.style.display = 'block';
+    const small = document.createElement('small');
+    small.textContent = subtitle;
+    small.style.display = 'block';
+    copy.append(strong, small);
+
+    const chevron = document.createElement('span');
+    chevron.className = 'nevo-ref-chevron';
+    chevron.textContent = '›';
+
+    button.append(icon, copy, chevron);
+    button.addEventListener('click', () => openCompliancePage(path));
+    return button;
+  }
+
+  function patchComplianceUi() {
+    document.documentElement.dataset.dzPaymentReadiness = '1';
+    ensurePaymentReadinessStyles();
+
+    const buyerLinks = document.querySelector('.nevo-ref-bottom-links');
+    if (buyerLinks && !buyerLinks.querySelector('[data-dz-compliance-link="tariffs"]')) {
+      buyerLinks.prepend(makeComplianceRow('documents', 'Документы', 'Политика и пользовательское соглашение', COMPLIANCE_URLS.documents));
+      buyerLinks.prepend(makeComplianceRow('tariffs', 'Тарифы для продавцов', 'Business и Pro', COMPLIANCE_URLS.tariffs));
+    }
+
+    const gateCard = document.querySelector('#nevoTelegramOnlyGate .nevo-telegram-only-card');
+    if (gateCard && !gateCard.querySelector('.dz-public-gate-links')) {
+      const links = document.createElement('div');
+      links.className = 'dz-public-gate-links';
+      [
+        ['Тарифы', COMPLIANCE_URLS.tariffs],
+        ['Документы', COMPLIANCE_URLS.documents],
+        ['Поддержка', COMPLIANCE_URLS.support]
+      ].forEach(([label, path]) => {
+        const anchor = document.createElement('a');
+        anchor.href = new URL(path, window.location.href).href;
+        anchor.textContent = label;
+        links.appendChild(anchor);
+      });
+      gateCard.appendChild(links);
+    }
+
+    const subscription = document.querySelector('#sellerWorkspacePage [data-swprofile-subscription]');
+    if (subscription && !subscription.querySelector('[data-dz-compliance-link="seller-tariffs"]')) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'seller-workspace-primary-button';
+      button.dataset.dzComplianceLink = 'seller-tariffs';
+      button.textContent = 'Тарифы и условия';
+      button.addEventListener('click', () => openCompliancePage(COMPLIANCE_URLS.tariffs));
+      subscription.appendChild(button);
+    }
+  }
+
   function applyBrand() {
     patchKnownUi();
     patchTelegramMethods();
     patchNativeShare();
     patchAppFunctions();
+    patchComplianceUi();
     document.documentElement.dataset.dzBrandRuntime = BUILD;
   }
 
@@ -247,6 +360,7 @@
     miniAppUrl: mainMiniAppUrl,
     text: brandText,
     telegramUrl: brandTelegramUrl,
-    refresh: applyBrand
+    refresh: applyBrand,
+    complianceUrls: COMPLIANCE_URLS
   });
 })();

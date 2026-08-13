@@ -1,0 +1,369 @@
+/* DZ Payment Readiness — public legal/tariff pages and compliance surfaces. */
+:root {
+    --dz-pr-bg: #f4f6fb;
+    --dz-pr-surface: #ffffff;
+    --dz-pr-text: #111318;
+    --dz-pr-secondary: #8e8e93;
+    --dz-pr-border: rgba(60, 60, 67, .12);
+    --dz-pr-accent: #2aabee;
+    --dz-pr-green: #34c759;
+    --dz-pr-radius: 22px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --dz-pr-bg: #10131c;
+        --dz-pr-surface: #191e2a;
+        --dz-pr-text: #f4f6fb;
+        --dz-pr-secondary: #a0a4ae;
+        --dz-pr-border: rgba(255, 255, 255, .10);
+    }
+}
+
+body.dz-legal-page {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--dz-pr-bg);
+    color: var(--dz-pr-text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.dz-legal-shell {
+    width: min(100% - 28px, 760px);
+    margin: 0 auto;
+    padding: 18px 0 48px;
+}
+
+.dz-legal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.dz-legal-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--dz-pr-text);
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.dz-legal-mark {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--dz-pr-accent);
+    color: #fff;
+    font-weight: 850;
+    letter-spacing: -.8px;
+}
+
+.dz-legal-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 15px;
+    border-radius: 14px;
+    background: var(--dz-pr-accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.dz-legal-nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 0 14px;
+    scrollbar-width: none;
+}
+
+.dz-legal-nav::-webkit-scrollbar { display: none; }
+
+.dz-legal-nav a {
+    flex: 0 0 auto;
+    padding: 9px 13px;
+    border: 1px solid var(--dz-pr-border);
+    border-radius: 999px;
+    background: var(--dz-pr-surface);
+    color: var(--dz-pr-secondary);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dz-legal-nav a[aria-current="page"] {
+    color: var(--dz-pr-accent);
+    border-color: color-mix(in srgb, var(--dz-pr-accent) 35%, var(--dz-pr-border));
+}
+
+.dz-legal-hero,
+.dz-legal-card,
+.dz-tariff-card {
+    background: var(--dz-pr-surface);
+    border: 1px solid var(--dz-pr-border);
+    border-radius: var(--dz-pr-radius);
+}
+
+.dz-legal-hero {
+    padding: 22px;
+    margin-bottom: 12px;
+}
+
+.dz-legal-eyebrow {
+    color: var(--dz-pr-accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+}
+
+.dz-legal-hero h1 {
+    margin: 7px 0 8px;
+    font-size: clamp(26px, 6vw, 36px);
+    line-height: 1.08;
+    letter-spacing: -.8px;
+}
+
+.dz-legal-hero p,
+.dz-legal-card p,
+.dz-legal-card li,
+.dz-tariff-card p,
+.dz-tariff-card li {
+    color: var(--dz-pr-secondary);
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.dz-legal-date {
+    margin-top: 10px;
+    color: var(--dz-pr-secondary);
+    font-size: 12px;
+}
+
+.dz-legal-card {
+    padding: 20px 22px;
+    margin-bottom: 10px;
+}
+
+.dz-legal-card h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    line-height: 1.25;
+}
+
+.dz-legal-card h3 {
+    margin: 18px 0 7px;
+    font-size: 16px;
+}
+
+.dz-legal-card p { margin: 8px 0; }
+.dz-legal-card ul { margin: 8px 0 0; padding-left: 20px; }
+.dz-legal-card li + li { margin-top: 6px; }
+
+.dz-doc-grid,
+.dz-tariff-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.dz-doc-link {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 100px;
+    padding: 18px;
+    border: 1px solid var(--dz-pr-border);
+    border-radius: 20px;
+    background: var(--dz-pr-surface);
+    color: var(--dz-pr-text);
+    text-decoration: none;
+}
+
+.dz-doc-link strong { font-size: 16px; }
+.dz-doc-link span { color: var(--dz-pr-secondary); font-size: 13px; line-height: 1.4; }
+
+.dz-tariff-card {
+    padding: 20px;
+}
+
+.dz-tariff-card.is-pro {
+    border-color: color-mix(in srgb, var(--dz-pr-accent) 42%, var(--dz-pr-border));
+}
+
+.dz-tariff-name {
+    font-size: 18px;
+    font-weight: 750;
+}
+
+.dz-tariff-price {
+    margin: 7px 0 2px;
+    color: var(--dz-pr-accent);
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.6px;
+}
+
+.dz-tariff-period {
+    color: var(--dz-pr-secondary);
+    font-size: 13px;
+}
+
+.dz-tariff-card ul {
+    margin: 16px 0 0;
+    padding-left: 19px;
+}
+
+.dz-zero-commission {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 12px 0;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--dz-pr-green) 10%, var(--dz-pr-surface));
+    color: var(--dz-pr-text);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.dz-zero-commission::before {
+    content: '✓';
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--dz-pr-green);
+    color: #fff;
+    font-size: 13px;
+}
+
+.dz-support-actions {
+    display: grid;
+    gap: 9px;
+    margin-top: 14px;
+}
+
+.dz-support-actions a,
+.dz-legal-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--dz-pr-accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.dz-moderation-note {
+    margin-top: 14px;
+    color: var(--dz-pr-secondary);
+    font-size: 11px;
+    text-align: center;
+}
+
+.dz-public-gate-links {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+    margin-top: 18px;
+}
+
+.dz-public-gate-links a {
+    color: #2aabee;
+    font-size: 12px;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* During readiness, obsolete XTR offers must never remain actionable. */
+html[data-dz-payment-readiness="1"] #sellerWorkspacePage [data-swprofile-subscription] .swprofile-plan-manager,
+html[data-dz-payment-readiness="1"] #sellerWorkspacePage [data-swprofile-subscription] > .swprofile-terms {
+    display: none !important;
+}
+
+#sellerWorkspacePage .dz-seller-tariffs {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+#sellerWorkspacePage .dz-seller-tariffs > strong {
+    display: block;
+    margin-bottom: 9px;
+    font-size: 16px;
+    color: var(--text);
+}
+
+#sellerWorkspacePage .dz-seller-tariff-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+#sellerWorkspacePage .dz-seller-tariff {
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+}
+
+#sellerWorkspacePage .dz-seller-tariff span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+#sellerWorkspacePage .dz-seller-tariff strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--accent);
+    font-size: 18px;
+}
+
+#sellerWorkspacePage .dz-seller-tariffs button {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+#sellerWorkspacePage .dz-seller-tariffs small {
+    display: block;
+    margin: 9px 2px 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+    .dz-legal-shell { width: min(100% - 20px, 760px); padding-top: 10px; }
+    .dz-legal-hero, .dz-legal-card { padding: 18px; }
+    .dz-doc-grid, .dz-tariff-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 360px) {
+    #sellerWorkspacePage .dz-seller-tariff-grid { grid-template-columns: 1fr; }
+}
