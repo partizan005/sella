@@ -51,6 +51,8 @@ def main() -> None:
     require('"error": "Open DZ inside Telegram"' in api_server, "Telegram-only error must expose DZ")
     require('request["nevo_telegram_id"]' in api_server, "internal request compatibility key must remain")
     require("install_aiohttp_telegram_branding()" in api_server, "direct Bot API calls must cross DZ boundary")
+    require('"/subscription-invoice"' in api_server, "legacy subscription invoice route must be guarded")
+    require("SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED" in api_server, "legacy XTR checkout must fail closed before repricing")
 
     bot_service = text(BOT / "bot_service.py")
     require('BOT_PATH = BASE_DIR / "dz_bot_entrypoint.py"' in bot_service, "bot supervisor must launch DZ entrypoint")
