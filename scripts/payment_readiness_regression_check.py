@@ -29,6 +29,8 @@ for page_name, page in (
 ):
     require("@dz_app_bot" in page, f"{page_name} must expose the official DZ support identity")
     require("13 августа 2026" in page or page_name == "support", f"{page_name} must carry the current document date")
+    require("./tariffs.html" not in page, f"{page_name} must not link a non-existent standalone tariff page")
+    require("./terms.html#tariffs" in page, f"{page_name} must link the canonical tariff section")
 
 require("id=\"tariffs\"" in terms, "user agreement must expose a stable public tariff section")
 require("Business" in terms and "Pro" in terms, "public tariff section must identify both seller plans")
