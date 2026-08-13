@@ -31,6 +31,9 @@ TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
 })
+LEGACY_SUBSCRIPTION_CHECKOUT_PATHS = frozenset({
+    "/subscription-invoice",
+})
 TELEGRAM_BOT_USERNAME = DZ_BOT_USERNAME
 
 
@@ -60,16 +63,23 @@ def _share_redirect_start_param(path: str):
 
 @web.middleware
 async def telegram_only_public_middleware(request, handler):
-    """Fail closed for marketplace data outside a signed Telegram Mini App.
-
-    Browser UI checks are only UX. This middleware is the server-side boundary:
-    a normal browser cannot fetch the buyer catalog or controlled Home payload
-    without initData whose signature validates against the configured bot token.
-    Legacy share pages are redirect-only and never serialize marketplace data
-    to a normal browser.
-    """
+    """Fail closed for protected marketplace and pre-launch checkout paths."""
     if request.method == "OPTIONS":
         return await handler(request)
+
+    # Stage 16 Payment Core: old XTR prices remain in legacy code only for
+    # compatibility/history. Never let a client create a fresh invoice from
+    # that route until server-authoritative XTR pricing is launched.
+    if request.path in LEGACY_SUBSCRIPTION_CHECKOUT_PATHS:
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Оплата подписки временно недоступна. Тарифы готовятся к запуску.",
+                "code": "SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED",
+                "api_version": API_VERSION,
+            },
+            status=503,
+        )
 
     share_start_param = _share_redirect_start_param(request.path)
     if share_start_param is not None:
@@ -97,7 +107,7 @@ async def telegram_only_public_middleware(request, handler):
 
 
 # Keep the existing CORS middleware outermost; this inner gate executes before
-# the protected handler and the CORS layer still decorates its 403 response.
+# the protected handler and the CORS layer still decorates its response.
 app.middlewares.append(telegram_only_public_middleware)
 
 
