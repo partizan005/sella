@@ -33,6 +33,15 @@ def _has_url(markup: InlineKeyboardMarkup, url: str) -> bool:
     return False
 
 
+def _has_text(markup: InlineKeyboardMarkup, text: str) -> bool:
+    target = str(text or "").strip().lower()
+    for row in markup.inline_keyboard:
+        for button in row:
+            if str(getattr(button, "text", "") or "").strip().lower() == target:
+                return True
+    return False
+
+
 def _with_public_links(markup: InlineKeyboardMarkup) -> InlineKeyboardMarkup:
     rows = [list(row) for row in markup.inline_keyboard]
     if not _has_url(markup, TARIFFS_URL):
@@ -40,6 +49,8 @@ def _with_public_links(markup: InlineKeyboardMarkup) -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="Тарифы", url=TARIFFS_URL),
             InlineKeyboardButton(text="Документы", url=DOCUMENTS_URL),
         ])
+    if not _has_text(markup, "Поддержка"):
+        rows.append([InlineKeyboardButton(text="Поддержка", url=SUPPORT_URL)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
