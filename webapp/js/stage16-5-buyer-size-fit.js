@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.5.1';
+    const BUILD = '16.5.4';
     const FIT = Object.freeze({
         small: ['Маломерит', 'Рекомендуем рассмотреть размер больше привычного.'],
         true_to_size: ['Размер в размер', 'Соответствует размерной сетке.'],
@@ -54,22 +54,12 @@
     }
 
     function renderFit(product) {
-        const root = document.getElementById('productOptions');
-        if (!root) return;
-        let note = document.getElementById('dzProductSizeBehavior');
+        document.getElementById('dzProductSizeBehavior')?.remove();
+        const link = document.getElementById('sizeGuideLink');
         const config = fit(product);
-        if (!config) { note?.remove(); return; }
-        if (!note) {
-            note = el('div', 'dz-product-size-behavior'); note.id = 'dzProductSizeBehavior';
-            const title = document.getElementById('sizesTitleRow');
-            title?.insertAdjacentElement('afterend', note);
-        }
-        note.replaceChildren();
-        const icon = el('span', 'dz-product-size-behavior-icon');
-        const iconNode = el('i'); iconNode.dataset.lucide = config.value === 'true_to_size' ? 'circle-check' : 'ruler'; icon.appendChild(iconNode);
-        const copy = el('span', 'dz-product-size-behavior-copy'); copy.append(el('strong', '', config.title), el('small', '', config.text));
-        note.append(icon, copy);
-        window.renderLucide?.();
+        if (!link) return;
+        if (config) link.dataset.dzFitTitle = config.title;
+        else delete link.dataset.dzFitTitle;
     }
 
     function highlightGuide() {
@@ -87,12 +77,15 @@
         const data = chart(product);
         head.replaceChildren(); body.replaceChildren();
         if (!data) { link.style.display = 'none'; return; }
+        const config = fit(product);
         link.replaceChildren();
-        const ruler = el('i'); ruler.dataset.lucide = 'ruler'; link.append(ruler, document.createTextNode('Подобрать размер')); link.style.display = 'inline-flex';
+        const ruler = el('i'); ruler.dataset.lucide = 'ruler';
+        const chevron = el('i'); chevron.dataset.lucide = 'chevron-right';
+        link.append(ruler, document.createTextNode(config ? config.title : 'Таблица размеров'), chevron);
+        link.style.display = 'inline-flex';
         const title = document.querySelector('#sizeGuideModal .size-guide-title');
         if (title) title.textContent = 'Как выбрать размер';
         const note = document.querySelector('#sizeGuideModal .nv-size-guide-note');
-        const config = fit(product);
         const automatic = data.source === 'dz_standard';
         if (note) {
             const prefix = config ? `${config.title}. ${config.text} ` : '';

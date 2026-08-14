@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.5.1';
+    const BUILD = '16.5.4';
     const PRODUCT_PATHS = new Set(['/add-product', '/update-product']);
     const FIT_VALUES = new Set(['small', 'true_to_size', 'large']);
     let installed = false;
@@ -55,24 +55,45 @@
         XXL: { chest: '100–104', waist: '80–84', hips: '106–110' },
         '3XL': { chest: '104–108', waist: '84–88', hips: '110–114' }
     });
+    const CLOTHES_RU_WOMEN = Object.freeze({
+        '38': { chest: '76', waist: '58', hips: '82' }, '40': { chest: '80', waist: '62', hips: '86' },
+        '42': { chest: '84', waist: '66', hips: '90' }, '44': { chest: '88', waist: '70', hips: '94' },
+        '46': { chest: '92', waist: '74', hips: '98' }, '48': { chest: '96', waist: '78', hips: '102' },
+        '50': { chest: '100', waist: '82', hips: '106' }, '52': { chest: '104', waist: '86', hips: '110' },
+        '54': { chest: '108', waist: '90', hips: '114' }, '56': { chest: '112', waist: '94', hips: '118' }
+    });
+    const CLOTHES_RU_MEN = Object.freeze({
+        '44': { chest: '88', waist: '76', hips: '94' }, '46': { chest: '92', waist: '80', hips: '98' },
+        '48': { chest: '96', waist: '84', hips: '102' }, '50': { chest: '100', waist: '88', hips: '106' },
+        '52': { chest: '104', waist: '92', hips: '110' }, '54': { chest: '108', waist: '96', hips: '114' },
+        '56': { chest: '112', waist: '100', hips: '118' }, '58': { chest: '116', waist: '104', hips: '122' },
+        '60': { chest: '120', waist: '108', hips: '126' }
+    });
     const SHOE_STANDARD = Object.freeze({
-        '35': '22.5', '36': '23', '37': '23.5', '38': '24.5', '39': '25',
-        '40': '25.5', '41': '26.5', '42': '27', '43': '27.5', '44': '28.5',
-        '45': '29', '46': '30'
+        '24': '15', '25': '15.5', '26': '16.5', '27': '17', '28': '17.5', '29': '18.5',
+        '30': '19', '31': '19.5', '32': '20.5', '33': '21', '34': '21.5', '35': '22.5',
+        '36': '23', '37': '23.5', '38': '24.5', '39': '25', '40': '25.5', '41': '26.5',
+        '42': '27', '43': '27.5', '44': '28.5', '45': '29', '46': '30'
     });
 
-    function automaticSizeChart(category, sizeValues) {
+    function automaticSizeChart(category, sizeValues, scheme, audience) {
         const rows = [];
         for (const rawSize of (sizeValues || []).slice(0, 40)) {
             const size = clean(rawSize, 50);
             if (!size) continue;
-            if (category === 'shoes') {
+            if (category === 'shoes' && scheme === 'shoes_eu') {
                 const foot_cm = SHOE_STANDARD[size];
                 if (foot_cm) rows.push({ size, foot_cm });
                 continue;
             }
-            if (category === 'clothes') {
+            if (category === 'clothes' && scheme === 'clothes_intl') {
                 const standard = CLOTHES_STANDARD[size.toUpperCase()];
+                if (standard) rows.push({ size, ...standard });
+                continue;
+            }
+            if (category === 'clothes' && scheme === 'clothes_ru') {
+                const table = audience === 'women' ? CLOTHES_RU_WOMEN : audience === 'men' ? CLOTHES_RU_MEN : null;
+                const standard = table && table[size];
                 if (standard) rows.push({ size, ...standard });
             }
         }
@@ -215,7 +236,9 @@
         const overlay = editor();
         if (!overlay) return;
         const category = clean(fieldByLabel(overlay, 'Категория')?.value, 50);
+        const audience = clean(fieldByLabel(overlay, 'Для кого')?.value, 30);
         const sizeValues = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
+        const scheme = clean(overlay.dataset.dzSizeScheme, 40) || (category === 'shoes' ? 'shoes_eu' : category === 'clothes' ? 'clothes_intl' : 'custom');
         const host = section.querySelector('[data-dz-size-chart-host]');
         const intro = section.querySelector('[data-dz-size-chart-intro]');
         if (!host || !intro) return;
@@ -228,7 +251,7 @@
             return;
         }
 
-        const chart = automaticSizeChart(category, sizeValues);
+        const chart = automaticSizeChart(category, sizeValues, scheme, audience);
         intro.textContent = chart.rows.length
             ? 'Продавцу ничего заполнять не нужно — используется стандартная ориентировочная сетка DZ.'
             : 'Размеры сохранены. Для этой системы обозначений дополнительные мерки не требуются.';
@@ -278,15 +301,13 @@
         const section = overlay?.querySelector('[data-dz-size-fit-editor]');
         if (!section) return null;
         const category = clean(fieldByLabel(overlay, 'Категория')?.value, 50);
-        if (!['clothes', 'shoes'].includes(category)) return { behavior: '', chart: null };
+        const audience = clean(fieldByLabel(overlay, 'Для кого')?.value, 30);
+        const scheme = clean(overlay.dataset.dzSizeScheme, 40) || (category === 'shoes' ? 'shoes_eu' : category === 'clothes' ? 'clothes_intl' : category === 'beauty' || category === 'perfume' ? 'none' : 'custom');
         const selected = section.querySelector('[data-size-behavior].is-selected');
-        const behavior = FIT_VALUES.has(selected?.dataset.sizeBehavior) ? selected.dataset.sizeBehavior : '';
+        const behavior = ['clothes', 'shoes'].includes(category) && FIT_VALUES.has(selected?.dataset.sizeBehavior) ? selected.dataset.sizeBehavior : '';
         const sizeValues = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
-        const chart = automaticSizeChart(category, sizeValues);
-        return {
-            behavior,
-            chart: chart.rows.length ? chart : null
-        };
+        const chart = ['clothes', 'shoes'].includes(category) ? automaticSizeChart(category, sizeValues, scheme, audience) : { rows: [] };
+        return { behavior, scheme, chart: chart.rows.length ? chart : null };
     }
 
     function mergeSizeFit(options) {
@@ -296,8 +317,9 @@
         const next = { ...options, json: { ...options.json } };
         const extras = next.json.extra_fields && typeof next.json.extra_fields === 'object' && !Array.isArray(next.json.extra_fields)
             ? { ...next.json.extra_fields } : {};
-        delete extras.size_behavior; delete extras.size_chart;
+        delete extras.size_behavior; delete extras.size_chart; delete extras.size_scheme;
         if (data.behavior) extras.size_behavior = data.behavior;
+        if (data.scheme) extras.size_scheme = data.scheme;
         if (data.chart) extras.size_chart = data.chart;
         next.json.extra_fields = extras;
         return next;
@@ -503,6 +525,8 @@
         const overlay = editor();
         const scroll = overlay?.querySelector('.swp-editor-scroll');
         if (!overlay || !scroll) return;
+        const storedScheme = clean(extra(product).size_scheme, 40);
+        if (storedScheme && !overlay.dataset.dzSizeScheme) overlay.dataset.dzSizeScheme = storedScheme;
         let section = overlay.querySelector('[data-dz-size-fit-editor]');
         if (!section) {
             section = buildSizeFitSection(product);
@@ -533,8 +557,8 @@
         if (!document.querySelector('link[data-dz-stage16-5-1-style]')) {
             const style = document.createElement('link');
             style.rel = 'stylesheet';
-            style.href = './css/stage16-5-1-product-editor.css?v=16.5.1';
-            style.dataset.dzStage16_5_1Style = '16.5.1';
+            style.href = './css/stage16-5-1-product-editor.css?v=16.5.4';
+            style.dataset.dzStage16_5_1Style = '16.5.4';
             document.head.appendChild(style);
         }
         const originalApiJson = window.apiJson;
@@ -561,6 +585,11 @@
             pendingProduct = null;
             attachEditor(product);
         }));
+        document.addEventListener('dz:size-scheme-change', () => {
+            const overlay = editor();
+            const section = overlay?.querySelector('[data-dz-size-fit-editor]');
+            if (section) window.setTimeout(() => renderChart(section, null, true), 0);
+        });
         document.addEventListener('click', event => {
             const save = event.target.closest?.('.swp-save-button');
             if (!save || !activeMigration || !activeMigration.overlay?.contains(save)) return;

@@ -1,0 +1,138 @@
+/* Stage 16.5.4 — category-aware sizing + Telegram-native destructive confirmation. */
+#sellerWorkspacePage .seller-workspace-primary-action {
+    position: relative !important;
+    background: var(--sn-accent, var(--g-blue, var(--nv-accent, #0a84ff))) !important;
+    background-image: none !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+}
+#sellerWorkspacePage .seller-workspace-primary-action::before,
+#sellerWorkspacePage .seller-workspace-primary-action::after {
+    content: '' !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    width: 18px !important;
+    height: 2px !important;
+    border-radius: 999px !important;
+    background: #fff !important;
+    transform: translate(-50%, -50%) !important;
+    pointer-events: none !important;
+}
+#sellerWorkspacePage .seller-workspace-primary-action::after { transform: translate(-50%, -50%) rotate(90deg) !important; }
+
+.swp-editor-sheet .dzv-editor { margin: 12px 0 16px !important; }
+.swp-editor-sheet .dzv-block + .dzv-block { margin-top: 2px; }
+.swp-editor-sheet .dzv-schemes {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 0 14px 11px;
+    scrollbar-width: none;
+}
+.swp-editor-sheet .dzv-schemes::-webkit-scrollbar { display: none; }
+.swp-editor-sheet .dzv-scheme {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--dzv-fill);
+    color: var(--dzv-text);
+    font: 500 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+.swp-editor-sheet .dzv-scheme.is-selected {
+    background: color-mix(in srgb, var(--dzv-accent) 14%, var(--dzv-fill));
+    color: var(--dzv-accent);
+    font-weight: 600;
+}
+.swp-editor-sheet .dzv-size-conflict {
+    margin: -2px 14px 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: color-mix(in srgb, #ff9500 12%, transparent);
+    color: #ff9f0a;
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: 550;
+}
+.swp-editor-sheet .dzv-size-conflict[hidden],
+.swp-editor-sheet .dzv-schemes[hidden],
+.swp-editor-sheet .dzv-block[hidden] { display: none !important; }
+
+/* Fit becomes a compact entry into the existing guide instead of a full card. */
+.dz-product-size-behavior { display: none !important; }
+#sizeGuideLink {
+    min-height: 30px;
+    gap: 4px;
+    padding: 4px 0 4px 8px;
+    border: 0;
+    background: transparent;
+    color: var(--accent, #0a84ff);
+    font-weight: 600;
+}
+#sizeGuideLink svg { width: 16px; height: 16px; }
+
+/* Delete stays a neutral Telegram row; red is reserved for text and confirmation. */
+.swp-editor-sheet .swp-danger-zone .swp-delete-button {
+    background: var(--dzv-surface) !important;
+    background-image: none !important;
+    color: var(--dzv-red, #ff453a) !important;
+}
+.swp-delete-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 560;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(0,0,0,.34);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+}
+.swp-delete-confirm-overlay[hidden] { display: none !important; }
+.swp-delete-confirm-overlay.is-open { opacity: 1; pointer-events: auto; }
+.swp-delete-confirm-sheet {
+    width: min(100%, 520px);
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--surface, #fff);
+    color: var(--text, #111);
+    transform: translateY(12px);
+    transition: transform .18s ease;
+}
+.swp-delete-confirm-overlay.is-open .swp-delete-confirm-sheet { transform: translateY(0); }
+.swp-delete-confirm-sheet h3 {
+    margin: 0;
+    padding: 17px 18px 5px;
+    text-align: center;
+    font-size: 17px;
+    line-height: 1.25;
+}
+.swp-delete-confirm-sheet p {
+    margin: 0;
+    padding: 0 20px 15px;
+    color: var(--text-secondary, #8e8e93);
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.swp-delete-confirm-actions { border-top: .5px solid var(--border, rgba(60,60,67,.2)); }
+.swp-delete-confirm-actions button {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    background: transparent;
+    font: 500 17px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+.swp-delete-confirm-cancel { color: var(--accent, #0a84ff); }
+.swp-delete-confirm-submit {
+    border-top: .5px solid var(--border, rgba(60,60,67,.2)) !important;
+    color: #ff453a;
+    font-weight: 600 !important;
+}
+html[data-nevo-theme="dark"] .swp-delete-confirm-sheet,
+body.theme-dark-premium .swp-delete-confirm-sheet { background: #303034; }

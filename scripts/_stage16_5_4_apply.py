@@ -599,7 +599,11 @@ replace_once(
         const scheme = clean(overlay.dataset.dzSizeScheme, 40) || (category === 'shoes' ? 'shoes_eu' : category === 'clothes' ? 'clothes_intl' : 'custom');
         const host = section.querySelector('[data-dz-size-chart-host]');"""
 )
-replace_once('webapp/js/stage16-5-seller-size-fit.js', "const chart = automaticSizeChart(category, sizeValues);", "const chart = automaticSizeChart(category, sizeValues, scheme, audience);")
+text = read('webapp/js/stage16-5-seller-size-fit.js')
+old_chart = "const chart = automaticSizeChart(category, sizeValues);"
+if text.count(old_chart) != 2:
+    raise SystemExit(f'webapp/js/stage16-5-seller-size-fit.js: expected 2 chart calls, got {text.count(old_chart)}')
+write('webapp/js/stage16-5-seller-size-fit.js', text.replace(old_chart, "const chart = automaticSizeChart(category, sizeValues, scheme, audience);", 1))
 replace_once(
     'webapp/js/stage16-5-seller-size-fit.js',
     """        const category = clean(fieldByLabel(overlay, 'Категория')?.value, 50);

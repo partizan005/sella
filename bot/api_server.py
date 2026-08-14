@@ -19,6 +19,7 @@ install_aiohttp_telegram_branding()
 from api import API_VERSION, app, parse_and_verify_init_data
 from control_plane import register_control_plane
 from seller_workspace import register_seller_workspace
+from product_size_validation import product_size_validation_middleware
 
 
 # Register optional marketplace-management routes before aiohttp freezes the
@@ -109,6 +110,7 @@ async def telegram_only_public_middleware(request, handler):
 # Keep the existing CORS middleware outermost; this inner gate executes before
 # the protected handler and the CORS layer still decorates its response.
 app.middlewares.append(telegram_only_public_middleware)
+app.middlewares.append(product_size_validation_middleware)
 
 
 def resolve_port() -> int:
