@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.4"
+API_VERSION = "3C.20.5"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -3469,7 +3469,8 @@ async def update_product(request):
         if "NEVO_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED" in str(error):
             return web.json_response({
                 "ok": False,
-                "error": "Нельзя удалить размер или цвет, пока по этому варианту есть активный резерв",
+                "error": "Этот размер или цвет используется в активном заказе",
+                "code": "ACTIVE_VARIANT_RESERVATION",
             }, status=409)
         if "nevo_replace_product_variants" in str(error) or "product_variants" in str(error):
             return web.json_response(
@@ -5068,7 +5069,16 @@ async def generate_description(request):
 
 Верни только готовое описание."""
 
-        gemini_model = (os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip() or "gemini-3.6-flash")[:80]
+        configured_gemini_model = (os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip() or "gemini-3.6-flash")[:80]
+        supported_gemini_models = {"gemini-3.6-flash", "gemini-3.5-flash"}
+        if configured_gemini_model not in supported_gemini_models:
+            print(
+                f"[generate_description] unsupported GEMINI_MODEL={configured_gemini_model}; using gemini-3.6-flash",
+                flush=True,
+            )
+            gemini_model = "gemini-3.6-flash"
+        else:
+            gemini_model = configured_gemini_model
         gemini_url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
             f"{gemini_model}:generateContent"
@@ -5128,7 +5138,6 @@ async def generate_description(request):
                     }],
                     "generationConfig": {
                         "maxOutputTokens": 400,
-                        "thinkingConfig": {"thinkingLevel": "low"},
                     },
                 }
 
@@ -5173,16 +5182,33 @@ async def generate_description(request):
                             f"provider_code={provider_code} message={provider_message}",
                             flush=True,
                         )
+                        provider_message_lower = provider_message.lower()
                         if response.status == 429:
                             user_error = "Лимит AI временно исчерпан. Повторите чуть позже"
+                            client_code = "AI_RATE_LIMITED"
                         elif response.status in {401, 403}:
                             user_error = "AI сервис требует обновления доступа"
-                        elif response.status == 400:
-                            user_error = "AI не смог обработать это фото. Попробуйте другое"
+                            client_code = "AI_ACCESS_REQUIRED"
+                        elif response.status in {400, 404}:
+                            if any(token in provider_message_lower for token in ("model", "not found", "unsupported")):
+                                user_error = "AI-модель временно недоступна. Повторите позже"
+                                client_code = "AI_MODEL_UNAVAILABLE"
+                            elif any(token in provider_message_lower for token in ("image", "jpeg", "mime", "inline", "decode")):
+                                user_error = "AI не смог прочитать изображение. Попробуйте другое фото"
+                                client_code = "AI_PROVIDER_IMAGE_REJECTED"
+                            else:
+                                user_error = "AI отклонил запрос. Повторите ещё раз или выберите другое фото"
+                                client_code = "AI_PROVIDER_BAD_REQUEST"
                         else:
                             user_error = "AI временно недоступен. Повторите позже"
+                            client_code = "AI_PROVIDER_UNAVAILABLE"
                         return web.json_response(
-                            {"ok": False, "error": user_error, "code": "AI_PROVIDER_UNAVAILABLE"},
+                            {
+                                "ok": False,
+                                "error": user_error,
+                                "code": client_code,
+                                "provider_code": provider_code,
+                            },
                             status=502,
                         )
 

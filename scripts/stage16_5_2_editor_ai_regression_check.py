@@ -59,7 +59,7 @@ end = api.find('text, finish_reason = extract_candidate_text', start)
 require(start >= 0 and end > start, "Gemini request block not found")
 gemini = api[start:end]
 require('gemini-3.6-flash' in gemini, "Gemini 3.6 Flash default is missing")
-require('"thinkingLevel": "low"' in gemini, "Gemini 3.6 thinkingLevel migration is missing")
+require('"thinkingConfig"' not in gemini, "AI description request should keep the minimal provider-compatible generation config")
 require("thinkingBudget" not in gemini, "legacy numeric thinkingBudget remains in Gemini request")
 require('"temperature"' not in gemini, "legacy temperature override remains in Gemini 3.6 request")
 require('"maxOutputTokens"' in gemini, "bounded Gemini output limit is missing")
