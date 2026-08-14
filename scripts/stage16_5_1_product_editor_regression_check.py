@@ -25,6 +25,15 @@ require("Распределите остаток отдельно по кажд�
 require("page') !== 'seller'" in seller, "seller workspace launch intent is missing")
 require("seller_view" in seller, "seller workspace target view is missing")
 
+sync_marker = "const sync = () => {"
+toggle_marker = "const toggle = value => {"
+require(sync_marker in seller and toggle_marker in seller, "color synchronization block is missing")
+sync_block = seller.split(sync_marker, 1)[1].split(toggle_marker, 1)[0]
+require("const legacy = overlay.querySelector('[data-dz-legacy-inventory]')" in sync_block, "legacy color synchronization is not inventory-aware")
+require(sync_block.index("const legacy =") < sync_block.index("new Event('change'"), "legacy state must be checked before color change can rebuild variants")
+require("if (legacy)" in sync_block and "else" in sync_block, "legacy and exact-SKU color paths must remain separated")
+require(sync_block.count("new Event('change'") == 1, "color changes must trigger exactly one canonical rebuild path")
+
 require(".swp-editor-sheet .swp-section" in css and "background: transparent !important" in css, "Telegram-flat section styling is missing")
 require("min-height: 48px" in css, "taller product inputs are missing")
 require("min-height: 154px" in css, "taller description editor is missing")
