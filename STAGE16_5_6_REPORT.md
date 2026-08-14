@@ -10,7 +10,13 @@
 - Seller grouped rows receive slightly stronger dividers and typography.
 
 ## Verified / risks
+- Production Supabase migration `stage16_5_6_terminal_order_variant_guard_repair` applied successfully.
+- Stale completed orders `NV-11D6DF4DD2` and `NV-BF6F61DCA1` now use `inventory_state=confirmed`; the cleanup did not move stock.
+- Both reservation guard functions exclude only terminal `done/cancelled` orders and remain fail-closed for non-terminal orders.
+- Clean branch Regression Gate passes through Stage 16.5.6.
+- Vercel preview is READY and serves the contextual seller-editor runtime.
 - No new tables or columns.
-- Existing active-order inventory protection remains fail-closed.
-- Terminal order snapshots stay in `orders.items`; only the current catalog matrix is unlocked.
 - No Platega/payment changes.
+
+## Remaining live check
+- Real Telegram AI generation must be retried after Timeweb deploy because provider success requires the user's authenticated seller session.
