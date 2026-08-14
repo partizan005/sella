@@ -24,7 +24,7 @@ require("data-dz-stage16-5-2-editor-loader" in runtime, "canonical editor loader
 
 require("const BUILD = '16.5.2'" in editor, "canonical editor build is not pinned")
 require("dzv-editor" in editor and "dzv-block" in editor, "canonical size/color editor is missing")
-require("input.type = 'color'" in editor and "Например: Молочный" in editor, "admin-style custom color picker is missing")
+require("picker.type = 'color'" in editor and "Например: Молочный" in editor, "admin-style custom color picker is missing")
 require("COMMON_COLORS" in editor and "COMMON_SIZES" in editor, "common size/color choices are missing")
 require("Общий остаток" in editor, "technical no-size/no-color stock label is not normalized")
 require("[data-dz-legacy-inventory]" in editor, "legacy inventory awareness is missing")
