@@ -2,7 +2,7 @@ const fs = require('fs');
 function read(path) { return fs.readFileSync(path, 'utf8'); }
 function assert(condition, message) {
   if (!condition) {
-    console.error('STAGE_16_2I1_FAIL:', message);
+    console.error('STAGE_16_2I2_FAIL:', message);
     process.exitCode = 1;
   }
 }
@@ -13,6 +13,7 @@ const profileCss = read('webapp/css/seller-workspace-profile.css');
 const polish = read('webapp/js/seller-workspace-polish.js');
 const hRuntime = read('webapp/js/stage16-2h-seller-ux.js');
 const hCss = read('webapp/css/stage16-2h-seller-ux.css');
+const referenceCss = read('webapp/css/nevo-reference-final.css');
 const loader = read('webapp/js/stage16-2g-telegram-ui.js');
 const apiClient = read('webapp/js/api-client.js');
 const config = read('webapp/js/config.js');
@@ -32,10 +33,28 @@ assert(subscriptionIndex >= 0 && settingsIndex >= 0 && subscriptionIndex < setti
 assert(profileCss.includes('--sw-radius-group: 20px') && profileCss.includes('--sw-radius-card: 24px') && productsCss.includes('--sw-radius-control: 16px') && hCss.includes('var(--sw-radius-card, 24px)'), 'radius hierarchy must be consolidated');
 assert(hCss.includes('color: var(--s2h-blue) !important'), 'analytics values must remain blue');
 assert(!polish.includes('MutationObserver') && !polish.includes('setInterval') && polish.includes("document.addEventListener('nevo:seller-product-editor-open'"), 'polish runtime must be event-driven');
-assert(apiClient.includes('seller-workspace-products.js?v=16.2I.1') && apiClient.includes('seller-workspace-profile.js?v=16.2I.1') && apiClient.includes('seller-workspace-polish.js?v=16.2I.1') && config.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must deliver consolidation');
+assert(apiClient.includes('seller-workspace-products.js?v=16.2I.1') && apiClient.includes('seller-workspace-profile.js?v=16.2I.1') && apiClient.includes('seller-workspace-polish.js?v=16.2I.1') && config.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must preserve Stage 16.2I.1 consolidation');
 assert(!/\bcreateClient\s*\(/.test(products) && !/\bsupabase\s*\.\s*from\s*\(/i.test(products) && !/\bcreateClient\s*\(/.test(profile), 'no browser Supabase authority');
+
+// Stage 16.2I.2 — one canonical soft-graphite dark hierarchy across buyer/seller surfaces.
+assert(referenceCss.includes('--nevo-ref-bg:#242426;--nevo-ref-card:#303034;') && referenceCss.includes('--nevo-ref-line:rgba(118,118,128,.48)'), 'reference dark tokens must use soft graphite hierarchy');
+assert(referenceCss.includes('--nevo-system-bg: #242426;') && referenceCss.includes('--nevo-system-surface: #303034;') && referenceCss.includes('--nevo-system-surface-2: #3a3a3e;') && referenceCss.includes('--nevo-system-surface-3: #48484c;'), 'canonical dark system must stay visibly above near-black');
+assert(referenceCss.includes('--nevo-system-text-2: #b0b0b6;') && referenceCss.includes('--nevo-system-tabbar: rgba(48,48,52,.985);'), 'dark secondary text and tabbar must follow the new hierarchy');
+assert(!referenceCss.includes('--nevo-system-bg: #18181a;') && !referenceCss.includes('background: #1c1c1e !important;'), 'near-black canonical page backgrounds must not return');
+assert(referenceCss.includes('html[data-nevo-theme="dark"] #bottomNav.nevo-ref-tabbar{background:rgba(48,48,52,.985)!important}'), 'dark tabbar must not keep the old near-black surface');
+assert(referenceCss.includes('background: #303034 !important;\n    color: #f5f5f7 !important;\n    border-color: rgba(118,118,128,.48) !important;'), 'appearance sheet must use the canonical graphite surface');
+
+// Seller profile logo row stays one flat Telegram settings row inside the existing Stage 16.2H owner.
+assert(hCss.includes('/* Logo is one flat Telegram settings row, not a nested rounded card. */'), 'logo row ownership marker missing');
+assert(hCss.includes('border-top: 0 !important;') && hCss.includes('border-bottom: .5px solid var(--s2h-separator) !important;') && hCss.includes('border-radius: 0 !important;') && hCss.includes('background: transparent !important;'), 'logo row must remain flat with one separator');
+assert(!hCss.includes('#sellerWorkspacePage .swprofile-identity,\n#sellerWorkspacePage .swprofile-logo-row,'), 'logo row must not inherit grouped-card radius');
+
 if (!process.exitCode) {
-  console.log('STAGE_16_2I_1_SELLER_UI_CONSOLIDATION_OK');
+  console.log('STAGE_16_2I_2_GLOBAL_DARK_PROFILE_OK');
+  console.log('global_dark=soft_graphite');
+  console.log('dark_bg=#242426');
+  console.log('dark_surface=#303034');
+  console.log('seller_profile_logo_row=flat_grouped');
   console.log('stock=owner_rendered');
   console.log('stock_steppers=owner_rendered');
   console.log('editor=owner_safe');
