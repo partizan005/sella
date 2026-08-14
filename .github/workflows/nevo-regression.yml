@@ -10,7 +10,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   regression:
@@ -24,12 +24,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      # STAGE16_5_1_TEMP_BEGIN
-      - name: Apply Stage 16.5.1 guarded transformer
-        if: github.ref_name == 'stage16-5-1-product-editor-regression-repair' && hashFiles('scripts/stage16_5_1_apply_patch.py') != ''
-        run: python scripts/stage16_5_1_apply_patch.py
-      # STAGE16_5_1_TEMP_END
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -51,7 +45,8 @@ jobs:
             bot/dz_payment_readiness.py \
             scripts/dz_brand_cutover_regression_check.py \
             scripts/payment_readiness_regression_check.py \
-            scripts/stage16_payment_core_regression_check.py
+            scripts/stage16_payment_core_regression_check.py \
+            scripts/stage16_5_1_product_editor_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -115,24 +110,5 @@ jobs:
       - name: Stage 16.5 inventory and size fit regression
         run: node scripts/stage16_5_inventory_size_fit_regression_check.js
 
-      # STAGE16_5_1_TEMP_BEGIN
-      - name: Verify Stage 16.5.1 focused repair
-        if: github.ref_name == 'stage16-5-1-product-editor-regression-repair' && hashFiles('scripts/stage16_5_1_apply_patch.py') != ''
+      - name: Stage 16.5.1 product editor regression repair
         run: python scripts/stage16_5_1_product_editor_regression_check.py
-
-      - name: Commit Stage 16.5.1 generated source
-        if: github.ref_name == 'stage16-5-1-product-editor-regression-repair' && hashFiles('scripts/stage16_5_1_apply_patch.py') != ''
-        run: |
-          rm -f scripts/stage16_5_1_apply_patch.py
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add \
-            bot/api.py \
-            bot/bot.py \
-            webapp/js/stage16-5-seller-size-fit.js \
-            webapp/js/stage16-5-buyer-size-fit.js \
-            scripts/stage16_5_1_apply_patch.py
-          git diff --cached --check
-          git commit -m 'fix(stage16.5.1): repair seller editor and order deep links'
-          git push origin HEAD:stage16-5-1-product-editor-regression-repair
-      # STAGE16_5_1_TEMP_END
