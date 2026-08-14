@@ -9,7 +9,7 @@ def read(path: str) -> str:
 
 def require(condition: bool, message: str) -> None:
     if not condition:
-        raise SystemExit(f"STAGE16_5_2_REGRESSION: {message}")
+        raise SystemExit(f"STAGE16_5_2_3_REGRESSION: {message}")
 
 
 runtime = read("webapp/js/runtime-stability.js")
@@ -18,11 +18,13 @@ css = read("webapp/css/stage16-5-2-editor-canonical.css")
 api = read("bot/api.py")
 workflow = read(".github/workflows/nevo-regression.yml")
 
-require("const DZ_STAGE16_5_BUILD = '16.5.2'" in runtime, "runtime cache build is not 16.5.2")
+require("const DZ_STAGE16_5_BUILD = '16.5.3'" in runtime, "runtime cache build is not 16.5.3")
 require("stage16-5-2-editor-canonical.js" in runtime, "canonical editor is not loaded by runtime")
 require("data-dz-stage16-5-2-editor-loader" in runtime, "canonical editor loader identity is missing")
+require("stage16-5-2-editor-canonical.css" in runtime, "canonical editor CSS is not preloaded by runtime")
+require("data-dz-stage16-5-2-style" in runtime, "canonical editor CSS loader identity is missing")
 
-require("const BUILD = '16.5.2'" in editor, "canonical editor build is not pinned")
+require("const BUILD = '16.5.2'" in editor, "canonical editor behavior build unexpectedly changed")
 require("dzv-editor" in editor and "dzv-block" in editor, "canonical size/color editor is missing")
 require("picker.type = 'color'" in editor and "Например: Молочный" in editor, "admin-style custom color picker is missing")
 require("COMMON_COLORS" in editor and "COMMON_SIZES" in editor, "common size/color choices are missing")
@@ -37,10 +39,18 @@ require("setInterval(" not in editor, "canonical editor must not use recurring t
 require("service_role" not in editor.lower(), "frontend must not contain privileged credentials")
 require("supabase" not in editor.lower(), "canonical editor must remain backend-only")
 
+require("--nevo-system-surface-2" in css and "--surface-2" in css, "canonical dark fill token is missing")
+require("var(--surface2," not in css, "broken surface2 token alias returned")
+require(".dzv-choice" in css and "background: var(--dzv-fill)" in css and "color: var(--dzv-text)" in css, "size/color choice contrast owner is missing")
 require(".dz-size-behavior-options" in css and "flex-direction: column" in css, "size behavior is not a Telegram grouped list")
 require(".dz-size-behavior-option.is-selected::before" in css and "content: '✓'" in css, "selected size behavior needs a Telegram checkmark")
 require(".swe-characteristic-input" in css and "background: transparent !important" in css, "characteristics still use nested input pills")
-require(".swp-delete-button" in css and "background: var(--dzv-surface)" in css, "delete action is not a compact destructive row")
+require('input[type="checkbox"]:not(:checked)' in css and "#39393d" in css, "dark OFF switch state is not explicit")
+require('input[type="checkbox"]:checked' in css and "background: var(--dzv-green) !important" in css, "dark ON switch state is not canonical green")
+require(".swp-danger-zone .swp-delete-button" in css, "delete action lacks cascade-safe destructive row selector")
+require("background: var(--dzv-surface) !important" in css, "delete action is not on a neutral Telegram surface")
+require("background-image: none !important" in css, "delete action may inherit a tinted background layer")
+require("max-height: 52px !important" in css and "color: var(--dzv-red) !important" in css, "delete action is not a compact red-text row")
 require(".swp-save-button" in css, "single primary save action styling is missing")
 require(".swe-variant-editor" in css and "display: none !important" in css, "legacy visible variant owners are not hidden")
 
@@ -54,7 +64,7 @@ require("thinkingBudget" not in gemini, "legacy numeric thinkingBudget remains i
 require('"temperature"' not in gemini, "legacy temperature override remains in Gemini 3.6 request")
 require('"maxOutputTokens"' in gemini, "bounded Gemini output limit is missing")
 
-require("Stage 16.5.2 canonical editor and AI regression" in workflow, "CI Stage 16.5.2 regression step is missing")
+require("Stage 16.5.2/16.5.3 canonical editor regression" in workflow, "CI canonical editor regression step is missing")
 require("stage16-5-2-editor-canonical.js" in workflow, "CI JavaScript syntax check misses canonical editor")
 
-print("STAGE16_5_2_EDITOR_AI_REGRESSION_OK")
+print("STAGE16_5_2_3_EDITOR_AI_REGRESSION_OK")
