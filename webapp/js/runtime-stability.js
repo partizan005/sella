@@ -9,6 +9,7 @@
     const root = document.documentElement;
     const startedAt = Date.now();
     const DZ_BRAND_BUILD = '16.DZ.0';
+    const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     let splashClosed = false;
     let bootPromise = null;
     let hardBootTimer = null;
@@ -43,12 +44,23 @@
         document.head.appendChild(script);
     }
 
+    function loadDzEarlyLaunchTariffs() {
+        if (document.querySelector('script[data-dz-early-launch-tariffs-loader]'))
+            return;
+        const script = document.createElement('script');
+        script.src = './js/dz-early-launch-tariffs.js?v=' + encodeURIComponent(DZ_EARLY_LAUNCH_BUILD);
+        script.async = false;
+        script.dataset.dzEarlyLaunchTariffsLoader = DZ_EARLY_LAUNCH_BUILD;
+        document.head.appendChild(script);
+    }
+
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
     }
     root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
     loadDzBrandRuntime();
+    loadDzEarlyLaunchTariffs();
 
     function waitForDom() {
         if (document.readyState !== 'loading')

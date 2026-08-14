@@ -62,6 +62,7 @@ def main() -> None:
 
     runtime = text(WEBAPP / "js" / "runtime-stability.js")
     require("dz-brand-runtime.js" in runtime, "shared runtime must load DZ compatibility runtime")
+    require("dz-early-launch-tariffs.js" in runtime, "shared runtime must load early-launch tariff surface")
     require("window.NEVO_RUNTIME = Object.freeze" in runtime, "proven internal runtime contract must remain")
     require("DZ загружается" in runtime and "<strong>DZ</strong>" in runtime, "runtime splash must expose DZ")
 
@@ -70,6 +71,16 @@ def main() -> None:
     require("new MutationObserver" not in dz_runtime, "brand runtime must not create a MutationObserver")
     require("setInterval(" not in dz_runtime, "brand runtime must not add a recurring interval")
     require("mainMiniAppUrl(`shop_${value}`)" in dz_runtime, "copied shop links must use DZ Main Mini App")
+
+    early_launch = text(WEBAPP / "js" / "dz-early-launch-tariffs.js")
+    require("9 990 ₽" in early_launch, "Business public early-launch price must remain visible")
+    require("19 990 ₽" in early_launch, "Pro public early-launch price must remain visible")
+    require("Оплата подключается" in early_launch, "seller UI must explain checkout readiness")
+    require("subscription-invoice" not in early_launch, "early-launch tariff surface must not create invoices")
+    require("openInvoice" not in early_launch, "early-launch tariff surface must not open payment UI")
+    require("Stars" not in early_launch and "СБП" not in early_launch and "Platega" not in early_launch, "payment methods must stay hidden before launch")
+    require("new MutationObserver" not in early_launch, "early-launch tariff surface must not add an observer")
+    require("setInterval(" not in early_launch, "early-launch tariff surface must not add a recurring timer")
 
     print("DZ_BRAND_CUTOVER_REGRESSION_OK")
 
