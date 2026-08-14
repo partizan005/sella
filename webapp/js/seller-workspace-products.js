@@ -393,6 +393,22 @@
         editorStatus.dataset.tone = tone || '';
     }
 
+    function clearSectionNotice(section) {
+        section?.querySelector?.('.swp-section-notice')?.remove();
+    }
+
+    function sectionTone(section, message, tone) {
+        if (!section) return;
+        clearSectionNotice(section);
+        if (!message) return;
+        const notice = node('div', 'swp-section-notice', message);
+        notice.dataset.tone = tone || '';
+        const title = section.querySelector('.swp-section-title');
+        if (title && title.nextSibling) section.insertBefore(notice, title.nextSibling);
+        else if (title) title.after(notice);
+        else section.prepend(notice);
+    }
+
     function renderSubcategories() {
         const category = editorFields.category.value;
         const current = editorFields.subcategory.value;
@@ -660,7 +676,7 @@
             throw new Error('Замените первое фото: AI работает только с обложкой, загруженной через DZ.');
         }
 
-        editorTone('Подготавливаем старую обложку для AI…', '');
+        sectionTone(editorFields.mediaSection, 'Подготавливаем старую обложку для AI…', 'info');
         const response = await fetch(item.url, {
             method: 'GET',
             credentials: 'omit',
@@ -685,8 +701,9 @@
     }
 
     async function aiDescription() {
+        clearSectionNotice(editorFields.mediaSection);
         if (!editorState.photos.length) {
-            editorTone('Добавьте хотя бы одно фото.', 'error');
+            sectionTone(editorFields.mediaSection, 'Добавьте хотя бы одно фото.', 'error');
             return;
         }
         const button = editorFields.aiButton;
@@ -695,6 +712,7 @@
         button.textContent = 'Генерируем…';
         try {
             const cover = await ensureAiCover(editorState.photos[0]);
+            sectionTone(editorFields.mediaSection, 'AI анализирует обложку…', 'info');
             const data = await post('/generate-description', {
                 photo_url: cover,
                 category: editorFields.category.value,
@@ -702,10 +720,14 @@
                 brand: editorFields.brand.value
             }, 50000);
             editorFields.description.value = clean(data.description, 2000);
-            editorTone('Описание подготовлено. Проверьте текст перед сохранением.', 'success');
+            sectionTone(editorFields.mediaSection, 'Описание подготовлено. Проверьте текст перед сохранением.', 'success');
             haptic('success');
         } catch (error) {
-            editorTone(error.message || 'Не удалось сгенерировать описание', 'error');
+            sectionTone(
+                editorFields.mediaSection,
+                error.message || 'Не удалось сгенерировать описание',
+                error.code === 'AI_RATE_LIMITED' ? 'warning' : 'error'
+            );
             haptic('error');
         } finally {
             button.disabled = false;
@@ -894,6 +916,7 @@
         try { validateForm(); }
         catch (error) { showValidationError(error); return; }
 
+        clearSectionNotice(editorFields.inventorySection);
         saveButton.disabled = true;
         if (deleteButton) deleteButton.disabled = true;
         const oldText = saveButton.textContent;
@@ -950,7 +973,17 @@
                     item.uploadedThisSession = false;
                 }
             });
-            editorTone(error.message || 'Не удалось сохранить товар', 'error');
+            if (error.code === 'ACTIVE_VARIANT_RESERVATION') {
+                editorTone('', '');
+                sectionTone(
+                    editorFields.inventorySection,
+                    'Этот размер или цвет используется в активном заказе. Завершите или отмените заказ и повторите изменение.',
+                    'warning'
+                );
+                editorFields.inventorySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                editorTone(error.message || 'Не удалось сохранить товар', 'error');
+            }
             haptic('error');
         } finally {
             saveButton.disabled = false;
@@ -1032,8 +1065,13 @@
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.addEventListener('click', event => event.stopPropagation());
-        sheet.addEventListener('input', clearValidation);
-        sheet.addEventListener('change', clearValidation);
+        const clearEditorFeedback = event => {
+            clearValidation();
+            const section = event.target?.closest?.('.swp-section');
+            if (section) clearSectionNotice(section);
+        };
+        sheet.addEventListener('input', clearEditorFeedback);
+        sheet.addEventListener('change', clearEditorFeedback);
         sheet.appendChild(node('div', 'swp-editor-handle'));
         const header = node('header', 'swp-editor-header');
         const headerCopy = node('div');

@@ -74,14 +74,14 @@
     right: 0;
     bottom: 0;
     height: .5px;
-    background: var(--dzv-separator);
+    background: color-mix(in srgb, var(--dzv-text) 18%, transparent);
 }
 
 .swp-editor-sheet .swp-field > span,
 .swp-editor-sheet .swe-characteristic-row > span {
     color: var(--dzv-text) !important;
     font-size: 15px !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
 }
 
 .swp-editor-sheet .swp-grid .swp-input,
@@ -96,6 +96,7 @@
     color: var(--dzv-text) !important;
     box-shadow: none !important;
     font-size: 16px !important;
+    font-weight: 500 !important;
 }
 
 .swp-editor-sheet .swp-grid .swp-input:focus,
@@ -483,4 +484,31 @@ body.theme-dark-premium .swp-editor-sheet .swp-switch-row input[type="checkbox"]
         grid-column: 1 / -1;
         justify-self: stretch;
     }
+}
+
+/* Stage 16.5.6 — contextual feedback belongs to the section that caused it. */
+.swp-editor-sheet .swp-section-notice {
+    margin: 0 12px 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.38;
+    color: var(--dzv-text);
+    background: color-mix(in srgb, var(--dzv-accent) 10%, var(--dzv-surface));
+}
+.swp-editor-sheet .swp-section-notice[data-tone="info"] {
+    color: var(--dzv-accent);
+}
+.swp-editor-sheet .swp-section-notice[data-tone="success"] {
+    color: var(--dzv-green);
+    background: color-mix(in srgb, var(--dzv-green) 10%, var(--dzv-surface));
+}
+.swp-editor-sheet .swp-section-notice[data-tone="warning"] {
+    color: #ff9f0a;
+    background: color-mix(in srgb, #ff9f0a 11%, var(--dzv-surface));
+}
+.swp-editor-sheet .swp-section-notice[data-tone="error"] {
+    color: var(--dzv-red);
+    background: color-mix(in srgb, var(--dzv-red) 10%, var(--dzv-surface));
 }
