@@ -13,7 +13,7 @@
 - Production Supabase migration `stage16_5_6_terminal_order_variant_guard_repair` applied successfully.
 - Stale completed orders `NV-11D6DF4DD2` and `NV-BF6F61DCA1` now use `inventory_state=confirmed`; the cleanup did not move stock.
 - Both reservation guard functions exclude only terminal `done/cancelled` orders and remain fail-closed for non-terminal orders.
-- Clean branch Regression Gate passes through Stage 16.5.6.
+- Clean branch Regression Gate passes through Stage 16.5.6 on final runtime/test changes.
 - Vercel preview is READY and serves the contextual seller-editor runtime.
 - No new tables or columns.
 - No Platega/payment changes.
