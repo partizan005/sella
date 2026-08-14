@@ -47,7 +47,8 @@ requireTrue(seller.includes('не номера SKU'), 'seller must explain what 
 requireTrue(seller.includes('Распределить по цветам'), 'legacy migration must require an explicit seller action');
 requireTrue(seller.includes('dzLegacyPrepared'), 'legacy migration must track explicit preparation state');
 requireTrue(seller.includes("startsWith('Перестроить варианты')"), 'migration must still reuse the canonical exact-SKU matrix builder');
-requireTrue(!seller.includes('rebuild?.click();'), 'legacy rows must never be rebuilt automatically when an editor opens');
+requireTrue(seller.includes("start.addEventListener('click'"), 'exact-SKU rebuild must be bound to an explicit seller click');
+requireTrue(seller.includes('activeMigration.prepared = true') && seller.includes('rebuild?.click();'), 'legacy rebuild must happen only after the migration is explicitly prepared');
 requireTrue(seller.includes('Распределите остаток отдельно по каждому размеру'), 'legacy migration must fail closed on per-size quantity mismatch');
 requireTrue(seller.includes("window.showToast?.('Сначала распределите старые остатки по цветам.')"), 'save must fail closed before explicit legacy distribution');
 requireTrue(!seller.includes('window.confirm(`Проверьте распределение старого остатка:'), 'unsafe confirmation path must be removed');
