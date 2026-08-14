@@ -1,0 +1,47 @@
+name: Stage 16.5.1 Apply Repair
+
+on:
+  push:
+    branches:
+      - stage16-5-1-product-editor-regression-repair
+    paths:
+      - '.github/workflows/stage16-5-1-apply.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.event.head_commit.message == 'chore(stage16.5.1): apply repair patch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: stage16-5-1-product-editor-regression-repair
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Apply guarded transformer
+        run: python scripts/stage16_5_1_apply_patch.py
+
+      - name: Verify syntax and focused regression
+        run: |
+          python -m py_compile bot/api.py bot/bot.py scripts/stage16_5_1_product_editor_regression_check.py
+          node --check webapp/js/stage16-5-seller-size-fit.js
+          node --check webapp/js/stage16-5-buyer-size-fit.js
+          python scripts/stage16_5_1_product_editor_regression_check.py
+
+      - name: Commit repaired product editor
+        run: |
+          rm -f scripts/stage16_5_1_apply_patch.py .github/workflows/stage16-5-1-apply.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --check
+          git commit -m 'fix(stage16.5.1): repair seller editor and order deep links'
+          git push origin HEAD:stage16-5-1-product-editor-regression-repair
