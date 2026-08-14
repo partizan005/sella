@@ -131,7 +131,7 @@ jobs:
           s = p.read_text(encoding='utf-8')
           s = s.replace('permissions:\n  contents: write\n', 'permissions:\n  contents: read\n', 1)
           s = re.sub(r'\n      # STAGE16_5_1_TEMP_BEGIN\n.*?\n      # STAGE16_5_1_TEMP_END\n', '\n', s, flags=re.S)
-          p.write_text(s, encoding='utf-8')
+          p.write_text(s.rstrip() + '\n', encoding='utf-8')
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
