@@ -1,20 +1,20 @@
 /* DZ seller tariff details and moderation-ready checkout intent. */
-#sellerWorkspacePage .dz-seller-tariff {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff {
     transition: border-color .18s ease, box-shadow .18s ease;
 }
 
-#sellerWorkspacePage .dz-seller-tariff.is-selected {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff.is-selected {
     border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-#sellerWorkspacePage .dz-seller-tariff-actions {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-actions {
     display: grid;
     gap: 7px;
     margin-top: 11px;
 }
 
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-more {
     width: 100%;
     min-height: 38px;
     margin: 0;
@@ -33,31 +33,33 @@
     cursor: pointer;
 }
 
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more::after {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-more::after {
     content: '›';
     font-size: 17px;
     line-height: 1;
     transition: transform .18s ease;
 }
 
-#sellerWorkspacePage .dz-seller-tariff.is-selected button.dz-seller-tariff-more::after {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff.is-selected button.dz-seller-tariff-more::after {
     transform: rotate(90deg);
 }
 
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more:active,
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-action:active,
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-close:active {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-more:active,
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-checkout-action:active,
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-checkout-close:active {
     transform: scale(.985);
 }
 
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more:focus-visible,
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-action:focus-visible,
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-close:focus-visible {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-more:focus-visible,
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-checkout-action:focus-visible,
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-checkout-close:focus-visible,
+.dz-tariff-sheet-x:focus-visible,
+.dz-tariff-sheet-terms:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--accent) 42%, transparent);
     outline-offset: 2px;
 }
 
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-action {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-checkout-action {
     width: 100%;
     min-height: 42px;
     margin: 0;
@@ -71,16 +73,16 @@
     cursor: pointer;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-hint {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-hint {
     margin-top: 10px !important;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-hint[hidden] {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-hint[hidden] {
     display: none !important;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details,
-#sellerWorkspacePage .dz-seller-tariff-checkout-panel {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-details,
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-panel {
     margin-top: 10px;
     padding: 15px 16px;
     border: 1px solid var(--border);
@@ -88,23 +90,23 @@
     background: color-mix(in srgb, var(--surface) 94%, var(--bg) 6%);
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details[hidden],
-#sellerWorkspacePage .dz-seller-tariff-checkout[hidden] {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-details[hidden],
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout[hidden] {
     display: none !important;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details-head {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-details-head {
     margin-bottom: 12px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details-head strong {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-details-head strong {
     display: block;
     margin: 0;
     color: var(--text);
     font-size: 16px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details-subhead {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-details-subhead {
     margin: 15px 0 9px;
     color: var(--text);
     font-size: 12px;
@@ -112,7 +114,7 @@
     letter-spacing: .01em;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-features {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-features {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -120,7 +122,7 @@
     gap: 9px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-features li {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-features li {
     position: relative;
     padding-left: 24px;
     color: var(--text-secondary);
@@ -128,7 +130,7 @@
     line-height: 1.38;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-features li::before {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-features li::before {
     content: '✓';
     position: absolute;
     left: 0;
@@ -144,48 +146,48 @@
     font-weight: 800;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-head {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-title {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-title {
     min-width: 0;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-title strong,
-#sellerWorkspacePage .dz-seller-tariff-checkout-title span {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-title strong,
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-title span {
     display: block;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-title strong {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-title strong {
     color: var(--text);
     font-size: 16px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-title span {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-title span {
     margin-top: 3px;
     color: var(--text-secondary);
     font-size: 12px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-price {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-price {
     flex: 0 0 auto;
     margin: 0;
     color: var(--accent);
     font-size: 16px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-checkout-copy {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariff-checkout-copy {
     margin: 12px 0 0;
     color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.45;
 }
 
-#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-close {
+:is(#sellerWorkspacePage, .dz-tariff-sheet) .dz-seller-tariffs button.dz-seller-tariff-checkout-close {
     width: 100%;
     min-height: 42px;
     margin: 13px 0 0;
@@ -197,4 +199,162 @@
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+}
+
+html.dz-tariff-sheet-open,
+html.dz-tariff-sheet-open body {
+    overflow: hidden;
+}
+
+.dz-tariff-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-top: max(28px, env(safe-area-inset-top));
+    background: rgba(0, 0, 0, .46);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.dz-tariff-sheet {
+    width: min(100%, 560px);
+    max-height: min(92dvh, 820px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 -18px 44px rgba(0, 0, 0, .24);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.dz-tariff-sheet-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+
+.dz-tariff-sheet-heading {
+    min-width: 0;
+}
+
+.dz-tariff-sheet-heading strong,
+.dz-tariff-sheet-heading span {
+    display: block;
+}
+
+.dz-tariff-sheet-heading strong {
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1.15;
+}
+
+.dz-tariff-sheet-heading span {
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.dz-tariff-sheet-x {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--text-secondary);
+    font-size: 23px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.dz-tariff-sheet-content {
+    padding: 16px;
+}
+
+.dz-tariff-sheet .dz-seller-tariffs {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.dz-tariff-sheet .dz-seller-tariffs > strong {
+    display: block;
+    margin: 0 0 9px;
+    color: var(--text);
+    font-size: 16px;
+}
+
+.dz-tariff-sheet .dz-seller-tariff-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.dz-tariff-sheet .dz-seller-tariff {
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+}
+
+.dz-tariff-sheet .dz-seller-tariff > span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.dz-tariff-sheet .dz-seller-tariff > strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--accent);
+    font-size: 18px;
+}
+
+.dz-tariff-sheet .dz-seller-tariffs small {
+    display: block;
+    margin: 9px 2px 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.dz-tariff-sheet-terms {
+    width: calc(100% - 32px);
+    min-height: 44px;
+    margin: 0 16px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 360px) {
+    .dz-tariff-sheet .dz-seller-tariff-grid {
+        grid-template-columns: 1fr;
+    }
 }
