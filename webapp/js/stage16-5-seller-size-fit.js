@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.5.0';
+    const BUILD = '16.5.1';
     const PRODUCT_PATHS = new Set(['/add-product', '/update-product']);
     const FIT_VALUES = new Set(['small', 'true_to_size', 'large']);
     let installed = false;
@@ -43,6 +43,45 @@
 
     function measurement(value) {
         return clean(value, 24).replace(/[^0-9.,\-–—/ ]+/g, '').slice(0, 24);
+    }
+
+    const CLOTHES_STANDARD = Object.freeze({
+        XXS: { chest: '76–80', waist: '56–60', hips: '82–86' },
+        XS: { chest: '80–84', waist: '60–64', hips: '86–90' },
+        S: { chest: '84–88', waist: '64–68', hips: '90–94' },
+        M: { chest: '88–92', waist: '68–72', hips: '94–98' },
+        L: { chest: '92–96', waist: '72–76', hips: '98–102' },
+        XL: { chest: '96–100', waist: '76–80', hips: '102–106' },
+        XXL: { chest: '100–104', waist: '80–84', hips: '106–110' },
+        '3XL': { chest: '104–108', waist: '84–88', hips: '110–114' }
+    });
+    const SHOE_STANDARD = Object.freeze({
+        '35': '22.5', '36': '23', '37': '23.5', '38': '24.5', '39': '25',
+        '40': '25.5', '41': '26.5', '42': '27', '43': '27.5', '44': '28.5',
+        '45': '29', '46': '30'
+    });
+
+    function automaticSizeChart(category, sizeValues) {
+        const rows = [];
+        for (const rawSize of (sizeValues || []).slice(0, 40)) {
+            const size = clean(rawSize, 50);
+            if (!size) continue;
+            if (category === 'shoes') {
+                const foot_cm = SHOE_STANDARD[size];
+                if (foot_cm) rows.push({ size, foot_cm });
+                continue;
+            }
+            if (category === 'clothes') {
+                const standard = CLOTHES_STANDARD[size.toUpperCase()];
+                if (standard) rows.push({ size, ...standard });
+            }
+        }
+        return { type: category, source: 'dz_standard', rows };
+    }
+
+    function sizeChartSummary(item, category) {
+        if (category === 'shoes') return `Стопа ${item.foot_cm} см`;
+        return `Грудь ${item.chest} · талия ${item.waist} · бёдра ${item.hips}`;
     }
 
     function extra(product) {
@@ -176,39 +215,40 @@
         const overlay = editor();
         if (!overlay) return;
         const category = clean(fieldByLabel(overlay, 'Категория')?.value, 50);
-        const sizes = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
+        const sizeValues = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
         const host = section.querySelector('[data-dz-size-chart-host]');
         const intro = section.querySelector('[data-dz-size-chart-intro]');
         if (!host || !intro) return;
-        const values = chartMapFromProduct(product, category);
-        if (preserve) chartMapFromDom(section).forEach((value, key) => values.set(key, value));
         host.replaceChildren();
         section.hidden = !['clothes', 'shoes'].includes(category);
         if (section.hidden) return;
-        if (!sizes.length) {
-            intro.textContent = 'Сначала укажите размеры товара — строки сетки появятся автоматически.';
+        if (!sizeValues.length) {
+            intro.textContent = 'Добавьте размеры товара — DZ подключит сетку автоматически.';
             host.appendChild(el('div', 'dz-size-chart-empty', 'Размеры пока не добавлены.'));
             return;
         }
-        intro.textContent = category === 'shoes'
-            ? 'Укажите длину стопы для каждого размера. Пустые строки покупателю не показываются.'
-            : 'Укажите реальные мерки этой модели. Пустые значения покупателю не показываются.';
-        const table = el('div', 'dz-size-chart-editor-table');
-        const head = el('div', 'dz-size-chart-editor-row is-head' + (category === 'shoes' ? ' is-shoes' : ''));
-        head.appendChild(el('span', '', 'Размер'));
-        if (category === 'shoes') head.appendChild(el('span', '', 'Стопа, см'));
-        else head.append(el('span', '', 'Грудь'), el('span', '', 'Талия'), el('span', '', 'Бёдра'));
-        table.appendChild(head);
-        sizes.forEach(size => {
-            const saved = values.get(size.toLocaleLowerCase('ru-RU')) || {};
-            const row = el('div', 'dz-size-chart-editor-row' + (category === 'shoes' ? ' is-shoes' : ''));
-            row.dataset.sizeChartRow = size;
-            row.appendChild(el('strong', '', size));
-            if (category === 'shoes') row.appendChild(chartInput('foot_cm', saved.foot_cm, '24.5'));
-            else row.append(chartInput('chest', saved.chest, '84–88'), chartInput('waist', saved.waist, '64–68'), chartInput('hips', saved.hips, '90–94'));
-            table.appendChild(row);
-        });
-        host.appendChild(table);
+
+        const chart = automaticSizeChart(category, sizeValues);
+        intro.textContent = chart.rows.length
+            ? 'Продавцу ничего заполнять не нужно — используется стандартная ориентировочная сетка DZ.'
+            : 'Размеры сохранены. Для этой системы обозначений дополнительные мерки не требуются.';
+
+        const preview = el('div', 'dz-auto-size-chart');
+        const head = el('div', 'dz-auto-size-chart-head');
+        head.append(el('strong', '', 'Размерная сетка'), el('span', '', 'Автоматически'));
+        preview.appendChild(head);
+        if (chart.rows.length) {
+            chart.rows.forEach(item => {
+                const row = el('div', 'dz-auto-size-chart-row');
+                row.append(el('strong', '', item.size), el('span', '', sizeChartSummary(item, category)));
+                preview.appendChild(row);
+            });
+        } else {
+            const row = el('div', 'dz-auto-size-chart-row');
+            row.append(el('strong', '', 'Размеры'), el('span', '', sizeValues.join(' · ')));
+            preview.appendChild(row);
+        }
+        host.appendChild(preview);
     }
 
     function buildSizeFitSection(product) {
@@ -241,19 +281,12 @@
         if (!['clothes', 'shoes'].includes(category)) return { behavior: '', chart: null };
         const selected = section.querySelector('[data-size-behavior].is-selected');
         const behavior = FIT_VALUES.has(selected?.dataset.sizeBehavior) ? selected.dataset.sizeBehavior : '';
-        const rows = Array.from(section.querySelectorAll('[data-size-chart-row]')).map(row => {
-            const size = clean(row.dataset.sizeChartRow, 50);
-            if (!size) return null;
-            if (category === 'shoes') {
-                const foot_cm = measurement(row.querySelector('[data-chart-field="foot_cm"]')?.value);
-                return foot_cm ? { size, foot_cm } : null;
-            }
-            const chest = measurement(row.querySelector('[data-chart-field="chest"]')?.value);
-            const waist = measurement(row.querySelector('[data-chart-field="waist"]')?.value);
-            const hips = measurement(row.querySelector('[data-chart-field="hips"]')?.value);
-            return (chest || waist || hips) ? { size, chest, waist, hips } : null;
-        }).filter(Boolean).slice(0, 40);
-        return { behavior, chart: rows.length ? { type: category, rows } : null };
+        const sizeValues = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
+        const chart = automaticSizeChart(category, sizeValues);
+        return {
+            behavior,
+            chart: chart.rows.length ? chart : null
+        };
     }
 
     function mergeSizeFit(options) {
@@ -297,19 +330,28 @@
 
     function updateMigrationStatus() {
         if (!activeMigration) return;
+        if (!activeMigration.prepared) {
+            activeMigration.status.classList.remove('is-ok');
+            activeMigration.status.classList.add('is-warning');
+            activeMigration.status.textContent = 'Нажмите «Распределить по цветам», затем укажите реальные количества.';
+            return;
+        }
         const diff = migrationDiff();
-        const assigned = assignedStockBySize(activeMigration.overlay);
-        const oldTotal = [...activeMigration.old.values()].reduce((sum, value) => sum + value, 0);
-        const newTotal = [...assigned.values()].reduce((sum, value) => sum + value, 0);
         activeMigration.status.classList.toggle('is-ok', diff.length === 0);
         activeMigration.status.classList.toggle('is-warning', diff.length > 0);
-        activeMigration.status.textContent = diff.length === 0
-            ? `Распределение совпадает: ${newTotal} из ${oldTotal} шт.`
-            : `Проверьте распределение: было ${oldTotal} шт., сейчас указано ${newTotal} шт.`;
+        if (!diff.length) {
+            activeMigration.status.textContent = 'Готово: остаток каждого размера сохранён без изменения количества.';
+            return;
+        }
+        const details = diff.slice(0, 8)
+            .map(item => `${item.size}: нужно ${item.oldStock}, сейчас ${item.newStock}`)
+            .join(' · ');
+        activeMigration.status.textContent = `Распределите остаток отдельно по каждому размеру: ${details}${diff.length > 8 ? ' …' : ''}`;
     }
 
     function installMigration(overlay, product) {
         activeMigration = null;
+        overlay?.querySelector('[data-dz-legacy-inventory]')?.remove();
         const id = product?.id != null ? String(product.id) : '';
         if (!id) return;
         const old = oldStockBySize(variantsByProduct.get(id) || []);
@@ -317,27 +359,149 @@
         const inventory = Array.from(overlay.querySelectorAll('.swp-section')).find(section =>
             clean(section.querySelector('.swp-section-title')?.textContent, 100) === 'Размеры, цвета и остатки');
         if (!inventory) return;
-        let notice = inventory.querySelector('[data-dz-legacy-inventory]');
-        if (!notice) {
-            notice = el('div', 'dz-legacy-inventory'); notice.dataset.dzLegacyInventory = BUILD;
-            const title = inventory.querySelector('.swp-section-title');
-            title?.insertAdjacentElement('afterend', notice);
-        }
-        notice.replaceChildren(el('strong', '', 'Нужно распределить старый остаток'));
-        notice.appendChild(el('p', '', 'Количество хранится общим пулом по размеру. Укажите реальные остатки отдельно для каждого цвета — DZ не распределяет их автоматически.'));
+
+        const notice = el('div', 'dz-legacy-inventory');
+        notice.dataset.dzLegacyInventory = BUILD;
+        notice.dataset.dzLegacyPrepared = '0';
+        const title = inventory.querySelector('.swp-section-title');
+        title?.insertAdjacentElement('afterend', notice);
+
+        notice.appendChild(el('strong', '', 'Старые остатки по размерам'));
+        notice.appendChild(el(
+            'p',
+            '',
+            `Это остаток товара «${clean(product?.name, 80) || 'Товар'}» из старой схемы, где цвет не учитывался отдельно. Числа ниже — количество штук по размеру, а не номера SKU.`
+        ));
         const chips = el('div', 'dz-legacy-inventory-chips');
-        old.forEach((stock, size) => chips.appendChild(el('span', '', `${size} — ${stock} шт.`)));
+        [...old.entries()]
+            .sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ru', { numeric: true }))
+            .forEach(([size, stock]) => chips.appendChild(el('span', '', `${size} — ${stock} шт.`)));
+
+        const rebuild = Array.from(inventory.querySelectorAll('button')).find(button =>
+            clean(button.textContent, 120).startsWith('Перестроить варианты'));
+        const start = el('button', 'dz-legacy-start', 'Распределить по цветам');
+        start.type = 'button';
         const status = el('div', 'dz-legacy-inventory-status');
-        notice.append(chips, status);
-        const rebuild = Array.from(inventory.querySelectorAll('button')).find(button => clean(button.textContent, 120).startsWith('Перестроить варианты'));
-        rebuild?.click();
-        activeMigration = { id, overlay, old, status };
+        notice.append(chips, start, status);
+
+        activeMigration = { id, overlay, old, status, notice, rebuild, prepared: false };
+        start.addEventListener('click', () => {
+            if (!activeMigration || activeMigration.id !== id) return;
+            activeMigration.prepared = true;
+            notice.dataset.dzLegacyPrepared = '1';
+            rebuild?.click();
+            window.requestAnimationFrame(updateMigrationStatus);
+            try { window.hapticSelection?.(); } catch (_) {}
+        });
         updateMigrationStatus();
+
         const host = inventory.querySelector('.swp-variant-grid');
         if (host && host.dataset.dzLegacyBound !== BUILD) {
             host.dataset.dzLegacyBound = BUILD;
             host.addEventListener('input', updateMigrationStatus);
         }
+    }
+
+    const COMMON_COLORS = Object.freeze([
+        ['Чёрный', '#111111'], ['Белый', '#ffffff'], ['Серый', '#8e8e93'],
+        ['Бежевый', '#d6c4aa'], ['Коричневый', '#8b5e3c'], ['Красный', '#ff3b30'],
+        ['Розовый', '#ff8fab'], ['Синий', '#3478f6'], ['Зелёный', '#34c759'], ['Хаки', '#78866b']
+    ]);
+
+    function colorVisual(value) {
+        const normalized = clean(value, 50);
+        if (/^#[0-9a-f]{6}$/i.test(normalized)) return normalized;
+        const found = COMMON_COLORS.find(([name]) => name.toLocaleLowerCase('ru-RU') === normalized.toLocaleLowerCase('ru-RU'));
+        return found ? found[1] : '#c7c7cc';
+    }
+
+    function installColorEditor(overlay) {
+        const input = fieldByLabel(overlay, 'Цвета через');
+        const field = input?.closest('.swp-field');
+        if (!input || !field) return;
+        field.querySelector('[data-dz-color-editor]')?.remove();
+        const label = field.querySelector(':scope > span');
+        if (label) label.textContent = 'Цвета';
+        input.hidden = true;
+        input.tabIndex = -1;
+
+        let selected = optionsList(input.value);
+        const host = el('div', 'dz-color-editor');
+        host.dataset.dzColorEditor = BUILD;
+        const selectedHost = el('div', 'dz-color-selected');
+        const palette = el('div', 'dz-color-palette');
+        const customRow = el('div', 'dz-color-custom-row');
+        const customInput = el('input', 'dz-color-custom-input');
+        customInput.type = 'text'; customInput.maxLength = 50; customInput.placeholder = 'Например: Молочный';
+        const picker = el('input', 'dz-color-custom-picker');
+        picker.type = 'color'; picker.value = '#635BFF'; picker.title = 'Выбрать свой оттенок';
+        const add = el('button', 'dz-color-add', 'Добавить цвет');
+        add.type = 'button';
+        customRow.append(customInput, picker, add);
+        host.append(selectedHost, palette, customRow);
+        field.appendChild(host);
+
+        const same = (a, b) => a.toLocaleLowerCase('ru-RU') === b.toLocaleLowerCase('ru-RU');
+        const has = value => selected.some(item => same(item, value));
+        const sync = () => {
+            input.value = selected.join(',');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            const legacy = overlay.querySelector('[data-dz-legacy-inventory]');
+            if (legacy) {
+                legacy.dataset.dzLegacyPrepared = '0';
+                if (activeMigration) activeMigration.prepared = false;
+                updateMigrationStatus();
+            } else {
+                const inventory = Array.from(overlay.querySelectorAll('.swp-section')).find(section =>
+                    clean(section.querySelector('.swp-section-title')?.textContent, 100) === 'Размеры, цвета и остатки');
+                const rebuild = Array.from(inventory?.querySelectorAll('button') || []).find(button =>
+                    clean(button.textContent, 120).startsWith('Перестроить варианты'));
+                rebuild?.click();
+            }
+            render();
+        };
+        const toggle = value => {
+            const cleanValue = clean(value, 50);
+            if (!cleanValue) return;
+            selected = has(cleanValue)
+                ? selected.filter(item => !same(item, cleanValue))
+                : [...selected, cleanValue].slice(0, 30);
+            sync();
+            try { window.hapticSelection?.(); } catch (_) {}
+        };
+        const render = () => {
+            selectedHost.replaceChildren();
+            if (!selected.length) selectedHost.appendChild(el('span', 'dz-size-fit-help', 'Цвета пока не добавлены.'));
+            selected.forEach(value => {
+                const chip = el('button', 'dz-color-chip'); chip.type = 'button';
+                const dot = el('i', 'dz-color-dot'); dot.style.setProperty('--dz-color', colorVisual(value));
+                chip.append(dot, document.createTextNode(value), el('span', 'dz-color-remove', '×'));
+                chip.addEventListener('click', () => toggle(value));
+                selectedHost.appendChild(chip);
+            });
+            palette.replaceChildren();
+            COMMON_COLORS.forEach(([name, hex]) => {
+                const button = el('button', 'dz-color-palette-button' + (has(name) ? ' is-selected' : ''));
+                button.type = 'button';
+                const dot = el('i', 'dz-color-dot'); dot.style.setProperty('--dz-color', hex);
+                button.append(dot, document.createTextNode(name));
+                button.addEventListener('click', () => toggle(name));
+                palette.appendChild(button);
+            });
+        };
+        const addCustom = () => {
+            const value = clean(customInput.value, 50) || String(picker.value || '').toUpperCase();
+            if (!value || has(value)) return;
+            selected = [...selected, value].slice(0, 30);
+            customInput.value = '';
+            sync();
+        };
+        add.addEventListener('click', addCustom);
+        customInput.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); addCustom(); }
+        });
+        render();
     }
 
     function attachEditor(product) {
@@ -365,11 +529,19 @@
             sizes.addEventListener('change', () => renderChart(section, null, true));
         }
         installMigration(overlay, product);
+        installColorEditor(overlay);
     }
 
     function install() {
         if (installed || typeof window.apiJson !== 'function') return false;
         installed = true;
+        if (!document.querySelector('link[data-dz-stage16-5-1-style]')) {
+            const style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = './css/stage16-5-1-product-editor.css?v=16.5.1';
+            style.dataset.dzStage16_5_1Style = '16.5.1';
+            document.head.appendChild(style);
+        }
         const originalApiJson = window.apiJson;
         window.apiJson = async function (path, options) {
             const normalized = pathOf(path);
@@ -389,22 +561,43 @@
         }, true);
         document.addEventListener('nevo:seller-product-editor-open', () => requestAnimationFrame(() => {
             const overlay = editor();
-            attachEditor(inferProduct(overlay));
+            const isNewProduct = Boolean(overlay?.querySelector('.swp-delete-button')?.hidden);
+            const product = isNewProduct ? null : inferProduct(overlay);
             pendingProduct = null;
+            attachEditor(product);
         }));
         document.addEventListener('click', event => {
             const save = event.target.closest?.('.swp-save-button');
             if (!save || !activeMigration || !activeMigration.overlay?.contains(save)) return;
+            if (!activeMigration.prepared) {
+                event.preventDefault(); event.stopImmediatePropagation();
+                window.showToast?.('Сначала распределите старые остатки по цветам.');
+                updateMigrationStatus();
+                return;
+            }
             const diff = migrationDiff();
             if (!diff.length) return;
-            const lines = diff.slice(0, 12).map(item => `${item.size}: было ${item.oldStock}, указано ${item.newStock}`).join('\n');
-            const more = diff.length > 12 ? `\n…ещё ${diff.length - 12}` : '';
-            if (!window.confirm(`Проверьте распределение старого остатка:\n${lines}${more}\n\nСохранить новые количества?`)) {
-                event.preventDefault(); event.stopImmediatePropagation();
-            }
+            event.preventDefault(); event.stopImmediatePropagation();
+            updateMigrationStatus();
+            window.showToast?.('Распределите остаток отдельно по каждому размеру.');
         }, true);
         document.documentElement.dataset.dzStage16_5Seller = BUILD;
+        openSellerLaunchIntent(0);
         return true;
+    }
+
+    const SELLER_LAUNCH_VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
+
+    function openSellerLaunchIntent(attempt) {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('page') !== 'seller') return;
+        const requested = clean(params.get('seller_view'), 30);
+        const view = SELLER_LAUNCH_VIEWS.has(requested) ? requested : 'dashboard';
+        if (window.NEVO_SELLER_WORKSPACE && window._currentSellerProfile) {
+            window.NEVO_SELLER_WORKSPACE.open(view);
+            return;
+        }
+        if ((attempt || 0) < 180) window.setTimeout(() => openSellerLaunchIntent((attempt || 0) + 1), 75);
     }
 
     function boot(attempt) {

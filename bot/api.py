@@ -5064,10 +5064,11 @@ async def generate_description(request):
 
 Верни только готовое описание."""
 
+        gemini_model = (os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip() or "gemini-3.6-flash")[:80]
         gemini_query = urllib.parse.urlencode({"key": api_key})
         gemini_url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-2.5-flash:generateContent?{gemini_query}"
+            f"{gemini_model}:generateContent?{gemini_query}"
         )
 
         def extract_candidate_text(provider_result):
@@ -5153,12 +5154,30 @@ async def generate_description(request):
                             {"ok": False, "error": "Invalid AI response"}, status=502
                         )
                     if response.status != 200:
+                        provider_error = result.get("error") if isinstance(result, dict) else None
+                        provider_error = provider_error if isinstance(provider_error, dict) else {}
+                        provider_code = str(provider_error.get("status") or provider_error.get("code") or "unknown")[:80]
+                        provider_message = re.sub(
+                            r"[\x00-\x1f\x7f]+",
+                            " ",
+                            str(provider_error.get("message") or "")
+                        ).strip()[:180]
                         print(
-                            f"[generate_description] Gemini status={response.status}",
+                            f"[generate_description] Gemini status={response.status} model={gemini_model} "
+                            f"provider_code={provider_code} message={provider_message}",
                             flush=True,
                         )
+                        if response.status == 429:
+                            user_error = "Лимит AI временно исчерпан. Повторите чуть позже"
+                        elif response.status in {401, 403}:
+                            user_error = "AI сервис требует обновления доступа"
+                        elif response.status == 400:
+                            user_error = "AI не смог обработать это фото. Попробуйте другое"
+                        else:
+                            user_error = "AI временно недоступен. Повторите позже"
                         return web.json_response(
-                            {"ok": False, "error": "AI service error"}, status=502
+                            {"ok": False, "error": user_error, "code": "AI_PROVIDER_UNAVAILABLE"},
+                            status=502,
                         )
 
                 text, finish_reason = extract_candidate_text(result)

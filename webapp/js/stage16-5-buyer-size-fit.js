@@ -2,10 +2,10 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.5.0';
+    const BUILD = '16.5.1';
     const FIT = Object.freeze({
         small: ['Маломерит', 'Рекомендуем рассмотреть размер больше привычного.'],
-        true_to_size: ['Размер в размер', 'Соответствует размерной сетке продавца.'],
+        true_to_size: ['Размер в размер', 'Соответствует размерной сетке.'],
         large: ['Большемерит', 'Рекомендуем рассмотреть размер меньше привычного.']
     });
     let installed = false;
@@ -50,7 +50,7 @@
             const chest = measurement(row?.chest), waist = measurement(row?.waist), hips = measurement(row?.hips);
             return (chest || waist || hips) ? { size, chest, waist, hips } : null;
         }).filter(Boolean);
-        return rows.length ? { type: category, rows } : null;
+        return rows.length ? { type: category, source: clean(source.source, 30) || 'seller', rows } : null;
     }
 
     function renderFit(product) {
@@ -93,9 +93,13 @@
         if (title) title.textContent = 'Как выбрать размер';
         const note = document.querySelector('#sizeGuideModal .nv-size-guide-note');
         const config = fit(product);
-        if (note) note.textContent = config
-            ? `${config.title}. ${config.text} Таблица составлена продавцом для этой модели.`
-            : 'Таблица составлена продавцом для этой модели. Сверьте мерки перед выбором.';
+        const automatic = data.source === 'dz_standard';
+        if (note) {
+            const prefix = config ? `${config.title}. ${config.text} ` : '';
+            note.textContent = automatic
+                ? `${prefix}Ориентировочная стандартная сетка DZ. Для точной посадки учитывайте особенности бренда.`
+                : `${prefix}Таблица указана продавцом для этой модели.`;
+        }
         const th = text => el('th', '', text);
         if (data.type === 'shoes') head.append(th('Размер'), th('Длина стопы, см'));
         else head.append(th('Размер'), th('Грудь'), th('Талия'), th('Бёдра'));
