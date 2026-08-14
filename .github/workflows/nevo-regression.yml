@@ -10,7 +10,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   regression:
@@ -24,10 +24,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: Apply legacy color safety guard
-        if: github.ref_name == 'stage16-5-1-product-editor-regression-repair' && hashFiles('scripts/stage16_5_1_legacy_color_patch.py') != ''
-        run: python scripts/stage16_5_1_legacy_color_patch.py
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -116,14 +112,3 @@ jobs:
 
       - name: Stage 16.5.1 product editor regression repair
         run: python scripts/stage16_5_1_product_editor_regression_check.py
-
-      - name: Commit legacy color safety guard
-        if: github.ref_name == 'stage16-5-1-product-editor-regression-repair' && hashFiles('scripts/stage16_5_1_legacy_color_patch.py') != ''
-        run: |
-          rm -f scripts/stage16_5_1_legacy_color_patch.py
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add webapp/js/stage16-5-seller-size-fit.js scripts/stage16_5_1_legacy_color_patch.py
-          git diff --cached --check
-          git commit -m 'fix(stage16.5.1): keep legacy color edits fail-closed'
-          git push origin HEAD:stage16-5-1-product-editor-regression-repair
