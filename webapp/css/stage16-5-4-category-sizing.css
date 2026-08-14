@@ -1,26 +1,15 @@
 /* Stage 16.5.4 — category-aware sizing + Telegram-native destructive confirmation. */
+/* Compatibility guard: the literal DOM + is the sole glyph owner. */
 #sellerWorkspacePage .seller-workspace-primary-action {
-    position: relative !important;
     background: var(--sn-accent, var(--g-blue, var(--nv-accent, #0a84ff))) !important;
     background-image: none !important;
-    color: transparent !important;
-    font-size: 0 !important;
-    line-height: 0 !important;
+    color: #fff !important;
+    font-size: 31px !important;
+    font-weight: 300 !important;
+    line-height: 1 !important;
 }
 #sellerWorkspacePage .seller-workspace-primary-action::before,
-#sellerWorkspacePage .seller-workspace-primary-action::after {
-    content: '' !important;
-    position: absolute !important;
-    left: 50% !important;
-    top: 50% !important;
-    width: 18px !important;
-    height: 2px !important;
-    border-radius: 999px !important;
-    background: #fff !important;
-    transform: translate(-50%, -50%) !important;
-    pointer-events: none !important;
-}
-#sellerWorkspacePage .seller-workspace-primary-action::after { transform: translate(-50%, -50%) rotate(90deg) !important; }
+#sellerWorkspacePage .seller-workspace-primary-action::after { content: none !important; display: none !important; }
 
 .swp-editor-sheet .dzv-editor { margin: 12px 0 16px !important; }
 .swp-editor-sheet .dzv-block + .dzv-block { margin-top: 2px; }

@@ -633,6 +633,57 @@
         return item.url;
     }
 
+    function productStorageUrlKind(value) {
+        const raw = safeImage(value);
+        if (!raw) return '';
+        try {
+            const url = new URL(raw);
+            const configured = String((window.NEVO_CONFIG && window.NEVO_CONFIG.SUPABASE_URL) || window.SUPABASE_URL || '');
+            if (!configured || url.origin !== new URL(configured).origin) return '';
+            const prefix = '/storage/v1/object/public/products/';
+            if (!url.pathname.startsWith(prefix)) return '';
+            const relative = decodeURIComponent(url.pathname.slice(prefix.length));
+            const ownerPrefix = `sellers/${sellerId()}/product-images/`;
+            if (relative.startsWith(ownerPrefix)) return 'owned';
+            return relative && !relative.startsWith('sellers/') ? 'legacy' : '';
+        } catch (_) {
+            return '';
+        }
+    }
+
+    async function ensureAiCover(item) {
+        if (!item) throw new Error('Фото недоступно');
+        if (!item.url) return ensurePhotoUploaded(item);
+        const kind = productStorageUrlKind(item.url);
+        if (kind === 'owned') return item.url;
+        if (kind !== 'legacy') {
+            throw new Error('Замените первое фото: AI работает только с обложкой, загруженной через DZ.');
+        }
+
+        editorTone('Подготавливаем старую обложку для AI…', '');
+        const response = await fetch(item.url, {
+            method: 'GET',
+            credentials: 'omit',
+            cache: 'no-store',
+            headers: { 'Accept': 'image/*' }
+        });
+        if (!response.ok) throw new Error('Не удалось подготовить старую обложку. Загрузите фото заново.');
+        const maxSourceBytes = 12 * 1024 * 1024;
+        const declaredSize = Number(response.headers.get('Content-Length') || 0);
+        if (declaredSize > maxSourceBytes) throw new Error('Старое фото слишком большое. Загрузите его заново.');
+        const source = await response.blob();
+        if (!String(source.type || '').startsWith('image/') || !source.size || source.size > maxSourceBytes) {
+            throw new Error('Старое фото не удалось безопасно обработать. Загрузите его заново.');
+        }
+        const prepared = await prepareProductImage(source);
+        const previousUrl = item.url;
+        item.url = await uploadMedia(prepared, 'product_image', 'product-ai-' + Date.now() + '.jpg');
+        item.uploadedThisSession = true;
+        item.legacyAiSource = previousUrl;
+        renderMedia();
+        return item.url;
+    }
+
     async function aiDescription() {
         if (!editorState.photos.length) {
             editorTone('Добавьте хотя бы одно фото.', 'error');
@@ -643,7 +694,7 @@
         const oldText = button.textContent;
         button.textContent = 'Генерируем…';
         try {
-            const cover = await ensurePhotoUploaded(editorState.photos[0]);
+            const cover = await ensureAiCover(editorState.photos[0]);
             const data = await post('/generate-description', {
                 photo_url: cover,
                 category: editorFields.category.value,

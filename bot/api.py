@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.3"
+API_VERSION = "3C.20.4"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -5014,7 +5014,11 @@ async def generate_description(request):
 
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
-            return web.json_response({"ok": False, "error": "AI not configured"}, status=500)
+            print("[generate_description] GEMINI_API_KEY is missing", flush=True)
+            return web.json_response(
+                {"ok": False, "error": "AI не настроен на сервере", "code": "AI_NOT_CONFIGURED"},
+                status=500,
+            )
 
         image_bytes, image_error_code, image_error = await _download_verified_ai_image(
             photo_url, asset
@@ -5065,10 +5069,9 @@ async def generate_description(request):
 Верни только готовое описание."""
 
         gemini_model = (os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip() or "gemini-3.6-flash")[:80]
-        gemini_query = urllib.parse.urlencode({"key": api_key})
         gemini_url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{gemini_model}:generateContent?{gemini_query}"
+            f"{gemini_model}:generateContent"
         )
 
         def extract_candidate_text(provider_result):
@@ -5132,7 +5135,11 @@ async def generate_description(request):
                 async with session.post(
                     gemini_url,
                     json=payload,
-                    headers={"Accept": "application/json", "Accept-Encoding": "identity"},
+                    headers={
+                        "Accept": "application/json",
+                        "Accept-Encoding": "identity",
+                        "x-goog-api-key": api_key,
+                    },
                     allow_redirects=False,
                 ) as response:
                     if 300 <= response.status < 400:

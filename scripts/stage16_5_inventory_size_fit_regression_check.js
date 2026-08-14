@@ -17,7 +17,7 @@ const css = read('webapp/css/stage16-5-size-fit.css');
 const marketplace = read('webapp/js/marketplace-app.js');
 const sellerProducts = read('webapp/js/seller-workspace-products.js');
 
-requireTrue(runtime.includes("const DZ_STAGE16_5_BUILD = '16.5.4'"), 'shared runtime must pin the Stage 16.5.4 cache-busted loader build');
+requireTrue(runtime.includes("const DZ_STAGE16_5_BUILD = '16.5.5'"), 'shared runtime must pin the Stage 16.5.5 cache-busted loader build');
 requireTrue(runtime.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must load globally');
 requireTrue(runtime.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must load with Stage 16.5');
 requireTrue(runtime.includes('stage16-5-buyer-size-fit.js'), 'buyer Stage 16.5 module must load globally');

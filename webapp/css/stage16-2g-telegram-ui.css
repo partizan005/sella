@@ -49,25 +49,28 @@
   color: var(--g-muted) !important;
 }
 
-/* True optical centre: no text glyph baseline dependency. */
+/* Single glyph owner: the literal + in the button DOM. */
 #sellerWorkspacePage .seller-workspace-primary-action {
   width: 38px !important;
   min-width: 38px !important;
   height: 38px !important;
   min-height: 38px !important;
-  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 0 2px !important;
   border: 0 !important;
   border-radius: 50% !important;
-  background:
-    linear-gradient(#fff,#fff) center / 16px 2px no-repeat,
-    linear-gradient(#fff,#fff) center / 2px 16px no-repeat,
-    var(--g-blue) !important;
-  color: transparent !important;
-  font-size: 0 !important;
-  line-height: 0 !important;
+  background: var(--g-blue) !important;
+  background-image: none !important;
+  color: #fff !important;
+  font-size: 31px !important;
+  font-weight: 300 !important;
+  line-height: 1 !important;
   box-shadow: none !important;
   transform: none !important;
 }
+#sellerWorkspacePage .seller-workspace-primary-action::before,
+#sellerWorkspacePage .seller-workspace-primary-action::after { content: none !important; display: none !important; }
 
 /* ---------- Seller home ---------- */
 #sellerWorkspacePage .sn-seller-identity {
