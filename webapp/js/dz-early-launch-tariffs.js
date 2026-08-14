@@ -6,7 +6,8 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.3';
+  const BUILD = '16.EL.4';
+  const TERMS_URL = './terms.html#tariffs';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
@@ -219,6 +220,77 @@
     return section;
   }
 
+  function openLegalTerms() {
+    const url = new URL(TERMS_URL, window.location.href).href;
+    const app = window.Telegram && window.Telegram.WebApp;
+    try {
+      if (app && typeof app.openLink === 'function') {
+        app.openLink(url);
+        return;
+      }
+    } catch (_) {}
+    window.location.href = url;
+  }
+
+  function closeTariffSheet() {
+    const overlay = document.querySelector('[data-dz-tariff-sheet]');
+    if (!overlay) return;
+    overlay.remove();
+    document.documentElement.classList.remove('dz-tariff-sheet-open');
+    haptic();
+  }
+
+  function openTariffSheet() {
+    ensureStyles();
+    const existing = document.querySelector('[data-dz-tariff-sheet]');
+    if (existing) return;
+
+    selectedTariff = '';
+    checkoutTariff = '';
+
+    const overlay = node('div', 'dz-tariff-sheet-backdrop');
+    overlay.dataset.dzTariffSheet = BUILD;
+    const sheet = node('div', 'dz-tariff-sheet');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'Тарифы продавца DZ');
+
+    const header = node('div', 'dz-tariff-sheet-header');
+    const heading = node('div', 'dz-tariff-sheet-heading');
+    heading.appendChild(node('strong', '', 'Тарифы DZ'));
+    heading.appendChild(node('span', '', 'Для продавцов'));
+    const close = node('button', 'dz-tariff-sheet-x', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Закрыть тарифы');
+    close.addEventListener('click', closeTariffSheet);
+    header.append(heading, close);
+    sheet.appendChild(header);
+
+    const content = node('div', 'dz-tariff-sheet-content');
+    const tariffs = buildTariffs();
+    content.appendChild(tariffs);
+    renderSelection(tariffs);
+    renderCheckout(tariffs);
+    sheet.appendChild(content);
+
+    const terms = node('button', 'dz-tariff-sheet-terms', 'Условия подписки');
+    terms.type = 'button';
+    terms.addEventListener('click', openLegalTerms);
+    sheet.appendChild(terms);
+
+    overlay.appendChild(sheet);
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) closeTariffSheet();
+    });
+    overlay.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeTariffSheet();
+    });
+    document.body.appendChild(overlay);
+    document.documentElement.classList.add('dz-tariff-sheet-open');
+    close.focus({ preventScroll: true });
+    haptic();
+  }
+
   function ensureTariffs() {
     const subscription = document.querySelector('#sellerWorkspacePage [data-swprofile-subscription]');
     if (!subscription) return;
@@ -233,6 +305,16 @@
     document.documentElement.dataset.dzEarlyLaunchTariffs = BUILD;
   }
 
+  function handleInAppTariffEntry(event) {
+    const target = event.target && event.target.closest
+      ? event.target.closest('[data-dz-compliance-link="tariffs"], [data-dz-compliance-link="seller-tariffs"]')
+      : null;
+    if (!target) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    openTariffSheet();
+  }
+
   function scheduleRefresh() {
     [80, 400, 1200, 3000, 6000].forEach(delay => window.setTimeout(ensureTariffs, delay));
   }
@@ -243,13 +325,17 @@
     scheduleRefresh();
   }
 
+  document.addEventListener('click', handleInAppTariffEntry, true);
   document.addEventListener('click', scheduleRefresh, true);
+  document.addEventListener('dz:open-seller-tariffs', openTariffSheet);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') scheduleRefresh();
   });
 
   window.DZ_EARLY_LAUNCH_TARIFFS = Object.freeze({
     build: BUILD,
-    refresh: ensureTariffs
+    refresh: ensureTariffs,
+    open: openTariffSheet,
+    close: closeTariffSheet
   });
 })();
