@@ -1,40 +1,74 @@
-/* DZ seller tariff details — early-launch read-only comparison. */
-#sellerWorkspacePage .dz-seller-tariff[role="button"] {
-    cursor: pointer;
-    outline: none;
-    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+/* DZ seller tariff details and moderation-ready checkout intent. */
+#sellerWorkspacePage .dz-seller-tariff {
+    transition: border-color .18s ease, box-shadow .18s ease;
 }
 
-#sellerWorkspacePage .dz-seller-tariff[role="button"]:active {
-    transform: scale(.985);
-}
-
-#sellerWorkspacePage .dz-seller-tariff[role="button"]:focus-visible,
 #sellerWorkspacePage .dz-seller-tariff.is-selected {
     border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-#sellerWorkspacePage .dz-seller-tariff-more {
-    display: flex !important;
+#sellerWorkspacePage .dz-seller-tariff-actions {
+    display: grid;
+    gap: 7px;
+    margin-top: 11px;
+}
+
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more {
+    width: 100%;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 11px;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 10px;
-    color: var(--accent) !important;
-    font-size: 12px !important;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12px;
     font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-more::after {
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more::after {
     content: '›';
     font-size: 17px;
     line-height: 1;
     transition: transform .18s ease;
 }
 
-#sellerWorkspacePage .dz-seller-tariff.is-selected .dz-seller-tariff-more::after {
+#sellerWorkspacePage .dz-seller-tariff.is-selected button.dz-seller-tariff-more::after {
     transform: rotate(90deg);
+}
+
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more:active,
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-action:active,
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-close:active {
+    transform: scale(.985);
+}
+
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-more:focus-visible,
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-action:focus-visible,
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-close:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    outline-offset: 2px;
+}
+
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-action {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
 }
 
 #sellerWorkspacePage .dz-seller-tariff-hint {
@@ -45,7 +79,8 @@
     display: none !important;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details {
+#sellerWorkspacePage .dz-seller-tariff-details,
+#sellerWorkspacePage .dz-seller-tariff-checkout-panel {
     margin-top: 10px;
     padding: 15px 16px;
     border: 1px solid var(--border);
@@ -53,7 +88,8 @@
     background: color-mix(in srgb, var(--surface) 94%, var(--bg) 6%);
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details[hidden] {
+#sellerWorkspacePage .dz-seller-tariff-details[hidden],
+#sellerWorkspacePage .dz-seller-tariff-checkout[hidden] {
     display: none !important;
 }
 
@@ -106,4 +142,59 @@
     color: var(--accent);
     font-size: 10px;
     font-weight: 800;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-title {
+    min-width: 0;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-title strong,
+#sellerWorkspacePage .dz-seller-tariff-checkout-title span {
+    display: block;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-title strong {
+    color: var(--text);
+    font-size: 16px;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-title span {
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-price {
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--accent);
+    font-size: 16px;
+}
+
+#sellerWorkspacePage .dz-seller-tariff-checkout-copy {
+    margin: 12px 0 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+#sellerWorkspacePage .dz-seller-tariffs button.dz-seller-tariff-checkout-close {
+    width: 100%;
+    min-height: 42px;
+    margin: 13px 0 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
 }
