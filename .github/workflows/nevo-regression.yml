@@ -42,7 +42,10 @@ jobs:
             bot/runtime_entrypoint.py \
             bot/dz_brand.py \
             bot/dz_bot_entrypoint.py \
-            scripts/dz_brand_cutover_regression_check.py
+            bot/dz_payment_readiness.py \
+            scripts/dz_brand_cutover_regression_check.py \
+            scripts/payment_readiness_regression_check.py \
+            scripts/stage16_payment_core_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -58,12 +61,19 @@ jobs:
           node --check webapp/js/stage16-2g-telegram-ui.js
           node --check webapp/js/stage16-2h-seller-ux.js
           node --check webapp/js/dz-brand-runtime.js
+          node --check webapp/js/dz-early-launch-tariffs.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
           node --check scripts/stage16_2i_seller_ux_regression_check.js
 
       - name: DZ brand cutover regression
         run: python scripts/dz_brand_cutover_regression_check.py
+
+      - name: Payment readiness regression
+        run: python scripts/payment_readiness_regression_check.py
+
+      - name: Stage 16 payment core regression
+        run: python scripts/stage16_payment_core_regression_check.py
 
       - name: Stage 16.1 regression
         run: node scripts/stage16_1_home_control_plane_regression_check.js

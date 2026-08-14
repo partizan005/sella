@@ -1,8 +1,8 @@
 """DZ paid-launch readiness boundary for the Telegram bot.
 
-This module does not process payments. It makes the permanent public tariff and
-legal pages discoverable from the bot and fails closed for obsolete subscription
-offers until the final XTR amounts are approved.
+This module does not process payments. It keeps seller tariffs directly visible
+inside Telegram, exposes explicit checkout intent, and fails closed for obsolete
+subscription offers until the trusted server-side provider adapter is launched.
 """
 
 from __future__ import annotations
@@ -15,6 +15,12 @@ PUBLIC_BASE_URL = "https://sella-chi.vercel.app"
 TARIFFS_URL = f"{PUBLIC_BASE_URL}/terms.html#tariffs"
 DOCUMENTS_URL = f"{PUBLIC_BASE_URL}/documents.html"
 SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
+
+TARIFFS_CALLBACK = "dz_tariffs"
+CHECKOUT_CALLBACKS = {
+    "dz_checkout_business": ("Business", "9 990 ₽"),
+    "dz_checkout_pro": ("Pro", "19 990 ₽"),
+}
 
 _BLOCKED_SUBSCRIPTION_CALLBACK_PREFIXES = (
     "subscribe_",
@@ -42,13 +48,24 @@ def _has_text(markup: InlineKeyboardMarkup, text: str) -> bool:
     return False
 
 
+def _has_callback(markup: InlineKeyboardMarkup, callback_data: str) -> bool:
+    target = str(callback_data or "")
+    for row in markup.inline_keyboard:
+        for button in row:
+            if str(getattr(button, "callback_data", "") or "") == target:
+                return True
+    return False
+
+
 def _with_public_links(markup: InlineKeyboardMarkup) -> InlineKeyboardMarkup:
     rows = [list(row) for row in markup.inline_keyboard]
-    if not _has_url(markup, TARIFFS_URL):
+    if not _has_callback(markup, TARIFFS_CALLBACK) and not _has_text(markup, "Тарифы"):
         rows.append([
-            InlineKeyboardButton(text="Тарифы", url=TARIFFS_URL),
+            InlineKeyboardButton(text="Тарифы", callback_data=TARIFFS_CALLBACK),
             InlineKeyboardButton(text="Документы", url=DOCUMENTS_URL),
         ])
+    elif not _has_url(markup, DOCUMENTS_URL) and not _has_text(markup, "Документы"):
+        rows.append([InlineKeyboardButton(text="Документы", url=DOCUMENTS_URL)])
     if not _has_text(markup, "Поддержка"):
         rows.append([InlineKeyboardButton(text="Поддержка", url=SUPPORT_URL)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -69,16 +86,49 @@ def _wrap_menu_factory(runtime, name: str) -> None:
     setattr(runtime, name, wrapped)
 
 
+def _tariff_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Оформить Business", callback_data="dz_checkout_business")],
+        [InlineKeyboardButton(text="Оформить Pro", callback_data="dz_checkout_pro")],
+        [InlineKeyboardButton(text="Условия тарифов", url=TARIFFS_URL)],
+        [
+            InlineKeyboardButton(text="Документы", url=DOCUMENTS_URL),
+            InlineKeyboardButton(text="Поддержка", url=SUPPORT_URL),
+        ],
+    ])
+
+
 async def _send_readiness_message(message: Message) -> None:
     await message.answer(
-        "Тарифы и документы DZ доступны постоянно по кнопкам ниже.\n\n"
-        "Платный запуск готовится: старые тестовые предложения подписки отключены, "
-        "чтобы нельзя было случайно оформить их по устаревшим условиям.\n\n"
+        "Тарифы продавца DZ\n\n"
+        "Business — 9 990 ₽ / 30 дней\n"
+        "• до 30 активных товаров\n"
+        "• варианты SKU и точные остатки\n"
+        "• управление заказами и статусами\n"
+        "• доставка и самовывоз\n"
+        "• базовая аналитика\n"
+        "• 0% комиссии DZ с продаж\n\n"
+        "Pro — 19 990 ₽ / 30 дней\n"
+        "• всё из Business\n"
+        "• без лимита товаров по тарифу\n"
+        "• AI-помощник для описаний товаров\n"
+        "• 0% комиссии DZ с продаж\n\n"
+        "Выберите тариф для оформления.\n\n"
         "Код проверки: Plaтега",
+        reply_markup=_tariff_keyboard(),
+    )
+
+
+async def _send_checkout_readiness(message: Message, plan: str, price: str) -> None:
+    await message.answer(
+        f"Оформление {plan}\n\n"
+        f"Стоимость: {price}\n"
+        "Период: 30 дней\n\n"
+        "Платёжный модуль подключается. Сейчас списание не выполняется. "
+        "После подключения провайдера эта кнопка откроет защищённую оплату.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="Тарифы", url=TARIFFS_URL)],
-            [InlineKeyboardButton(text="Документы", url=DOCUMENTS_URL)],
-            [InlineKeyboardButton(text="Поддержка", url=SUPPORT_URL)],
+            [InlineKeyboardButton(text="Назад к тарифам", callback_data=TARIFFS_CALLBACK)],
+            [InlineKeyboardButton(text="Условия подписки", url=TARIFFS_URL)],
         ]),
     )
 
@@ -88,7 +138,7 @@ class _MessageReadinessMiddleware(BaseMiddleware):
         if isinstance(event, Message):
             text = str(event.text or "").strip()
             command = text.split(maxsplit=1)[0].split("@", 1)[0].lower()
-            if command == "/terms" or text == "📄 Моя подписка":
+            if command in {"/terms", "/tariffs"} or text == "📄 Моя подписка":
                 await _send_readiness_message(event)
                 return None
         return await handler(event, data)
@@ -98,13 +148,27 @@ class _CallbackReadinessMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
         if isinstance(event, CallbackQuery):
             callback_data = str(event.data or "")
+
+            if callback_data == TARIFFS_CALLBACK:
+                await event.answer()
+                if event.message:
+                    await _send_readiness_message(event.message)
+                return None
+
+            checkout = CHECKOUT_CALLBACKS.get(callback_data)
+            if checkout:
+                await event.answer()
+                if event.message:
+                    await _send_checkout_readiness(event.message, checkout[0], checkout[1])
+                return None
+
             blocked = (
                 callback_data in _BLOCKED_SUBSCRIPTION_CALLBACKS
                 or callback_data.startswith(_BLOCKED_SUBSCRIPTION_CALLBACK_PREFIXES)
             )
             if blocked:
                 await event.answer(
-                    "Платный запуск готовится. Актуальные тарифы открываются из меню DZ.",
+                    "Старое оформление отключено. Выберите актуальный тариф DZ.",
                     show_alert=True,
                 )
                 if event.message:

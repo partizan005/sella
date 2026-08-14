@@ -1,11 +1,12 @@
 /* DZ early-launch seller tariffs.
- * Public pricing is visible while payment methods remain intentionally hidden.
+ * Public pricing and checkout intent stay directly inside the Mini App while
+ * payment methods remain provider-neutral until the trusted adapter launches.
  * No provider calls, invoice creation, observers, or recurring timers.
  */
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.2';
+  const BUILD = '16.EL.3';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
@@ -39,12 +40,22 @@
   ]);
 
   let selectedTariff = '';
+  let checkoutTariff = '';
 
   function node(tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
     if (text != null) element.textContent = String(text);
     return element;
+  }
+
+  function haptic(type) {
+    try {
+      const feedback = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
+      if (!feedback) return;
+      if (type && typeof feedback.notificationOccurred === 'function') feedback.notificationOccurred(type);
+      else if (typeof feedback.selectionChanged === 'function') feedback.selectionChanged();
+    } catch (_) {}
   }
 
   function ensureStyles() {
@@ -75,9 +86,11 @@
     section.querySelectorAll('[data-dz-tariff-card]').forEach(card => {
       const active = Boolean(selected && card.dataset.dzTariffCard === selected.key);
       card.classList.toggle('is-selected', active);
-      card.setAttribute('aria-expanded', active ? 'true' : 'false');
       const more = card.querySelector('.dz-seller-tariff-more');
-      if (more) more.textContent = active ? 'Скрыть' : 'Подробнее';
+      if (more) {
+        more.textContent = active ? 'Скрыть' : 'Подробнее';
+        more.setAttribute('aria-expanded', active ? 'true' : 'false');
+      }
     });
 
     if (hint) hint.hidden = Boolean(selected);
@@ -101,13 +114,58 @@
     }
   }
 
+  function renderCheckout(section) {
+    if (!section) return;
+    const host = section.querySelector('[data-dz-tariff-checkout]');
+    const selected = tariffByKey(checkoutTariff);
+    if (!host) return;
+
+    host.replaceChildren();
+    if (!selected) {
+      host.hidden = true;
+      return;
+    }
+
+    host.hidden = false;
+    const panel = node('div', 'dz-seller-tariff-checkout-panel');
+    const head = node('div', 'dz-seller-tariff-checkout-head');
+    const copy = node('div', 'dz-seller-tariff-checkout-title');
+    copy.appendChild(node('strong', '', `Оформление ${selected.name}`));
+    copy.appendChild(node('span', '', '30 дней'));
+    head.appendChild(copy);
+    head.appendChild(node('strong', 'dz-seller-tariff-checkout-price', selected.price));
+    panel.appendChild(head);
+    panel.appendChild(node(
+      'p',
+      'dz-seller-tariff-checkout-copy',
+      'Платёжный модуль подключается. Сейчас списание не выполняется. После подключения провайдера здесь откроется защищённая оплата.'
+    ));
+
+    const close = node('button', 'dz-seller-tariff-checkout-close', 'Закрыть');
+    close.type = 'button';
+    close.addEventListener('click', () => {
+      checkoutTariff = '';
+      renderCheckout(section);
+      haptic();
+    });
+    panel.appendChild(close);
+    host.appendChild(panel);
+  }
+
   function toggleTariff(section, key) {
     selectedTariff = selectedTariff === key ? '' : key;
     renderSelection(section);
-    try {
-      const haptic = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-      if (haptic && typeof haptic.selectionChanged === 'function') haptic.selectionChanged();
-    } catch (_) {}
+    haptic();
+  }
+
+  function openCheckout(section, key) {
+    checkoutTariff = key;
+    renderCheckout(section);
+    const host = section.querySelector('[data-dz-tariff-checkout]');
+    if (host && typeof host.scrollIntoView === 'function') {
+      host.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    haptic('success');
   }
 
   function buildTariffs() {
@@ -118,26 +176,28 @@
 
     const grid = node('div', 'dz-seller-tariff-grid');
     TARIFFS.forEach(tariff => {
-      const card = node('div', 'dz-seller-tariff');
+      const card = node('article', 'dz-seller-tariff');
       card.dataset.dzTariffCard = tariff.key;
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute('aria-expanded', 'false');
-      card.setAttribute('aria-label', `${tariff.name}: ${tariff.price}. Подробнее о тарифе`);
+      card.setAttribute('aria-label', `${tariff.name}: ${tariff.price} за 30 дней`);
       card.appendChild(node('span', '', tariff.name));
       card.appendChild(node('strong', '', tariff.price));
       card.appendChild(node('small', '', tariff.details));
-      card.appendChild(node('span', 'dz-seller-tariff-more', 'Подробнее'));
-      card.addEventListener('click', () => toggleTariff(section, tariff.key));
-      card.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        toggleTariff(section, tariff.key);
-      });
+
+      const actions = node('div', 'dz-seller-tariff-actions');
+      const more = node('button', 'dz-seller-tariff-more', 'Подробнее');
+      more.type = 'button';
+      more.setAttribute('aria-expanded', 'false');
+      more.addEventListener('click', () => toggleTariff(section, tariff.key));
+
+      const checkout = node('button', 'dz-seller-tariff-checkout-action', `Оформить ${tariff.name}`);
+      checkout.type = 'button';
+      checkout.addEventListener('click', () => openCheckout(section, tariff.key));
+      actions.append(more, checkout);
+      card.appendChild(actions);
       grid.appendChild(card);
     });
     section.appendChild(grid);
-    section.appendChild(node('small', 'dz-seller-tariff-hint', 'Нажмите тариф, чтобы посмотреть полный список возможностей.'));
+    section.appendChild(node('small', 'dz-seller-tariff-hint', 'Нажмите «Подробнее», чтобы посмотреть полный список возможностей.'));
 
     const detail = node('div', 'dz-seller-tariff-details');
     detail.dataset.dzTariffDetails = '1';
@@ -145,10 +205,16 @@
     detail.hidden = true;
     section.appendChild(detail);
 
+    const checkout = node('div', 'dz-seller-tariff-checkout');
+    checkout.dataset.dzTariffCheckout = '1';
+    checkout.setAttribute('aria-live', 'polite');
+    checkout.hidden = true;
+    section.appendChild(checkout);
+
     section.appendChild(node(
       'small',
       'dz-seller-tariff-status',
-      'Оплата подключается. До запуска платежей списаний не будет.'
+      'Выберите тариф и нажмите «Оформить». До подключения платёжного провайдера списаний не будет.'
     ));
     return section;
   }
@@ -163,6 +229,7 @@
     if (compliance) subscription.insertBefore(section, compliance);
     else subscription.appendChild(section);
     renderSelection(section);
+    renderCheckout(section);
     document.documentElement.dataset.dzEarlyLaunchTariffs = BUILD;
   }
 
