@@ -27,7 +27,7 @@ for index, (old, new) in enumerate(replacements, start=1):
         raise SystemExit(f'RUNNER_GUARD block {index}: expected 1 helper block, found {count}')
     patched = patched.replace(old, new, 1)
 
-temp = root / 'scripts/.stage16_5_6_apply_v3_tmp.py'
+temp = root / 'scripts/.stage16_5_6_apply_v4_tmp.py'
 temp.write_text(patched, encoding='utf-8')
 try:
     subprocess.run([sys.executable, str(temp)], cwd=root, check=True)
