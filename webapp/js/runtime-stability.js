@@ -10,7 +10,7 @@
     const startedAt = Date.now();
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
-    const DZ_STAGE16_5_BUILD = '16.5.1';
+    const DZ_STAGE16_5_BUILD = '16.5.2';
     let splashClosed = false;
     let bootPromise = null;
     let hardBootTimer = null;
@@ -86,6 +86,13 @@
             buyerScript.async = false;
             buyerScript.dataset.dzStage16_5BuyerLoader = DZ_STAGE16_5_BUILD;
             document.head.appendChild(buyerScript);
+        }
+        if (!document.querySelector('script[data-dz-stage16-5-2-editor-loader]')) {
+            const canonicalEditor = document.createElement('script');
+            canonicalEditor.src = './js/stage16-5-2-editor-canonical.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
+            canonicalEditor.async = false;
+            canonicalEditor.dataset.dzStage16_5_2EditorLoader = DZ_STAGE16_5_BUILD;
+            document.head.appendChild(canonicalEditor);
         }
     }
 
