@@ -47,11 +47,15 @@ assert(
 
 assert(
   css.includes('.seller-workspace-primary-action') &&
-  css.includes('linear-gradient(#fff,#fff) center / 16px 2px no-repeat') &&
-  css.includes('color: transparent !important') &&
+  css.includes('background-image: none !important') &&
+  css.includes('color: #fff !important') &&
+  css.includes('font-size: 31px !important') &&
+  css.includes('.seller-workspace-primary-action::before') &&
+  css.includes('content: none !important') &&
+  !css.includes('linear-gradient(#fff,#fff) center / 16px 2px no-repeat') &&
   css.includes('.s2g-fast-choice.is-selected') &&
   css.includes('.swe-characteristics::after'),
-  'seller add button, variants and characteristics must follow the Stage 16.2G UI contract'
+  'seller add button must have one DOM plus glyph while variants and characteristics keep the Stage 16.2G UI contract'
 );
 
 assert(
@@ -92,7 +96,7 @@ assert(
 
 if (!process.exitCode) {
   console.log('STAGE_16_2G_TELEGRAM_UI_OK');
-  console.log('seller_plus=optically_centered');
+  console.log('seller_plus=single_dom_glyph');
   console.log('seller_variants=fast_select');
   console.log('seller_orders=single_divider');
   console.log('seller_analytics=grouped_rows');
