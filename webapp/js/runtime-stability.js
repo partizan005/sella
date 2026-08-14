@@ -56,6 +56,9 @@
     }
 
     function loadDzStage16_5() {
+        const pathname = String(window.location && window.location.pathname || '');
+        if (/\/(?:admin|superadmin)\.html$/i.test(pathname))
+            return;
         if (!document.querySelector('link[data-dz-stage16-5-style-loader]')) {
             const style = document.createElement('link');
             style.rel = 'stylesheet';
@@ -69,6 +72,13 @@
             sellerScript.async = false;
             sellerScript.dataset.dzStage16_5SellerLoader = DZ_STAGE16_5_BUILD;
             document.head.appendChild(sellerScript);
+        }
+        if (!document.querySelector('script[data-dz-stage16-5-editor-guard-loader]')) {
+            const dirtyGuardScript = document.createElement('script');
+            dirtyGuardScript.src = './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
+            dirtyGuardScript.async = false;
+            dirtyGuardScript.dataset.dzStage16_5EditorGuardLoader = DZ_STAGE16_5_BUILD;
+            document.head.appendChild(dirtyGuardScript);
         }
         if (!document.querySelector('script[data-dz-stage16-5-buyer-loader]')) {
             const buyerScript = document.createElement('script');
