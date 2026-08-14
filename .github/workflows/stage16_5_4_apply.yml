@@ -20,6 +20,19 @@ jobs:
           ref: stage16-5-4-category-aware-sizing
           fetch-depth: 0
 
+      - name: Repair helper ambiguity
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('scripts/_stage16_5_4_apply.py')
+          text = p.read_text(encoding='utf-8')
+          old = "replace_once('webapp/js/stage16-5-seller-size-fit.js', \"const chart = automaticSizeChart(category, sizeValues);\", \"const chart = automaticSizeChart(category, sizeValues, scheme, audience);\")"
+          new = """text = read('webapp/js/stage16-5-seller-size-fit.js')\nold_chart = \"const chart = automaticSizeChart(category, sizeValues);\"\nif text.count(old_chart) != 2:\n    raise SystemExit(f'webapp/js/stage16-5-seller-size-fit.js: expected 2 chart calls, got {text.count(old_chart)}')\nwrite('webapp/js/stage16-5-seller-size-fit.js', text.replace(old_chart, \"const chart = automaticSizeChart(category, sizeValues, scheme, audience);\", 1))"""
+          if text.count(old) != 1:
+              raise SystemExit(f'helper ambiguity repair expected 1 target, got {text.count(old)}')
+          p.write_text(text.replace(old, new, 1), encoding='utf-8')
+          PY
+
       - name: Apply guarded patch
         run: python scripts/_stage16_5_4_apply.py
 
