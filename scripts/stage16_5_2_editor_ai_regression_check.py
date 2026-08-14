@@ -18,16 +18,16 @@ css = read("webapp/css/stage16-5-2-editor-canonical.css")
 api = read("bot/api.py")
 workflow = read(".github/workflows/nevo-regression.yml")
 
-require("const DZ_STAGE16_5_BUILD = '16.5.3'" in runtime, "runtime cache build is not 16.5.3")
+require("const DZ_STAGE16_5_BUILD = '16.5.4'" in runtime, "runtime cache build is not 16.5.4")
 require("stage16-5-2-editor-canonical.js" in runtime, "canonical editor is not loaded by runtime")
 require("data-dz-stage16-5-2-editor-loader" in runtime, "canonical editor loader identity is missing")
 require("stage16-5-2-editor-canonical.css" in runtime, "canonical editor CSS is not preloaded by runtime")
 require("data-dz-stage16-5-2-style" in runtime, "canonical editor CSS loader identity is missing")
 
-require("const BUILD = '16.5.2'" in editor, "canonical editor behavior build unexpectedly changed")
+require("const BUILD = '16.5.4'" in editor, "canonical editor behavior build is not 16.5.4")
 require("dzv-editor" in editor and "dzv-block" in editor, "canonical size/color editor is missing")
 require("picker.type = 'color'" in editor and "Например: Молочный" in editor, "admin-style custom color picker is missing")
-require("COMMON_COLORS" in editor and "COMMON_SIZES" in editor, "common size/color choices are missing")
+require("COMMON_COLORS" in editor and "SIZE_SCHEMES" in editor, "category-aware size/color choices are missing")
 require("Общий остаток" in editor, "technical no-size/no-color stock label is not normalized")
 require("[data-dz-legacy-inventory]" in editor, "legacy inventory awareness is missing")
 require("markLegacyDirty" in editor and "dzvLegacyDirty" in editor, "legacy edits are not fail-closed")
@@ -64,7 +64,7 @@ require("thinkingBudget" not in gemini, "legacy numeric thinkingBudget remains i
 require('"temperature"' not in gemini, "legacy temperature override remains in Gemini 3.6 request")
 require('"maxOutputTokens"' in gemini, "bounded Gemini output limit is missing")
 
-require("Stage 16.5.2/16.5.3 canonical editor regression" in workflow, "CI canonical editor regression step is missing")
+require("Stage 16.5.2–16.5.4 canonical editor regression" in workflow, "CI canonical editor regression step is missing")
 require("stage16-5-2-editor-canonical.js" in workflow, "CI JavaScript syntax check misses canonical editor")
 
 print("STAGE16_5_2_3_EDITOR_AI_REGRESSION_OK")

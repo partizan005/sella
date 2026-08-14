@@ -55,6 +55,8 @@
     let saveButton = null;
     let deleteButton = null;
     let discardOverlay = null;
+    let deleteConfirmOverlay = null;
+    let deleteConfirmResolve = null;
 
     function seller() { return window._currentSellerProfile || null; }
     function sellerId() { return seller() && seller().id != null ? String(seller().id) : ''; }
@@ -906,10 +908,46 @@
         }
     }
 
+    function closeDeleteConfirmation(result) {
+        if (!deleteConfirmOverlay) return;
+        deleteConfirmOverlay.classList.remove('is-open');
+        const resolve = deleteConfirmResolve;
+        deleteConfirmResolve = null;
+        window.setTimeout(() => { if (deleteConfirmOverlay && !deleteConfirmOverlay.classList.contains('is-open')) deleteConfirmOverlay.hidden = true; }, 180);
+        if (resolve) resolve(Boolean(result));
+    }
+
+    function ensureDeleteConfirmation() {
+        if (deleteConfirmOverlay && deleteConfirmOverlay.isConnected) return deleteConfirmOverlay;
+        const overlay = node('div', 'swp-delete-confirm-overlay'); overlay.hidden = true;
+        const sheet = node('section', 'swp-delete-confirm-sheet'); sheet.setAttribute('role', 'alertdialog'); sheet.setAttribute('aria-modal', 'true');
+        sheet.appendChild(node('h3', '', 'Удалить товар?'));
+        const message = node('p', ''); message.dataset.swpDeleteConfirmMessage = '1'; sheet.appendChild(message);
+        const actions = node('div', 'swp-delete-confirm-actions');
+        const cancel = node('button', 'swp-delete-confirm-cancel', 'Отмена');
+        const confirm = node('button', 'swp-delete-confirm-submit', 'Удалить товар');
+        cancel.type = confirm.type = 'button';
+        cancel.addEventListener('click', () => closeDeleteConfirmation(false));
+        confirm.addEventListener('click', () => closeDeleteConfirmation(true));
+        actions.append(cancel, confirm); sheet.appendChild(actions); overlay.appendChild(sheet);
+        overlay.addEventListener('click', event => { if (event.target === overlay) closeDeleteConfirmation(false); });
+        document.body.appendChild(overlay); deleteConfirmOverlay = overlay; return overlay;
+    }
+
+    function requestDeleteConfirmation(name) {
+        const overlay = ensureDeleteConfirmation();
+        const message = overlay.querySelector('[data-swp-delete-confirm-message]');
+        if (message) message.textContent = `«${name}» исчезнет из магазина. Это действие нельзя отменить.`;
+        overlay.hidden = false;
+        window.requestAnimationFrame(() => overlay.classList.add('is-open'));
+        haptic();
+        return new Promise(resolve => { deleteConfirmResolve = resolve; });
+    }
+
     async function deleteProduct() {
         if (!editorState || !editorState.product || deleteButton.disabled) return;
         const name = clean(editorState.product.name, 100) || 'этот товар';
-        if (!window.confirm('Удалить «' + name + '»? Это действие нельзя отменить.')) return;
+        if (!(await requestDeleteConfirmation(name))) return;
         deleteButton.disabled = true;
         saveButton.disabled = true;
         editorTone('Удаляем товар…', '');

@@ -1,0 +1,43 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def read(path): return (ROOT / path).read_text(encoding='utf-8')
+def need(condition, message):
+    if not condition: raise SystemExit('STAGE16_5_4_REGRESSION: ' + message)
+
+editor = read('webapp/js/stage16-5-2-editor-canonical.js')
+seller = read('webapp/js/stage16-5-seller-size-fit.js')
+buyer = read('webapp/js/stage16-5-buyer-size-fit.js')
+products = read('webapp/js/seller-workspace-products.js')
+runtime = read('webapp/js/runtime-stability.js')
+css = read('webapp/css/stage16-5-4-category-sizing.css')
+validator = read('bot/product_size_validation.py')
+server = read('bot/api_server.py')
+workflow = read('.github/workflows/nevo-regression.yml')
+
+need("const BUILD = '16.5.4'" in editor, 'canonical editor build')
+need('SIZE_SCHEMES' in editor and 'clothes_intl' in editor and 'clothes_ru' in editor and 'shoes_eu' in editor, 'size schemes')
+need("audience === 'kids'" in editor and "category === 'shoes'" in editor, 'category/audience filtering')
+need('COMMON_SIZES' not in editor, 'global mixed size list returned')
+need('sizingValidation' in editor and 'event.stopImmediatePropagation()' in editor, 'frontend fail-closed validation')
+need('dz:size-scheme-change' in editor, 'size scheme event')
+need("const BUILD = '16.5.4'" in seller and 'CLOTHES_RU_WOMEN' in seller and 'CLOTHES_RU_MEN' in seller, 'expanded charts')
+need('size_scheme' in seller and "automaticSizeChart(category, sizeValues, scheme, audience)" in seller, 'scheme persistence/chart routing')
+need("const BUILD = '16.5.4'" in buyer, 'buyer build')
+need("document.getElementById('dzProductSizeBehavior')?.remove()" in buyer, 'large buyer fit card not retired')
+need("config ? config.title : 'Таблица размеров'" in buyer and "chevron-right" in buyer, 'compact fit guide')
+need('window.confirm(' not in products, 'browser confirm still used')
+need('requestDeleteConfirmation' in products and 'swp-delete-confirm-overlay' in products, 'native destructive confirmation')
+need("DZ_STAGE16_5_BUILD = '16.5.4'" in runtime and 'stage16-5-4-category-sizing.css' in runtime, 'cache/preload')
+need('background-image: none !important' in css and '.seller-workspace-primary-action::before' in css, 'single plus owner')
+need('.dzv-editor { margin: 12px 0 16px !important; }' in css, 'variant vertical rhythm')
+need('.swp-delete-confirm-sheet' in css and 'color: #ff453a' in css, 'Telegram destructive sheet')
+need('validate_product_size_payload' in validator and 'INVALID_SIZE_SCHEME' in validator, 'server size validation')
+need("'clothes': {'clothes_intl', 'clothes_ru', 'custom'}" in validator, 'clothes schemes backend')
+need("'shoes': {'shoes_eu', 'custom'}" in validator, 'shoe schemes backend')
+need('product_size_validation_middleware' in server, 'middleware registration')
+need('Stage 16.5.4 category-aware sizing regression' in workflow, 'CI step')
+need('service_role' not in editor.lower() and 'supabase' not in editor.lower(), 'privileged frontend dependency')
+need('new MutationObserver' not in editor and 'setInterval(' not in editor, 'forbidden recurring DOM patching')
+print('STAGE16_5_4_CATEGORY_SIZING_REGRESSION_OK')

@@ -17,7 +17,7 @@ const css = read('webapp/css/stage16-5-size-fit.css');
 const marketplace = read('webapp/js/marketplace-app.js');
 const sellerProducts = read('webapp/js/seller-workspace-products.js');
 
-requireTrue(runtime.includes("const DZ_STAGE16_5_BUILD = '16.5.3'"), 'shared runtime must pin the Stage 16.5.3 cache-busted loader build');
+requireTrue(runtime.includes("const DZ_STAGE16_5_BUILD = '16.5.4'"), 'shared runtime must pin the Stage 16.5.4 cache-busted loader build');
 requireTrue(runtime.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must load globally');
 requireTrue(runtime.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must load with Stage 16.5');
 requireTrue(runtime.includes('stage16-5-buyer-size-fit.js'), 'buyer Stage 16.5 module must load globally');
@@ -30,6 +30,7 @@ requireTrue(seller.includes("['true_to_size','Размер в размер']"), 
 requireTrue(seller.includes("['large','Большемерит']"), 'seller must expose large sizing');
 requireTrue(seller.includes('extras.size_behavior'), 'seller mutation boundary must persist size_behavior in extra_fields');
 requireTrue(seller.includes('extras.size_chart'), 'seller mutation boundary must persist size_chart in extra_fields');
+requireTrue(seller.includes('extras.size_scheme'), 'seller mutation boundary must persist size_scheme in extra_fields');
 requireTrue(seller.includes('automaticSizeChart'), 'seller must build the automatic DZ size guide');
 requireTrue(seller.includes("source: 'dz_standard'"), 'automatic size guides must identify DZ as their source');
 requireTrue(seller.includes('chart.rows.length ? chart : null'), 'empty automatic charts must not be advertised to buyers');
@@ -73,7 +74,7 @@ requireTrue(!buyer.includes('/send-order'), 'buyer compatibility runtime must no
 
 requireTrue(buyer.includes('const source = extras(product).size_chart'), 'buyer size guide must come from the product record');
 requireTrue(buyer.includes("link.style.display = 'none'"), 'buyer must hide size guide when a product has no persisted size chart');
-requireTrue(buyer.includes("document.createTextNode('Подобрать размер')"), 'product CTA must say Подобрать размер');
+requireTrue(buyer.includes("config ? config.title : 'Таблица размеров'"), 'product size CTA must compactly expose fit or size table');
 requireTrue(buyer.includes("['Маломерит'"), 'buyer must explain small sizing');
 requireTrue(buyer.includes("['Размер в размер'"), 'buyer must explain true-to-size sizing');
 requireTrue(buyer.includes("['Большемерит'"), 'buyer must explain large sizing');
@@ -83,7 +84,7 @@ requireTrue(!buyer.includes("{ size: '36', val:"), 'buyer runtime itself must no
 requireTrue(marketplace.includes('const sourceKey = variant.stock_pool_id'), 'existing catalog stock display must keep physical-pool deduplication');
 requireTrue(marketplace.includes('getExactProductVariant(product, size, color)'), 'existing buyer availability must stay exact-variant based');
 
-requireTrue(css.includes('.dz-product-size-behavior'), 'buyer fit note must have canonical styling');
+requireTrue(css.includes('.dz-product-size-behavior'), 'buyer fit compatibility styling must remain available');
 requireTrue(css.includes('.dz-size-behavior-option.is-selected'), 'seller behavior selection must have canonical state styling');
 requireTrue(css.includes('.dz-size-chart-editor-table'), 'base Stage 16.5 size table styling must remain available for compatibility');
 requireTrue(css.includes('.dz-legacy-inventory'), 'legacy inventory migration must have a visible warning surface');
