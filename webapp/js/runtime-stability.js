@@ -10,6 +10,7 @@
     const startedAt = Date.now();
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
+    const DZ_STAGE16_5_BUILD = '16.5.0';
     let splashClosed = false;
     let bootPromise = null;
     let hardBootTimer = null;
@@ -54,6 +55,40 @@
         document.head.appendChild(script);
     }
 
+    function loadDzStage16_5() {
+        const pathname = String(window.location && window.location.pathname || '');
+        if (/\/(?:admin|superadmin)\.html$/i.test(pathname))
+            return;
+        if (!document.querySelector('link[data-dz-stage16-5-style-loader]')) {
+            const style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = './css/stage16-5-size-fit.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
+            style.dataset.dzStage16_5StyleLoader = DZ_STAGE16_5_BUILD;
+            document.head.appendChild(style);
+        }
+        if (!document.querySelector('script[data-dz-stage16-5-seller-loader]')) {
+            const sellerScript = document.createElement('script');
+            sellerScript.src = './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
+            sellerScript.async = false;
+            sellerScript.dataset.dzStage16_5SellerLoader = DZ_STAGE16_5_BUILD;
+            document.head.appendChild(sellerScript);
+        }
+        if (!document.querySelector('script[data-dz-stage16-5-editor-guard-loader]')) {
+            const dirtyGuardScript = document.createElement('script');
+            dirtyGuardScript.src = './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
+            dirtyGuardScript.async = false;
+            dirtyGuardScript.dataset.dzStage16_5EditorGuardLoader = DZ_STAGE16_5_BUILD;
+            document.head.appendChild(dirtyGuardScript);
+        }
+        if (!document.querySelector('script[data-dz-stage16-5-buyer-loader]')) {
+            const buyerScript = document.createElement('script');
+            buyerScript.src = './js/stage16-5-buyer-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
+            buyerScript.async = false;
+            buyerScript.dataset.dzStage16_5BuyerLoader = DZ_STAGE16_5_BUILD;
+            document.head.appendChild(buyerScript);
+        }
+    }
+
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
     }
@@ -61,6 +96,7 @@
     applyDzBootstrapBrand();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
+    loadDzStage16_5();
 
     function waitForDom() {
         if (document.readyState !== 'loading')

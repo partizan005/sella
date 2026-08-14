@@ -62,9 +62,13 @@ jobs:
           node --check webapp/js/stage16-2h-seller-ux.js
           node --check webapp/js/dz-brand-runtime.js
           node --check webapp/js/dz-early-launch-tariffs.js
+          node --check webapp/js/stage16-5-seller-size-fit.js
+          node --check webapp/js/stage16-5-editor-dirty-guard.js
+          node --check webapp/js/stage16-5-buyer-size-fit.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
           node --check scripts/stage16_2i_seller_ux_regression_check.js
+          node --check scripts/stage16_5_inventory_size_fit_regression_check.js
 
       - name: DZ brand cutover regression
         run: python scripts/dz_brand_cutover_regression_check.py
@@ -101,3 +105,6 @@ jobs:
 
       - name: Stage 16.2I.1 seller UI consolidation regression
         run: node scripts/stage16_2i_seller_ux_regression_check.js
+
+      - name: Stage 16.5 inventory and size fit regression
+        run: node scripts/stage16_5_inventory_size_fit_regression_check.js
