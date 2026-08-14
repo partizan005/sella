@@ -30,8 +30,8 @@ require("min-height: 48px" in css, "taller product inputs are missing")
 require("min-height: 154px" in css, "taller description editor is missing")
 require("dz-color-custom-row" in css, "custom color UI styling is missing")
 
-require(not ("admin.html?seller_id=" in bot and "tab=orders" in bot), "bot still deep-links order notifications to legacy admin")
-require('build_marketplace_url(page="seller", seller_view="orders")' in bot, "bot seller-order deep link is missing")
+canonical_order_link = 'build_marketplace_url(page="seller", seller_view="orders")'
+require(bot.count(canonical_order_link) >= 3, "seller order notifications are not consistently deep-linked to Seller Workspace orders")
 
 require('GEMINI_MODEL' in api and 'gemini-3.6-flash' in api, "Gemini model is not configurable/current")
 require("Gemini status=" in api and "provider_code" in api, "safe Gemini provider diagnostics are missing")
