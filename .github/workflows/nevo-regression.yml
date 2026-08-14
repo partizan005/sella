@@ -115,5 +115,5 @@ jobs:
       - name: Stage 16.5.1 product editor regression repair
         run: python scripts/stage16_5_1_product_editor_regression_check.py
 
-      - name: Stage 16.5.2 canonical editor and AI regression
+      - name: Stage 16.5.2/16.5.3 canonical editor regression
         run: python scripts/stage16_5_2_editor_ai_regression_check.py
