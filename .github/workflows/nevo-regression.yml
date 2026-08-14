@@ -37,6 +37,7 @@ jobs:
             bot/api_server.py \
             bot/control_plane.py \
             bot/seller_workspace.py \
+            bot/product_size_validation.py \
             bot/bot.py \
             bot/bot_service.py \
             bot/runtime_entrypoint.py \
@@ -47,7 +48,8 @@ jobs:
             scripts/payment_readiness_regression_check.py \
             scripts/stage16_payment_core_regression_check.py \
             scripts/stage16_5_1_product_editor_regression_check.py \
-            scripts/stage16_5_2_editor_ai_regression_check.py
+            scripts/stage16_5_2_editor_ai_regression_check.py \
+            scripts/stage16_5_4_category_sizing_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -115,5 +117,8 @@ jobs:
       - name: Stage 16.5.1 product editor regression repair
         run: python scripts/stage16_5_1_product_editor_regression_check.py
 
-      - name: Stage 16.5.2/16.5.3 canonical editor regression
+      - name: Stage 16.5.2–16.5.4 canonical editor regression
         run: python scripts/stage16_5_2_editor_ai_regression_check.py
+
+      - name: Stage 16.5.4 category-aware sizing regression
+        run: python scripts/stage16_5_4_category_sizing_regression_check.py
