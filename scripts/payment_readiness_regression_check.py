@@ -61,19 +61,28 @@ require("subscribe_" in bot_guard and "confirm_subscribe_" in bot_guard, "bot gu
 require("Plaтега" in bot_guard, "bot moderation flow must expose the temporary review code word")
 require("install_payment_readiness(bot_runtime)" in bot_entrypoint, "production bot entrypoint must install readiness boundary")
 
-require("const BUILD = '16.EL.3'" in early_launch, "Mini App moderation CTA build must be current")
+require("const BUILD = '16.EL.4'" in early_launch, "Mini App tariff build must include the in-app moderation entry")
 require("9 990 ₽" in early_launch and "19 990 ₽" in early_launch, "Mini App must show both seller prices directly")
 require("Оформить ${tariff.name}" in early_launch, "Mini App must expose an explicit checkout CTA per tariff")
-require("data-dz-tariff-checkout" in early_launch or "dataset.dzTariffCheckout" in early_launch, "Mini App must render an in-app checkout intent surface")
+require("dataset.dzTariffCheckout = '1'" in early_launch, "Mini App must render an in-app checkout intent surface")
 require("Сейчас списание не выполняется" in early_launch, "Mini App checkout intent must stay honest before provider launch")
+require("function handleInAppTariffEntry" in early_launch, "Mini App must intercept tariff navigation inside the app")
+require("[data-dz-compliance-link=\"tariffs\"]" in early_launch, "buyer tariff entry must be handled in-app")
+require("[data-dz-compliance-link=\"seller-tariffs\"]" in early_launch, "seller tariff entry must be handled in-app")
+require("event.stopImmediatePropagation()" in early_launch, "in-app tariff entry must stop the legacy external link handler")
+require("dataset.dzTariffSheet = BUILD" in early_launch, "Mini App must render a reusable tariff sheet")
+require("open: openTariffSheet" in early_launch and "close: closeTariffSheet" in early_launch, "tariff sheet must expose stable open/close entry points")
 require(".dz-seller-tariff-checkout-action" in tariff_css, "Mini App checkout CTA must have dedicated canonical styling")
 require(".dz-seller-tariff-checkout-panel" in tariff_css, "Mini App checkout intent panel must have dedicated canonical styling")
+require(".dz-tariff-sheet-backdrop" in tariff_css and ".dz-tariff-sheet {" in tariff_css, "in-app tariff sheet must have canonical overlay styles")
+require(":is(#sellerWorkspacePage, .dz-tariff-sheet)" in tariff_css, "seller and sheet tariffs must share one presentation owner")
 
 require('"/subscription-invoice"' in api_server, "legacy invoice route must remain explicitly guarded")
 require("SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED" in api_server, "legacy invoice route must remain fail closed")
 require("subscription-invoice" not in early_launch, "new Mini App CTA must not resurrect legacy invoices")
 require("openInvoice" not in early_launch, "new Mini App CTA must not resurrect Telegram invoice UI")
 require("Stars" not in early_launch and "СБП" not in early_launch and "Platega" not in early_launch, "Mini App CTA must remain provider-neutral before backend integration")
+require("new MutationObserver" not in early_launch and "setInterval(" not in early_launch, "tariff runtime must stay observer- and recurring-loop-free")
 
 for forbidden in ("X-MerchantId", "X-Secret", "app.platega.io"):
     require(
