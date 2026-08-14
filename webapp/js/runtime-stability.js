@@ -10,7 +10,7 @@
     const startedAt = Date.now();
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
-    const DZ_STAGE16_5_BUILD = '16.5.0';
+    const DZ_STAGE16_5_BUILD = '16.5.1';
     let splashClosed = false;
     let bootPromise = null;
     let hardBootTimer = null;
