@@ -1,0 +1,240 @@
+/* Stage 16.5 — DZ product size, fit and exact-SKU migration surfaces. */
+
+.dz-product-size-behavior {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 12px;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.dz-product-size-behavior-icon {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+}
+
+.dz-product-size-behavior-icon svg { width: 18px; height: 18px; }
+
+.dz-product-size-behavior-copy {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.dz-product-size-behavior-copy strong {
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.dz-product-size-behavior-copy small {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+#sizeGuideLink { white-space: nowrap; }
+
+#sizeGuideModalRows tr.is-selected td {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--text);
+    font-weight: 700;
+}
+
+#sizeGuideModalRows td,
+#sizeGuideModalHead th {
+    padding: 10px 9px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+#sizeGuideModalHead th:first-child,
+#sizeGuideModalRows td:first-child { text-align: left; }
+#sizeGuideModalHead th { font-weight: 650; }
+#sizeGuideModalRows td.is-size { color: var(--text); font-weight: 700; }
+
+.dz-size-fit-editor[hidden] { display: none !important; }
+
+.dz-size-fit-help {
+    margin: -3px 0 12px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.dz-size-fit-label {
+    margin: 12px 0 8px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.dz-size-chart-title { margin-top: 18px; }
+
+.dz-size-behavior-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.dz-size-behavior-option {
+    min-height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.dz-size-behavior-option.is-selected {
+    border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+}
+
+.dz-size-behavior-option:active { transform: scale(.985); }
+
+.dz-size-chart-empty {
+    padding: 13px;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-align: center;
+}
+
+.dz-size-chart-editor-table {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.dz-size-chart-editor-row {
+    display: grid;
+    grid-template-columns: minmax(58px, .7fr) repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 7px;
+    padding: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.dz-size-chart-editor-row:first-child { border-top: 0; }
+
+.dz-size-chart-editor-row.is-head {
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--surface2) 55%, var(--surface));
+}
+
+.dz-size-chart-editor-row.is-shoes {
+    grid-template-columns: minmax(72px, 1fr) minmax(120px, 1.6fr);
+}
+
+.dz-size-chart-editor-row > strong {
+    min-width: 0;
+    color: var(--text);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dz-size-chart-input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 7px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    outline: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+    text-align: center;
+}
+
+.dz-size-chart-input:focus {
+    border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.dz-legacy-inventory {
+    margin: 11px 0 13px;
+    padding: 13px;
+    border: 1px solid color-mix(in srgb, #ff9f0a 40%, var(--border));
+    border-radius: 16px;
+    background: color-mix(in srgb, #ff9f0a 8%, var(--surface));
+}
+
+.dz-legacy-inventory > strong {
+    display: block;
+    color: var(--text);
+    font-size: 13px;
+}
+
+.dz-legacy-inventory > p {
+    margin: 5px 0 10px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.dz-legacy-inventory-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dz-legacy-inventory-chips span {
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.dz-legacy-inventory-status {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border);
+    color: #ff9f0a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.dz-legacy-inventory-status.is-ok { color: #34c759; }
+
+.cart-item[data-shared-stock-pool="1"] .cart-item-qty {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+@media (max-width: 380px) {
+    .dz-size-chart-editor-row {
+        grid-template-columns: minmax(48px, .7fr) repeat(3, minmax(0, 1fr));
+        gap: 5px;
+        padding: 7px 6px;
+    }
+    .dz-size-chart-editor-row.is-shoes {
+        grid-template-columns: minmax(64px, 1fr) minmax(110px, 1.5fr);
+    }
+    .dz-size-chart-input { padding: 0 4px; font-size: 10px; }
+}
