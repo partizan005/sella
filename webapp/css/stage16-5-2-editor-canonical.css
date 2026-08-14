@@ -1,12 +1,14 @@
-/* Stage 16.5.2 — canonical Telegram-native Seller Product Editor presentation. */
+/* Stage 16.5.3 — canonical Telegram-native Seller Product Editor presentation. */
 
 .swp-editor-sheet {
-    --dzv-separator: var(--border, rgba(60,60,67,.16));
-    --dzv-surface: var(--surface, #fff);
-    --dzv-fill: var(--surface2, #f2f2f7);
-    --dzv-text: var(--text, #111);
-    --dzv-muted: var(--text-secondary, #8e8e93);
-    --dzv-accent: var(--accent, #007aff);
+    --dzv-separator: var(--nevo-system-line, var(--border, rgba(60,60,67,.16)));
+    --dzv-surface: var(--nevo-system-surface, var(--surface, #fff));
+    --dzv-fill: var(--nevo-system-surface-2, var(--surface-2, #f2f2f7));
+    --dzv-text: var(--nevo-system-text, var(--text, #111));
+    --dzv-muted: var(--nevo-system-text-2, var(--text-secondary, #8e8e93));
+    --dzv-accent: var(--nevo-system-blue, var(--accent, #007aff));
+    --dzv-green: var(--nevo-system-green, #34c759);
+    --dzv-red: var(--nevo-system-red, #ff3b30);
 }
 
 /* One visible owner for variants. Compatibility decorators can remain loaded
@@ -199,20 +201,20 @@
 
 .swp-editor-sheet .dzv-choice.is-selected {
     color: var(--dzv-accent);
-    background: color-mix(in srgb, var(--dzv-accent) 10%, var(--dzv-fill));
+    background: color-mix(in srgb, var(--dzv-accent) 13%, var(--dzv-fill));
 }
 
 .swp-editor-sheet .dzv-check,
 .swp-editor-sheet .dzv-remove {
     color: currentColor;
-    opacity: .72;
+    opacity: .78;
 }
 
 .swp-editor-sheet .dzv-color-dot {
     width: 16px;
     height: 16px;
     flex: 0 0 auto;
-    border: .5px solid rgba(60,60,67,.28);
+    border: .5px solid rgba(118,118,128,.42);
     border-radius: 50%;
     background: var(--dzv-color, #c7c7cc);
 }
@@ -241,6 +243,11 @@
     background: transparent;
     color: var(--dzv-text);
     font: 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+
+.swp-editor-sheet .dzv-custom-text::placeholder {
+    color: var(--dzv-muted);
+    opacity: 1;
 }
 
 .swp-editor-sheet .dzv-color-picker {
@@ -385,14 +392,37 @@
     background: var(--dzv-surface) !important;
 }
 
-/* Publication is one Telegram row. */
+/* Publication is one Telegram row. Checked state must stay visibly green in dark mode. */
 .swp-editor-sheet .swp-switch-row {
     border-radius: 18px !important;
 }
 
-/* Delete is a destructive settings row. Save remains the single large CTA. */
+.swp-editor-sheet .swp-switch-row input[type="checkbox"]:not(:checked) {
+    background: #e9e9ea !important;
+}
+
+.swp-editor-sheet .swp-switch-row input[type="checkbox"]:checked {
+    background: var(--dzv-green) !important;
+}
+
+html[data-nevo-theme="dark"] .swp-editor-sheet .swp-switch-row input[type="checkbox"]:not(:checked),
+body.theme-dark-premium .swp-editor-sheet .swp-switch-row input[type="checkbox"]:not(:checked) {
+    background: #39393d !important;
+}
+
+html[data-nevo-theme="dark"] .swp-editor-sheet .swp-switch-row input[type="checkbox"]:checked,
+body.theme-dark-premium .swp-editor-sheet .swp-switch-row input[type="checkbox"]:checked {
+    background: var(--dzv-green) !important;
+}
+
+/* Delete is a neutral Telegram destructive settings row. Save is the only large CTA. */
 .swp-editor-sheet .swp-danger-zone {
-    margin-bottom: 14px !important;
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 .swp-editor-sheet .swp-danger-zone .swp-section-title,
@@ -400,19 +430,33 @@
     display: none !important;
 }
 
-.swp-editor-sheet .swp-delete-button {
+.swp-editor-sheet .swp-danger-zone .swp-delete-button {
     width: 100% !important;
+    height: 52px !important;
     min-height: 52px !important;
+    max-height: 52px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     margin: 0 !important;
     padding: 0 16px !important;
     border: 0 !important;
     border-radius: 18px !important;
     background: var(--dzv-surface) !important;
-    color: #ff3b30 !important;
+    background-image: none !important;
+    color: var(--dzv-red) !important;
     box-shadow: none !important;
     font-size: 16px !important;
+    line-height: 1 !important;
     font-weight: 500 !important;
     text-align: center !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.swp-editor-sheet .swp-danger-zone .swp-delete-button:active {
+    background: var(--dzv-fill) !important;
 }
 
 .swp-editor-sheet .swp-editor-footer {
