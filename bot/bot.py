@@ -500,10 +500,7 @@ def _order_status_kind(status_value):
 
 
 def _order_status_reply_markup(order_id, seller_id, delivery_method, status_value):
-	admin_url = (
-		f"https://sella-chi.vercel.app/admin.html?"
-		f"seller_id={seller_id}&tab=orders"
-	)
+	admin_url = build_marketplace_url(page="seller", seller_view="orders")
 	open_admin_row = [
 		nevo_button(
 			text="Открыть заказы",
@@ -2249,7 +2246,7 @@ async def update_order_status(callback: CallbackQuery):
 
 	# Меняем клавиатуру по типу получения.
 	delivery_method = (order_data.get("delivery_method") or "") if order_res.data else ""
-	admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}&tab=orders"
+	admin_url = build_marketplace_url(page="seller", seller_view="orders")
 	open_admin_row = [nevo_button(text="Открыть заказы", web_app=WebAppInfo(url=admin_url))]
 	cancel_row = [nevo_button(text="Отменить", callback_data=f"order_status_{order_id}_cancelled")]
 
@@ -2433,7 +2430,7 @@ async def my_orders(message: Message):
 				"on_delivery": "💵 При получении",
 				"ask_seller":  "❓ Уточнить у продавца",
 			}.get(payment_method, "—")
-			admin_url = f"https://sella-chi.vercel.app/admin.html?seller_id={seller['id']}&tab=orders"
+			admin_url = build_marketplace_url(page="seller", seller_view="orders")
 			open_admin_row = [nevo_button(text="Открыть заказы", web_app=WebAppInfo(url=admin_url))]
 			cancel_row = [nevo_button(text="Отменить", callback_data=f"order_status_{order['id']}_cancelled")]
 

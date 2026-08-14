@@ -45,7 +45,8 @@ jobs:
             bot/dz_payment_readiness.py \
             scripts/dz_brand_cutover_regression_check.py \
             scripts/payment_readiness_regression_check.py \
-            scripts/stage16_payment_core_regression_check.py
+            scripts/stage16_payment_core_regression_check.py \
+            scripts/stage16_5_1_product_editor_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -108,3 +109,6 @@ jobs:
 
       - name: Stage 16.5 inventory and size fit regression
         run: node scripts/stage16_5_inventory_size_fit_regression_check.js
+
+      - name: Stage 16.5.1 product editor regression repair
+        run: python scripts/stage16_5_1_product_editor_regression_check.py
