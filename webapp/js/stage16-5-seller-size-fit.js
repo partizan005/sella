@@ -445,19 +445,14 @@
         const has = value => selected.some(item => same(item, value));
         const sync = () => {
             input.value = selected.join(',');
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
             const legacy = overlay.querySelector('[data-dz-legacy-inventory]');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
             if (legacy) {
                 legacy.dataset.dzLegacyPrepared = '0';
                 if (activeMigration) activeMigration.prepared = false;
                 updateMigrationStatus();
             } else {
-                const inventory = Array.from(overlay.querySelectorAll('.swp-section')).find(section =>
-                    clean(section.querySelector('.swp-section-title')?.textContent, 100) === 'Размеры, цвета и остатки');
-                const rebuild = Array.from(inventory?.querySelectorAll('button') || []).find(button =>
-                    clean(button.textContent, 120).startsWith('Перестроить варианты'));
-                rebuild?.click();
+                input.dispatchEvent(new Event('change', { bubbles: true }));
             }
             render();
         };
