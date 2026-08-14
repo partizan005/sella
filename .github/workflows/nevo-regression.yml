@@ -63,6 +63,7 @@ jobs:
           node --check webapp/js/dz-brand-runtime.js
           node --check webapp/js/dz-early-launch-tariffs.js
           node --check webapp/js/stage16-5-seller-size-fit.js
+          node --check webapp/js/stage16-5-editor-dirty-guard.js
           node --check webapp/js/stage16-5-buyer-size-fit.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
