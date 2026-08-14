@@ -73,10 +73,14 @@ def main() -> None:
     require("mainMiniAppUrl(`shop_${value}`)" in dz_runtime, "copied shop links must use DZ Main Mini App")
 
     early_launch = text(WEBAPP / "js" / "dz-early-launch-tariffs.js")
-    require("const BUILD = '16.EL.2'" in early_launch, "early-launch tariff build must advance for cache-safe polish")
+    require("const BUILD = '16.EL.3'" in early_launch, "early-launch tariff build must advance for moderation CTA")
     require("9 990 ₽" in early_launch, "Business public early-launch price must remain visible")
     require("19 990 ₽" in early_launch, "Pro public early-launch price must remain visible")
-    require("Оплата подключается" in early_launch, "seller UI must explain checkout readiness")
+    require("Оплата подключается" not in early_launch, "obsolete passive payment status must be replaced by checkout intent")
+    require("Платёжный модуль подключается" in early_launch, "seller UI must explain checkout readiness")
+    require("Оформить ${tariff.name}" in early_launch, "each seller tariff must expose an explicit checkout CTA")
+    require("dataset.dzTariffCheckout = '1'" in early_launch, "checkout intent must render inside the Mini App")
+    require("Сейчас списание не выполняется" in early_launch, "checkout intent must not imply live charging before provider launch")
     require("До 30 активных товаров" in early_launch, "Business product limit detail must stay visible")
     require("варианты SKU и точные остатки" in early_launch, "Business SKU inventory detail must stay visible")
     require("Управление заказами и статусами" in early_launch, "Business order workflow detail must stay visible")
@@ -106,6 +110,8 @@ def main() -> None:
     require(".dz-seller-tariff-features" in tariff_css, "tariff feature list styles must exist")
     require(".dz-seller-tariff-details-subhead" in tariff_css, "Pro additional-capabilities heading must be styled")
     require(".dz-seller-tariff-hint[hidden]" in tariff_css, "expanded-state hint hiding must be enforced")
+    require("button.dz-seller-tariff-checkout-action" in tariff_css, "checkout CTA must override the broad readiness button rule")
+    require(".dz-seller-tariff-checkout-panel" in tariff_css, "checkout intent panel must have canonical styles")
 
     print("DZ_BRAND_CUTOVER_REGRESSION_OK")
 
