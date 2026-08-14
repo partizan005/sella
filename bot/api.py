@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.2"
+API_VERSION = "3C.20.3"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -5124,9 +5124,8 @@ async def generate_description(request):
                         ]
                     }],
                     "generationConfig": {
-                        "temperature": 0.5 if attempt == 0 else 0.35,
                         "maxOutputTokens": 400,
-                        "thinkingConfig": {"thinkingBudget": 0},
+                        "thinkingConfig": {"thinkingLevel": "low"},
                     },
                 }
 
