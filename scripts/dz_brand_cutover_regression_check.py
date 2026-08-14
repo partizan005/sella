@@ -73,6 +73,7 @@ def main() -> None:
     require("mainMiniAppUrl(`shop_${value}`)" in dz_runtime, "copied shop links must use DZ Main Mini App")
 
     early_launch = text(WEBAPP / "js" / "dz-early-launch-tariffs.js")
+    require("const BUILD = '16.EL.2'" in early_launch, "early-launch tariff build must advance for cache-safe polish")
     require("9 990 ₽" in early_launch, "Business public early-launch price must remain visible")
     require("19 990 ₽" in early_launch, "Pro public early-launch price must remain visible")
     require("Оплата подключается" in early_launch, "seller UI must explain checkout readiness")
@@ -82,9 +83,14 @@ def main() -> None:
     require("Доставка и самовывоз" in early_launch, "Business fulfillment detail must stay visible")
     require("Базовая аналитика магазина" in early_launch, "Business analytics detail must stay visible")
     require("Публичная витрина и ссылка на магазин" in early_launch, "Business storefront detail must stay visible")
-    require("Каталог без лимита по тарифу" in early_launch, "Pro tariff limit detail must stay visible")
+    require("Без лимита товаров по тарифу" in early_launch, "Pro product limit wording must stay clear")
+    require("Дополнительно в ${selected.name}" in early_launch, "Pro extra capability hierarchy must remain")
     require("AI-помощник для подготовки описаний товаров" in early_launch, "Pro AI detail must stay visible")
-    require("0% комиссии DZ с суммы заказов" in early_launch, "zero marketplace commission must stay explicit")
+    require("0% комиссии DZ с продаж" in early_launch, "zero marketplace commission wording must stay explicit")
+    require("Каталог без лимита по тарифу" not in early_launch, "obsolete Pro catalog wording must stay removed")
+    require("с суммы заказов" not in early_launch, "obsolete commission wording must stay removed")
+    require("head.appendChild(node('span', '', selected.price))" not in early_launch, "expanded card must not repeat the price")
+    require("hint.hidden = Boolean(selected)" in early_launch, "instruction hint must hide while a tariff is expanded")
     require("dz-tariff-details.css" in early_launch, "tariff detail stylesheet must be loaded")
     require("subscription-invoice" not in early_launch, "early-launch tariff surface must not create invoices")
     require("openInvoice" not in early_launch, "early-launch tariff surface must not open payment UI")
@@ -98,6 +104,8 @@ def main() -> None:
     tariff_css = text(WEBAPP / "css" / "dz-tariff-details.css")
     require(".dz-seller-tariff-details" in tariff_css, "expanded tariff details must have canonical styles")
     require(".dz-seller-tariff-features" in tariff_css, "tariff feature list styles must exist")
+    require(".dz-seller-tariff-details-subhead" in tariff_css, "Pro additional-capabilities heading must be styled")
+    require(".dz-seller-tariff-hint[hidden]" in tariff_css, "expanded-state hint hiding must be enforced")
 
     print("DZ_BRAND_CUTOVER_REGRESSION_OK")
 

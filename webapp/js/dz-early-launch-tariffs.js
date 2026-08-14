@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.1';
+  const BUILD = '16.EL.2';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
@@ -19,19 +19,21 @@
         'Доставка и самовывоз',
         'Базовая аналитика магазина',
         'Публичная витрина и ссылка на магазин',
-        '0% комиссии DZ с суммы заказов'
-      ])
+        '0% комиссии DZ с продаж'
+      ]),
+      extraFeatures: Object.freeze([])
     },
     {
       key: 'pro',
       name: 'Pro',
       price: '19 990 ₽',
-      details: '30 дней · без лимита по тарифу · AI · всё из Business · 0% комиссии',
+      details: '30 дней · без лимита товаров · AI · всё из Business · 0% комиссии',
       features: Object.freeze([
-        'Всё из Business',
-        'Каталог без лимита по тарифу',
-        'AI-помощник для подготовки описаний товаров',
-        '0% комиссии DZ с суммы заказов'
+        'Всё из Business'
+      ]),
+      extraFeatures: Object.freeze([
+        'Без лимита товаров по тарифу',
+        'AI-помощник для подготовки описаний товаров'
       ])
     }
   ]);
@@ -58,9 +60,16 @@
     return TARIFFS.find(tariff => tariff.key === key) || null;
   }
 
+  function appendFeatureList(container, features) {
+    const list = node('ul', 'dz-seller-tariff-features');
+    features.forEach(feature => list.appendChild(node('li', '', feature)));
+    container.appendChild(list);
+  }
+
   function renderSelection(section) {
     if (!section) return;
     const detail = section.querySelector('[data-dz-tariff-details]');
+    const hint = section.querySelector('.dz-seller-tariff-hint');
     const selected = tariffByKey(selectedTariff);
 
     section.querySelectorAll('[data-dz-tariff-card]').forEach(card => {
@@ -71,6 +80,7 @@
       if (more) more.textContent = active ? 'Скрыть' : 'Подробнее';
     });
 
+    if (hint) hint.hidden = Boolean(selected);
     if (!detail) return;
     detail.replaceChildren();
     if (!selected) {
@@ -81,12 +91,14 @@
     detail.hidden = false;
     const head = node('div', 'dz-seller-tariff-details-head');
     head.appendChild(node('strong', '', `Что входит в ${selected.name}`));
-    head.appendChild(node('span', '', selected.price));
     detail.appendChild(head);
 
-    const list = node('ul', 'dz-seller-tariff-features');
-    selected.features.forEach(feature => list.appendChild(node('li', '', feature)));
-    detail.appendChild(list);
+    appendFeatureList(detail, selected.features);
+
+    if (selected.extraFeatures.length) {
+      detail.appendChild(node('div', 'dz-seller-tariff-details-subhead', `Дополнительно в ${selected.name}`));
+      appendFeatureList(detail, selected.extraFeatures);
+    }
   }
 
   function toggleTariff(section, key) {

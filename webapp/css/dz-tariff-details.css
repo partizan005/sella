@@ -41,6 +41,10 @@
     margin-top: 10px !important;
 }
 
+#sellerWorkspacePage .dz-seller-tariff-hint[hidden] {
+    display: none !important;
+}
+
 #sellerWorkspacePage .dz-seller-tariff-details {
     margin-top: 10px;
     padding: 15px 16px;
@@ -54,10 +58,6 @@
 }
 
 #sellerWorkspacePage .dz-seller-tariff-details-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
     margin-bottom: 12px;
 }
 
@@ -68,11 +68,12 @@
     font-size: 16px;
 }
 
-#sellerWorkspacePage .dz-seller-tariff-details-head span {
-    flex: 0 0 auto;
-    color: var(--accent);
-    font-size: 15px;
-    font-weight: 800;
+#sellerWorkspacePage .dz-seller-tariff-details-subhead {
+    margin: 15px 0 9px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .01em;
 }
 
 #sellerWorkspacePage .dz-seller-tariff-features {
