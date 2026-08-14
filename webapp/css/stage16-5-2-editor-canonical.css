@@ -1,0 +1,442 @@
+/* Stage 16.5.2 — canonical Telegram-native Seller Product Editor presentation. */
+
+.swp-editor-sheet {
+    --dzv-separator: var(--border, rgba(60,60,67,.16));
+    --dzv-surface: var(--surface, #fff);
+    --dzv-fill: var(--surface2, #f2f2f7);
+    --dzv-text: var(--text, #111);
+    --dzv-muted: var(--text-secondary, #8e8e93);
+    --dzv-accent: var(--accent, #007aff);
+}
+
+/* One visible owner for variants. Compatibility decorators can remain loaded
+ * but must never compete for the same Seller Editor surface. */
+.swp-editor-sheet .swe-variant-editor,
+.swp-editor-sheet .s2g-fast-select,
+.swp-editor-sheet .s2h-custom-values,
+.swp-editor-sheet [data-dz-color-editor],
+.swp-editor-sheet .dzv-source-field {
+    display: none !important;
+}
+
+/* Telegram grouped-list hierarchy: one surface, separators, no pill-in-card. */
+.swp-editor-sheet .swp-section {
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.swp-editor-sheet .swp-section-title {
+    margin: 0 0 8px !important;
+    padding: 0 12px !important;
+    background: transparent !important;
+    color: var(--dzv-muted) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+}
+
+.swp-editor-sheet .swp-grid,
+.swp-editor-sheet .swe-characteristics,
+.swp-editor-sheet .swp-variant-grid,
+.swp-editor-sheet .swp-switch-row {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: var(--dzv-surface) !important;
+}
+
+.swp-editor-sheet .swp-grid,
+.swp-editor-sheet .swe-characteristics,
+.swp-editor-sheet .swp-variant-grid {
+    overflow: hidden !important;
+    border-radius: 18px !important;
+}
+
+.swp-editor-sheet .swp-grid > .swp-field,
+.swp-editor-sheet .swe-characteristic-row {
+    position: relative;
+    min-height: 58px !important;
+    padding: 8px 14px !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.swp-editor-sheet .swp-grid > .swp-field:not(:last-child)::after,
+.swp-editor-sheet .swe-characteristic-row:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 0;
+    bottom: 0;
+    height: .5px;
+    background: var(--dzv-separator);
+}
+
+.swp-editor-sheet .swp-field > span,
+.swp-editor-sheet .swe-characteristic-row > span {
+    color: var(--dzv-text) !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+}
+
+.swp-editor-sheet .swp-grid .swp-input,
+.swp-editor-sheet .swp-grid .swp-select,
+.swp-editor-sheet .swe-characteristic-input {
+    min-height: 44px !important;
+    padding: 8px 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    color: var(--dzv-text) !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+}
+
+.swp-editor-sheet .swp-grid .swp-input:focus,
+.swp-editor-sheet .swp-grid .swp-select:focus,
+.swp-editor-sheet .swe-characteristic-input:focus {
+    box-shadow: none !important;
+}
+
+.swp-editor-sheet .swp-textarea {
+    min-height: 154px !important;
+    padding: 15px 16px !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: var(--dzv-surface) !important;
+    color: var(--dzv-text) !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    line-height: 1.45 !important;
+}
+
+.swp-editor-sheet .s2h-section-intro,
+.swp-editor-sheet .dz-size-fit-help {
+    margin: 0 12px 10px !important;
+    color: var(--dzv-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.38 !important;
+}
+
+/* Canonical sizes / colors editor. */
+.swp-editor-sheet .dzv-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0 0 14px;
+}
+
+.swp-editor-sheet .dzv-block {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: var(--dzv-surface);
+}
+
+.swp-editor-sheet .dzv-title {
+    padding: 13px 14px 2px;
+    color: var(--dzv-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.swp-editor-sheet .dzv-help {
+    padding: 0 14px 11px;
+    color: var(--dzv-muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.swp-editor-sheet .dzv-selected,
+.swp-editor-sheet .dzv-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 0 14px 11px;
+}
+
+.swp-editor-sheet .dzv-selected {
+    padding-top: 2px;
+    border-bottom: .5px solid var(--dzv-separator);
+}
+
+.swp-editor-sheet .dzv-empty {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--dzv-muted);
+    font-size: 14px;
+}
+
+.swp-editor-sheet .dzv-selected-chip,
+.swp-editor-sheet .dzv-choice {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border: 0;
+    border-radius: 11px;
+    font: 500 14px/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.swp-editor-sheet .dzv-selected-chip {
+    background: color-mix(in srgb, var(--dzv-accent) 12%, transparent);
+    color: var(--dzv-accent);
+}
+
+.swp-editor-sheet .dzv-choice {
+    background: var(--dzv-fill);
+    color: var(--dzv-text);
+}
+
+.swp-editor-sheet .dzv-choice.is-selected {
+    color: var(--dzv-accent);
+    background: color-mix(in srgb, var(--dzv-accent) 10%, var(--dzv-fill));
+}
+
+.swp-editor-sheet .dzv-check,
+.swp-editor-sheet .dzv-remove {
+    color: currentColor;
+    opacity: .72;
+}
+
+.swp-editor-sheet .dzv-color-dot {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    border: .5px solid rgba(60,60,67,.28);
+    border-radius: 50%;
+    background: var(--dzv-color, #c7c7cc);
+}
+
+.swp-editor-sheet .dzv-custom {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 58px;
+    padding: 7px 14px;
+    border-top: .5px solid var(--dzv-separator);
+}
+
+.swp-editor-sheet [data-dzv-kind="color"] .dzv-custom {
+    grid-template-columns: minmax(0,1fr) 42px auto;
+}
+
+.swp-editor-sheet .dzv-custom-text {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--dzv-text);
+    font: 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+
+.swp-editor-sheet .dzv-color-picker {
+    width: 38px;
+    height: 38px;
+    padding: 4px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--dzv-fill);
+}
+
+.swp-editor-sheet .dzv-add {
+    min-height: 38px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--dzv-accent);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Stock is a Telegram group, not one large gray card. */
+.swp-editor-sheet .swp-variant-grid {
+    padding: 0 !important;
+}
+
+.swp-editor-sheet .swp-variant-row {
+    position: relative;
+    min-height: 58px !important;
+    padding: 8px 14px !important;
+    background: transparent !important;
+}
+
+.swp-editor-sheet .swp-variant-row + .swp-variant-row::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 0;
+    top: 0;
+    height: .5px;
+    background: var(--dzv-separator);
+}
+
+.swp-editor-sheet .swp-variant-row > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--dzv-text) !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+}
+
+.swp-editor-sheet .swe-stock-step,
+.swp-editor-sheet .swe-stock-input {
+    border: 0 !important;
+    background: var(--dzv-fill) !important;
+    box-shadow: none !important;
+}
+
+.swp-editor-sheet .swe-stock-step {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+    color: var(--dzv-accent) !important;
+}
+
+.swp-editor-sheet .swe-stock-input {
+    width: 52px !important;
+    min-width: 52px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+    color: var(--dzv-text) !important;
+}
+
+.swp-editor-sheet .swp-variant-summary,
+.swp-editor-sheet .s2g-stock-heading,
+.swp-editor-sheet .s2g-stock-help {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+}
+
+/* "Как идёт размер" is a Telegram settings group, not overflowing tabs. */
+.swp-editor-sheet .dz-size-behavior-options {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    border-radius: 18px !important;
+    background: var(--dzv-surface) !important;
+}
+
+.swp-editor-sheet .dz-size-behavior-option {
+    position: relative;
+    width: 100% !important;
+    min-height: 52px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex: none !important;
+    padding: 0 46px 0 14px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--dzv-text) !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    text-align: left !important;
+}
+
+.swp-editor-sheet .dz-size-behavior-option:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 0;
+    bottom: 0;
+    height: .5px;
+    background: var(--dzv-separator);
+}
+
+.swp-editor-sheet .dz-size-behavior-option.is-selected {
+    background: transparent !important;
+    color: var(--dzv-text) !important;
+    font-weight: 500 !important;
+}
+
+.swp-editor-sheet .dz-size-behavior-option.is-selected::before {
+    content: '✓';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--dzv-accent);
+    font-size: 19px;
+    font-weight: 650;
+}
+
+.swp-editor-sheet .dz-auto-size-chart {
+    border-radius: 18px !important;
+    background: var(--dzv-surface) !important;
+}
+
+/* Publication is one Telegram row. */
+.swp-editor-sheet .swp-switch-row {
+    border-radius: 18px !important;
+}
+
+/* Delete is a destructive settings row. Save remains the single large CTA. */
+.swp-editor-sheet .swp-danger-zone {
+    margin-bottom: 14px !important;
+}
+
+.swp-editor-sheet .swp-danger-zone .swp-section-title,
+.swp-editor-sheet .swp-danger-copy {
+    display: none !important;
+}
+
+.swp-editor-sheet .swp-delete-button {
+    width: 100% !important;
+    min-height: 52px !important;
+    margin: 0 !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    background: var(--dzv-surface) !important;
+    color: #ff3b30 !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    font-weight: 500 !important;
+    text-align: center !important;
+}
+
+.swp-editor-sheet .swp-editor-footer {
+    background: color-mix(in srgb, var(--dzv-surface) 94%, transparent) !important;
+    border-top: .5px solid var(--dzv-separator) !important;
+}
+
+.swp-editor-sheet .swp-save-button {
+    min-height: 52px !important;
+    border-radius: 16px !important;
+    font-size: 17px !important;
+    font-weight: 650 !important;
+}
+
+@media (max-width: 370px) {
+    .swp-editor-sheet .dzv-selected,
+    .swp-editor-sheet .dzv-choices {
+        padding-inline: 12px;
+    }
+    .swp-editor-sheet [data-dzv-kind="color"] .dzv-custom {
+        grid-template-columns: minmax(0,1fr) 40px;
+    }
+    .swp-editor-sheet [data-dzv-kind="color"] .dzv-add {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+    }
+}
