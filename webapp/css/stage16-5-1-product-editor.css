@@ -1,0 +1,331 @@
+/* Stage 16.5.1 — Telegram-native seller product editor repair. */
+
+.swp-editor-sheet {
+    --dz-editor-group-radius: 18px;
+    --dz-editor-control-radius: 14px;
+}
+
+.swp-editor-sheet .swp-editor-scroll {
+    padding: 12px 16px 132px !important;
+}
+
+.swp-editor-sheet .swp-section {
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.swp-editor-sheet .swp-section-title {
+    margin: 0 0 8px !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--text-secondary, #8e8e93) !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    font-weight: 650 !important;
+}
+
+.swp-editor-sheet .swp-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    overflow: hidden;
+    border: 0 !important;
+    border-radius: var(--dz-editor-group-radius) !important;
+    background: var(--surface, #fff) !important;
+}
+
+.swp-editor-sheet .swp-grid > .swp-field {
+    min-height: 60px;
+    display: grid !important;
+    grid-template-columns: minmax(116px, .82fr) minmax(0, 1.18fr) !important;
+    align-items: center;
+    gap: 12px !important;
+    padding: 8px 14px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border, rgba(60,60,67,.16)) !important;
+    background: transparent !important;
+}
+
+.swp-editor-sheet .swp-grid > .swp-field:last-child {
+    border-bottom: 0 !important;
+}
+
+.swp-editor-sheet .swp-field > span {
+    color: var(--text, #111) !important;
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+    font-weight: 500 !important;
+}
+
+.swp-editor-sheet .swp-input,
+.swp-editor-sheet .swp-select {
+    min-height: 48px !important;
+    padding: 10px 14px !important;
+    border: 0 !important;
+    border-radius: var(--dz-editor-control-radius) !important;
+    background: var(--surface2, #f2f2f7) !important;
+    color: var(--text, #111) !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    box-shadow: none !important;
+}
+
+.swp-editor-sheet .swp-textarea {
+    min-height: 154px !important;
+    padding: 16px !important;
+    border: 0 !important;
+    border-radius: var(--dz-editor-group-radius) !important;
+    background: var(--surface, #fff) !important;
+    color: var(--text, #111) !important;
+    font-size: 16px !important;
+    line-height: 1.45 !important;
+    box-shadow: none !important;
+    resize: vertical;
+}
+
+.swp-editor-sheet .swp-input:focus,
+.swp-editor-sheet .swp-select:focus,
+.swp-editor-sheet .swp-textarea:focus,
+.swp-editor-sheet .dz-color-custom-input:focus {
+    outline: 0 !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #007aff) 18%, transparent) !important;
+}
+
+.swp-editor-sheet .swp-upload-button,
+.swp-editor-sheet .swp-ai-button,
+.swp-editor-sheet .swp-secondary-button {
+    min-height: 50px !important;
+    border: 0 !important;
+    border-radius: var(--dz-editor-control-radius) !important;
+    background: var(--surface, #fff) !important;
+    font-size: 15px !important;
+}
+
+.swp-editor-sheet .swp-media-list,
+.swp-editor-sheet .swp-variant-grid {
+    padding: 10px;
+    border-radius: var(--dz-editor-group-radius);
+    background: var(--surface, #fff);
+}
+
+.swp-editor-sheet .swp-variant-summary {
+    margin: 0 12px 8px !important;
+    font-size: 12px !important;
+}
+
+.swp-editor-sheet .swp-switch-row {
+    min-height: 58px;
+    padding: 0 14px !important;
+    border-color: var(--border, rgba(60,60,67,.16)) !important;
+    background: var(--surface, #fff);
+}
+
+.swp-editor-sheet .dz-size-fit-editor {
+    margin-bottom: 22px !important;
+}
+
+.swp-editor-sheet .dz-size-fit-help {
+    margin: 0 12px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+}
+
+.swp-editor-sheet .dz-size-fit-label {
+    margin: 0 12px 8px !important;
+    color: var(--text-secondary, #8e8e93) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+.swp-editor-sheet .dz-size-behavior-options {
+    display: flex !important;
+    gap: 3px !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px !important;
+    border-radius: 15px !important;
+    background: var(--surface, #fff) !important;
+}
+
+.swp-editor-sheet .dz-size-behavior-options::-webkit-scrollbar { display: none; }
+
+.swp-editor-sheet .dz-size-behavior-option {
+    flex: 1 0 auto;
+    min-height: 40px !important;
+    padding: 0 11px !important;
+    border: 0 !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    color: var(--text-secondary, #8e8e93) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+.swp-editor-sheet .dz-size-behavior-option.is-selected {
+    background: color-mix(in srgb, var(--accent, #007aff) 13%, var(--surface, #fff)) !important;
+    color: var(--accent, #007aff) !important;
+}
+
+.swp-editor-sheet .dz-auto-size-chart {
+    overflow: hidden;
+    border-radius: var(--dz-editor-group-radius);
+    background: var(--surface, #fff);
+}
+
+.swp-editor-sheet .dz-auto-size-chart-head,
+.swp-editor-sheet .dz-auto-size-chart-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 50px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border, rgba(60,60,67,.16));
+}
+
+.swp-editor-sheet .dz-auto-size-chart-row:last-child { border-bottom: 0; }
+.swp-editor-sheet .dz-auto-size-chart-head strong,
+.swp-editor-sheet .dz-auto-size-chart-row strong { font-size: 14px; color: var(--text, #111); }
+.swp-editor-sheet .dz-auto-size-chart-head span,
+.swp-editor-sheet .dz-auto-size-chart-row span { color: var(--text-secondary, #8e8e93); font-size: 12px; text-align: right; }
+.swp-editor-sheet .dz-auto-size-chart-head span { color: var(--accent, #007aff); }
+
+.swp-editor-sheet .dz-color-editor {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
+
+.swp-editor-sheet .dz-color-selected,
+.swp-editor-sheet .dz-color-palette {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 2px 0 8px;
+    scrollbar-width: none;
+}
+
+.swp-editor-sheet .dz-color-selected::-webkit-scrollbar,
+.swp-editor-sheet .dz-color-palette::-webkit-scrollbar { display: none; }
+
+.swp-editor-sheet .dz-color-chip,
+.swp-editor-sheet .dz-color-palette-button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface2, #f2f2f7);
+    color: var(--text, #111);
+    font: inherit;
+    font-size: 13px;
+}
+
+.swp-editor-sheet .dz-color-palette-button.is-selected {
+    background: color-mix(in srgb, var(--accent, #007aff) 13%, var(--surface2, #f2f2f7));
+    color: var(--accent, #007aff);
+}
+
+.swp-editor-sheet .dz-color-dot {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(60,60,67,.22);
+    border-radius: 50%;
+    background: var(--dz-color, #c7c7cc);
+}
+
+.swp-editor-sheet .dz-color-remove {
+    color: var(--text-secondary, #8e8e93);
+    font-size: 17px;
+    line-height: 1;
+}
+
+.swp-editor-sheet .dz-color-custom-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 92px;
+    gap: 8px;
+    margin-top: 3px;
+}
+
+.swp-editor-sheet .dz-color-custom-input,
+.swp-editor-sheet .dz-color-custom-picker,
+.swp-editor-sheet .dz-color-add {
+    min-height: 46px;
+    border: 0;
+    border-radius: var(--dz-editor-control-radius);
+    background: var(--surface2, #f2f2f7);
+    color: var(--text, #111);
+    font: inherit;
+}
+
+.swp-editor-sheet .dz-color-custom-input { min-width: 0; padding: 0 13px; font-size: 15px; }
+.swp-editor-sheet .dz-color-custom-picker { width: 44px; padding: 6px; }
+.swp-editor-sheet .dz-color-add { color: var(--accent, #007aff); font-size: 13px; font-weight: 650; }
+
+.swp-editor-sheet .dz-legacy-inventory {
+    margin: 0 0 10px !important;
+    padding: 12px 14px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, #ff9f0a 10%, var(--surface, #fff)) !important;
+}
+
+.swp-editor-sheet .dz-legacy-inventory > strong { font-size: 14px !important; }
+.swp-editor-sheet .dz-legacy-inventory > p { margin: 5px 0 9px !important; font-size: 12px !important; }
+.swp-editor-sheet .dz-legacy-inventory-chips { gap: 5px !important; }
+.swp-editor-sheet .dz-legacy-inventory-chips span {
+    background: transparent !important;
+    padding: 2px 6px !important;
+    font-size: 12px !important;
+}
+
+.swp-editor-sheet .dz-legacy-start {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent, #007aff);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.swp-editor-sheet .dz-legacy-inventory-status {
+    margin-top: 9px !important;
+    padding-top: 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+.swp-editor-sheet .swp-editor-status[data-tone="error"] {
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, #ff3b30 10%, var(--surface, #fff)) !important;
+    color: #d13a36 !important;
+}
+
+@media (max-width: 520px) {
+    .swp-editor-sheet .swp-grid > .swp-field {
+        grid-template-columns: minmax(108px, .78fr) minmax(0, 1.22fr) !important;
+    }
+}
+
+@media (max-width: 370px) {
+    .swp-editor-sheet .swp-grid > .swp-field {
+        grid-template-columns: 1fr !important;
+        gap: 6px !important;
+        padding-block: 10px !important;
+    }
+    .swp-editor-sheet .dz-color-custom-row { grid-template-columns: minmax(0, 1fr) 42px; }
+    .swp-editor-sheet .dz-color-add { grid-column: 1 / -1; }
+}
