@@ -18,7 +18,7 @@ css = read("webapp/css/stage16-5-2-editor-canonical.css")
 api = read("bot/api.py")
 workflow = read(".github/workflows/nevo-regression.yml")
 
-require("const DZ_STAGE16_5_BUILD = '16.5.4'" in runtime, "runtime cache build is not 16.5.4")
+require("const DZ_STAGE16_5_BUILD = '16.5.5'" in runtime, "runtime cache build is not 16.5.5")
 require("stage16-5-2-editor-canonical.js" in runtime, "canonical editor is not loaded by runtime")
 require("data-dz-stage16-5-2-editor-loader" in runtime, "canonical editor loader identity is missing")
 require("stage16-5-2-editor-canonical.css" in runtime, "canonical editor CSS is not preloaded by runtime")

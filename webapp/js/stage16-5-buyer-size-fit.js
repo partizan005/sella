@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.5.4';
+    const BUILD = '16.5.5';
     const FIT = Object.freeze({
         small: ['Маломерит', 'Рекомендуем рассмотреть размер больше привычного.'],
         true_to_size: ['Размер в размер', 'Соответствует размерной сетке.'],
@@ -50,7 +50,63 @@
             const chest = measurement(row?.chest), waist = measurement(row?.waist), hips = measurement(row?.hips);
             return (chest || waist || hips) ? { size, chest, waist, hips } : null;
         }).filter(Boolean);
-        return rows.length ? { type: category, source: clean(source.source, 30) || 'seller', rows } : null;
+        return rows.length ? { type: category, source: clean(source.source, 30) || 'seller', scheme: clean(extras(product).size_scheme, 40), rows } : null;
+    }
+
+    function recommendationScheme(data) {
+        const known = new Set(['clothes_intl', 'clothes_ru', 'shoes_eu']);
+        if (!data || data.source !== 'dz_standard') return '';
+        if (known.has(data.scheme)) return data.scheme;
+        const values = data.rows.map(row => clean(row.size, 50));
+        if (data.type === 'shoes' && values.every(value => /^\d{2}$/.test(value))) return 'shoes_eu';
+        if (data.type === 'clothes') {
+            const intl = new Set(['XXS','XS','S','M','L','XL','XXL','3XL']);
+            if (values.every(value => intl.has(value.toUpperCase()))) return 'clothes_intl';
+            if (values.every(value => /^\d{2}$/.test(value) && Number(value) >= 38 && Number(value) <= 60 && Number(value) % 2 === 0)) return 'clothes_ru';
+        }
+        return '';
+    }
+
+    function fitRecommendationRows(product, data) {
+        const config = fit(product);
+        if (!config || !recommendationScheme(data)) return [];
+        const offset = config.value === 'small' ? 1 : config.value === 'large' ? -1 : 0;
+        return data.rows.map((row, index) => {
+            const target = data.rows[index + offset];
+            if (!target) return null;
+            return { usual: clean(row.size, 50), recommended: clean(target.size, 50) };
+        }).filter(row => row && row.usual && row.recommended);
+    }
+
+    function fitRecommendationHost(body) {
+        let host = document.getElementById('dzSizeFitRecommendations');
+        if (host) return host;
+        const table = body?.closest?.('table');
+        if (!table || !table.parentNode) return null;
+        host = el('section', 'dz-size-fit-recommendations');
+        host.id = 'dzSizeFitRecommendations';
+        table.parentNode.insertBefore(host, table);
+        return host;
+    }
+
+    function renderFitRecommendations(product, data, body) {
+        const host = fitRecommendationHost(body);
+        if (!host) return;
+        const rows = fitRecommendationRows(product, data);
+        host.replaceChildren();
+        if (!rows.length) { host.hidden = true; return; }
+        host.hidden = false;
+        host.append(el('strong', 'dz-size-fit-recommendations-title', 'Подбор по посадке'),
+            el('small', 'dz-size-fit-recommendations-help', 'Ваш обычный размер → размер этой модели'));
+        const list = el('div', 'dz-size-fit-map');
+        rows.forEach(item => {
+            const chip = el('div', 'dz-size-fit-map-item');
+            chip.dataset.usualSize = item.usual;
+            chip.dataset.recommendedSize = item.recommended;
+            chip.append(el('span', '', item.usual), el('b', '', '→'), el('strong', '', item.recommended));
+            list.appendChild(chip);
+        });
+        host.appendChild(list);
     }
 
     function renderFit(product) {
@@ -67,6 +123,8 @@
         const key = clean(active?.dataset.variantSize, 50).toLocaleLowerCase('ru-RU');
         document.querySelectorAll('#sizeGuideModalRows tr[data-size-guide-size]').forEach(row =>
             row.classList.toggle('is-selected', Boolean(key) && row.dataset.sizeGuideSize.toLocaleLowerCase('ru-RU') === key));
+        document.querySelectorAll('#dzSizeFitRecommendations [data-recommended-size]').forEach(item =>
+            item.classList.toggle('is-selected', Boolean(key) && clean(item.dataset.recommendedSize, 50).toLocaleLowerCase('ru-RU') === key));
     }
 
     function renderGuide(product) {
@@ -76,8 +134,14 @@
         if (!link || !head || !body) return;
         const data = chart(product);
         head.replaceChildren(); body.replaceChildren();
-        if (!data) { link.style.display = 'none'; return; }
+        if (!data) {
+            link.style.display = 'none';
+            const recommendations = document.getElementById('dzSizeFitRecommendations');
+            if (recommendations) recommendations.hidden = true;
+            return;
+        }
         const config = fit(product);
+        renderFitRecommendations(product, data, body);
         link.replaceChildren();
         const ruler = el('i'); ruler.dataset.lucide = 'ruler';
         const chevron = el('i'); chevron.dataset.lucide = 'chevron-right';
