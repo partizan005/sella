@@ -5,19 +5,38 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.0';
+  const BUILD = '16.EL.1';
   const TARIFFS = Object.freeze([
     {
+      key: 'business',
       name: 'Business',
       price: '9 990 ₽',
-      details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии'
+      details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
+      features: Object.freeze([
+        'До 30 активных товаров',
+        'Размеры, цвета, варианты SKU и точные остатки',
+        'Управление заказами и статусами',
+        'Доставка и самовывоз',
+        'Базовая аналитика магазина',
+        'Публичная витрина и ссылка на магазин',
+        '0% комиссии DZ с суммы заказов'
+      ])
     },
     {
+      key: 'pro',
       name: 'Pro',
       price: '19 990 ₽',
-      details: '30 дней · без лимита по тарифу · AI · всё из Business · 0% комиссии'
+      details: '30 дней · без лимита по тарифу · AI · всё из Business · 0% комиссии',
+      features: Object.freeze([
+        'Всё из Business',
+        'Каталог без лимита по тарифу',
+        'AI-помощник для подготовки описаний товаров',
+        '0% комиссии DZ с суммы заказов'
+      ])
     }
   ]);
+
+  let selectedTariff = '';
 
   function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -26,7 +45,61 @@
     return element;
   }
 
+  function ensureStyles() {
+    if (document.querySelector('link[data-dz-tariff-details-style]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = './css/dz-tariff-details.css?v=' + encodeURIComponent(BUILD);
+    link.dataset.dzTariffDetailsStyle = BUILD;
+    document.head.appendChild(link);
+  }
+
+  function tariffByKey(key) {
+    return TARIFFS.find(tariff => tariff.key === key) || null;
+  }
+
+  function renderSelection(section) {
+    if (!section) return;
+    const detail = section.querySelector('[data-dz-tariff-details]');
+    const selected = tariffByKey(selectedTariff);
+
+    section.querySelectorAll('[data-dz-tariff-card]').forEach(card => {
+      const active = Boolean(selected && card.dataset.dzTariffCard === selected.key);
+      card.classList.toggle('is-selected', active);
+      card.setAttribute('aria-expanded', active ? 'true' : 'false');
+      const more = card.querySelector('.dz-seller-tariff-more');
+      if (more) more.textContent = active ? 'Скрыть' : 'Подробнее';
+    });
+
+    if (!detail) return;
+    detail.replaceChildren();
+    if (!selected) {
+      detail.hidden = true;
+      return;
+    }
+
+    detail.hidden = false;
+    const head = node('div', 'dz-seller-tariff-details-head');
+    head.appendChild(node('strong', '', `Что входит в ${selected.name}`));
+    head.appendChild(node('span', '', selected.price));
+    detail.appendChild(head);
+
+    const list = node('ul', 'dz-seller-tariff-features');
+    selected.features.forEach(feature => list.appendChild(node('li', '', feature)));
+    detail.appendChild(list);
+  }
+
+  function toggleTariff(section, key) {
+    selectedTariff = selectedTariff === key ? '' : key;
+    renderSelection(section);
+    try {
+      const haptic = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
+      if (haptic && typeof haptic.selectionChanged === 'function') haptic.selectionChanged();
+    } catch (_) {}
+  }
+
   function buildTariffs() {
+    ensureStyles();
     const section = node('section', 'dz-seller-tariffs');
     section.dataset.dzEarlyLaunchTariffs = BUILD;
     section.appendChild(node('strong', '', 'Тарифы продавца'));
@@ -34,12 +107,32 @@
     const grid = node('div', 'dz-seller-tariff-grid');
     TARIFFS.forEach(tariff => {
       const card = node('div', 'dz-seller-tariff');
+      card.dataset.dzTariffCard = tariff.key;
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-expanded', 'false');
+      card.setAttribute('aria-label', `${tariff.name}: ${tariff.price}. Подробнее о тарифе`);
       card.appendChild(node('span', '', tariff.name));
       card.appendChild(node('strong', '', tariff.price));
       card.appendChild(node('small', '', tariff.details));
+      card.appendChild(node('span', 'dz-seller-tariff-more', 'Подробнее'));
+      card.addEventListener('click', () => toggleTariff(section, tariff.key));
+      card.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        toggleTariff(section, tariff.key);
+      });
       grid.appendChild(card);
     });
     section.appendChild(grid);
+    section.appendChild(node('small', 'dz-seller-tariff-hint', 'Нажмите тариф, чтобы посмотреть полный список возможностей.'));
+
+    const detail = node('div', 'dz-seller-tariff-details');
+    detail.dataset.dzTariffDetails = '1';
+    detail.setAttribute('aria-live', 'polite');
+    detail.hidden = true;
+    section.appendChild(detail);
+
     section.appendChild(node(
       'small',
       'dz-seller-tariff-status',
@@ -57,6 +150,7 @@
     const compliance = subscription.querySelector('[data-dz-compliance-link="seller-tariffs"]');
     if (compliance) subscription.insertBefore(section, compliance);
     else subscription.appendChild(section);
+    renderSelection(section);
     document.documentElement.dataset.dzEarlyLaunchTariffs = BUILD;
   }
 
