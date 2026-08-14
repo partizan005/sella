@@ -27,10 +27,12 @@ for index, (old, new) in enumerate(replacements, start=1):
         raise SystemExit(f'RUNNER_GUARD block {index}: expected 1 helper block, found {count}')
     patched = patched.replace(old, new, 1)
 
-temp = root / 'scripts/.stage16_5_6_apply_v4_tmp.py'
+temp = root / 'scripts/.stage16_5_6_apply_v5_tmp.py'
 temp.write_text(patched, encoding='utf-8')
 try:
     subprocess.run([sys.executable, str(temp)], cwd=root, check=True)
+    css = root / 'webapp/css/stage16-5-2-editor-canonical.css'
+    css.write_text(css.read_text(encoding='utf-8').rstrip() + '\n', encoding='utf-8')
 finally:
     temp.unlink(missing_ok=True)
 print('STAGE16_5_6_RUNNER_OK')
