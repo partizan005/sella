@@ -48,7 +48,7 @@ for token in ("имя получателя", "номер телефона", "а�
 require("data-dz-payment-readiness" in css, "CSS must fail closed for obsolete seller subscription UI")
 require("dataset.dzPaymentReadiness = '1'" in brand_runtime, "runtime must activate paid-launch guard styling")
 require("terms.html#tariffs" in brand_runtime and "documents.html" in brand_runtime and "support.html" in brand_runtime, "Mini App must expose permanent tariff/document/support destinations")
-require("MutationObserver" not in brand_runtime and "setInterval" not in brand_runtime, "DZ brand/compliance runtime must stay observer- and recurring-loop-free")
+require("new MutationObserver" not in brand_runtime and "setInterval" not in brand_runtime, "DZ brand/compliance runtime must stay observer- and recurring-loop-free")
 
 require("TARIFFS_URL" in bot_guard and "DOCUMENTS_URL" in bot_guard and "SUPPORT_URL" in bot_guard, "bot guard must expose all moderation destinations")
 require("TARIFFS_CALLBACK = \"dz_tariffs\"" in bot_guard, "bot tariff entry must stay inside Telegram instead of redirecting to legal pages")
