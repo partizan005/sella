@@ -8,6 +8,11 @@
         true_to_size: ['Размер в размер', 'Соответствует размерной сетке.'],
         large: ['Большемерит', 'Рекомендуем рассмотреть размер меньше привычного.']
     });
+    const FIT_SCALES = Object.freeze({
+        clothes_intl: Object.freeze(['XXS','XS','S','M','L','XL','XXL','3XL']),
+        clothes_ru: Object.freeze(['38','40','42','44','46','48','50','52','54','56','58','60']),
+        shoes_eu: Object.freeze(Array.from({ length: 23 }, (_, index) => String(index + 24)))
+    });
     let installed = false;
 
     function clean(value, max = 500) {
@@ -69,13 +74,18 @@
 
     function fitRecommendationRows(product, data) {
         const config = fit(product);
-        if (!config || !recommendationScheme(data)) return [];
-        const offset = config.value === 'small' ? 1 : config.value === 'large' ? -1 : 0;
-        return data.rows.map((row, index) => {
-            const target = data.rows[index + offset];
-            if (!target) return null;
-            return { usual: clean(row.size, 50), recommended: clean(target.size, 50) };
-        }).filter(row => row && row.usual && row.recommended);
+        const scheme = recommendationScheme(data);
+        const scale = FIT_SCALES[scheme];
+        if (!config || !scale) return [];
+        const usualOffset = config.value === 'small' ? -1 : config.value === 'large' ? 1 : 0;
+        const scaleIndex = new Map(scale.map((value, index) => [value.toLocaleLowerCase('ru-RU'), index]));
+        return data.rows.map(row => {
+            const recommended = clean(row.size, 50);
+            const index = scaleIndex.get(recommended.toLocaleLowerCase('ru-RU'));
+            if (index == null) return null;
+            const usual = scale[index + usualOffset];
+            return usual ? { usual, recommended } : null;
+        }).filter(Boolean);
     }
 
     function fitRecommendationHost(body) {

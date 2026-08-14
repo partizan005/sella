@@ -4,7 +4,7 @@
 - Safe migration of legacy Supabase product covers through the current trusted media pipeline before AI generation.
 - Gemini REST authentication moved to the documented `x-goog-api-key` header; model remains `gemini-3.6-flash`.
 - Seller add-product action has one glyph owner only.
-- Buyer size guide gains known-scheme fit mapping: usual size → recommended size for this model.
+- Buyer size guide gains known-scheme fit mapping against the full standard scale: usual size → actually available size for this model.
 - Buyer size/color touch targets and color swatches are larger and more legible.
 
 ## Security / architecture

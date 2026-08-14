@@ -28,7 +28,7 @@ need("color: #fff !important" in g2 and 'font-size: 31px !important' in g2, 'DOM
 need("content: '' !important" not in g4, 'pseudo plus owner remains')
 need('content: none !important' in g4, 'pseudo plus disabled')
 need("const BUILD = '16.5.5'" in buyer, 'buyer build')
-need('fitRecommendationRows' in buyer and "config.value === 'small' ? 1" in buyer and "config.value === 'large' ? -1" in buyer, 'fit shift mapping')
+need('FIT_SCALES' in buyer and 'fitRecommendationRows' in buyer and "config.value === 'small' ? -1" in buyer and "config.value === 'large' ? 1" in buyer, 'fit mapping against full standard scales')
 need("['clothes_intl', 'clothes_ru', 'shoes_eu']" in buyer, 'known fit schemes')
 need("data.source !== 'dz_standard'" in buyer, 'custom guides are not guessed')
 need('Ваш обычный размер → размер этой модели' in buyer, 'fit recommendation explanation')
