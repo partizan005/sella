@@ -55,14 +55,15 @@ require(".swp-save-button" in css, "single primary save action styling is missin
 require(".swe-variant-editor" in css and "display: none !important" in css, "legacy visible variant owners are not hidden")
 
 start = api.find('gemini_model =')
-end = api.find('text, finish_reason = extract_candidate_text', start)
-require(start >= 0 and end > start, "Gemini request block not found")
+end = api.find('if len(text) > 1600:', start)
+require(start >= 0 and end > start, "Gemini provider block not found")
 gemini = api[start:end]
 require('gemini-3.6-flash' in gemini, "Gemini 3.6 Flash default is missing")
-require('"thinkingConfig"' not in gemini, "AI description request should keep the minimal provider-compatible generation config")
-require("thinkingBudget" not in gemini, "legacy numeric thinkingBudget remains in Gemini request")
+require('"thinkingConfig"' not in gemini, "legacy thinkingConfig remains in AI provider block")
+require("thinkingBudget" not in gemini, "legacy numeric thinkingBudget remains in AI provider block")
 require('"temperature"' not in gemini, "legacy temperature override remains in Gemini 3.6 request")
-require('"maxOutputTokens"' in gemini, "bounded Gemini output limit is missing")
+require(('"maxOutputTokens"' in gemini or '"max_output_tokens"' in gemini), "bounded Gemini output limit is missing")
+require(('generateContent' in gemini or '/v1beta/interactions' in gemini), "supported Gemini provider endpoint is missing")
 
 require("Stage 16.5.2–16.5.4 canonical editor regression" in workflow, "CI canonical editor regression step is missing")
 require("stage16-5-2-editor-canonical.js" in workflow, "CI JavaScript syntax check misses canonical editor")
