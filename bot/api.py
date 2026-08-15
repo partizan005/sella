@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.5"
+API_VERSION = "3C.20.6"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -5079,28 +5079,26 @@ async def generate_description(request):
             gemini_model = "gemini-3.6-flash"
         else:
             gemini_model = configured_gemini_model
-        gemini_url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{gemini_model}:generateContent"
-        )
+        gemini_url = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
-        def extract_candidate_text(provider_result):
-            candidates = provider_result.get("candidates")
-            if not isinstance(candidates, list) or not candidates:
-                return "", ""
-            candidate = candidates[0] if isinstance(candidates[0], dict) else {}
-            finish_reason = str(candidate.get("finishReason") or "").strip().upper()
-            content = candidate.get("content")
-            parts = content.get("parts") if isinstance(content, dict) else None
+        def extract_interaction_text(provider_result):
+            status = str(provider_result.get("status") or "").strip().lower()
             chunks = []
-            if isinstance(parts, list):
-                for part in parts:
-                    if not isinstance(part, dict) or part.get("thought") is True:
+            steps = provider_result.get("steps")
+            if isinstance(steps, list):
+                for step in steps:
+                    if not isinstance(step, dict) or step.get("type") != "model_output":
                         continue
-                    value = part.get("text")
-                    if isinstance(value, str) and value.strip():
-                        chunks.append(value.strip())
-            return "\n".join(chunks).strip(), finish_reason
+                    content = step.get("content")
+                    if not isinstance(content, list):
+                        continue
+                    for part in content:
+                        if not isinstance(part, dict) or part.get("type") != "text":
+                            continue
+                        value = part.get("text")
+                        if isinstance(value, str) and value.strip():
+                            chunks.append(value.strip())
+            return "\n".join(chunks).strip(), status
 
         def description_is_complete(value):
             value = str(value or "").strip()
@@ -5113,7 +5111,7 @@ async def generate_description(request):
 
         timeout = aiohttp.ClientTimeout(total=45, connect=8, sock_read=32)
         text = ""
-        finish_reason = ""
+        interaction_status = ""
 
         async with aiohttp.ClientSession(
             timeout=timeout,
@@ -5130,15 +5128,20 @@ async def generate_description(request):
                     )
 
                 payload = {
-                    "contents": [{
-                        "parts": [
-                            {"text": attempt_prompt},
-                            {"inline_data": {"mime_type": "image/jpeg", "data": img_b64}},
-                        ]
-                    }],
-                    "generationConfig": {
-                        "maxOutputTokens": 400,
+                    "model": gemini_model,
+                    "input": [
+                        {"type": "text", "text": attempt_prompt},
+                        {
+                            "type": "image",
+                            "data": img_b64,
+                            "mime_type": "image/jpeg",
+                        },
+                    ],
+                    "generation_config": {
+                        "thinking_level": "low",
+                        "max_output_tokens": 800,
                     },
+                    "store": False,
                 }
 
                 async with session.post(
@@ -5168,37 +5171,52 @@ async def generate_description(request):
                         return web.json_response(
                             {"ok": False, "error": "Invalid AI response"}, status=502
                         )
+
                     if response.status != 200:
                         provider_error = result.get("error") if isinstance(result, dict) else None
                         provider_error = provider_error if isinstance(provider_error, dict) else {}
-                        provider_code = str(provider_error.get("status") or provider_error.get("code") or "unknown")[:80]
+                        provider_code = str(
+                            provider_error.get("code")
+                            or provider_error.get("status")
+                            or "unknown"
+                        )[:80]
                         provider_message = re.sub(
                             r"[\x00-\x1f\x7f]+",
                             " ",
                             str(provider_error.get("message") or "")
-                        ).strip()[:180]
+                        ).strip()[:220]
                         print(
-                            f"[generate_description] Gemini status={response.status} model={gemini_model} "
-                            f"provider_code={provider_code} message={provider_message}",
+                            f"[generate_description] Gemini Interactions status={response.status} "
+                            f"model={gemini_model} provider_code={provider_code} "
+                            f"message={provider_message}",
                             flush=True,
                         )
-                        provider_message_lower = provider_message.lower()
-                        if response.status == 429:
+                        code_lower = provider_code.lower()
+                        message_lower = provider_message.lower()
+                        if response.status == 429 or code_lower in {"rate_limit_exceeded", "resource_exhausted"}:
                             user_error = "Лимит AI временно исчерпан. Повторите чуть позже"
                             client_code = "AI_RATE_LIMITED"
-                        elif response.status in {401, 403}:
+                        elif response.status in {401, 403} or code_lower in {"authentication", "permission_denied"}:
                             user_error = "AI сервис требует обновления доступа"
                             client_code = "AI_ACCESS_REQUIRED"
-                        elif response.status in {400, 404}:
-                            if any(token in provider_message_lower for token in ("model", "not found", "unsupported")):
-                                user_error = "AI-модель временно недоступна. Повторите позже"
-                                client_code = "AI_MODEL_UNAVAILABLE"
-                            elif any(token in provider_message_lower for token in ("image", "jpeg", "mime", "inline", "decode")):
-                                user_error = "AI не смог прочитать изображение. Попробуйте другое фото"
-                                client_code = "AI_PROVIDER_IMAGE_REJECTED"
-                            else:
-                                user_error = "AI отклонил запрос. Повторите ещё раз или выберите другое фото"
-                                client_code = "AI_PROVIDER_BAD_REQUEST"
+                        elif (
+                            code_lower == "failed_precondition"
+                            and any(token in message_lower for token in ("free tier", "billing", "country", "region"))
+                        ):
+                            user_error = "Для Gemini API нужно включить billing в Google AI Studio"
+                            client_code = "AI_BILLING_REQUIRED"
+                        elif code_lower == "failed_precondition":
+                            user_error = "Gemini API недоступен для текущей конфигурации проекта"
+                            client_code = "AI_PROVIDER_PRECONDITION"
+                        elif code_lower in {"image_other", "content_blocked"}:
+                            user_error = "AI не принял это изображение. Попробуйте другое фото"
+                            client_code = "AI_PROVIDER_IMAGE_REJECTED"
+                        elif response.status == 404 or code_lower in {"not_found", "model_not_found"}:
+                            user_error = "AI-модель временно недоступна. Повторите позже"
+                            client_code = "AI_MODEL_UNAVAILABLE"
+                        elif response.status == 400 or code_lower in {"invalid_request", "invalid_argument", "parameter_unknown"}:
+                            user_error = "Gemini отклонил формат запроса. Повторите позже"
+                            client_code = "AI_PROVIDER_INVALID_REQUEST"
                         else:
                             user_error = "AI временно недоступен. Повторите позже"
                             client_code = "AI_PROVIDER_UNAVAILABLE"
@@ -5212,19 +5230,15 @@ async def generate_description(request):
                             status=502,
                         )
 
-                text, finish_reason = extract_candidate_text(result)
+                text, interaction_status = extract_interaction_text(result)
                 text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+", "", text).strip()
 
-                if (
-                    text
-                    and finish_reason != "MAX_TOKENS"
-                    and description_is_complete(text)
-                ):
+                if text and interaction_status == "completed" and description_is_complete(text):
                     break
 
                 print(
-                    "[generate_description] incomplete response "
-                    f"attempt={attempt + 1} finish_reason={finish_reason or 'UNKNOWN'} "
+                    "[generate_description] incomplete interaction "
+                    f"attempt={attempt + 1} status={interaction_status or 'UNKNOWN'} "
                     f"chars={len(text)}",
                     flush=True,
                 )
