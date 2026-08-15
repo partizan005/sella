@@ -43,7 +43,7 @@ canonical_order_link = 'build_marketplace_url(page="seller", seller_view="orders
 require(bot.count(canonical_order_link) >= 3, "seller order notifications are not consistently deep-linked to Seller Workspace orders")
 
 require('GEMINI_MODEL' in api and 'gemini-3.6-flash' in api, "Gemini model is not configurable/current")
-require("Gemini status=" in api and "provider_code" in api, "safe Gemini provider diagnostics are missing")
+require(("Gemini status=" in api or "Gemini Interactions status=" in api) and "provider_code" in api, "safe Gemini provider diagnostics are missing")
 require('"AI service error"' not in api, "opaque AI service error is still exposed")
 
 require("Stage 16.5.1 product editor regression repair" in workflow, "CI Stage 16.5.1 step is missing")

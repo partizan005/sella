@@ -51,7 +51,8 @@ jobs:
             scripts/stage16_5_2_editor_ai_regression_check.py \
             scripts/stage16_5_4_category_sizing_regression_check.py \
             scripts/stage16_5_5_ai_buyer_variant_regression_check.py \
-            scripts/stage16_5_6_seller_editor_error_ux_regression_check.py
+            scripts/stage16_5_6_seller_editor_error_ux_regression_check.py \
+            scripts/stage16_5_7_gemini_interactions_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -130,3 +131,6 @@ jobs:
 
       - name: Stage 16.5.6 seller editor clarity and error UX regression
         run: python scripts/stage16_5_6_seller_editor_error_ux_regression_check.py
+
+      - name: Stage 16.5.7 Gemini Interactions regression
+        run: python scripts/stage16_5_7_gemini_interactions_regression_check.py
