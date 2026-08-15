@@ -5176,8 +5176,8 @@ async def generate_description(request):
                         provider_error = result.get("error") if isinstance(result, dict) else None
                         provider_error = provider_error if isinstance(provider_error, dict) else {}
                         provider_code = str(
-                            provider_error.get("code")
-                            or provider_error.get("status")
+                            provider_error.get("status")
+                            or provider_error.get("code")
                             or "unknown"
                         )[:80]
                         provider_message = re.sub(

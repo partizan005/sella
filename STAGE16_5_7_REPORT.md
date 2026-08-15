@@ -11,6 +11,7 @@
 - Uses explicit multimodal `text + image` input and low thinking.
 - Parses Interactions `model_output` steps.
 - Adds explicit `FAILED_PRECONDITION` mapping so billing/region failures are no longer hidden behind a generic provider error.
+- Reads Google semantic error `status` before numeric HTTP-style `code`, so `FAILED_PRECONDITION` is actually detectable.
 
 ## Security
 - Gemini API key remains backend-only and is sent via `x-goog-api-key`.
