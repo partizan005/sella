@@ -8,7 +8,13 @@ subscription offers until the trusted server-side provider adapter is launched.
 from __future__ import annotations
 
 from aiogram import BaseMiddleware
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+    PreCheckoutQuery,
+)
 
 
 PUBLIC_BASE_URL = "https://sella-chi.vercel.app"
@@ -21,6 +27,10 @@ CHECKOUT_CALLBACKS = {
     "dz_checkout_business": ("Business", "9 990 ₽"),
     "dz_checkout_pro": ("Pro", "19 990 ₽"),
 }
+LEGACY_PAYMENT_ERROR = (
+    "Старое оформление через Telegram Stars отключено. "
+    "Откройте актуальные тарифы DZ."
+)
 
 _BLOCKED_SUBSCRIPTION_CALLBACK_PREFIXES = (
     "subscribe_",
@@ -133,12 +143,47 @@ async def _send_checkout_readiness(message: Message, plan: str, price: str) -> N
     )
 
 
+async def _send_legacy_payment_received(message: Message) -> None:
+    await message.answer(
+        "Старый платёжный маршрут Telegram Stars отключён. "
+        "Автоматическая активация по нему не выполняется.\n\n"
+        "Если списание уже произошло, обратитесь в поддержку DZ — платёж будет "
+        "проверен вручную.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="Поддержка DZ", url=SUPPORT_URL)],
+            [InlineKeyboardButton(text="Актуальные тарифы", callback_data=TARIFFS_CALLBACK)],
+        ]),
+    )
+
+
 class _MessageReadinessMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
         if isinstance(event, Message):
+            if event.successful_payment is not None:
+                payment = event.successful_payment
+                print(
+                    "[payment_kill_switch] blocked legacy successful_payment "
+                    f"user={getattr(event.from_user, 'id', None)} "
+                    f"currency={getattr(payment, 'currency', None)} "
+                    f"amount={getattr(payment, 'total_amount', None)}",
+                    flush=True,
+                )
+                await _send_legacy_payment_received(event)
+                return None
+
             text = str(event.text or "").strip()
-            command = text.split(maxsplit=1)[0].split("@", 1)[0].lower()
-            if command in {"/terms", "/tariffs"} or text == "📄 Моя подписка":
+            parts = text.split(maxsplit=1)
+            command = parts[0].split("@", 1)[0].lower() if parts else ""
+            start_payload = parts[1].strip().lower() if len(parts) > 1 else ""
+            legacy_start = command == "/start" and (
+                "subscription" in start_payload or "terms" in start_payload
+            )
+
+            if (
+                command in {"/terms", "/tariffs"}
+                or text == "📄 Моя подписка"
+                or legacy_start
+            ):
                 await _send_readiness_message(event)
                 return None
         return await handler(event, data)
@@ -168,12 +213,27 @@ class _CallbackReadinessMiddleware(BaseMiddleware):
             )
             if blocked:
                 await event.answer(
-                    "Старое оформление отключено. Выберите актуальный тариф DZ.",
+                    LEGACY_PAYMENT_ERROR,
                     show_alert=True,
                 )
                 if event.message:
                     await _send_readiness_message(event.message)
                 return None
+        return await handler(event, data)
+
+
+class _PreCheckoutKillSwitchMiddleware(BaseMiddleware):
+    async def __call__(self, handler, event, data):
+        if isinstance(event, PreCheckoutQuery):
+            print(
+                "[payment_kill_switch] rejected legacy pre_checkout "
+                f"user={getattr(event.from_user, 'id', None)} "
+                f"currency={getattr(event, 'currency', None)} "
+                f"amount={getattr(event, 'total_amount', None)}",
+                flush=True,
+            )
+            await event.answer(ok=False, error_message=LEGACY_PAYMENT_ERROR)
+            return None
         return await handler(event, data)
 
 
@@ -187,4 +247,5 @@ def install(runtime) -> None:
 
     runtime.dp.message.outer_middleware(_MessageReadinessMiddleware())
     runtime.dp.callback_query.outer_middleware(_CallbackReadinessMiddleware())
+    runtime.dp.pre_checkout_query.outer_middleware(_PreCheckoutKillSwitchMiddleware())
     runtime.dp._dz_payment_readiness_installed = True
