@@ -156,6 +156,18 @@
         return plan || 'Старт';
     }
 
+    function sellerStatusLabel(value) {
+        const status = clean(value, 40).toLowerCase();
+        const labels = {
+            active: 'Активен',
+            pending: 'На модерации',
+            inactive: 'Неактивен',
+            blocked: 'Приостановлен',
+            suspended: 'Приостановлен'
+        };
+        return labels[status] || clean(value, 40) || 'Активен';
+    }
+
     function telegramShopUrl(value) {
         const slug = clean(value && value.slug, 100).toLowerCase();
         const base = 'https://t.me/dz_app_bot';
@@ -211,9 +223,9 @@
             img.src = logoUrl;
             img.alt = '';
             avatar.appendChild(img);
-        } else avatar.textContent = (clean(value && value.shop_name, 1) || 'N').toUpperCase();
+        } else avatar.textContent = (clean(value && value.shop_name, 1) || 'D').toUpperCase();
         identity.append(avatar, el('h1', '', clean(value && value.shop_name, 100) || 'Мой магазин'));
-        identity.appendChild(el('p', '', `${planLabel(value && value.plan)} · ${clean(value && value.status, 40) || 'active'}`));
+        identity.appendChild(el('p', '', `${planLabel(value && value.plan)} · ${sellerStatusLabel(value && value.status)}`));
         host.appendChild(identity);
 
         host.appendChild(sectionLabel('Управление'));
