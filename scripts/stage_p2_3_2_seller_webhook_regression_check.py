@@ -68,8 +68,19 @@ need("TokenBasedRequestHandler" not in webhook, "token-based webhook URL handler
 need("SimpleRequestHandler" in webhook, "single-bot secret-verified webhook handler is missing")
 need("_SECRET_PATTERN" in webhook, "webhook secret format validation is missing")
 need('parsed.scheme != "https"' in webhook, "webhook base URL must fail closed without HTTPS")
-need('return f"{base_url}{WEBHOOK_PATH}", secret' in webhook, "webhook URL must be built only from base URL and fixed path")
-need('f"{base_url}{WEBHOOK_PATH}' in webhook and "SELLER_TOKEN_ENV}" not in webhook, "seller token must not participate in webhook URL construction")
+
+resolve_config_fn = find_sync(webhook_tree, "_resolve_webhook_config")
+need(resolve_config_fn is not None, "_resolve_webhook_config() not found exactly once")
+if resolve_config_fn is not None:
+    source = ast.get_source_segment(webhook, resolve_config_fn) or ""
+    need(
+        'return f"{base_url}{WEBHOOK_PATH}", secret' in source,
+        "webhook URL must be built only from base URL and fixed path",
+    )
+    need(
+        "SELLER_TOKEN_ENV" not in source and "_seller_token" not in source,
+        "seller token must not participate in webhook URL construction",
+    )
 
 # Webhook mode must never start a polling loop or acquire the seller polling lease.
 need("start_polling" not in webhook, "webhook bridge must not start Telegram polling")
