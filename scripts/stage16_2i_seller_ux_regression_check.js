@@ -1,3 +1,5 @@
+'use strict';
+
 const fs = require('fs');
 function read(path) { return fs.readFileSync(path, 'utf8'); }
 function assert(condition, message) {
@@ -15,8 +17,7 @@ const hRuntime = read('webapp/js/stage16-2h-seller-ux.js');
 const hCss = read('webapp/css/stage16-2h-seller-ux.css');
 const referenceCss = read('webapp/css/nevo-reference-final.css');
 const loader = read('webapp/js/stage16-2g-telegram-ui.js');
-const apiClient = read('webapp/js/api-client.js');
-const config = read('webapp/js/config.js');
+const composition = read('webapp/js/frontend-composition.js');
 const marketplace = read('webapp/index.html');
 
 assert(!fs.existsSync('webapp/js/stage16-2i-seller-ux.js') && !fs.existsSync('webapp/css/stage16-2i-seller-ux.css') && !loader.includes('stage16-2i-seller-ux'), 'Stage 16.2I sidecar must be retired');
@@ -33,7 +34,7 @@ assert(subscriptionIndex >= 0 && settingsIndex >= 0 && subscriptionIndex < setti
 assert(profileCss.includes('--sw-radius-group: 20px') && profileCss.includes('--sw-radius-card: 24px') && productsCss.includes('--sw-radius-control: 16px') && hCss.includes('var(--sw-radius-card, 24px)'), 'radius hierarchy must be consolidated');
 assert(hCss.includes('color: var(--s2h-blue) !important'), 'analytics values must remain blue');
 assert(!polish.includes('MutationObserver') && !polish.includes('setInterval') && polish.includes("document.addEventListener('nevo:seller-product-editor-open'"), 'polish runtime must be event-driven');
-assert(apiClient.includes('seller-workspace-products.js?v=16.2I.1') && apiClient.includes('seller-workspace-profile.js?v=16.2I.1') && apiClient.includes('seller-workspace-polish.js?v=16.2I.1') && config.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must preserve Stage 16.2I.1 consolidation');
+assert(composition.includes('seller-workspace-products.js?v=16.2I.1') && composition.includes('seller-workspace-profile.js?v=16.2I.1') && composition.includes('seller-workspace-polish.js?v=16.2I.1') && composition.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must preserve Stage 16.2I.1 consolidation');
 assert(!/\bcreateClient\s*\(/.test(products) && !/\bsupabase\s*\.\s*from\s*\(/i.test(products) && !/\bcreateClient\s*\(/.test(profile), 'no browser Supabase authority');
 
 // Stage 16.2I.2 — one canonical soft-graphite dark hierarchy across buyer/seller surfaces.
