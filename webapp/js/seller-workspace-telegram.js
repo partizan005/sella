@@ -82,7 +82,7 @@
 
     async function post(path, payload, timeoutMs) {
         const session = initData();
-        if (!session) throw new Error('Откройте NEVO через Telegram');
+        if (!session) throw new Error('Откройте DZ через Telegram');
         const result = await window.apiJson(path, {
             method: 'POST',
             timeoutMs: timeoutMs || 15000,
@@ -158,7 +158,7 @@
 
     function telegramShopUrl(value) {
         const slug = clean(value && value.slug, 100).toLowerCase();
-        const base = 'https://t.me/nevo_app_bot/nevo';
+        const base = 'https://t.me/dz_app_bot';
         return slug ? `${base}?startapp=${encodeURIComponent(`shop_${slug}`)}` : base;
     }
 
@@ -166,7 +166,7 @@
         const value = seller();
         if (!value) return;
         const url = telegramShopUrl(value);
-        const title = clean(value.shop_name, 100) || 'Магазин NEVO';
+        const title = clean(value.shop_name, 100) || 'Магазин DZ';
         try {
             if (navigator.share) {
                 await navigator.share({ title, text: title, url });
