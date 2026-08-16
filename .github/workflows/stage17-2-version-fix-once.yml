@@ -1,0 +1,47 @@
+name: Stage 17.2 API Marker Fix Once
+
+on:
+  push:
+    branches:
+      - stage17-2-seller-admin-authority
+    paths:
+      - scripts/_stage17_2_version_fix.py
+      - .github/workflows/stage17-2-version-fix-once.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: stage17-2-seller-admin-authority
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Correct API marker
+        run: |
+          python scripts/_stage17_2_version_fix.py
+          python -m py_compile bot/api.py
+          python scripts/stage16_5_5_ai_buyer_variant_regression_check.py
+          python scripts/stage16_5_6_seller_editor_error_ux_regression_check.py
+          python scripts/stage16_5_7_gemini_interactions_regression_check.py
+          python scripts/stage16_5_8_gemini_thinking_regression_check.py
+          python scripts/stage17_2_seller_admin_authority_regression_check.py
+          git diff --check
+
+      - name: Commit marker correction
+        run: |
+          git config user.name "partizan005"
+          git config user.email "32170118+partizan005@users.noreply.github.com"
+          git add bot/api.py
+          git commit -m "fix(stage17.2): preserve API build marker contract"
+          git push origin HEAD:stage17-2-seller-admin-authority
