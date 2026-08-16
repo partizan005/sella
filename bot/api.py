@@ -1572,7 +1572,7 @@ def _checkout_rpc_error(error):
     token = raw.split(marker, 1)[1].split('\n', 1)[0] if marker in raw else ""
     code = token.split(':', 1)[0]
     messages = {
-        "AUTH_REQUIRED": (403, "Откройте NEVO через Telegram"),
+        "AUTH_REQUIRED": (403, "Откройте DZ через Telegram"),
         "INVALID_CHECKOUT_ID": (400, "Некорректный идентификатор оформления"),
         "CHECKOUT_ID_CONFLICT": (409, "Оформление уже принадлежит другому пользователю"),
         "INVALID_ITEMS": (400, "Корзина содержит некорректные товары"),
@@ -2057,7 +2057,7 @@ async def send_order(request):
                             cdek_top_line = ""
 
                         admin_text = (
-                            f"Новый заказ NEVO\n\n"
+                            f"Новый заказ DZ\n\n"
                             f"👤 {buyer_name}\n"
                             f"📞 {buyer_phone}\n"
                             f"{delivery_label}\n"
@@ -2156,7 +2156,7 @@ async def send_order(request):
                         ]]
                         if only.get("telegram_id"):
                             inline_keyboard.append([
-                                _telegram_inline_button("Написать продавцу", emoji_key="support", url=f"https://t.me/nevo_app_bot?start=contact_{only['telegram_id']}")
+                                _telegram_inline_button("Написать продавцу", emoji_key="support", url=f"https://t.me/dz_app_bot?start=contact_{only['telegram_id']}")
                             ])
                         buyer_text = (
                             f"Заказ оформлен\n\n"
@@ -2890,7 +2890,7 @@ async def update_order_status(request):
                     f"✔️ Заказ выполнен\n\n"
                     f"{shop_name}\n"
                     f"Заказ #{short_id}\n\n"
-                    f"Спасибо, что выбрали NEVO!"
+                    f"Спасибо, что выбрали DZ!"
                 )
             elif status == "❌ Отменён":
                 text = (
@@ -3621,7 +3621,7 @@ def _public_review_row(row):
         "id": str(row.get("id") or ""),
         "stars": int(row.get("stars") or 0),
         "comment": row.get("comment") or None,
-        "author_name": str(row.get("author_name") or "Покупатель NEVO")[:80],
+        "author_name": str(row.get("author_name") or "Покупатель DZ")[:80],
         "verified_purchase": bool(row.get("verified_purchase")),
         "created_at": row.get("created_at"),
         "updated_at": row.get("updated_at"),
@@ -5318,7 +5318,7 @@ async def share_product(request):
     summary = " · ".join(parts)
     description_text = summary + (f"\n{desc}" if desc else "")
 
-    deep_link = f"https://t.me/nevo_app_bot/nevo?startapp=product_{product_id}"
+    deep_link = f"https://t.me/dz_app_bot?startapp=product_{product_id}"
     canonical = f"https://partizan005-sella-40a6.twc1.net/share/product/{product_id}"
 
     html = f"""<!DOCTYPE html>
@@ -5326,14 +5326,14 @@ async def share_product(request):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{_esc(title)} — NEVO</title>
+<title>{_esc(title)} — DZ</title>
 
 <meta property="og:type" content="product">
 <meta property="og:title" content="{_esc(title)}">
 <meta property="og:description" content="{_esc(description_text)}">
 <meta property="og:image" content="{_esc(photo)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:site_name" content="NEVO">
+<meta property="og:site_name" content="DZ">
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{_esc(title)}">
@@ -5361,8 +5361,8 @@ h1 {{ font-size:22px; margin:0 0 12px; font-weight:700; }}
     <h1>{_esc(name)}</h1>
     {f'<div class="price">{int(price):,} ₽'.replace(",", " ") + (f'<span class="old-price">{int(product.get("previous_price")):,} ₽</span>'.replace(",", " ") if product.get("previous_price") and float(product.get("previous_price")) > float(price) else '') + '</div>' if price else ''}
     {f'<div class="shop">от {_esc(shop_name)}</div>' if shop_name else ''}
-    <a class="btn" href="{deep_link}">Открыть в NEVO</a>
-    <div class="logo">NEVO</div>
+    <a class="btn" href="{deep_link}">Открыть в DZ</a>
+    <div class="logo">DZ</div>
 </div>
 <script>
 setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
@@ -5403,10 +5403,10 @@ async def share_shop(request):
     desc = (shop.get("description") or "")[:160]
     logo = shop.get("logo") or ""
 
-    title = f"{shop_name} — NEVO"
-    description_text = desc if desc else f"Магазин {shop_name} на платформе NEVO"
+    title = f"{shop_name} — DZ"
+    description_text = desc if desc else f"Магазин {shop_name} на платформе DZ"
 
-    deep_link = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{slug}"
+    deep_link = f"https://t.me/dz_app_bot?startapp=shop_{slug}"
     canonical = f"https://partizan005-sella-40a6.twc1.net/share/shop/{slug}"
 
     html = f"""<!DOCTYPE html>
@@ -5421,7 +5421,7 @@ async def share_shop(request):
 <meta property="og:description" content="{_esc(description_text)}">
 <meta property="og:image" content="{_esc(logo)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:site_name" content="NEVO">
+<meta property="og:site_name" content="DZ">
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{_esc(shop_name)}">
@@ -5445,8 +5445,8 @@ h1 {{ font-size:24px; margin:0 0 12px; font-weight:700; }}
     {f'<img class="logo-img" src="{_esc(logo)}" alt="{_esc(shop_name)}">' if logo else f'<div class="logo-placeholder">{_esc(shop_name[:1].upper())}</div>'}
     <h1>{_esc(shop_name)}</h1>
     {f'<div class="desc">{_esc(desc)}</div>' if desc else ''}
-    <a class="btn" href="{deep_link}">Открыть магазин в NEVO</a>
-    <div class="logo">NEVO</div>
+    <a class="btn" href="{deep_link}">Открыть магазин в DZ</a>
+    <div class="logo">DZ</div>
 </div>
 <script>
 setTimeout(function() {{ window.location.href = "{deep_link}"; }}, 1200);
@@ -5516,9 +5516,9 @@ SUBSCRIPTION_PLANS = {
         "plan": "basic",
         "billing_period": "monthly",
         "days": 30,
-        "title": "NEVO Бизнес — месяц",
-        "description": "Подписка NEVO Бизнес на 30 дней",
-        "label": "NEVO Бизнес / месяц",
+        "title": "DZ Бизнес — месяц",
+        "description": "Подписка DZ Бизнес на 30 дней",
+        "label": "DZ Бизнес / месяц",
         "stars": 1290,
         "recurring": True,
         "subscription_period": 2592000,
@@ -5527,9 +5527,9 @@ SUBSCRIPTION_PLANS = {
         "plan": "basic",
         "billing_period": "yearly",
         "days": 365,
-        "title": "NEVO Бизнес — год",
-        "description": "Подписка NEVO Бизнес на 365 дней",
-        "label": "NEVO Бизнес / год",
+        "title": "DZ Бизнес — год",
+        "description": "Подписка DZ Бизнес на 365 дней",
+        "label": "DZ Бизнес / год",
         "stars": 12900,
         "recurring": False,
         "subscription_period": None,
@@ -5538,9 +5538,9 @@ SUBSCRIPTION_PLANS = {
         "plan": "pro",
         "billing_period": "monthly",
         "days": 30,
-        "title": "NEVO Pro — месяц",
-        "description": "Подписка NEVO Pro на 30 дней",
-        "label": "NEVO Pro / месяц",
+        "title": "DZ Pro — месяц",
+        "description": "Подписка DZ Pro на 30 дней",
+        "label": "DZ Pro / месяц",
         "stars": 2490,
         "recurring": True,
         "subscription_period": 2592000,
@@ -5549,9 +5549,9 @@ SUBSCRIPTION_PLANS = {
         "plan": "pro",
         "billing_period": "yearly",
         "days": 365,
-        "title": "NEVO Pro — год",
-        "description": "Подписка NEVO Pro на 365 дней",
-        "label": "NEVO Pro / год",
+        "title": "DZ Pro — год",
+        "description": "Подписка DZ Pro на 365 дней",
+        "label": "DZ Pro / год",
         "stars": 24900,
         "recurring": False,
         "subscription_period": None,
@@ -5560,9 +5560,9 @@ SUBSCRIPTION_PLANS = {
         "plan": "basic",
         "billing_period": "monthly",
         "days": 0,
-        "title": "NEVO — тест оплаты",
-        "description": "Проверка полного цикла оплаты NEVO за 1 Star",
-        "label": "Тест NEVO",
+        "title": "DZ — тест оплаты",
+        "description": "Проверка полного цикла оплаты DZ за 1 Star",
+        "label": "Тест DZ",
         "stars": 1,
         "recurring": False,
         "subscription_period": None,
@@ -6903,7 +6903,7 @@ async def health(request):
     })
 
 print(
-    f"[NEVO API] build={API_VERSION} "
+    f"[DZ API] build={API_VERSION} "
     "analytics=server-backed superadmin=server-only media=backend-only orders=atomic-24h-reserve+exact-sku-matrix+shared-pools shops=unique-db-slugs rate-limit=postgres-distributed+trusted-proxy audit=append-only+sanitized+superadmin-only media-security=fingerprinted+bounded+redirect-free-ai presence=verified-user-id+service-rpc reviews=verified-order-item-linked+text-identity+order-resolution ui=interactive-stars+quick-sku+haptics+stable-boot+cross-theme stars=recurring-monthly+annual",
     flush=True,
 )

@@ -246,7 +246,7 @@ setTimeout(async () => {
     }
 }, 500);
 if (!window.NEVO_STORAGE) {
-    throw new Error('NEVO storage migrations module is unavailable');
+    throw new Error('DZ storage migrations module is unavailable');
 }
 const ORDER_HISTORY_STORAGE_KEY = window.NEVO_STORAGE.KEYS.orderHistory;
 const CART_STORAGE_KEY = window.NEVO_STORAGE.KEYS.cart;
@@ -485,7 +485,7 @@ function _shareProductData() {
     return {
         url: `https://nevo-api.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
         text: `${product.name} — ${Number(product.price).toLocaleString()} ₽`,
-        title: product.name || 'Nevo',
+        title: product.name || 'DZ',
     };
 }
 function shareToWhatsApp() {
@@ -572,7 +572,7 @@ function shareShop() {
     }
     window._shareMode = 'shop';
     window._shareShopSlug = shop.slug;
-    window._shareShopName = shop.shop_name || 'NEVO';
+    window._shareShopName = shop.shop_name || 'DZ';
     const titleEl = document.querySelector('#shareSheet .share-sheet-title');
     if (titleEl)
         titleEl.innerText = 'Поделиться магазином';
@@ -586,7 +586,7 @@ function shareShopBySlug(slug) {
     }
     window._shareMode = 'shop';
     window._shareShopSlug = slug;
-    window._shareShopName = 'NEVO';
+    window._shareShopName = 'DZ';
     const titleEl = document.querySelector('#shareSheet .share-sheet-title');
     if (titleEl)
         titleEl.innerText = 'Поделиться магазином';
@@ -596,10 +596,10 @@ function _shareShopData() {
     const slug = window._shareShopSlug || (window._currentShop && window._currentShop.slug);
     if (!slug)
         return null;
-    const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'NEVO';
+    const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'DZ';
     return {
         url: `https://nevo-api.twc1.net/share/shop/${encodeURIComponent(String(slug || ''))}`,
-        text: `${name} — магазин на NEVO`,
+        text: `${name} — магазин на DZ`,
         title: name,
     };
 }
@@ -1609,7 +1609,7 @@ function syncProfileWriteAccessUI(options = {}) {
     if (switchLabel) {
         switchLabel.classList.toggle('is-disabled', !supported);
         switchLabel.title = supported
-            ? (effectiveEnabled ? 'Выключить уведомления NEVO' : 'Включить уведомления NEVO')
+            ? (effectiveEnabled ? 'Выключить уведомления DZ' : 'Включить уведомления DZ')
             : 'Обновите Telegram для этой функции';
     }
 }
@@ -1800,7 +1800,7 @@ function renderSellerWorkspace(seller) {
     if (name)
         name.textContent = String(seller.shop_name || 'Мой магазин');
     if (meta) {
-        meta.textContent = slug ? `@${slug}` : 'Витрина продавца NEVO';
+        meta.textContent = slug ? `@${slug}` : 'Витрина продавца DZ';
     }
     if (statusText)
         statusText.textContent = active ? 'Онлайн' : 'Требует внимания';
@@ -3266,7 +3266,7 @@ function openMenu() {
     nevoActionMenuPage = getNevoVisiblePageForMenu();
     const closeText = document.getElementById('nevoActionMenuCloseText');
     if (closeText)
-        closeText.textContent = nevoActionMenuPage === 'homePage' ? 'Закрыть NEVO' : 'Назад';
+        closeText.textContent = nevoActionMenuPage === 'homePage' ? 'Закрыть DZ' : 'Назад';
     overlay.classList.add('is-open');
     overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('nevo-action-menu-open');
@@ -3302,8 +3302,8 @@ async function runNevoActionMenuAction(action) {
         if (navigator.share) {
             try {
                 await navigator.share({
-                    title: 'NEVO',
-                    text: 'NEVO — marketplace внутри Telegram',
+                    title: 'DZ',
+                    text: 'DZ — marketplace внутри Telegram',
                     url: window.location.href
                 });
                 return;
@@ -3981,7 +3981,7 @@ async function loadCatalog(options = {}) {
                 infoBlock.style.display = 'block';
             loadShopSubscription(shop.id);
             banner.style.display = 'block';
-            // Скрываем стандартную шапку Nevo
+            // Скрываем стандартную шапку DZ
             const hero = document.getElementById('homeHero');
             if (hero)
                 hero.style.display = 'none';
@@ -5188,7 +5188,7 @@ async function loadReviewsPage(productId) {
         listEl.innerHTML = reviews.map(review => {
             const stars = Array.from({ length: 5 }, (_, index) => `<i data-lucide="star" style="width:13px;height:13px;color:${index < review.stars ? '#F59E0B' : 'var(--border)'};${index < review.stars ? 'fill:#F59E0B;' : ''}"></i>`).join('');
             const date = new Date(review.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-            return `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(review.author_name || 'Покупатель NEVO')}</div><div style="display:flex;align-items:center;gap:5px;"><div style="display:flex;gap:2px;">${stars}</div><span style="font-size:10px;color:#3B6D11;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="badge-check" style="width:11px;height:11px;"></i>Покупка подтверждена</span></div></div><span style="font-size:11px;color:var(--text-secondary);">${date}</span></div>${review.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(review.comment)}</div>` : ''}</div>`;
+            return `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(review.author_name || 'Покупатель DZ')}</div><div style="display:flex;align-items:center;gap:5px;"><div style="display:flex;gap:2px;">${stars}</div><span style="font-size:10px;color:#3B6D11;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="badge-check" style="width:11px;height:11px;"></i>Покупка подтверждена</span></div></div><span style="font-size:11px;color:var(--text-secondary);">${date}</span></div>${review.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(review.comment)}</div>` : ''}</div>`;
         }).join('');
         if (reviews.length < totalCount) {
             listEl.insertAdjacentHTML('beforeend', `<div style="padding:14px 0;text-align:center;font-size:12px;color:var(--text-secondary);">Показаны последние ${reviews.length} из ${totalCount}</div>`);
