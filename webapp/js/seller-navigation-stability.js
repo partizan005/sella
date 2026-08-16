@@ -6,8 +6,7 @@
 
     const BUILD = '16.2F.0';
     const ROOT_ID = 'sellerWorkspacePage';
-    const BOT_USERNAME = 'nevo_app_bot';
-    const MINI_APP_SHORT_NAME = 'nevo';
+    const BOT_USERNAME = 'dz_app_bot';
 
     let linkWrapperInstalled = false;
     let internalStorefrontInstalled = false;
@@ -51,7 +50,7 @@
     }
 
     function telegramLaunch(startParam) {
-        const base = `https://t.me/${BOT_USERNAME}/${MINI_APP_SHORT_NAME}`;
+        const base = `https://t.me/${BOT_USERNAME}`;
         const value = String(startParam || '').trim();
         return value ? `${base}?startapp=${encodeURIComponent(value)}` : base;
     }
@@ -65,7 +64,7 @@
         const slug = sellerSlug();
         if (!slug) return;
         const seller = window._currentSellerProfile || {};
-        const title = String(seller.shop_name || 'Магазин NEVO');
+        const title = String(seller.shop_name || 'Магазин DZ');
         const url = telegramLaunch(`shop_${slug}`);
         try {
             if (navigator.share) {

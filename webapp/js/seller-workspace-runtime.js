@@ -143,7 +143,7 @@
 
     async function post(path, payload, timeoutMs) {
         const session = initData();
-        if (!session) throw new Error('Откройте NEVO через Telegram, чтобы управлять магазином');
+        if (!session) throw new Error('Откройте DZ через Telegram, чтобы управлять магазином');
         const result = await window.apiJson(path, {
             method: 'POST',
             timeoutMs: timeoutMs || 12000,
@@ -337,7 +337,7 @@
             }
             products.forEach(product => list.appendChild(renderProductRow(product)));
             const editHint = stateBlock(
-                'Каталог уже внутри NEVO',
+                'Каталог уже внутри DZ',
                 'Полный редактор товара переносится следующим подэтапом 16.2; до parity старый редактор остаётся резервным.'
             );
             const editButton = node('button', 'seller-workspace-secondary-action', 'Открыть резервный редактор');

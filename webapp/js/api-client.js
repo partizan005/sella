@@ -9,7 +9,7 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-/* Shared backend HTTP client for NEVO. Public browser code only. */
+/* Shared backend HTTP client for DZ. Public browser code only. */
 (function () {
     'use strict';
     const DEFAULT_TIMEOUT_MS = 15000;
@@ -78,7 +78,7 @@ var __rest = (this && this.__rest) || function (s, e) {
         if (!TELEGRAM_ONLY_API_PATHS.has(pathname)) return;
         const initData = await waitForRequiredTelegramSession();
         if (!initData) {
-            throw new NevoApiError('NEVO доступен только внутри Telegram', {
+            throw new NevoApiError('DZ доступен только внутри Telegram', {
                 code: 'TELEGRAM_ONLY_REQUIRED',
                 status: 403,
                 url
@@ -221,7 +221,7 @@ var __rest = (this && this.__rest) || function (s, e) {
 
     const gate = document.createElement('div');
     gate.id = 'nevoTelegramOnlyGate';
-    gate.innerHTML = '<div class="nevo-telegram-only-card"><div class="nevo-telegram-only-mark">➤</div><h1>Открываем NEVO в Telegram</h1><p>Маркетплейс работает только внутри Telegram Mini App.</p><div class="nevo-telegram-only-state">Проверяем защищённую сессию…</div></div>';
+    gate.innerHTML = '<div class="nevo-telegram-only-card"><div class="nevo-telegram-only-mark">➤</div><h1>Открываем DZ в Telegram</h1><p>Маркетплейс работает только внутри Telegram Mini App.</p><div class="nevo-telegram-only-state">Проверяем защищённую сессию…</div></div>';
 
     const mount = () => {
         if (!gate.isConnected && document.body) document.body.appendChild(gate);
@@ -251,7 +251,7 @@ var __rest = (this && this.__rest) || function (s, e) {
         root.classList.add('nevo-telegram-only-blocked');
         mount();
         const state = gate.querySelector('.nevo-telegram-only-state');
-        if (state) state.textContent = 'Откройте NEVO из бота Telegram.';
+        if (state) state.textContent = 'Откройте DZ из бота Telegram.';
         window.NEVO_TELEGRAM_ONLY_BLOCKED = true;
     })();
 })();

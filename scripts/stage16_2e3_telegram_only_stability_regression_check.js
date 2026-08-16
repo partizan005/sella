@@ -19,7 +19,7 @@ assert(
   apiClient.includes("headers.set('X-Telegram-Init-Data', initData)") &&
   apiClient.includes("code: 'TELEGRAM_ONLY_REQUIRED'") &&
   apiClient.includes('nevo-telegram-only-pending') &&
-  apiClient.includes('NEVO доступен только внутри Telegram'),
+  apiClient.includes('DZ доступен только внутри Telegram'),
   'buyer shell and protected public requests must fail closed without Telegram initData'
 );
 
@@ -62,10 +62,10 @@ assert(
 
 assert(
   native.includes('function telegramShopUrl') &&
-  native.includes('https://t.me/nevo_app_bot/nevo') &&
+  native.includes("const base = 'https://t.me/dz_app_bot';") &&
   native.includes("settingsRow({ title: 'Поделиться магазином'") &&
   native.includes('openTelegramLink'),
-  'native Seller share must emit only Telegram Mini App links'
+  'native Seller share must emit only DZ Main Mini App links'
 );
 
 assert(

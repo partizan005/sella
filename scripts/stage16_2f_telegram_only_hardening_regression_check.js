@@ -70,7 +70,7 @@ assert(
 
 assert(
   native.includes('function telegramShopUrl') &&
-  native.includes('https://t.me/nevo_app_bot/nevo') &&
+  native.includes("const base = 'https://t.me/dz_app_bot';") &&
   !native.includes("const origin = 'https://sella-chi.vercel.app'") &&
   native.includes("attributeFilter: ['style', 'class']") &&
   !native.includes("data-seller-workspace-view']") &&

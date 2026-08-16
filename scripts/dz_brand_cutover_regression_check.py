@@ -74,6 +74,10 @@ def main() -> None:
         "webapp/admin.html",
         "webapp/superadmin.html",
         "webapp/js/marketplace-app.js",
+        "webapp/js/api-client.js",
+        "webapp/js/seller-workspace-runtime.js",
+        "webapp/js/seller-workspace-telegram.js",
+        "webapp/js/seller-navigation-stability.js",
         "bot/bot.py",
         "bot/api.py",
     )
@@ -108,6 +112,26 @@ def main() -> None:
     require("Включить уведомления DZ" in marketplace, "buyer notification copy must be canonical DZ")
     require("Закрыть DZ" in marketplace, "action-menu copy must be canonical DZ")
     require("Покупатель DZ" in marketplace, "review fallback identity must be canonical DZ")
+
+    api_client_source = text(WEBAPP / "js" / "api-client.js")
+    require("Открываем DZ в Telegram" in api_client_source, "Telegram-only gate heading must expose DZ")
+    require("Откройте DZ из бота Telegram." in api_client_source, "Telegram-only blocked state must expose DZ")
+
+    seller_runtime_source = text(WEBAPP / "js" / "seller-workspace-runtime.js")
+    require("Откройте DZ через Telegram, чтобы управлять магазином" in seller_runtime_source, "seller fallback session copy must expose DZ")
+    require("Каталог уже внутри DZ" in seller_runtime_source, "seller fallback catalog copy must expose DZ")
+
+    seller_telegram_source = text(WEBAPP / "js" / "seller-workspace-telegram.js")
+    require("https://t.me/nevo_app_bot" not in seller_telegram_source, "seller native share must not use retired Telegram bot")
+    require("const base = 'https://t.me/dz_app_bot';" in seller_telegram_source, "seller native share must use DZ Main Mini App base")
+    require("Магазин DZ" in seller_telegram_source, "seller native share title must expose DZ")
+
+    seller_navigation_source = text(WEBAPP / "js" / "seller-navigation-stability.js")
+    require("const BOT_USERNAME = 'dz_app_bot';" in seller_navigation_source, "seller navigation must use DZ bot username")
+    require("MINI_APP_SHORT_NAME" not in seller_navigation_source, "seller navigation must not restore legacy Mini App short name")
+    require("const base = `https://t.me/${BOT_USERNAME}`;" in seller_navigation_source, "seller navigation share must use Main Mini App startapp format")
+    require("Магазин DZ" in seller_navigation_source, "seller navigation share title must expose DZ")
+    require("nevo_app_bot" not in seller_navigation_source, "seller navigation must not use retired Telegram bot")
 
     bot_source = text(BOT / "bot.py")
     require('text="Открыть DZ"' in bot_source, "Telegram marketplace button source must be DZ")
