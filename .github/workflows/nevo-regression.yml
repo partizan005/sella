@@ -46,6 +46,7 @@ jobs:
             bot/dz_seller_bot.py \
             bot/dz_seller_webhook.py \
             bot/dz_payment_readiness.py \
+            scripts/dependency_lock_check.py \
             scripts/dz_brand_cutover_regression_check.py \
             scripts/payment_readiness_regression_check.py \
             scripts/stage16_payment_core_regression_check.py \
@@ -63,7 +64,8 @@ jobs:
             scripts/stage_p2_3_1_runtime_isolation_regression_check.py \
             scripts/stage_p2_3_2_seller_webhook_regression_check.py \
             scripts/stage17_1_legacy_payment_kill_switch_regression_check.py \
-            scripts/stage17_2_seller_admin_authority_regression_check.py
+            scripts/stage17_2_seller_admin_authority_regression_check.py \
+            scripts/stage17_3_permanent_security_gate_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -87,6 +89,7 @@ jobs:
           node --check webapp/js/stage16-5-2-editor-canonical.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
+          node --check scripts/release_security_gate_frontend_check.js
           node --check scripts/stage16_2i_seller_ux_regression_check.js
           node --check scripts/stage16_5_inventory_size_fit_regression_check.js
 
@@ -102,6 +105,15 @@ jobs:
           Path('/tmp/admin-inline.js').write_text('\n'.join(scripts), encoding='utf-8')
           PY
           node --check /tmp/admin-inline.js
+
+      - name: Dependency lock security gate
+        run: python scripts/dependency_lock_check.py
+
+      - name: Frontend privacy security gate
+        run: node scripts/release_security_gate_frontend_check.js
+
+      - name: Stage 17.3 permanent security gate
+        run: python scripts/stage17_3_permanent_security_gate_regression_check.py
 
       - name: DZ brand cutover regression
         run: python scripts/dz_brand_cutover_regression_check.py
