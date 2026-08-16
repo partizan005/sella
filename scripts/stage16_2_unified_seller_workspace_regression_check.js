@@ -14,6 +14,7 @@ function assert(condition, message) {
 const apiServer = read('bot/api_server.py');
 const backend = read('bot/seller_workspace.py');
 const apiClient = read('webapp/js/api-client.js');
+const composition = read('webapp/js/frontend-composition.js');
 const runtime = read('webapp/js/seller-workspace-runtime.js');
 const products = read('webapp/js/seller-workspace-products.js');
 const profile = read('webapp/js/seller-workspace-profile.js');
@@ -111,10 +112,10 @@ assert(
     'legacy admin links must redirect into the canonical in-app Seller Workspace'
 );
 assert(
-    apiClient.includes('seller-workspace-runtime.js?v=16.2.0') &&
-    apiClient.includes('seller-workspace-products.js?v=16.2I.1') &&
-    apiClient.includes('seller-workspace-profile.js?v=16.2I.1'),
-    'marketplace bootstrap must load all unified Seller Workspace modules'
+    composition.includes('seller-workspace-runtime.js?v=16.2.0') &&
+    composition.includes('seller-workspace-products.js?v=16.2I.1') &&
+    composition.includes('seller-workspace-profile.js?v=16.2I.1'),
+    'marketplace composition must load all unified Seller Workspace modules'
 );
 assert(
     marketplace.includes('id="sellerWorkspacePage"'),

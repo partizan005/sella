@@ -8,10 +8,6 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
-    const DZ_BRAND_BUILD = '16.DZ.0';
-    const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
-    const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
-    const DZ_STAGE16_5_BUILD = '16.5.5';
     let splashClosed = false;
     let bootPromise = null;
     let hardBootTimer = null;
@@ -36,107 +32,11 @@
             mark.innerHTML = dzMarkSvg();
     }
 
-    function loadDzBrandRuntime() {
-        if (document.querySelector('script[data-dz-brand-runtime-loader]'))
-            return;
-        const script = document.createElement('script');
-        script.src = './js/dz-brand-runtime.js?v=' + encodeURIComponent(DZ_BRAND_BUILD);
-        script.async = false;
-        script.dataset.dzBrandRuntimeLoader = DZ_BRAND_BUILD;
-        document.head.appendChild(script);
-    }
-
-    function loadDzEarlyLaunchTariffs() {
-        if (document.querySelector('script[data-dz-early-launch-tariffs-loader]'))
-            return;
-        const script = document.createElement('script');
-        script.src = './js/dz-early-launch-tariffs.js?v=' + encodeURIComponent(DZ_EARLY_LAUNCH_BUILD);
-        script.async = false;
-        script.dataset.dzEarlyLaunchTariffsLoader = DZ_EARLY_LAUNCH_BUILD;
-        document.head.appendChild(script);
-    }
-
-    function loadDzPaymentKillSwitch() {
-        if (document.querySelector('script[data-dz-payment-kill-switch-loader]'))
-            return;
-        const script = document.createElement('script');
-        script.src = './js/dz-payment-kill-switch.js?v=' + encodeURIComponent(DZ_PAYMENT_KILL_SWITCH_BUILD);
-        script.async = false;
-        script.dataset.dzPaymentKillSwitchLoader = DZ_PAYMENT_KILL_SWITCH_BUILD;
-        document.head.appendChild(script);
-    }
-
-    function loadDzStage16_5() {
-        const pathname = String(window.location && window.location.pathname || '');
-        if (/\/(?:admin|superadmin)\.html$/i.test(pathname))
-            return;
-        if (!document.querySelector('link[data-dz-stage16-5-style-loader]')) {
-            const style = document.createElement('link');
-            style.rel = 'stylesheet';
-            style.href = './css/stage16-5-size-fit.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            style.dataset.dzStage16_5StyleLoader = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(style);
-        }
-        if (!document.querySelector('link[data-dz-stage16-5-2-style]')) {
-            const canonicalStyle = document.createElement('link');
-            canonicalStyle.rel = 'stylesheet';
-            canonicalStyle.href = './css/stage16-5-2-editor-canonical.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            canonicalStyle.dataset.dzStage16_5_2Style = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(canonicalStyle);
-        }
-        if (!document.querySelector('link[data-dz-stage16-5-4-style]')) {
-            const sizingStyle = document.createElement('link');
-            sizingStyle.rel = 'stylesheet';
-            sizingStyle.href = './css/stage16-5-4-category-sizing.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            sizingStyle.dataset.dzStage16_5_4Style = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(sizingStyle);
-        }
-        if (!document.querySelector('link[data-dz-stage16-5-5-style]')) {
-            const buyerVariantStyle = document.createElement('link');
-            buyerVariantStyle.rel = 'stylesheet';
-            buyerVariantStyle.href = './css/stage16-5-5-buyer-variant-ux.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            buyerVariantStyle.dataset.dzStage16_5_5Style = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(buyerVariantStyle);
-        }
-        if (!document.querySelector('script[data-dz-stage16-5-seller-loader]')) {
-            const sellerScript = document.createElement('script');
-            sellerScript.src = './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            sellerScript.async = false;
-            sellerScript.dataset.dzStage16_5SellerLoader = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(sellerScript);
-        }
-        if (!document.querySelector('script[data-dz-stage16-5-editor-guard-loader]')) {
-            const dirtyGuardScript = document.createElement('script');
-            dirtyGuardScript.src = './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            dirtyGuardScript.async = false;
-            dirtyGuardScript.dataset.dzStage16_5EditorGuardLoader = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(dirtyGuardScript);
-        }
-        if (!document.querySelector('script[data-dz-stage16-5-buyer-loader]')) {
-            const buyerScript = document.createElement('script');
-            buyerScript.src = './js/stage16-5-buyer-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            buyerScript.async = false;
-            buyerScript.dataset.dzStage16_5BuyerLoader = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(buyerScript);
-        }
-        if (!document.querySelector('script[data-dz-stage16-5-2-editor-loader]')) {
-            const canonicalEditor = document.createElement('script');
-            canonicalEditor.src = './js/stage16-5-2-editor-canonical.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD);
-            canonicalEditor.async = false;
-            canonicalEditor.dataset.dzStage16_5_2EditorLoader = DZ_STAGE16_5_BUILD;
-            document.head.appendChild(canonicalEditor);
-        }
-    }
-
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
     }
     root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
-    loadDzBrandRuntime();
-    loadDzEarlyLaunchTariffs();
-    loadDzPaymentKillSwitch();
-    loadDzStage16_5();
 
     function waitForDom() {
         if (document.readyState !== 'loading')

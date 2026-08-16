@@ -17,6 +17,7 @@ bot_entrypoint = read("bot/dz_bot_entrypoint.py")
 api_server = read("bot/api_server.py")
 admin = read("webapp/admin.html")
 runtime = read("webapp/js/runtime-stability.js")
+composition = read("webapp/js/frontend-composition.js")
 kill_switch = read("webapp/js/dz-payment-kill-switch.js")
 early_launch = read("webapp/js/dz-early-launch-tariffs.js")
 
@@ -68,12 +69,12 @@ require("setInterval(" not in kill_switch, "kill switch must not introduce recur
 require("new MutationObserver" not in kill_switch, "kill switch must not introduce a DOM observer")
 
 require(
-    "dz-payment-kill-switch.js" in runtime and "loadDzPaymentKillSwitch();" in runtime,
-    "shared runtime must load the payment kill switch on standalone admin pages",
+    "dz-payment-kill-switch.js" in composition and "loadDzPaymentKillSwitch();" in composition,
+    "frontend composition must load the payment kill switch on standalone admin pages",
 )
 require(
-    "DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0'" in runtime,
-    "runtime cache busting must track the Stage 17.1 kill switch build",
+    "DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0'" in composition,
+    "composition cache busting must track the Stage 17.1 kill switch build",
 )
 
 if "openSubscriptionSheet()" in admin:

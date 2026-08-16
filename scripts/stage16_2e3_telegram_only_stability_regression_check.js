@@ -9,6 +9,7 @@ function assert(condition, message) {
 }
 
 const apiClient = read('webapp/js/api-client.js');
+const composition = read('webapp/js/frontend-composition.js');
 const apiServer = read('bot/api_server.py');
 const api = read('bot/api.py');
 const navigation = read('webapp/js/seller-navigation-stability.js');
@@ -46,8 +47,9 @@ assert(
   navigation.includes('now - lastAt < 220') &&
   navigation.includes('__nevoSellerNavigationStability') &&
   navigation.includes('NEVO_SELLER_BACK_OWNER') &&
-  apiClient.includes('seller-navigation-stability.js?v=16.2F.0') &&
-  apiClient.includes("polish.addEventListener('load', loadSellerNavigationStability"),
+  composition.includes('seller-navigation-stability.js?v=16.2F.0') &&
+  composition.includes('loadSellerNavigationStability') &&
+  composition.includes('loadSellerPolish'),
   'seller navigation must suppress re-entry and own Seller BackButton under the Stage 16.2F runtime'
 );
 

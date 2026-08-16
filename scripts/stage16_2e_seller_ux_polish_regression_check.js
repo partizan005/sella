@@ -8,22 +8,23 @@ function assert(condition, message) {
   }
 }
 
-const apiClient = read('webapp/js/api-client.js');
+const composition = read('webapp/js/frontend-composition.js');
 const polish = read('webapp/js/seller-workspace-polish.js');
 const products = read('webapp/js/seller-workspace-products.js');
 const css = read('webapp/css/seller-workspace-polish.css');
 
 assert(
-  apiClient.includes('seller-workspace-polish.js?v=16.2I.1') &&
-  apiClient.includes("dataset.nevoSellerPolishRuntime = '16.2I.1'"),
-  'api-client must load the hardened seller UX polish runtime with a fresh cache version'
+  composition.includes('seller-workspace-polish.js?v=16.2I.1') &&
+  composition.includes("'nevoSellerPolishRuntime',") &&
+  composition.includes("'16.2I.1'"),
+  'frontend composition must load the hardened seller UX polish runtime with a fresh cache version'
 );
 
 assert(
-  apiClient.includes('function loadSellerPolish()') &&
-  apiClient.includes('nativeRuntime.async = false') &&
-  apiClient.includes("nativeRuntime.addEventListener('load', loadSellerPolish") &&
-  !apiClient.includes('NevoGuardedMutationObserver'),
+  composition.includes('function loadSellerPolish()') &&
+  composition.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+  composition.includes('{ async: false, load: loadSellerPolish, error: loadSellerNavigationStability }') &&
+  !composition.includes('NevoGuardedMutationObserver'),
   'native runtime must load deterministically without MutationObserver monkey-patching'
 );
 
