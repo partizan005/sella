@@ -22,7 +22,7 @@ assert(
 
 assert(
   composition.includes('function loadSellerPolish()') &&
-  composition.includes("'seller-workspace-telegram.js?v=16.2F.0'") &&
+  composition.includes('seller-workspace-telegram.js?v=16.2F.0') &&
   composition.includes('{ async: false, load: loadSellerPolish, error: loadSellerNavigationStability }') &&
   !composition.includes('NevoGuardedMutationObserver'),
   'native runtime must load deterministically without MutationObserver monkey-patching'
