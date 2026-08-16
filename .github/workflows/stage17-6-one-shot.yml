@@ -47,8 +47,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git restore .github/workflows/nevo-regression.yml
           git add \
-            .github/workflows/nevo-regression.yml \
             webapp/index.html \
             webapp/admin.html \
             webapp/superadmin.html \
