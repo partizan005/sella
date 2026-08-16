@@ -31,8 +31,12 @@ if not TOKEN:
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 MARKETPLACE_BOT_USERNAME = "dz_app_bot"
 MARKETPLACE_BOT_URL = f"https://t.me/{MARKETPLACE_BOT_USERNAME}?start=dz_seller"
-SUPPORT_URL = "https://sella-chi.vercel.app/support.html"
-SELLER_BOT_BUILD = "P2.1.1"
+PUBLIC_BASE_URL = "https://sella-chi.vercel.app"
+TERMS_URL = f"{PUBLIC_BASE_URL}/terms.html"
+PRIVACY_URL = f"{PUBLIC_BASE_URL}/privacy.html"
+SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
+BANK_REVIEW_CODE = "Plaтега"
+SELLER_BOT_BUILD = "P2.2"
 
 BOT_SHORT_DESCRIPTION = "Подписки Business и Pro для продавцов DZ Marketplace."
 BOT_DESCRIPTION = (
@@ -136,7 +140,7 @@ def main_menu() -> InlineKeyboardMarkup:
         [_button("Pro · 19 990 ₽ · 30 дней", callback_data="dzs_plan_pro")],
         [_button("Моя подписка", callback_data="dzs_subscription")],
         [
-            _button("Условия доступа", callback_data="dzs_documents"),
+            _button("Документы", callback_data="dzs_documents"),
             _button("Поддержка", callback_data="dzs_support"),
         ],
         [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
@@ -168,9 +172,27 @@ def back_keyboard() -> InlineKeyboardMarkup:
     ])
 
 
+def documents_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Пользовательское соглашение", url=TERMS_URL)],
+        [_button("Политика конфиденциальности", url=PRIVACY_URL)],
+        [_button("Условия доступа", callback_data="dzs_access_terms")],
+        [_button("Поддержка", callback_data="dzs_support")],
+        [_button("Назад к тарифам", callback_data="dzs_tariffs")],
+    ])
+
+
+def access_terms_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Назад к документам", callback_data="dzs_documents")],
+        [_button("Назад к тарифам", callback_data="dzs_tariffs")],
+    ])
+
+
 def support_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [_button("Открыть поддержку DZ", url=SUPPORT_URL)],
+        [_button("Документы", callback_data="dzs_documents")],
         [_button("Назад к тарифам", callback_data="dzs_tariffs")],
     ])
 
@@ -204,6 +226,18 @@ def _checkout_disclosure(plan_key: str) -> str:
 
 def _documents_text() -> str:
     return (
+        "<b>Документы DZ Seller</b>\n\n"
+        "Документы и условия цифрового доступа доступны постоянно по кнопкам ниже.\n\n"
+        "• Пользовательское соглашение\n"
+        "• Политика конфиденциальности\n"
+        "• Условия доступа Business / Pro\n"
+        "• Поддержка\n\n"
+        f"Код проверки банка: <code>{BANK_REVIEW_CODE}</code>"
+    )
+
+
+def _access_terms_text() -> str:
+    return (
         "<b>Условия доступа DZ Seller</b>\n\n"
         "1. Business и Pro — цифровые тарифы доступа к программным функциям "
         f"продавца DZ Marketplace в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
@@ -221,7 +255,8 @@ def _support_text() -> str:
         "<b>Поддержка DZ Seller</b>\n\n"
         "По вопросам тарифа, доступа, оплаты или возврата используйте поддержку DZ.\n\n"
         f"Для работы с магазином и функциями продавца откройте "
-        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>."
+        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        f"Код проверки банка: <code>{BANK_REVIEW_CODE}</code>"
     )
 
 
@@ -340,7 +375,7 @@ async def command_subscription(message: Message):
 
 @dp.message(Command("documents"))
 async def command_documents(message: Message):
-    await message.answer(_documents_text(), reply_markup=support_keyboard())
+    await message.answer(_documents_text(), reply_markup=documents_keyboard())
 
 
 @dp.callback_query(F.data == "dzs_tariffs")
@@ -423,7 +458,13 @@ async def callback_subscription(callback: CallbackQuery):
 @dp.callback_query(F.data == "dzs_documents")
 async def callback_documents(callback: CallbackQuery):
     await callback.answer()
-    await _edit_or_answer(callback, _documents_text(), support_keyboard())
+    await _edit_or_answer(callback, _documents_text(), documents_keyboard())
+
+
+@dp.callback_query(F.data == "dzs_access_terms")
+async def callback_access_terms(callback: CallbackQuery):
+    await callback.answer()
+    await _edit_or_answer(callback, _access_terms_text(), access_terms_keyboard())
 
 
 @dp.callback_query(F.data == "dzs_support")
@@ -518,7 +559,7 @@ async def configure_bot():
         BotCommand(command="start", description="Открыть DZ Seller"),
         BotCommand(command="tariffs", description="Тарифы Business / Pro"),
         BotCommand(command="subscription", description="Моя подписка"),
-        BotCommand(command="documents", description="Условия доступа"),
+        BotCommand(command="documents", description="Документы и код проверки"),
     ])
     await bot.set_my_short_description(short_description=BOT_SHORT_DESCRIPTION)
     await bot.set_my_description(description=BOT_DESCRIPTION)
