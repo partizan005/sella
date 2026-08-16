@@ -1,6 +1,7 @@
 import asyncio
 import os
 import sys
+import time
 from pathlib import Path
 
 from aiohttp import web
@@ -11,6 +12,8 @@ BOT_TARGETS = {
     "marketplace": BASE_DIR / "dz_bot_entrypoint.py",
     "seller": BASE_DIR / "dz_seller_bot.py",
 }
+RESTART_BACKOFF_SECONDS = (3, 6, 12, 24, 30)
+CHILD_STABLE_RESET_SECONDS = 120
 
 STATE = {
     "children": {
@@ -18,6 +21,10 @@ STATE = {
         "seller": None,
     },
     "restart_counts": {
+        "marketplace": 0,
+        "seller": 0,
+    },
+    "failure_streaks": {
         "marketplace": 0,
         "seller": 0,
     },
@@ -49,23 +56,43 @@ def _child_alive(name: str) -> bool:
     return bool(child is not None and child.returncode is None)
 
 
-async def health_live(_request):
+def _health_payload() -> dict:
     seller_configured = seller_bot_enabled()
-    return web.json_response(
-        {
-            "ok": True,
-            "role": "bot-supervisor",
-            # Backward-compatible marketplace fields.
-            "child_alive": _child_alive("marketplace"),
-            "restart_count": STATE["restart_counts"]["marketplace"],
-            # Stage P2 separate seller-bot observability.
-            "seller_configured": seller_configured,
-            "seller_child_alive": (
-                _child_alive("seller") if seller_configured else False
-            ),
-            "seller_restart_count": STATE["restart_counts"]["seller"],
-        }
-    )
+    marketplace_alive = _child_alive("marketplace")
+    seller_alive = _child_alive("seller") if seller_configured else False
+    ready = marketplace_alive and (not seller_configured or seller_alive)
+    return {
+        "ok": ready,
+        "role": "bot-supervisor",
+        # Backward-compatible marketplace fields.
+        "child_alive": marketplace_alive,
+        "restart_count": STATE["restart_counts"]["marketplace"],
+        "failure_streak": STATE["failure_streaks"]["marketplace"],
+        # Stage P2 separate seller-bot observability.
+        "seller_configured": seller_configured,
+        "seller_child_alive": seller_alive,
+        "seller_restart_count": STATE["restart_counts"]["seller"],
+        "seller_failure_streak": STATE["failure_streaks"]["seller"],
+        "ready": ready,
+    }
+
+
+async def health_live(_request):
+    payload = _health_payload()
+    # Liveness answers whether the supervisor process is alive. Child readiness
+    # is exposed separately so Timeweb does not kill a recoverable supervisor.
+    payload["ok"] = True
+    return web.json_response(payload)
+
+
+async def health_ready(_request):
+    payload = _health_payload()
+    return web.json_response(payload, status=200 if payload["ready"] else 503)
+
+
+def _restart_delay(failure_streak: int) -> int:
+    index = min(max(failure_streak, 1), len(RESTART_BACKOFF_SECONDS)) - 1
+    return RESTART_BACKOFF_SECONDS[index]
 
 
 async def _terminate_child(name: str, child):
@@ -96,11 +123,28 @@ async def supervise_bot(name: str, path: Path):
             flush=True,
         )
 
-        child = await asyncio.create_subprocess_exec(
-            sys.executable,
-            str(path),
-            cwd=str(BASE_DIR),
-        )
+        started_at = time.monotonic()
+        try:
+            child = await asyncio.create_subprocess_exec(
+                sys.executable,
+                str(path),
+                cwd=str(BASE_DIR),
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            STATE["restart_counts"][name] += 1
+            STATE["failure_streaks"][name] += 1
+            delay = _restart_delay(STATE["failure_streaks"][name])
+            print(
+                "[bot_service] BOT_CHILD_START_FAILED "
+                f"name={name} type={type(error).__name__} "
+                f"failure_streak={STATE['failure_streaks'][name]} "
+                f"retry_in={delay}s: {error}",
+                flush=True,
+            )
+            await asyncio.sleep(delay)
+            continue
 
         STATE["children"][name] = child
         print(
@@ -117,14 +161,23 @@ async def supervise_bot(name: str, path: Path):
             if STATE["children"].get(name) is child:
                 STATE["children"][name] = None
 
+        runtime_seconds = max(0.0, time.monotonic() - started_at)
+        if runtime_seconds >= CHILD_STABLE_RESET_SECONDS:
+            STATE["failure_streaks"][name] = 0
+
         STATE["restart_counts"][name] += 1
+        STATE["failure_streaks"][name] += 1
+        delay = _restart_delay(STATE["failure_streaks"][name])
         print(
             "[bot_service] BOT_CHILD_EXIT "
             f"name={name} code={return_code} "
-            f"restart_count={STATE['restart_counts'][name]}",
+            f"runtime_seconds={runtime_seconds:.1f} "
+            f"restart_count={STATE['restart_counts'][name]} "
+            f"failure_streak={STATE['failure_streaks'][name]} "
+            f"retry_in={delay}s",
             flush=True,
         )
-        await asyncio.sleep(3)
+        await asyncio.sleep(delay)
 
 
 async def supervisor_context(_app):
@@ -162,6 +215,7 @@ async def supervisor_context(_app):
 def create_app():
     app = web.Application()
     app.router.add_get("/health/live", health_live)
+    app.router.add_get("/health/ready", health_ready)
     app.cleanup_ctx.append(supervisor_context)
     return app
 

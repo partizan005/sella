@@ -57,7 +57,8 @@ jobs:
             scripts/stage16_5_8_gemini_thinking_regression_check.py \
             scripts/stage_p2_dz_seller_foundation_regression_check.py \
             scripts/stage_p2_1_dz_seller_moderation_regression_check.py \
-            scripts/stage_p2_2_bank_review_compliance_regression_check.py
+            scripts/stage_p2_2_bank_review_compliance_regression_check.py \
+            scripts/stage_p2_3_bot_runtime_resilience_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -151,3 +152,6 @@ jobs:
 
       - name: Stage P2.2 bank review compliance regression
         run: python scripts/stage_p2_2_bank_review_compliance_regression_check.py
+
+      - name: Stage P2.3 bot runtime resilience regression
+        run: python scripts/stage_p2_3_bot_runtime_resilience_regression_check.py

@@ -12,6 +12,8 @@ import base64
 import html
 import json
 import os
+import random
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -37,6 +39,7 @@ PRIVACY_URL = f"{PUBLIC_BASE_URL}/privacy.html"
 SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
 BANK_REVIEW_CODE = "Plaтега"
 SELLER_BOT_BUILD = "P2.2"
+SELLER_RUNTIME_BUILD = "P2.3"
 
 BOT_SHORT_DESCRIPTION = "Подписки Business и Pro для продавцов DZ Marketplace."
 BOT_DESCRIPTION = (
@@ -82,8 +85,13 @@ PUBLIC_PLANS = {
 SELLER_RUNTIME_LEASE_NAME = "telegram-polling-dz-seller"
 SELLER_RUNTIME_LEASE_TTL_SECONDS = 60
 SELLER_RUNTIME_LEASE_HEARTBEAT_SECONDS = 10
+SELLER_RUNTIME_LEASE_SAFE_WINDOW_SECONDS = 45
 SELLER_RUNTIME_LEASE_RETRY_SECONDS = 5
 SELLER_RUNTIME_OWNER_ID = str(uuid.uuid4())
+
+
+class SellerRuntimeLeaseLost(RuntimeError):
+    """Polling must stop because seller singleton ownership is no longer safe."""
 
 
 def _decode_supabase_jwt_role(value: str) -> str:
@@ -519,8 +527,14 @@ async def acquire_lease():
     while True:
         try:
             result = await asyncio.to_thread(_claim_lease_sync)
+        except asyncio.CancelledError:
+            raise
         except Exception as error:
-            print(f"[dz_seller_lease] claim failed: {type(error).__name__}", flush=True)
+            print(
+                "[dz_seller_lease] claim network/database error "
+                f"type={type(error).__name__}: {error}",
+                flush=True,
+            )
             await asyncio.sleep(SELLER_RUNTIME_LEASE_RETRY_SECONDS)
             continue
         if result.get("acquired") is True:
@@ -534,24 +548,60 @@ async def acquire_lease():
 
 
 async def renew_lease(lease_lost: asyncio.Event):
+    safe_deadline = time.monotonic() + SELLER_RUNTIME_LEASE_SAFE_WINDOW_SECONDS
+    had_error = False
+
     while not lease_lost.is_set():
         await asyncio.sleep(SELLER_RUNTIME_LEASE_HEARTBEAT_SECONDS)
         try:
             result = await asyncio.to_thread(_renew_lease_sync)
+        except asyncio.CancelledError:
+            raise
         except Exception as error:
-            print(f"[dz_seller_lease] renew failed: {type(error).__name__}", flush=True)
+            had_error = True
+            seconds_left = max(0.0, safe_deadline - time.monotonic())
+            print(
+                "[dz_seller_lease] heartbeat network/database error "
+                f"safe_seconds_left={seconds_left:.1f} "
+                f"type={type(error).__name__}: {error}",
+                flush=True,
+            )
+            if seconds_left <= 0:
+                print(
+                    "[dz_seller_lease] SAFE_WINDOW_EXPIRED; polling must stop",
+                    flush=True,
+                )
+                lease_lost.set()
+                return
             continue
+
         if result.get("renewed") is not True:
-            print("[dz_seller_lease] LOST", flush=True)
+            print(
+                "[dz_seller_lease] LOST; database owner changed or lease expired",
+                flush=True,
+            )
             lease_lost.set()
             return
+
+        safe_deadline = time.monotonic() + SELLER_RUNTIME_LEASE_SAFE_WINDOW_SECONDS
+        if had_error:
+            print("[dz_seller_lease] HEARTBEAT_RECOVERED", flush=True)
+            had_error = False
 
 
 async def release_lease():
     try:
-        await asyncio.to_thread(_release_lease_sync)
+        result = await asyncio.to_thread(_release_lease_sync)
+        if result.get("released") is True:
+            print("[dz_seller_lease] RELEASED", flush=True)
+    except asyncio.CancelledError:
+        raise
     except Exception as error:
-        print(f"[dz_seller_lease] release failed: {type(error).__name__}", flush=True)
+        print(
+            "[dz_seller_lease] release network/database error "
+            f"type={type(error).__name__}: {error}",
+            flush=True,
+        )
 
 
 async def configure_bot():
@@ -565,40 +615,90 @@ async def configure_bot():
     await bot.set_my_description(description=BOT_DESCRIPTION)
 
 
-async def main():
-    await acquire_lease()
+async def run_lease_owned_seller():
     lease_lost = asyncio.Event()
     renew_task = asyncio.create_task(renew_lease(lease_lost))
+    polling_task = None
+    lease_watch_task = None
+
     try:
         await configure_bot()
+        if lease_lost.is_set():
+            raise SellerRuntimeLeaseLost(
+                "DZ Seller lease safety window expired before polling"
+            )
+
         print(
-            f"[dz_seller] START build={SELLER_BOT_BUILD} username=@dz_seller_bot",
+            f"[dz_seller] START build={SELLER_BOT_BUILD} "
+            f"runtime={SELLER_RUNTIME_BUILD} username=@dz_seller_bot",
             flush=True,
         )
         polling_task = asyncio.create_task(
             dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
         )
         lease_watch_task = asyncio.create_task(lease_lost.wait())
-        done, pending = await asyncio.wait(
+        done, _pending = await asyncio.wait(
             {polling_task, lease_watch_task},
             return_when=asyncio.FIRST_COMPLETED,
         )
-        for task in pending:
-            task.cancel()
-        await asyncio.gather(*pending, return_exceptions=True)
+
         if lease_watch_task in done and lease_lost.is_set():
-            raise RuntimeError("DZ Seller polling lease lost")
-        await polling_task
-    except TelegramConflictError:
-        print("[dz_seller] TelegramConflictError", flush=True)
-        raise
-    except TelegramNetworkError as error:
-        print(f"[dz_seller] Telegram network error: {type(error).__name__}", flush=True)
-        raise
+            print(
+                "[dz_seller_lease] STOPPING_POLLING_BEFORE_LEASE_EXPIRY",
+                flush=True,
+            )
+            polling_task.cancel()
+            await asyncio.gather(polling_task, return_exceptions=True)
+            raise SellerRuntimeLeaseLost("DZ Seller polling lease is no longer safe")
+
+        lease_watch_task.cancel()
+        await asyncio.gather(lease_watch_task, return_exceptions=True)
+        return await polling_task
     finally:
+        if lease_watch_task is not None:
+            lease_watch_task.cancel()
         renew_task.cancel()
-        await asyncio.gather(renew_task, return_exceptions=True)
-        await release_lease()
+        cleanup_tasks = [renew_task]
+        if lease_watch_task is not None:
+            cleanup_tasks.append(lease_watch_task)
+        await asyncio.gather(*cleanup_tasks, return_exceptions=True)
+
+
+async def main():
+    try:
+        while True:
+            await acquire_lease()
+            retry_delay = 1.0
+
+            try:
+                await run_lease_owned_seller()
+                return
+            except asyncio.CancelledError:
+                raise
+            except SellerRuntimeLeaseLost as error:
+                print(
+                    f"[dz_seller_lease] runtime lease lost: {error}; returning to standby",
+                    flush=True,
+                )
+            except TelegramConflictError as error:
+                retry_delay = 10.0 + random.uniform(0.0, 2.0)
+                print(
+                    "[dz_seller] TelegramConflictError; releasing lease and backing off "
+                    f"for {retry_delay:.1f}s: {error}",
+                    flush=True,
+                )
+            except TelegramNetworkError as error:
+                retry_delay = 5.0 + random.uniform(0.0, 2.0)
+                print(
+                    "[dz_seller] Telegram network error; releasing lease and backing off "
+                    f"for {retry_delay:.1f}s: {error}",
+                    flush=True,
+                )
+            finally:
+                await release_lease()
+
+            await asyncio.sleep(retry_delay)
+    finally:
         await bot.session.close()
 
 
