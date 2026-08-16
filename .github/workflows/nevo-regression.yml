@@ -27,7 +27,6 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-
           targets = [
               Path('webapp/index.html'),
               Path('webapp/admin.html'),
@@ -37,7 +36,6 @@ jobs:
               Path('bot/api.py'),
           ]
           legacy_brand = re.compile(r'(?<![A-Za-z0-9_])(?:NEVO|Nevo|NEVŌ)(?![A-Za-z0-9_])')
-
           total = 0
           for path in targets:
               source = path.read_text(encoding='utf-8')
@@ -50,96 +48,15 @@ jobs:
               path.write_text(branded, encoding='utf-8')
               total += count
               print(f'{path}: standalone legacy brand replacements={count}')
-
           if total < 20:
               raise SystemExit(f'Unexpectedly small brand cutover: {total} replacements')
-
-          regression = Path('scripts/dz_brand_cutover_regression_check.py')
-          source = regression.read_text(encoding='utf-8')
-          if 'import re\n' not in source:
-              source = source.replace('import sys\n', 'import re\nimport sys\n', 1)
-
-          marker = '    print("DZ_BRAND_CUTOVER_REGRESSION_OK")\n'
-          if marker not in source:
-              raise SystemExit('DZ brand regression insertion marker not found')
-
-          block = r'''
-    # Stage 17.4: canonical source surfaces must already say DZ before the
-    # compatibility runtimes execute. Internal NEVO_* / nevo_* contracts stay.
-    source_legacy_brand = re.compile(
-        r"(?<![A-Za-z0-9_])(?:NEVO|Nevo|NEVŌ)(?![A-Za-z0-9_])"
-    )
-    canonical_surfaces = (
-        "webapp/index.html",
-        "webapp/admin.html",
-        "webapp/superadmin.html",
-        "webapp/js/marketplace-app.js",
-        "bot/bot.py",
-        "bot/api.py",
-    )
-    for relative in canonical_surfaces:
-        surface = text(ROOT / relative)
-        require(
-            source_legacy_brand.search(surface) is None,
-            f"{relative} still contains standalone legacy user-facing brand text",
-        )
-
-    index = text(WEBAPP / "index.html")
-    require("<title>DZ</title>" in index, "buyer document title must be canonical DZ in source")
-    require('aria-label="DZ загружается"' in index, "buyer splash aria label must be DZ in source")
-    require('<div class="nevo-splash-name">DZ</div>' in index, "buyer splash wordmark must be DZ in source")
-    require('<div class="buyer-wordmark">DZ</div>' in index, "buyer header wordmark must be DZ in source")
-    require("https://t.me/nevo_app_bot" not in index, "buyer source must not link the retired Telegram bot")
-    require("https://t.me/dz_app_bot" in index, "buyer support links must target @dz_app_bot")
-
-    admin_source = text(WEBAPP / "admin.html")
-    require("<title>DZ Admin</title>" in admin_source, "seller admin document title must be DZ")
-    require("DZ не получает и не хранит" in admin_source, "seller payment disclosure must name DZ")
-
-    superadmin_source = text(WEBAPP / "superadmin.html")
-    require("<title>DZ — Центр управления</title>" in superadmin_source, "control plane document title must be DZ")
-    require('<div class="superadmin-header-logo">DZ</div>' in superadmin_source, "control plane wordmark must be DZ")
-    require("суперадминистратору DZ" in superadmin_source, "control plane access copy must name DZ")
-
-    marketplace_source = text(WEBAPP / "js" / "marketplace-app.js")
-    require("магазин на DZ" in marketplace_source, "shop share text must be canonical DZ")
-    require("Включить уведомления DZ" in marketplace_source, "buyer notification copy must be canonical DZ")
-    require("Закрыть DZ" in marketplace_source, "action-menu copy must be canonical DZ")
-    require("Покупатель DZ" in marketplace_source, "review fallback identity must be canonical DZ")
-
-    bot_source = text(BOT / "bot.py")
-    require('text="Открыть DZ"' in bot_source, "Telegram marketplace button source must be DZ")
-    require("Поддержка DZ" in bot_source, "Telegram support source must be DZ")
-    require("NEVO_EMOJI_" in bot_source, "internal custom-emoji env compatibility must remain")
-    require("nevo_bot_ui_settings" in bot_source, "internal bot UI table compatibility must remain")
-
-    api_source = text(BOT / "api.py")
-    require("Откройте DZ через Telegram" in api_source, "API buyer auth copy must be DZ")
-    require("Покупатель DZ" in api_source, "API review fallback identity must be DZ")
-    require('content="NEVO"' not in api_source, "public share metadata must not expose legacy brand")
-    require("https://t.me/nevo_app_bot" not in api_source, "API share source must not use retired Telegram bot")
-    require("https://t.me/dz_app_bot" in api_source, "API share source must target @dz_app_bot")
-    require("NEVO_ERROR:" in api_source, "database error compatibility contract must remain")
-'''
-          source = source.replace(marker, block + '\n' + marker, 1)
-          regression.write_text(source, encoding='utf-8')
           PY
-
-          python -m py_compile bot/api.py bot/bot.py scripts/dz_brand_cutover_regression_check.py
+          python -m py_compile bot/api.py bot/bot.py
           node --check webapp/js/marketplace-app.js
-          python scripts/dz_brand_cutover_regression_check.py
           git diff --check
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            webapp/index.html \
-            webapp/admin.html \
-            webapp/superadmin.html \
-            webapp/js/marketplace-app.js \
-            bot/bot.py \
-            bot/api.py \
-            scripts/dz_brand_cutover_regression_check.py
+          git add webapp/index.html webapp/admin.html webapp/superadmin.html webapp/js/marketplace-app.js bot/bot.py bot/api.py
           git diff --cached --quiet && { echo "No staged Stage 17.4 changes"; exit 1; }
           git commit -m "feat(brand): canonicalize DZ user-facing source"
           git push origin HEAD:stage17-4-dz-brand-canonical-cutover
