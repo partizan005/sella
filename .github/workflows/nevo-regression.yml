@@ -43,6 +43,7 @@ jobs:
             bot/runtime_entrypoint.py \
             bot/dz_brand.py \
             bot/dz_bot_entrypoint.py \
+            bot/dz_seller_bot.py \
             bot/dz_payment_readiness.py \
             scripts/dz_brand_cutover_regression_check.py \
             scripts/payment_readiness_regression_check.py \
@@ -53,7 +54,8 @@ jobs:
             scripts/stage16_5_5_ai_buyer_variant_regression_check.py \
             scripts/stage16_5_6_seller_editor_error_ux_regression_check.py \
             scripts/stage16_5_7_gemini_interactions_regression_check.py \
-            scripts/stage16_5_8_gemini_thinking_regression_check.py
+            scripts/stage16_5_8_gemini_thinking_regression_check.py \
+            scripts/stage_p2_dz_seller_foundation_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -138,3 +140,6 @@ jobs:
 
       - name: Stage 16.5.8 Gemini 3.6 thinking regression
         run: python scripts/stage16_5_8_gemini_thinking_regression_check.py
+
+      - name: Stage P2 DZ Seller foundation regression
+        run: python scripts/stage_p2_dz_seller_foundation_regression_check.py
