@@ -55,7 +55,10 @@ def main() -> None:
     require("SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED" in api_server, "legacy XTR checkout must fail closed before repricing")
 
     bot_service = text(BOT / "bot_service.py")
-    require('BOT_PATH = BASE_DIR / "dz_bot_entrypoint.py"' in bot_service, "bot supervisor must launch DZ entrypoint")
+    require(
+        '"marketplace": BASE_DIR / "dz_bot_entrypoint.py"' in bot_service,
+        "bot supervisor must launch DZ marketplace entrypoint",
+    )
 
     bot_entrypoint = text(BOT / "dz_bot_entrypoint.py")
     require("session.middleware(aiogram_brand_middleware)" in bot_entrypoint, "aiogram outbound middleware must be installed")
