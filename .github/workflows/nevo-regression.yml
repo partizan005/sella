@@ -62,7 +62,8 @@ jobs:
             scripts/stage_p2_3_bot_runtime_resilience_regression_check.py \
             scripts/stage_p2_3_1_runtime_isolation_regression_check.py \
             scripts/stage_p2_3_2_seller_webhook_regression_check.py \
-            scripts/stage17_1_legacy_payment_kill_switch_regression_check.py
+            scripts/stage17_1_legacy_payment_kill_switch_regression_check.py \
+            scripts/stage17_2_seller_admin_authority_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -89,6 +90,19 @@ jobs:
           node --check scripts/stage16_2i_seller_ux_regression_check.js
           node --check scripts/stage16_5_inventory_size_fit_regression_check.js
 
+      - name: Seller admin inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('webapp/admin.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>', html, flags=re.S | re.I)
+          if not scripts:
+              raise SystemExit('no inline admin script found')
+          Path('/tmp/admin-inline.js').write_text('\n'.join(scripts), encoding='utf-8')
+          PY
+          node --check /tmp/admin-inline.js
+
       - name: DZ brand cutover regression
         run: python scripts/dz_brand_cutover_regression_check.py
 
@@ -97,6 +111,9 @@ jobs:
 
       - name: Stage 17.1 legacy payment kill switch regression
         run: python scripts/stage17_1_legacy_payment_kill_switch_regression_check.py
+
+      - name: Stage 17.2 seller admin authority regression
+        run: python scripts/stage17_2_seller_admin_authority_regression_check.py
 
       - name: Stage 16 payment core regression
         run: python scripts/stage16_payment_core_regression_check.py
