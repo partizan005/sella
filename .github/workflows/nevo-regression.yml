@@ -59,6 +59,7 @@ jobs:
             scripts/stage_p2_1_dz_seller_moderation_regression_check.py \
             scripts/stage_p2_2_bank_review_compliance_regression_check.py \
             scripts/stage_p2_3_bot_runtime_resilience_regression_check.py \
+            scripts/stage_p2_3_1_runtime_isolation_regression_check.py \
             scripts/stage17_1_legacy_payment_kill_switch_regression_check.py
 
       - name: JavaScript syntax
@@ -160,3 +161,6 @@ jobs:
 
       - name: Stage P2.3 bot runtime resilience regression
         run: python scripts/stage_p2_3_bot_runtime_resilience_regression_check.py
+
+      - name: Stage P2.3.1 bot runtime isolation regression
+        run: python scripts/stage_p2_3_1_runtime_isolation_regression_check.py
