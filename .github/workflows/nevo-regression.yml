@@ -10,7 +10,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   regression:
@@ -19,47 +19,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Stage 17.4 one-shot canonical DZ source patch
-        if: github.actor != 'github-actions[bot]'
-        shell: bash
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          targets = [
-              Path('webapp/index.html'),
-              Path('webapp/admin.html'),
-              Path('webapp/superadmin.html'),
-              Path('webapp/js/marketplace-app.js'),
-              Path('bot/bot.py'),
-              Path('bot/api.py'),
-          ]
-          legacy_brand = re.compile(r'(?<![A-Za-z0-9_])(?:NEVO|Nevo|NEVŌ)(?![A-Za-z0-9_])')
-          total = 0
-          for path in targets:
-              source = path.read_text(encoding='utf-8')
-              branded, count = legacy_brand.subn('DZ', source)
-              if path in {Path('webapp/index.html'), Path('bot/api.py')}:
-                  branded = branded.replace('https://t.me/nevo_app_bot/nevo', 'https://t.me/dz_app_bot')
-                  branded = branded.replace('https://t.me/nevo_app_bot', 'https://t.me/dz_app_bot')
-              if branded == source:
-                  raise SystemExit(f'No Stage 17.4 brand changes found in {path}')
-              path.write_text(branded, encoding='utf-8')
-              total += count
-              print(f'{path}: standalone legacy brand replacements={count}')
-          if total < 20:
-              raise SystemExit(f'Unexpectedly small brand cutover: {total} replacements')
-          PY
-          python -m py_compile bot/api.py bot/bot.py
-          node --check webapp/js/marketplace-app.js
-          git diff --check
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add webapp/index.html webapp/admin.html webapp/superadmin.html webapp/js/marketplace-app.js bot/bot.py bot/api.py
-          git diff --cached --quiet && { echo "No staged Stage 17.4 changes"; exit 1; }
-          git commit -m "feat(brand): canonicalize DZ user-facing source"
-          git push origin HEAD:stage17-4-dz-brand-canonical-cutover
 
       - name: Set up Python
         uses: actions/setup-python@v5
