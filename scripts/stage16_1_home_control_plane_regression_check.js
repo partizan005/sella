@@ -17,6 +17,7 @@ const migration = read('sql/20260810_stage16_1_home_control_plane.sql');
 const backend = read('bot/control_plane.py');
 const apiServer = read('bot/api_server.py');
 const apiClient = read('webapp/js/api-client.js');
+const composition = read('webapp/js/frontend-composition.js');
 const runtime = read('webapp/js/control-plane-runtime.js');
 const css = read('webapp/css/nevo-control-plane.css');
 const indexHtml = read('webapp/index.html');
@@ -50,7 +51,7 @@ assert(apiServer.includes('from control_plane import register_control_plane'), '
 assert(apiServer.indexOf('register_control_plane(app)') < apiServer.indexOf('web.AppRunner('), 'Control routes registered too late');
 
 // Shared browser bootstrap: no duplication into the legacy large UI owners.
-assert(apiClient.includes('control-plane-runtime.js?v=16.1.0'), 'Control Plane browser bootstrap missing');
+assert(composition.includes('control-plane-runtime.js?v=16.1.0'), 'Control Plane browser bootstrap missing');
 assert(runtime.includes("apiJson('/public/home'"), 'buyer does not read public Home API');
 assert(runtime.includes("apiJson('/control/home/banners/list'"), 'superadmin list request missing');
 assert(runtime.includes("apiJson('/control/home/banners/save'"), 'superadmin save request missing');

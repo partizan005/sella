@@ -147,8 +147,9 @@ def main() -> None:
     require("NEVO_ERROR:" in api_source, "database error compatibility contract must remain")
 
     runtime = text(WEBAPP / "js" / "runtime-stability.js")
-    require("dz-brand-runtime.js" in runtime, "shared runtime must load DZ compatibility runtime")
-    require("dz-early-launch-tariffs.js" in runtime, "shared runtime must load early-launch tariff surface")
+    composition = text(WEBAPP / "js" / "frontend-composition.js")
+    require("dz-brand-runtime.js" in composition, "frontend composition must load DZ compatibility runtime")
+    require("dz-early-launch-tariffs.js" in composition, "frontend composition must load early-launch tariff surface")
     require("window.NEVO_RUNTIME = Object.freeze" in runtime, "proven internal runtime contract must remain")
     require("DZ загружается" in runtime and "<strong>DZ</strong>" in runtime, "runtime splash must expose DZ")
 

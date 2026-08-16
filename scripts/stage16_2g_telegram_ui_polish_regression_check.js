@@ -8,14 +8,15 @@ function assert(condition, message) {
   }
 }
 
-const config = read('webapp/js/config.js');
+const composition = read('webapp/js/frontend-composition.js');
 const runtime = read('webapp/js/stage16-2g-telegram-ui.js');
 const css = read('webapp/css/stage16-2g-telegram-ui.css');
 
 assert(
-  config.includes('stage16-2g-telegram-ui.css?v=16.2G.0') &&
-  config.includes('stage16-2g-telegram-ui.js?v=16.2I.1') &&
-  config.includes("runtime.dataset.nevoStage16_2gUi = '16.2I.1'"),
+  composition.includes('stage16-2g-telegram-ui.css?v=16.2G.0') &&
+  composition.includes('stage16-2g-telegram-ui.js?v=16.2I.1') &&
+  composition.includes("'nevoStage16_2gUi',") &&
+  composition.includes("'16.2I.1'"),
   'config must load the Stage 16.2G presentation layer with a fresh cache version'
 );
 

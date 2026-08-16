@@ -9,6 +9,7 @@ function assert(condition, message) {
 }
 
 const apiClient = read('webapp/js/api-client.js');
+const composition = read('webapp/js/frontend-composition.js');
 const apiServer = read('bot/api_server.py');
 const api = read('bot/api.py');
 const navigation = read('webapp/js/seller-navigation-stability.js');
@@ -79,10 +80,10 @@ assert(
 );
 
 assert(
-  apiClient.includes('seller-workspace-telegram.js?v=16.2F.0') &&
-  apiClient.includes('seller-workspace-polish.js?v=16.2I.1') &&
-  apiClient.includes('seller-navigation-stability.js?v=16.2F.0') &&
-  !apiClient.includes('NevoGuardedMutationObserver'),
+  composition.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+  composition.includes('seller-workspace-polish.js?v=16.2I.1') &&
+  composition.includes('seller-navigation-stability.js?v=16.2F.0') &&
+  !composition.includes('NevoGuardedMutationObserver'),
   'Telegram WebView must receive fresh Stage 16.2F seller scripts without observer monkey-patching'
 );
 

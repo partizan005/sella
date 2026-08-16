@@ -1,0 +1,236 @@
+/* Stage 17.6A — explicit frontend feature composition owner.
+ * Core modules stay narrow:
+ *   config.js             -> public configuration only
+ *   api-client.js         -> HTTP + Telegram-only request boundary
+ *   runtime-stability.js  -> splash / Telegram lifecycle / runtime state
+ *
+ * This file owns feature asset composition only. It contains no data authority,
+ * business mutations, privileged credentials, DOM observers, or recurring loops.
+ */
+(function () {
+    'use strict';
+
+    const BUILD = '17.6.0';
+    const DZ_BRAND_BUILD = '16.DZ.0';
+    const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
+    const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
+    const DZ_STAGE16_5_BUILD = '16.5.5';
+    const pathname = String(window.location && window.location.pathname || '').toLowerCase();
+    const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
+    const isAdmin = pathname.endsWith('/admin.html');
+    const isSuperadmin = pathname.endsWith('/superadmin.html');
+
+    function addStyle(selector, href, dataName, dataValue) {
+        if (document.querySelector(selector)) return null;
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = href;
+        if (dataName) style.dataset[dataName] = dataValue;
+        document.head.appendChild(style);
+        return style;
+    }
+
+    function addScript(selector, src, dataName, dataValue, options) {
+        const existing = document.querySelector(selector);
+        if (existing) return existing;
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = Boolean(options && options.async);
+        if (dataName) script.dataset[dataName] = dataValue;
+        if (options && options.load) script.addEventListener('load', options.load, { once: true });
+        if (options && options.error) script.addEventListener('error', options.error, { once: true });
+        document.head.appendChild(script);
+        return script;
+    }
+
+    function loadStage16_2g() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-nevo-stage16-2g-ui]',
+            './css/stage16-2g-telegram-ui.css?v=16.2G.0',
+            'nevoStage16_2gUi',
+            '16.2G.0'
+        );
+        addScript(
+            'script[data-nevo-stage16-2g-ui]',
+            './js/stage16-2g-telegram-ui.js?v=16.2I.1',
+            'nevoStage16_2gUi',
+            '16.2I.1',
+            { async: false }
+        );
+    }
+
+    function loadControlPlane() {
+        if (!isMarketplace && !isSuperadmin) return;
+        addScript(
+            'script[data-nevo-control-plane-runtime]',
+            './js/control-plane-runtime.js?v=16.1.0',
+            'nevoControlPlaneRuntime',
+            '16.1.0',
+            { async: true }
+        );
+    }
+
+    function loadSellerWorkspace() {
+        if (!isMarketplace) return;
+
+        addScript(
+            'script[data-nevo-seller-workspace-runtime]',
+            './js/seller-workspace-runtime.js?v=16.2.0',
+            'nevoSellerWorkspaceRuntime',
+            '16.2.0',
+            { async: true }
+        );
+        addScript(
+            'script[data-nevo-seller-products-runtime]',
+            './js/seller-workspace-products.js?v=16.2I.1',
+            'nevoSellerProductsRuntime',
+            '16.2I.1',
+            { async: true }
+        );
+        addScript(
+            'script[data-nevo-seller-profile-runtime]',
+            './js/seller-workspace-profile.js?v=16.2I.1',
+            'nevoSellerProfileRuntime',
+            '16.2I.1',
+            { async: true }
+        );
+
+        function loadSellerNavigationStability() {
+            addScript(
+                'script[data-nevo-seller-navigation-stability]',
+                './js/seller-navigation-stability.js?v=16.2F.0',
+                'nevoSellerNavigationStability',
+                '16.2F.0',
+                { async: false }
+            );
+        }
+
+        function loadSellerPolish() {
+            const existing = document.querySelector('script[data-nevo-seller-polish-runtime]');
+            if (existing) {
+                if (window.NEVO_SELLER_TELEGRAM) loadSellerNavigationStability();
+                else existing.addEventListener('load', loadSellerNavigationStability, { once: true });
+                return;
+            }
+            addScript(
+                'script[data-nevo-seller-polish-runtime]',
+                './js/seller-workspace-polish.js?v=16.2I.1',
+                'nevoSellerPolishRuntime',
+                '16.2I.1',
+                { async: true, load: loadSellerNavigationStability, error: loadSellerNavigationStability }
+            );
+        }
+
+        const existingNative = document.querySelector('script[data-nevo-seller-telegram-runtime]');
+        if (!existingNative) {
+            addScript(
+                'script[data-nevo-seller-telegram-runtime]',
+                './js/seller-workspace-telegram.js?v=16.2F.0',
+                'nevoSellerTelegramRuntime',
+                '16.2F.0',
+                { async: false, load: loadSellerPolish, error: loadSellerNavigationStability }
+            );
+        } else if (window.NEVO_SELLER_TELEGRAM) {
+            loadSellerPolish();
+        } else {
+            existingNative.addEventListener('load', loadSellerPolish, { once: true });
+        }
+    }
+
+    function loadDzBrandRuntime() {
+        addScript(
+            'script[data-dz-brand-runtime-loader]',
+            './js/dz-brand-runtime.js?v=' + encodeURIComponent(DZ_BRAND_BUILD),
+            'dzBrandRuntimeLoader',
+            DZ_BRAND_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzEarlyLaunchTariffs() {
+        addScript(
+            'script[data-dz-early-launch-tariffs-loader]',
+            './js/dz-early-launch-tariffs.js?v=' + encodeURIComponent(DZ_EARLY_LAUNCH_BUILD),
+            'dzEarlyLaunchTariffsLoader',
+            DZ_EARLY_LAUNCH_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzPaymentKillSwitch() {
+        addScript(
+            'script[data-dz-payment-kill-switch-loader]',
+            './js/dz-payment-kill-switch.js?v=' + encodeURIComponent(DZ_PAYMENT_KILL_SWITCH_BUILD),
+            'dzPaymentKillSwitchLoader',
+            DZ_PAYMENT_KILL_SWITCH_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzStage16_5() {
+        if (isAdmin || isSuperadmin) return;
+
+        addStyle(
+            'link[data-dz-stage16-5-style-loader]',
+            './css/stage16-5-size-fit.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5StyleLoader',
+            DZ_STAGE16_5_BUILD
+        );
+        addStyle(
+            'link[data-dz-stage16-5-2-style]',
+            './css/stage16-5-2-editor-canonical.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5_2Style',
+            DZ_STAGE16_5_BUILD
+        );
+        addStyle(
+            'link[data-dz-stage16-5-4-style]',
+            './css/stage16-5-4-category-sizing.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5_4Style',
+            DZ_STAGE16_5_BUILD
+        );
+        addStyle(
+            'link[data-dz-stage16-5-5-style]',
+            './css/stage16-5-5-buyer-variant-ux.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5_5Style',
+            DZ_STAGE16_5_BUILD
+        );
+        addScript(
+            'script[data-dz-stage16-5-seller-loader]',
+            './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5SellerLoader',
+            DZ_STAGE16_5_BUILD,
+            { async: false }
+        );
+        addScript(
+            'script[data-dz-stage16-5-editor-guard-loader]',
+            './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5EditorGuardLoader',
+            DZ_STAGE16_5_BUILD,
+            { async: false }
+        );
+        addScript(
+            'script[data-dz-stage16-5-buyer-loader]',
+            './js/stage16-5-buyer-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5BuyerLoader',
+            DZ_STAGE16_5_BUILD,
+            { async: false }
+        );
+        addScript(
+            'script[data-dz-stage16-5-2-editor-loader]',
+            './js/stage16-5-2-editor-canonical.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
+            'dzStage16_5_2EditorLoader',
+            DZ_STAGE16_5_BUILD,
+            { async: false }
+        );
+    }
+
+    loadStage16_2g();
+    loadControlPlane();
+    loadSellerWorkspace();
+    loadDzBrandRuntime();
+    loadDzEarlyLaunchTariffs();
+    loadDzPaymentKillSwitch();
+    loadDzStage16_5();
+    document.documentElement.dataset.dzFrontendComposition = BUILD;
+})();

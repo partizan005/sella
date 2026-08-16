@@ -9,7 +9,7 @@ const requireTrue = (condition, message) => {
     if (!condition) throw new Error(`STAGE16_5_REGRESSION: ${message}`);
 };
 
-const runtime = read('webapp/js/runtime-stability.js');
+const composition = read('webapp/js/frontend-composition.js');
 const seller = read('webapp/js/stage16-5-seller-size-fit.js');
 const dirtyGuard = read('webapp/js/stage16-5-editor-dirty-guard.js');
 const buyer = read('webapp/js/stage16-5-buyer-size-fit.js');
@@ -17,12 +17,12 @@ const css = read('webapp/css/stage16-5-size-fit.css');
 const marketplace = read('webapp/js/marketplace-app.js');
 const sellerProducts = read('webapp/js/seller-workspace-products.js');
 
-requireTrue(runtime.includes("const DZ_STAGE16_5_BUILD = '16.5.5'"), 'shared runtime must pin the Stage 16.5.5 cache-busted loader build');
-requireTrue(runtime.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must load globally');
-requireTrue(runtime.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must load with Stage 16.5');
-requireTrue(runtime.includes('stage16-5-buyer-size-fit.js'), 'buyer Stage 16.5 module must load globally');
-requireTrue(runtime.includes('stage16-5-size-fit.css'), 'Stage 16.5 canonical CSS must load globally');
-requireTrue(runtime.includes("/(?:admin|superadmin)\\.html$/i"), 'Stage 16.5 runtime must stay out of legacy admin and superadmin pages');
+requireTrue(composition.includes("const DZ_STAGE16_5_BUILD = '16.5.5'"), 'shared runtime must pin the Stage 16.5.5 cache-busted loader build');
+requireTrue(composition.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must load globally');
+requireTrue(composition.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must load with Stage 16.5');
+requireTrue(composition.includes('stage16-5-buyer-size-fit.js'), 'buyer Stage 16.5 module must load globally');
+requireTrue(composition.includes('stage16-5-size-fit.css'), 'Stage 16.5 canonical CSS must load globally');
+requireTrue(composition.includes('isAdmin || isSuperadmin'), 'Stage 16.5 composition must stay out of legacy admin and superadmin pages');
 
 requireTrue(seller.includes("new Set(['small', 'true_to_size', 'large'])"), 'size behavior must use a dedicated enum');
 requireTrue(seller.includes("['small','Маломерит']"), 'seller must expose small sizing');
