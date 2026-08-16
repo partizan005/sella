@@ -66,7 +66,8 @@ jobs:
             scripts/stage17_1_legacy_payment_kill_switch_regression_check.py \
             scripts/stage17_2_seller_admin_authority_regression_check.py \
             scripts/stage17_3_permanent_security_gate_regression_check.py \
-            scripts/stage17_5a_buyer_profile_ux_regression_check.py
+            scripts/stage17_5a_buyer_profile_ux_regression_check.py \
+            scripts/stage17_5b_visual_consistency_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -121,6 +122,9 @@ jobs:
 
       - name: Stage 17.5A buyer profile UX correctness regression
         run: python scripts/stage17_5a_buyer_profile_ux_regression_check.py
+
+      - name: Stage 17.5B visual consistency regression
+        run: python scripts/stage17_5b_visual_consistency_regression_check.py
 
       - name: Payment readiness regression
         run: python scripts/payment_readiness_regression_check.py
