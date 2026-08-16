@@ -10,6 +10,7 @@
     const startedAt = Date.now();
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
+    const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     let splashClosed = false;
     let bootPromise = null;
@@ -52,6 +53,16 @@
         script.src = './js/dz-early-launch-tariffs.js?v=' + encodeURIComponent(DZ_EARLY_LAUNCH_BUILD);
         script.async = false;
         script.dataset.dzEarlyLaunchTariffsLoader = DZ_EARLY_LAUNCH_BUILD;
+        document.head.appendChild(script);
+    }
+
+    function loadDzPaymentKillSwitch() {
+        if (document.querySelector('script[data-dz-payment-kill-switch-loader]'))
+            return;
+        const script = document.createElement('script');
+        script.src = './js/dz-payment-kill-switch.js?v=' + encodeURIComponent(DZ_PAYMENT_KILL_SWITCH_BUILD);
+        script.async = false;
+        script.dataset.dzPaymentKillSwitchLoader = DZ_PAYMENT_KILL_SWITCH_BUILD;
         document.head.appendChild(script);
     }
 
@@ -124,6 +135,7 @@
     applyDzBootstrapBrand();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
+    loadDzPaymentKillSwitch();
     loadDzStage16_5();
 
     function waitForDom() {
