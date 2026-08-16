@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 
@@ -16,28 +15,44 @@ def replace_exact_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
-def regex_remove_once(text: str, pattern: str, label: str) -> str:
-    updated, count = re.subn(pattern, "", text, count=1, flags=re.S)
-    if count != 1:
-        raise SystemExit(f"STAGE_17_5A_PATCH_FAIL: {label}: expected 1 match, found {count}")
-    return updated
+def remove_tag_containing(text: str, tag: str, marker: str, label: str) -> str:
+    marker_count = text.count(marker)
+    if marker_count != 1:
+        raise SystemExit(f"STAGE_17_5A_PATCH_FAIL: {label}: expected 1 marker, found {marker_count}")
+    marker_at = text.find(marker)
+    start = text.rfind(f"<{tag}", 0, marker_at + 1)
+    if start < 0:
+        raise SystemExit(f"STAGE_17_5A_PATCH_FAIL: {label}: opening <{tag}> not found")
+    closing = f"</{tag}>"
+    end = text.find(closing, marker_at)
+    if end < 0:
+        raise SystemExit(f"STAGE_17_5A_PATCH_FAIL: {label}: closing {closing} not found")
+    end += len(closing)
+
+    # Consume only indentation/newline immediately around the removed element.
+    line_start = text.rfind("\n", 0, start) + 1
+    if text[line_start:start].strip() == "":
+        start = line_start
+    while end < len(text) and text[end] in " \t":
+        end += 1
+    if end < len(text) and text[end] == "\n":
+        end += 1
+    return text[:start] + text[end:]
 
 
 def patch_index() -> None:
     text = INDEX_PATH.read_text(encoding="utf-8")
 
-    text = regex_remove_once(
+    text = remove_tag_containing(
         text,
-        r'\n\s*<section class="nevo-ref-card nevo-ref-balance-card" aria-label="Баланс DZ">.*?</section>\s*',
+        "section",
+        'class="nevo-ref-card nevo-ref-balance-card"',
         "unbacked balance card",
     )
 
     for label in ("Недавно просмотренные", "Адреса доставки", "Способы оплаты"):
-        pattern = (
-            r'\n\s*<button class="nevo-ref-list-row" type="button" '
-            r'onclick="openReferencePlaceholder\(\'' + re.escape(label) + r'\'\)">.*?</button>\s*'
-        )
-        text = regex_remove_once(text, pattern, f"placeholder row {label}")
+        marker = f"onclick=\"openReferencePlaceholder('{label}')\""
+        text = remove_tag_containing(text, "button", marker, f"placeholder row {label}")
 
     INDEX_PATH.write_text(text, encoding="utf-8")
 
