@@ -7,11 +7,20 @@ from aiohttp import web
 
 
 BASE_DIR = Path(__file__).resolve().parent
-BOT_PATH = BASE_DIR / "dz_bot_entrypoint.py"
+BOT_TARGETS = {
+    "marketplace": BASE_DIR / "dz_bot_entrypoint.py",
+    "seller": BASE_DIR / "dz_seller_bot.py",
+}
 
 STATE = {
-    "child": None,
-    "restart_count": 0,
+    "children": {
+        "marketplace": None,
+        "seller": None,
+    },
+    "restart_counts": {
+        "marketplace": 0,
+        "seller": 0,
+    },
 }
 
 
@@ -31,29 +40,40 @@ def resolve_port() -> int:
     return port
 
 
-async def health_live(_request):
-    child = STATE.get("child")
-    child_alive = bool(
-        child is not None
-        and child.returncode is None
-    )
+def seller_bot_enabled() -> bool:
+    return bool(os.getenv("DZ_SELLER_BOT_TOKEN", "").strip())
 
+
+def _child_alive(name: str) -> bool:
+    child = STATE["children"].get(name)
+    return bool(child is not None and child.returncode is None)
+
+
+async def health_live(_request):
+    seller_configured = seller_bot_enabled()
     return web.json_response(
         {
             "ok": True,
             "role": "bot-supervisor",
-            "child_alive": child_alive,
-            "restart_count": STATE["restart_count"],
+            # Backward-compatible marketplace fields.
+            "child_alive": _child_alive("marketplace"),
+            "restart_count": STATE["restart_counts"]["marketplace"],
+            # Stage P2 separate seller-bot observability.
+            "seller_configured": seller_configured,
+            "seller_child_alive": (
+                _child_alive("seller") if seller_configured else False
+            ),
+            "seller_restart_count": STATE["restart_counts"]["seller"],
         }
     )
 
 
-async def _terminate_child(child):
+async def _terminate_child(name: str, child):
     if child is None or child.returncode is not None:
         return
 
     print(
-        f"[bot_service] terminating child pid={child.pid}",
+        f"[bot_service] terminating {name} child pid={child.pid}",
         flush=True,
     )
     child.terminate()
@@ -62,60 +82,81 @@ async def _terminate_child(child):
         await asyncio.wait_for(child.wait(), timeout=12)
     except asyncio.TimeoutError:
         print(
-            f"[bot_service] killing child pid={child.pid}",
+            f"[bot_service] killing {name} child pid={child.pid}",
             flush=True,
         )
         child.kill()
         await child.wait()
 
 
-async def supervise_bot():
+async def supervise_bot(name: str, path: Path):
     while True:
-        print("[bot_service] starting bot child", flush=True)
+        print(
+            f"[bot_service] starting {name} child target={path.name}",
+            flush=True,
+        )
 
         child = await asyncio.create_subprocess_exec(
             sys.executable,
-            str(BOT_PATH),
+            str(path),
             cwd=str(BASE_DIR),
         )
 
-        STATE["child"] = child
+        STATE["children"][name] = child
         print(
-            f"[bot_service] BOT_CHILD_STARTED pid={child.pid}",
+            f"[bot_service] BOT_CHILD_STARTED name={name} pid={child.pid}",
             flush=True,
         )
 
         try:
             return_code = await child.wait()
         except asyncio.CancelledError:
-            await _terminate_child(child)
+            await _terminate_child(name, child)
             raise
         finally:
-            if STATE.get("child") is child:
-                STATE["child"] = None
+            if STATE["children"].get(name) is child:
+                STATE["children"][name] = None
 
-        STATE["restart_count"] += 1
+        STATE["restart_counts"][name] += 1
         print(
             "[bot_service] BOT_CHILD_EXIT "
-            f"code={return_code} "
-            f"restart_count={STATE['restart_count']}",
+            f"name={name} code={return_code} "
+            f"restart_count={STATE['restart_counts'][name]}",
             flush=True,
         )
         await asyncio.sleep(3)
 
 
 async def supervisor_context(_app):
-    task = asyncio.create_task(supervise_bot())
+    tasks = [
+        asyncio.create_task(
+            supervise_bot("marketplace", BOT_TARGETS["marketplace"])
+        )
+    ]
+
+    if seller_bot_enabled():
+        tasks.append(
+            asyncio.create_task(
+                supervise_bot("seller", BOT_TARGETS["seller"])
+            )
+        )
+        print("[bot_service] DZ_SELLER_BOT_ENABLED", flush=True)
+    else:
+        print(
+            "[bot_service] DZ_SELLER_BOT_DISABLED missing DZ_SELLER_BOT_TOKEN",
+            flush=True,
+        )
 
     try:
         yield
     finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
-        child = STATE.get("child")
-        if child is not None:
-            await _terminate_child(child)
+        for name, child in list(STATE["children"].items()):
+            if child is not None:
+                await _terminate_child(name, child)
 
 
 def create_app():

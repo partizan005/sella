@@ -1,0 +1,495 @@
+"""DZ Seller — isolated Telegram bot for seller software subscriptions.
+
+This bot intentionally contains no physical-product catalog, cart, delivery or
+buyer checkout. It presents seller software plans and prepares the trusted
+server-side subscription flow. Payment provider activation is a later stage.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import os
+import uuid
+from datetime import datetime, timezone
+
+from aiogram import Bot, Dispatcher, F
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramConflictError, TelegramNetworkError
+from aiogram.filters import Command
+from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from supabase import create_client
+
+
+TOKEN = os.getenv("DZ_SELLER_BOT_TOKEN", "").strip()
+if not TOKEN:
+    raise RuntimeError("DZ_SELLER_BOT_TOKEN environment variable is required")
+
+SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
+MARKETPLACE_BOT_USERNAME = "dz_app_bot"
+MARKETPLACE_BOT_URL = f"https://t.me/{MARKETPLACE_BOT_USERNAME}?start=dz_seller"
+DOCUMENTS_URL = "https://sella-chi.vercel.app/documents.html"
+SUPPORT_URL = "https://sella-chi.vercel.app/support.html"
+SELLER_BOT_BUILD = "P2.1"
+
+PLAN_BUSINESS = "business"
+PLAN_PRO = "pro"
+PUBLIC_PLANS = {
+    PLAN_BUSINESS: {
+        "title": "Business",
+        "price_rub": 9990,
+        "price_label": "9 990 ₽",
+        "days": 30,
+        "internal_plan": "basic",
+        "features": (
+            "до 30 активных товаров",
+            "варианты SKU и точные остатки",
+            "заказы и статусы",
+            "доставка и самовывоз",
+            "базовая аналитика",
+            "витрина магазина",
+            "0% комиссии DZ с продаж",
+        ),
+    },
+    PLAN_PRO: {
+        "title": "Pro",
+        "price_rub": 19990,
+        "price_label": "19 990 ₽",
+        "days": 30,
+        "internal_plan": "pro",
+        "features": (
+            "всё из Business",
+            "без лимита товаров по тарифу",
+            "AI-помощник для описаний товаров",
+            "0% комиссии DZ с продаж",
+        ),
+    },
+}
+
+SELLER_RUNTIME_LEASE_NAME = "telegram-polling-dz-seller"
+SELLER_RUNTIME_LEASE_TTL_SECONDS = 60
+SELLER_RUNTIME_LEASE_HEARTBEAT_SECONDS = 10
+SELLER_RUNTIME_LEASE_RETRY_SECONDS = 5
+SELLER_RUNTIME_OWNER_ID = str(uuid.uuid4())
+
+
+def _decode_supabase_jwt_role(value: str) -> str:
+    try:
+        parts = str(value or "").split(".")
+        if len(parts) != 3:
+            return ""
+        payload = parts[1] + "=" * (-len(parts[1]) % 4)
+        decoded = base64.urlsafe_b64decode(payload.encode("ascii"))
+        data = json.loads(decoded.decode("utf-8"))
+        return str(data.get("role") or "").strip().lower()
+    except Exception:
+        return ""
+
+
+def _resolve_supabase_server_key() -> str:
+    for key in (
+        os.getenv("SUPABASE_SECRET_KEY", "").strip(),
+        os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
+        os.getenv("SUPABASE_KEY", "").strip(),
+    ):
+        if not key:
+            continue
+        if key.startswith("sb_secret_"):
+            return key
+        if _decode_supabase_jwt_role(key) == "service_role":
+            return key
+        raise RuntimeError(
+            "DZ Seller backend requires SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY"
+        )
+    raise RuntimeError(
+        "DZ Seller backend requires SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY"
+    )
+
+
+SUPABASE_KEY = _resolve_supabase_server_key()
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+lease_supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+bot = Bot(
+    token=TOKEN,
+    default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+)
+dp = Dispatcher()
+
+
+def _button(text: str, *, callback_data: str | None = None, url: str | None = None):
+    return InlineKeyboardButton(text=text, callback_data=callback_data, url=url)
+
+
+def main_menu() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Business · 9 990 ₽", callback_data="dzs_plan_business")],
+        [_button("Pro · 19 990 ₽", callback_data="dzs_plan_pro")],
+        [_button("Моя подписка", callback_data="dzs_subscription")],
+        [
+            _button("Документы", callback_data="dzs_documents"),
+            _button("Поддержка", url=SUPPORT_URL),
+        ],
+        [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
+    ])
+
+
+def plan_keyboard(plan_key: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Оформить", callback_data=f"dzs_checkout_{plan_key}")],
+        [_button("Назад к тарифам", callback_data="dzs_tariffs")],
+    ])
+
+
+def checkout_keyboard(plan_key: str, seller_exists: bool) -> InlineKeyboardMarkup:
+    rows = []
+    if seller_exists:
+        rows.append([_button("Продолжить к оплате", callback_data=f"dzs_provider_{plan_key}")])
+    else:
+        rows.append([_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)])
+    rows.append([_button("Назад", callback_data=f"dzs_plan_{plan_key}")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _format_plan(plan_key: str) -> str:
+    plan = PUBLIC_PLANS[plan_key]
+    features = "\n".join(f"• {item}" for item in plan["features"])
+    return (
+        f"<b>DZ Seller · {plan['title']}</b>\n\n"
+        f"<b>{plan['price_label']} / {plan['days']} дней</b>\n\n"
+        f"{features}\n\n"
+        "Тариф открывает программные функции продавца в "
+        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>."
+    )
+
+
+def _checkout_disclosure(plan_key: str) -> str:
+    plan = PUBLIC_PLANS[plan_key]
+    return (
+        f"<b>Оформление {plan['title']}</b>\n\n"
+        f"Стоимость: <b>{plan['price_label']}</b>\n"
+        f"Срок доступа: <b>{plan['days']} дней</b>\n\n"
+        "Вы приобретаете <b>доступ к программным функциям тарифа "
+        f"{plan['title']} для продавца DZ Marketplace</b>.\n\n"
+        f"Доступ предоставляется продавцу в Telegram-боте <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        "<b>Физические товары этой оплатой не приобретаются.</b> "
+        "В DZ Seller нет каталога физических товаров, корзины и доставки."
+    )
+
+
+def _seller_for_telegram_id(telegram_id: int | str):
+    response = (
+        supabase.table("sellers")
+        .select("id,telegram_id,name,shop_name,plan,plan_expires_at,active")
+        .eq("telegram_id", str(telegram_id))
+        .limit(1)
+        .execute()
+    )
+    return response.data[0] if response.data else None
+
+
+async def seller_for_telegram_id(telegram_id: int | str):
+    try:
+        return await asyncio.to_thread(_seller_for_telegram_id, telegram_id)
+    except Exception as error:
+        print(f"[dz_seller] seller lookup failed: {type(error).__name__}", flush=True)
+        return None
+
+
+def _format_expiry(value) -> str:
+    raw = str(value or "").strip()
+    if not raw:
+        return "не указано"
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc).strftime("%d.%m.%Y")
+    except ValueError:
+        return "не указано"
+
+
+def _public_plan_name(value: str) -> str:
+    plan = str(value or "free").strip().lower()
+    if plan == "basic":
+        return "Business"
+    if plan == "pro":
+        return "Pro"
+    if plan == "vip":
+        return "VIP"
+    return "Без активного тарифа"
+
+
+async def send_home(message: Message) -> None:
+    await message.answer(
+        "<b>DZ Seller</b>\n"
+        "Подписка на профессиональные инструменты продавца DZ.\n\n"
+        "Здесь оформляется только доступ к программным функциям продавца. "
+        f"Работа с товарами и заказами остаётся в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        "Выберите тариф:",
+        reply_markup=main_menu(),
+    )
+
+
+@dp.message(Command("start"))
+async def command_start(message: Message):
+    await send_home(message)
+
+
+@dp.message(Command("tariffs"))
+async def command_tariffs(message: Message):
+    await send_home(message)
+
+
+@dp.message(Command("subscription"))
+async def command_subscription(message: Message):
+    seller = await seller_for_telegram_id(message.from_user.id)
+    if not seller:
+        await message.answer(
+            "<b>Продавец пока не найден</b>\n\n"
+            f"Регистрация продавца выполняется в <b>@{MARKETPLACE_BOT_USERNAME}</b>. "
+            "После регистрации вернитесь сюда — аккаунт определяется по вашему Telegram ID.",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
+            ]),
+        )
+        return
+    await message.answer(
+        "<b>Моя подписка</b>\n\n"
+        f"Магазин: <b>{seller.get('shop_name') or seller.get('name') or 'DZ Seller'}</b>\n"
+        f"Тариф: <b>{_public_plan_name(seller.get('plan'))}</b>\n"
+        f"Действует до: <b>{_format_expiry(seller.get('plan_expires_at'))}</b>",
+        reply_markup=main_menu(),
+    )
+
+
+@dp.message(Command("documents"))
+async def command_documents(message: Message):
+    await message.answer(
+        "<b>Документы DZ Seller</b>\n\n"
+        "Предмет подписки: доступ на 30 дней к программным функциям "
+        f"продавца DZ Marketplace в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        "DZ Seller не продаёт физические товары и не принимает оплату за товары покупателей.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [_button("Документы DZ", url=DOCUMENTS_URL)],
+            [_button("Поддержка", url=SUPPORT_URL)],
+            [_button("Назад", callback_data="dzs_tariffs")],
+        ]),
+    )
+
+
+@dp.callback_query(F.data == "dzs_tariffs")
+async def callback_tariffs(callback: CallbackQuery):
+    await callback.answer()
+    if callback.message:
+        await send_home(callback.message)
+
+
+@dp.callback_query(F.data.in_({"dzs_plan_business", "dzs_plan_pro"}))
+async def callback_plan(callback: CallbackQuery):
+    await callback.answer()
+    plan_key = str(callback.data).removeprefix("dzs_plan_")
+    if callback.message and plan_key in PUBLIC_PLANS:
+        await callback.message.answer(_format_plan(plan_key), reply_markup=plan_keyboard(plan_key))
+
+
+@dp.callback_query(F.data.in_({"dzs_checkout_business", "dzs_checkout_pro"}))
+async def callback_checkout(callback: CallbackQuery):
+    await callback.answer()
+    plan_key = str(callback.data).removeprefix("dzs_checkout_")
+    if not callback.message or plan_key not in PUBLIC_PLANS:
+        return
+    seller = await seller_for_telegram_id(callback.from_user.id)
+    await callback.message.answer(
+        _checkout_disclosure(plan_key),
+        reply_markup=checkout_keyboard(plan_key, seller_exists=bool(seller)),
+    )
+
+
+@dp.callback_query(F.data.in_({"dzs_provider_business", "dzs_provider_pro"}))
+async def callback_provider_pending(callback: CallbackQuery):
+    await callback.answer()
+    plan_key = str(callback.data).removeprefix("dzs_provider_")
+    if not callback.message or plan_key not in PUBLIC_PLANS:
+        return
+    seller = await seller_for_telegram_id(callback.from_user.id)
+    if not seller:
+        await callback.message.answer(
+            "Сначала зарегистрируйте продавца в DZ Marketplace.",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
+            ]),
+        )
+        return
+    await callback.message.answer(
+        "<b>Подключение оплаты завершается</b>\n\n"
+        "Сейчас списание не выполняется. После подключения Platega эта кнопка "
+        "будет создавать защищённую оплату на сервере DZ.\n\n"
+        "Тариф и стоимость будут определяться сервером, а доступ активируется "
+        "только после подтверждённого callback платёжного провайдера.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [_button("Назад к тарифу", callback_data=f"dzs_plan_{plan_key}")],
+        ]),
+    )
+
+
+@dp.callback_query(F.data == "dzs_subscription")
+async def callback_subscription(callback: CallbackQuery):
+    await callback.answer()
+    if callback.message:
+        seller = await seller_for_telegram_id(callback.from_user.id)
+        if not seller:
+            await callback.message.answer(
+                "<b>Продавец пока не найден</b>\n\n"
+                f"Зарегистрируйтесь в <b>@{MARKETPLACE_BOT_USERNAME}</b>, затем вернитесь в DZ Seller.",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                    [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
+                ]),
+            )
+            return
+        await callback.message.answer(
+            "<b>Моя подписка</b>\n\n"
+            f"Тариф: <b>{_public_plan_name(seller.get('plan'))}</b>\n"
+            f"Действует до: <b>{_format_expiry(seller.get('plan_expires_at'))}</b>",
+            reply_markup=main_menu(),
+        )
+
+
+@dp.callback_query(F.data == "dzs_documents")
+async def callback_documents(callback: CallbackQuery):
+    await callback.answer()
+    if callback.message:
+        await command_documents(callback.message)
+
+
+def _lease_payload(response):
+    data = getattr(response, "data", None)
+    if isinstance(data, list):
+        return data[0] if data else {}
+    return data if isinstance(data, dict) else {}
+
+
+def _claim_lease_sync():
+    response = lease_supabase.rpc(
+        "nevo_claim_runtime_lease",
+        {
+            "p_lease_name": SELLER_RUNTIME_LEASE_NAME,
+            "p_owner_id": SELLER_RUNTIME_OWNER_ID,
+            "p_ttl_seconds": SELLER_RUNTIME_LEASE_TTL_SECONDS,
+        },
+    ).execute()
+    return _lease_payload(response)
+
+
+def _renew_lease_sync():
+    response = lease_supabase.rpc(
+        "nevo_renew_runtime_lease",
+        {
+            "p_lease_name": SELLER_RUNTIME_LEASE_NAME,
+            "p_owner_id": SELLER_RUNTIME_OWNER_ID,
+            "p_ttl_seconds": SELLER_RUNTIME_LEASE_TTL_SECONDS,
+        },
+    ).execute()
+    return _lease_payload(response)
+
+
+def _release_lease_sync():
+    response = lease_supabase.rpc(
+        "nevo_release_runtime_lease",
+        {
+            "p_lease_name": SELLER_RUNTIME_LEASE_NAME,
+            "p_owner_id": SELLER_RUNTIME_OWNER_ID,
+        },
+    ).execute()
+    return _lease_payload(response)
+
+
+async def acquire_lease():
+    while True:
+        try:
+            result = await asyncio.to_thread(_claim_lease_sync)
+        except Exception as error:
+            print(f"[dz_seller_lease] claim failed: {type(error).__name__}", flush=True)
+            await asyncio.sleep(SELLER_RUNTIME_LEASE_RETRY_SECONDS)
+            continue
+        if result.get("acquired") is True:
+            print(
+                f"[dz_seller_lease] ACQUIRED name={SELLER_RUNTIME_LEASE_NAME} "
+                f"owner={SELLER_RUNTIME_OWNER_ID}",
+                flush=True,
+            )
+            return
+        await asyncio.sleep(SELLER_RUNTIME_LEASE_RETRY_SECONDS)
+
+
+async def renew_lease(lease_lost: asyncio.Event):
+    while not lease_lost.is_set():
+        await asyncio.sleep(SELLER_RUNTIME_LEASE_HEARTBEAT_SECONDS)
+        try:
+            result = await asyncio.to_thread(_renew_lease_sync)
+        except Exception as error:
+            print(f"[dz_seller_lease] renew failed: {type(error).__name__}", flush=True)
+            continue
+        if result.get("renewed") is not True:
+            print("[dz_seller_lease] LOST", flush=True)
+            lease_lost.set()
+            return
+
+
+async def release_lease():
+    try:
+        await asyncio.to_thread(_release_lease_sync)
+    except Exception as error:
+        print(f"[dz_seller_lease] release failed: {type(error).__name__}", flush=True)
+
+
+async def configure_bot():
+    await bot.set_my_commands([
+        BotCommand(command="start", description="Открыть DZ Seller"),
+        BotCommand(command="tariffs", description="Тарифы Business / Pro"),
+        BotCommand(command="subscription", description="Моя подписка"),
+        BotCommand(command="documents", description="Документы"),
+    ])
+
+
+async def main():
+    await acquire_lease()
+    lease_lost = asyncio.Event()
+    renew_task = asyncio.create_task(renew_lease(lease_lost))
+    try:
+        await configure_bot()
+        print(
+            f"[dz_seller] START build={SELLER_BOT_BUILD} username=@dz_seller_bot",
+            flush=True,
+        )
+        polling_task = asyncio.create_task(
+            dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+        )
+        lease_watch_task = asyncio.create_task(lease_lost.wait())
+        done, pending = await asyncio.wait(
+            {polling_task, lease_watch_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+        if lease_watch_task in done and lease_lost.is_set():
+            raise RuntimeError("DZ Seller polling lease lost")
+        await polling_task
+    except TelegramConflictError:
+        print("[dz_seller] TelegramConflictError", flush=True)
+        raise
+    except TelegramNetworkError as error:
+        print(f"[dz_seller] Telegram network error: {type(error).__name__}", flush=True)
+        raise
+    finally:
+        renew_task.cancel()
+        await asyncio.gather(renew_task, return_exceptions=True)
+        await release_lease()
+        await bot.session.close()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
