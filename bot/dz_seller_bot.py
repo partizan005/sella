@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import html
 import json
 import os
 import uuid
@@ -17,7 +18,7 @@ from datetime import datetime, timezone
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramConflictError, TelegramNetworkError
+from aiogram.exceptions import TelegramBadRequest, TelegramConflictError, TelegramNetworkError
 from aiogram.filters import Command
 from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from supabase import create_client
@@ -30,9 +31,15 @@ if not TOKEN:
 SUPABASE_URL = "https://afuqlhopqxuxiyrmckwo.supabase.co"
 MARKETPLACE_BOT_USERNAME = "dz_app_bot"
 MARKETPLACE_BOT_URL = f"https://t.me/{MARKETPLACE_BOT_USERNAME}?start=dz_seller"
-DOCUMENTS_URL = "https://sella-chi.vercel.app/documents.html"
 SUPPORT_URL = "https://sella-chi.vercel.app/support.html"
-SELLER_BOT_BUILD = "P2.1"
+SELLER_BOT_BUILD = "P2.1.1"
+
+BOT_SHORT_DESCRIPTION = "Подписки Business и Pro для продавцов DZ Marketplace."
+BOT_DESCRIPTION = (
+    "DZ Seller — отдельный сервис оформления доступа к программным функциям "
+    "продавца DZ Marketplace. Business и Pro на 30 дней. Доступ используется "
+    f"в @{MARKETPLACE_BOT_USERNAME}. Физические товары здесь не продаются."
+)
 
 PLAN_BUSINESS = "business"
 PLAN_PRO = "pro"
@@ -44,12 +51,12 @@ PUBLIC_PLANS = {
         "days": 30,
         "internal_plan": "basic",
         "features": (
-            "до 30 активных товаров",
-            "варианты SKU и точные остатки",
-            "заказы и статусы",
-            "доставка и самовывоз",
-            "базовая аналитика",
-            "витрина магазина",
+            "управление до 30 активными карточками товаров",
+            "варианты SKU и точный учёт остатков",
+            "инструменты обработки заказов и статусов",
+            "настройка способов получения заказов",
+            "базовая аналитика магазина",
+            "публичная витрина и ссылка на магазин",
             "0% комиссии DZ с продаж",
         ),
     },
@@ -61,8 +68,8 @@ PUBLIC_PLANS = {
         "internal_plan": "pro",
         "features": (
             "всё из Business",
-            "без лимита товаров по тарифу",
-            "AI-помощник для описаний товаров",
+            "без лимита активных товаров по тарифу",
+            "AI-помощник для подготовки описаний товаров",
             "0% комиссии DZ с продаж",
         ),
     },
@@ -125,12 +132,12 @@ def _button(text: str, *, callback_data: str | None = None, url: str | None = No
 
 def main_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [_button("Business · 9 990 ₽", callback_data="dzs_plan_business")],
-        [_button("Pro · 19 990 ₽", callback_data="dzs_plan_pro")],
+        [_button("Business · 9 990 ₽ · 30 дней", callback_data="dzs_plan_business")],
+        [_button("Pro · 19 990 ₽ · 30 дней", callback_data="dzs_plan_pro")],
         [_button("Моя подписка", callback_data="dzs_subscription")],
         [
-            _button("Документы", callback_data="dzs_documents"),
-            _button("Поддержка", url=SUPPORT_URL),
+            _button("Условия доступа", callback_data="dzs_documents"),
+            _button("Поддержка", callback_data="dzs_support"),
         ],
         [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
     ])
@@ -138,7 +145,7 @@ def main_menu() -> InlineKeyboardMarkup:
 
 def plan_keyboard(plan_key: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [_button("Оформить", callback_data=f"dzs_checkout_{plan_key}")],
+        [_button("Оформить доступ", callback_data=f"dzs_checkout_{plan_key}")],
         [_button("Назад к тарифам", callback_data="dzs_tariffs")],
     ])
 
@@ -146,11 +153,26 @@ def plan_keyboard(plan_key: str) -> InlineKeyboardMarkup:
 def checkout_keyboard(plan_key: str, seller_exists: bool) -> InlineKeyboardMarkup:
     rows = []
     if seller_exists:
-        rows.append([_button("Продолжить к оплате", callback_data=f"dzs_provider_{plan_key}")])
+        rows.append([
+            _button("Продолжить к оплате", callback_data=f"dzs_provider_{plan_key}")
+        ])
     else:
         rows.append([_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)])
     rows.append([_button("Назад", callback_data=f"dzs_plan_{plan_key}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def back_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Назад к тарифам", callback_data="dzs_tariffs")],
+    ])
+
+
+def support_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Открыть поддержку DZ", url=SUPPORT_URL)],
+        [_button("Назад к тарифам", callback_data="dzs_tariffs")],
+    ])
 
 
 def _format_plan(plan_key: str) -> str:
@@ -158,10 +180,10 @@ def _format_plan(plan_key: str) -> str:
     features = "\n".join(f"• {item}" for item in plan["features"])
     return (
         f"<b>DZ Seller · {plan['title']}</b>\n\n"
-        f"<b>{plan['price_label']} / {plan['days']} дней</b>\n\n"
+        f"<b>{plan['price_label']} · доступ на {plan['days']} дней</b>\n\n"
         f"{features}\n\n"
-        "Тариф открывает программные функции продавца в "
-        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>."
+        "Вы приобретаете цифровой доступ к программным функциям продавца. "
+        f"Функции используются в <b>@{MARKETPLACE_BOT_USERNAME}</b>."
     )
 
 
@@ -173,9 +195,33 @@ def _checkout_disclosure(plan_key: str) -> str:
         f"Срок доступа: <b>{plan['days']} дней</b>\n\n"
         "Вы приобретаете <b>доступ к программным функциям тарифа "
         f"{plan['title']} для продавца DZ Marketplace</b>.\n\n"
-        f"Доступ предоставляется продавцу в Telegram-боте <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        f"Доступ предоставляется и используется в Telegram-боте "
+        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
         "<b>Физические товары этой оплатой не приобретаются.</b> "
-        "В DZ Seller нет каталога физических товаров, корзины и доставки."
+        "DZ Seller используется только для оформления цифрового доступа продавца."
+    )
+
+
+def _documents_text() -> str:
+    return (
+        "<b>Условия доступа DZ Seller</b>\n\n"
+        "1. Business и Pro — цифровые тарифы доступа к программным функциям "
+        f"продавца DZ Marketplace в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        "2. Каждый оформленный период предоставляет доступ на 30 дней.\n\n"
+        "3. DZ Seller не продаёт физические товары и не принимает оплату "
+        "за товары покупателей.\n\n"
+        "4. Тариф и стоимость определяются сервером DZ. Доступ активируется "
+        "только после подтверждения успешной оплаты платёжным провайдером.\n\n"
+        "5. Вопросы по доступу, оплате и возвратам рассматривает поддержка DZ."
+    )
+
+
+def _support_text() -> str:
+    return (
+        "<b>Поддержка DZ Seller</b>\n\n"
+        "По вопросам тарифа, доступа, оплаты или возврата используйте поддержку DZ.\n\n"
+        f"Для работы с магазином и функциями продавца откройте "
+        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>."
     )
 
 
@@ -222,15 +268,48 @@ def _public_plan_name(value: str) -> str:
     return "Без активного тарифа"
 
 
-async def send_home(message: Message) -> None:
-    await message.answer(
+def _safe_text(value, fallback: str = "DZ Seller") -> str:
+    raw = str(value or "").strip() or fallback
+    return html.escape(raw, quote=True)
+
+
+def _home_text() -> str:
+    return (
         "<b>DZ Seller</b>\n"
-        "Подписка на профессиональные инструменты продавца DZ.\n\n"
-        "Здесь оформляется только доступ к программным функциям продавца. "
-        f"Работа с товарами и заказами остаётся в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
-        "Выберите тариф:",
-        reply_markup=main_menu(),
+        "Цифровые тарифы для продавцов DZ Marketplace.\n\n"
+        "Здесь оформляется только доступ к программным функциям Business и Pro. "
+        f"Сам доступ используется в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        "Выберите тариф:"
     )
+
+
+def _subscription_text(seller) -> str:
+    shop_name = _safe_text(seller.get("shop_name") or seller.get("name"))
+    return (
+        "<b>Моя подписка</b>\n\n"
+        f"Продавец: <b>{shop_name}</b>\n"
+        f"Тариф: <b>{_public_plan_name(seller.get('plan'))}</b>\n"
+        f"Действует до: <b>{_format_expiry(seller.get('plan_expires_at'))}</b>"
+    )
+
+
+async def _edit_or_answer(
+    callback: CallbackQuery,
+    text: str,
+    reply_markup: InlineKeyboardMarkup,
+) -> None:
+    if not callback.message:
+        return
+    try:
+        await callback.message.edit_text(text, reply_markup=reply_markup)
+    except TelegramBadRequest as error:
+        if "message is not modified" in str(error).lower():
+            return
+        await callback.message.answer(text, reply_markup=reply_markup)
+
+
+async def send_home(message: Message) -> None:
+    await message.answer(_home_text(), reply_markup=main_menu())
 
 
 @dp.message(Command("start"))
@@ -256,55 +335,39 @@ async def command_subscription(message: Message):
             ]),
         )
         return
-    await message.answer(
-        "<b>Моя подписка</b>\n\n"
-        f"Магазин: <b>{seller.get('shop_name') or seller.get('name') or 'DZ Seller'}</b>\n"
-        f"Тариф: <b>{_public_plan_name(seller.get('plan'))}</b>\n"
-        f"Действует до: <b>{_format_expiry(seller.get('plan_expires_at'))}</b>",
-        reply_markup=main_menu(),
-    )
+    await message.answer(_subscription_text(seller), reply_markup=main_menu())
 
 
 @dp.message(Command("documents"))
 async def command_documents(message: Message):
-    await message.answer(
-        "<b>Документы DZ Seller</b>\n\n"
-        "Предмет подписки: доступ на 30 дней к программным функциям "
-        f"продавца DZ Marketplace в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
-        "DZ Seller не продаёт физические товары и не принимает оплату за товары покупателей.",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [_button("Документы DZ", url=DOCUMENTS_URL)],
-            [_button("Поддержка", url=SUPPORT_URL)],
-            [_button("Назад", callback_data="dzs_tariffs")],
-        ]),
-    )
+    await message.answer(_documents_text(), reply_markup=support_keyboard())
 
 
 @dp.callback_query(F.data == "dzs_tariffs")
 async def callback_tariffs(callback: CallbackQuery):
     await callback.answer()
-    if callback.message:
-        await send_home(callback.message)
+    await _edit_or_answer(callback, _home_text(), main_menu())
 
 
 @dp.callback_query(F.data.in_({"dzs_plan_business", "dzs_plan_pro"}))
 async def callback_plan(callback: CallbackQuery):
     await callback.answer()
     plan_key = str(callback.data).removeprefix("dzs_plan_")
-    if callback.message and plan_key in PUBLIC_PLANS:
-        await callback.message.answer(_format_plan(plan_key), reply_markup=plan_keyboard(plan_key))
+    if plan_key in PUBLIC_PLANS:
+        await _edit_or_answer(callback, _format_plan(plan_key), plan_keyboard(plan_key))
 
 
 @dp.callback_query(F.data.in_({"dzs_checkout_business", "dzs_checkout_pro"}))
 async def callback_checkout(callback: CallbackQuery):
     await callback.answer()
     plan_key = str(callback.data).removeprefix("dzs_checkout_")
-    if not callback.message or plan_key not in PUBLIC_PLANS:
+    if plan_key not in PUBLIC_PLANS:
         return
     seller = await seller_for_telegram_id(callback.from_user.id)
-    await callback.message.answer(
+    await _edit_or_answer(
+        callback,
         _checkout_disclosure(plan_key),
-        reply_markup=checkout_keyboard(plan_key, seller_exists=bool(seller)),
+        checkout_keyboard(plan_key, seller_exists=bool(seller)),
     )
 
 
@@ -312,24 +375,28 @@ async def callback_checkout(callback: CallbackQuery):
 async def callback_provider_pending(callback: CallbackQuery):
     await callback.answer()
     plan_key = str(callback.data).removeprefix("dzs_provider_")
-    if not callback.message or plan_key not in PUBLIC_PLANS:
+    if plan_key not in PUBLIC_PLANS:
         return
     seller = await seller_for_telegram_id(callback.from_user.id)
     if not seller:
-        await callback.message.answer(
-            "Сначала зарегистрируйте продавца в DZ Marketplace.",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        await _edit_or_answer(
+            callback,
+            "<b>Продавец пока не найден</b>\n\n"
+            f"Сначала зарегистрируйтесь как продавец в <b>@{MARKETPLACE_BOT_USERNAME}</b>.",
+            InlineKeyboardMarkup(inline_keyboard=[
                 [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
+                [_button("Назад", callback_data=f"dzs_plan_{plan_key}")],
             ]),
         )
         return
-    await callback.message.answer(
+    await _edit_or_answer(
+        callback,
         "<b>Подключение оплаты завершается</b>\n\n"
         "Сейчас списание не выполняется. После подключения Platega эта кнопка "
         "будет создавать защищённую оплату на сервере DZ.\n\n"
-        "Тариф и стоимость будут определяться сервером, а доступ активируется "
+        "Тариф и стоимость определяются сервером, а доступ активируется "
         "только после подтверждённого callback платёжного провайдера.",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        InlineKeyboardMarkup(inline_keyboard=[
             [_button("Назад к тарифу", callback_data=f"dzs_plan_{plan_key}")],
         ]),
     )
@@ -338,30 +405,31 @@ async def callback_provider_pending(callback: CallbackQuery):
 @dp.callback_query(F.data == "dzs_subscription")
 async def callback_subscription(callback: CallbackQuery):
     await callback.answer()
-    if callback.message:
-        seller = await seller_for_telegram_id(callback.from_user.id)
-        if not seller:
-            await callback.message.answer(
-                "<b>Продавец пока не найден</b>\n\n"
-                f"Зарегистрируйтесь в <b>@{MARKETPLACE_BOT_USERNAME}</b>, затем вернитесь в DZ Seller.",
-                reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-                    [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
-                ]),
-            )
-            return
-        await callback.message.answer(
-            "<b>Моя подписка</b>\n\n"
-            f"Тариф: <b>{_public_plan_name(seller.get('plan'))}</b>\n"
-            f"Действует до: <b>{_format_expiry(seller.get('plan_expires_at'))}</b>",
-            reply_markup=main_menu(),
+    seller = await seller_for_telegram_id(callback.from_user.id)
+    if not seller:
+        await _edit_or_answer(
+            callback,
+            "<b>Продавец пока не найден</b>\n\n"
+            f"Зарегистрируйтесь в <b>@{MARKETPLACE_BOT_USERNAME}</b>, затем вернитесь в DZ Seller.",
+            InlineKeyboardMarkup(inline_keyboard=[
+                [_button("Открыть DZ Marketplace", url=MARKETPLACE_BOT_URL)],
+                [_button("Назад к тарифам", callback_data="dzs_tariffs")],
+            ]),
         )
+        return
+    await _edit_or_answer(callback, _subscription_text(seller), main_menu())
 
 
 @dp.callback_query(F.data == "dzs_documents")
 async def callback_documents(callback: CallbackQuery):
     await callback.answer()
-    if callback.message:
-        await command_documents(callback.message)
+    await _edit_or_answer(callback, _documents_text(), support_keyboard())
+
+
+@dp.callback_query(F.data == "dzs_support")
+async def callback_support(callback: CallbackQuery):
+    await callback.answer()
+    await _edit_or_answer(callback, _support_text(), support_keyboard())
 
 
 def _lease_payload(response):
@@ -450,8 +518,10 @@ async def configure_bot():
         BotCommand(command="start", description="Открыть DZ Seller"),
         BotCommand(command="tariffs", description="Тарифы Business / Pro"),
         BotCommand(command="subscription", description="Моя подписка"),
-        BotCommand(command="documents", description="Документы"),
+        BotCommand(command="documents", description="Условия доступа"),
     ])
+    await bot.set_my_short_description(short_description=BOT_SHORT_DESCRIPTION)
+    await bot.set_my_description(description=BOT_DESCRIPTION)
 
 
 async def main():
