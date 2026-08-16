@@ -158,7 +158,7 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
     """Mount DZ Seller on the existing aiohttp API without starting polling.
 
     Returns True only when webhook mode was successfully configured and the
-    route was mounted.  Configuration errors fail closed for Seller while the
+    route was mounted. Configuration errors fail closed for Seller while the
     core Marketplace API remains available.
     """
 
@@ -181,9 +181,12 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
             f"[dz_seller_webhook] CONFIG_INVALID type={type(error).__name__}",
             flush=True,
         )
+        # If a previous deployment had a valid webhook, do not leave Telegram
+        # posting to a route that this deployment refused to mount.
+        app.on_startup.append(_clear_disabled_webhook)
         return False
 
-    # Import lazily only when webhook mode is explicitly enabled.  Importing
+    # Import lazily only when webhook mode is explicitly enabled. Importing
     # dz_seller_bot creates its Bot/Dispatcher objects, but its polling main()
     # is guarded by __name__ == '__main__' and therefore does not run here.
     import dz_seller_bot as seller_runtime
