@@ -69,7 +69,7 @@ const fallbackTitles = [
 fallbackTitles.forEach((title) => assert(indexHtml.includes(title), `fallback banner missing: ${title}`));
 assert((indexHtml.match(/class="hero-slide(?: active)?"/g) || []).length === 3, 'buyer fallback must retain exactly three hero slides');
 assert(marketplace.includes('// Hero slider'), 'existing slider owner missing');
-assert(superadmin.includes('NEVO — Центр управления'), 'canonical Control Center shell missing');
+assert(superadmin.includes('DZ — Центр управления'), 'canonical Control Center shell missing');
 
 // Canonical visual direction: opaque native surfaces only.
 assert(!/backdrop-filter\s*:/i.test(css), 'Liquid Glass/backdrop blur added to Control Plane');
