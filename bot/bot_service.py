@@ -8,9 +8,14 @@ from aiohttp import web
 
 
 BASE_DIR = Path(__file__).resolve().parent
+BOT_TARGET_ENV = "NEVO_BOT_TARGET"
 BOT_TARGETS = {
     "marketplace": BASE_DIR / "dz_bot_entrypoint.py",
     "seller": BASE_DIR / "dz_seller_bot.py",
+}
+TARGET_TOKEN_ENVS = {
+    "marketplace": "BOT_TOKEN",
+    "seller": "DZ_SELLER_BOT_TOKEN",
 }
 RESTART_BACKOFF_SECONDS = (3, 6, 12, 24, 30)
 CHILD_STABLE_RESET_SECONDS = 120
@@ -47,8 +52,25 @@ def resolve_port() -> int:
     return port
 
 
-def seller_bot_enabled() -> bool:
-    return bool(os.getenv("DZ_SELLER_BOT_TOKEN", "").strip())
+def resolve_bot_target() -> str:
+    target = os.getenv(BOT_TARGET_ENV, "").strip().lower()
+    if target not in BOT_TARGETS:
+        allowed = ", ".join(sorted(BOT_TARGETS))
+        raise RuntimeError(
+            f"{BOT_TARGET_ENV} must be explicitly set to one of: {allowed}; "
+            "multi-bot runtime is disabled"
+        )
+    return target
+
+
+def validate_target_environment(target: str) -> str:
+    token_env = TARGET_TOKEN_ENVS[target]
+    if not os.getenv(token_env, "").strip():
+        raise RuntimeError(
+            f"{token_env} environment variable is required for "
+            f"{BOT_TARGET_ENV}={target}"
+        )
+    return token_env
 
 
 def _child_alive(name: str) -> bool:
@@ -56,37 +78,33 @@ def _child_alive(name: str) -> bool:
     return bool(child is not None and child.returncode is None)
 
 
-def _health_payload() -> dict:
-    seller_configured = seller_bot_enabled()
+def _health_payload(target: str) -> dict:
+    target_alive = _child_alive(target)
     marketplace_alive = _child_alive("marketplace")
-    seller_alive = _child_alive("seller") if seller_configured else False
-    ready = marketplace_alive and (not seller_configured or seller_alive)
+    seller_alive = _child_alive("seller")
     return {
-        "ok": ready,
+        "ok": target_alive,
         "role": "bot-supervisor",
-        # Backward-compatible marketplace fields.
-        "child_alive": marketplace_alive,
-        "restart_count": STATE["restart_counts"]["marketplace"],
-        "failure_streak": STATE["failure_streaks"]["marketplace"],
-        # Stage P2 separate seller-bot observability.
-        "seller_configured": seller_configured,
+        "target": target,
+        "child_alive": target_alive,
+        "restart_count": STATE["restart_counts"][target],
+        "failure_streak": STATE["failure_streaks"][target],
+        "marketplace_child_alive": marketplace_alive,
         "seller_child_alive": seller_alive,
-        "seller_restart_count": STATE["restart_counts"]["seller"],
-        "seller_failure_streak": STATE["failure_streaks"]["seller"],
-        "ready": ready,
+        "ready": target_alive,
     }
 
 
-async def health_live(_request):
-    payload = _health_payload()
+async def health_live(request):
+    payload = _health_payload(request.app["bot_target"])
     # Liveness answers whether the supervisor process is alive. Child readiness
     # is exposed separately so Timeweb does not kill a recoverable supervisor.
     payload["ok"] = True
     return web.json_response(payload)
 
 
-async def health_ready(_request):
-    payload = _health_payload()
+async def health_ready(request):
+    payload = _health_payload(request.app["bot_target"])
     return web.json_response(payload, status=200 if payload["ready"] else 503)
 
 
@@ -180,40 +198,33 @@ async def supervise_bot(name: str, path: Path):
         await asyncio.sleep(delay)
 
 
-async def supervisor_context(_app):
-    tasks = [
-        asyncio.create_task(
-            supervise_bot("marketplace", BOT_TARGETS["marketplace"])
-        )
-    ]
-
-    if seller_bot_enabled():
-        tasks.append(
-            asyncio.create_task(
-                supervise_bot("seller", BOT_TARGETS["seller"])
-            )
-        )
-        print("[bot_service] DZ_SELLER_BOT_ENABLED", flush=True)
-    else:
-        print(
-            "[bot_service] DZ_SELLER_BOT_DISABLED missing DZ_SELLER_BOT_TOKEN",
-            flush=True,
-        )
+async def supervisor_context(app):
+    target = app["bot_target"]
+    task = asyncio.create_task(
+        supervise_bot(target, BOT_TARGETS[target])
+    )
+    print(
+        f"[bot_service] BOT_TARGET_ENABLED target={target}",
+        flush=True,
+    )
 
     try:
         yield
     finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
-        for name, child in list(STATE["children"].items()):
-            if child is not None:
-                await _terminate_child(name, child)
+        child = STATE["children"].get(target)
+        if child is not None:
+            await _terminate_child(target, child)
 
 
 def create_app():
+    target = resolve_bot_target()
+    validate_target_environment(target)
+
     app = web.Application()
+    app["bot_target"] = target
     app.router.add_get("/health/live", health_live)
     app.router.add_get("/health/ready", health_ready)
     app.cleanup_ctx.append(supervisor_context)
@@ -222,8 +233,11 @@ def create_app():
 
 if __name__ == "__main__":
     port = resolve_port()
+    target = resolve_bot_target()
+    token_env = validate_target_environment(target)
     print(
-        f"[bot_service] ROLE=bot-supervisor host=0.0.0.0 port={port}",
+        f"[bot_service] ROLE=bot-supervisor target={target} "
+        f"token_env={token_env} host=0.0.0.0 port={port}",
         flush=True,
     )
     web.run_app(
