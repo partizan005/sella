@@ -6,7 +6,6 @@
     <title>Nevo Admin</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
     <!-- Shared NEVO foundation: public config and XSS helpers -->
     <script src="./js/config.js"></script>
     <script src="./js/security.js"></script>
@@ -1255,8 +1254,6 @@
         const headerEl = document.querySelector('.header');
         const topInset = getTelegramSafeAreaTop();
         headerEl.style.paddingTop = (16 + topInset) + 'px';
-        const { createClient } = window.supabase;
-        const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const ADMIN_TAB_STORAGE_KEY = 'nevo_admin_active_tab_v1';
 const ADMIN_THEME_STORAGE_KEY = 'nevo_admin_theme_v1';
@@ -2807,41 +2804,29 @@ async function loadProducts() {
         return;
     }
 
-    const { data, error } = await db.from('products')
-        .select('*')
-        .eq('seller_id', currentSeller.id)
-        .order('created_at', { ascending: false });
-
-    if (error) {
+    let result;
+    try {
+        const response = await apiFetch('/seller-products', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            timeoutMs: 12000,
+            body: JSON.stringify({
+                init_data: getTelegramInitData(),
+                seller_id: currentSeller.id
+            })
+        });
+        result = await parseApiResponseJson(response);
+        if (!response.ok || !result?.ok) {
+            throw new Error(result?.error || `Products HTTP ${response.status}`);
+        }
+    } catch (error) {
+        console.warn('secure seller products load failed:', error);
         document.getElementById('productsList').innerHTML = '<div class="empty">Не удалось загрузить товары</div>';
         return;
     }
 
-    const productRows = data || [];
-    let variantRows = [];
-    let variantsLoaded = productRows.length === 0;
-    if (productRows.length) {
-        try {
-            const response = await apiFetch('/seller-product-variants', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                timeoutMs: 12000,
-                body: JSON.stringify({
-                    init_data: getTelegramInitData(),
-                    seller_id: currentSeller.id
-                })
-            });
-            const result = await parseApiResponseJson(response);
-            if (!response.ok || !result?.ok) {
-                throw new Error(result?.error || `Inventory HTTP ${response.status}`);
-            }
-            variantRows = Array.isArray(result.variants) ? result.variants : [];
-            variantsLoaded = true;
-        } catch (variantError) {
-            console.warn('secure product variants load failed:', variantError);
-            showToast('Не удалось загрузить точные остатки');
-        }
-    }
+    const productRows = Array.isArray(result.products) ? result.products : [];
+    const variantRows = Array.isArray(result.variants) ? result.variants : [];
     const variantsByProduct = new Map();
     variantRows.forEach(variant => {
         const key = String(variant.product_id);
@@ -2851,7 +2836,7 @@ async function loadProducts() {
     allProducts = productRows.map(product => ({
         ...product,
         variants: variantsByProduct.get(String(product.id)) || [],
-        _variantsLoaded: variantsLoaded
+        _variantsLoaded: true
     }));
 
     const plan = currentSeller?.plan || 'free';
@@ -2859,16 +2844,12 @@ async function loadProducts() {
     const limit = limits[plan] || 5;
     const count = allProducts.length;
     const counter = document.getElementById('productsCounter');
-
     if (counter) {
-        counter.textContent = limit === Infinity
-            ? `${count} товаров`
-            : `${count} / ${limit} товаров`;
+        counter.textContent = limit === Infinity ? `${count} товаров` : `${count} / ${limit} товаров`;
     }
 
     renderAdminProductsView();
     updateAdminDashboardProductMetrics();
-
     await loadProductStats(allProducts.map(product => product.id));
 
     const brands = [...new Set(allProducts.map(product => product.brand).filter(Boolean))];

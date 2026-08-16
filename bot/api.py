@@ -78,7 +78,7 @@ RATE_LIMIT_HASH_SECRET = (
     or "nevo-development-rate-limit-secret"
 )
 
-API_VERSION = "3C.20.7"
+API_VERSION = "3C.20.8"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 
 BACKGROUND_TASKS = set()
@@ -6437,6 +6437,56 @@ async def track_product_event(request):
         return web.json_response({"ok": False, "error": "Event was not saved"}, status=500)
 
 
+async def seller_products(request):
+    """Return the authenticated seller's products and exact SKU inventory.
+
+    Frontend seller_id is only a routing hint. Telegram initData is verified and
+    ownership is resolved on the trusted backend before any product query runs.
+    """
+    try:
+        data = await request.json()
+        telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
+        if auth_error:
+            return web.json_response({"ok": False, "error": "Auth required"}, status=403)
+
+        seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
+        if not seller:
+            return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
+
+        seller_id = seller["id"]
+        if check_rate_limit(f"seller-products:{seller_id}", max_calls=60, window=60):
+            return rate_limit_response()
+
+        products_response = (
+            supabase.table("products")
+            .select("*")
+            .eq("seller_id", seller_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        products = [row for row in (products_response.data or []) if isinstance(row, dict)]
+        product_ids = [str(row.get("id")) for row in products if row.get("id") is not None]
+        variants = (
+            _fetch_product_variant_rows(product_ids=product_ids, include_unassigned=True)
+            if product_ids
+            else []
+        )
+
+        return web.json_response({
+            "ok": True,
+            "products": products,
+            "variants": variants,
+            "api_version": API_VERSION,
+        })
+    except Exception as error:
+        print(f"[seller_products] error: {error}", flush=True)
+        return web.json_response({
+            "ok": False,
+            "error": "Seller products temporarily unavailable",
+            "api_version": API_VERSION,
+        }, status=500)
+
+
 async def seller_product_variants(request):
     """Return exact and legacy-unassigned SKU rows only to the owning seller."""
     try:
@@ -6879,6 +6929,8 @@ app.router.add_post("/track-event", track_product_event)
 app.router.add_route('OPTIONS', '/track-event', lambda r: web.Response())
 app.router.add_post("/seller-analytics", seller_analytics)
 app.router.add_route('OPTIONS', '/seller-analytics', lambda r: web.Response())
+app.router.add_post("/seller-products", seller_products)
+app.router.add_route('OPTIONS', '/seller-products', lambda r: web.Response())
 app.router.add_post("/seller-product-variants", seller_product_variants)
 app.router.add_route('OPTIONS', '/seller-product-variants', lambda r: web.Response())
 app.router.add_route('OPTIONS', '/send-order', lambda r: web.Response())
