@@ -12,7 +12,6 @@ api_server = API_SERVER_PATH.read_text(encoding="utf-8")
 seller = SELLER_PATH.read_text(encoding="utf-8")
 runtime = RUNTIME_PATH.read_text(encoding="utf-8")
 webhook_tree = ast.parse(webhook, filename=str(WEBHOOK_PATH))
-api_server_tree = ast.parse(api_server, filename=str(API_SERVER_PATH))
 violations = []
 
 
@@ -65,11 +64,12 @@ for required in (
 ):
     need(required in webhook, f"seller webhook security/config contract regressed: {required!r}")
 
-need("bot_token" not in webhook.lower(), "seller bot token must not be placed in the webhook URL/path")
 need("TokenBasedRequestHandler" not in webhook, "token-based webhook URL handler is forbidden")
 need("SimpleRequestHandler" in webhook, "single-bot secret-verified webhook handler is missing")
 need("_SECRET_PATTERN" in webhook, "webhook secret format validation is missing")
 need('parsed.scheme != "https"' in webhook, "webhook base URL must fail closed without HTTPS")
+need('return f"{base_url}{WEBHOOK_PATH}", secret' in webhook, "webhook URL must be built only from base URL and fixed path")
+need('f"{base_url}{WEBHOOK_PATH}' in webhook and "SELLER_TOKEN_ENV}" not in webhook, "seller token must not participate in webhook URL construction")
 
 # Webhook mode must never start a polling loop or acquire the seller polling lease.
 need("start_polling" not in webhook, "webhook bridge must not start Telegram polling")
@@ -90,6 +90,7 @@ if register_fn is not None:
     need("import dz_seller_bot as seller_runtime" in source, "seller handlers must be imported lazily")
     need("handler.register(app, path=WEBHOOK_PATH)" in source, "webhook route is not registered on API app")
     need("setup_application(app, seller_runtime.dp" in source, "aiogram dispatcher lifecycle is not mounted")
+    need("app.on_startup.append(_clear_disabled_webhook)" in source, "disabled/invalid mode must clean stale Telegram webhook state")
 
 ensure_fn = find_async(webhook_tree, "_ensure_webhook")
 need(ensure_fn is not None, "_ensure_webhook() not found exactly once")
