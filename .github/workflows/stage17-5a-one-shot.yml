@@ -1,0 +1,43 @@
+name: Stage 17.5A one-shot buyer profile patch
+
+on:
+  push:
+    branches:
+      - stage17-5a-buyer-profile-ux-correctness
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: ${{ github.actor != 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: stage17-5a-buyer-profile-ux-correctness
+          fetch-depth: 0
+
+      - name: Check patch script syntax
+        run: python -m py_compile scripts/stage17_5a_apply_patch.py
+
+      - name: Apply audited buyer profile patch
+        run: python scripts/stage17_5a_apply_patch.py
+
+      - name: Verify buyer profile UX regression
+        run: python scripts/stage17_5a_buyer_profile_ux_regression_check.py
+
+      - name: Remove one-shot helpers and commit final Stage 17.5A diff
+        run: |
+          rm -f .github/workflows/stage17-5a-one-shot.yml
+          rm -f scripts/stage17_5a_apply_patch.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "fix(stage17.5a): remove misleading buyer profile placeholders"
+          git push origin HEAD:stage17-5a-buyer-profile-ux-correctness
