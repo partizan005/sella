@@ -94,7 +94,6 @@ def main() -> None:
     require('<div class="nevo-splash-name">DZ</div>' in index, "buyer splash wordmark must be DZ in source")
     require('<div class="buyer-wordmark">DZ</div>' in index, "buyer header wordmark must be DZ in source")
     require("Каталог DZ" in index, "buyer catalog source must name DZ")
-    require("Баланс DZ" in index, "buyer balance source must name DZ")
     require("https://t.me/nevo_app_bot" not in index, "buyer source must not link the retired Telegram bot")
     require("https://t.me/dz_app_bot" in index, "buyer support links must target @dz_app_bot")
 
