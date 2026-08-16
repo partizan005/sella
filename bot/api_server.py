@@ -18,6 +18,7 @@ install_aiohttp_telegram_branding()
 
 from api import API_VERSION, app, parse_and_verify_init_data
 from control_plane import register_control_plane
+from dz_seller_webhook import register_dz_seller_webhook
 from seller_workspace import register_seller_workspace
 from product_size_validation import product_size_validation_middleware
 
@@ -26,6 +27,7 @@ from product_size_validation import product_size_validation_middleware
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
 register_control_plane(app)
 register_seller_workspace(app)
+register_dz_seller_webhook(app)
 
 
 TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
