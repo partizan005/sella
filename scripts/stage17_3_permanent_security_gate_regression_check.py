@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WEBAPP = ROOT / "webapp"
 API_PATH = ROOT / "bot" / "api.py"
+API_SERVER_PATH = ROOT / "bot" / "api_server.py"
 BOT_PATH = ROOT / "bot" / "bot.py"
 SELLER_BOT_PATH = ROOT / "bot" / "dz_seller_bot.py"
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "nevo-regression.yml"
@@ -44,6 +45,7 @@ def async_function_source(source: str, name: str) -> str:
 
 
 api = read(API_PATH)
+api_server = read(API_SERVER_PATH)
 bot = read(BOT_PATH)
 seller_bot = read(SELLER_BOT_PATH)
 workflow = read(WORKFLOW_PATH)
@@ -185,13 +187,18 @@ order_status_body = async_function_source(api, "update_order_status")
 if order_status_body:
     need("nevo_transition_order_status" in order_status_body, "update_order_status: atomic transition RPC missing")
 
+# Stage 17.1: the legacy route may remain registered in api.py for rolling
+# compatibility, but api_server.py must intercept it before the handler runs.
 need(
     'app.router.add_post("/subscription-invoice", create_subscription_invoice)' in api,
     "legacy subscription invoice route unexpectedly disappeared without a replacement contract",
 )
 need(
-    "LEGACY_STARS_DISABLED" in api or "Subscription checkout is temporarily unavailable" in api,
-    "legacy subscription invoice path is not visibly fail-closed",
+    '"/subscription-invoice"' in api_server
+    and "LEGACY_SUBSCRIPTION_CHECKOUT_PATHS" in api_server
+    and "SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED" in api_server
+    and "status=503" in api_server,
+    "legacy subscription invoice path is not fail-closed at the API server boundary",
 )
 
 # ---------------------------------------------------------------------------
@@ -213,6 +220,6 @@ if failures:
 
 print(
     "STAGE17_3_PERMANENT_SECURITY_GATE_OK: browser secrets/direct privileged Supabase access are blocked; "
-    "backend keys fail closed; seller/superadmin authority remains server-side; atomic checkout/order transitions "
-    "and permanent CI security checks are enforced."
+    "backend keys fail closed; seller/superadmin authority remains server-side; atomic checkout/order transitions, "
+    "legacy payment fail-closed behavior and permanent CI security checks are enforced."
 )
