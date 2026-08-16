@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -62,6 +63,65 @@ def main() -> None:
 
     bot_entrypoint = text(BOT / "dz_bot_entrypoint.py")
     require("session.middleware(aiogram_brand_middleware)" in bot_entrypoint, "aiogram outbound middleware must be installed")
+
+    # Stage 17.4: user-facing source must be canonical DZ before compatibility
+    # runtimes execute. Technical NEVO_* and nevo_* identifiers stay intact.
+    source_legacy_brand = re.compile(
+        r"(?<![A-Za-z0-9_])(?:NEVO|Nevo|NEVŌ)(?![A-Za-z0-9_])"
+    )
+    canonical_surfaces = (
+        "webapp/index.html",
+        "webapp/admin.html",
+        "webapp/superadmin.html",
+        "webapp/js/marketplace-app.js",
+        "bot/bot.py",
+        "bot/api.py",
+    )
+    for relative in canonical_surfaces:
+        surface = text(ROOT / relative)
+        require(
+            source_legacy_brand.search(surface) is None,
+            f"{relative} still contains standalone legacy user-facing brand text",
+        )
+
+    index = text(WEBAPP / "index.html")
+    require("<title>DZ</title>" in index, "buyer document title must be canonical DZ in source")
+    require('aria-label="DZ загружается"' in index, "buyer splash aria label must be DZ in source")
+    require('<div class="nevo-splash-name">DZ</div>' in index, "buyer splash wordmark must be DZ in source")
+    require('<div class="buyer-wordmark">DZ</div>' in index, "buyer header wordmark must be DZ in source")
+    require("Каталог DZ" in index, "buyer catalog source must name DZ")
+    require("Баланс DZ" in index, "buyer balance source must name DZ")
+    require("https://t.me/nevo_app_bot" not in index, "buyer source must not link the retired Telegram bot")
+    require("https://t.me/dz_app_bot" in index, "buyer support links must target @dz_app_bot")
+
+    admin_source = text(WEBAPP / "admin.html")
+    require("<title>DZ Admin</title>" in admin_source, "seller admin document title must be DZ")
+    require("DZ не получает и не хранит" in admin_source, "seller payment disclosure must name DZ")
+
+    superadmin_source = text(WEBAPP / "superadmin.html")
+    require("<title>DZ — Центр управления</title>" in superadmin_source, "Control Plane document title must be DZ")
+    require('<div class="superadmin-header-logo">DZ</div>' in superadmin_source, "Control Plane wordmark must be DZ")
+    require("суперадминистратору DZ" in superadmin_source, "Control Plane access copy must name DZ")
+
+    marketplace = text(WEBAPP / "js" / "marketplace-app.js")
+    require("магазин на DZ" in marketplace, "shop share text must be canonical DZ")
+    require("Включить уведомления DZ" in marketplace, "buyer notification copy must be canonical DZ")
+    require("Закрыть DZ" in marketplace, "action-menu copy must be canonical DZ")
+    require("Покупатель DZ" in marketplace, "review fallback identity must be canonical DZ")
+
+    bot_source = text(BOT / "bot.py")
+    require('text="Открыть DZ"' in bot_source, "Telegram marketplace button source must be DZ")
+    require("Поддержка DZ" in bot_source, "Telegram support source must be DZ")
+    require("NEVO_EMOJI_" in bot_source, "internal custom-emoji env compatibility must remain")
+    require("nevo_bot_ui_settings" in bot_source, "internal bot UI table compatibility must remain")
+
+    api_source = text(BOT / "api.py")
+    require("Откройте DZ через Telegram" in api_source, "API buyer auth copy must be DZ")
+    require("Покупатель DZ" in api_source, "API review fallback identity must be DZ")
+    require('content="NEVO"' not in api_source, "public share metadata must not expose legacy brand")
+    require("https://t.me/nevo_app_bot" not in api_source, "API share source must not use retired Telegram bot")
+    require("https://t.me/dz_app_bot" in api_source, "API share source must target @dz_app_bot")
+    require("NEVO_ERROR:" in api_source, "database error compatibility contract must remain")
 
     runtime = text(WEBAPP / "js" / "runtime-stability.js")
     require("dz-brand-runtime.js" in runtime, "shared runtime must load DZ compatibility runtime")

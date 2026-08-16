@@ -84,7 +84,7 @@ WEBAPP_ENTRY_URL = build_marketplace_url()
 SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
 SUBSCRIPTION_TERMS_TEXT = (
-    "📄 Условия подписки NEVO\n\n"
+    "📄 Условия подписки DZ\n\n"
     "1. Подписка открывает цифровые функции панели продавца.\n"
     "2. Месячный тариф оплачивается в Telegram Stars и автоматически "
     "продлевается каждые 30 дней, пока автопродление не отключено.\n"
@@ -93,7 +93,7 @@ SUBSCRIPTION_TERMS_TEXT = (
     "останется активным до даты окончания.\n"
     "5. После окончания платного периода магазин переходит на тариф "
     "Старт. Товары сверх его лимита скрываются, но не удаляются.\n"
-    "6. Вопросы по платежам и возвратам рассматривает поддержка NEVO "
+    "6. Вопросы по платежам и возвратам рассматривает поддержка DZ "
     "через команду /paysupport.\n"
     "7. Продавец отвечает за свои товары, описания, цены и исполнение "
     "заказов.\n\n"
@@ -156,8 +156,8 @@ BOT_UI_SETTINGS_TABLE = "nevo_bot_ui_settings"
 BOT_UI_SETTINGS_ID = "default"
 BOT_UI_CACHE_TTL_SECONDS = 60
 BOT_UI_EMOJI_SLOTS = (
-	("brand", "Фирменный знак NEVO"),
-	("open", "Открыть NEVO"),
+	("brand", "Фирменный знак DZ"),
+	("open", "Открыть DZ"),
 	("orders", "Заказы"),
 	("store", "Магазин"),
 	("admin", "Управление магазином"),
@@ -626,9 +626,9 @@ async def create_recurring_invoice_link(user_id, plan, billing_period):
 
     payload = f"sub_{plan}_{billing_period}_{user_id}_t1"
     request_data = {
-        "title": f"NEVO {offer['name']} — {'месяц' if billing_period == 'monthly' else 'год'}",
+        "title": f"DZ {offer['name']} — {'месяц' if billing_period == 'monthly' else 'год'}",
         "description": (
-            f"Подписка NEVO {offer['name']} "
+            f"Подписка DZ {offer['name']} "
             f"на {offer['days']} дней"
         ),
         "payload": payload,
@@ -636,7 +636,7 @@ async def create_recurring_invoice_link(user_id, plan, billing_period):
         "currency": "XTR",
         "prices": [{
             "label": (
-                f"NEVO {offer['name']} / "
+                f"DZ {offer['name']} / "
                 f"{'месяц' if billing_period == 'monthly' else 'год'}"
             ),
             "amount": offer["stars"],
@@ -755,7 +755,7 @@ class EmojiSetupState(StatesGroup):
 def get_main_menu():
 	return InlineKeyboardMarkup(inline_keyboard=[
 		[nevo_button(
-			text="Открыть NEVO",
+			text="Открыть DZ",
 			emoji_key="open",
 			style="primary",
 			web_app=WebAppInfo(url=build_marketplace_url()),
@@ -786,7 +786,7 @@ def get_owner_menu(seller_id=None):
 	)
 	return InlineKeyboardMarkup(inline_keyboard=[
 		[nevo_button(
-			text="Открыть NEVO",
+			text="Открыть DZ",
 			emoji_key="open",
 			style="primary",
 			web_app=WebAppInfo(url=build_marketplace_url()),
@@ -821,7 +821,7 @@ def get_seller_menu(seller_id=None, is_admin=False):
 	orders_url = f"{admin_url}&tab=orders" if "?" in admin_url else f"{admin_url}?tab=orders"
 	return InlineKeyboardMarkup(inline_keyboard=[
 		[nevo_button(
-			text="Открыть NEVO",
+			text="Открыть DZ",
 			emoji_key="open",
 			style="primary",
 			web_app=WebAppInfo(url=build_marketplace_url()),
@@ -996,7 +996,7 @@ async def start(message: Message, state: FSMContext):
 					f"💰 {int(price):,} ₽\n\n"
 					f"Нажмите кнопку чтобы открыть товар 👇",
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-						[nevo_button(text=f"Открыть в NEVO", web_app=WebAppInfo(url=product_url))],
+						[nevo_button(text=f"Открыть в DZ", web_app=WebAppInfo(url=product_url))],
 					])
 				)
 			else:
@@ -1012,7 +1012,7 @@ async def start(message: Message, state: FSMContext):
 	if seller:
 		if seller["status"] == "active":
 			await message.answer(
-				"NEVO для продавца\n\n"
+				"DZ для продавца\n\n"
 				f"{seller['shop_name']}\n"
 				"Магазин активен. Управляйте товарами, заказами и витриной в одном месте.",
 				reply_markup=get_seller_menu(seller_id=seller['id'], is_admin=(message.from_user.id == ADMIN_CHAT_ID))
@@ -1031,7 +1031,7 @@ async def start(message: Message, state: FSMContext):
 			)
 	else:
 		await message.answer(
-			"NEVO\n\n"
+			"DZ\n\n"
 			"Покупки и магазины внутри Telegram.\n\n"
 			"Находите товары, оформляйте заказы и следите за их статусом в одном приложении.",
 			reply_markup=get_main_menu()
@@ -1059,7 +1059,7 @@ async def menu_become_seller(callback: CallbackQuery, state: FSMContext):
 			)
 			return
 	await callback.message.answer(
-		"Создание магазина в NEVO\n\nВведите название магазина."
+		"Создание магазина в DZ\n\nВведите название магазина."
 	)
 	await state.set_state(SellerRegistration.waiting_shop_name)
 
@@ -1070,7 +1070,7 @@ async def menu_support(callback: CallbackQuery, state: FSMContext):
 	await state.clear()
 	await state.update_data(support_kind="general")
 	await callback.message.answer(
-		"Поддержка NEVO\n\nОпишите вопрос одним сообщением. Мы ответим в этом чате.",
+		"Поддержка DZ\n\nОпишите вопрос одним сообщением. Мы ответим в этом чате.",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[nevo_button(
 			text="Отменить",
 			emoji_key="cancel",
@@ -1111,7 +1111,7 @@ async def _start_emoji_setup(target_message, actor_id, state):
 	await state.update_data(emoji_index=0, emoji_ids={})
 	key, label = BOT_UI_EMOJI_SLOTS[0]
 	await target_message.answer(
-		"Настройка анимированных эмодзи NEVO\n\n"
+		"Настройка анимированных эмодзи DZ\n\n"
 		f"1/{len(BOT_UI_EMOJI_SLOTS)} · {label}\n\n"
 		"Отправьте один Telegram Custom Emoji отдельным сообщением.\n"
 		"Для выхода: /emoji_cancel"
@@ -1192,7 +1192,7 @@ async def emoji_setup_receive(message: Message, state: FSMContext):
 		await message.answer(
 			"Анимированные эмодзи сохранены. Ниже — живой предпросмотр.",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-				[nevo_button(text="Открыть NEVO", emoji_key="open", style="primary", web_app=WebAppInfo(url=build_marketplace_url()))],
+				[nevo_button(text="Открыть DZ", emoji_key="open", style="primary", web_app=WebAppInfo(url=build_marketplace_url()))],
 				[nevo_button(text="В сборку", emoji_key="assembly", style="primary", callback_data="emoji_preview")],
 				[nevo_button(text="Отправлен", emoji_key="shipping", style="primary", callback_data="emoji_preview")],
 				[nevo_button(text="Выполнен", emoji_key="done", style="success", callback_data="emoji_preview")],
@@ -1229,7 +1229,7 @@ async def write_access_allowed(message: Message):
 		},
 	)
 	await message.answer(
-		"🔔 Уведомления NEVO включены.\n\n"
+		"🔔 Уведомления DZ включены.\n\n"
 		"Будем писать только о заказах, сообщениях продавцов и важных событиях вашего аккаунта."
 	)
 
@@ -1251,7 +1251,7 @@ async def become_seller(message: Message, state: FSMContext):
 			await message.answer("Вы уже зарегистрированы как продавец! 😊")
 			return
 	await message.answer(
-		"🏪 Регистрация магазина в NEVO\n\n"
+		"🏪 Регистрация магазина в DZ\n\n"
 		"Давайте создадим ваш магазин!\n\n"
 		"Введите название вашего магазина:"
 	)
@@ -1507,7 +1507,7 @@ async def payment_support_command(message: Message, state: FSMContext):
 	await state.clear()
 	await state.update_data(support_kind="payment")
 	await message.answer(
-		"💳 Поддержка по платежам NEVO\n\n"
+		"💳 Поддержка по платежам DZ\n\n"
 		"Опишите платёж: тариф, дату, сумму Stars и что произошло. "
 		"Не отправляйте данные банковской карты.",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
@@ -1562,7 +1562,7 @@ async def show_subscription_confirmation(callback: CallbackQuery):
 		else "365 дней, разовая оплата"
 	)
 	await callback.message.answer(
-		f"⭐ NEVO {offer['name']}\n\n"
+		f"⭐ DZ {offer['name']}\n\n"
 		f"Период: {period_label}\n"
 		f"Стоимость: {offer['stars']} Stars\n\n"
 		"Продолжая, вы подтверждаете, что прочитали и принимаете "
@@ -1622,7 +1622,7 @@ async def process_subscription(callback: CallbackQuery):
 			billing_period,
 		)
 		await callback.message.answer(
-			f"Счёт готов: NEVO {offer['name']}",
+			f"Счёт готов: DZ {offer['name']}",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
 				nevo_button(
 					text=f"Оплатить {offer['stars']} ⭐",
@@ -1648,7 +1648,7 @@ async def pre_checkout(pre_checkout_query):
 		await bot.answer_pre_checkout_query(
 			pre_checkout_query.id,
 			ok=False,
-			error_message="Некорректный счёт NEVO",
+			error_message="Некорректный счёт DZ",
 		)
 		return
 
@@ -1664,7 +1664,7 @@ async def pre_checkout(pre_checkout_query):
 		await bot.answer_pre_checkout_query(
 			pre_checkout_query.id,
 			ok=False,
-			error_message="Тестовый счёт доступен только владельцу NEVO",
+			error_message="Тестовый счёт доступен только владельцу DZ",
 		)
 		return
 
@@ -1816,7 +1816,7 @@ async def successful_payment(message: Message):
 		return
 	if is_test:
 		await message.answer(
-			"🧪 Тестовый платёж NEVO прошёл успешно!\n\n"
+			"🧪 Тестовый платёж DZ прошёл успешно!\n\n"
 			"✅ Telegram подтвердил оплату 1 ⭐\n"
 			"✅ Платёж записан атомарно\n"
 			"ℹ️ Текущий тариф магазина не изменён."
@@ -1835,10 +1835,10 @@ async def successful_payment(message: Message):
 @dp.message(Command("app"))
 async def open_fresh_marketplace(message: Message):
 	await message.answer(
-		"🛍 Откройте актуальную версию NEVO:",
+		"🛍 Откройте актуальную версию DZ:",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
 			nevo_button(
-				text="Открыть NEVO",
+				text="Открыть DZ",
 				web_app=WebAppInfo(url=build_marketplace_url(source="app_command")),
 			)
 		]])
@@ -2218,7 +2218,7 @@ async def update_order_status(callback: CallbackQuery):
 				f"✔️ Заказ выполнен\n\n"
 				f"🏪 {shop_name}\n"
 				f"🆔 #{short_id}\n\n"
-				f"Спасибо что выбрали NEVO! 🙏\n\n"
+				f"Спасибо что выбрали DZ! 🙏\n\n"
 				f"Будем рады отзыву в карточке товара."
 			),
 			"cancelled": (
@@ -2278,7 +2278,7 @@ async def support(message: Message, state: FSMContext):
 	await state.clear()
 	await state.update_data(support_kind="general")
 	await message.answer(
-		"Поддержка NEVO\n\n"
+		"Поддержка DZ\n\n"
 		"Опишите вашу проблему или вопрос — мы ответим в ближайшее время 👇",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 			[nevo_button(text="Отменить", callback_data="support_cancel")]
@@ -2374,7 +2374,7 @@ async def support_reply_send(message: Message, state: FSMContext):
 	try:
 		await bot.send_message(
 			int(user_id),
-			f"Ответ поддержки NEVO\n\n"
+			f"Ответ поддержки DZ\n\n"
 			f"{message.text}\n\n"
 			f"Если остались вопросы — нажмите 💬 Поддержка"
 		)
@@ -2464,7 +2464,7 @@ async def my_orders(message: Message):
 	else:
 		# ПОКУПАТЕЛЬ — отправляем в приложение
 		await message.answer(
-			"🛍 Ваши заказы и их статусы доступны в приложении NEVO 👇",
+			"🛍 Ваши заказы и их статусы доступны в приложении DZ 👇",
 			reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 				[nevo_button(text="Мои заказы", web_app=WebAppInfo(url=build_marketplace_url()))]
 			])
