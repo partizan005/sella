@@ -67,12 +67,14 @@ jobs:
             scripts/stage17_2_seller_admin_authority_regression_check.py \
             scripts/stage17_3_permanent_security_gate_regression_check.py \
             scripts/stage17_5a_buyer_profile_ux_regression_check.py \
-            scripts/stage17_5b_visual_consistency_regression_check.py
+            scripts/stage17_5b_visual_consistency_regression_check.py \
+            scripts/stage17_6_frontend_composition_regression_check.py
 
       - name: JavaScript syntax
         run: |
           node --check webapp/js/config.js
           node --check webapp/js/api-client.js
+          node --check webapp/js/frontend-composition.js
           node --check webapp/js/control-plane-runtime.js
           node --check webapp/js/seller-workspace-runtime.js
           node --check webapp/js/seller-workspace-products.js
@@ -125,6 +127,9 @@ jobs:
 
       - name: Stage 17.5B visual consistency regression
         run: python scripts/stage17_5b_visual_consistency_regression_check.py
+
+      - name: Stage 17.6 frontend composition regression
+        run: python scripts/stage17_6_frontend_composition_regression_check.py
 
       - name: Payment readiness regression
         run: python scripts/payment_readiness_regression_check.py
