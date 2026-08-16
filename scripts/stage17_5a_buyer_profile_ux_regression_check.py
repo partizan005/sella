@@ -11,7 +11,7 @@ def require(condition: bool, message: str) -> None:
 
 
 start = INDEX.find('<div id="profilePersonalPane">')
-end = INDEX.find('<div id="profileSellerEntry"', start)
+end = INDEX.find('<!-- ПРОДАВЕЦ — ОТДЕЛЬНЫЙ TELEGRAM-NATIVE ЭКРАН -->', start)
 require(start >= 0 and end > start, "buyer personal profile surface must remain present")
 personal = INDEX[start:end]
 
@@ -32,7 +32,6 @@ for marker, label in (
     ('https://t.me/dz_app_bot', "support"),
     ('onclick="openThemeAppearanceSheet()"', "appearance settings"),
 ):
-    scope = INDEX if label == "seller entry" else personal
-    require(marker in scope, f"functional {label} entry must remain")
+    require(marker in personal, f"functional {label} entry must remain")
 
 print("STAGE_17_5A_BUYER_PROFILE_UX_OK")
