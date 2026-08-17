@@ -60,8 +60,7 @@ jobs:
             webapp/css/nevo-native-core.css \
             webapp/css/nevo-native-home-search.css \
             webapp/css/buyer-reviews-returns.css \
-            scripts/stage17_6b5_v15_buyer_detach_regression_check.py \
-            .github/workflows/nevo-regression.yml
+            scripts/stage17_6b5_v15_buyer_detach_regression_check.py
           git diff --cached --check
           git commit -m "Stage 17.6B.5 — detach Buyer from mixed v15 layer"
           git push origin HEAD:stage17-6b5-v15-buyer-detach
