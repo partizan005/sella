@@ -1,0 +1,202 @@
+/* Stage 17.6B.1 — canonical buyer appearance sheet.
+ * Extracted from the retired Stage 13 profile-v2 layer.
+ * This file owns only the live theme appearance sheet.
+ */
+
+.theme-appearance-overlay button {
+    font-family: var(--nv-font);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.theme-appearance-overlay {
+    position: fixed;
+    z-index: 2500;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+    visibility: hidden;
+    pointer-events: none;
+    background: rgba(8, 12, 20, 0.38);
+    opacity: 0;
+    transition: opacity var(--nv-motion-normal) ease,
+                visibility var(--nv-motion-normal) ease;
+}
+
+.theme-appearance-overlay.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+}
+
+body.theme-appearance-open {
+    overflow: hidden;
+}
+
+.theme-appearance-sheet {
+    width: min(100%, 520px);
+    max-height: min(76vh, 560px);
+    padding: 8px 12px calc(14px + env(safe-area-inset-bottom));
+    overflow: auto;
+    border: 1px solid var(--nv-border);
+    border-radius: 24px;
+    color: var(--nv-text);
+    background: var(--nv-bg);
+    box-shadow: var(--nv-shadow-floating);
+    transform: translateY(22px);
+    transition: transform var(--nv-motion-normal) ease;
+}
+
+.theme-appearance-overlay.is-open .theme-appearance-sheet {
+    transform: translateY(0);
+}
+
+.theme-appearance-handle {
+    width: 38px;
+    height: 4px;
+    margin: 2px auto 10px;
+    border-radius: var(--nv-radius-pill);
+    background: var(--nv-text-secondary);
+    opacity: 0.35;
+}
+
+.theme-appearance-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 4px 12px;
+}
+
+.theme-appearance-eyebrow {
+    color: var(--nv-text-secondary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.theme-appearance-header h2 {
+    margin: 2px 0 0;
+    color: var(--nv-text);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.theme-appearance-close {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 0;
+    border-radius: 11px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-strong);
+}
+
+.theme-appearance-close svg {
+    width: 18px;
+    height: 18px;
+}
+
+.theme-appearance-options {
+    overflow: hidden;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-radius-md);
+    background: var(--nv-surface);
+}
+
+.theme-appearance-option {
+    position: relative;
+    display: grid;
+    width: 100%;
+    min-height: 66px;
+    grid-template-columns: 40px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 14px;
+    border: 0;
+    color: var(--nv-text);
+    background: transparent;
+    text-align: left;
+}
+
+.theme-appearance-option + .theme-appearance-option::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 14px;
+    left: 65px;
+    height: 1px;
+    background: var(--nv-separator);
+}
+
+.theme-appearance-option-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 12px;
+}
+
+.theme-appearance-option-icon:not(.nv-semantic-icon) {
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+}
+
+.theme-appearance-option-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+.theme-appearance-option-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.theme-appearance-option-copy strong {
+    color: var(--nv-text);
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.theme-appearance-option-copy small {
+    color: var(--nv-text-secondary);
+    font-size: 11px;
+    font-weight: 550;
+}
+
+.theme-appearance-check {
+    display: grid;
+    width: 21px;
+    height: 21px;
+    place-items: center;
+    border: 1.5px solid var(--nv-text-secondary);
+    border-radius: 50%;
+    color: transparent;
+}
+
+.theme-appearance-option.is-active .theme-appearance-check {
+    border-color: var(--nv-accent);
+    color: var(--nv-accent-text);
+    background: var(--nv-accent);
+}
+
+.theme-appearance-check svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.theme-dark-premium .theme-appearance-sheet {
+    border-color: var(--nv-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-appearance-overlay,
+    .theme-appearance-sheet {
+        transition: none;
+    }
+}
