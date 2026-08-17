@@ -5,6 +5,14 @@ import time
 from pathlib import Path
 
 from aiohttp import web
+from observability import (
+    capture_exception,
+    capture_operational_event,
+    flush_observability,
+    init_observability,
+    log_event,
+    request_observability_middleware,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -117,18 +125,21 @@ async def _terminate_child(name: str, child):
     if child is None or child.returncode is not None:
         return
 
-    print(
-        f"[bot_service] terminating {name} child pid={child.pid}",
-        flush=True,
+    log_event(
+        "bot.child.terminating",
+        target=name,
+        pid=child.pid,
     )
     child.terminate()
 
     try:
         await asyncio.wait_for(child.wait(), timeout=12)
     except asyncio.TimeoutError:
-        print(
-            f"[bot_service] killing {name} child pid={child.pid}",
-            flush=True,
+        log_event(
+            "bot.child.killing",
+            level="warning",
+            target=name,
+            pid=child.pid,
         )
         child.kill()
         await child.wait()
@@ -136,9 +147,10 @@ async def _terminate_child(name: str, child):
 
 async def supervise_bot(name: str, path: Path):
     while True:
-        print(
-            f"[bot_service] starting {name} child target={path.name}",
-            flush=True,
+        log_event(
+            "bot.child.starting",
+            target=name,
+            source=path.name,
         )
 
         started_at = time.monotonic()
@@ -154,20 +166,29 @@ async def supervise_bot(name: str, path: Path):
             STATE["restart_counts"][name] += 1
             STATE["failure_streaks"][name] += 1
             delay = _restart_delay(STATE["failure_streaks"][name])
-            print(
-                "[bot_service] BOT_CHILD_START_FAILED "
-                f"name={name} type={type(error).__name__} "
-                f"failure_streak={STATE['failure_streaks'][name]} "
-                f"retry_in={delay}s: {error}",
-                flush=True,
+            log_event(
+                "bot.child.start_failed",
+                level="error",
+                target=name,
+                error_type=type(error).__name__,
+                failure_streak=STATE["failure_streaks"][name],
+                retry_in_seconds=delay,
+            )
+            capture_exception(
+                error,
+                event="bot.child.start_failed",
+                target=name,
+                failure_streak=STATE["failure_streaks"][name],
             )
             await asyncio.sleep(delay)
             continue
 
         STATE["children"][name] = child
-        print(
-            f"[bot_service] BOT_CHILD_STARTED name={name} pid={child.pid}",
-            flush=True,
+        log_event(
+            "bot.child.started",
+            target=name,
+            pid=child.pid,
+            child_alive=True,
         )
 
         try:
@@ -186,14 +207,22 @@ async def supervise_bot(name: str, path: Path):
         STATE["restart_counts"][name] += 1
         STATE["failure_streaks"][name] += 1
         delay = _restart_delay(STATE["failure_streaks"][name])
-        print(
-            "[bot_service] BOT_CHILD_EXIT "
-            f"name={name} code={return_code} "
-            f"runtime_seconds={runtime_seconds:.1f} "
-            f"restart_count={STATE['restart_counts'][name]} "
-            f"failure_streak={STATE['failure_streaks'][name]} "
-            f"retry_in={delay}s",
-            flush=True,
+        log_event(
+            "bot.child.exited",
+            level="error" if return_code else "warning",
+            target=name,
+            child_exit_code=return_code,
+            runtime_seconds=round(runtime_seconds, 1),
+            restart_count=STATE["restart_counts"][name],
+            failure_streak=STATE["failure_streaks"][name],
+            retry_in_seconds=delay,
+        )
+        capture_operational_event(
+            "bot.child.exited",
+            level="error" if return_code else "warning",
+            target=name,
+            child_exit_code=return_code,
+            failure_streak=STATE["failure_streaks"][name],
         )
         await asyncio.sleep(delay)
 
@@ -203,9 +232,9 @@ async def supervisor_context(app):
     task = asyncio.create_task(
         supervise_bot(target, BOT_TARGETS[target])
     )
-    print(
-        f"[bot_service] BOT_TARGET_ENABLED target={target}",
-        flush=True,
+    log_event(
+        "bot.target.enabled",
+        target=target,
     )
 
     try:
@@ -223,7 +252,9 @@ def create_app():
     target = resolve_bot_target()
     validate_target_environment(target)
 
-    app = web.Application()
+    app = web.Application(
+        middlewares=[web.middleware(request_observability_middleware)]
+    )
     app["bot_target"] = target
     app.router.add_get("/health/live", health_live)
     app.router.add_get("/health/ready", health_ready)
@@ -232,18 +263,36 @@ def create_app():
 
 
 if __name__ == "__main__":
-    port = resolve_port()
-    target = resolve_bot_target()
-    token_env = validate_target_environment(target)
-    print(
-        f"[bot_service] ROLE=bot-supervisor target={target} "
-        f"token_env={token_env} host=0.0.0.0 port={port}",
-        flush=True,
+    init_observability(
+        service="dz-bot-supervisor",
+        runtime_role="bot-supervisor",
+        release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-bot@stage17.8",
     )
-    web.run_app(
-        create_app(),
-        host="0.0.0.0",
-        port=port,
-        access_log=None,
-        print=None,
-    )
+    try:
+        port = resolve_port()
+        target = resolve_bot_target()
+        token_env = validate_target_environment(target)
+        log_event(
+            "bot.supervisor.starting",
+            target=target,
+            token_env_name=token_env,
+            host="0.0.0.0",
+            port=port,
+        )
+        web.run_app(
+            create_app(),
+            host="0.0.0.0",
+            port=port,
+            access_log=None,
+            print=None,
+        )
+    except Exception as error:
+        log_event(
+            "bot.supervisor.fatal",
+            level="critical",
+            error_type=type(error).__name__,
+        )
+        capture_exception(error, event="bot.supervisor.fatal")
+        raise
+    finally:
+        flush_observability()

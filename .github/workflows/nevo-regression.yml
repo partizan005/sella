@@ -35,6 +35,8 @@ jobs:
           python -m py_compile \
             bot/api.py \
             bot/api_server.py \
+            bot/observability.py \
+            bot/readiness.py \
             bot/control_plane.py \
             bot/seller_workspace.py \
             bot/product_size_validation.py \
@@ -73,7 +75,8 @@ jobs:
             scripts/stage17_6b2_orders_reviews_returns_split_regression_check.py \
             scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py \
             scripts/stage17_6b5_v15_buyer_detach_regression_check.py \
-            scripts/stage17_6b6_v15_final_retirement_regression_check.py
+            scripts/stage17_6b6_v15_final_retirement_regression_check.py \
+            scripts/stage17_8_observability_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -231,3 +234,6 @@ jobs:
 
       - name: Stage P2.3.2 DZ Seller webhook regression
         run: python scripts/stage_p2_3_2_seller_webhook_regression_check.py
+
+      - name: Stage 17.8 observability and Sentry readiness regression
+        run: python scripts/stage17_8_observability_regression_check.py

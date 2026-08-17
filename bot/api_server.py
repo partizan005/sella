@@ -3,6 +3,22 @@ import os
 import re
 import urllib.parse
 
+from observability import (
+    capture_exception,
+    flush_observability,
+    init_observability,
+    log_event,
+    request_observability_middleware,
+)
+
+
+API_RELEASE = os.getenv("SENTRY_RELEASE", "").strip() or "nevo-api@3C.20.8"
+init_observability(
+    service="nevo-api",
+    runtime_role="api",
+    release=API_RELEASE,
+)
+
 import aiohttp
 from aiohttp import web
 
@@ -16,9 +32,10 @@ from dz_brand import (
 # Telegram Bot API. Install the external-brand boundary before importing it.
 install_aiohttp_telegram_branding()
 
-from api import API_VERSION, app, parse_and_verify_init_data
+from api import API_VERSION, app, parse_and_verify_init_data, supabase
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
+from readiness import register_api_readiness
 from seller_workspace import register_seller_workspace
 from product_size_validation import product_size_validation_middleware
 
@@ -28,6 +45,7 @@ from product_size_validation import product_size_validation_middleware
 register_control_plane(app)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
+register_api_readiness(app, supabase=supabase, api_version=API_VERSION)
 
 
 TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
@@ -109,8 +127,10 @@ async def telegram_only_public_middleware(request, handler):
     return await handler(request)
 
 
-# Keep the existing CORS middleware outermost; this inner gate executes before
-# the protected handler and the CORS layer still decorates its response.
+# Keep the existing CORS middleware outermost. Observability runs immediately
+# inside it so correlated error responses still receive the established CORS
+# policy, while auth and validation remain inner fail-closed gates.
+app.middlewares.insert(1, web.middleware(request_observability_middleware))
 app.middlewares.append(telegram_only_public_middleware)
 app.middlewares.append(product_size_validation_middleware)
 
@@ -144,20 +164,21 @@ async def verify_local_liveness(port: int) -> None:
                     f"local liveness returned HTTP {response.status}: {body}"
                 )
 
-            print(
-                f"[api_startup] SELF_HEALTH_OK "
-                f"status={response.status} body={body}",
-                flush=True,
+            log_event(
+                "api.self_liveness.passed",
+                status=response.status,
+                path="/health/live",
             )
 
 
 async def run_api() -> None:
     port = resolve_port()
 
-    print(
-        f"[api_startup] ROLE=api host=0.0.0.0 "
-        f"port={port} build={API_VERSION}",
-        flush=True,
+    log_event(
+        "api.starting",
+        host="0.0.0.0",
+        port=port,
+        build=API_VERSION,
     )
 
     runner = web.AppRunner(
@@ -176,24 +197,34 @@ async def run_api() -> None:
     try:
         await site.start()
 
-        print(
-            f"[api_startup] HTTP_BIND_OK "
-            f"0.0.0.0:{port} build={API_VERSION}",
-            flush=True,
+        log_event(
+            "api.http_bound",
+            host="0.0.0.0",
+            port=port,
+            build=API_VERSION,
         )
 
         await verify_local_liveness(port)
 
-        print(
-            "[api_startup] TIMEWEB_READY",
-            flush=True,
-        )
+        log_event("api.timeweb_ready", ready=True)
 
         await asyncio.Event().wait()
 
     finally:
+        log_event("api.stopping")
         await runner.cleanup()
 
 
 if __name__ == "__main__":
-    asyncio.run(run_api())
+    try:
+        asyncio.run(run_api())
+    except Exception as error:
+        log_event(
+            "api.fatal",
+            level="critical",
+            error_type=type(error).__name__,
+        )
+        capture_exception(error, event="api.fatal")
+        raise
+    finally:
+        flush_observability()

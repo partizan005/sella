@@ -2,6 +2,8 @@ import os
 import sys
 from pathlib import Path
 
+from observability import log_event
+
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -26,9 +28,10 @@ if target is None:
         f"expected one of: {allowed}"
     )
 
-print(
-    f"[runtime] role={ROLE} target={target.name}",
-    flush=True,
+log_event(
+    "runtime.exec",
+    target=ROLE,
+    source=target.name,
 )
 
 os.execv(

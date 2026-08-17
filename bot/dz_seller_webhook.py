@@ -23,6 +23,7 @@ import urllib.parse
 from aiohttp import web
 from aiogram import Bot
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+from observability import capture_exception, log_event
 
 
 WEBHOOK_PATH = "/telegram/dz-seller/webhook"
@@ -79,21 +80,23 @@ def _resolve_webhook_config() -> tuple[str, str]:
 async def _clear_disabled_webhook(app: web.Application) -> None:
     token = _seller_token()
     if not token:
-        print("[dz_seller_webhook] DISABLED", flush=True)
+        log_event("seller_webhook.disabled", webhook_enabled=False)
         return
 
     temporary_bot = Bot(token=token)
     try:
         await temporary_bot.delete_webhook(drop_pending_updates=False)
-        print("[dz_seller_webhook] DISABLED webhook_cleared=true", flush=True)
+        app["dz_seller_webhook_status"] = "disabled"
+        log_event("seller_webhook.disabled_and_cleared", webhook_enabled=False)
     except asyncio.CancelledError:
         raise
     except Exception as error:
-        print(
-            "[dz_seller_webhook] DISABLE_CLEAR_FAILED "
-            f"type={type(error).__name__}",
-            flush=True,
+        log_event(
+            "seller_webhook.disable_clear_failed",
+            level="error",
+            error_type=type(error).__name__,
         )
+        capture_exception(error, event="seller_webhook.disable_clear_failed")
     finally:
         await temporary_bot.session.close()
 
@@ -120,29 +123,42 @@ async def _ensure_webhook(app: web.Application) -> None:
                 raise RuntimeError("Telegram webhook URL verification mismatch")
 
             app["dz_seller_webhook_ready"] = True
-            print(
-                "[dz_seller_webhook] READY "
-                f"path={WEBHOOK_PATH} pending_updates={int(info.pending_update_count or 0)}",
-                flush=True,
+            app["dz_seller_webhook_status"] = "ready"
+            log_event(
+                "seller_webhook.ready",
+                path=WEBHOOK_PATH,
+                ready=True,
+                pending_updates=int(info.pending_update_count or 0),
             )
             return
         except asyncio.CancelledError:
             raise
         except Exception as error:
             app["dz_seller_webhook_ready"] = False
+            app["dz_seller_webhook_status"] = "registration_retry"
             failure_streak += 1
             delay = WEBHOOK_RETRY_SECONDS[
                 min(failure_streak, len(WEBHOOK_RETRY_SECONDS)) - 1
             ]
-            print(
-                "[dz_seller_webhook] REGISTRATION_RETRY "
-                f"type={type(error).__name__} retry_in={delay}s",
-                flush=True,
+            log_event(
+                "seller_webhook.registration_retry",
+                level="error",
+                error_type=type(error).__name__,
+                failure_streak=failure_streak,
+                retry_in_seconds=delay,
             )
+            if failure_streak in {1, 4, 10}:
+                capture_exception(
+                    error,
+                    event="seller_webhook.registration_retry",
+                    failure_streak=failure_streak,
+                    retry_in_seconds=delay,
+                )
             await asyncio.sleep(delay)
 
 
 async def _start_webhook_registration(app: web.Application) -> None:
+    app["dz_seller_webhook_status"] = "registering"
     app["dz_seller_webhook_task"] = asyncio.create_task(_ensure_webhook(app))
 
 
@@ -152,6 +168,8 @@ async def _stop_webhook_registration(app: web.Application) -> None:
         return
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
+    app["dz_seller_webhook_ready"] = False
+    app["dz_seller_webhook_status"] = "stopped"
 
 
 def register_dz_seller_webhook(app: web.Application) -> bool:
@@ -162,24 +180,36 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
     core Marketplace API remains available.
     """
 
+    enabled = _enabled()
+    app["dz_seller_webhook_enabled"] = enabled
+    app["dz_seller_webhook_configured"] = False
+    app["dz_seller_webhook_ready"] = False
+    app["dz_seller_webhook_status"] = "disabled" if not enabled else "configuring"
+
     if not _enabled():
         app.on_startup.append(_clear_disabled_webhook)
         return False
 
     token = _seller_token()
     if not token:
-        print(
-            f"[dz_seller_webhook] CONFIG_INVALID missing={SELLER_TOKEN_ENV}",
-            flush=True,
+        app["dz_seller_webhook_status"] = "config_invalid"
+        log_event(
+            "seller_webhook.config_invalid",
+            level="error",
+            reason_code="missing_token",
+            token_env_name=SELLER_TOKEN_ENV,
         )
         return False
 
     try:
         webhook_url, webhook_secret = _resolve_webhook_config()
     except ValueError as error:
-        print(
-            f"[dz_seller_webhook] CONFIG_INVALID type={type(error).__name__}",
-            flush=True,
+        app["dz_seller_webhook_status"] = "config_invalid"
+        log_event(
+            "seller_webhook.config_invalid",
+            level="error",
+            error_type=type(error).__name__,
+            reason_code="invalid_webhook_configuration",
         )
         # If a previous deployment had a valid webhook, do not leave Telegram
         # posting to a route that this deployment refused to mount.
@@ -204,11 +234,14 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
     app["dz_seller_webhook_url"] = webhook_url
     app["dz_seller_webhook_secret"] = webhook_secret
     app["dz_seller_webhook_ready"] = False
+    app["dz_seller_webhook_configured"] = True
+    app["dz_seller_webhook_status"] = "configured"
     app.on_startup.append(_start_webhook_registration)
     app.on_cleanup.append(_stop_webhook_registration)
 
-    print(
-        f"[dz_seller_webhook] ENABLED path={WEBHOOK_PATH}",
-        flush=True,
+    log_event(
+        "seller_webhook.enabled",
+        path=WEBHOOK_PATH,
+        webhook_enabled=True,
     )
     return True

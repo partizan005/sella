@@ -17,6 +17,20 @@ import time
 import uuid
 from datetime import datetime, timezone
 
+from observability import (
+    capture_exception,
+    flush_observability,
+    init_observability,
+    log_event,
+)
+
+
+init_observability(
+    service="dz-seller-bot",
+    runtime_role="telegram-seller",
+    release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-seller@P2.3-stage17.8",
+)
+
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
@@ -703,4 +717,15 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except Exception as error:
+        log_event(
+            "dz_seller.fatal",
+            level="critical",
+            error_type=type(error).__name__,
+        )
+        capture_exception(error, event="dz_seller.fatal")
+        raise
+    finally:
+        flush_observability()

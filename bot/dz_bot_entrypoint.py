@@ -3,7 +3,21 @@
 from __future__ import annotations
 
 import asyncio
-import traceback
+import os
+
+from observability import (
+    capture_exception,
+    flush_observability,
+    init_observability,
+    log_event,
+)
+
+
+init_observability(
+    service="dz-marketplace-bot",
+    runtime_role="telegram-polling",
+    release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-marketplace@stage17.8",
+)
 
 import bot as bot_runtime
 from dz_brand import aiogram_brand_middleware
@@ -24,6 +38,12 @@ if __name__ == "__main__":
     try:
         asyncio.run(bot_runtime.main())
     except Exception as error:
-        print(f"FATAL ERROR: {error}", flush=True)
-        traceback.print_exc()
+        log_event(
+            "marketplace_bot.fatal",
+            level="critical",
+            error_type=type(error).__name__,
+        )
+        capture_exception(error, event="marketplace_bot.fatal")
         raise
+    finally:
+        flush_observability()
