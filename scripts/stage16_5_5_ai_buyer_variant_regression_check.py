@@ -14,7 +14,7 @@ g2 = text('webapp/css/stage16-2g-telegram-ui.css')
 g4 = text('webapp/css/stage16-5-4-category-sizing.css')
 ux = text('webapp/css/stage16-5-5-buyer-variant-ux.css')
 
-need('API_VERSION = "3C.20.7"' in api, 'API version')
+need('API_VERSION = "3C.20.8"' in api, 'API version')
 need('"x-goog-api-key": api_key' in api, 'Gemini header auth')
 need('urlencode({"key": api_key})' not in api, 'Gemini key remains in URL')
 need('AI_NOT_CONFIGURED' in api, 'missing AI configuration code')

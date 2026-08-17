@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BOT_DIR = ROOT / "bot"
 OBS_PATH = BOT_DIR / "observability.py"
 READINESS_PATH = BOT_DIR / "readiness.py"
+API_PATH = BOT_DIR / "api.py"
 API_SERVER_PATH = BOT_DIR / "api_server.py"
 SERVICE_PATH = BOT_DIR / "bot_service.py"
 ENTRYPOINT_PATH = BOT_DIR / "dz_bot_entrypoint.py"
@@ -27,6 +28,7 @@ WORKFLOW_PATH = ROOT / ".github/workflows/nevo-regression.yml"
 paths = (
     OBS_PATH,
     READINESS_PATH,
+    API_PATH,
     API_SERVER_PATH,
     SERVICE_PATH,
     ENTRYPOINT_PATH,
@@ -55,6 +57,7 @@ if violations:
 
 obs = OBS_PATH.read_text(encoding="utf-8")
 readiness = READINESS_PATH.read_text(encoding="utf-8")
+api = API_PATH.read_text(encoding="utf-8")
 api_server = API_SERVER_PATH.read_text(encoding="utf-8")
 service = SERVICE_PATH.read_text(encoding="utf-8")
 entrypoint = ENTRYPOINT_PATH.read_text(encoding="utf-8")
@@ -67,6 +70,7 @@ workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
 for source, path in (
     (obs, OBS_PATH),
     (readiness, READINESS_PATH),
+    (api, API_PATH),
     (api_server, API_SERVER_PATH),
     (service, SERVICE_PATH),
     (entrypoint, ENTRYPOINT_PATH),
@@ -112,6 +116,7 @@ need("install_stream_redaction()" in obs, "legacy stdout redaction is not instal
 
 # API middleware stays inside CORS but outside auth/validation; readiness is
 # registered before aiohttp freezes the router.
+need('API_VERSION = "3C.20.8"' in api, "Stage 17.8 API build marker changed")
 for required in (
     "init_observability(",
     "register_api_readiness(app, supabase=supabase, api_version=API_VERSION)",

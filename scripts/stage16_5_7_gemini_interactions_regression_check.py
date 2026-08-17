@@ -7,7 +7,7 @@ def need(value, message):
     if not value:
         raise SystemExit('STAGE16_5_7_REGRESSION: ' + message)
 
-need('API_VERSION = "3C.20.7"' in api, 'API version')
+need('API_VERSION = "3C.20.8"' in api, 'API version')
 need('https://generativelanguage.googleapis.com/v1beta/interactions' in api, 'Interactions endpoint')
 need('models/"\n            f"{gemini_model}:generateContent' not in api, 'legacy generateContent endpoint remains')
 need('"model": gemini_model' in api, 'Interactions model field')
@@ -23,3 +23,4 @@ need('provider_error.get("status")\n                            or provider_erro
 need('"x-goog-api-key": api_key' in api, 'header API key auth')
 need('urlencode({"key": api_key})' not in api, 'API key must not be in URL')
 print('STAGE16_5_7_GEMINI_INTERACTIONS_OK')
+

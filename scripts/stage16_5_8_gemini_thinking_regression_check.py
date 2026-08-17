@@ -9,7 +9,7 @@ def need(value, message):
         raise SystemExit('STAGE16_5_8_REGRESSION: ' + message)
 
 
-need('API_VERSION = "3C.20.7"' in api, 'API version')
+need('API_VERSION = "3C.20.8"' in api, 'API version')
 need('gemini-3.6-flash' in api, 'Gemini 3.6 Flash model')
 need('https://generativelanguage.googleapis.com/v1beta/interactions' in api, 'Interactions endpoint')
 need('"generation_config"' in api, 'generation config')
@@ -19,3 +19,4 @@ need('"max_output_tokens": 800' in api, 'bounded output')
 need('"temperature"' not in api[api.find('gemini_model ='):api.find('if len(text) > 1600:', api.find('gemini_model ='))], 'deprecated temperature in Gemini provider block')
 need('"x-goog-api-key": api_key' in api, 'backend header auth')
 print('STAGE16_5_8_GEMINI_THINKING_OK')
+

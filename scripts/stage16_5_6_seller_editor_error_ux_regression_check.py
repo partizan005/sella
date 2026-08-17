@@ -11,7 +11,7 @@ products = text('webapp/js/seller-workspace-products.js')
 css = text('webapp/css/stage16-5-2-editor-canonical.css')
 sql = text('sql/stage16_5_6_terminal_order_variant_guard_repair.sql')
 
-need('API_VERSION = "3C.20.7"' in api, 'API version')
+need('API_VERSION = "3C.20.8"' in api, 'API version')
 need('supported_gemini_models' in api and 'gemini-3.6-flash' in api and 'gemini-3.5-flash' in api, 'Gemini model guard')
 need('"thinkingConfig"' not in api and '"thinking_level": "medium"' in api, 'AI provider thinking configuration')
 need('AI_PROVIDER_IMAGE_REJECTED' in api and ('AI_PROVIDER_BAD_REQUEST' in api or 'AI_PROVIDER_INVALID_REQUEST' in api) and 'provider_code' in api, 'AI provider error mapping')
@@ -28,3 +28,4 @@ need("inventory_state = 'confirmed'" in sql and "nevo_order_status_code(status) 
 need('service_role' not in products.lower(), 'frontend privileged credential')
 need('new MutationObserver' not in products, 'frontend MutationObserver patching')
 print('STAGE16_5_6_SELLER_EDITOR_ERROR_UX_OK')
+
