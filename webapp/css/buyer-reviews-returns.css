@@ -106,3 +106,22 @@
     font-weight: 650;
     cursor: pointer;
 }
+
+
+/* DZ Stage 17.6B.4 — Returns shell extracted from retired design-refinement.css. */
+#returnsPage .order-history-hero {
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 92% 0%, rgba(108,99,255,0.33), transparent 32%),
+        linear-gradient(145deg, #292F50, #1C1F33 62%, #121625);
+    box-shadow: 0 18px 42px rgba(18,22,43,0.18);
+}
+
+#returnsPage .profile-card,
+#returnsPage .order-history-card {
+    border: 1px solid rgba(28,31,51,0.055);
+    border-radius: 19px;
+    background: var(--surface);
+    box-shadow: var(--buyer-shadow-soft, 0 10px 30px rgba(23,27,52,0.065));
+}
