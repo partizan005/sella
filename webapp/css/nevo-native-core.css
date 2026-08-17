@@ -422,3 +422,147 @@ body.nevo-native-app .nv-commerce-photo-placeholder {
     color: #ffffff;
     background: #262a37;
 }
+
+/* ==========================================================================
+   DZ Stage 17.6B.5 — v15 buyer foundation ownership.
+   Preserves the effective Telegram-native foundation after Buyer detaches
+   from nevo-telegram-native-v15.css. Admin/Superadmin still load v15 later.
+   ========================================================================== */
+:root,
+html[data-nevo-theme="light"],
+body.theme-neutral,
+body.admin-theme-light,
+body.superadmin-theme-light {
+    --nv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --nv-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface: var(--tg-theme-bg-color, #ffffff);
+    --nv-surface-soft: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface-strong: #e9e9ee;
+    --nv-text: var(--tg-theme-text-color, #111111);
+    --nv-text-secondary: var(--tg-theme-hint-color, #8e8e93);
+    --nv-border: rgba(60, 60, 67, 0.16);
+    --nv-separator: rgba(60, 60, 67, 0.20);
+    --nv-accent: var(--tg-theme-button-color, #007aff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(0, 122, 255, 0.10);
+    --nv-positive: #34c759;
+    --nv-positive-soft: rgba(52, 199, 89, 0.12);
+    --nv-danger: #ff3b30;
+    --nv-favorite: #ff2d55;
+    --nv-favorite-soft: rgba(255, 45, 85, 0.12);
+    --nv-warning: #ff9500;
+    --nv-radius-xs: 8px;
+    --nv-radius-sm: 10px;
+    --nv-radius-md: 12px;
+    --nv-radius-lg: 14px;
+    --nv-radius-pill: 999px;
+    --nv-page-inline: 12px;
+    --nv-section-gap: 18px;
+    --nv-row-height: 52px;
+    --nv-shadow-card: none;
+    --nv-shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.12);
+    --bg: var(--nv-bg);
+    --bg-secondary: var(--nv-bg);
+    --surface: var(--nv-surface);
+    --surface-2: var(--nv-surface-soft);
+    --text: var(--nv-text);
+    --text-secondary: var(--nv-text-secondary);
+    --border: var(--nv-border);
+    --accent: var(--nv-accent);
+    --accent-soft: var(--nv-accent-soft);
+    --button: var(--nv-accent);
+    --card-bg: var(--nv-surface);
+    --card-border: var(--nv-border);
+}
+
+html[data-nevo-theme="dark"],
+body.theme-dark-premium,
+body.admin-theme-dark,
+body.superadmin-theme-dark {
+    --nv-bg: #18181a;
+    --nv-surface: var(--tg-theme-bg-color, #1c1c1e);
+    --nv-surface-soft: #2c2c2e;
+    --nv-surface-strong: #3a3a3c;
+    --nv-text: var(--tg-theme-text-color, #ffffff);
+    --nv-text-secondary: var(--tg-theme-hint-color, #98989d);
+    --nv-border: rgba(84, 84, 88, 0.48);
+    --nv-separator: rgba(84, 84, 88, 0.60);
+    --nv-accent: var(--tg-theme-button-color, #0a84ff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(10, 132, 255, 0.16);
+    --nv-positive: #30d158;
+    --nv-positive-soft: rgba(48, 209, 88, 0.16);
+    --nv-danger: #ff453a;
+    --nv-favorite: #ff375f;
+    --nv-favorite-soft: rgba(255, 55, 95, 0.16);
+    --nv-warning: #ff9f0a;
+    --nv-shadow-card: none;
+    --nv-shadow-floating: 0 10px 34px rgba(0, 0, 0, 0.34);
+}
+
+html,
+body,
+button,
+input,
+textarea,
+select {
+    font-family: var(--nv-font) !important;
+}
+
+body.nevo-native-app,
+body.nevo-native-admin,
+body.nevo-native-superadmin {
+    background: var(--nv-bg);
+    color: var(--nv-text);
+}
+
+/* Live generic buyer section labels formerly finalized by v15. */
+.nv-section-label {
+    margin: 0 4px 7px 16px;
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* Live semantic icon tiles formerly finalized by the v15 Stage 15.6 layer. */
+.nv-semantic-icon {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+}
+
+.nv-semantic-icon svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke-width: 1.85 !important;
+}
+
+.nv-semantic-blue {
+    background: rgba(0, 122, 255, 0.105) !important;
+    color: #007aff !important;
+}
+
+.nv-semantic-red {
+    background: rgba(255, 59, 48, 0.10) !important;
+    color: #ff3b30 !important;
+}
+
+.nv-semantic-orange {
+    background: rgba(255, 149, 0, 0.105) !important;
+    color: #ff9500 !important;
+}
+
+.nv-semantic-purple {
+    background: rgba(175, 82, 222, 0.10) !important;
+    color: #af52de !important;
+}
+
+.nv-semantic-green {
+    background: rgba(52, 199, 89, 0.10) !important;
+    color: #34c759 !important;
+}
