@@ -41,6 +41,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          for path in (
+              'webapp/css/nevo-native-core.css',
+              'webapp/css/nevo-native-home-search.css',
+              'webapp/css/buyer-reviews-returns.css',
+          ):
+              p = Path(path)
+              p.write_text(p.read_text(encoding='utf-8').rstrip() + '\n', encoding='utf-8')
+          PY
           git status --short
           git diff --check
           git config user.name "github-actions[bot]"
