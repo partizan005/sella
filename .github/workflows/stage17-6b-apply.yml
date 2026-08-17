@@ -21,7 +21,18 @@ jobs:
           fetch-depth: 0
 
       - name: Apply Stage 17.6B retirement patch
-        run: python scripts/_stage17_6b_apply.py
+        run: |
+          python scripts/_stage17_6b_apply.py
+          python - <<'PY'
+          from pathlib import Path
+          for relative in (
+              'webapp/css/theme-appearance.css',
+              'scripts/stage17_6b_css_layer_retirement_regression_check.py',
+          ):
+              path = Path(relative)
+              text = path.read_text(encoding='utf-8')
+              path.write_text(text.replace('\\n', '\n'), encoding='utf-8')
+          PY
 
       - name: Verify focused retirement gate
         run: |
