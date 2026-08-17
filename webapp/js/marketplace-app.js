@@ -2592,9 +2592,6 @@ function syncAddToHomeAvailability() {
     const webApp = getMarketplaceWebApp();
     const supported = typeof (webApp === null || webApp === void 0 ? void 0 : webApp.addToHomeScreen) === 'function';
     row.style.display = supported ? 'flex' : 'none';
-    const divider = document.querySelector('.profile-v2-home-divider');
-    if (divider)
-        divider.style.display = supported ? 'block' : 'none';
 }
 // Public catalog startup must never depend on Telegram SDK availability.
 syncAddToHomeAvailability();
