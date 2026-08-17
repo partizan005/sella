@@ -69,7 +69,8 @@ jobs:
             scripts/stage17_5a_buyer_profile_ux_regression_check.py \
             scripts/stage17_5b_visual_consistency_regression_check.py \
             scripts/stage17_6_frontend_composition_regression_check.py \
-            scripts/stage17_6b_css_layer_retirement_regression_check.py
+            scripts/stage17_6b_css_layer_retirement_regression_check.py \
+            scripts/stage17_6b2_orders_reviews_returns_split_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -134,6 +135,9 @@ jobs:
 
       - name: Stage 17.6B CSS layer retirement regression
         run: python scripts/stage17_6b_css_layer_retirement_regression_check.py
+
+      - name: Stage 17.6B.2 orders/reviews/returns split regression
+        run: python scripts/stage17_6b2_orders_reviews_returns_split_regression_check.py
 
       - name: Payment readiness regression
         run: python scripts/payment_readiness_regression_check.py
