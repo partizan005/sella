@@ -7,6 +7,8 @@ MIGRATION_REL = Path("sql/20260817_stage17_7_supabase_hardening_performance.sql"
 MIGRATION = ROOT / MIGRATION_REL
 RESIDUAL_MIGRATION_REL = Path("sql/20260817_stage17_7_1_supabase_residual_hardening.sql")
 RESIDUAL_MIGRATION = ROOT / RESIDUAL_MIGRATION_REL
+EXHAUSTIVE_MIGRATION_REL = Path("sql/20260817_stage17_7_2_exhaustive_supabase_hardening.sql")
+EXHAUSTIVE_MIGRATION = ROOT / EXHAUSTIVE_MIGRATION_REL
 
 
 def require(condition: bool, message: str) -> None:
@@ -119,6 +121,51 @@ require(
     "Stage 17.7.1 must not grant database authority to browser roles",
 )
 
+# Stage 17.7.2 closes the exhaustive live-audit delta and installs a
+# postgres-owner-only, fail-closed DDL guard for future DZ objects.
+require(EXHAUSTIVE_MIGRATION.exists(), "Stage 17.7.2 exhaustive migration is missing")
+exhaustive = normalize_sql(read(EXHAUSTIVE_MIGRATION))
+for marker in (
+    "alter view public.product_variant_catalog set (security_invoker = true);",
+    "alter function public.dz_apply_subscription_order(uuid, timestamptz) set search_path = public, pg_temp;",
+    'drop policy if exists "public_access 1ifhysk_0" on storage.objects;',
+    "alter table public.sellers alter column telegram_id set not null;",
+    "create unique index if not exists sellers_telegram_id_uidx on public.sellers (telegram_id);",
+    "create index if not exists sellers_slug_lookup_idx on public.sellers (slug);",
+    "create index if not exists product_events_product_type_idx on public.product_events (product_id, event_type);",
+    "create schema if not exists private authorization postgres;",
+    "create or replace function private.dz_harden_public_ddl() returns event_trigger",
+    "security definer set search_path = pg_catalog",
+    "create event trigger dz_harden_public_ddl_guard on ddl_command_end",
+    "execute function private.dz_harden_public_ddl();",
+):
+    require(marker in exhaustive, f"Stage 17.7.2 hardening marker missing: {marker}")
+
+for marker in (
+    "'create table'",
+    "'create table as'",
+    "'select into'",
+    "'create view'",
+    "'create materialized view'",
+    "'create sequence'",
+    "'create function'",
+    "'create procedure'",
+):
+    require(marker in exhaustive, f"Stage 17.7.2 DDL tag missing: {marker}")
+
+require(
+    exhaustive.count("'postgres'::regrole") >= 2,
+    "Stage 17.7.2 guard must be limited to postgres-owned DZ objects",
+)
+require(
+    "alter default privileges for role supabase_admin" not in exhaustive,
+    "Stage 17.7.2 must not mutate Supabase-managed supabase_admin defaults",
+)
+require(
+    not re.search(r"\bgrant\b.{0,500}\bto\s+(?:anon|authenticated)\b", exhaustive),
+    "Stage 17.7.2 must not grant database authority to browser roles",
+)
+
 # The canonical migration's add-commit is the permanent security boundary.
 # Every SQL file changed after that boundary is reviewed on every future run.
 stage_commits = git(
@@ -133,10 +180,15 @@ stage_commit = stage_commits[-1].strip()
 require(stage_commit, "Stage 17.7 migration creation commit is empty")
 
 changed_output = git("diff", "--name-only", f"{stage_commit}..HEAD", "--", "sql/")
+known_stage_migrations = {
+    MIGRATION_REL.as_posix(),
+    RESIDUAL_MIGRATION_REL.as_posix(),
+    EXHAUSTIVE_MIGRATION_REL.as_posix(),
+}
 changed_sql = [
     ROOT / line.strip()
     for line in changed_output.splitlines()
-    if line.strip().endswith(".sql") and line.strip() != MIGRATION_REL.as_posix()
+    if line.strip().endswith(".sql") and line.strip() not in known_stage_migrations
 ]
 
 for path in changed_sql:
@@ -147,6 +199,29 @@ for path in changed_sql:
         not re.search(r"\bgrant\b.{0,500}\bto\s+(?:anon|authenticated)\b", future),
         f"post-17.7 migration grants database authority to browser role: {path.relative_to(ROOT)}",
     )
+
+    require(
+        "disable row level security" not in future,
+        f"post-17.7 migration disables RLS: {path.relative_to(ROOT)}",
+    )
+    require(
+        "disable event trigger dz_harden_public_ddl_guard" not in future,
+        f"post-17.7 migration disables the DDL guard: {path.relative_to(ROOT)}",
+    )
+    require(
+        "reset (security_invoker)" not in future,
+        f"post-17.7 migration removes view security_invoker: {path.relative_to(ROOT)}",
+    )
+
+    public_tables = re.findall(
+        r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_][a-z0-9_]*)",
+        future,
+    )
+    for table_name in public_tables:
+        require(
+            f"alter table public.{table_name} enable row level security" in future,
+            f"post-17.7 public table lacks explicit RLS: {path.relative_to(ROOT)}::{table_name}",
+        )
 
     function_starts = list(
         re.finditer(r"\bcreate\s+(?:or\s+replace\s+)?function\b", future)
@@ -170,6 +245,14 @@ for path in changed_sql:
         "drop index if exists public.shop_subscriptions_seller_id_idx",
         "drop index public.shop_subscriptions_seller_id_idx",
         "drop constraint shop_subscriptions_seller_id_fkey",
+        "drop index if exists public.sellers_telegram_id_uidx",
+        "drop index public.sellers_telegram_id_uidx",
+        "drop index if exists public.sellers_slug_lookup_idx",
+        "drop index public.sellers_slug_lookup_idx",
+        "drop index if exists public.product_events_product_type_idx",
+        "drop index public.product_events_product_type_idx",
+        "drop event trigger if exists dz_harden_public_ddl_guard",
+        "drop event trigger dz_harden_public_ddl_guard",
         "favorites_telegram_product_uidx",
         "online_users_user_id_uidx",
         "shop_subscriptions_telegram_seller_uidx",
@@ -181,3 +264,4 @@ for path in changed_sql:
         )
 
 print("Stage 17.7 Supabase hardening regression: PASS")
+
