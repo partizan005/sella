@@ -1460,3 +1460,68 @@ svg.lucide {
 [hidden] {
     display: none;
 }
+
+/* DZ Stage 17.6B.6 — final v15 Superadmin ownership extraction. */
+body.superadmin-app.superadmin-theme-light.nevo-native-superadmin {
+    --nv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --nv-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface: var(--tg-theme-bg-color, #ffffff);
+    --nv-surface-soft: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface-strong: #e9e9ee;
+    --nv-text: var(--tg-theme-text-color, #111111);
+    --nv-text-secondary: var(--tg-theme-hint-color, #8e8e93);
+    --nv-border: rgba(60, 60, 67, 0.16);
+    --nv-separator: rgba(60, 60, 67, 0.20);
+    --nv-accent: var(--tg-theme-button-color, #007aff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(0, 122, 255, 0.10);
+    --nv-positive: #34c759;
+    --nv-positive-soft: rgba(52, 199, 89, 0.12);
+    --nv-danger: #ff3b30;
+    --nv-warning: #ff9500;
+    --nv-ref-page: var(--tg-theme-secondary-bg-color, #f4f4f7);
+    --nv-ref-card: var(--tg-theme-bg-color, #ffffff);
+    --nv-ref-line: rgba(60, 60, 67, 0.16);
+    --nv-ref-card-radius: 13px;
+    background: var(--nv-ref-page);
+    font-family: var(--nv-font);
+}
+
+body.superadmin-app.superadmin-theme-dark.nevo-native-superadmin {
+    --nv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --nv-bg: #18181a;
+    --nv-surface: var(--tg-theme-bg-color, #1c1c1e);
+    --nv-surface-soft: #2c2c2e;
+    --nv-surface-strong: #3a3a3c;
+    --nv-text: var(--tg-theme-text-color, #ffffff);
+    --nv-text-secondary: var(--tg-theme-hint-color, #98989d);
+    --nv-border: rgba(84, 84, 88, 0.48);
+    --nv-separator: rgba(84, 84, 88, 0.60);
+    --nv-accent: var(--tg-theme-button-color, #0a84ff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(10, 132, 255, 0.16);
+    --nv-positive: #30d158;
+    --nv-positive-soft: rgba(48, 209, 88, 0.16);
+    --nv-danger: #ff453a;
+    --nv-warning: #ff9f0a;
+    --nv-ref-page: var(--tg-theme-secondary-bg-color, #18181a);
+    --nv-ref-card: var(--tg-theme-bg-color, #1c1c1e);
+    --nv-ref-line: rgba(84, 84, 88, 0.48);
+    --nv-ref-card-radius: 13px;
+    background: var(--nv-ref-page);
+    font-family: var(--nv-font);
+}
+
+body.superadmin-app.nevo-native-superadmin button,
+body.superadmin-app.nevo-native-superadmin input,
+body.superadmin-app.nevo-native-superadmin textarea,
+body.superadmin-app.nevo-native-superadmin select {
+    font-family: var(--nv-font);
+}
+
+body.superadmin-app.nevo-native-superadmin .seller-card {
+    border: 0.5px solid var(--nv-ref-line);
+    border-radius: var(--nv-ref-card-radius);
+    background: var(--nv-ref-card);
+    box-shadow: none;
+}

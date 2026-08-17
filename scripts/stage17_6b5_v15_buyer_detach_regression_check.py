@@ -20,15 +20,11 @@ home = text("webapp/css/nevo-native-home-search.css")
 returns = text("webapp/css/buyer-reviews-returns.css")
 reference = text("webapp/css/nevo-reference-final.css")
 v15_path = ROOT / "webapp/css/nevo-telegram-native-v15.css"
-v15 = v15_path.read_text(encoding="utf-8")
 
 require("nevo-telegram-native-v15.css" not in buyer, "Buyer must not load the mixed v15 layer")
-require("nevo-telegram-native-v15.css" in admin, "Seller Admin must keep v15 until its own extraction stage")
-require("nevo-telegram-native-v15.css" in superadmin, "Superadmin must keep v15 until its own extraction stage")
-require(admin.index("nevo-telegram-native-v15.css") > admin.index("nevo-native-admin.css"), "Admin v15 load order changed")
-require(superadmin.index("nevo-telegram-native-v15.css") > superadmin.index("nevo-native-superadmin.css"), "Superadmin v15 load order changed")
-require(v15_path.exists(), "v15 file must remain for Admin/Superadmin")
-require("body.nevo-native-admin .admin-order-card" in v15, "Admin compatibility block disappeared from retained v15")
+require("nevo-telegram-native-v15.css" not in admin, "Seller Admin must not reload retired v15")
+require("nevo-telegram-native-v15.css" not in superadmin, "Superadmin must not reload retired v15")
+require(not v15_path.exists(), "retired v15 file returned")
 
 for dead in ("profile-v2-", "seller-reference-", 'class="bottom-nav', "nv-context-cart"):
     require(dead not in buyer, f"Legacy buyer family returned to index.html: {dead}")
