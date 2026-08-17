@@ -68,7 +68,8 @@ jobs:
             scripts/stage17_3_permanent_security_gate_regression_check.py \
             scripts/stage17_5a_buyer_profile_ux_regression_check.py \
             scripts/stage17_5b_visual_consistency_regression_check.py \
-            scripts/stage17_6_frontend_composition_regression_check.py
+            scripts/stage17_6_frontend_composition_regression_check.py \
+            scripts/stage17_6b_css_layer_retirement_regression_check.py
 
       - name: JavaScript syntax
         run: |
@@ -130,6 +131,9 @@ jobs:
 
       - name: Stage 17.6 frontend composition regression
         run: python scripts/stage17_6_frontend_composition_regression_check.py
+
+      - name: Stage 17.6B CSS layer retirement regression
+        run: python scripts/stage17_6b_css_layer_retirement_regression_check.py
 
       - name: Payment readiness regression
         run: python scripts/payment_readiness_regression_check.py
