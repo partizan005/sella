@@ -38,7 +38,7 @@ write(INDEX, index)
 home = read(HOME)
 home_marker = '/* DZ Stage 17.6B.4 — shop banner fallback extracted from retired design-system.css. */'
 require(home_marker not in home, 'home extraction already present')
-home += '''\n\n/* DZ Stage 17.6B.4 — shop banner fallback extracted from retired design-system.css. */\nbody.nevo-native-app #shopBannerAvatar {\n    background: linear-gradient(145deg, var(--nevo-navy-800), var(--nevo-indigo-600)) !important;\n    color: #fff;\n}\n'''
+home += '''\n\n/* DZ Stage 17.6B.4 — shop banner fallback extracted from retired design-system.css. */\nbody.nevo-native-app #shopBannerAvatar {\n    background: linear-gradient(145deg, var(--nevo-navy-800), var(--nevo-indigo-600));\n    color: #fff;\n}\n'''
 write(HOME, home)
 
 # Preserve the live cart-toast appearance without keeping the global early-design layer.
@@ -102,6 +102,7 @@ for marker in ("--nevo-navy-900", "--nevo-indigo-600", "--nevo-success"):
 # Live residual rules were extracted to focused owners.
 require("Stage 17.6B.4 — shop banner fallback" in home, "shop banner fallback missing")
 require("#shopBannerAvatar" in home, "shop banner avatar selector missing")
+require("!important" not in home, "native home/search owner must remain free of !important")
 require("Stage 17.6B.4 — cart toast feedback" in cart, "cart toast owner missing")
 require("#cart-toast" in cart, "cart toast selector missing")
 require("Stage 17.6B.4 — Returns shell" in returns, "Returns shell extraction missing")
