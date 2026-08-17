@@ -1,0 +1,52 @@
+name: Stage 17.6B.2 Apply
+
+on:
+  push:
+    branches:
+      - stage17-6b2-orders-reviews-returns-split
+    paths:
+      - scripts/_stage17_6b2_apply.py
+      - .github/workflows/stage17-6b2-apply.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: stage17-6b2-orders-reviews-returns-split
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Apply split
+        run: python scripts/_stage17_6b2_apply.py
+
+      - name: Focused verification
+        run: |
+          python scripts/stage17_6b_css_layer_retirement_regression_check.py
+          python scripts/stage17_6b2_orders_reviews_returns_split_regression_check.py
+          node --check webapp/js/marketplace-app.js
+
+      - name: Commit generated Stage 17.6B.2 changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/nevo-regression.yml \
+                  scripts/stage17_6b_css_layer_retirement_regression_check.py \
+                  scripts/stage17_6b2_orders_reviews_returns_split_regression_check.py \
+                  webapp/index.html \
+                  webapp/css/buyer-order-review-runtime.css \
+                  webapp/css/buyer-reviews-returns.css \
+                  webapp/css/nevo-native-profile-orders.css
+          git diff --cached --check
+          git commit -m "refactor(stage17.6b2): split live order review returns CSS"
+          git push origin HEAD:stage17-6b2-orders-reviews-returns-split
