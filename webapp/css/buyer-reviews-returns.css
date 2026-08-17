@@ -1,0 +1,108 @@
+/*
+ * DZ Stage 17.6B.2 — live Reviews / Returns pages.
+ * Static page ownership extracted from the retired Stage 13 mixed stylesheet.
+ */
+
+/* Stage 13.8 — reviews and returns static content. */
+.nv-reviews-page,
+.nv-returns-page {
+    padding-bottom: 100px;
+}
+
+.nv-reviews-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--nv-separator);
+    background: var(--nv-bg);
+}
+
+.nv-reviews-title {
+    color: var(--nv-text);
+    font-family: var(--nv-font);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.nv-reviews-content,
+.nv-returns-content {
+    padding: 16px;
+}
+
+.nv-returns-content {
+    padding-bottom: 24px;
+}
+
+.nv-returns-card {
+    padding: 18px 18px 6px;
+}
+
+.nv-returns-heading {
+    margin-bottom: 8px;
+    color: var(--nv-text);
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.nv-returns-heading-spaced {
+    margin-bottom: 10px;
+}
+
+.nv-returns-copy,
+.nv-returns-note,
+.nv-returns-list {
+    margin-bottom: 18px;
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.nv-returns-copy-relaxed {
+    line-height: 1.7;
+}
+
+.nv-returns-list {
+    padding-left: 18px;
+    line-height: 1.6;
+}
+
+.nv-returns-list-item {
+    margin-bottom: 8px;
+}
+
+.nv-returns-note {
+    margin-bottom: 14px;
+}
+
+.nv-returns-divider {
+    height: 1px;
+    margin: 8px 0 16px;
+    background: var(--nv-separator);
+}
+
+.nv-returns-emphasis {
+    color: var(--nv-text);
+    font-weight: 650;
+}
+
+.nv-returns-contact-button {
+    width: 100%;
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px;
+    border: 1.5px solid var(--nv-border);
+    border-radius: 14px;
+    color: var(--nv-text);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}

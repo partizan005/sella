@@ -50,6 +50,4 @@ for token in (
 for forbidden in ('.profile-v2-', '.seller-profile-', '.bottom-nav', '.nav-item'):
     require(forbidden not in THEME, f"appearance owner contains legacy selector: {forbidden}")
 
-require((ROOT / "webapp" / "css" / "nevo-native-profile-orders.css").exists(), "reviews/returns mixed layer must not be retired in 17.6B.1")
-
 print("STAGE_17_6B_CSS_RETIREMENT_OK")
