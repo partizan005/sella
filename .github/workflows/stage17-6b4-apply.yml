@@ -1,0 +1,49 @@
+name: Stage 17.6B.4 Apply
+
+on:
+  push:
+    branches:
+      - stage17-6b4-early-buyer-design-retirement
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: stage17-6b4-early-buyer-design-retirement
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Apply guarded retirement patch
+        run: python scripts/_stage17_6b4_apply.py
+
+      - name: Focused regression
+        run: |
+          python scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py
+          python scripts/stage17_6b_css_layer_retirement_regression_check.py
+          python scripts/stage17_6b2_orders_reviews_returns_split_regression_check.py
+          node scripts/native_home_search_regression_check.js
+          node scripts/native_cart_checkout_regression_check.js
+
+      - name: Commit permanent Stage 17.6B.4 changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add webapp/index.html \
+                  webapp/css/nevo-native-home-search.css \
+                  webapp/css/nevo-native-cart-checkout.css \
+                  webapp/css/buyer-reviews-returns.css \
+                  webapp/css/design-system.css \
+                  webapp/css/design-refinement.css \
+                  scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py
+          git diff --cached --check
+          git commit -m "Stage 17.6B.4 — retire early buyer design layers"
+          git push origin HEAD:stage17-6b4-early-buyer-design-retirement
