@@ -5,6 +5,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_REL = Path("sql/20260817_stage17_7_supabase_hardening_performance.sql")
 MIGRATION = ROOT / MIGRATION_REL
+RESIDUAL_MIGRATION_REL = Path("sql/20260817_stage17_7_1_supabase_residual_hardening.sql")
+RESIDUAL_MIGRATION = ROOT / RESIDUAL_MIGRATION_REL
 
 
 def require(condition: bool, message: str) -> None:
@@ -94,6 +96,29 @@ for marker in (
 ):
     require(marker in normalized, f"schema/performance marker missing: {marker}")
 
+# Stage 17.7.1 closes the residual Supabase advisor findings found after the
+# canonical Stage 17.7 migration was applied and verified in production.
+require(RESIDUAL_MIGRATION.exists(), "Stage 17.7.1 residual migration is missing")
+residual = normalize_sql(read(RESIDUAL_MIGRATION))
+residual_functions = (
+    "nevo_csv_canonical(text,text)",
+    "nevo_csv_contains(text,text)",
+    "nevo_order_status_code(text)",
+    "nevo_status_confirms_reservation(text)",
+    "nevo_status_is_cancelled(text)",
+)
+for signature in residual_functions:
+    marker = f"alter function public.{signature} set search_path = public, pg_temp;"
+    require(marker in residual, f"Stage 17.7.1 search_path hardening missing: {signature}")
+require(
+    "create index if not exists shop_subscriptions_seller_id_idx on public.shop_subscriptions (seller_id);" in residual,
+    "Stage 17.7.1 shop_subscriptions seller_id covering index is missing",
+)
+require(
+    not re.search(r"\bgrant\b.{0,500}\bto\s+(?:anon|authenticated)\b", residual),
+    "Stage 17.7.1 must not grant database authority to browser roles",
+)
+
 # The canonical migration's add-commit is the permanent security boundary.
 # Every SQL file changed after that boundary is reviewed on every future run.
 stage_commits = git(
@@ -142,6 +167,8 @@ for path in changed_sql:
         "drop index public.orders_seller_created_idx",
         "drop index if exists public.orders_buyer_created_idx",
         "drop index public.orders_buyer_created_idx",
+        "drop index if exists public.shop_subscriptions_seller_id_idx",
+        "drop index public.shop_subscriptions_seller_id_idx",
         "drop constraint shop_subscriptions_seller_id_fkey",
         "favorites_telegram_product_uidx",
         "online_users_user_id_uidx",
