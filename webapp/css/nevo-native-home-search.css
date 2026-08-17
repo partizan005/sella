@@ -1604,3 +1604,10 @@ body.nevo-native-app .all-category-row > svg {
     font-weight: 650;
     cursor: pointer;
 }
+
+
+/* DZ Stage 17.6B.4 — shop banner fallback extracted from retired design-system.css. */
+body.nevo-native-app #shopBannerAvatar {
+    background: linear-gradient(145deg, var(--nevo-navy-800), var(--nevo-indigo-600));
+    color: #fff;
+}

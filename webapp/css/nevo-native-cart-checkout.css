@@ -1395,3 +1395,12 @@ body.theme-dark-premium .cart-action-btn.remove {
         opacity: 1;
     }
 }
+
+
+/* DZ Stage 17.6B.4 — cart toast feedback extracted from retired design-system.css. */
+body.nevo-native-app #cart-toast,
+body.nevo-native-app .toast {
+    background: color-mix(in srgb, var(--nevo-navy-900) 94%, transparent);
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow: 0 18px 42px rgba(16,19,33,0.28);
+}
