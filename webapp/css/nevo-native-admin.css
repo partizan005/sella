@@ -8493,3 +8493,294 @@ body.admin-theme-dark .admin-subscription-warning {
     height: 24px;
     color: var(--admin-text-secondary);
 }
+
+/* DZ Stage 17.6B.6 — final v15 Admin ownership extraction. */
+body.admin-app.admin-theme-light.nevo-native-admin {
+    --nv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --nv-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface: var(--tg-theme-bg-color, #ffffff);
+    --nv-surface-soft: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --nv-surface-strong: #e9e9ee;
+    --nv-text: var(--tg-theme-text-color, #111111);
+    --nv-text-secondary: var(--tg-theme-hint-color, #8e8e93);
+    --nv-border: rgba(60, 60, 67, 0.16);
+    --nv-separator: rgba(60, 60, 67, 0.20);
+    --nv-accent: var(--tg-theme-button-color, #007aff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(0, 122, 255, 0.10);
+    --nv-positive: #34c759;
+    --nv-positive-soft: rgba(52, 199, 89, 0.12);
+    --nv-danger: #ff3b30;
+    --nv-favorite: #ff2d55;
+    --nv-favorite-soft: rgba(255, 45, 85, 0.12);
+    --nv-warning: #ff9500;
+    --nv-ref-page: var(--tg-theme-secondary-bg-color, #f4f4f7);
+    --nv-ref-card: var(--tg-theme-bg-color, #ffffff);
+    --nv-ref-line: rgba(60, 60, 67, 0.16);
+    --nv-ref-muted: var(--tg-theme-hint-color, #8e8e93);
+    --nv-ref-blue: var(--tg-theme-button-color, #007aff);
+    --nv-ref-card-radius: 13px;
+    --nv-ref-small-radius: 10px;
+    background: var(--nv-ref-page);
+    font-family: var(--nv-font);
+}
+
+body.admin-app.admin-theme-dark.nevo-native-admin {
+    --nv-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --nv-bg: #18181a;
+    --nv-surface: var(--tg-theme-bg-color, #1c1c1e);
+    --nv-surface-soft: #2c2c2e;
+    --nv-surface-strong: #3a3a3c;
+    --nv-text: var(--tg-theme-text-color, #ffffff);
+    --nv-text-secondary: var(--tg-theme-hint-color, #98989d);
+    --nv-border: rgba(84, 84, 88, 0.48);
+    --nv-separator: rgba(84, 84, 88, 0.60);
+    --nv-accent: var(--tg-theme-button-color, #0a84ff);
+    --nv-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --nv-accent-soft: rgba(10, 132, 255, 0.16);
+    --nv-positive: #30d158;
+    --nv-positive-soft: rgba(48, 209, 88, 0.16);
+    --nv-danger: #ff453a;
+    --nv-favorite: #ff375f;
+    --nv-favorite-soft: rgba(255, 55, 95, 0.16);
+    --nv-warning: #ff9f0a;
+    --nv-ref-page: var(--tg-theme-secondary-bg-color, #18181a);
+    --nv-ref-card: var(--tg-theme-bg-color, #1c1c1e);
+    --nv-ref-line: rgba(84, 84, 88, 0.48);
+    --nv-ref-muted: var(--tg-theme-hint-color, #98989d);
+    --nv-ref-blue: var(--tg-theme-button-color, #0a84ff);
+    --nv-ref-card-radius: 13px;
+    --nv-ref-small-radius: 10px;
+    background: var(--nv-ref-page);
+    font-family: var(--nv-font);
+}
+
+body.admin-app.nevo-native-admin button,
+body.admin-app.nevo-native-admin input,
+body.admin-app.nevo-native-admin textarea,
+body.admin-app.nevo-native-admin select {
+    font-family: var(--nv-font);
+}
+
+body.admin-app.nevo-native-admin .admin-topbar {
+    border-bottom: 0.5px solid var(--nv-ref-line);
+    background: var(--nv-ref-card);
+    box-shadow: none;
+}
+
+body.admin-app.nevo-native-admin .admin-container {
+    max-width: 760px;
+    padding: 10px 12px 90px;
+}
+
+body.admin-app.nevo-native-admin .admin-page-header {
+    margin-bottom: 10px;
+    padding: 0 2px;
+}
+
+body.admin-app.nevo-native-admin .admin-page-eyebrow,
+body.admin-app.nevo-native-admin .admin-page-header > div > p {
+    display: none;
+}
+
+body.admin-app.nevo-native-admin .admin-page-header h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 27px;
+    letter-spacing: -0.02em;
+}
+
+body.admin-app.nevo-native-admin .admin-icon-button,
+body.admin-app.nevo-native-admin .admin-add-button {
+    width: 34px;
+    height: 34px;
+    border: 0.5px solid var(--nv-ref-line);
+    border-radius: 10px;
+    background: var(--nv-ref-card);
+    box-shadow: none;
+}
+
+body.admin-app.nevo-native-admin .admin-order-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-search {
+    min-height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(118, 118, 128, 0.12);
+}
+
+body.admin-app.nevo-native-admin .admin-order-search input {
+    font-size: 13px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-overview {
+    display: none;
+}
+
+body.admin-app.nevo-native-admin .admin-order-filter-rail {
+    display: flex;
+    gap: 3px;
+    margin: 0 0 10px;
+    padding: 2px;
+    overflow-x: auto;
+    border: 0.5px solid var(--nv-ref-line);
+    border-radius: 10px;
+    background: var(--nv-ref-card);
+    scrollbar-width: none;
+}
+
+body.admin-app.nevo-native-admin .admin-order-filter-rail::-webkit-scrollbar {
+    display: none;
+}
+
+body.admin-app.nevo-native-admin .admin-order-filter-rail button {
+    min-height: 32px;
+    flex: 0 0 auto;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+body.admin-app.nevo-native-admin .admin-order-filter-rail button.active {
+    color: #ffffff;
+    background: var(--nv-ref-blue);
+}
+
+body.admin-app.nevo-native-admin .admin-orders-list {
+    display: grid;
+    gap: 8px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-card {
+    overflow: hidden;
+    margin: 0;
+    padding: 11px;
+    border: 0.5px solid var(--nv-ref-line);
+    border-radius: 13px;
+    background: var(--nv-ref-card);
+    box-shadow: none;
+}
+
+body.admin-app.nevo-native-admin .admin-order-card-header {
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-number {
+    font-size: 15px;
+    line-height: 19px;
+    font-weight: 650;
+}
+
+body.admin-app.nevo-native-admin .admin-order-date {
+    margin-top: 1px;
+    color: var(--nv-ref-muted);
+    font-size: 10.5px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-header-badges {
+    gap: 4px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-delivery-badge,
+body.admin-app.nevo-native-admin .admin-order-status-badge {
+    min-height: 23px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 550;
+}
+
+body.admin-app.nevo-native-admin .admin-order-buyer-card,
+body.admin-app.nevo-native-admin .admin-order-logistics,
+body.admin-app.nevo-native-admin .admin-order-items {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.admin-app.nevo-native-admin .admin-order-buyer-card {
+    min-height: 42px;
+    padding: 7px 0;
+    border-top: 0.5px solid var(--nv-ref-line);
+}
+
+body.admin-app.nevo-native-admin .admin-order-buyer-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-buyer-copy strong {
+    font-size: 12.5px;
+}
+
+body.admin-app.nevo-native-admin .admin-order-logistics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 7px 0;
+    border-top: 0.5px solid var(--nv-ref-line);
+}
+
+body.admin-app.nevo-native-admin .admin-order-items {
+    padding: 7px 0;
+    border-top: 0.5px solid var(--nv-ref-line);
+}
+
+body.admin-app.nevo-native-admin .admin-order-items-title {
+    margin-bottom: 5px;
+    color: var(--nv-ref-muted);
+    font-size: 10px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+body.admin-app.nevo-native-admin .admin-order-total-row {
+    min-height: 34px;
+    padding: 7px 0;
+    border-top: 0.5px solid var(--nv-ref-line);
+}
+
+body.admin-app.nevo-native-admin .admin-order-actions {
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 0.5px solid var(--nv-ref-line);
+}
+
+body.admin-app.nevo-native-admin .admin-order-action {
+    min-height: 34px;
+    border-radius: 9px;
+    font-size: 11px;
+}
+
+body.admin-app.nevo-native-admin .admin-metric-card,
+body.admin-app.nevo-native-admin .admin-dashboard-section,
+body.admin-app.nevo-native-admin .form-card,
+body.admin-app.nevo-native-admin .admin-product-editor,
+body.admin-app.nevo-native-admin .admin-profile-card {
+    border: 0.5px solid var(--nv-ref-line);
+    border-radius: var(--nv-ref-card-radius);
+    background: var(--nv-ref-card);
+    box-shadow: none;
+}
+
+body.admin-app.admin-theme-dark.nevo-native-admin .admin-control-dock {
+    background: rgba(28, 28, 30, 0.98);
+}
+
+@media (max-width: 390px) {
+    body.admin-app.nevo-native-admin .admin-order-logistics {
+        grid-template-columns: 1fr;
+    }
+}
