@@ -21,6 +21,15 @@ ALLOWED_CHANGED_FILES = {
     "webapp/js/dz-seller-identity-integrity.js",
     "webapp/js/frontend-composition.js",
 }
+STACKED_P2_10C_ALLOWED_FILES = {
+    ".github/workflows/stage-p2-10c-control-plane-audit-integrity.yml",
+    "STAGE_P2_10C_CONTROL_PLANE_AUDIT_INTEGRITY_REPORT.md",
+    "bot/audit_integrity.py",
+    "bot/dz_control_plane_integrity.py",
+    "scripts/stage_p2_10c_control_plane_audit_integrity_regression_check.py",
+    "webapp/js/dz-control-plane-integrity.js",
+}
+P2_10A_STACK_BASE = "stage-p2-10a-seller-order-identity-integrity"
 
 
 def read(path: str) -> str:
@@ -52,7 +61,10 @@ def changed_files() -> set[str]:
 def verify_scope() -> None:
     changed = changed_files()
     if changed:
-        unexpected = changed - ALLOWED_CHANGED_FILES
+        allowed = set(ALLOWED_CHANGED_FILES)
+        if os.getenv("GITHUB_BASE_REF", "").strip() == P2_10A_STACK_BASE:
+            allowed.update(STACKED_P2_10C_ALLOWED_FILES)
+        unexpected = changed - allowed
         require(not unexpected, f"unexpected P2.10A changed files: {sorted(unexpected)}")
         require(not any(path.startswith("sql/") for path in changed), "P2.10A must not change SQL")
         require("bot/api.py" not in changed, "P2.10A must not edit legacy api.py business logic")
