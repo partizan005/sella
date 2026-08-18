@@ -8,7 +8,7 @@ ADAPTER_PATH = ROOT / "bot/dz_stars_technical_verification.py"
 READINESS_PATH = ROOT / "bot/dz_payment_readiness.py"
 MARKETPLACE_PATH = ROOT / "bot/bot.py"
 PROCFILE_PATH = ROOT / "Procfile"
-WORKFLOW_PATH = ROOT / ".github/workflows/nevo-regression.yml"
+WORKFLOW_PATH = ROOT / ".github/workflows/dz-regression.yml"
 
 seller = SELLER_PATH.read_text(encoding="utf-8")
 adapter = ADAPTER_PATH.read_text(encoding="utf-8")
