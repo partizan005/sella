@@ -163,7 +163,6 @@ class _MessageReadinessMiddleware(BaseMiddleware):
                 payment = event.successful_payment
                 print(
                     "[payment_kill_switch] blocked legacy successful_payment "
-                    f"user={getattr(event.from_user, 'id', None)} "
                     f"currency={getattr(payment, 'currency', None)} "
                     f"amount={getattr(payment, 'total_amount', None)}",
                     flush=True,
@@ -227,7 +226,6 @@ class _PreCheckoutKillSwitchMiddleware(BaseMiddleware):
         if isinstance(event, PreCheckoutQuery):
             print(
                 "[payment_kill_switch] rejected legacy pre_checkout "
-                f"user={getattr(event.from_user, 'id', None)} "
                 f"currency={getattr(event, 'currency', None)} "
                 f"amount={getattr(event, 'total_amount', None)}",
                 flush=True,

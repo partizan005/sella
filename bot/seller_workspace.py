@@ -105,5 +105,15 @@ async def seller_products(request: web.Request) -> web.Response:
 
 def register_seller_workspace(app: web.Application) -> None:
     """Register Stage 16.2 routes before aiohttp freezes the router."""
+    # The unified api.py now owns this route and returns the exact SKU matrix.
+    # Keep this compatibility module idempotent so api_server.py can import it
+    # across rolling deployments without aiohttp rejecting a duplicate method.
+    for route in app.router.routes():
+        resource = getattr(route, "resource", None)
+        if (
+            route.method == "POST"
+            and getattr(resource, "canonical", None) == "/seller-products"
+        ):
+            return
     app.router.add_post("/seller-products", seller_products)
     app.router.add_route("OPTIONS", "/seller-products", lambda _request: web.Response())
