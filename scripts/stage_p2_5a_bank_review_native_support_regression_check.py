@@ -21,6 +21,7 @@ need('SUPPORT_CHAT_ENV = "DZ_SELLER_SUPPORT_CHAT_ID"' in support, 'support opera
 need('configured_support_chat_id()' in support, 'server support operator resolver is missing')
 need('user.id != support_chat_id' in support, 'operator sender authority check is missing')
 need('message.chat.id != support_chat_id' in support, 'operator private-chat authority check is missing')
+need('not reply.from_user.is_bot' in support, 'operator ticket must be bot-authored')
 need('SUPPORT_TICKET_RE' in support and 'reply_to_message' in support, 'reply ticket routing is missing')
 need('dp.message.register(operator_reply, _is_operator_ticket_reply)' in support, 'operator handler is not filter-bound')
 need('dp.message.register(user_support_message, _is_support_prompt_reply)' in support, 'user support handler is not prompt-bound')
