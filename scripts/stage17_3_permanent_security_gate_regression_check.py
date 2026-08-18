@@ -17,7 +17,7 @@ API_PATH = ROOT / "bot" / "api.py"
 API_SERVER_PATH = ROOT / "bot" / "api_server.py"
 BOT_PATH = ROOT / "bot" / "bot.py"
 SELLER_BOT_PATH = ROOT / "bot" / "dz_seller_bot.py"
-WORKFLOW_PATH = ROOT / ".github" / "workflows" / "nevo-regression.yml"
+WORKFLOW_PATH = ROOT / ".github" / "workflows" / "dz-regression.yml"
 
 failures: list[str] = []
 
