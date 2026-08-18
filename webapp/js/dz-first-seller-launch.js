@@ -1,15 +1,21 @@
-/* Stage P2.8A — first seller launch UX.
+/* Stage P2.8A / P2.8B — first seller launch + approval handoff.
  *
  * UI-only onboarding layer for the existing seller admin. It introduces no
  * data authority and performs no direct Supabase access. Seller/product state
  * continues to come from the already authenticated admin runtime.
+ *
+ * P2.8B accepts only `action=first-product` as navigation intent. The query
+ * parameter never carries seller identity or write authority.
  */
 (function () {
     'use strict';
 
-    const BUILD = 'P2.8A.0';
+    const BUILD = 'P2.8B.0';
+    const FIRST_PRODUCT_ACTION = 'first-product';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     if (!pathname.endsWith('/admin.html')) return;
+
+    let launchIntentConsumed = false;
 
     function currentProducts() {
         try {
@@ -70,6 +76,44 @@
         } catch (error) {
             console.warn('[dz-first-launch] open profile failed', error);
         }
+    }
+
+    function hasFirstProductIntent() {
+        try {
+            const url = new URL(window.location.href);
+            return url.searchParams.get('action') === FIRST_PRODUCT_ACTION;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function clearFirstProductIntent() {
+        try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.get('action') !== FIRST_PRODUCT_ACTION) return;
+            url.searchParams.delete('action');
+            window.history.replaceState(window.history.state, '', url.href);
+        } catch (_) {}
+    }
+
+    function consumeFirstProductIntent() {
+        if (launchIntentConsumed || !hasFirstProductIntent() || !sellerIsActive()) {
+            return false;
+        }
+
+        launchIntentConsumed = true;
+        clearFirstProductIntent();
+
+        if (currentProducts().length === 0) {
+            openFirstProduct();
+        } else {
+            try {
+                if (typeof window.switchTab === 'function') {
+                    window.switchTab('products');
+                }
+            } catch (_) {}
+        }
+        return true;
     }
 
     function launchStep(iconName, title, subtitle, state) {
@@ -186,6 +230,13 @@
         }
     }
 
+    function refreshLaunchState() {
+        setPublishActionLabel();
+        enhanceAttention();
+        enhanceProductsEmpty();
+        consumeFirstProductIntent();
+    }
+
     function wrapFunction(name, after) {
         const original = window[name];
         if (typeof original !== 'function' || original.__dzFirstLaunchWrapped) return;
@@ -202,22 +253,17 @@
         if (!document.body || !document.body.classList.contains('admin-app')) return;
         if (window.DZ_FIRST_SELLER_LAUNCH) return;
 
-        wrapFunction('renderAdminAttention', enhanceAttention);
-        wrapFunction('renderProducts', enhanceProductsEmpty);
+        wrapFunction('renderAdminAttention', refreshLaunchState);
+        wrapFunction('renderProducts', refreshLaunchState);
         wrapFunction('openProductForm', setPublishActionLabel);
         wrapFunction('cancelEdit', setPublishActionLabel);
 
-        setPublishActionLabel();
-        enhanceAttention();
-        enhanceProductsEmpty();
+        refreshLaunchState();
 
         window.DZ_FIRST_SELLER_LAUNCH = Object.freeze({
             build: BUILD,
-            refresh: function () {
-                setPublishActionLabel();
-                enhanceAttention();
-                enhanceProductsEmpty();
-            }
+            action: FIRST_PRODUCT_ACTION,
+            refresh: refreshLaunchState
         });
 
         document.documentElement.dataset.dzFirstSellerLaunch = BUILD;

@@ -47,6 +47,7 @@ from audit_integrity import install as install_audit_integrity
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from readiness import register_api_readiness
+from seller_approval_handoff import install as install_seller_approval_handoff
 from seller_identity_integrity import register_seller_identity_integrity
 from seller_trial_lifecycle import register_seller_trial_lifecycle
 from seller_workspace import register_seller_workspace
@@ -57,6 +58,18 @@ from product_size_validation import product_size_validation_middleware
 # This wraps api.record_audit_event in-place, so legacy functions defined in
 # api.py and newer modules both use the same terminal-outcome boundary.
 install_audit_integrity(app, api_module=api_runtime)
+
+# P2.8B replaces only the zero-product `approved` notification presentation.
+# The existing /seller-action mutation remains the sole moderation authority.
+install_seller_approval_handoff(
+    app,
+    api_module=api_runtime,
+    supabase=supabase,
+    parse_and_verify_init_data=parse_and_verify_init_data,
+    admin_chat_id=ADMIN_CHAT_ID,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+)
 
 # Register optional marketplace-management routes before aiohttp freezes the
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
