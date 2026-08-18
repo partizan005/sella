@@ -1,0 +1,73 @@
+name: Stage P2.10D Release Composition
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Python syntax
+        run: |
+          python -m py_compile \
+            bot/api_server.py \
+            bot/audit_integrity.py \
+            bot/dz_control_plane_integrity.py \
+            bot/dz_bot_entrypoint.py \
+            bot/seller_trial_lifecycle.py \
+            bot/seller_identity.py \
+            bot/seller_identity_bot_route.py \
+            bot/seller_identity_integrity.py \
+            scripts/stage_p2_10d_release_composition_regression_check.py
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/frontend-composition.js
+          node --check webapp/js/dz-trial-control-plane.js
+          node --check webapp/js/dz-first-seller-launch.js
+          node --check webapp/js/dz-buyer-checkout-handoff.js
+          node --check webapp/js/dz-seller-identity-integrity.js
+          node --check webapp/js/dz-control-plane-integrity.js
+
+      - name: P2.10D release composition
+        run: python scripts/stage_p2_10d_release_composition_regression_check.py
+
+      - name: P2.7 lifecycle contract
+        run: python scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py
+
+      - name: P2.10B entitlement contract
+        run: python scripts/stage_p2_10b_subscription_authority_cleanup_regression_check.py
+
+      - name: Stage 17.1 payment kill switch
+        run: python scripts/stage17_1_legacy_payment_kill_switch_regression_check.py
+
+      - name: Stage 17.6 frontend composition
+        run: python scripts/stage17_6_frontend_composition_regression_check.py
+
+      - name: Stage 17.7 Supabase hardening
+        run: python scripts/stage17_7_supabase_hardening_regression_check.py
+
+      - name: Stage 17.3 permanent security gate
+        run: python scripts/stage17_3_permanent_security_gate_regression_check.py
+
+      - name: P2.5A bank-review regression
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py
