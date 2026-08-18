@@ -37,6 +37,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramConflictError, TelegramNetworkError
 from aiogram.filters import Command
 from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from dz_seller_support import install_native_support
 from dz_stars_technical_verification import install_technical_verification
 from supabase import create_client
 
@@ -214,7 +215,8 @@ def access_terms_keyboard() -> InlineKeyboardMarkup:
 
 def support_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [_button("Открыть поддержку DZ", url=SUPPORT_URL)],
+        [_button("Написать в поддержку", callback_data="dzs_support_write")],
+        [_button("Информация о поддержке", url=SUPPORT_URL)],
         [_button("Документы", callback_data="dzs_documents")],
         [_button("Назад к тарифам", callback_data="dzs_tariffs")],
     ])
@@ -276,9 +278,9 @@ def _access_terms_text() -> str:
 def _support_text() -> str:
     return (
         "<b>Поддержка DZ Seller</b>\n\n"
-        "По вопросам тарифа, доступа, оплаты или возврата используйте поддержку DZ.\n\n"
-        f"Для работы с магазином и функциями продавца откройте "
-        f"<b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
+        "По вопросам тарифа, доступа, оплаты или возврата напишите поддержке DZ "
+        "прямо в этом боте. Оператор ответит вам здесь же.\n\n"
+        "Не отправляйте пароли, коды подтверждения и платёжные секреты.\n\n"
         f"Код проверки банка: <code>{BANK_REVIEW_CODE}</code>"
     )
 
@@ -338,6 +340,7 @@ install_technical_verification(
     supabase=supabase,
     seller_lookup=seller_for_telegram_id,
 )
+install_native_support(dp=dp, bot=bot)
 
 
 def _format_expiry(value) -> str:
@@ -663,6 +666,7 @@ async def configure_bot():
         BotCommand(command="tariffs", description="Тарифы Business / Pro"),
         BotCommand(command="subscription", description="Моя подписка"),
         BotCommand(command="documents", description="Документы и код проверки"),
+        BotCommand(command="support", description="Написать в поддержку DZ"),
     ])
     await bot.set_my_short_description(short_description=BOT_SHORT_DESCRIPTION)
     await bot.set_my_description(description=BOT_DESCRIPTION)
