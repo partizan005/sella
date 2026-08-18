@@ -1,0 +1,54 @@
+name: Stage P2.10A Seller Order Identity Integrity
+
+on:
+  pull_request:
+    paths:
+      - 'bot/api_server.py'
+      - 'bot/dz_bot_entrypoint.py'
+      - 'bot/seller_identity.py'
+      - 'bot/seller_identity_bot_route.py'
+      - 'bot/seller_identity_integrity.py'
+      - 'webapp/js/dz-seller-identity-integrity.js'
+      - 'webapp/js/frontend-composition.js'
+      - 'scripts/stage_p2_10a_seller_order_identity_integrity_regression_check.py'
+      - '.github/workflows/stage-p2-10a-seller-order-identity-integrity.yml'
+      - 'STAGE_P2_10A_SELLER_ORDER_IDENTITY_INTEGRITY_REPORT.md'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Python syntax
+        run: |
+          python -m py_compile \
+            bot/api_server.py \
+            bot/dz_bot_entrypoint.py \
+            bot/seller_identity.py \
+            bot/seller_identity_bot_route.py \
+            bot/seller_identity_integrity.py
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/dz-seller-identity-integrity.js
+          node --check webapp/js/frontend-composition.js
+
+      - name: P2.10A regression
+        run: python scripts/stage_p2_10a_seller_order_identity_integrity_regression_check.py

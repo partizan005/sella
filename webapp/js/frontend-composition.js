@@ -15,6 +15,7 @@
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
+    const DZ_SELLER_IDENTITY_BUILD = 'P2.10A.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -168,6 +169,17 @@
         );
     }
 
+    function loadDzSellerIdentityIntegrity() {
+        if (!isMarketplace && !isSuperadmin) return;
+        addScript(
+            'script[data-dz-seller-identity-integrity-loader]',
+            './js/dz-seller-identity-integrity.js?v=' + encodeURIComponent(DZ_SELLER_IDENTITY_BUILD),
+            'dzSellerIdentityIntegrityLoader',
+            DZ_SELLER_IDENTITY_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzStage16_5() {
         if (isAdmin || isSuperadmin) return;
 
@@ -231,6 +243,7 @@
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
+    loadDzSellerIdentityIntegrity();
     loadDzStage16_5();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
