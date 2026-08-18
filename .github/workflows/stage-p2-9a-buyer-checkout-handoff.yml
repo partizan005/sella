@@ -1,0 +1,41 @@
+name: Stage P2.9A Buyer Checkout Handoff
+
+on:
+  pull_request:
+    paths:
+      - 'webapp/js/dz-buyer-checkout-handoff.js'
+      - 'webapp/css/dz-buyer-checkout-handoff.css'
+      - 'webapp/js/frontend-composition.js'
+      - 'scripts/stage_p2_9a_buyer_checkout_handoff_regression_check.py'
+      - '.github/workflows/stage-p2-9a-buyer-checkout-handoff.yml'
+      - 'STAGE_P2_9A_BUYER_CHECKOUT_HANDOFF_REPORT.md'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/dz-buyer-checkout-handoff.js
+          node --check webapp/js/frontend-composition.js
+
+      - name: P2.9A regression
+        run: python scripts/stage_p2_9a_buyer_checkout_handoff_regression_check.py

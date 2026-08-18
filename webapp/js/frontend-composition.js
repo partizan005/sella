@@ -15,6 +15,7 @@
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
+    const DZ_BUYER_CHECKOUT_HANDOFF_BUILD = 'P2.9A.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -168,6 +169,23 @@
         );
     }
 
+    function loadDzBuyerCheckoutHandoff() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-buyer-checkout-handoff-style]',
+            './css/dz-buyer-checkout-handoff.css?v=' + encodeURIComponent(DZ_BUYER_CHECKOUT_HANDOFF_BUILD),
+            'dzBuyerCheckoutHandoffStyle',
+            DZ_BUYER_CHECKOUT_HANDOFF_BUILD
+        );
+        addScript(
+            'script[data-dz-buyer-checkout-handoff-runtime]',
+            './js/dz-buyer-checkout-handoff.js?v=' + encodeURIComponent(DZ_BUYER_CHECKOUT_HANDOFF_BUILD),
+            'dzBuyerCheckoutHandoffRuntime',
+            DZ_BUYER_CHECKOUT_HANDOFF_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzStage16_5() {
         if (isAdmin || isSuperadmin) return;
 
@@ -231,6 +249,7 @@
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
+    loadDzBuyerCheckoutHandoff();
     loadDzStage16_5();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
