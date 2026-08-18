@@ -4,7 +4,7 @@ import os
 import asyncio
 import aiohttp
 from supabase import create_client
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 from datetime import datetime, timezone, timedelta
 import time
 import hmac
@@ -225,6 +225,13 @@ MEDIA_REQUEST_OVERHEAD_BYTES = 1024 * 1024
 AI_DESCRIPTION_REQUEST_MAX_BYTES = 16 * 1024
 AI_IMAGE_RESPONSE_MAX_BYTES = PRODUCT_IMAGE_MAX_BYTES
 AI_PROVIDER_RESPONSE_MAX_BYTES = 256 * 1024
+DEFAULT_REQUEST_BODY_MAX_BYTES = 256 * 1024
+PREAUTH_BODY_REQUESTS_PER_MINUTE = 300
+LOCAL_RATE_LIMIT_MAX_BUCKETS = 10_000
+LARGE_REQUEST_BODY_PATHS = frozenset({
+    "/media/upload",
+    "/control/media/upload",
+})
 
 try:
     ORDER_RESERVATION_HOURS = max(1, min(int(os.getenv("ORDER_RESERVATION_HOURS", "24")), 72))
@@ -309,7 +316,7 @@ _RATE_LIMIT_RETRY_AFTER = contextvars.ContextVar(
     "nevo_rate_limit_retry_after",
     default=60,
 )
-_local_rate_limit = defaultdict(list)
+_local_rate_limit = OrderedDict()
 _rate_limit_backend_error_logged_at = 0.0
 
 
@@ -393,12 +400,19 @@ def client_ip(request) -> str:
 
 def _local_check_rate_limit(key: str, max_calls: int, window: int) -> bool:
     now = time.time()
-    bucket = _local_rate_limit[key]
-    _local_rate_limit[key] = [stamp for stamp in bucket if now - stamp < window]
-    if len(_local_rate_limit[key]) >= max_calls:
+    bucket = [
+        stamp
+        for stamp in _local_rate_limit.get(key, ())
+        if now - stamp < window
+    ]
+    _local_rate_limit[key] = bucket
+    _local_rate_limit.move_to_end(key)
+    while len(_local_rate_limit) > LOCAL_RATE_LIMIT_MAX_BUCKETS:
+        _local_rate_limit.popitem(last=False)
+    if len(bucket) >= max_calls:
         _RATE_LIMIT_RETRY_AFTER.set(max(1, int(window)))
         return True
-    _local_rate_limit[key].append(now)
+    bucket.append(now)
     return False
 
 
@@ -503,6 +517,52 @@ async def cors_middleware(request, handler):
         return response
     finally:
         _RATE_LIMIT_RETRY_AFTER.reset(token)
+
+
+@middleware
+async def bounded_request_body_middleware(request, handler):
+    """Reject oversized or unbounded non-media bodies before JSON parsing.
+
+    The application-wide aiohttp limit must remain large enough for the one
+    authenticated streaming upload route. Every other write route is JSON or
+    a tiny control request and therefore gets a much smaller pre-handler cap.
+    Chunked bodies are rejected on those routes because they have no trusted
+    Content-Length against which the cap can be enforced before a handler calls
+    request.json().
+    """
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return await handler(request)
+    if request.path in LARGE_REQUEST_BODY_PATHS:
+        return await handler(request)
+
+    content_length = request.content_length
+    if request.can_read_body and content_length is None:
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Content-Length required",
+                "code": "LENGTH_REQUIRED",
+                "api_version": API_VERSION,
+            },
+            status=411,
+        )
+    if content_length is not None and content_length > DEFAULT_REQUEST_BODY_MAX_BYTES:
+        return web.json_response(
+            {
+                "ok": False,
+                "error": "Request body is too large",
+                "code": "REQUEST_TOO_LARGE",
+                "api_version": API_VERSION,
+            },
+            status=413,
+        )
+    if _local_check_rate_limit(
+        f"preauth-body:{client_ip(request)}",
+        max_calls=PREAUTH_BODY_REQUESTS_PER_MINUTE,
+        window=60,
+    ):
+        return rate_limit_response()
+    return await handler(request)
 
 def parse_and_verify_init_data(init_data: str):
     if not init_data:
@@ -1095,29 +1155,66 @@ async def media_upload(request):
         public_url = _storage_public_url(config["bucket"], object_path)
 
         try:
-            record = (
-                supabase.table("media_assets")
-                .insert({
-                    "seller_id": str(seller_id),
-                    "bucket": config["bucket"],
-                    "object_path": object_path,
-                    "kind": kind,
-                    "mime_type": media_metadata["mime_type"],
-                    "size_bytes": size_bytes,
-                    "sha256": media_metadata["sha256"],
-                    "width": media_metadata["width"],
-                    "height": media_metadata["height"],
-                    "duration_seconds": media_metadata["duration_seconds"],
-                })
-                .execute()
-            )
+            registration_response = supabase.rpc(
+                "nevo_register_media_asset",
+                {
+                    "p_seller_id": str(seller_id),
+                    "p_bucket": config["bucket"],
+                    "p_object_path": object_path,
+                    "p_kind": kind,
+                    "p_mime_type": media_metadata["mime_type"],
+                    "p_size_bytes": size_bytes,
+                    "p_sha256": media_metadata["sha256"],
+                    "p_width": media_metadata["width"],
+                    "p_height": media_metadata["height"],
+                    "p_duration_seconds": media_metadata["duration_seconds"],
+                    "p_daily_limit_bytes": SELLER_MEDIA_DAILY_MAX_BYTES,
+                    "p_total_limit_bytes": SELLER_MEDIA_TOTAL_MAX_BYTES,
+                },
+            ).execute()
+            registration = _rpc_json_payload(registration_response)
+            if registration.get("ok") is not True:
+                code = str(registration.get("code") or "MEDIA_QUOTA_FAILED")
+                await _remove_storage_object(config["bucket"], object_path)
+                uploaded_bucket = None
+                uploaded_path = None
+                record_audit_event(
+                    request,
+                    actor_telegram_id=telegram_id,
+                    actor_role=(
+                        "superadmin"
+                        if str(telegram_id) == str(ADMIN_CHAT_ID)
+                        else "seller"
+                    ),
+                    seller_id=seller_id,
+                    action="media.upload",
+                    entity_type="media_asset",
+                    outcome="failure",
+                    request_id=audit_request_id,
+                    metadata={"kind": kind, "error_code": code},
+                )
+                if code == "MEDIA_DAILY_LIMIT":
+                    message = "Daily media limit reached"
+                elif code == "MEDIA_TOTAL_LIMIT":
+                    message = "Seller storage limit reached"
+                else:
+                    return web.json_response(
+                        {"ok": False, "error": "Media storage unavailable"},
+                        status=503,
+                    )
+                return web.json_response(
+                    {"ok": False, "error": message, "code": code},
+                    status=413,
+                )
         except Exception:
             await _remove_storage_object(config["bucket"], object_path)
             uploaded_bucket = None
             uploaded_path = None
             raise
 
-        asset_id = record.data[0].get("id") if record.data else None
+        asset_id = registration.get("asset_id")
+        if not asset_id:
+            raise RuntimeError("Media registration returned no asset ID")
         record_audit_event(
             request,
             actor_telegram_id=telegram_id,
@@ -1586,6 +1683,14 @@ def _checkout_rpc_error(error):
         "INVALID_VARIANT": (409, "Выбранная комбинация размера и цвета больше недоступна"),
         "INSUFFICIENT_STOCK": (409, "Один из товаров уже закончился или его осталось меньше"),
         "PICKUP_UNAVAILABLE": (409, "Самовывоз для одного из магазинов недоступен"),
+        "BUYER_ACTIVE_RESERVATION_LIMIT": (
+            429,
+            "У вас уже слишком много активных резервов. Завершите или отмените один из них",
+        ),
+        "BUYER_ACTIVE_RESERVED_UNITS_LIMIT": (
+            429,
+            "Достигнут лимит товаров в активных резервах. Завершите или отмените один из них",
+        ),
         "ORDER_NOT_FOUND": (404, "Заказ не найден"),
     }
     return messages.get(code, (500, "Не удалось безопасно оформить заказ"))
@@ -1605,6 +1710,14 @@ def _order_transition_rpc_error(error):
     if code in conflict_codes:
         return 409, "Заказ уже изменён на другом устройстве", "ORDER_STATUS_CONFLICT"
     return 500, "Не удалось изменить статус заказа", "ORDER_STATUS_FAILED"
+
+
+def _product_plan_limit_from_error(error):
+    match = re.search(
+        r"NEVO_ERROR:PRODUCT_PLAN_LIMIT:(\d+)",
+        str(error or ""),
+    )
+    return int(match.group(1)) if match else None
 
 
 async def send_order(request):
@@ -2374,6 +2487,25 @@ def _public_seller_payload(row):
     return {key: row.get(key) for key in allowed}
 
 
+def _public_seller_is_available(row):
+    return (
+        isinstance(row, dict)
+        and row.get("active") is True
+        and str(row.get("status") or "").strip().lower() == "active"
+    )
+
+
+def _public_product_is_published(row):
+    if not isinstance(row, dict):
+        return False
+    extra_fields = row.get("extra_fields")
+    if not isinstance(extra_fields, dict):
+        extra_fields = {}
+    # Legacy products predate the flag and are published by default. Only an
+    # explicit false is a draft/hidden product.
+    return extra_fields.get("is_published") is not False
+
+
 async def public_catalog(request):
     """Return the buyer catalog through the trusted backend.
 
@@ -2402,10 +2534,15 @@ async def public_catalog(request):
                 supabase.table("sellers")
                 .select(PUBLIC_SELLER_FIELDS)
                 .eq("slug", shop_slug)
+                .eq("active", True)
+                .eq("status", "active")
                 .limit(1)
                 .execute()
             )
-            if not shop_response.data:
+            if (
+                not shop_response.data
+                or not _public_seller_is_available(shop_response.data[0])
+            ):
                 return web.json_response({
                     "ok": True,
                     "products": [],
@@ -2420,7 +2557,11 @@ async def public_catalog(request):
         if selected_seller_id:
             products_query = products_query.eq("seller_id", selected_seller_id)
         products_response = products_query.order("created_at", desc=True).execute()
-        products = [row for row in (products_response.data or []) if isinstance(row, dict)]
+        products = [
+            row
+            for row in (products_response.data or [])
+            if _public_product_is_published(row)
+        ]
 
         seller_ids = sorted({
             str(row.get("seller_id") or "").strip()
@@ -2433,14 +2574,24 @@ async def public_catalog(request):
                 supabase.table("sellers")
                 .select(PUBLIC_SELLER_FIELDS)
                 .in_("id", seller_ids)
+                .eq("active", True)
+                .eq("status", "active")
                 .execute()
             )
             sellers_by_id = {
                 str(row.get("id")): _public_seller_payload(row)
                 for row in (sellers_response.data or [])
-                if isinstance(row, dict) and row.get("id") is not None
+                if _public_seller_is_available(row) and row.get("id") is not None
             }
 
+        # A product is buyer-visible only when both the product and its owner
+        # are currently public. This also prevents stale service-role results
+        # from serializing inactive seller metadata.
+        products = [
+            product
+            for product in products
+            if str(product.get("seller_id")) in sellers_by_id
+        ]
         for product in products:
             product["sellers"] = sellers_by_id.get(str(product.get("seller_id")))
 
@@ -3068,29 +3219,53 @@ async def add_product(request):
         if not audit_request_id:
             return audit_unavailable_response()
 
-        result = supabase.table("products").insert({
-            "name": name,
-            "price": price,
-            "previous_price": previous_price,
-            "category": category,
-            "subcategory": subcategory,
-            "brand": brand,
-            "description": description,
-            "sizes": sizes,
-            "colors": colors,
-            "specs": specs,
-            "size_stock": size_stock,
-            "extra_fields": extra_fields,
-            "stock": stock,
-            "is_halal": is_halal,
-            "photo": photo,
-            "photos": photos,
-            "video_url": video_url,
-            "icon": "🛍",
-            "seller_id": seller["id"],
-            "seller_telegram_id": seller["telegram_id"],
-            "seller_username": seller.get("username", ""),
-        }).execute()
+        try:
+            result = supabase.table("products").insert({
+                "name": name,
+                "price": price,
+                "previous_price": previous_price,
+                "category": category,
+                "subcategory": subcategory,
+                "brand": brand,
+                "description": description,
+                "sizes": sizes,
+                "colors": colors,
+                "specs": specs,
+                "size_stock": size_stock,
+                "extra_fields": extra_fields,
+                "stock": stock,
+                "is_halal": is_halal,
+                "photo": photo,
+                "photos": photos,
+                "video_url": video_url,
+                "icon": "🛍",
+                "seller_id": seller["id"],
+                "seller_telegram_id": seller["telegram_id"],
+                "seller_username": seller.get("username", ""),
+            }).execute()
+        except Exception as product_error:
+            enforced_limit = _product_plan_limit_from_error(product_error)
+            if enforced_limit is None:
+                raise
+            record_audit_event(
+                request,
+                actor_telegram_id=tid,
+                actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+                seller_id=seller["id"],
+                action="product.create",
+                entity_type="product",
+                outcome="failure",
+                request_id=audit_request_id,
+                metadata={"error_code": "PRODUCT_PLAN_LIMIT"},
+            )
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": f"Plan limit reached: {enforced_limit}",
+                    "code": "PRODUCT_PLAN_LIMIT",
+                },
+                status=403,
+            )
 
         product_id = result.data[0]["id"] if result.data else None
         if not product_id:
@@ -3417,9 +3592,34 @@ async def update_product(request):
             "photos": photos,
         }
 
-        supabase.table("products").update(update_data).eq(
-            "id", product_id
-        ).eq("seller_id", seller_id).execute()
+        try:
+            supabase.table("products").update(update_data).eq(
+                "id", product_id
+            ).eq("seller_id", seller_id).execute()
+        except Exception as product_error:
+            enforced_limit = _product_plan_limit_from_error(product_error)
+            if enforced_limit is None:
+                raise
+            record_audit_event(
+                request,
+                actor_telegram_id=tid,
+                actor_role="superadmin" if str(tid) == str(ADMIN_CHAT_ID) else "seller",
+                seller_id=seller_id,
+                action="product.update",
+                entity_type="product",
+                entity_id=product_id,
+                outcome="failure",
+                request_id=audit_request_id,
+                metadata={"error_code": "PRODUCT_PLAN_LIMIT"},
+            )
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": f"Plan publish limit reached: {enforced_limit}",
+                    "code": "PRODUCT_PLAN_LIMIT",
+                },
+                status=403,
+            )
 
         notification_result = None
         if price_was_reduced:
@@ -3819,29 +4019,45 @@ async def public_reviews(request):
         if product_ids:
             product_result = (
                 supabase.table("products")
-                .select("id,seller_id,rating_avg,reviews_count")
+                .select(
+                    "id,seller_id,rating_avg,reviews_count,extra_fields,"
+                    "sellers(active,status)"
+                )
                 .in_("id", product_ids)
                 .execute()
             )
+            visible_product_ids = []
             for product in product_result.data or []:
+                if (
+                    not _public_product_is_published(product)
+                    or not _public_seller_is_available(product.get("sellers"))
+                ):
+                    continue
                 pid = str(product.get("id") or "")
+                visible_product_ids.append(pid)
                 summaries[pid] = {
                     "product_id": pid,
                     "seller_id": str(product.get("seller_id") or ""),
                     "rating_avg": float(product.get("rating_avg") or 0),
                     "reviews_count": int(product.get("reviews_count") or 0),
                 }
+            product_ids = visible_product_ids
 
         seller_summary = None
         if seller_id:
             seller_result = (
                 supabase.table("sellers")
-                .select("id,rating_avg,reviews_count")
+                .select("id,rating_avg,reviews_count,active,status")
                 .eq("id", seller_id)
+                .eq("active", True)
+                .eq("status", "active")
                 .limit(1)
                 .execute()
             )
-            if seller_result.data:
+            if (
+                seller_result.data
+                and _public_seller_is_available(seller_result.data[0])
+            ):
                 seller = seller_result.data[0]
                 seller_summary = {
                     "seller_id": str(seller.get("id") or ""),
@@ -5285,17 +5501,23 @@ async def share_product(request):
             status=429,
             headers={"Retry-After": str(max(1, int(_RATE_LIMIT_RETRY_AFTER.get())))},
         )
-    product_id = request.match_info.get('id')
-    if not product_id:
+    product_id = str(request.match_info.get('id') or '').strip()
+    if not re.fullmatch(r"[1-9][0-9]{0,19}", product_id):
         return web.Response(text="Not found", status=404)
 
     try:
         result = supabase.table("products").select(
-            "id, name, price, previous_price, photo, description, brand, sellers(shop_name)"
-        ).eq("id", product_id).execute()
+            "id, name, price, previous_price, photo, description, brand, "
+            "seller_id, extra_fields, sellers(shop_name,active,status)"
+        ).eq("id", product_id).limit(1).execute()
         if not result.data:
             return web.Response(text="Product not found", status=404)
         product = result.data[0]
+        if (
+            not _public_product_is_published(product)
+            or not _public_seller_is_available(product.get("sellers"))
+        ):
+            return web.Response(text="Product not found", status=404)
     except Exception as e:
         print(f"[share_product] error: {e}", flush=True)
         return web.Response(text="Error", status=500)
@@ -5384,17 +5606,21 @@ async def share_shop(request):
             status=429,
             headers={"Retry-After": str(max(1, int(_RATE_LIMIT_RETRY_AFTER.get())))},
         )
-    slug = request.match_info.get('slug')
-    if not slug:
+    slug = str(request.match_info.get('slug') or '').strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}", slug):
         return web.Response(text="Not found", status=404)
 
     try:
         result = supabase.table("sellers").select(
-            "shop_name, description, logo, slug, instagram"
-        ).eq("slug", slug).execute()
+            "shop_name, description, logo, slug, instagram, active, status"
+        ).eq("slug", slug).eq("active", True).eq("status", "active").limit(
+            1
+        ).execute()
         if not result.data:
             return web.Response(text="Shop not found", status=404)
         shop = result.data[0]
+        if not _public_seller_is_available(shop):
+            return web.Response(text="Shop not found", status=404)
     except Exception as e:
         print(f"[share_shop] error: {e}", flush=True)
         return web.Response(text="Error", status=500)
@@ -6400,11 +6626,20 @@ async def track_product_event(request):
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
         event_type = str(data.get("event_type") or "").strip().lower()
-        product_id = data.get("product_id")
+        product_id = str(data.get("product_id") or "").strip()
         if event_type not in {"view", "favorite", "cart"}:
             return web.json_response({"ok": False, "error": "Invalid event"}, status=400)
-        if product_id in (None, ""):
-            return web.json_response({"ok": False, "error": "Product required"}, status=400)
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", product_id):
+            return web.json_response({"ok": False, "error": "Invalid product"}, status=400)
+
+        # A stable per-user ceiling runs before the attacker-influenced product
+        # dimension. It bounds both distributed and emergency-local buckets.
+        if check_rate_limit(
+            f"event-user:{telegram_id}",
+            max_calls=120,
+            window=60,
+        ):
+            return rate_limit_response()
 
         rate_key = f"event:{telegram_id}:{product_id}:{event_type}"
         # Просмотры не чаще раза в 10 секунд, остальные события — до 20 в минуту.
@@ -6909,7 +7144,7 @@ print(
 )
 
 app = web.Application(
-    middlewares=[cors_middleware],
+    middlewares=[cors_middleware, bounded_request_body_middleware],
     client_max_size=PRODUCT_VIDEO_MAX_BYTES + MEDIA_REQUEST_OVERHEAD_BYTES,
 )
 app.on_startup.append(start_reservation_worker)

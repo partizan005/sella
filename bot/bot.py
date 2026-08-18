@@ -30,7 +30,9 @@ import uuid
 import aiohttp
 import base64
 import json
+import sys
 import time
+from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from supabase import create_client
@@ -188,6 +190,31 @@ BOT_UI_EMOJI_SLOTS = (
 )
 _BOT_UI_CACHE = {"loaded_at": 0.0, "emoji_ids": {}}
 _BOT_UI_MISSING_TABLE_LOGGED = False
+CONTACT_RELAY_MAX_MESSAGES = 5
+CONTACT_RELAY_WINDOW_SECONDS = 5 * 60
+CONTACT_RELAY_MAX_BUCKETS = 5_000
+_CONTACT_RELAY_BUCKETS = OrderedDict()
+
+
+def _contact_relay_rate_limited(buyer_id):
+	"""Bound bot-mediated buyer messages without storing identities durably."""
+	key = str(buyer_id or "").strip()
+	if not key:
+		return True
+	now = time.monotonic()
+	bucket = [
+		stamp
+		for stamp in _CONTACT_RELAY_BUCKETS.get(key, ())
+		if now - stamp < CONTACT_RELAY_WINDOW_SECONDS
+	]
+	_CONTACT_RELAY_BUCKETS[key] = bucket
+	_CONTACT_RELAY_BUCKETS.move_to_end(key)
+	while len(_CONTACT_RELAY_BUCKETS) > CONTACT_RELAY_MAX_BUCKETS:
+		_CONTACT_RELAY_BUCKETS.popitem(last=False)
+	if len(bucket) >= CONTACT_RELAY_MAX_MESSAGES:
+		return True
+	bucket.append(now)
+	return False
 
 
 def _bot_ui_env_emoji_ids():
@@ -964,10 +991,22 @@ async def start(message: Message, state: FSMContext):
 		return
 
 	if message.text and 'contact_' in message.text:
-		seller_telegram_id = message.text.split("contact_")[1]
-		result = supabase.table("sellers").select("*").eq("telegram_id", seller_telegram_id).execute()
-		seller = result.data[0] if result.data else None
-		shop_name = seller['shop_name'] if seller else "Продавец"
+		seller_telegram_id = message.text.split("contact_", 1)[1].strip()
+		if not re.fullmatch(r"[1-9][0-9]{4,19}", seller_telegram_id):
+			await message.answer("❌ Продавец не найден или временно недоступен.")
+			return
+		seller, _seller_rows = get_canonical_seller(
+			seller_telegram_id,
+			fields="telegram_id,shop_name,status,active,created_at",
+		)
+		if (
+			not seller
+			or seller.get("active") is not True
+			or str(seller.get("status") or "").strip().lower() != "active"
+		):
+			await message.answer("❌ Продавец не найден или временно недоступен.")
+			return
+		shop_name = str(seller.get("shop_name") or "Продавец").strip()[:100]
 		await message.answer(
 			f"💬 Написать продавцу {shop_name}\n\n"
 			f"Напишите ваше сообщение — мы передадим его продавцу:",
@@ -981,12 +1020,26 @@ async def start(message: Message, state: FSMContext):
 		return
 
 	if message.text and 'shop_' in message.text:
-		slug = message.text.split("shop_")[1]
-		shop_url = build_marketplace_url(shop=slug)
-		result = supabase.table("sellers").select("*").eq("slug", slug).execute()
+		slug = message.text.split("shop_", 1)[1].strip().lower()
+		if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}", slug):
+			await message.answer("Магазин не найден или временно недоступен.", reply_markup=get_main_menu())
+			return
+		result = (
+			supabase.table("sellers")
+			.select("id,shop_name,description,slug,active,status")
+			.eq("slug", slug)
+			.eq("active", True)
+			.eq("status", "active")
+			.limit(1)
+			.execute()
+		)
 		seller = result.data[0] if result.data else None
-		shop_name = seller['shop_name'] if seller else "Магазин"
-		shop_desc = seller['description'] if seller else ""
+		if not seller:
+			await message.answer("Магазин не найден или временно недоступен.", reply_markup=get_main_menu())
+			return
+		shop_url = build_marketplace_url(shop=slug)
+		shop_name = str(seller.get("shop_name") or "Магазин").strip()[:100]
+		shop_desc = str(seller.get("description") or "").strip()[:1000]
 		await message.answer(
 			f"🛍 {shop_name}\n\n"
 			f"{shop_desc}\n\n"
@@ -999,10 +1052,37 @@ async def start(message: Message, state: FSMContext):
 
 	if message.text and 'product_' in message.text:
 		try:
-			product_id = message.text.split("product_")[1].strip()
-			result = supabase.table("products").select("*").eq("id", product_id).execute()
+			product_id = message.text.split("product_", 1)[1].strip()
+			if not re.fullmatch(r"[1-9][0-9]{0,19}", product_id):
+				await message.answer("Товар не найден или временно недоступен.", reply_markup=get_main_menu())
+				return
+			result = (
+				supabase.table("products")
+				.select("id,name,price,brand,seller_id,extra_fields")
+				.eq("id", product_id)
+				.limit(1)
+				.execute()
+			)
 			product = result.data[0] if result.data else None
-			if product:
+			extra_fields = product.get("extra_fields") if product else None
+			if not isinstance(extra_fields, dict):
+				extra_fields = {}
+			seller_id = product.get("seller_id") if product else None
+			seller_result = (
+				supabase.table("sellers")
+				.select("id")
+				.eq("id", seller_id)
+				.eq("active", True)
+				.eq("status", "active")
+				.limit(1)
+				.execute()
+			) if seller_id is not None else None
+			if (
+				product
+				and extra_fields.get("is_published") is not False
+				and seller_result
+				and seller_result.data
+			):
 				product_url = build_marketplace_url(product=product_id)
 				name = product.get('name', 'Товар')
 				price = product.get('price', 0)
@@ -1018,7 +1098,7 @@ async def start(message: Message, state: FSMContext):
 				)
 			else:
 				await message.answer(
-					"Товар не найден.",
+					"Товар не найден или временно недоступен.",
 					reply_markup=get_main_menu()
 				)
 		except Exception as e:
@@ -1911,7 +1991,21 @@ async def my_link(message: Message):
 	)
 @dp.callback_query(lambda c: c.data.startswith("msg_seller_"))
 async def msg_seller_start(callback: CallbackQuery, state: FSMContext):
-	seller_id = callback.data.split("msg_seller_")[1]
+	seller_id = callback.data.split("msg_seller_", 1)[1].strip()
+	if not re.fullmatch(r"[1-9][0-9]{4,19}", seller_id):
+		await callback.answer("Продавец недоступен", show_alert=True)
+		return
+	seller, _seller_rows = get_canonical_seller(
+		seller_id,
+		fields="telegram_id,status,active,created_at",
+	)
+	if (
+		not seller
+		or seller.get("active") is not True
+		or str(seller.get("status") or "").strip().lower() != "active"
+	):
+		await callback.answer("Продавец недоступен", show_alert=True)
+		return
 	await state.update_data(msg_seller_id=seller_id)
 	await callback.message.answer(
 		"✍️ Напишите ваше сообщение продавцу:"
@@ -1928,6 +2022,23 @@ async def forward_to_seller(message: Message, state: FSMContext):
 		await message.answer("❌ Продавец не найден.")
 		await state.clear()
 		return
+	if not re.fullmatch(r"[1-9][0-9]{4,19}", str(seller_id)):
+		await message.answer("❌ Продавец не найден.")
+		await state.clear()
+		return
+
+	seller, _seller_rows = get_canonical_seller(
+		seller_id,
+		fields="telegram_id,status,active,created_at",
+	)
+	if (
+		not seller
+		or seller.get("active") is not True
+		or str(seller.get("status") or "").strip().lower() != "active"
+	):
+		await message.answer("❌ Продавец больше недоступен.")
+		await state.clear()
+		return
 
 	if not message.text:
 		await message.answer("Отправьте текстовое сообщение.")
@@ -1935,6 +2046,11 @@ async def forward_to_seller(message: Message, state: FSMContext):
 
 	if len(message.text) > 1000:
 		await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
+		return
+
+	if _contact_relay_rate_limited(message.from_user.id):
+		await message.answer("Слишком много сообщений. Попробуйте через несколько минут.")
+		await state.clear()
 		return
 
 	buyer_username = f"@{message.from_user.username}" if message.from_user.username else f"id:{message.from_user.id}"
@@ -2913,6 +3029,11 @@ async def run_lease_owned_bot():
 
 
 async def main():
+    # Defense in depth: every execution path, including a direct legacy
+    # `python bot.py`, must install the payment kill switch before polling.
+    from dz_payment_readiness import install as install_payment_readiness
+
+    install_payment_readiness(sys.modules[__name__])
     print(
         f"[bot_startup] ROLE=bot build={BOT_BUILD} "
         f"lease_owner={BOT_RUNTIME_OWNER_ID}",

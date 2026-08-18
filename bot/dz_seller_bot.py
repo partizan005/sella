@@ -37,6 +37,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramConflictError, TelegramNetworkError
 from aiogram.filters import Command
 from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from dz_stars_technical_verification import install_technical_verification
 from supabase import create_client
 
 
@@ -282,15 +283,45 @@ def _support_text() -> str:
     )
 
 
+def _seller_priority(seller: dict):
+    status = str(seller.get("status") or "").strip().lower()
+    active = seller.get("active") is True
+    status_rank = {
+        "active": 4,
+        "pending": 3,
+        "rejected": 1,
+        "blocked": 0,
+    }.get(status, 2 if active else 1)
+    completeness = sum(
+        1
+        for key in ("shop_name", "slug", "phone", "description")
+        if str(seller.get(key) or "").strip()
+    )
+    return (
+        status_rank,
+        1 if active else 0,
+        completeness,
+        str(seller.get("created_at") or ""),
+        str(seller.get("id") or ""),
+    )
+
+
+def _pick_canonical_seller(rows):
+    rows = [row for row in (rows or []) if isinstance(row, dict)]
+    return max(rows, key=_seller_priority) if rows else None
+
+
 def _seller_for_telegram_id(telegram_id: int | str):
     response = (
         supabase.table("sellers")
-        .select("id,telegram_id,name,shop_name,plan,plan_expires_at,active")
+        .select(
+            "id,telegram_id,name,shop_name,slug,phone,description,status,"
+            "plan,plan_expires_at,active,created_at"
+        )
         .eq("telegram_id", str(telegram_id))
-        .limit(1)
         .execute()
     )
-    return response.data[0] if response.data else None
+    return _pick_canonical_seller(response.data or [])
 
 
 async def seller_for_telegram_id(telegram_id: int | str):
@@ -299,6 +330,14 @@ async def seller_for_telegram_id(telegram_id: int | str):
     except Exception as error:
         print(f"[dz_seller] seller lookup failed: {type(error).__name__}", flush=True)
         return None
+
+
+install_technical_verification(
+    dp=dp,
+    bot=bot,
+    supabase=supabase,
+    seller_lookup=seller_for_telegram_id,
+)
 
 
 def _format_expiry(value) -> str:
