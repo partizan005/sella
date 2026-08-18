@@ -1,0 +1,48 @@
+name: Stage P2.10B Subscription Authority Cleanup
+
+on:
+  pull_request:
+    paths:
+      - 'sql/20260818_stage_p2_10b_trial_entitlement_guard.sql'
+      - 'scripts/stage_p2_10b_subscription_authority_cleanup_regression_check.py'
+      - '.github/workflows/stage-p2-10b-subscription-authority-cleanup.yml'
+      - 'STAGE_P2_10B_SUBSCRIPTION_AUTHORITY_CLEANUP_REPORT.md'
+      - 'sql/20260818_stage_p2_7_seller_trial_lifecycle.sql'
+      - 'bot/dz_payment_readiness.py'
+      - 'bot/dz_bot_entrypoint.py'
+      - 'scripts/stage17_1_legacy_payment_kill_switch_regression_check.py'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: P2.10B regression
+        run: python scripts/stage_p2_10b_subscription_authority_cleanup_regression_check.py
+
+      - name: Existing P2.7 lifecycle regression
+        run: python scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py
+
+      - name: Existing Stage 17.1 payment kill-switch regression
+        run: python scripts/stage17_1_legacy_payment_kill_switch_regression_check.py
+
+      - name: Stage 17.7 Supabase hardening regression
+        run: python scripts/stage17_7_supabase_hardening_regression_check.py
+
+      - name: Stage 17.3 permanent security gate
+        run: python scripts/stage17_3_permanent_security_gate_regression_check.py
+
+      - name: P2.5A bank-review regression
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py
