@@ -1,0 +1,232 @@
+/* Stage P2.8A — Telegram-native first seller launch UX. */
+
+.dz-first-launch-card,
+.dz-first-products-empty {
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--radius-lg);
+    background: var(--neutral-0);
+    box-shadow: var(--shadow-xs);
+}
+
+.dz-first-launch-card {
+    padding: var(--space-4);
+}
+
+.dz-first-launch-top {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.dz-first-launch-badge,
+.dz-first-products-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: var(--radius-md);
+    background: var(--status-info-soft);
+    color: var(--status-info);
+}
+
+.dz-first-launch-badge svg,
+.dz-first-products-empty-icon svg,
+.dz-first-launch-step-icon svg,
+.dz-first-launch-actions svg,
+.dz-first-products-empty button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.dz-first-launch-top > div {
+    min-width: 0;
+}
+
+.dz-first-launch-eyebrow {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--brand-indigo-600);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.dz-first-launch-title {
+    display: block;
+    color: var(--neutral-900);
+    font-size: 16px;
+    font-weight: var(--font-weight-extrabold);
+    line-height: 1.25;
+}
+
+.dz-first-launch-subtitle {
+    margin: 5px 0 0;
+    color: var(--neutral-700);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+}
+
+.dz-first-launch-steps {
+    display: grid;
+    gap: 10px;
+    margin-top: var(--space-4);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--neutral-50);
+}
+
+.dz-first-launch-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.dz-first-launch-step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: var(--radius-sm);
+    background: var(--neutral-150);
+    color: var(--neutral-500);
+}
+
+.dz-first-launch-step.is-done .dz-first-launch-step-icon {
+    background: var(--status-success-soft);
+    color: var(--status-success);
+}
+
+.dz-first-launch-step.is-current .dz-first-launch-step-icon {
+    background: var(--status-info-soft);
+    color: var(--status-info);
+}
+
+.dz-first-launch-step-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.dz-first-launch-step-copy strong {
+    color: var(--neutral-900);
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+}
+
+.dz-first-launch-step-copy small {
+    margin-top: 1px;
+    color: var(--neutral-500);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.dz-first-launch-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+}
+
+.dz-first-launch-actions button,
+.dz-first-products-empty button {
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radius-md);
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+}
+
+.dz-first-launch-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    font-size: var(--font-size-sm);
+}
+
+.dz-first-launch-primary,
+.dz-first-products-empty button {
+    background: var(--brand-indigo-600);
+    color: var(--neutral-0);
+}
+
+.dz-first-launch-secondary {
+    background: var(--neutral-100);
+    color: var(--neutral-900);
+}
+
+.dz-first-products-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px var(--space-5);
+    text-align: center;
+}
+
+.dz-first-products-empty > strong {
+    margin-top: var(--space-3);
+    color: var(--neutral-900);
+    font-size: 16px;
+    font-weight: var(--font-weight-extrabold);
+}
+
+.dz-first-products-empty > span:not(.dz-first-products-empty-icon) {
+    max-width: 310px;
+    margin-top: 5px;
+    color: var(--neutral-700);
+    font-size: var(--font-size-sm);
+    line-height: 1.45;
+}
+
+.dz-first-products-empty button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: var(--space-4);
+    padding: 0 18px;
+}
+
+body.admin-theme-dark .dz-first-launch-card,
+body.admin-theme-dark .dz-first-products-empty {
+    border-color: rgba(255,255,255,.08);
+    background: #171B27;
+    box-shadow: none;
+}
+
+body.admin-theme-dark .dz-first-launch-steps {
+    background: #121620;
+}
+
+body.admin-theme-dark .dz-first-launch-title,
+body.admin-theme-dark .dz-first-launch-step-copy strong,
+body.admin-theme-dark .dz-first-products-empty > strong {
+    color: #F4F6FB;
+}
+
+body.admin-theme-dark .dz-first-launch-subtitle,
+body.admin-theme-dark .dz-first-products-empty > span:not(.dz-first-products-empty-icon) {
+    color: #AAB1C0;
+}
+
+body.admin-theme-dark .dz-first-launch-step-copy small {
+    color: #858EA1;
+}
+
+body.admin-theme-dark .dz-first-launch-secondary {
+    background: #222837;
+    color: #F4F6FB;
+}
+
+@media (max-width: 360px) {
+    .dz-first-launch-actions {
+        grid-template-columns: 1fr;
+    }
+}
