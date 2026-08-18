@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -13,6 +13,7 @@
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_TRIAL_CONTROL_BUILD = 'P2.7.0';
     const DZ_FIRST_SELLER_LAUNCH_BUILD = 'P2.8A.0';
+    const DZ_SELLER_APPROVAL_HANDOFF_BUILD = 'P2.8B.0';
     const DZ_BUYER_CHECKOUT_HANDOFF_BUILD = 'P2.9A.1';
     const DZ_SELLER_IDENTITY_BUILD = 'P2.10A.0';
     const DZ_CONTROL_PLANE_INTEGRITY_BUILD = 'P2.10C.0';
@@ -196,9 +197,9 @@
         );
         addScript(
             'script[data-dz-first-seller-launch-runtime]',
-            './js/dz-first-seller-launch.js?v=' + encodeURIComponent(DZ_FIRST_SELLER_LAUNCH_BUILD),
+            './js/dz-first-seller-launch.js?v=' + encodeURIComponent(DZ_SELLER_APPROVAL_HANDOFF_BUILD),
             'dzFirstSellerLaunchRuntime',
-            DZ_FIRST_SELLER_LAUNCH_BUILD,
+            DZ_SELLER_APPROVAL_HANDOFF_BUILD,
             { async: false }
         );
     }
