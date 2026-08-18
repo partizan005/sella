@@ -16,7 +16,6 @@ import os
 import re
 import time
 from collections import OrderedDict
-from typing import Any
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
@@ -102,6 +101,13 @@ def _ticket_target_from_operator_reply(message: Message, support_chat_id: int) -
     return target if target > 0 else 0
 
 
+def _is_operator_ticket_reply(message: Message) -> bool:
+    return _ticket_target_from_operator_reply(
+        message,
+        configured_support_chat_id(),
+    ) > 0
+
+
 def _client_label(message: Message) -> str:
     user = message.from_user
     if user is None:
@@ -113,8 +119,9 @@ def _client_label(message: Message) -> str:
     return name
 
 
-async def _send_support_prompt(message: Message) -> None:
-    if not _is_private_user_message(message):
+async def _send_support_prompt(message: Message, *, requester_id: int | None = None) -> None:
+    requester_id = requester_id or (message.from_user.id if message.from_user else 0)
+    if requester_id <= 0 or message.chat.id != requester_id:
         await message.answer("Поддержка DZ Seller доступна в личном чате с ботом.")
         return
     if configured_support_chat_id() <= 0:
@@ -144,7 +151,10 @@ def install_native_support(*, dp: Dispatcher, bot: Bot) -> bool:
         await callback.answer()
         if callback.message is None:
             return
-        await _send_support_prompt(callback.message)
+        await _send_support_prompt(
+            callback.message,
+            requester_id=callback.from_user.id,
+        )
 
     async def operator_reply(message: Message) -> None:
         support_chat_id = configured_support_chat_id()
@@ -190,8 +200,6 @@ def install_native_support(*, dp: Dispatcher, bot: Bot) -> bool:
         await message.reply("Ответ отправлен ✅")
 
     async def user_support_message(message: Message) -> None:
-        if not _is_support_prompt_reply(message):
-            return
         user = message.from_user
         if user is None:
             return
@@ -255,6 +263,6 @@ def install_native_support(*, dp: Dispatcher, bot: Bot) -> bool:
 
     dp.message.register(command_support, Command("support"))
     dp.callback_query.register(callback_support_write, F.data == "dzs_support_write")
-    dp.message.register(operator_reply)
-    dp.message.register(user_support_message)
+    dp.message.register(operator_reply, _is_operator_ticket_reply)
+    dp.message.register(user_support_message, _is_support_prompt_reply)
     return True
