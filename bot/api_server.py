@@ -32,10 +32,21 @@ from dz_brand import (
 # Telegram Bot API. Install the external-brand boundary before importing it.
 install_aiohttp_telegram_branding()
 
-from api import API_VERSION, app, parse_and_verify_init_data, supabase
+from api import (
+    ADMIN_CHAT_ID,
+    API_VERSION,
+    app,
+    audit_unavailable_response,
+    check_rate_limit,
+    parse_and_verify_init_data,
+    rate_limit_response,
+    record_audit_event,
+    supabase,
+)
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from readiness import register_api_readiness
+from seller_identity_integrity import register_seller_identity_integrity
 from seller_workspace import register_seller_workspace
 from product_size_validation import product_size_validation_middleware
 
@@ -45,6 +56,17 @@ from product_size_validation import product_size_validation_middleware
 register_control_plane(app)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
+register_seller_identity_integrity(
+    app,
+    supabase=supabase,
+    parse_and_verify_init_data=parse_and_verify_init_data,
+    admin_chat_id=ADMIN_CHAT_ID,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+    record_audit_event=record_audit_event,
+    audit_unavailable_response=audit_unavailable_response,
+    api_version=API_VERSION,
+)
 register_api_readiness(app, supabase=supabase, api_version=API_VERSION)
 
 
