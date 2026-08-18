@@ -36,6 +36,7 @@ from api import API_VERSION, app, parse_and_verify_init_data, supabase
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from readiness import register_api_readiness
+from seller_trial_lifecycle import register_seller_trial_lifecycle
 from seller_workspace import register_seller_workspace
 from product_size_validation import product_size_validation_middleware
 
@@ -43,6 +44,7 @@ from product_size_validation import product_size_validation_middleware
 # Register optional marketplace-management routes before aiohttp freezes the
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
 register_control_plane(app)
+register_seller_trial_lifecycle(app)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
 register_api_readiness(app, supabase=supabase, api_version=API_VERSION)

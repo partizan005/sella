@@ -15,6 +15,7 @@
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
+    const DZ_TRIAL_CONTROL_BUILD = 'P2.7.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -67,6 +68,23 @@
             './js/control-plane-runtime.js?v=16.1.0',
             'nevoControlPlaneRuntime',
             '16.1.0',
+            { async: true }
+        );
+    }
+
+    function loadDzTrialControlPlane() {
+        if (!isSuperadmin) return;
+        addStyle(
+            'link[data-dz-trial-control-plane-style]',
+            './css/dz-trial-control-plane.css?v=' + encodeURIComponent(DZ_TRIAL_CONTROL_BUILD),
+            'dzTrialControlPlaneStyle',
+            DZ_TRIAL_CONTROL_BUILD
+        );
+        addScript(
+            'script[data-dz-trial-control-plane-loader]',
+            './js/dz-trial-control-plane.js?v=' + encodeURIComponent(DZ_TRIAL_CONTROL_BUILD),
+            'dzTrialControlPlaneLoader',
+            DZ_TRIAL_CONTROL_BUILD,
             { async: true }
         );
     }
@@ -227,6 +245,7 @@
 
     loadStage16_2g();
     loadControlPlane();
+    loadDzTrialControlPlane();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();

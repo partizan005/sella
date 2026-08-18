@@ -1,0 +1,40 @@
+name: Stage P2.7 Seller Subscription Lifecycle
+
+on:
+  push:
+    branches:
+      - stage-p2-7-seller-subscription-lifecycle
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  seller-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python syntax
+        run: |
+          python -m py_compile \
+            bot/api_server.py \
+            bot/seller_trial_lifecycle.py \
+            scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py
+
+      - name: Browser runtime syntax
+        run: |
+          node --check webapp/js/frontend-composition.js
+          node --check webapp/js/dz-trial-control-plane.js
+
+      - name: Stage P2.7 lifecycle regression
+        run: python scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py

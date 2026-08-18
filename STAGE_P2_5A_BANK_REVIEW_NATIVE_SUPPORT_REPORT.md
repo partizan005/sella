@@ -1,6 +1,6 @@
 # Stage P2.5A — DZ Seller Native Support Compliance
 
-Status: implementation complete on stage branch; CI, production deploy and live user/operator relay verification pending.
+Status: CLOSED. Implementation, CI, production deploy and live user/operator relay verification completed.
 
 Date: 2026-08-18
 
@@ -57,25 +57,34 @@ Public subscription checkout remains fail-closed until the approved payment-prov
 
 ## Required production configuration
 
-Set only on the backend application that hosts the DZ Seller webhook:
+The backend application hosting the DZ Seller webhook has:
 
 `DZ_SELLER_SUPPORT_CHAT_ID=<private Telegram operator ID>`
 
-The operator account must open `@dz_seller_bot` and send `/start` once before the bot can deliver support tickets to that account.
+The operator account opened `@dz_seller_bot` before live verification.
 
-## Live verification plan
+## Verification completed
 
-After merge/deploy:
+- PR #58 was squash-merged to `main`.
+- Production merge SHA: `ad5ea9d363f93729a2fd74ea049598b5e3d37e3c`.
+- Vercel production deployment for the same SHA reached `READY`.
+- DZ Regression Gate passed.
+- P2.5A native-support gate passed.
+- Stage 17.7 Supabase hardening gate remained green.
+- Marketplace polling runtime restarted under a fresh lease owner.
+- The separate DZ Seller polling lease remained expired, confirming webhook ownership was not regressed.
+- Live Telegram route `user -> ticket -> operator` was verified.
+- Live Telegram route `operator reply -> original user` was verified.
+- Operator received the bot confirmation that the reply was delivered.
+- Public tariffs/payment-provider readiness remained unchanged.
+- No Supabase schema/data change was required by P2.5A.
 
-1. Open `@dz_seller_bot` as a normal user.
-2. Open Support -> Write to support.
-3. Send one text question through the ForceReply prompt.
-4. Confirm the operator account receives the ticket.
-5. Reply to that exact ticket message from the configured operator account.
-6. Confirm the original user receives `Ответ поддержки DZ Seller`.
-7. Confirm public tariffs and provider-ready no-charge behavior are unchanged.
-8. Confirm marketplace polling runtime remains healthy and DZ Seller remains webhook-owned.
+## Bank-review state after closure
+
+After live verification, Platega confirmed that the project was being sent for approval again.
+
+While that review is pending, bank-visible bot/site/link identity, support flow, public tariffs and payment flow must remain frozen unless a new bank requirement proves a change is necessary.
 
 ## Rollback
 
-Remove/disable the native-support code through the preceding production commit, or temporarily remove `DZ_SELLER_SUPPORT_CHAT_ID` to fail closed. With the environment variable missing, support ticket delivery is unavailable rather than routed to an untrusted destination.
+If a future regression is proven, revert the native-support implementation through the preceding production commit, or temporarily remove `DZ_SELLER_SUPPORT_CHAT_ID` to fail closed. With the environment variable missing, support ticket delivery is unavailable rather than routed to an untrusted destination.
