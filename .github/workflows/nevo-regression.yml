@@ -1,4 +1,4 @@
-name: NEVO Regression Gate
+name: DZ Regression Gate
 
 on:
   push:
