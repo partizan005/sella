@@ -81,19 +81,18 @@ def _is_support_prompt_reply(message: Message) -> bool:
 
 def _ticket_target_from_operator_reply(message: Message, support_chat_id: int) -> int:
     user = message.from_user
+    reply = message.reply_to_message
     if (
         support_chat_id <= 0
         or user is None
         or user.id != support_chat_id
         or message.chat.id != support_chat_id
-        or message.reply_to_message is None
+        or reply is None
+        or reply.from_user is None
+        or not reply.from_user.is_bot
     ):
         return 0
-    source = str(
-        message.reply_to_message.text
-        or message.reply_to_message.caption
-        or ""
-    )
+    source = str(reply.text or reply.caption or "")
     match = SUPPORT_TICKET_RE.search(source)
     if not match:
         return 0
