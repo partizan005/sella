@@ -14,7 +14,7 @@ composition = read('webapp/js/frontend-composition.js')
 css = read('webapp/css/stage16-5-4-category-sizing.css')
 validator = read('bot/product_size_validation.py')
 server = read('bot/api_server.py')
-workflow = read('.github/workflows/nevo-regression.yml')
+workflow = read('.github/workflows/dz-regression.yml')
 
 need("const BUILD = '16.5.4'" in editor, 'canonical editor build')
 need('SIZE_SCHEMES' in editor and 'clothes_intl' in editor and 'clothes_ru' in editor and 'shoes_eu' in editor, 'size schemes')

@@ -11,7 +11,7 @@ MEDIA_QUOTA_SQL_PATH = ROOT / "sql/20260818_stage_p2_4_atomic_media_quota.sql"
 RESERVATION_QUOTA_SQL_PATH = (
     ROOT / "sql/20260818_stage_p2_4_buyer_reservation_quota.sql"
 )
-WORKFLOW_PATH = ROOT / ".github/workflows/nevo-regression.yml"
+WORKFLOW_PATH = ROOT / ".github/workflows/dz-regression.yml"
 
 api = API_PATH.read_text(encoding="utf-8")
 bot = BOT_PATH.read_text(encoding="utf-8")
@@ -85,14 +85,14 @@ need(
 share_product = api[api.index("async def share_product"):api.index("async def share_shop")]
 share_shop = api[api.index("async def share_shop"):api.index("async def get_seller_profile")]
 for marker in (
-    're.fullmatch(r"[1-9][0-9]{0,19}", product_id)',
+    're.fullmatch(r"[1-9][0-9]{0,19}\", product_id)',
     "seller_id, extra_fields, sellers(shop_name,active,status)",
     "not _public_product_is_published(product)",
     'not _public_seller_is_available(product.get("sellers"))',
 ):
     need(marker in share_product, f"HTML product share visibility marker missing: {marker}")
 for marker in (
-    're.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}", slug)',
+    're.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}\", slug)',
     '"shop_name, description, logo, slug, instagram, active, status"',
     '.eq("active", True)',
     '.eq("status", "active")',
@@ -122,7 +122,7 @@ need(
 track = api[api.index("async def track_product_event"):api.index("async def seller_products")]
 for marker in (
     'product_id = str(data.get("product_id") or "").strip()',
-    're.fullmatch(r"[A-Za-z0-9_-]{1,128}", product_id)',
+    're.fullmatch(r"[A-Za-z0-9_-]{1,128}\", product_id)',
     'f"event-user:{telegram_id}"',
 ):
     need(marker in track, f"event rate-key hardening marker missing: {marker}")
@@ -153,8 +153,8 @@ for marker in (
     "def _contact_relay_rate_limited(buyer_id):",
     "CONTACT_RELAY_MAX_MESSAGES = 5",
     "CONTACT_RELAY_MAX_BUCKETS = 5_000",
-    're.fullmatch(r"[1-9][0-9]{4,19}", seller_telegram_id)',
-    're.fullmatch(r"[1-9][0-9]{4,19}", seller_id)',
+    're.fullmatch(r"[1-9][0-9]{4,19}\", seller_telegram_id)',
+    're.fullmatch(r"[1-9][0-9]{4,19}\", seller_id)',
     "seller.get(\"active\") is not True",
     '_contact_relay_rate_limited(message.from_user.id)',
 ):
@@ -186,13 +186,13 @@ product_deep_link = bot[
     )
 ]
 for marker in (
-    're.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}", slug)',
+    're.fullmatch(r"[a-z0-9][a-z0-9-]{0,119}\", slug)',
     '.eq("active", True)',
     '.eq("status", "active")',
 ):
     need(marker in shop_deep_link, f"shop deep-link visibility marker missing: {marker}")
 for marker in (
-    're.fullmatch(r"[1-9][0-9]{0,19}", product_id)',
+    're.fullmatch(r"[1-9][0-9]{0,19}\", product_id)',
     '.select("id,name,price,brand,seller_id,extra_fields")',
     'extra_fields.get("is_published") is not False',
     '.eq("active", True)',

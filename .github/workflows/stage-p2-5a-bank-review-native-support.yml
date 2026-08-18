@@ -1,0 +1,36 @@
+name: Stage P2.5A Bank Review Native Support
+
+on:
+  push:
+    branches:
+      - main
+      - stage-p2-5a-bank-review-native-support
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  native-support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python syntax
+        run: |
+          python -m py_compile \
+            bot/dz_seller_bot.py \
+            bot/dz_seller_support.py \
+            scripts/stage_p2_5a_bank_review_native_support_regression_check.py
+
+      - name: Stage P2.5A bank review native support regression
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py

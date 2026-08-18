@@ -23,7 +23,7 @@ MARKETPLACE_PATH = BOT_DIR / "bot.py"
 SELLER_PATH = BOT_DIR / "dz_seller_bot.py"
 WEBHOOK_PATH = BOT_DIR / "dz_seller_webhook.py"
 SMOKE_PATH = ROOT / "scripts/live_release_smoke_check.py"
-WORKFLOW_PATH = ROOT / ".github/workflows/nevo-regression.yml"
+WORKFLOW_PATH = ROOT / ".github/workflows/dz-regression.yml"
 
 paths = (
     OBS_PATH,

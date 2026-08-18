@@ -16,7 +16,7 @@ composition = read("webapp/js/frontend-composition.js")
 editor = read("webapp/js/stage16-5-2-editor-canonical.js")
 css = read("webapp/css/stage16-5-2-editor-canonical.css")
 api = read("bot/api.py")
-workflow = read(".github/workflows/nevo-regression.yml")
+workflow = read(".github/workflows/dz-regression.yml")
 
 require("const DZ_STAGE16_5_BUILD = '16.5.5'" in composition, "composition cache build is not 16.5.5")
 require("stage16-5-2-editor-canonical.js" in composition, "canonical editor is not loaded by composition")

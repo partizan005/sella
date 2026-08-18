@@ -13,7 +13,7 @@ seller = text("webapp/js/stage16-5-seller-size-fit.js")
 css = text("webapp/css/stage16-5-1-product-editor.css")
 bot = text("bot/bot.py")
 api = text("bot/api.py")
-workflow = text(".github/workflows/nevo-regression.yml")
+workflow = text(".github/workflows/dz-regression.yml")
 
 require("dz_standard" in seller, "automatic DZ size chart source is missing")
 require("Автоматически" in seller, "automatic size chart seller copy is missing")
