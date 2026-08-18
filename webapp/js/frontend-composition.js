@@ -1,20 +1,21 @@
-/* Stage 17.6A — explicit frontend feature composition owner.
- * Core modules stay narrow:
- *   config.js             -> public configuration only
- *   api-client.js         -> HTTP + Telegram-only request boundary
- *   runtime-stability.js  -> splash / Telegram lifecycle / runtime state
- *
- * This file owns feature asset composition only. It contains no data authority,
+/* Stage 17.6A / P2.10D — explicit frontend feature composition owner.
+ * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
 (function () {
     'use strict';
 
     const BUILD = '17.6.0';
+    const DZ_RELEASE_COMPOSITION_BUILD = 'P2.10D.0';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
+    const DZ_TRIAL_CONTROL_BUILD = 'P2.7.0';
+    const DZ_FIRST_SELLER_LAUNCH_BUILD = 'P2.8A.0';
+    const DZ_BUYER_CHECKOUT_HANDOFF_BUILD = 'P2.9A.1';
+    const DZ_SELLER_IDENTITY_BUILD = 'P2.10A.0';
+    const DZ_CONTROL_PLANE_INTEGRITY_BUILD = 'P2.10C.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -67,6 +68,23 @@
             './js/control-plane-runtime.js?v=16.1.0',
             'nevoControlPlaneRuntime',
             '16.1.0',
+            { async: true }
+        );
+    }
+
+    function loadDzTrialControlPlane() {
+        if (!isSuperadmin) return;
+        addStyle(
+            'link[data-dz-trial-control-plane-style]',
+            './css/dz-trial-control-plane.css?v=' + encodeURIComponent(DZ_TRIAL_CONTROL_BUILD),
+            'dzTrialControlPlaneStyle',
+            DZ_TRIAL_CONTROL_BUILD
+        );
+        addScript(
+            'script[data-dz-trial-control-plane-loader]',
+            './js/dz-trial-control-plane.js?v=' + encodeURIComponent(DZ_TRIAL_CONTROL_BUILD),
+            'dzTrialControlPlaneLoader',
+            DZ_TRIAL_CONTROL_BUILD,
             { async: true }
         );
     }
@@ -168,6 +186,62 @@
         );
     }
 
+    function loadDzFirstSellerLaunch() {
+        if (!isAdmin) return;
+        addStyle(
+            'link[data-dz-first-seller-launch-style]',
+            './css/dz-first-seller-launch.css?v=' + encodeURIComponent(DZ_FIRST_SELLER_LAUNCH_BUILD),
+            'dzFirstSellerLaunchStyle',
+            DZ_FIRST_SELLER_LAUNCH_BUILD
+        );
+        addScript(
+            'script[data-dz-first-seller-launch-runtime]',
+            './js/dz-first-seller-launch.js?v=' + encodeURIComponent(DZ_FIRST_SELLER_LAUNCH_BUILD),
+            'dzFirstSellerLaunchRuntime',
+            DZ_FIRST_SELLER_LAUNCH_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzBuyerCheckoutHandoff() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-buyer-checkout-handoff-style]',
+            './css/dz-buyer-checkout-handoff.css?v=' + encodeURIComponent(DZ_BUYER_CHECKOUT_HANDOFF_BUILD),
+            'dzBuyerCheckoutHandoffStyle',
+            DZ_BUYER_CHECKOUT_HANDOFF_BUILD
+        );
+        addScript(
+            'script[data-dz-buyer-checkout-handoff-runtime]',
+            './js/dz-buyer-checkout-handoff.js?v=' + encodeURIComponent(DZ_BUYER_CHECKOUT_HANDOFF_BUILD),
+            'dzBuyerCheckoutHandoffRuntime',
+            DZ_BUYER_CHECKOUT_HANDOFF_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzSellerIdentityIntegrity() {
+        if (!isMarketplace && !isSuperadmin) return;
+        addScript(
+            'script[data-dz-seller-identity-integrity-loader]',
+            './js/dz-seller-identity-integrity.js?v=' + encodeURIComponent(DZ_SELLER_IDENTITY_BUILD),
+            'dzSellerIdentityIntegrityLoader',
+            DZ_SELLER_IDENTITY_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzControlPlaneIntegrity() {
+        if (!isMarketplace) return;
+        addScript(
+            'script[data-dz-control-plane-integrity-loader]',
+            './js/dz-control-plane-integrity.js?v=' + encodeURIComponent(DZ_CONTROL_PLANE_INTEGRITY_BUILD),
+            'dzControlPlaneIntegrityLoader',
+            DZ_CONTROL_PLANE_INTEGRITY_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzStage16_5() {
         if (isAdmin || isSuperadmin) return;
 
@@ -227,10 +301,16 @@
 
     loadStage16_2g();
     loadControlPlane();
+    loadDzTrialControlPlane();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
+    loadDzFirstSellerLaunch();
+    loadDzBuyerCheckoutHandoff();
+    loadDzSellerIdentityIntegrity();
+    loadDzControlPlaneIntegrity();
     loadDzStage16_5();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
+    document.documentElement.dataset.dzReleaseComposition = DZ_RELEASE_COMPOSITION_BUILD;
 })();

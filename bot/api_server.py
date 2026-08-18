@@ -32,19 +32,49 @@ from dz_brand import (
 # Telegram Bot API. Install the external-brand boundary before importing it.
 install_aiohttp_telegram_branding()
 
-from api import API_VERSION, app, parse_and_verify_init_data, supabase
+import api as api_runtime
+from api import (
+    ADMIN_CHAT_ID,
+    API_VERSION,
+    app,
+    audit_unavailable_response,
+    check_rate_limit,
+    parse_and_verify_init_data,
+    rate_limit_response,
+    supabase,
+)
+from audit_integrity import install as install_audit_integrity
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from readiness import register_api_readiness
+from seller_identity_integrity import register_seller_identity_integrity
+from seller_trial_lifecycle import register_seller_trial_lifecycle
 from seller_workspace import register_seller_workspace
 from product_size_validation import product_size_validation_middleware
 
 
+# Install request-scoped audit tracking before routes receive live requests.
+# This wraps api.record_audit_event in-place, so legacy functions defined in
+# api.py and newer modules both use the same terminal-outcome boundary.
+install_audit_integrity(app, api_module=api_runtime)
+
 # Register optional marketplace-management routes before aiohttp freezes the
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
 register_control_plane(app)
+register_seller_trial_lifecycle(app)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
+register_seller_identity_integrity(
+    app,
+    supabase=supabase,
+    parse_and_verify_init_data=parse_and_verify_init_data,
+    admin_chat_id=ADMIN_CHAT_ID,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+    record_audit_event=api_runtime.record_audit_event,
+    audit_unavailable_response=audit_unavailable_response,
+    api_version=API_VERSION,
+)
 register_api_readiness(app, supabase=supabase, api_version=API_VERSION)
 
 
