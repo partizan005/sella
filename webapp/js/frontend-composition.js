@@ -15,6 +15,7 @@
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
+    const DZ_FIRST_SELLER_LAUNCH_BUILD = 'P2.8A.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -168,6 +169,23 @@
         );
     }
 
+    function loadDzFirstSellerLaunch() {
+        if (!isAdmin) return;
+        addStyle(
+            'link[data-dz-first-seller-launch-style]',
+            './css/dz-first-seller-launch.css?v=' + encodeURIComponent(DZ_FIRST_SELLER_LAUNCH_BUILD),
+            'dzFirstSellerLaunchStyle',
+            DZ_FIRST_SELLER_LAUNCH_BUILD
+        );
+        addScript(
+            'script[data-dz-first-seller-launch-runtime]',
+            './js/dz-first-seller-launch.js?v=' + encodeURIComponent(DZ_FIRST_SELLER_LAUNCH_BUILD),
+            'dzFirstSellerLaunchRuntime',
+            DZ_FIRST_SELLER_LAUNCH_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzStage16_5() {
         if (isAdmin || isSuperadmin) return;
 
@@ -231,6 +249,7 @@
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
+    loadDzFirstSellerLaunch();
     loadDzStage16_5();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();

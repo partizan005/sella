@@ -1,0 +1,38 @@
+name: Stage P2.8A First Seller Launch
+
+on:
+  push:
+    branches:
+      - stage-p2-8a-first-seller-launch-ux
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  first-seller-launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python syntax
+        run: python -m py_compile scripts/stage_p2_8a_first_seller_launch_regression_check.py
+
+      - name: Browser runtime syntax
+        run: |
+          node --check webapp/js/frontend-composition.js
+          node --check webapp/js/dz-first-seller-launch.js
+
+      - name: Stage P2.8A first seller launch regression
+        run: python scripts/stage_p2_8a_first_seller_launch_regression_check.py
