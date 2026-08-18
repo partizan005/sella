@@ -16,6 +16,7 @@
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_SELLER_IDENTITY_BUILD = 'P2.10A.0';
+    const DZ_CONTROL_PLANE_INTEGRITY_BUILD = 'P2.10C.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -180,6 +181,17 @@
         );
     }
 
+    function loadDzControlPlaneIntegrity() {
+        if (!isMarketplace) return;
+        addScript(
+            'script[data-dz-control-plane-integrity-loader]',
+            './js/dz-control-plane-integrity.js?v=' + encodeURIComponent(DZ_CONTROL_PLANE_INTEGRITY_BUILD),
+            'dzControlPlaneIntegrityLoader',
+            DZ_CONTROL_PLANE_INTEGRITY_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzStage16_5() {
         if (isAdmin || isSuperadmin) return;
 
@@ -244,6 +256,7 @@
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
     loadDzSellerIdentityIntegrity();
+    loadDzControlPlaneIntegrity();
     loadDzStage16_5();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
