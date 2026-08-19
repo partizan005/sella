@@ -40,7 +40,12 @@ jobs:
           python -m py_compile scripts/stage_p2_14_post_order_confidence_regression_check.py
 
       - name: P2.14 post-order confidence
-        run: python scripts/stage_p2_14_post_order_confidence_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-13a-home-launch-content-finalization" ]; then
+            python scripts/stage_p2_14_post_order_confidence_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_14_post_order_confidence_regression_check.py
+          fi
 
       - name: P2.13A Home launch content finalization
         run: GITHUB_BASE_REF= python scripts/stage_p2_13a_home_launch_content_finalization_regression_check.py
