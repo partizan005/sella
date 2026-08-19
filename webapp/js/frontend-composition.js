@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -21,6 +21,7 @@
     const DZ_BUYER_MERCHANDISING_BUILD = 'P2.12A.0';
     const DZ_CATEGORY_SEARCH_CONVERSION_BUILD = 'P2.12B.0';
     const DZ_MERCHANDISING_COLLECTIONS_BUILD = 'P2.12C.0';
+    const DZ_BUYER_TRUST_DECISION_BUILD = 'P2.12D.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -176,6 +177,23 @@
                 { async: false }
             );
         }
+    }
+
+    function loadDzBuyerTrustDecision() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-buyer-trust-decision-style]',
+            './css/dz-buyer-trust-decision.css?v=' + encodeURIComponent(DZ_BUYER_TRUST_DECISION_BUILD),
+            'dzBuyerTrustDecisionStyle',
+            DZ_BUYER_TRUST_DECISION_BUILD
+        );
+        addScript(
+            'script[data-dz-buyer-trust-decision-runtime]',
+            './js/dz-buyer-trust-decision.js?v=' + encodeURIComponent(DZ_BUYER_TRUST_DECISION_BUILD),
+            'dzBuyerTrustDecisionRuntime',
+            DZ_BUYER_TRUST_DECISION_BUILD,
+            { async: false }
+        );
     }
 
     function loadSellerWorkspace() {
@@ -395,6 +413,7 @@
     loadDzBuyerMerchandising();
     loadDzCategorySearchConversion();
     loadDzMerchandisingCollections();
+    loadDzBuyerTrustDecision();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
@@ -410,4 +429,5 @@
     document.documentElement.dataset.dzBuyerMerchandising = DZ_BUYER_MERCHANDISING_BUILD;
     document.documentElement.dataset.dzCategorySearchConversion = DZ_CATEGORY_SEARCH_CONVERSION_BUILD;
     document.documentElement.dataset.dzMerchandisingCollections = DZ_MERCHANDISING_COLLECTIONS_BUILD;
+    document.documentElement.dataset.dzBuyerTrustDecision = DZ_BUYER_TRUST_DECISION_BUILD;
 })();
