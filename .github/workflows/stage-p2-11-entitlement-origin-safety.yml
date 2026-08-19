@@ -50,7 +50,12 @@ jobs:
           node --check webapp/js/frontend-composition.js
 
       - name: P2.11 entitlement origin safety
-        run: python scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-8b-seller-approval-first-product-handoff" ]; then
+            python scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+          fi
 
       - name: P2.8B approval handoff
         run: GITHUB_BASE_REF= python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
