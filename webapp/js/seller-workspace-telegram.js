@@ -1,5 +1,7 @@
 /* Stage 16.2F — Telegram-native Seller Workspace convergence.
  * Presentation/routing only. Seller authority remains on trusted backend APIs.
+ * P2.15B exposes existing authorized fulfillment fields in seller order cards
+ * without adding a second order mutation path or changing backend authority.
  */
 (function () {
     'use strict';
@@ -323,6 +325,38 @@
         return 'pending';
     }
 
+    function deliveryLabel(value) {
+        const key = clean(value, 40).toLowerCase();
+        const labels = {
+            pickup: 'Самовывоз',
+            ozon: 'Ozon Доставка',
+            cdek: 'СДЭК'
+        };
+        return labels[key] || clean(value, 100) || 'Не указано';
+    }
+
+    function paymentLabel(value) {
+        const key = clean(value, 40).toLowerCase();
+        const labels = {
+            online: 'Онлайн',
+            on_delivery: 'При получении',
+            ask_seller: 'Согласовать с покупателем'
+        };
+        return labels[key] || clean(value, 100) || 'Не указано';
+    }
+
+    function nextFulfillmentStep(order) {
+        const code = statusCode(order && order.status);
+        const delivery = clean(order && order.delivery_method, 40).toLowerCase();
+        if (code === 'pending') return 'Начать сборку';
+        if (code === 'assembly') {
+            return delivery === 'pickup' ? 'Подготовить к выдаче' : 'Передать в доставку';
+        }
+        if (code === 'ready') return 'Выдать покупателю';
+        if (code === 'shipped') return 'После получения — завершить';
+        return '';
+    }
+
     function allowedStatusOptions(value) {
         const allowed = ALLOWED_NEXT_CODES[statusCode(value)] || [];
         return STATUS_OPTIONS.filter(option => allowed.includes(option.code));
@@ -407,8 +441,20 @@
         const details = el('div', 'sn-order-details');
         const buyer = clean(order.buyer_name, 100);
         if (buyer) details.appendChild(detailRow('Покупатель', buyer));
-        const delivery = clean(order.delivery_method, 100);
-        if (delivery) details.appendChild(detailRow('Доставка', delivery));
+
+        const phone = clean(order.buyer_phone, 30);
+        if (phone) details.appendChild(detailRow('Телефон', phone));
+
+        details.appendChild(detailRow('Получение', deliveryLabel(order.delivery_method)));
+
+        const address = clean(order.buyer_address, 240);
+        if (address) details.appendChild(detailRow('Адрес / пункт', address));
+
+        details.appendChild(detailRow('Способ оплаты', paymentLabel(order.payment_method)));
+
+        const nextStep = nextFulfillmentStep(order);
+        if (nextStep) details.appendChild(detailRow('Дальше', nextStep));
+
         details.appendChild(statusRow(order, refresh));
         const total = el('div', 'sn-detail-row sn-order-total');
         total.append(el('strong', '', 'Итого'), el('strong', '', money(order.total)));
@@ -421,7 +467,7 @@
         const panel = root.querySelector('[data-seller-workspace-panel="orders"]');
         if (!panel) return;
         const token = ++renderToken;
-        panel.replaceChildren(pageHead('Заказы', 'Состав заказов и текущие статусы.'));
+        panel.replaceChildren(pageHead('Заказы', 'Контакт, получение и следующий шаг по каждому заказу.'));
         const list = el('div', 'sn-orders-list');
         list.appendChild(state('Загрузка заказов…', 'Получаем данные магазина.'));
         panel.appendChild(list);
