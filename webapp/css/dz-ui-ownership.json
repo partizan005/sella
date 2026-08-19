@@ -14,9 +14,14 @@
       "owner": "webapp/css/nevo-native-home-search.css",
       "status": "canonical"
     },
+    "catalog_navigation_shell": {
+      "owner": "webapp/css/dz-buyer-merchandising.css",
+      "runtime": "webapp/js/dz-buyer-merchandising.js",
+      "status": "canonical-P2.16B"
+    },
     "catalog_product": {
       "owner": "webapp/css/nevo-native-catalog-product.css",
-      "status": "canonical-owner-pending-P2.16B-P2.16D-redesign"
+      "status": "canonical-product-owner-pending-P2.16D-detail-redesign"
     },
     "cart_checkout": {
       "owner": "webapp/css/nevo-native-cart-checkout.css",
@@ -64,6 +69,9 @@
     "retire duplicate selectors from the old owner when ownership moves",
     "semantic green red orange are state colors, not decorative commerce colors",
     "ordinary cards have no shadow by default; floating sheets may use the floating shadow token",
-    "interactive controls target at least 44px unless a reviewed compact exception exists"
+    "interactive controls target at least 44px unless a reviewed compact exception exists",
+    "P2.16B owns Catalog navigation shell only; product cards stay with catalog_product owner",
+    "P2.16C owns Cart and Checkout refinement",
+    "P2.17 owns Control Plane category taxonomy and no-deploy marketplace configuration"
   ]
 }

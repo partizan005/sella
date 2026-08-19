@@ -1,0 +1,107 @@
+name: Stage P2.16B Catalog Categories Rebuild
+
+on:
+  pull_request:
+    paths:
+      - 'webapp/js/dz-buyer-merchandising.js'
+      - 'webapp/css/dz-buyer-merchandising.css'
+      - 'webapp/css/dz-ui-ownership.json'
+      - 'scripts/stage_p2_12a_buyer_discovery_merchandising_regression_check.py'
+      - '.github/workflows/stage-p2-16a-ui-foundation-consolidation.yml'
+      - 'scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py'
+      - '.github/workflows/stage-p2-16b-catalog-categories-rebuild.yml'
+      - 'STAGE_P2_16B_CATALOG_CATEGORIES_REBUILD_REPORT.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Syntax and manifest
+        run: |
+          python -m py_compile scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py
+          python -m py_compile scripts/stage_p2_12a_buyer_discovery_merchandising_regression_check.py
+          python -m json.tool webapp/css/dz-ui-ownership.json > /dev/null
+          node --check webapp/js/dz-buyer-merchandising.js
+
+      - name: P2.16B Catalog categories rebuild
+        run: python scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py
+
+      - name: P2.16A UI foundation
+        run: GITHUB_BASE_REF= python scripts/stage_p2_16a_ui_foundation_consolidation_regression_check.py
+
+      - name: P2.15B.1 cascade ownership repair
+        run: GITHUB_BASE_REF= python scripts/stage_p2_15b1_cascade_ownership_repair_regression_check.py
+
+      - name: P2.15B seller order fulfillment clarity
+        run: GITHUB_BASE_REF= python scripts/stage_p2_15b_seller_order_fulfillment_clarity_regression_check.py
+
+      - name: P2.15A buyer product media grid consistency
+        run: GITHUB_BASE_REF= python scripts/stage_p2_15a_buyer_product_media_grid_consistency_regression_check.py
+
+      - name: P2.14 post-order confidence
+        run: GITHUB_BASE_REF= python scripts/stage_p2_14_post_order_confidence_regression_check.py
+
+      - name: P2.13A Home launch content finalization
+        run: GITHUB_BASE_REF= python scripts/stage_p2_13a_home_launch_content_finalization_regression_check.py
+
+      - name: P2.13 launch readiness conversion
+        run: GITHUB_BASE_REF= python scripts/stage_p2_13_launch_readiness_conversion_regression_check.py
+
+      - name: P2.12E seller trust profile completeness
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12e_seller_trust_profile_completeness_regression_check.py
+
+      - name: P2.12D buyer trust product decision
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12d_buyer_trust_product_decision_regression_check.py
+
+      - name: P2.12C merchandising collections
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12c_merchandising_collections_regression_check.py
+
+      - name: P2.12B category search conversion
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12b_category_search_conversion_regression_check.py
+
+      - name: P2.12A buyer discovery merchandising
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12a_buyer_discovery_merchandising_regression_check.py
+
+      - name: P2.11 entitlement origin safety
+        run: GITHUB_BASE_REF= python scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+
+      - name: P2.8B approval handoff
+        run: GITHUB_BASE_REF= python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
+
+      - name: P2.10D release composition
+        run: python scripts/stage_p2_10d_release_composition_regression_check.py
+
+      - name: P2.10B subscription authority
+        run: python scripts/stage_p2_10b_subscription_authority_cleanup_regression_check.py
+
+      - name: P2.7 subscription lifecycle
+        run: python scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py
+
+      - name: Stage 17.6 frontend composition
+        run: python scripts/stage17_6_frontend_composition_regression_check.py
+
+      - name: Stage 17.7 Supabase hardening
+        run: python scripts/stage17_7_supabase_hardening_regression_check.py
+
+      - name: P2.5A bank-review regression
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py

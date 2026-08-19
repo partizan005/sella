@@ -40,7 +40,12 @@ jobs:
           node --check webapp/js/seller-workspace-telegram.js
 
       - name: P2.16A UI foundation consolidation
-        run: python scripts/stage_p2_16a_ui_foundation_consolidation_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-15b1-cascade-ownership-repair" ]; then
+            python scripts/stage_p2_16a_ui_foundation_consolidation_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_16a_ui_foundation_consolidation_regression_check.py
+          fi
 
       - name: P2.15B.1 cascade ownership repair
         run: GITHUB_BASE_REF= python scripts/stage_p2_15b1_cascade_ownership_repair_regression_check.py
