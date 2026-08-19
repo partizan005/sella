@@ -19,7 +19,7 @@ from aiohttp import web
 import api
 
 
-CONTROL_PLANE_VERSION = "16.1.0"
+CONTROL_PLANE_VERSION = "16.1.1"
 HOME_BANNER_LIMIT = 3
 CONTROL_IMAGE_MAX_BYTES = 4 * 1024 * 1024
 CONTROL_IMAGE_MIN_WIDTH = 1200
@@ -34,6 +34,8 @@ KNOWN_HOME_CATEGORIES = {
     "accessories",
     "perfume",
 }
+LEGACY_PUBLIC_BRAND_PATTERN = re.compile(r"\bnev(?:o|ō)\b", re.IGNORECASE)
+PUBLIC_BANNER_TEXT_FIELDS = ("kicker", "title", "subtitle", "cta_label")
 
 
 class ControlValidationError(ValueError):
@@ -57,6 +59,20 @@ def _clean_text(value, *, maximum: int, minimum: int = 0) -> str:
     if len(cleaned) < minimum or len(cleaned) > maximum:
         raise ControlValidationError("Invalid text length")
     return cleaned
+
+
+def _validate_public_brand_text(value: str, field_name: str) -> None:
+    if LEGACY_PUBLIC_BRAND_PATTERN.search(str(value or "")):
+        raise ControlValidationError(
+            f"Legacy public brand is forbidden in {field_name}; use DZ"
+        )
+
+
+def _banner_contains_legacy_public_brand(row: dict) -> bool:
+    return any(
+        LEGACY_PUBLIC_BRAND_PATTERN.search(str(row.get(field) or ""))
+        for field in PUBLIC_BANNER_TEXT_FIELDS
+    )
 
 
 def _normalize_uuid(value, field_name: str) -> str:
@@ -141,8 +157,11 @@ async def public_home(request: web.Request) -> web.Response:
             return api.rate_limit_response()
 
         rows = _active_home_banners()
-        banners = [_public_banner_payload(row) for row in rows]
-        complete = len(banners) == HOME_BANNER_LIMIT
+        brand_safe = bool(rows) and not any(
+            _banner_contains_legacy_public_brand(row) for row in rows
+        )
+        banners = [_public_banner_payload(row) for row in rows] if brand_safe else []
+        complete = brand_safe and len(banners) == HOME_BANNER_LIMIT
         return _response({
             "ok": True,
             "banners": banners if complete else [],
@@ -224,6 +243,15 @@ def _validate_target(target_type, target_value) -> tuple[str, str | None]:
         value = value.lower()
         if value not in KNOWN_HOME_CATEGORIES:
             raise ControlValidationError("Unknown category")
+        category_product = (
+            api.supabase.table("products")
+            .select("id")
+            .eq("category", value)
+            .limit(1)
+            .execute()
+        )
+        if not category_product.data:
+            raise ControlValidationError("Category has no products")
     elif normalized_type == "product":
         normalized, relation_error = api._normalize_relation_id(value, "product_id")
         if relation_error:
@@ -339,6 +367,13 @@ async def control_home_save(request: web.Request) -> web.Response:
         title = _clean_text(data.get("title"), maximum=160, minimum=1)
         subtitle = _clean_text(data.get("subtitle"), maximum=220)
         cta_label = _clean_text(data.get("cta_label") or "Смотреть", maximum=40, minimum=1)
+        for field_name, value in (
+            ("kicker", kicker),
+            ("title", title),
+            ("subtitle", subtitle),
+            ("cta_label", cta_label),
+        ):
+            _validate_public_brand_text(value, field_name)
         target_type, target_value = _validate_target(
             data.get("target_type"), data.get("target_value")
         )
