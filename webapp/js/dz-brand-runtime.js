@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.DZ.0';
+  const BUILD = '16.DZ.1';
   const BOT_USERNAME = 'dz_app_bot';
   const BOT_BASE = `https://t.me/${BOT_USERNAME}`;
   const COMPLIANCE_URLS = Object.freeze({
@@ -114,6 +114,8 @@
       '.buyer-wordmark',
       '.native-catalog-kicker',
       '.nv-catalog-hub-kicker',
+      '.hero-slide-content',
+      '.nevo-control-banner-copy',
       '.nevo-ref-balance-copy',
       '.nevo-action-menu-eyebrow',
       '.nevo-action-menu-group',

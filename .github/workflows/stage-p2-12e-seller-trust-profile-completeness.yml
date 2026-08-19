@@ -44,7 +44,12 @@ jobs:
           node --check webapp/js/frontend-composition.js
 
       - name: P2.12E seller trust profile completeness
-        run: python scripts/stage_p2_12e_seller_trust_profile_completeness_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-12d-buyer-trust-product-decision" ]; then
+            python scripts/stage_p2_12e_seller_trust_profile_completeness_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_12e_seller_trust_profile_completeness_regression_check.py
+          fi
 
       - name: P2.12D buyer trust product decision
         run: GITHUB_BASE_REF= python scripts/stage_p2_12d_buyer_trust_product_decision_regression_check.py

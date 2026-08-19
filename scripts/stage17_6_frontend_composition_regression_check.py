@@ -32,14 +32,16 @@ for asset in ('dz-brand-runtime.js', 'dz-early-launch-tariffs.js', 'dz-payment-k
 require('window.NEVO_RUNTIME = Object.freeze' in runtime, 'runtime-stability.js must retain the proven NEVO_RUNTIME contract')
 
 # One explicit composition owner preserves all proven feature bundles.
+# Asset versions advance only when a later reviewed Stage intentionally changes
+# that asset; keeping the exact reviewed version here also protects cache busting.
 required_assets = (
     'stage16-2g-telegram-ui.css?v=16.2G.0',
     'stage16-2g-telegram-ui.js?v=16.2I.1',
-    'control-plane-runtime.js?v=16.1.0',
+    'control-plane-runtime.js?v=16.1.1',
     'seller-workspace-runtime.js?v=16.2.0',
     'seller-workspace-products.js?v=16.2I.1',
     'seller-workspace-profile.js?v=16.2I.1',
-    'seller-workspace-telegram.js?v=16.2F.0',
+    'seller-workspace-telegram.js?v=16.2F.1',
     'seller-workspace-polish.js?v=16.2I.1',
     'seller-navigation-stability.js?v=16.2F.0',
     'dz-brand-runtime.js',

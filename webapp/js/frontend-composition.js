@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D / P2.12E — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D / P2.12E / P2.13 — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -7,7 +7,7 @@
 
     const BUILD = '17.6.0';
     const DZ_RELEASE_COMPOSITION_BUILD = 'P2.10D.0';
-    const DZ_BRAND_BUILD = '16.DZ.0';
+    const DZ_BRAND_BUILD = '16.DZ.1';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
@@ -72,9 +72,9 @@
         if (!isMarketplace && !isSuperadmin) return;
         addScript(
             'script[data-nevo-control-plane-runtime]',
-            './js/control-plane-runtime.js?v=16.1.0',
+            './js/control-plane-runtime.js?v=16.1.1',
             'nevoControlPlaneRuntime',
-            '16.1.0',
+            '16.1.1',
             { async: true }
         );
     }
@@ -252,9 +252,9 @@
         if (!existingNative) {
             addScript(
                 'script[data-nevo-seller-telegram-runtime]',
-                './js/seller-workspace-telegram.js?v=16.2F.0',
+                './js/seller-workspace-telegram.js?v=16.2F.1',
                 'nevoSellerTelegramRuntime',
-                '16.2F.0',
+                '16.2F.1',
                 { async: false, load: loadSellerPolish, error: loadSellerNavigationStability }
             );
         } else if (window.NEVO_SELLER_TELEGRAM) {

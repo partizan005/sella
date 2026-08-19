@@ -1,0 +1,94 @@
+name: Stage P2.13 Launch Readiness Conversion
+
+on:
+  pull_request:
+    paths:
+      - 'bot/control_plane.py'
+      - 'webapp/js/control-plane-runtime.js'
+      - 'webapp/js/dz-brand-runtime.js'
+      - 'webapp/js/seller-workspace-telegram.js'
+      - 'webapp/js/frontend-composition.js'
+      - 'scripts/stage17_6_frontend_composition_regression_check.py'
+      - 'scripts/stage_p2_13_launch_readiness_conversion_regression_check.py'
+      - '.github/workflows/stage-p2-12e-seller-trust-profile-completeness.yml'
+      - '.github/workflows/stage-p2-13-launch-readiness-conversion.yml'
+      - 'STAGE_P2_13_LAUNCH_READINESS_CONVERSION_REPORT.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Python syntax
+        run: |
+          python -m py_compile bot/control_plane.py
+          python -m py_compile scripts/stage17_6_frontend_composition_regression_check.py
+          python -m py_compile scripts/stage_p2_13_launch_readiness_conversion_regression_check.py
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/control-plane-runtime.js
+          node --check webapp/js/dz-brand-runtime.js
+          node --check webapp/js/seller-workspace-telegram.js
+          node --check webapp/js/frontend-composition.js
+
+      - name: P2.13 launch readiness conversion
+        run: python scripts/stage_p2_13_launch_readiness_conversion_regression_check.py
+
+      - name: P2.12E seller trust profile completeness
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12e_seller_trust_profile_completeness_regression_check.py
+
+      - name: P2.12D buyer trust product decision
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12d_buyer_trust_product_decision_regression_check.py
+
+      - name: P2.12C merchandising collections
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12c_merchandising_collections_regression_check.py
+
+      - name: P2.12B category search conversion
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12b_category_search_conversion_regression_check.py
+
+      - name: P2.12A buyer discovery merchandising
+        run: GITHUB_BASE_REF= python scripts/stage_p2_12a_buyer_discovery_merchandising_regression_check.py
+
+      - name: P2.11 entitlement origin safety
+        run: GITHUB_BASE_REF= python scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+
+      - name: P2.8B approval handoff
+        run: GITHUB_BASE_REF= python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
+
+      - name: P2.10D release composition
+        run: python scripts/stage_p2_10d_release_composition_regression_check.py
+
+      - name: P2.10B subscription authority
+        run: python scripts/stage_p2_10b_subscription_authority_cleanup_regression_check.py
+
+      - name: P2.7 subscription lifecycle
+        run: python scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py
+
+      - name: Stage 17.6 frontend composition
+        run: python scripts/stage17_6_frontend_composition_regression_check.py
+
+      - name: Stage 17.7 Supabase hardening
+        run: python scripts/stage17_7_supabase_hardening_regression_check.py
+
+      - name: P2.5A bank-review regression
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py

@@ -4,14 +4,21 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2F.0';
+    const BUILD = '16.2F.1';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze([
-        { label: 'В сборке', status: '📦 В сборке', icon: 'box' },
-        { label: 'Готов к выдаче', status: '🏪 Готов к выдаче', icon: 'store' },
-        { label: 'Отправлен', status: '🚚 Отправлен', icon: 'truck' },
-        { label: 'Выполнен', status: '✔️ Выполнен', icon: 'check' }
+        { code: 'assembly', label: 'В сборке', status: '📦 В сборке', icon: 'box' },
+        { code: 'ready', label: 'Готов к выдаче', status: '🏪 Готов к выдаче', icon: 'store' },
+        { code: 'shipped', label: 'Отправлен', status: '🚚 Отправлен', icon: 'truck' },
+        { code: 'done', label: 'Выполнен', status: '✔️ Выполнен', icon: 'check' }
     ]);
+    const ALLOWED_NEXT_CODES = Object.freeze({
+        pending: Object.freeze(['assembly']),
+        assembly: Object.freeze(['ready', 'shipped']),
+        ready: Object.freeze(['done']),
+        shipped: Object.freeze(['done'])
+    });
+    const CANCELLED_STATUS = '❌ Отменён';
 
     let installed = false;
     let root = null;
@@ -112,6 +119,7 @@
             box: '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
             truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
             check: '<path d="m5 12 4 4L19 6"/>',
+            cancel: '<path d="M6 6l12 12M18 6 6 18"/>',
             chevron: '<path d="m9 6 6 6-6 6"/>'
         };
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -305,6 +313,21 @@
             .replace(/^❌\s*/u, '') || raw;
     }
 
+    function statusCode(value) {
+        const s = String(value || '').trim().toLowerCase();
+        if (s.includes('отмен') || s.includes('cancel')) return 'cancelled';
+        if (s.includes('выполн') || s.includes('done') || s.includes('completed')) return 'done';
+        if (s.includes('выдач') || s.includes('ready')) return 'ready';
+        if (s.includes('отправ') || s.includes('shipped')) return 'shipped';
+        if (s.includes('сбор') || s.includes('accepted') || s.includes('принят') || s.includes('assembly')) return 'assembly';
+        return 'pending';
+    }
+
+    function allowedStatusOptions(value) {
+        const allowed = ALLOWED_NEXT_CODES[statusCode(value)] || [];
+        return STATUS_OPTIONS.filter(option => allowed.includes(option.code));
+    }
+
     function statusTone(value) {
         const s = String(value || '').toLowerCase();
         if (s.includes('отмен') || s.includes('cancel')) return 'danger';
@@ -315,8 +338,8 @@
     }
 
     function terminalStatus(value) {
-        const s = String(value || '').toLowerCase();
-        return s.includes('отмен') || s.includes('cancel') || s.includes('выполн') || s.includes('done');
+        const code = statusCode(value);
+        return code === 'cancelled' || code === 'done';
     }
 
     function dateLabel(value) {
@@ -434,6 +457,59 @@
         setTimeout(() => { if (statusOverlay) statusOverlay.hidden = true; }, 180);
     }
 
+    async function transitionOrderStatus(order, status, button, refresh) {
+        if (!order || !order.id || !button) return false;
+        button.disabled = true;
+        try {
+            await post('/update-order-status', {
+                order_id: String(order.id),
+                status
+            }, 15000);
+            haptic('success');
+            closeStatusSheet();
+            if (typeof refresh === 'function') await refresh();
+            return true;
+        } catch (error) {
+            button.disabled = false;
+            haptic('error');
+            toast(error.message || 'Не удалось изменить статус');
+            return false;
+        }
+    }
+
+    function openCancelConfirmation(order, refresh) {
+        if (terminalStatus(order && order.status)) return;
+        const overlay = ensureStatusOverlay();
+        overlay.replaceChildren();
+        const sheet = el('section', 'sn-action-sheet');
+        sheet.setAttribute('role', 'alertdialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.appendChild(el('div', 'sn-action-handle'));
+        const title = el('div', 'sn-action-title');
+        title.append(
+            el('strong', '', 'Отменить заказ?'),
+            el('span', '', 'Заказ #' + clean(order.id, 60) + ' будет завершён. Остатки товаров восстановит сервер.')
+        );
+        sheet.appendChild(title);
+
+        const confirm = el('button', 'sn-action-cancel', 'Отменить заказ');
+        confirm.type = 'button';
+        confirm.style.color = 'var(--nv-danger, #ff3b30)';
+        confirm.addEventListener('click', () => transitionOrderStatus(order, CANCELLED_STATUS, confirm, refresh));
+        sheet.appendChild(confirm);
+
+        const back = el('button', 'sn-action-cancel', 'Назад');
+        back.type = 'button';
+        back.addEventListener('click', () => openStatusSheet(order, refresh));
+        sheet.appendChild(back);
+
+        overlay.appendChild(sheet);
+        overlay.hidden = false;
+        overlay.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => overlay.classList.add('is-open'));
+        haptic();
+    }
+
     function openStatusSheet(order, refresh) {
         if (terminalStatus(order && order.status)) return;
         const overlay = ensureStatusOverlay();
@@ -446,38 +522,27 @@
         title.append(el('strong', '', 'Статус заказа'), el('span', '', '#' + clean(order.id, 60)));
         sheet.appendChild(title);
         const group = el('div', 'sn-action-group');
-        STATUS_OPTIONS.forEach(option => {
+        allowedStatusOptions(order && order.status).forEach(option => {
             const button = el('button', 'sn-action-row');
             button.type = 'button';
             const tile = el('span', 'sn-action-icon');
             tile.appendChild(icon(option.icon));
             button.append(tile, el('span', 'sn-action-copy', option.label));
-            if (String(order.status || '') === option.status) {
-                const check = el('span', 'sn-action-check');
-                check.appendChild(icon('check'));
-                button.appendChild(check);
-            }
-            button.addEventListener('click', async () => {
-                if (String(order.status || '') === option.status) return closeStatusSheet();
-                button.disabled = true;
-                try {
-                    await post('/update-order-status', { order_id: String(order.id || ''), status: option.status }, 15000);
-                    haptic('success');
-                    closeStatusSheet();
-                    if (typeof refresh === 'function') await refresh();
-                } catch (error) {
-                    button.disabled = false;
-                    haptic('error');
-                    toast(error.message || 'Не удалось изменить статус');
-                }
-            });
+            button.addEventListener('click', () => transitionOrderStatus(order, option.status, button, refresh));
             group.appendChild(button);
         });
         sheet.appendChild(group);
-        const cancel = el('button', 'sn-action-cancel', 'Отмена');
-        cancel.type = 'button';
-        cancel.addEventListener('click', closeStatusSheet);
-        sheet.appendChild(cancel);
+
+        const cancelOrder = el('button', 'sn-action-cancel', 'Отменить заказ');
+        cancelOrder.type = 'button';
+        cancelOrder.style.color = 'var(--nv-danger, #ff3b30)';
+        cancelOrder.addEventListener('click', () => openCancelConfirmation(order, refresh));
+        sheet.appendChild(cancelOrder);
+
+        const close = el('button', 'sn-action-cancel', 'Закрыть');
+        close.type = 'button';
+        close.addEventListener('click', closeStatusSheet);
+        sheet.appendChild(close);
         overlay.appendChild(sheet);
         overlay.hidden = false;
         overlay.setAttribute('aria-hidden', 'false');
