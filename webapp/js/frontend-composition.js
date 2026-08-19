@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -18,6 +18,7 @@
     const DZ_SELLER_IDENTITY_BUILD = 'P2.10A.0';
     const DZ_CONTROL_PLANE_INTEGRITY_BUILD = 'P2.10C.0';
     const DZ_ENTITLEMENT_ORIGIN_BUILD = 'P2.11.0';
+    const DZ_BUYER_MERCHANDISING_BUILD = 'P2.12A.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -105,6 +106,23 @@
             'dzEntitlementOriginLoader',
             DZ_ENTITLEMENT_ORIGIN_BUILD,
             { async: true }
+        );
+    }
+
+    function loadDzBuyerMerchandising() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-buyer-merchandising-style]',
+            './css/dz-buyer-merchandising.css?v=' + encodeURIComponent(DZ_BUYER_MERCHANDISING_BUILD),
+            'dzBuyerMerchandisingStyle',
+            DZ_BUYER_MERCHANDISING_BUILD
+        );
+        addScript(
+            'script[data-dz-buyer-merchandising-runtime]',
+            './js/dz-buyer-merchandising.js?v=' + encodeURIComponent(DZ_BUYER_MERCHANDISING_BUILD),
+            'dzBuyerMerchandisingRuntime',
+            DZ_BUYER_MERCHANDISING_BUILD,
+            { async: false }
         );
     }
 
@@ -322,6 +340,7 @@
     loadControlPlane();
     loadDzTrialControlPlane();
     loadDzEntitlementOrigin();
+    loadDzBuyerMerchandising();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
@@ -334,4 +353,5 @@
     document.documentElement.dataset.dzFrontendComposition = BUILD;
     document.documentElement.dataset.dzReleaseComposition = DZ_RELEASE_COMPOSITION_BUILD;
     document.documentElement.dataset.dzEntitlementOrigin = DZ_ENTITLEMENT_ORIGIN_BUILD;
+    document.documentElement.dataset.dzBuyerMerchandising = DZ_BUYER_MERCHANDISING_BUILD;
 })();

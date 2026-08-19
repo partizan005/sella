@@ -44,6 +44,10 @@ from api import (
     supabase,
 )
 from audit_integrity import install as install_audit_integrity
+from buyer_merchandising import (
+    build_share_event_compatibility_middleware,
+    register_buyer_merchandising,
+)
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from readiness import register_api_readiness
@@ -85,6 +89,13 @@ register_seller_entitlement_origin(
     rate_limit_response=rate_limit_response,
     api_version=API_VERSION,
 )
+register_buyer_merchandising(
+    app,
+    supabase=supabase,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+    api_version=API_VERSION,
+)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
 register_seller_identity_integrity(
@@ -104,6 +115,7 @@ register_api_readiness(app, supabase=supabase, api_version=API_VERSION)
 TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
+    "/public/merchandising",
 })
 LEGACY_SUBSCRIPTION_CHECKOUT_PATHS = frozenset({
     "/subscription-invoice",
@@ -185,6 +197,13 @@ async def telegram_only_public_middleware(request, handler):
 # policy, while auth and validation remain inner fail-closed gates.
 app.middlewares.insert(1, web.middleware(request_observability_middleware))
 app.middlewares.append(telegram_only_public_middleware)
+app.middlewares.append(build_share_event_compatibility_middleware(
+    supabase=supabase,
+    parse_and_verify_init_data=parse_and_verify_init_data,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+    api_version=API_VERSION,
+))
 app.middlewares.append(product_size_validation_middleware)
 
 

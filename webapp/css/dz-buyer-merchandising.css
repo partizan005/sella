@@ -1,0 +1,151 @@
+/* Stage P2.12A — Telegram-native buyer merchandising. */
+.dz-merchandising-section {
+    margin-top: 4px;
+}
+
+.dz-merchandising-head {
+    align-items: flex-end;
+}
+
+.dz-merchandising-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dz-merch-card {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--surface, #fff);
+    color: var(--text, #111318);
+    text-align: left;
+    box-shadow: 0 1px 0 rgba(20, 24, 36, .05), 0 8px 24px rgba(20, 24, 36, .045);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transform: translateZ(0);
+}
+
+.dz-merch-card:active {
+    transform: scale(.985);
+}
+
+.dz-merch-card-media {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: var(--surface-muted, #f1f3f7);
+}
+
+.dz-merch-card-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dz-merch-card-placeholder {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    color: var(--text-secondary, #8b909c);
+}
+
+.dz-merch-card-placeholder svg {
+    width: 27px;
+    height: 27px;
+}
+
+.dz-merch-card-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 11px 12px;
+}
+
+.dz-merch-card-brand {
+    overflow: hidden;
+    color: var(--text-secondary, #7a7f8b);
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dz-merch-card-name {
+    display: -webkit-box;
+    min-height: 34px;
+    overflow: hidden;
+    color: var(--text, #14161c);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.22;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.dz-merch-card-price-row {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 2px;
+}
+
+.dz-merch-card-price {
+    color: var(--text, #14161c);
+    font-size: 15px;
+    font-weight: 820;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.dz-merch-card-old-price {
+    overflow: hidden;
+    color: var(--text-secondary, #9297a3);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+    text-decoration: line-through;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.theme-dark-premium .dz-merch-card,
+[data-nevo-theme="dark"] .dz-merch-card {
+    background: var(--surface, #1b1d24);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .045), 0 8px 24px rgba(0, 0, 0, .15);
+}
+
+@media (max-width: 360px) {
+    .dz-merchandising-grid {
+        gap: 9px;
+    }
+
+    .dz-merch-card-copy {
+        padding: 9px 9px 10px;
+    }
+
+    .dz-merch-card-name {
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dz-merch-card {
+        transition: none;
+    }
+
+    .dz-merch-card:active {
+        transform: none;
+    }
+}
