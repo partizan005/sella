@@ -1,0 +1,192 @@
+/* Stage P2.12D — Buyer Trust & Product Decision Layer. */
+.dz-buyer-trust-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 14px 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--border, #d9dde7) 82%, transparent);
+    border-radius: 18px;
+    background: var(--surface, #fff);
+    box-shadow: 0 8px 26px rgba(24, 31, 47, .045);
+}
+
+.dz-trust-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 15px 11px;
+}
+
+.dz-trust-head > span:last-child {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dz-trust-head strong {
+    color: var(--text, #14161c);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.dz-trust-head small {
+    color: var(--text-secondary, #858b98);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.dz-trust-row-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    place-items: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent, #5b61dc) 11%, transparent);
+    color: var(--accent, #5b61dc);
+}
+
+.dz-trust-row-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.dz-trust-head-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-radius: 11px;
+}
+
+.dz-trust-row {
+    appearance: none;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+    margin: 0;
+    padding: 11px 15px;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--border, #d9dde7) 72%, transparent);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button.dz-trust-row {
+    cursor: pointer;
+}
+
+button.dz-trust-row:active {
+    background: color-mix(in srgb, var(--accent, #5b61dc) 5%, transparent);
+}
+
+.dz-trust-row-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dz-trust-row-copy strong {
+    overflow: hidden;
+    color: var(--text, #14161c);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dz-trust-row-copy small {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-secondary, #858b98);
+    font-size: 11.5px;
+    font-weight: 560;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.dz-trust-row-arrow {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    color: var(--text-secondary, #a0a5b1);
+}
+
+.dz-trust-order-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 15px 13px;
+    border-top: 1px solid color-mix(in srgb, var(--border, #d9dde7) 72%, transparent);
+    color: var(--text-secondary, #858b98);
+    font-size: 11px;
+    font-weight: 560;
+    line-height: 1.4;
+}
+
+.dz-trust-order-note svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin-top: 1px;
+    color: var(--accent, #5b61dc);
+}
+
+.dz-trust-policy-fallback {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent, #5b61dc) 7%, var(--surface-muted, #f3f4f8));
+    color: var(--text-secondary, #7f8591);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.dz-trust-policy-fallback svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin-top: 1px;
+    color: var(--accent, #5b61dc);
+}
+
+body.theme-dark-premium .dz-buyer-trust-panel,
+[data-nevo-theme="dark"] .dz-buyer-trust-panel {
+    background: var(--surface, #1b1d24);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .16);
+}
+
+@media (max-width: 360px) {
+    .dz-trust-head,
+    .dz-trust-row,
+    .dz-trust-order-note {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .dz-trust-row-copy small {
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.dz-trust-row {
+        scroll-behavior: auto;
+    }
+}
