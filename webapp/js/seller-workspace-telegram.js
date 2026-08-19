@@ -7,7 +7,8 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2F.2';
+    const BUILD = '16.2F.1';
+    const P2_15B_BUILD = 'P2.15B.0';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze([
         { code: 'assembly', label: 'В сборке', status: '📦 В сборке', icon: 'box' },
@@ -150,8 +151,8 @@
         if (document.querySelector('link[data-nevo-seller-telegram-native]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = './css/seller-workspace-telegram.css?v=' + encodeURIComponent(BUILD);
-        link.dataset.nevoSellerTelegramNative = BUILD;
+        link.href = './css/seller-workspace-telegram.css?v=' + encodeURIComponent(P2_15B_BUILD);
+        link.dataset.nevoSellerTelegramNative = P2_15B_BUILD;
         document.head.appendChild(link);
     }
 
@@ -870,6 +871,7 @@
         addStyle();
         root.classList.add('nevo-seller-telegram-native');
         root.dataset.sellerTelegramNativeBuild = BUILD;
+        root.dataset.dzSellerOrderFulfillment = P2_15B_BUILD;
         ensureHome();
         installNavigation();
         new MutationObserver(syncVisibility).observe(root, {
@@ -881,6 +883,7 @@
         deepLink();
         window.NEVO_SELLER_TELEGRAM = Object.freeze({
             build: BUILD,
+            fulfillmentBuild: P2_15B_BUILD,
             open: openView,
             refresh: () => openView(activeView)
         });
