@@ -1,18 +1,28 @@
 /* Stage 16.2F — Telegram-native Seller Workspace convergence.
  * Presentation/routing only. Seller authority remains on trusted backend APIs.
- * P2.15B exposes existing authorized fulfillment fields in seller order cards
- * without adding a second order mutation path or changing backend authority.
+ * P2.15B exposes existing authorized fulfillment fields in seller order cards,
+ * adds local status filtering and a clear fulfillment hierarchy without adding
+ * a second order mutation path or changing backend authority.
  */
 (function () {
     'use strict';
 
-    const BUILD = '16.2F.1';
+    const BUILD = '16.2F.2';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze([
         { code: 'assembly', label: 'В сборке', status: '📦 В сборке', icon: 'box' },
         { code: 'ready', label: 'Готов к выдаче', status: '🏪 Готов к выдаче', icon: 'store' },
         { code: 'shipped', label: 'Отправлен', status: '🚚 Отправлен', icon: 'truck' },
         { code: 'done', label: 'Выполнен', status: '✔️ Выполнен', icon: 'check' }
+    ]);
+    const ORDER_FILTERS = Object.freeze([
+        { code: 'all', label: 'Все' },
+        { code: 'pending', label: 'Новые' },
+        { code: 'assembly', label: 'В сборке' },
+        { code: 'ready', label: 'К выдаче' },
+        { code: 'shipped', label: 'Отправлены' },
+        { code: 'done', label: 'Выполнены' },
+        { code: 'cancelled', label: 'Отменены' }
     ]);
     const ALLOWED_NEXT_CODES = Object.freeze({
         pending: Object.freeze(['assembly']),
@@ -28,6 +38,7 @@
     let statusOverlay = null;
     let previousOpenSellerLink = null;
     let activeView = 'dashboard';
+    let activeOrderFilter = 'all';
     let renderToken = 0;
 
     function initData() {
@@ -118,6 +129,10 @@
             profile: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>',
             store: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>',
             share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v8h14v-8"/>',
+            user: '<circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+            phone: '<path d="M7 3h3l1.5 4-2 1.5a14 14 0 0 0 6 6L17 12.5l4 1.5v3a3 3 0 0 1-3 3C10.3 20 4 13.7 4 6a3 3 0 0 1 3-3Z"/>',
+            pin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+            card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4"/>',
             box: '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
             truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
             check: '<path d="m5 12 4 4L19 6"/>',
@@ -379,8 +394,45 @@
     function dateLabel(value) {
         if (!value) return '';
         const date = new Date(value);
-        if (Number.isNaN(date.getTime())) return clean(value, 20).slice(0, 10);
-        return date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
+        if (Number.isNaN(date.getTime())) return clean(value, 24).slice(0, 16);
+        return date.toLocaleString('ru-RU', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    function matchesOrderFilter(order, code) {
+        return code === 'all' || statusCode(order && order.status) === code;
+    }
+
+    function orderFilters(orders, onSelect) {
+        const host = el('nav', 'sn-order-filters');
+        host.setAttribute('aria-label', 'Фильтр заказов по статусу');
+        ORDER_FILTERS.forEach(filter => {
+            const count = orders.filter(order => matchesOrderFilter(order, filter.code)).length;
+            const button = el('button', 'sn-order-filter');
+            button.type = 'button';
+            button.dataset.orderFilter = filter.code;
+            button.setAttribute('aria-pressed', filter.code === activeOrderFilter ? 'true' : 'false');
+            if (filter.code === activeOrderFilter) button.classList.add('is-active');
+            button.append(el('span', 'sn-order-filter-label', filter.label), el('span', 'sn-order-filter-count', String(count)));
+            button.addEventListener('click', () => {
+                if (activeOrderFilter === filter.code) return;
+                activeOrderFilter = filter.code;
+                host.querySelectorAll('.sn-order-filter').forEach(node => {
+                    const active = node.dataset.orderFilter === activeOrderFilter;
+                    node.classList.toggle('is-active', active);
+                    node.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+                haptic();
+                if (typeof onSelect === 'function') onSelect();
+            });
+            host.appendChild(button);
+        });
+        return host;
     }
 
     function orderItem(item) {
@@ -402,6 +454,20 @@
         copy.appendChild(el('small', '', `${qty} шт.`));
         const price = el('div', 'sn-order-item-price', money((Number(item && item.price) || 0) * qty));
         row.append(media, copy, price);
+        return row;
+    }
+
+    function fulfillmentLine(iconName, value, options) {
+        const row = el('div', 'sn-fulfillment-line');
+        const glyph = el('span', 'sn-fulfillment-icon');
+        glyph.appendChild(icon(iconName));
+        const text = clean(value, options && options.max ? options.max : 240) || 'Не указано';
+        let copy;
+        if (options && options.href) {
+            copy = el('a', 'sn-fulfillment-value', text);
+            copy.href = options.href;
+        } else copy = el('span', 'sn-fulfillment-value', text);
+        row.append(glyph, copy);
         return row;
     }
 
@@ -427,8 +493,8 @@
     function orderCard(order, refresh) {
         const card = el('article', 'sn-order-card');
         const head = el('header', 'sn-order-card-head');
-        const copy = el('div');
-        copy.append(el('strong', '', '#' + clean(order.id, 60)), el('span', '', dateLabel(order.created_at)));
+        const copy = el('div', 'sn-order-title');
+        copy.append(el('strong', '', 'Заказ #' + clean(order.id, 60)), el('span', '', dateLabel(order.created_at)));
         head.append(copy, el('span', `sn-status-badge is-${statusTone(order.status)}`, statusLabel(order.status)));
         card.appendChild(head);
 
@@ -438,23 +504,33 @@
         else items.appendChild(state('Состав заказа не указан', ''));
         card.appendChild(items);
 
-        const details = el('div', 'sn-order-details');
+        const fulfillment = el('div', 'sn-fulfillment');
         const buyer = clean(order.buyer_name, 100);
-        if (buyer) details.appendChild(detailRow('Покупатель', buyer));
+        if (buyer) fulfillment.appendChild(fulfillmentLine('user', buyer, { max: 100 }));
 
         const phone = clean(order.buyer_phone, 30);
-        if (phone) details.appendChild(detailRow('Телефон', phone));
+        if (phone) {
+            const dial = phone.replace(/[^\d+]/g, '');
+            fulfillment.appendChild(fulfillmentLine('phone', phone, { max: 30, href: dial ? `tel:${dial}` : '' }));
+        }
 
-        details.appendChild(detailRow('Получение', deliveryLabel(order.delivery_method)));
+        const deliveryKey = clean(order.delivery_method, 40).toLowerCase();
+        fulfillment.appendChild(fulfillmentLine(deliveryKey === 'pickup' ? 'store' : 'truck', deliveryLabel(order.delivery_method), { max: 100 }));
 
         const address = clean(order.buyer_address, 240);
-        if (address) details.appendChild(detailRow('Адрес / пункт', address));
+        if (address) fulfillment.appendChild(fulfillmentLine('pin', address, { max: 240 }));
 
-        details.appendChild(detailRow('Способ оплаты', paymentLabel(order.payment_method)));
+        fulfillment.appendChild(fulfillmentLine('card', `Оплата: ${paymentLabel(order.payment_method)}`, { max: 120 }));
+        card.appendChild(fulfillment);
 
         const nextStep = nextFulfillmentStep(order);
-        if (nextStep) details.appendChild(detailRow('Дальше', nextStep));
+        if (nextStep) {
+            const next = el('div', 'sn-next-step');
+            next.append(el('span', '', 'Дальше'), el('strong', '', nextStep));
+            card.appendChild(next);
+        }
 
+        const details = el('div', 'sn-order-details');
         details.appendChild(statusRow(order, refresh));
         const total = el('div', 'sn-detail-row sn-order-total');
         total.append(el('strong', '', 'Итого'), el('strong', '', money(order.total)));
@@ -467,20 +543,32 @@
         const panel = root.querySelector('[data-seller-workspace-panel="orders"]');
         if (!panel) return;
         const token = ++renderToken;
-        panel.replaceChildren(pageHead('Заказы', 'Контакт, получение и следующий шаг по каждому заказу.'));
+        panel.replaceChildren(pageHead('Заказы', ''));
         const list = el('div', 'sn-orders-list');
         list.appendChild(state('Загрузка заказов…', 'Получаем данные магазина.'));
         panel.appendChild(list);
         try {
             const orders = await fetchOrders();
             if (token !== renderToken || activeView !== 'orders') return;
-            list.replaceChildren();
+            list.remove();
             if (!orders.length) {
-                list.appendChild(state('Заказов пока нет', 'Новые заказы появятся здесь автоматически.'));
+                panel.appendChild(state('Заказов пока нет', 'Новые заказы появятся здесь автоматически.'));
                 return;
             }
+            const filteredList = el('div', 'sn-orders-list');
             const refresh = () => renderOrders();
-            orders.forEach(order => list.appendChild(orderCard(order, refresh)));
+            const paint = () => {
+                filteredList.replaceChildren();
+                const rows = orders.filter(order => matchesOrderFilter(order, activeOrderFilter));
+                if (!rows.length) {
+                    filteredList.appendChild(state('Здесь пока пусто', 'Заказов с таким статусом сейчас нет.'));
+                    return;
+                }
+                rows.forEach(order => filteredList.appendChild(orderCard(order, refresh)));
+            };
+            const filters = orderFilters(orders, paint);
+            panel.append(filters, filteredList);
+            paint();
         } catch (error) {
             if (token === renderToken) list.replaceChildren(state('Не удалось загрузить заказы', error.message || 'Попробуйте ещё раз.'));
         }
