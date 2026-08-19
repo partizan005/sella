@@ -43,7 +43,7 @@ if base_ref:
     require(not any(path.startswith("bot/") for path in changed), "P2.15B must not change backend/bot code")
     css_changes = {path for path in changed if path.startswith("webapp/css/")}
     require(css_changes == {style_path}, f"P2.15B must keep one existing CSS owner: {sorted(css_changes)}")
-    require("webapp/js/frontend-composition.js" not in changed, "P2.15B must not add a new frontend loader")
+    require("webapp/js/frontend-composition.js" not in changed, "P2.15B must not add or change the frontend composition owner")
 
 # The existing trusted seller endpoint already exposes the fulfillment fields.
 for marker in (
@@ -56,9 +56,21 @@ for marker in (
 ):
     require(marker in api, f"trusted seller-order invariant missing: {marker}")
 
+# Preserve the established seller runtime compatibility build for inherited
+# Stage contracts, while P2.15B owns a separate stage marker for its CSS and
+# diagnostics. This avoids rewriting old composition authority for a child UI stage.
+for marker in (
+    "const BUILD = '16.2F.1';",
+    "const P2_15B_BUILD = 'P2.15B.0';",
+    "encodeURIComponent(P2_15B_BUILD)",
+    "link.dataset.nevoSellerTelegramNative = P2_15B_BUILD;",
+    "root.dataset.dzSellerOrderFulfillment = P2_15B_BUILD;",
+    "fulfillmentBuild: P2_15B_BUILD",
+):
+    require(marker in seller, f"P2.15B build compatibility invariant missing: {marker}")
+
 # Seller UI surfaces authorized fulfillment data and keeps filtering local.
 for marker in (
-    "const BUILD = '16.2F.2';",
     "const ORDER_FILTERS = Object.freeze([",
     "let activeOrderFilter = 'all';",
     "function deliveryLabel(value)",
