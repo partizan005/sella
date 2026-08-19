@@ -1,0 +1,69 @@
+{
+  "stage": "P2.16A.0",
+  "principle": "one-component-one-visual-owner",
+  "foundation": {
+    "canonical_tokens": "webapp/css/tokens.css",
+    "native_primitives": "webapp/css/nevo-native-core.css",
+    "legacy_compatibility": [
+      "webapp/css/marketplace.css",
+      "webapp/css/nevo-reference-final.css"
+    ]
+  },
+  "components": {
+    "home_search": {
+      "owner": "webapp/css/nevo-native-home-search.css",
+      "status": "canonical"
+    },
+    "catalog_product": {
+      "owner": "webapp/css/nevo-native-catalog-product.css",
+      "status": "canonical-owner-pending-P2.16B-P2.16D-redesign"
+    },
+    "cart_checkout": {
+      "owner": "webapp/css/nevo-native-cart-checkout.css",
+      "status": "canonical-owner-pending-P2.16C-refinement"
+    },
+    "theme_appearance": {
+      "owner": "webapp/css/theme-appearance.css",
+      "status": "canonical"
+    },
+    "seller_orders": {
+      "owner": "webapp/css/seller-workspace-telegram.css",
+      "status": "canonical",
+      "guard_selectors": [
+        ".sn-order-card",
+        ".sn-status-badge",
+        ".sn-order-details",
+        ".sn-order-item"
+      ],
+      "forbidden_owners": [
+        "webapp/css/stage16-2g-telegram-ui.css",
+        "webapp/css/seller-workspace-polish.css"
+      ]
+    },
+    "buyer_orders": {
+      "owner": "webapp/css/stage16-2g-telegram-ui.css",
+      "status": "current-owner"
+    },
+    "seller_admin": {
+      "owner": "webapp/css/nevo-native-admin.css",
+      "status": "legacy-heavy-gradual-retirement"
+    },
+    "superadmin": {
+      "owner": "webapp/css/nevo-native-superadmin.css",
+      "status": "current-owner-Control-Plane-expansion-P2.17"
+    },
+    "buyer_reference_profile_navigation": {
+      "owner": "webapp/css/nevo-reference-final.css",
+      "status": "approved-reference-compatibility-owner"
+    }
+  },
+  "rules": [
+    "new components consume --dz-* directly or a component alias mapped to --dz-*",
+    "legacy --nv-* remains a compatibility namespace during migration",
+    "do not add a new terminal override stylesheet to fix an owned component",
+    "retire duplicate selectors from the old owner when ownership moves",
+    "semantic green red orange are state colors, not decorative commerce colors",
+    "ordinary cards have no shadow by default; floating sheets may use the floating shadow token",
+    "interactive controls target at least 44px unless a reviewed compact exception exists"
+  ]
+}

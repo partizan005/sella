@@ -1,9 +1,54 @@
-/* Phase 3B.4B.16 — shared product tokens */
+/* P2.16A — DZ UI Foundation.
+ * Canonical design-token authority for buyer, seller, admin and Control Plane.
+ * Component CSS may expose local aliases, but shared visual values originate here.
+ */
 
 :root {
-    --font-ui: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-display: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    /* DZ canonical typography. */
+    --dz-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+    --dz-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
 
+    /* DZ canonical geometry and rhythm. */
+    --dz-radius-xs: 8px;
+    --dz-radius-sm: 10px;
+    --dz-radius-md: 12px;
+    --dz-radius-lg: 14px;
+    --dz-radius-pill: 999px;
+    --dz-space-1: 4px;
+    --dz-space-2: 8px;
+    --dz-space-3: 12px;
+    --dz-space-4: 16px;
+    --dz-space-5: 20px;
+    --dz-space-6: 24px;
+    --dz-page-inline: 12px;
+    --dz-section-gap: 18px;
+    --dz-row-height: 52px;
+    --dz-touch-target: 44px;
+    --dz-motion-fast: 160ms;
+    --dz-motion-normal: 240ms;
+    --dz-shadow-card: none;
+    --dz-shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.12);
+
+    /* Root compatibility aliases. Theme-scoped aliases below repeat the shared
+       contract so body-level legacy declarations cannot retake authority. */
+    --nv-font: var(--dz-font-ui) !important;
+    --nv-radius-xs: var(--dz-radius-xs) !important;
+    --nv-radius-sm: var(--dz-radius-sm) !important;
+    --nv-radius-md: var(--dz-radius-md) !important;
+    --nv-radius-lg: var(--dz-radius-lg) !important;
+    --nv-radius-pill: var(--dz-radius-pill) !important;
+    --nv-page-inline: var(--dz-page-inline) !important;
+    --nv-section-gap: var(--dz-section-gap) !important;
+    --nv-row-height: var(--dz-row-height) !important;
+    --nv-motion-fast: var(--dz-motion-fast) !important;
+    --nv-motion-normal: var(--dz-motion-normal) !important;
+    --nv-shadow-card: var(--dz-shadow-card) !important;
+    --nv-shadow-floating: var(--dz-shadow-floating) !important;
+
+    /* Legacy typography/spacing names remain as compatibility aliases while
+       older component owners are retired Stage-by-Stage. */
+    --font-ui: var(--dz-font-ui);
+    --font-display: var(--dz-font-display);
     --font-size-2xs: 9px;
     --font-size-xs: 10px;
     --font-size-sm: 12px;
@@ -11,13 +56,13 @@
     --font-size-lg: 18px;
     --font-size-xl: 22px;
     --font-size-2xl: 28px;
-
     --font-weight-regular: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
     --font-weight-extrabold: 800;
 
+    /* Frozen legacy palette. Do not use for new DZ components. */
     --brand-navy-950: #101321;
     --brand-navy-900: #1C1F33;
     --brand-navy-800: #252A44;
@@ -25,7 +70,6 @@
     --brand-indigo-600: #5B5CE2;
     --brand-indigo-500: #6C63FF;
     --brand-indigo-300: #A9A4FF;
-
     --neutral-0: #FFFFFF;
     --neutral-25: #FBFCFE;
     --neutral-50: #F7F8FC;
@@ -35,7 +79,6 @@
     --neutral-500: #7A8193;
     --neutral-700: #575D6E;
     --neutral-900: #1C1F33;
-
     --status-success: #2E8B68;
     --status-success-soft: #EAF7F0;
     --status-info: #2F6BDF;
@@ -52,7 +95,6 @@
     --radius-xl: 24px;
     --radius-2xl: 28px;
     --radius-pill: 999px;
-
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -60,16 +102,13 @@
     --space-5: 20px;
     --space-6: 24px;
     --space-8: 32px;
-
     --control-height-sm: 36px;
     --control-height-md: 44px;
     --control-height-lg: 52px;
-
     --shadow-xs: 0 4px 12px rgba(28,31,51,.035);
     --shadow-sm: 0 8px 24px rgba(28,31,51,.05);
     --shadow-md: 0 12px 32px rgba(28,31,51,.08);
     --shadow-lg: 0 18px 44px rgba(20,24,45,.16);
-
     --glass-light-bg: rgba(255,255,255,.48);
     --glass-light-border: rgba(255,255,255,.58);
     --glass-light-highlight: rgba(255,255,255,.78);
@@ -77,7 +116,6 @@
     --glass-dark-border: rgba(255,255,255,.08);
     --glass-blur: 40px;
 
-    /* Compatibility with existing buyer styles */
     --nevo-navy-950: var(--brand-navy-950);
     --nevo-navy-900: var(--brand-navy-900);
     --nevo-navy-800: var(--brand-navy-800);
@@ -91,6 +129,118 @@
     --nevo-success: var(--status-success);
     --nevo-warning: var(--status-warning);
     --nevo-danger: var(--status-danger);
+}
+
+/* Telegram-first light palette. Fallbacks match the already-approved native UI. */
+:root,
+html[data-nevo-theme="light"],
+body.theme-neutral,
+body.admin-theme-light,
+body.superadmin-theme-light {
+    --dz-bg: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --dz-surface: var(--tg-theme-bg-color, #ffffff);
+    --dz-surface-soft: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --dz-surface-strong: #e9e9ee;
+    --dz-text: var(--tg-theme-text-color, #111111);
+    --dz-text-secondary: var(--tg-theme-hint-color, #8e8e93);
+    --dz-border: rgba(60, 60, 67, 0.16);
+    --dz-separator: rgba(60, 60, 67, 0.20);
+    --dz-accent: var(--tg-theme-button-color, #007aff);
+    --dz-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --dz-accent-soft: rgba(0, 122, 255, 0.10);
+    --dz-positive: #34c759;
+    --dz-positive-soft: rgba(52, 199, 89, 0.12);
+    --dz-danger: #ff3b30;
+    --dz-favorite: #ff2d55;
+    --dz-favorite-soft: rgba(255, 45, 85, 0.12);
+    --dz-warning: #ff9500;
+
+    --nv-font: var(--dz-font-ui) !important;
+    --nv-radius-xs: var(--dz-radius-xs) !important;
+    --nv-radius-sm: var(--dz-radius-sm) !important;
+    --nv-radius-md: var(--dz-radius-md) !important;
+    --nv-radius-lg: var(--dz-radius-lg) !important;
+    --nv-radius-pill: var(--dz-radius-pill) !important;
+    --nv-page-inline: var(--dz-page-inline) !important;
+    --nv-section-gap: var(--dz-section-gap) !important;
+    --nv-row-height: var(--dz-row-height) !important;
+    --nv-motion-fast: var(--dz-motion-fast) !important;
+    --nv-motion-normal: var(--dz-motion-normal) !important;
+    --nv-shadow-card: var(--dz-shadow-card) !important;
+    --nv-shadow-floating: var(--dz-shadow-floating) !important;
+    --nv-bg: var(--dz-bg) !important;
+    --nv-surface: var(--dz-surface) !important;
+    --nv-surface-soft: var(--dz-surface-soft) !important;
+    --nv-surface-strong: var(--dz-surface-strong) !important;
+    --nv-text: var(--dz-text) !important;
+    --nv-text-secondary: var(--dz-text-secondary) !important;
+    --nv-border: var(--dz-border) !important;
+    --nv-separator: var(--dz-separator) !important;
+    --nv-accent: var(--dz-accent) !important;
+    --nv-accent-text: var(--dz-accent-text) !important;
+    --nv-accent-soft: var(--dz-accent-soft) !important;
+    --nv-positive: var(--dz-positive) !important;
+    --nv-positive-soft: var(--dz-positive-soft) !important;
+    --nv-danger: var(--dz-danger) !important;
+    --nv-favorite: var(--dz-favorite) !important;
+    --nv-favorite-soft: var(--dz-favorite-soft) !important;
+    --nv-warning: var(--dz-warning) !important;
+}
+
+/* Telegram/iOS dark palette. */
+html[data-nevo-theme="dark"],
+body.theme-dark-premium,
+body.admin-theme-dark,
+body.superadmin-theme-dark {
+    --dz-bg: #18181a;
+    --dz-surface: var(--tg-theme-bg-color, #1c1c1e);
+    --dz-surface-soft: #2c2c2e;
+    --dz-surface-strong: #3a3a3c;
+    --dz-text: var(--tg-theme-text-color, #ffffff);
+    --dz-text-secondary: var(--tg-theme-hint-color, #98989d);
+    --dz-border: rgba(84, 84, 88, 0.48);
+    --dz-separator: rgba(84, 84, 88, 0.60);
+    --dz-accent: var(--tg-theme-button-color, #0a84ff);
+    --dz-accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --dz-accent-soft: rgba(10, 132, 255, 0.16);
+    --dz-positive: #30d158;
+    --dz-positive-soft: rgba(48, 209, 88, 0.16);
+    --dz-danger: #ff453a;
+    --dz-favorite: #ff375f;
+    --dz-favorite-soft: rgba(255, 55, 95, 0.16);
+    --dz-warning: #ff9f0a;
+    --dz-shadow-floating: 0 10px 34px rgba(0, 0, 0, 0.34);
+
+    --nv-font: var(--dz-font-ui) !important;
+    --nv-radius-xs: var(--dz-radius-xs) !important;
+    --nv-radius-sm: var(--dz-radius-sm) !important;
+    --nv-radius-md: var(--dz-radius-md) !important;
+    --nv-radius-lg: var(--dz-radius-lg) !important;
+    --nv-radius-pill: var(--dz-radius-pill) !important;
+    --nv-page-inline: var(--dz-page-inline) !important;
+    --nv-section-gap: var(--dz-section-gap) !important;
+    --nv-row-height: var(--dz-row-height) !important;
+    --nv-motion-fast: var(--dz-motion-fast) !important;
+    --nv-motion-normal: var(--dz-motion-normal) !important;
+    --nv-shadow-card: var(--dz-shadow-card) !important;
+    --nv-shadow-floating: var(--dz-shadow-floating) !important;
+    --nv-bg: var(--dz-bg) !important;
+    --nv-surface: var(--dz-surface) !important;
+    --nv-surface-soft: var(--dz-surface-soft) !important;
+    --nv-surface-strong: var(--dz-surface-strong) !important;
+    --nv-text: var(--dz-text) !important;
+    --nv-text-secondary: var(--dz-text-secondary) !important;
+    --nv-border: var(--dz-border) !important;
+    --nv-separator: var(--dz-separator) !important;
+    --nv-accent: var(--dz-accent) !important;
+    --nv-accent-text: var(--dz-accent-text) !important;
+    --nv-accent-soft: var(--dz-accent-soft) !important;
+    --nv-positive: var(--dz-positive) !important;
+    --nv-positive-soft: var(--dz-positive-soft) !important;
+    --nv-danger: var(--dz-danger) !important;
+    --nv-favorite: var(--dz-favorite) !important;
+    --nv-favorite-soft: var(--dz-favorite-soft) !important;
+    --nv-warning: var(--dz-warning) !important;
 }
 
 html,
