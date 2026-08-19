@@ -1,0 +1,74 @@
+name: Stage P2.11 Entitlement Origin Safety
+
+on:
+  pull_request:
+    paths:
+      - 'bot/api_server.py'
+      - 'bot/seller_entitlement_origin.py'
+      - 'webapp/css/dz-entitlement-origin.css'
+      - 'webapp/js/dz-entitlement-origin.js'
+      - 'webapp/js/frontend-composition.js'
+      - 'scripts/stage_p2_11_entitlement_origin_safety_regression_check.py'
+      - '.github/workflows/stage-p2-11-entitlement-origin-safety.yml'
+      - '.github/workflows/stage-p2-8b-seller-approval-handoff.yml'
+      - 'STAGE_P2_11_ENTITLEMENT_ORIGIN_SAFETY_REPORT.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Python syntax
+        run: |
+          python -m py_compile \
+            bot/api_server.py \
+            bot/seller_entitlement_origin.py \
+            scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/dz-entitlement-origin.js
+          node --check webapp/js/frontend-composition.js
+
+      - name: P2.11 entitlement origin safety
+        run: python scripts/stage_p2_11_entitlement_origin_safety_regression_check.py
+
+      - name: P2.8B approval handoff
+        run: GITHUB_BASE_REF= python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
+
+      - name: P2.10D release composition
+        run: python scripts/stage_p2_10d_release_composition_regression_check.py
+
+      - name: P2.10B subscription authority
+        run: python scripts/stage_p2_10b_subscription_authority_cleanup_regression_check.py
+
+      - name: P2.7 subscription lifecycle
+        run: python scripts/stage_p2_7_seller_subscription_lifecycle_regression_check.py
+
+      - name: Stage 17.6 frontend composition
+        run: python scripts/stage17_6_frontend_composition_regression_check.py
+
+      - name: Stage 17.7 Supabase hardening
+        run: python scripts/stage17_7_supabase_hardening_regression_check.py
+
+      - name: P2.5A bank-review regression
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py

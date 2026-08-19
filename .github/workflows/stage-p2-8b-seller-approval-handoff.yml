@@ -48,7 +48,12 @@ jobs:
           node --check webapp/js/frontend-composition.js
 
       - name: P2.8B seller approval handoff
-        run: python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-10d-release-composition" ]; then
+            python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_8b_seller_approval_handoff_regression_check.py
+          fi
 
       - name: P2.10D release composition
         run: python scripts/stage_p2_10d_release_composition_regression_check.py

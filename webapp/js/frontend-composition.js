@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -17,6 +17,7 @@
     const DZ_BUYER_CHECKOUT_HANDOFF_BUILD = 'P2.9A.1';
     const DZ_SELLER_IDENTITY_BUILD = 'P2.10A.0';
     const DZ_CONTROL_PLANE_INTEGRITY_BUILD = 'P2.10C.0';
+    const DZ_ENTITLEMENT_ORIGIN_BUILD = 'P2.11.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -86,6 +87,23 @@
             './js/dz-trial-control-plane.js?v=' + encodeURIComponent(DZ_TRIAL_CONTROL_BUILD),
             'dzTrialControlPlaneLoader',
             DZ_TRIAL_CONTROL_BUILD,
+            { async: true }
+        );
+    }
+
+    function loadDzEntitlementOrigin() {
+        if (!isSuperadmin) return;
+        addStyle(
+            'link[data-dz-entitlement-origin-style]',
+            './css/dz-entitlement-origin.css?v=' + encodeURIComponent(DZ_ENTITLEMENT_ORIGIN_BUILD),
+            'dzEntitlementOriginStyle',
+            DZ_ENTITLEMENT_ORIGIN_BUILD
+        );
+        addScript(
+            'script[data-dz-entitlement-origin-loader]',
+            './js/dz-entitlement-origin.js?v=' + encodeURIComponent(DZ_ENTITLEMENT_ORIGIN_BUILD),
+            'dzEntitlementOriginLoader',
+            DZ_ENTITLEMENT_ORIGIN_BUILD,
             { async: true }
         );
     }
@@ -303,6 +321,7 @@
     loadStage16_2g();
     loadControlPlane();
     loadDzTrialControlPlane();
+    loadDzEntitlementOrigin();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
@@ -314,4 +333,5 @@
     loadDzStage16_5();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
     document.documentElement.dataset.dzReleaseComposition = DZ_RELEASE_COMPOSITION_BUILD;
+    document.documentElement.dataset.dzEntitlementOrigin = DZ_ENTITLEMENT_ORIGIN_BUILD;
 })();
