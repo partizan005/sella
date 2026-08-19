@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -20,6 +20,7 @@
     const DZ_ENTITLEMENT_ORIGIN_BUILD = 'P2.11.0';
     const DZ_BUYER_MERCHANDISING_BUILD = 'P2.12A.0';
     const DZ_CATEGORY_SEARCH_CONVERSION_BUILD = 'P2.12B.0';
+    const DZ_MERCHANDISING_COLLECTIONS_BUILD = 'P2.12C.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -142,6 +143,39 @@
             DZ_CATEGORY_SEARCH_CONVERSION_BUILD,
             { async: false }
         );
+    }
+
+    function loadDzMerchandisingCollections() {
+        if (isMarketplace) {
+            addStyle(
+                'link[data-dz-merchandising-collections-style]',
+                './css/dz-merchandising-collections.css?v=' + encodeURIComponent(DZ_MERCHANDISING_COLLECTIONS_BUILD),
+                'dzMerchandisingCollectionsStyle',
+                DZ_MERCHANDISING_COLLECTIONS_BUILD
+            );
+            addScript(
+                'script[data-dz-merchandising-collections-runtime]',
+                './js/dz-merchandising-collections.js?v=' + encodeURIComponent(DZ_MERCHANDISING_COLLECTIONS_BUILD),
+                'dzMerchandisingCollectionsRuntime',
+                DZ_MERCHANDISING_COLLECTIONS_BUILD,
+                { async: false }
+            );
+        }
+        if (isSuperadmin) {
+            addStyle(
+                'link[data-dz-merchandising-control-plane-style]',
+                './css/dz-merchandising-control-plane.css?v=' + encodeURIComponent(DZ_MERCHANDISING_COLLECTIONS_BUILD),
+                'dzMerchandisingControlPlaneStyle',
+                DZ_MERCHANDISING_COLLECTIONS_BUILD
+            );
+            addScript(
+                'script[data-dz-merchandising-control-plane-runtime]',
+                './js/dz-merchandising-control-plane.js?v=' + encodeURIComponent(DZ_MERCHANDISING_COLLECTIONS_BUILD),
+                'dzMerchandisingControlPlaneRuntime',
+                DZ_MERCHANDISING_COLLECTIONS_BUILD,
+                { async: false }
+            );
+        }
     }
 
     function loadSellerWorkspace() {
@@ -360,6 +394,7 @@
     loadDzEntitlementOrigin();
     loadDzBuyerMerchandising();
     loadDzCategorySearchConversion();
+    loadDzMerchandisingCollections();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
@@ -374,4 +409,5 @@
     document.documentElement.dataset.dzEntitlementOrigin = DZ_ENTITLEMENT_ORIGIN_BUILD;
     document.documentElement.dataset.dzBuyerMerchandising = DZ_BUYER_MERCHANDISING_BUILD;
     document.documentElement.dataset.dzCategorySearchConversion = DZ_CATEGORY_SEARCH_CONVERSION_BUILD;
+    document.documentElement.dataset.dzMerchandisingCollections = DZ_MERCHANDISING_COLLECTIONS_BUILD;
 })();

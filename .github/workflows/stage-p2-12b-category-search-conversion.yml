@@ -44,7 +44,12 @@ jobs:
           node --check webapp/js/frontend-composition.js
 
       - name: P2.12B category search conversion
-        run: python scripts/stage_p2_12b_category_search_conversion_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-12a-buyer-discovery-merchandising" ]; then
+            python scripts/stage_p2_12b_category_search_conversion_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_12b_category_search_conversion_regression_check.py
+          fi
 
       - name: P2.12A buyer discovery merchandising
         run: GITHUB_BASE_REF= python scripts/stage_p2_12a_buyer_discovery_merchandising_regression_check.py

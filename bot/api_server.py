@@ -50,6 +50,7 @@ from buyer_merchandising import (
 )
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
+from merchandising_collections import register_merchandising_collections
 from readiness import register_api_readiness
 from seller_approval_handoff import install as install_seller_approval_handoff
 from seller_entitlement_origin import register_seller_entitlement_origin
@@ -96,6 +97,17 @@ register_buyer_merchandising(
     rate_limit_response=rate_limit_response,
     api_version=API_VERSION,
 )
+register_merchandising_collections(
+    app,
+    supabase=supabase,
+    parse_and_verify_init_data=parse_and_verify_init_data,
+    admin_chat_id=ADMIN_CHAT_ID,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+    record_audit_event=api_runtime.record_audit_event,
+    audit_unavailable_response=audit_unavailable_response,
+    api_version=API_VERSION,
+)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
 register_seller_identity_integrity(
@@ -116,6 +128,7 @@ TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
     "/public/merchandising",
+    "/public/collections",
 })
 LEGACY_SUBSCRIPTION_CHECKOUT_PATHS = frozenset({
     "/subscription-invoice",
