@@ -14,6 +14,14 @@ def require(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
+def section(text: str, start: str, end: str | None = None) -> str:
+    start_index = text.index(start)
+    if end is None:
+        return text[start_index:]
+    end_index = text.index(end, start_index)
+    return text[start_index:end_index]
+
+
 style_path = "webapp/css/dz-product-media-grid-consistency.css"
 composition_path = "webapp/js/frontend-composition.js"
 parent_workflow_path = ".github/workflows/stage-p2-14-post-order-confidence-communication.yml"
@@ -48,7 +56,12 @@ if base_ref:
     require(not any(path.endswith(".sql") for path in changed), "P2.15A must not change SQL")
     require(not any(path.startswith("bot/") for path in changed), "P2.15A must not change backend/bot code")
 
-# Category cards use one media geometry and stretch within each grid row.
+# Category/favorites previews: fixed 3:4 viewport, controlled cover crop, stable card rhythm.
+catalog = section(
+    styles,
+    "/* Category/favorites cards:",
+    "/* Product detail:",
+)
 for marker in (
     "body.nevo-native-app .native-products-grid",
     "align-items: stretch;",
@@ -58,18 +71,26 @@ for marker in (
     "body.nevo-native-app .nv-catalog-media",
     "aspect-ratio: 3 / 4;",
     "body.nevo-native-app .nv-catalog-media > img",
-    "object-fit: contain;",
+    "object-fit: cover;",
     "object-position: center;",
     "body.nevo-native-app .nv-catalog-card-body",
     "min-height: 124px;",
     "body.nevo-native-app .nv-catalog-card .product-name",
     "min-height: calc(1.28em * 2);",
+    "body.nevo-native-app .nv-catalog-card .nv-catalog-rating",
+    "min-height: 18px;",
     "body.nevo-native-app .nv-catalog-card-footer",
     "margin-top: auto;",
 ):
-    require(marker in styles, f"P2.15A catalog consistency invariant missing: {marker}")
+    require(marker in catalog, f"P2.15A catalog consistency invariant missing: {marker}")
+require("object-fit: contain;" not in catalog, "catalog previews must not use contain")
 
-# Product detail must preserve the whole source image and a stable swipe frame.
+# Product detail preserves the whole source inside a stable swipe frame.
+detail = section(
+    styles,
+    "/* Product detail:",
+    '/* Native Home "Новинки":',
+)
 for marker in (
     "body.nevo-native-app .nv-product-media .product-detail-img",
     "aspect-ratio: 4 / 5;",
@@ -78,24 +99,73 @@ for marker in (
     "body.nevo-native-app .nv-product-media .photo-slide",
     "body.nevo-native-app .nv-product-media .product-detail-img img",
     "body.nevo-native-app .nv-product-media .photo-slide img",
+    "object-fit: contain;",
+    "object-position: center;",
 ):
-    require(marker in styles, f"P2.15A product detail media invariant missing: {marker}")
+    require(marker in detail, f"P2.15A product detail media invariant missing: {marker}")
+require("object-fit: cover;" not in detail, "product detail must never crop product media")
 
-require(styles.count("object-fit: contain;") >= 3, "P2.15A must keep full-product containment across buyer media")
-require("object-position: center top" not in styles, "P2.15A must not reintroduce top-biased cropping")
-require("object-fit: cover" not in styles, "P2.15A terminal media owner must not crop product imagery")
-
-# Home discovery and curated collection cards reuse the same full-product treatment.
+# Home native arrivals: same 3:4 preview contract and bottom-aligned price row.
+home = section(
+    styles,
+    '/* Native Home "Новинки":',
+    "/* P2.12A/P2.12C merchandising cards",
+)
 for marker in (
-    ".dz-merch-card-media",
-    ".dz-merch-card-media img",
-    ".dz-merch-card-copy",
-    ".dz-merch-card-price-row",
+    "body.nevo-native-app .home-pick-card",
+    "body.nevo-native-app .home-pick-media",
+    "aspect-ratio: 3 / 4;",
+    "body.nevo-native-app .home-pick-media > img",
+    "object-fit: cover;",
+    "object-position: center;",
+    "body.nevo-native-app .home-pick-name",
+    "min-height: 31px;",
+    "body.nevo-native-app .home-pick-price-row",
+    "margin-top: auto;",
 ):
-    require(marker in styles, f"P2.15A merchandising media invariant missing: {marker}")
+    require(marker in home, f"P2.15A home media invariant missing: {marker}")
 
-# Composition is the single loader owner. P2.15A is intentionally last among
-# presentation layers so older compatibility CSS cannot override the media contract.
+# P2.12A/P2.12C cards power Home merchandising and curated collection sheets.
+merch = section(
+    styles,
+    "/* P2.12A/P2.12C merchandising cards",
+    "/* Search is compact",
+)
+for marker in (
+    ".dz-merchandising-grid",
+    ".dz-collection-sheet-grid",
+    "align-items: stretch;",
+    ".dz-merch-card",
+    "display: flex;",
+    ".dz-merch-card-media",
+    "aspect-ratio: 3 / 4;",
+    ".dz-merch-card-media img",
+    "object-fit: cover;",
+    "object-position: center;",
+    ".dz-merch-card-copy",
+    "min-height: 102px;",
+    ".dz-merch-card-name",
+    ".dz-merch-card-price-row",
+    "margin-top: auto;",
+):
+    require(marker in merch, f"P2.15A merchandising media invariant missing: {marker}")
+
+# Compact search thumbnails use the same preview rule without changing search layout.
+search = section(styles, "/* Search is compact", "@media (min-width: 700px)")
+for marker in (
+    "body.nevo-native-app .inline-search-result-item > img",
+    "body.nevo-native-app .search-result-img img",
+    "object-fit: cover;",
+    "object-position: center;",
+):
+    require(marker in search, f"P2.15A search media invariant missing: {marker}")
+
+require("object-position: center top" not in styles, "P2.15A must not reintroduce top-biased product positioning")
+require(styles.count("object-fit: cover;") >= 4, "preview media contract must use cover across buyer surfaces")
+require(styles.count("object-fit: contain;") == 1, "contain must be owned by product detail only")
+
+# Composition is the single loader owner. P2.15A stays last among presentation layers
+# so older compatibility CSS cannot override the terminal media contract.
 for marker in (
     "const DZ_PRODUCT_MEDIA_GRID_BUILD = 'P2.15A.0';",
     "function loadDzProductMediaGridConsistency()",

@@ -1,5 +1,10 @@
 /* Stage P2.15A — Buyer Product Media & Grid Consistency.
  * Presentation only. Product/catalog data authority remains in the existing buyer runtime.
+ *
+ * Contract:
+ * - preview surfaces use one fixed viewport with controlled cover cropping;
+ * - product detail preserves the complete source with contain;
+ * - card copy reserves a stable title/price rhythm.
  */
 
 body.nevo-native-app {
@@ -21,15 +26,17 @@ body.nevo-native-app .nv-catalog-media {
     aspect-ratio: 3 / 4;
     display: grid;
     place-items: center;
+    overflow: hidden;
     background: var(--dz-product-media-bg);
 }
 
-body.nevo-native-app .nv-catalog-media > img {
+body.nevo-native-app .nv-catalog-media > img,
+body.nevo-native-app .nv-catalog-media > video {
     width: 100%;
     height: 100%;
     display: block;
     padding: 0;
-    object-fit: contain;
+    object-fit: cover;
     object-position: center;
     background: transparent;
 }
@@ -42,6 +49,10 @@ body.nevo-native-app .nv-catalog-card-body {
 body.nevo-native-app .nv-catalog-card .product-name {
     min-height: calc(1.28em * 2);
     max-height: calc(1.28em * 2);
+}
+
+body.nevo-native-app .nv-catalog-card .nv-catalog-rating {
+    min-height: 18px;
 }
 
 body.nevo-native-app .nv-catalog-card-footer {
@@ -85,33 +96,96 @@ body.nevo-native-app .nv-product-media .photo-slide video {
     background: transparent;
 }
 
-/* P2.12A/P2.12C reuse these cards on Home and collection sheets. */
-.dz-merch-card {
+/* Native Home "Новинки": same preview contract as category cards. */
+body.nevo-native-app .home-pick-card {
     height: 100%;
 }
 
-.dz-merch-card-media {
+body.nevo-native-app .home-pick-media {
+    aspect-ratio: 3 / 4;
     display: grid;
     place-items: center;
-    background: var(--dz-product-media-bg, var(--surface-muted, #f1f3f7));
+    overflow: hidden;
+    background: var(--dz-product-media-bg);
 }
 
-.dz-merch-card-media img {
+body.nevo-native-app .home-pick-media > img,
+body.nevo-native-app .home-pick-media > video {
     width: 100%;
     height: 100%;
     display: block;
-    object-fit: contain;
+    padding: 0;
+    object-fit: cover;
+    object-position: center;
+    background: transparent;
+}
+
+body.nevo-native-app .home-pick-body {
+    flex: 1 1 auto;
+}
+
+body.nevo-native-app .home-pick-name {
+    min-height: 31px;
+    max-height: 31px;
+}
+
+body.nevo-native-app .home-pick-price-row {
+    margin-top: auto;
+    padding-top: 5px;
+}
+
+/* P2.12A/P2.12C merchandising cards are shared by Home and collection sheets. */
+.dz-merchandising-grid,
+.dz-collection-sheet-grid {
+    align-items: stretch;
+}
+
+.dz-merch-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.dz-merch-card-media {
+    aspect-ratio: 3 / 4;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--dz-product-media-bg, var(--surface-muted, #f1f3f7));
+}
+
+.dz-merch-card-media img,
+.dz-merch-card-media video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    padding: 0;
+    object-fit: cover;
     object-position: center;
     background: transparent;
 }
 
 .dz-merch-card-copy {
     min-height: 102px;
+    flex: 1 1 auto;
+}
+
+.dz-merch-card-name {
+    min-height: calc(1.22em * 2);
 }
 
 .dz-merch-card-price-row {
     margin-top: auto;
     padding-top: 2px;
+}
+
+/* Search is compact, but product previews follow the same controlled-crop rule. */
+body.nevo-native-app .inline-search-result-item > img,
+body.nevo-native-app .search-result-img img {
+    padding: 0;
+    object-fit: cover;
+    object-position: center;
+    background: var(--dz-product-media-bg);
 }
 
 @media (min-width: 700px) {
