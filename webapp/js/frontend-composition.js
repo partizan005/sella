@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -19,6 +19,7 @@
     const DZ_CONTROL_PLANE_INTEGRITY_BUILD = 'P2.10C.0';
     const DZ_ENTITLEMENT_ORIGIN_BUILD = 'P2.11.0';
     const DZ_BUYER_MERCHANDISING_BUILD = 'P2.12A.0';
+    const DZ_CATEGORY_SEARCH_CONVERSION_BUILD = 'P2.12B.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -122,6 +123,23 @@
             './js/dz-buyer-merchandising.js?v=' + encodeURIComponent(DZ_BUYER_MERCHANDISING_BUILD),
             'dzBuyerMerchandisingRuntime',
             DZ_BUYER_MERCHANDISING_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzCategorySearchConversion() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-category-search-conversion-style]',
+            './css/dz-category-search-conversion.css?v=' + encodeURIComponent(DZ_CATEGORY_SEARCH_CONVERSION_BUILD),
+            'dzCategorySearchConversionStyle',
+            DZ_CATEGORY_SEARCH_CONVERSION_BUILD
+        );
+        addScript(
+            'script[data-dz-category-search-conversion-runtime]',
+            './js/dz-category-search-conversion.js?v=' + encodeURIComponent(DZ_CATEGORY_SEARCH_CONVERSION_BUILD),
+            'dzCategorySearchConversionRuntime',
+            DZ_CATEGORY_SEARCH_CONVERSION_BUILD,
             { async: false }
         );
     }
@@ -341,6 +359,7 @@
     loadDzTrialControlPlane();
     loadDzEntitlementOrigin();
     loadDzBuyerMerchandising();
+    loadDzCategorySearchConversion();
     loadSellerWorkspace();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
@@ -354,4 +373,5 @@
     document.documentElement.dataset.dzReleaseComposition = DZ_RELEASE_COMPOSITION_BUILD;
     document.documentElement.dataset.dzEntitlementOrigin = DZ_ENTITLEMENT_ORIGIN_BUILD;
     document.documentElement.dataset.dzBuyerMerchandising = DZ_BUYER_MERCHANDISING_BUILD;
+    document.documentElement.dataset.dzCategorySearchConversion = DZ_CATEGORY_SEARCH_CONVERSION_BUILD;
 })();

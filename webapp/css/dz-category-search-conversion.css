@@ -1,0 +1,544 @@
+/* Stage P2.12B — category/search conversion polish. */
+
+.dz-legacy-filter-row,
+.dz-legacy-filter-meta {
+    display: none !important;
+}
+
+.dz-category-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.dz-category-tool {
+    min-width: 0;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 96%, var(--bg) 4%);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.1;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dz-category-tool:active {
+    transform: scale(.985);
+}
+
+.dz-category-tool svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    color: var(--accent);
+}
+
+.dz-category-tool span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dz-category-tool em {
+    min-width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 800;
+}
+
+.dz-applied-filters {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 1px 0 3px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dz-applied-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.dz-applied-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 31px;
+    padding: 6px 9px 6px 11px;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    color: color-mix(in srgb, var(--accent) 82%, var(--text) 18%);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dz-applied-chip svg {
+    width: 13px;
+    height: 13px;
+}
+
+.dz-category-result-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 24px;
+    padding: 0 2px;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.dz-category-result-meta button {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.dz-conversion-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147481500;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    background: rgba(6, 8, 18, .38);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .18s ease, visibility .18s ease;
+}
+
+.dz-conversion-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+body.dz-conversion-sheet-open {
+    overflow: hidden;
+}
+
+.dz-conversion-sheet {
+    width: min(100%, 680px);
+    max-height: min(82dvh, 720px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 7px 12px calc(12px + env(safe-area-inset-bottom));
+    border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: color-mix(in srgb, var(--surface) 98%, var(--bg) 2%);
+    box-shadow: 0 -22px 64px rgba(6, 8, 18, .18);
+    transform: translateY(18px);
+    transition: transform .22s cubic-bezier(.2,.75,.25,1);
+}
+
+.dz-conversion-overlay.is-open .dz-conversion-sheet {
+    transform: translateY(0);
+}
+
+.dz-sheet-handle {
+    width: 38px;
+    height: 4px;
+    margin: 1px auto 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-secondary) 32%, transparent);
+}
+
+.dz-conversion-sheet > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 2px 2px 8px;
+}
+
+.dz-conversion-sheet > header h2 {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+}
+
+.dz-sheet-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--bg) 82%, var(--surface) 18%);
+    color: var(--text-secondary);
+}
+
+.dz-sheet-close svg {
+    width: 18px;
+    height: 18px;
+}
+
+.dz-filter-sheet-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 2px 12px;
+    scrollbar-width: none;
+}
+
+.dz-filter-sheet-body::-webkit-scrollbar {
+    display: none;
+}
+
+.dz-filter-group {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+}
+
+.dz-filter-group:first-child {
+    border-top: 0;
+    padding-top: 6px;
+}
+
+.dz-filter-group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.dz-filter-group-title svg {
+    width: 17px;
+    height: 17px;
+    color: var(--accent);
+}
+
+.dz-filter-option-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.dz-filter-option {
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dz-filter-option.is-active {
+    border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+}
+
+.dz-filter-toggle-list {
+    display: grid;
+    gap: 7px;
+}
+
+.dz-filter-toggle {
+    width: 100%;
+    min-height: 48px;
+    display: grid;
+    grid-template-columns: 34px 1fr 24px;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dz-filter-toggle-icon {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    color: var(--accent);
+}
+
+.dz-filter-toggle-icon svg,
+.dz-filter-toggle-check {
+    width: 16px;
+    height: 16px;
+}
+
+.dz-filter-toggle-check {
+    opacity: 0;
+    color: var(--accent);
+}
+
+.dz-filter-toggle.is-active .dz-filter-toggle-check {
+    opacity: 1;
+}
+
+.dz-price-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dz-price-fields label {
+    display: grid;
+    gap: 5px;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.dz-price-fields input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    outline: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.dz-price-fields input:focus {
+    border-color: var(--accent);
+}
+
+.dz-filter-sheet > footer {
+    display: grid;
+    grid-template-columns: minmax(92px, .65fr) minmax(150px, 1.35fr);
+    gap: 8px;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--border);
+}
+
+.dz-filter-sheet > footer button {
+    min-height: 46px;
+    border-radius: 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.dz-filter-reset-button {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+}
+
+.dz-filter-apply-button {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.dz-filter-empty {
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 24px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.dz-filter-empty > svg {
+    width: 30px;
+    height: 30px;
+    color: var(--accent);
+}
+
+.dz-filter-empty strong {
+    color: var(--text);
+    font-size: 14px;
+}
+
+.dz-filter-empty span {
+    max-width: 280px;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.dz-sort-options {
+    display: grid;
+    gap: 3px;
+    padding: 0 2px 4px;
+}
+
+.dz-sort-option {
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.dz-sort-option:last-child {
+    border-bottom: 0;
+}
+
+.dz-sort-option svg {
+    width: 18px;
+    height: 18px;
+    color: var(--accent);
+    opacity: 0;
+}
+
+.dz-sort-option.is-active {
+    color: var(--accent);
+    font-weight: 800;
+}
+
+.dz-sort-option.is-active svg {
+    opacity: 1;
+}
+
+.dz-search-scope {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 8px 12px 2px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.dz-search-scope > span {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dz-search-scope svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    color: var(--accent);
+}
+
+.dz-search-scope strong {
+    color: var(--text);
+}
+
+.dz-search-scope button {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.dz-search-submit {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dz-search-submit:active {
+    transform: scale(.96);
+}
+
+.dz-search-submit svg {
+    width: 18px;
+    height: 18px;
+}
+
+@media (min-width: 640px) {
+    .dz-conversion-overlay {
+        align-items: center;
+        padding: 24px;
+    }
+
+    .dz-conversion-sheet {
+        border-bottom: 1px solid var(--border);
+        border-radius: 24px;
+        padding-bottom: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dz-conversion-overlay,
+    .dz-conversion-sheet,
+    .dz-category-tool,
+    .dz-search-submit {
+        transition: none !important;
+    }
+}
