@@ -48,6 +48,7 @@ from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from readiness import register_api_readiness
 from seller_approval_handoff import install as install_seller_approval_handoff
+from seller_entitlement_origin import register_seller_entitlement_origin
 from seller_identity_integrity import register_seller_identity_integrity
 from seller_trial_lifecycle import register_seller_trial_lifecycle
 from seller_workspace import register_seller_workspace
@@ -75,6 +76,15 @@ install_seller_approval_handoff(
 # router during AppRunner.setup(). Business logic stays isolated from api.py.
 register_control_plane(app)
 register_seller_trial_lifecycle(app)
+register_seller_entitlement_origin(
+    app,
+    supabase=supabase,
+    parse_and_verify_init_data=parse_and_verify_init_data,
+    admin_chat_id=ADMIN_CHAT_ID,
+    check_rate_limit=check_rate_limit,
+    rate_limit_response=rate_limit_response,
+    api_version=API_VERSION,
+)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
 register_seller_identity_integrity(
