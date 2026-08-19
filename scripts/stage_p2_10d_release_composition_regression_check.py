@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,27 +30,33 @@ control_guard = read("bot/dz_control_plane_integrity.py")
 control_ui = read("webapp/js/dz-control-plane-integrity.js")
 payment_guard = read("bot/dz_payment_readiness.py")
 
-# The release branch must contain exactly the two new P2.7/P2.10B SQL files.
-try:
-    changed_sql = {
-        line.strip()
-        for line in subprocess.check_output(
-            ["git", "diff", "--name-only", "origin/main...HEAD", "--", "sql"],
-            cwd=ROOT,
-            text=True,
-        ).splitlines()
-        if line.strip()
-    }
-except Exception:
-    changed_sql = set()
-if changed_sql:
-    require(
-        changed_sql == {
-            "sql/20260818_stage_p2_7_seller_trial_lifecycle.sql",
-            "sql/20260818_stage_p2_10b_trial_entitlement_guard.sql",
-        },
-        f"unexpected release SQL set: {sorted(changed_sql)}",
-    )
+# The native P2.10D release PR is based directly on main and must contain
+# exactly the two reviewed P2.7/P2.10B SQL files. Descendant Stages may add
+# their own reviewed migration candidates, so they run the P2.10D architectural
+# invariants without incorrectly treating later SQL as P2.10D scope.
+base_ref = str(os.getenv("GITHUB_BASE_REF") or "").strip()
+strict_release_sql_scope = not base_ref or base_ref == "main"
+if strict_release_sql_scope:
+    try:
+        changed_sql = {
+            line.strip()
+            for line in subprocess.check_output(
+                ["git", "diff", "--name-only", "origin/main...HEAD", "--", "sql"],
+                cwd=ROOT,
+                text=True,
+            ).splitlines()
+            if line.strip()
+        }
+    except Exception:
+        changed_sql = set()
+    if changed_sql:
+        require(
+            changed_sql == {
+                "sql/20260818_stage_p2_7_seller_trial_lifecycle.sql",
+                "sql/20260818_stage_p2_10b_trial_entitlement_guard.sql",
+            },
+            f"unexpected release SQL set: {sorted(changed_sql)}",
+        )
 
 # P2.7 + P2.10B subscription/trial authority.
 require("auto_trial_enabled boolean not null default false" in trial_sql, "auto trial must remain disabled by default")
