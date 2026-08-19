@@ -72,9 +72,13 @@ for marker in (
     'api.record_audit_event(',
 ):
     require(marker in control_backend, f"P2.13 Control Plane invariant missing: {marker}")
+
+save_start = control_backend.index('async def control_home_save')
+save_end = control_backend.index('\ndef _inspect_control_image', save_start)
+save_body = control_backend[save_start:save_end]
 require(
-    control_backend.index('_validate_public_brand_text(value, field_name)')
-    < control_backend.index('_validate_target('),
+    save_body.index('_validate_public_brand_text(value, field_name)')
+    < save_body.index('target_type, target_value = _validate_target('),
     "public brand validation must run before target persistence",
 )
 for forbidden in ('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'create_client('):
