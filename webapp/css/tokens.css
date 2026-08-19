@@ -29,8 +29,8 @@
     --dz-shadow-card: none;
     --dz-shadow-floating: 0 8px 30px rgba(0, 0, 0, 0.12);
 
-    /* Shared geometry compatibility aliases. These are token authority only,
-       not component-level CSS overrides. */
+    /* Root compatibility aliases. Theme-scoped aliases below repeat the shared
+       contract so body-level legacy declarations cannot retake authority. */
     --nv-font: var(--dz-font-ui) !important;
     --nv-radius-xs: var(--dz-radius-xs) !important;
     --nv-radius-sm: var(--dz-radius-sm) !important;
@@ -155,6 +155,19 @@ body.superadmin-theme-light {
     --dz-favorite-soft: rgba(255, 45, 85, 0.12);
     --dz-warning: #ff9500;
 
+    --nv-font: var(--dz-font-ui) !important;
+    --nv-radius-xs: var(--dz-radius-xs) !important;
+    --nv-radius-sm: var(--dz-radius-sm) !important;
+    --nv-radius-md: var(--dz-radius-md) !important;
+    --nv-radius-lg: var(--dz-radius-lg) !important;
+    --nv-radius-pill: var(--dz-radius-pill) !important;
+    --nv-page-inline: var(--dz-page-inline) !important;
+    --nv-section-gap: var(--dz-section-gap) !important;
+    --nv-row-height: var(--dz-row-height) !important;
+    --nv-motion-fast: var(--dz-motion-fast) !important;
+    --nv-motion-normal: var(--dz-motion-normal) !important;
+    --nv-shadow-card: var(--dz-shadow-card) !important;
+    --nv-shadow-floating: var(--dz-shadow-floating) !important;
     --nv-bg: var(--dz-bg) !important;
     --nv-surface: var(--dz-surface) !important;
     --nv-surface-soft: var(--dz-surface-soft) !important;
@@ -198,6 +211,19 @@ body.superadmin-theme-dark {
     --dz-warning: #ff9f0a;
     --dz-shadow-floating: 0 10px 34px rgba(0, 0, 0, 0.34);
 
+    --nv-font: var(--dz-font-ui) !important;
+    --nv-radius-xs: var(--dz-radius-xs) !important;
+    --nv-radius-sm: var(--dz-radius-sm) !important;
+    --nv-radius-md: var(--dz-radius-md) !important;
+    --nv-radius-lg: var(--dz-radius-lg) !important;
+    --nv-radius-pill: var(--dz-radius-pill) !important;
+    --nv-page-inline: var(--dz-page-inline) !important;
+    --nv-section-gap: var(--dz-section-gap) !important;
+    --nv-row-height: var(--dz-row-height) !important;
+    --nv-motion-fast: var(--dz-motion-fast) !important;
+    --nv-motion-normal: var(--dz-motion-normal) !important;
+    --nv-shadow-card: var(--dz-shadow-card) !important;
+    --nv-shadow-floating: var(--dz-shadow-floating) !important;
     --nv-bg: var(--dz-bg) !important;
     --nv-surface: var(--dz-surface) !important;
     --nv-surface-soft: var(--dz-surface-soft) !important;
@@ -215,7 +241,6 @@ body.superadmin-theme-dark {
     --nv-favorite: var(--dz-favorite) !important;
     --nv-favorite-soft: var(--dz-favorite-soft) !important;
     --nv-warning: var(--dz-warning) !important;
-    --nv-shadow-floating: var(--dz-shadow-floating) !important;
 }
 
 html,
