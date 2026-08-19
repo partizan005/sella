@@ -75,8 +75,8 @@ P2.15B keeps one seller order owner and uses the already-authorized response onl
 
 ### `webapp/js/seller-workspace-telegram.js`
 
-- keeps the existing seller workspace runtime owner;
-- bumps the seller-native build to `16.2F.2` so the existing CSS owner is cache-busted;
+- keeps the existing seller workspace runtime owner and its inherited compatibility build `16.2F.1`;
+- adds a dedicated P2.15B stage marker `P2.15B.0` for the updated CSS cache key and diagnostics, without rewriting the established frontend-composition contract;
 - adds local status filter definitions and counts;
 - adds native user/phone/location/payment icon primitives;
 - renders date + time for operational clarity;
@@ -108,9 +108,16 @@ P2.15B does not change:
 - bot runtime;
 - Platega integration;
 - production deployment configuration;
-- global buyer navigation or seller-wide navigation architecture.
+- global buyer navigation or seller-wide navigation architecture;
+- the established `frontend-composition.js` seller runtime loader version.
 
 The stage surfaces PII only inside the seller order response that the trusted backend already authorizes for the owning seller.
+
+## Regression finding and correction
+
+During visual convergence, an intermediate candidate changed the legacy seller runtime marker to `16.2F.2`. P2.15B itself passed, but the inherited P2.13 cancellation guard correctly flagged that the established base runtime/composition contract had moved.
+
+The correction keeps `16.2F.1` as the inherited base-runtime compatibility marker and gives P2.15B its own `P2.15B.0` stage marker. The new marker owns the seller CSS cache key and diagnostics. This keeps the child Stage narrow instead of rewriting P2.13/Stage17.6 history merely to accommodate a presentation change.
 
 ## Verification gates
 
@@ -121,7 +128,7 @@ The stage is considered candidate-ready only when:
 - the exact PR scope contains only the five P2.15B files, including the existing seller CSS owner;
 - the P2.15B GitHub Actions workflow is green;
 - inherited P2.15A and earlier regression checks remain green;
-- candidate Vercel Preview is ready and serves the `16.2F.2` runtime/CSS;
+- candidate Vercel Preview is ready and serves the P2.15B runtime plus CSS keyed by `P2.15B.0`;
 - no production promotion occurs while the Platega bank-review hold remains active.
 
 ## Visual QA constraint
