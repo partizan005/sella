@@ -128,7 +128,9 @@ The stage is considered candidate-ready only when:
 
 The candidate Vercel URL opened directly in Safari does not receive Telegram Mini App `initData`; the application therefore correctly shows the protected Telegram-session gate instead of seller data. We must not add an authentication bypass just to preview the UI.
 
-The approved reference has been implemented in code, but final real-data Telegram WebView visual acceptance remains a release gate when the candidate can be exercised through an authorized Telegram Mini App URL without violating the current Platega review freeze.
+The approved reference has been implemented in code. Final real-data Telegram WebView visual acceptance remains a release gate when the candidate can be exercised through an authorized Telegram Mini App URL without violating the current Platega review freeze.
+
+This limitation does **not** justify changing the bank-review bot link, weakening initData verification, adding a preview bypass, or promoting the candidate to production.
 
 ## Remaining / next gate
 
