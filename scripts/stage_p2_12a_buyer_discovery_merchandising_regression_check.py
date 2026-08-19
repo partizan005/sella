@@ -143,9 +143,13 @@ for marker in (
     "window.openProductDirect",
 ):
     require(marker in frontend, f"P2.12A buyer marker missing: {marker}")
+# Match actual Supabase/browser client surfaces rather than generic JS helpers
+# such as Array.from(...), which is safe and intentionally used by descendants.
 for forbidden in (
     "createClient(",
-    ".from(",
+    "supabase.from(",
+    "window.supabase",
+    "@supabase/",
     ".rpc(",
     "service_role",
     "sb_secret_",
