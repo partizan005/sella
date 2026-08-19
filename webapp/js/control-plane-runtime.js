@@ -12,6 +12,7 @@
     const BUILD = '16.1.1';
     const SLOT_COUNT = 3;
     const SUPABASE_HOST = 'afuqlhopqxuxiyrmckwo.supabase.co';
+    const LAUNCH_FALLBACK_SHOES_IMAGE = 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2';
     const KNOWN_CATEGORIES = new Set([
         'clothes', 'shoes', 'beauty', 'accessories', 'perfume'
     ]);
@@ -78,6 +79,32 @@
         } catch (_) {}
     }
 
+    function applyLaunchSafeFallback(slides) {
+        if (!Array.isArray(slides) || slides.length !== SLOT_COUNT) return;
+        const slide = slides[1];
+        if (!slide || slide.dataset.controlBannerId) return;
+        const background = slide.querySelector('.hero-slide-bg');
+        const kicker = slide.querySelector('.hero-slide-kicker');
+        const title = slide.querySelector('.hero-slide-title');
+        const subtitle = slide.querySelector('.hero-slide-sub');
+        const cta = slide.querySelector('.hero-slide-chip');
+        if (!background || !kicker || !title || !subtitle || !cta) return;
+
+        background.style.backgroundImage = 'url(' + JSON.stringify(LAUNCH_FALLBACK_SHOES_IMAGE) + ')';
+        kicker.textContent = 'DZ · Обувь';
+        title.textContent = 'Пара, которая собирает образ';
+        subtitle.textContent = 'Кроссовки, туфли и пары на каждый день';
+        cta.textContent = 'Смотреть';
+        slide.dataset.launchFallback = 'shoes';
+        slide.dataset.controlTarget = 'category';
+        slide.dataset.controlTargetValue = 'shoes';
+        slide.removeAttribute('onclick');
+        slide.onclick = function () {
+            if (typeof window.openCategory === 'function') window.openCategory('shoes');
+        };
+        refreshDzBrand();
+    }
+
     function navigateBanner(banner) {
         try {
             if (banner.target_type === 'category' && typeof window.openCategory === 'function') {
@@ -116,6 +143,7 @@
         const slides = Array.from(slider.querySelectorAll('.hero-slide'));
         const dots = Array.from(slider.querySelectorAll('.hero-dot'));
         if (slides.length !== SLOT_COUNT || dots.length !== SLOT_COUNT) return;
+        applyLaunchSafeFallback(slides);
 
         try {
             const result = await window.apiJson('/public/home', {

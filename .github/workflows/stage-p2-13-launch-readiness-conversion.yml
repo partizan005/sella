@@ -52,7 +52,12 @@ jobs:
           node --check webapp/js/frontend-composition.js
 
       - name: P2.13 launch readiness conversion
-        run: python scripts/stage_p2_13_launch_readiness_conversion_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-12e-seller-trust-profile-completeness" ]; then
+            python scripts/stage_p2_13_launch_readiness_conversion_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_13_launch_readiness_conversion_regression_check.py
+          fi
 
       - name: P2.12E seller trust profile completeness
         run: GITHUB_BASE_REF= python scripts/stage_p2_12e_seller_trust_profile_completeness_regression_check.py
