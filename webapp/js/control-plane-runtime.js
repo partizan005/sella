@@ -9,7 +9,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.1.0';
+    const BUILD = '16.1.1';
     const SLOT_COUNT = 3;
     const SUPABASE_HOST = 'afuqlhopqxuxiyrmckwo.supabase.co';
     const KNOWN_CATEGORIES = new Set([
@@ -68,6 +68,14 @@
             target_value: targetValue,
             position: Number(raw.position) || 0
         };
+    }
+
+    function refreshDzBrand() {
+        try {
+            if (window.DZ_BRAND && typeof window.DZ_BRAND.refresh === 'function') {
+                window.DZ_BRAND.refresh();
+            }
+        } catch (_) {}
     }
 
     function navigateBanner(banner) {
@@ -137,6 +145,7 @@
                 cta.textContent = banner.cta_label;
                 slide.dataset.controlBannerId = banner.id;
                 slide.dataset.controlTarget = banner.target_type;
+                slide.dataset.controlTargetValue = banner.target_value || '';
                 slide.removeAttribute('onclick');
                 slide.onclick = banner.target_type === 'none'
                     ? null
@@ -146,6 +155,7 @@
 
             slider.dataset.controlPlane = 'live';
             slider.dataset.controlPlaneBuild = BUILD;
+            refreshDzBrand();
         } catch (error) {
             // Availability contract: the built-in three static banners stay visible.
             console.warn('[control-plane] public Home fallback active', error);
@@ -364,7 +374,7 @@
                 media.appendChild(element('span', 'nevo-control-banner-slot', 'Слот ' + (index + 1)));
 
                 const copy = element('div', 'nevo-control-banner-copy');
-                copy.appendChild(element('span', 'nevo-control-banner-kicker', banner.kicker || 'NEVO'));
+                copy.appendChild(element('span', 'nevo-control-banner-kicker', banner.kicker || 'DZ'));
                 copy.appendChild(element('strong', 'nevo-control-banner-title', banner.title));
                 copy.appendChild(element('span', 'nevo-control-banner-subtitle', banner.subtitle || 'Без подзаголовка'));
                 copy.appendChild(element('small', 'nevo-control-banner-target', targetLabel(banner)));
@@ -381,6 +391,7 @@
                 list.appendChild(card);
             });
             renderIcons();
+            refreshDzBrand();
         }
 
         async function loadBanners(force) {
