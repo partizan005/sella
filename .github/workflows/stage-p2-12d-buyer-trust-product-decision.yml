@@ -44,7 +44,12 @@ jobs:
           node --check webapp/js/frontend-composition.js
 
       - name: P2.12D buyer trust product decision
-        run: python scripts/stage_p2_12d_buyer_trust_product_decision_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-12c-merchandising-collections-control-plane" ]; then
+            python scripts/stage_p2_12d_buyer_trust_product_decision_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_12d_buyer_trust_product_decision_regression_check.py
+          fi
 
       - name: P2.12C merchandising collections
         run: GITHUB_BASE_REF= python scripts/stage_p2_12c_merchandising_collections_regression_check.py
