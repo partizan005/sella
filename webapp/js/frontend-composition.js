@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D / P2.12E / P2.13 — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D / P2.12E / P2.13 / P2.14 — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -23,6 +23,7 @@
     const DZ_MERCHANDISING_COLLECTIONS_BUILD = 'P2.12C.0';
     const DZ_BUYER_TRUST_DECISION_BUILD = 'P2.12D.0';
     const DZ_SELLER_TRUST_PROFILE_BUILD = 'P2.12E.0';
+    const DZ_POST_ORDER_CONFIDENCE_BUILD = 'P2.14.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -193,6 +194,17 @@
             './js/dz-buyer-trust-decision.js?v=' + encodeURIComponent(DZ_BUYER_TRUST_DECISION_BUILD),
             'dzBuyerTrustDecisionRuntime',
             DZ_BUYER_TRUST_DECISION_BUILD,
+            { async: false }
+        );
+    }
+
+    function loadDzPostOrderConfidence() {
+        if (!isMarketplace) return;
+        addScript(
+            'script[data-dz-post-order-confidence-runtime]',
+            './js/dz-post-order-confidence.js?v=' + encodeURIComponent(DZ_POST_ORDER_CONFIDENCE_BUILD),
+            'dzPostOrderConfidenceRuntime',
+            DZ_POST_ORDER_CONFIDENCE_BUILD,
             { async: false }
         );
     }
@@ -432,6 +444,7 @@
     loadDzCategorySearchConversion();
     loadDzMerchandisingCollections();
     loadDzBuyerTrustDecision();
+    loadDzPostOrderConfidence();
     loadSellerWorkspace();
     loadDzSellerTrustProfileCompleteness();
     loadDzBrandRuntime();
@@ -450,4 +463,5 @@
     document.documentElement.dataset.dzMerchandisingCollections = DZ_MERCHANDISING_COLLECTIONS_BUILD;
     document.documentElement.dataset.dzBuyerTrustDecision = DZ_BUYER_TRUST_DECISION_BUILD;
     document.documentElement.dataset.dzSellerTrustProfileCompleteness = DZ_SELLER_TRUST_PROFILE_BUILD;
+    document.documentElement.dataset.dzPostOrderConfidence = DZ_POST_ORDER_CONFIDENCE_BUILD;
 })();
