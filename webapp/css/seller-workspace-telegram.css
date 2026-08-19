@@ -1,5 +1,5 @@
 /* Stage 16.2D — Telegram-native Seller Workspace visual owner.
- * Opaque grouped surfaces, canonical NEVO/Telegram spacing, no Liquid Glass.
+ * Opaque grouped surfaces, canonical DZ/Telegram spacing, no Liquid Glass.
  */
 body.nevo-seller-native-active {
     background: var(--nv-bg, #f2f2f7) !important;
@@ -1067,4 +1067,256 @@ body.theme-dark-premium .swp-switch-row input[type="checkbox"] { background: #39
     .swp-switch-row input[type="checkbox"]::after {
         transition: none !important;
     }
+}
+
+/* P2.15B — Seller order command surface.
+ * Same visual owner: no extra CSS layer. Local filters are presentation-only;
+ * the status row remains the single server-authoritative mutation affordance.
+ */
+#sellerWorkspacePage .sn-order-filters {
+    display: flex;
+    gap: 8px;
+    margin: -1px -12px 12px;
+    padding: 0 12px 2px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+#sellerWorkspacePage .sn-order-filters::-webkit-scrollbar { display: none; }
+#sellerWorkspacePage .sn-order-filter {
+    flex: 0 0 auto;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--sn-surface);
+    color: var(--sn-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+}
+#sellerWorkspacePage .sn-order-filter-count {
+    min-width: 20px;
+    height: 20px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--sn-soft);
+    color: var(--sn-muted);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-order-filter.is-active {
+    background: var(--sn-accent);
+    color: #fff;
+}
+#sellerWorkspacePage .sn-order-filter.is-active .sn-order-filter-count {
+    background: rgba(255,255,255,.20);
+    color: #fff;
+}
+#sellerWorkspacePage .sn-orders-list { gap: 12px !important; }
+#sellerWorkspacePage .sn-order-card {
+    overflow: hidden;
+    border-radius: 18px !important;
+}
+#sellerWorkspacePage .sn-order-card-head {
+    min-height: 62px;
+    padding: 11px 14px 10px;
+}
+#sellerWorkspacePage .sn-order-title {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+#sellerWorkspacePage .sn-order-card-head .sn-order-title > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-order-card-head .sn-order-title > span {
+    margin-top: 3px;
+    font-size: 12px;
+}
+#sellerWorkspacePage .sn-status-badge {
+    flex: 0 0 auto;
+    max-width: 44%;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: rgba(0,122,255,.10);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 1.15;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-status-badge.is-danger { background: rgba(255,59,48,.10); }
+#sellerWorkspacePage .sn-status-badge.is-success { background: rgba(52,199,89,.11); }
+#sellerWorkspacePage .sn-status-badge.is-warning { background: rgba(255,149,0,.12); }
+#sellerWorkspacePage .sn-status-badge.is-info { background: rgba(10,132,255,.11); }
+#sellerWorkspacePage .sn-order-items::before {
+    margin-left: 14px;
+}
+#sellerWorkspacePage .sn-order-item {
+    min-height: 94px;
+    grid-template-columns: 62px minmax(0,1fr) auto;
+    gap: 11px;
+    padding: 7px 14px;
+}
+#sellerWorkspacePage .sn-order-item + .sn-order-item::before {
+    left: 87px;
+}
+#sellerWorkspacePage .sn-order-item-media {
+    width: 62px;
+    height: 78px;
+    border-radius: 11px;
+}
+#sellerWorkspacePage .sn-order-item-copy strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: 15px;
+    line-height: 1.22;
+}
+#sellerWorkspacePage .sn-order-item-copy span,
+#sellerWorkspacePage .sn-order-item-copy small {
+    font-size: 12px;
+}
+#sellerWorkspacePage .sn-order-item-price {
+    align-self: start;
+    padding-top: 3px;
+    color: var(--sn-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-fulfillment {
+    display: grid;
+    gap: 7px;
+    padding: 11px 14px 10px;
+    border-top: .5px solid var(--sn-separator);
+}
+#sellerWorkspacePage .sn-fulfillment-line {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 20px minmax(0,1fr);
+    align-items: start;
+    gap: 8px;
+    color: var(--sn-text);
+}
+#sellerWorkspacePage .sn-fulfillment-icon {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    color: var(--sn-muted);
+}
+#sellerWorkspacePage .sn-fulfillment-icon svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#sellerWorkspacePage .sn-fulfillment-value {
+    min-width: 0;
+    color: var(--sn-text);
+    font-size: 14px;
+    line-height: 1.35;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+#sellerWorkspacePage a.sn-fulfillment-value { color: var(--sn-accent); }
+#sellerWorkspacePage .sn-next-step {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    align-items: center;
+    gap: 10px;
+    margin: 1px 12px 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(0,122,255,.08);
+}
+#sellerWorkspacePage .sn-next-step span {
+    color: var(--sn-accent);
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 500;
+}
+#sellerWorkspacePage .sn-next-step strong {
+    min-width: 0;
+    color: var(--sn-text);
+    font-size: 14px;
+    line-height: 1.25;
+    font-weight: 600;
+    text-align: right;
+}
+#sellerWorkspacePage .sn-order-details {
+    border-top: .5px solid var(--sn-separator);
+}
+#sellerWorkspacePage .sn-order-details::before { display: none; }
+#sellerWorkspacePage .sn-order-details .sn-detail-row {
+    min-height: 48px;
+    padding: 7px 14px;
+}
+#sellerWorkspacePage .sn-order-details .sn-detail-row + .sn-detail-row::before {
+    left: 14px;
+}
+#sellerWorkspacePage .sn-status-value {
+    font-size: 13px;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-order-total strong {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+@media (max-width: 390px) {
+    #sellerWorkspacePage .sn-order-filter {
+        min-height: 38px;
+        padding: 0 11px;
+        font-size: 13px;
+    }
+    #sellerWorkspacePage .sn-order-item {
+        grid-template-columns: 56px minmax(0,1fr);
+        min-height: 88px;
+    }
+    #sellerWorkspacePage .sn-order-item-media {
+        width: 56px;
+        height: 72px;
+    }
+    #sellerWorkspacePage .sn-order-item-price {
+        grid-column: 2;
+        justify-self: start;
+        margin-top: -2px;
+        padding-top: 0;
+        color: var(--sn-muted);
+        font-size: 12px;
+        font-weight: 500;
+    }
+    #sellerWorkspacePage .sn-status-badge {
+        max-width: 40%;
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+    #sellerWorkspacePage .sn-next-step {
+        grid-template-columns: 1fr;
+        gap: 3px;
+    }
+    #sellerWorkspacePage .sn-next-step strong { text-align: left; }
 }
