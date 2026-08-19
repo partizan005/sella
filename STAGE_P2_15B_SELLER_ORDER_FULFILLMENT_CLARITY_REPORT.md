@@ -17,48 +17,84 @@ The trusted seller order endpoint already returns the fulfillment data needed to
 
 Seller ownership is already authoritative on the backend: Telegram initData is verified, the seller is resolved server-side, and `/seller-orders` is filtered by the resolved seller id. The browser-provided `seller_id` remains only a routing hint.
 
-The gap was presentation: the Telegram-native seller order card showed buyer name, raw delivery method, status and total, but omitted phone, address and payment method. The seller therefore had to leave the order context or guess the next operational step.
+The gap was presentation. The existing Telegram-native seller order card had the correct trusted data path but did not expose enough operational context, and the initial P2.15B pass still used generic settings-style detail rows rather than a dedicated order command surface.
+
+The approved visual direction is a compact Telegram-native operational card: product snapshot first, then buyer/fulfillment context, one clear next-step hint, and the existing authoritative status action.
 
 ## Design contract
 
-P2.15B keeps one compact Telegram-native order card and adds only fulfillment information that already exists in the authorized response:
+P2.15B keeps one seller order owner and uses the already-authorized response only.
 
-1. **Buyer contact**
+1. **Fast local status filtering**
+   - All;
+   - New;
+   - In assembly;
+   - Ready for pickup;
+   - Shipped;
+   - Completed;
+   - Cancelled.
+   - Counts and filtering are computed from the already fetched seller order list; no extra route or server-side business logic is introduced.
+
+2. **Buyer contact**
    - buyer name;
-   - phone when present.
+   - phone when present;
+   - phone is rendered as a `tel:` link for a native mobile handoff.
 
-2. **Fulfillment**
+3. **Fulfillment**
    - human-readable delivery method;
-   - address / pickup point when present.
+   - address / pickup point when present;
+   - compact Telegram-style icon/value rows instead of repeated web-form labels.
 
-3. **Payment method, not payment status**
+4. **Payment method, not payment status**
    - online;
    - on delivery;
    - coordinate with buyer.
    - P2.15B never labels an order as paid because the current seller payload does not provide a payment-status authority.
 
-4. **Next-step clarity**
+5. **Next-step clarity**
    - pending → start assembly;
    - assembly + pickup → prepare for pickup;
    - assembly + delivery → hand to delivery;
    - ready → hand to buyer;
    - shipped → complete only after receipt.
+   - the next-step surface is explanatory only and is deliberately not a button.
 
-5. **Single mutation owner**
+6. **Single mutation owner**
    - the existing `Статус` row remains the only actionable order-state control;
    - all transitions continue through the existing `/update-order-status` trusted backend path;
    - no second status workflow or direct database mutation is introduced.
 
+7. **Telegram-native visual rules**
+   - existing DZ/Telegram system tokens remain authoritative;
+   - Telegram/system blue is the active accent;
+   - status colors are soft semantic tints, not promotional decoration;
+   - no gradients or backdrop blur are introduced into the P2.15B order surface;
+   - no new CSS presentation file or frontend loader is introduced.
+
 ## Implementation
 
-- `webapp/js/seller-workspace-telegram.js`
-  - extends the existing order-card owner instead of adding a new runtime layer;
-  - normalizes delivery/payment method labels;
-  - renders phone, address/pickup point, payment method and next-step guidance;
-  - keeps terminal and active status behavior unchanged;
-  - keeps the existing seller status mutation path unchanged.
+### `webapp/js/seller-workspace-telegram.js`
 
-No new CSS file is introduced. Existing Telegram-native `.sn-detail-row` / `.sn-detail-value` primitives already provide the required grouping, alignment and long-value wrapping.
+- keeps the existing seller workspace runtime owner;
+- bumps the seller-native build to `16.2F.2` so the existing CSS owner is cache-busted;
+- adds local status filter definitions and counts;
+- adds native user/phone/location/payment icon primitives;
+- renders date + time for operational clarity;
+- renders buyer phone, delivery method, address/pickup point and payment method as a compact fulfillment block;
+- renders a non-actionable next-step surface;
+- keeps the existing `/update-order-status` mutation path unchanged.
+
+### `webapp/css/seller-workspace-telegram.css`
+
+- remains the single seller workspace visual owner;
+- adds the P2.15B order command-surface section inside the existing file;
+- adds horizontal Telegram-style status chips with counts;
+- refines order-card header/status badge hierarchy;
+- enlarges product media slightly while preserving dense mobile rhythm;
+- adds compact fulfillment icon rows;
+- adds a quiet blue next-step surface;
+- keeps status and total in the existing grouped-row pattern;
+- includes <=390px responsive handling without introducing another CSS file.
 
 ## Security and regression boundaries
 
@@ -71,22 +107,29 @@ P2.15B does not change:
 - payment processing or payment status;
 - bot runtime;
 - Platega integration;
-- production deployment configuration.
+- production deployment configuration;
+- global buyer navigation or seller-wide navigation architecture.
 
 The stage surfaces PII only inside the seller order response that the trusted backend already authorizes for the owning seller.
 
 ## Verification gates
 
-The stage is considered complete only when:
+The stage is considered candidate-ready only when:
 
 - `node --check webapp/js/seller-workspace-telegram.js` passes;
 - the P2.15B regression script prints `STAGE_P2_15B_SELLER_ORDER_FULFILLMENT_CLARITY_OK`;
-- the exact PR scope contains only the four P2.15B files;
+- the exact PR scope contains only the five P2.15B files, including the existing seller CSS owner;
 - the P2.15B GitHub Actions workflow is green;
 - inherited P2.15A and earlier regression checks remain green;
-- candidate Vercel Preview is ready;
-- visual QA confirms on a real seller order that phone/address/payment-method/next-step remain readable in Telegram WebView and status actions still work as before.
+- candidate Vercel Preview is ready and serves the `16.2F.2` runtime/CSS;
+- no production promotion occurs while the Platega bank-review hold remains active.
+
+## Visual QA constraint
+
+The candidate Vercel URL opened directly in Safari does not receive Telegram Mini App `initData`; the application therefore correctly shows the protected Telegram-session gate instead of seller data. We must not add an authentication bypass just to preview the UI.
+
+The approved reference has been implemented in code, but final real-data Telegram WebView visual acceptance remains a release gate when the candidate can be exercised through an authorized Telegram Mini App URL without violating the current Platega review freeze.
 
 ## Remaining / next gate
 
-No production deployment is part of P2.15B. After automated checks, perform candidate visual acceptance. After P2.15B is accepted, the next planned UI stage is P2.16A — DZ UI Foundation Consolidation, unless a concrete regression requires a narrower correction first.
+No production deployment is part of P2.15B. After automated verification, keep the PR draft/candidate. The next planned UI stage is P2.16A — DZ UI Foundation Consolidation, unless a concrete P2.15B regression is found first.
