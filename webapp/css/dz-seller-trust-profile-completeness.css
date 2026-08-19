@@ -1,0 +1,235 @@
+/* Stage P2.12E — Seller Trust Profile Completeness. */
+#sellerWorkspacePage .dz-seller-trust-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding: 16px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface) 94%, var(--accent) 6%);
+    border: 1px solid color-mix(in srgb, var(--border) 86%, var(--accent) 14%);
+}
+
+#sellerWorkspacePage .dz-seller-trust-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+#sellerWorkspacePage .dz-seller-trust-heading {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#sellerWorkspacePage .dz-seller-trust-eyebrow {
+    color: var(--accent);
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+#sellerWorkspacePage .dz-seller-trust-heading > strong {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 700;
+}
+
+#sellerWorkspacePage .dz-seller-trust-heading > small {
+    max-width: 300px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+#sellerWorkspacePage .dz-seller-trust-score {
+    flex: 0 0 auto;
+    min-width: 54px;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    color: var(--accent);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 15px;
+    line-height: 1.1;
+    font-weight: 700;
+}
+
+#sellerWorkspacePage .dz-seller-trust-progress {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-secondary) 14%, transparent);
+}
+
+#sellerWorkspacePage .dz-seller-trust-progress-value {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width 180ms ease;
+}
+
+#sellerWorkspacePage .dz-seller-trust-checklist {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+#sellerWorkspacePage .dz-seller-trust-check {
+    width: 100%;
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#sellerWorkspacePage .dz-seller-trust-check:last-child {
+    border-bottom: 0;
+}
+
+#sellerWorkspacePage .dz-seller-trust-check:active {
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+#sellerWorkspacePage .dz-seller-trust-check-icon,
+#sellerWorkspacePage .dz-seller-trust-optional-icon {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    color: var(--accent);
+}
+
+#sellerWorkspacePage .dz-seller-trust-check.is-complete .dz-seller-trust-check-icon {
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+#sellerWorkspacePage .dz-seller-trust-check-icon svg,
+#sellerWorkspacePage .dz-seller-trust-optional-icon svg,
+#sellerWorkspacePage .dz-seller-trust-check > svg {
+    width: 17px;
+    height: 17px;
+}
+
+#sellerWorkspacePage .dz-seller-trust-check > svg {
+    color: var(--text-secondary);
+}
+
+#sellerWorkspacePage .dz-seller-trust-check-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#sellerWorkspacePage .dz-seller-trust-check-copy strong,
+#sellerWorkspacePage .dz-seller-trust-optional strong {
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 650;
+}
+
+#sellerWorkspacePage .dz-seller-trust-check-copy small,
+#sellerWorkspacePage .dz-seller-trust-optional small {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+#sellerWorkspacePage .dz-seller-trust-check.is-complete .dz-seller-trust-check-copy small {
+    color: var(--accent);
+}
+
+#sellerWorkspacePage .dz-seller-trust-optional {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--surface) 96%, var(--bg) 4%);
+    border: 1px solid var(--border);
+}
+
+#sellerWorkspacePage .dz-seller-trust-optional > span:last-child {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#sellerWorkspacePage .dz-seller-trust-optional.is-warning {
+    cursor: pointer;
+    outline: none;
+}
+
+#sellerWorkspacePage .dz-seller-trust-optional.is-warning:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#sellerWorkspacePage .dz-seller-trust-action {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+#sellerWorkspacePage .dz-seller-trust-ready-note {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+body.theme-dark-premium #sellerWorkspacePage .dz-seller-trust-card,
+[data-nevo-theme="dark"] #sellerWorkspacePage .dz-seller-trust-card,
+[data-theme="dark"] #sellerWorkspacePage .dz-seller-trust-card {
+    background: color-mix(in srgb, var(--surface) 95%, var(--accent) 5%);
+}
+
+@media (max-width: 420px) {
+    #sellerWorkspacePage .dz-seller-trust-card {
+        padding: 14px;
+    }
+    #sellerWorkspacePage .dz-seller-trust-heading > strong {
+        font-size: 17px;
+    }
+    #sellerWorkspacePage .dz-seller-trust-score {
+        min-width: 50px;
+        padding-inline: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sellerWorkspacePage .dz-seller-trust-progress-value {
+        transition: none;
+    }
+}
