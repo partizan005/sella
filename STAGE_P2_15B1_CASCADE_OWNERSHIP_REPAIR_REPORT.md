@@ -4,6 +4,8 @@
 
 Candidate-only child Stage of P2.15B. Production remains frozen on the bank-reviewed P2.5A baseline while Platega review is pending.
 
+Draft PR: #79 — `P2.15B.1 — Cascade Ownership Repair`.
+
 ## Audit finding
 
 The P2.15B seller-order command surface was implemented in the intended existing owner, `webapp/css/seller-workspace-telegram.css`, but two earlier presentation layers still defined the same seller-order selectors with `!important`:
@@ -56,16 +58,30 @@ No changes to:
 - frontend composition authority;
 - production Vercel deployment.
 
-## Vercel status at Stage start
+## Vercel limit finding
 
-Vercel Preview builds were intermittently accepted, but the exact P2.15B HEAD `f1c72999959b23ab250c325d354a92971ad18233` still had GitHub Vercel status `failure` with the `build-rate-limit` upgrade target. P2.15B.1 therefore proceeds with GitHub candidate/CI verification first; exact-head Vercel Preview remains required when the limit resets.
+At Stage start, the exact P2.15B HEAD `f1c72999959b23ab250c325d354a92971ad18233` still had GitHub Vercel status `failure` with the `build-rate-limit` upgrade target.
+
+During P2.15B.1, the limit window reset. The exact candidate HEAD `64cda902f095e37c57edb122cd5896257e705b1a` received Vercel deployment `dpl_8xy1uzUWA9XGUrqyrT2p4xEdfxSA`, state `READY`, `target: null` (Preview), with no error lines in the build log. Build completed in `/vercel/output` in 81 ms.
 
 ## Verification
 
-Pre-PR read-only compare confirmed that the implementation touched only the two intended legacy CSS owners before the Stage regression/workflow/report files were added.
+- compare against P2.15B base confirmed exactly five changed files;
+- CSS implementation delta: 82 legacy seller-order polish lines removed from `seller-workspace-polish.css` and 91 legacy seller-order Stage16.2G lines removed from `stage16-2g-telegram-ui.css`, with only ownership comments added;
+- `Stage P2.15B.1 Cascade Ownership Repair` GitHub Actions run `32305045905` completed successfully on the candidate head;
+- `Stage P2.10D Release Composition` run `32305045884` also completed successfully on the same candidate head;
+- exact-head Vercel Preview reached `READY`;
+- no production promotion occurred.
 
-Final GitHub Actions result and exact-head Vercel Preview status are pending and must be recorded before the Stage is considered fully verified.
+Because this report update creates a newer documentation-only commit, the final Stage closeout still requires one last exact-head CI/Vercel check on the report commit itself.
+
+## Risks closed
+
+- old Stage16.2G can no longer hide the P2.15B seller status badge;
+- seller-order geometry/typography is no longer overridden by the later seller-polish stylesheet;
+- seller order presentation now has one explicit CSS owner;
+- future regressions that reintroduce duplicate seller order ownership are covered by an automated gate.
 
 ## Next
 
-After P2.15B.1 is green in CI and exact-head preview is available, return to P2.16A DZ UI Foundation Consolidation. P2.16B remains the dedicated Catalog / Categories rebuild Stage.
+After the final report-commit check is green, P2.15B.1 is candidate-complete and work returns to P2.16A DZ UI Foundation Consolidation. P2.16B remains the dedicated Catalog / Categories rebuild Stage.
