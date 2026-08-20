@@ -20,6 +20,7 @@ backend_path = "bot/category_taxonomy.py"
 api_server_path = "bot/api_server.py"
 sql_path = "sql/20260820_stage_p2_17a_marketplace_categories.sql"
 runtime_path = "webapp/js/dz-category-taxonomy.js"
+generic_routing_path = "webapp/js/dz-generic-category-routing.js"
 css_path = "webapp/css/dz-category-control-plane.css"
 composition_path = "webapp/js/frontend-composition.js"
 manifest_path = "webapp/css/dz-ui-ownership.json"
@@ -69,6 +70,7 @@ backend = read(backend_path)
 api_server = read(api_server_path)
 sql = read(sql_path)
 runtime = read(runtime_path)
+generic_routing = read(generic_routing_path)
 css = read(css_path)
 composition = read(composition_path)
 manifest = json.loads(read(manifest_path))
@@ -163,7 +165,7 @@ for marker in (
 ):
     require(marker in api_server, f"P2.17A API composition missing: {marker}")
 
-# Buyer/superadmin runtime consumes backend APIs and never talks to Supabase directly.
+# Buyer/superadmin taxonomy runtime consumes backend APIs and never talks to Supabase directly.
 for marker in (
     "const BUILD = 'P2.17A.0'",
     "const PUBLIC_ENDPOINT = '/public/categories'",
@@ -199,17 +201,39 @@ for forbidden in (
 ):
     require(forbidden not in runtime, f"P2.17A browser runtime gained authority/polling/new-code UI: {forbidden}")
 
-# Current marketplace still has five static category routes; P2.17A must not pretend otherwise.
+# P2.17A.1 may advance navigation, but P2.17A authority itself stays frozen-five.
 for marker in (
-    "const HOME_CATEGORY_CONFIG = {",
-    "function navigateToCategory(type, options = {})",
-    "clothes: 'clothesPage'",
-    "shoes: 'shoesPage'",
-    "beauty: 'beautyPage'",
-    "accessories: 'accessoriesPage'",
-    "perfume: 'perfumePage'",
+    "const BUILD = 'P2.17A.1'",
+    "const SAFE_CODE = /^[a-z0-9][a-z0-9_-]{1,39}$/",
+    "const LOGICAL_PAGE_ID = 'categoryPage'",
+    "function ensureShell()",
+    "duplicate.remove()",
+    "function syncShell(value)",
+    "function genericLoadProducts(value)",
+    "function installNavigationAdapter()",
+    "window.DZ_GENERIC_CATEGORY_ROUTING = Object.freeze",
 ):
-    require(marker in marketplace, f"route-compatibility basis missing: {marker}")
+    require(marker in generic_routing, f"P2.17A.1 generic routing marker missing: {marker}")
+for forbidden in (
+    "apiJson(",
+    "apiFetch(",
+    "fetch(",
+    "createClient(",
+    "supabase.from(",
+    "window.supabase",
+    ".rpc(",
+    "service_role",
+    "sb_secret_",
+    "MutationObserver",
+    "setInterval(",
+):
+    require(forbidden not in generic_routing, f"generic routing gained data/privilege authority: {forbidden}")
+require("function navigateToCategory(type, options = {})" in marketplace,
+        "legacy marketplace navigation contract unexpectedly disappeared")
+require("const HOME_CATEGORY_CONFIG = {" in marketplace,
+        "legacy five-code fallback metadata disappeared before P2.17A.2")
+require('"new_code_creation": False' in backend,
+        "P2.17A.1 must not enable new category authority")
 
 # Existing Home banners and P2.12C collections remain separate proven owners, not duplicated.
 require("home_banners" in control_plane and "control_media_assets" in control_plane,
@@ -225,16 +249,26 @@ require('GITHUB_BASE_REF}" = "stage-p2-14-post-order-confidence-communication"' 
 require("GITHUB_BASE_REF= python scripts/stage_p2_15a_buyer_product_media_grid_consistency_regression_check.py" in p2_15a_workflow,
         "P2.15A descendant invariant mode missing")
 
-# Explicit frontend composition remains loader-only and owns the new feature load.
+# Explicit frontend composition remains loader-only and owns both taxonomy and routing load order.
 for marker in (
     "const DZ_CATEGORY_TAXONOMY_BUILD = 'P2.17A.0'",
+    "const DZ_GENERIC_CATEGORY_ROUTING_BUILD = 'P2.17A.1'",
+    "function loadDzGenericCategoryRouting()",
+    "dz-generic-category-routing.js",
     "function loadDzCategoryTaxonomy()",
     "dz-category-control-plane.css",
     "dz-category-taxonomy.js",
+    "loadDzGenericCategoryRouting();",
     "loadDzCategoryTaxonomy();",
+    "dataset.dzGenericCategoryRouting = DZ_GENERIC_CATEGORY_ROUTING_BUILD",
     "dataset.dzCategoryTaxonomy = DZ_CATEGORY_TAXONOMY_BUILD",
 ):
-    require(marker in composition, f"P2.17A composition marker missing: {marker}")
+    require(marker in composition, f"P2.17A/P2.17A.1 composition marker missing: {marker}")
+require(
+    composition.index("loadDzGenericCategoryRouting();") < composition.index("loadDzBuyerMerchandising();")
+    < composition.index("loadDzCategorySearchConversion();"),
+    "generic routing must compose before inherited category presentation wrappers",
+)
 for forbidden in ("apiJson(", "apiFetch(", "createClient(", ".rpc(", "setInterval(", "MutationObserver"):
     require(forbidden not in composition, f"composition gained business authority: {forbidden}")
 
