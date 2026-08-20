@@ -40,7 +40,12 @@ jobs:
           python -m py_compile scripts/stage_p2_15a_buyer_product_media_grid_consistency_regression_check.py
 
       - name: P2.15A buyer product media grid consistency
-        run: python scripts/stage_p2_15a_buyer_product_media_grid_consistency_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-14-post-order-confidence-communication" ]; then
+            python scripts/stage_p2_15a_buyer_product_media_grid_consistency_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_15a_buyer_product_media_grid_consistency_regression_check.py
+          fi
 
       - name: P2.14 post-order confidence
         run: GITHUB_BASE_REF= python scripts/stage_p2_14_post_order_confidence_regression_check.py

@@ -80,6 +80,17 @@
       "owner": "webapp/css/nevo-native-superadmin.css",
       "status": "current-owner-Control-Plane-expansion-P2.17"
     },
+    "control_plane_categories": {
+      "owner": "webapp/css/dz-category-control-plane.css",
+      "runtime": "webapp/js/dz-category-taxonomy.js",
+      "status": "canonical-P2.17A",
+      "guard_selectors": [
+        ".dz-category-control-panel",
+        ".dz-category-control-card",
+        ".dz-category-editor-sheet"
+      ],
+      "authority_contract": "category metadata is server-owned; P2.17A edits only the five route-compatible codes and does not create new category codes"
+    },
     "buyer_reference_profile_navigation": {
       "owner": "webapp/css/nevo-reference-final.css",
       "status": "approved-reference-compatibility-owner"
@@ -97,6 +108,8 @@
     "P2.16C owns Cart and Checkout refinement; P2.9A checkout CSS is compatibility/cascade-quarantine only and must not define independent visual values",
     "P2.16D splits Product Detail ownership by responsibility: native catalog CSS owns media/variants/action shell while the already-composed buyer trust asset owns only the vertical information disclosure subcomponent",
     "P2.16D must preserve activateProductInfoTab compatibility so trust delivery/return rows open the canonical disclosure without duplicate routing logic",
+    "P2.17A makes category presentation metadata server-owned and editable through the existing trusted DZ Control Plane without deploy",
+    "P2.17A must not expose creation or renaming of category codes until generic buyer category routing replaces the five static route pages",
     "P2.17 owns Control Plane category taxonomy and no-deploy marketplace configuration"
   ]
 }
