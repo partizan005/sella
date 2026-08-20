@@ -21,7 +21,19 @@
     },
     "catalog_product": {
       "owner": "webapp/css/nevo-native-catalog-product.css",
-      "status": "canonical-product-owner-pending-P2.16D-detail-redesign"
+      "status": "canonical-product-media-variants-action-shell-P2.16D"
+    },
+    "product_detail_information": {
+      "owner": "webapp/css/dz-buyer-trust-decision.css",
+      "runtime": "webapp/js/dz-buyer-trust-decision.js",
+      "status": "canonical-P2.16D",
+      "guard_selectors": [
+        ".dz-product-disclosure-list",
+        ".dz-product-disclosure-trigger",
+        ".dz-product-disclosure-panel",
+        ".dz-product-reviews-inline"
+      ],
+      "compatibility_contract": "activateProductInfoTab(details|delivery|returns) remains supported for P2.12D trust navigation"
     },
     "cart_checkout": {
       "owner": "webapp/css/nevo-native-cart-checkout.css",
@@ -83,6 +95,8 @@
     "interactive controls target at least 44px unless a reviewed compact exception exists",
     "P2.16B owns Catalog navigation shell only; product cards stay with catalog_product owner",
     "P2.16C owns Cart and Checkout refinement; P2.9A checkout CSS is compatibility/cascade-quarantine only and must not define independent visual values",
+    "P2.16D splits Product Detail ownership by responsibility: native catalog CSS owns media/variants/action shell while the already-composed buyer trust asset owns only the vertical information disclosure subcomponent",
+    "P2.16D must preserve activateProductInfoTab compatibility so trust delivery/return rows open the canonical disclosure without duplicate routing logic",
     "P2.17 owns Control Plane category taxonomy and no-deploy marketplace configuration"
   ]
 }
