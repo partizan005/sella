@@ -44,7 +44,12 @@ jobs:
           node --check webapp/js/dz-buyer-merchandising.js
 
       - name: P2.16B Catalog categories rebuild
-        run: python scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-16a-ui-foundation-consolidation" ]; then
+            python scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py
+          fi
 
       - name: P2.16A UI foundation
         run: GITHUB_BASE_REF= python scripts/stage_p2_16a_ui_foundation_consolidation_regression_check.py
