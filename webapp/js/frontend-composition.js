@@ -350,7 +350,13 @@
             'link[data-dz-first-seller-launch-style]',
             './css/dz-first-seller-launch.css?v=' + encodeURIComponent(DZ_FIRST_SELLER_LAUNCH_BUILD),
             'dzFirstSellerLaunchStyle',
-            DZ_FIRST_SELLER_APPROVAL_HANDOFF_BUILD,
+            DZ_FIRST_SELLER_LAUNCH_BUILD
+        );
+        addScript(
+            'script[data-dz-first-seller-launch-runtime]',
+            './js/dz-first-seller-launch.js?v=' + encodeURIComponent(DZ_SELLER_APPROVAL_HANDOFF_BUILD),
+            'dzFirstSellerLaunchRuntime',
+            DZ_SELLER_APPROVAL_HANDOFF_BUILD,
             { async: false }
         );
     }
