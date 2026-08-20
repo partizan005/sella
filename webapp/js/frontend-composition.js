@@ -1,4 +1,4 @@
-/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D / P2.12E / P2.13 / P2.14 / P2.15A / P2.17A — explicit frontend feature composition owner.
+/* Stage 17.6A / P2.10D / P2.8B / P2.11 / P2.12A / P2.12B / P2.12C / P2.12D / P2.12E / P2.13 / P2.14 / P2.15A / P2.17A / P2.17A.1 — explicit frontend feature composition owner.
  * This file composes reviewed feature assets only. It contains no data authority,
  * business mutations, privileged credentials, DOM observers, or recurring loops.
  */
@@ -26,6 +26,7 @@
     const DZ_POST_ORDER_CONFIDENCE_BUILD = 'P2.14.0';
     const DZ_PRODUCT_MEDIA_GRID_BUILD = 'P2.15A.0';
     const DZ_CATEGORY_TAXONOMY_BUILD = 'P2.17A.0';
+    const DZ_GENERIC_CATEGORY_ROUTING_BUILD = 'P2.17A.1';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -113,6 +114,17 @@
             'dzEntitlementOriginLoader',
             DZ_ENTITLEMENT_ORIGIN_BUILD,
             { async: true }
+        );
+    }
+
+    function loadDzGenericCategoryRouting() {
+        if (!isMarketplace) return;
+        addScript(
+            'script[data-dz-generic-category-routing-runtime]',
+            './js/dz-generic-category-routing.js?v=' + encodeURIComponent(DZ_GENERIC_CATEGORY_ROUTING_BUILD),
+            'dzGenericCategoryRoutingRuntime',
+            DZ_GENERIC_CATEGORY_ROUTING_BUILD,
+            { async: false }
         );
     }
 
@@ -471,6 +483,7 @@
     loadControlPlane();
     loadDzTrialControlPlane();
     loadDzEntitlementOrigin();
+    loadDzGenericCategoryRouting();
     loadDzBuyerMerchandising();
     loadDzCategorySearchConversion();
     loadDzMerchandisingCollections();
@@ -491,6 +504,7 @@
     document.documentElement.dataset.dzFrontendComposition = BUILD;
     document.documentElement.dataset.dzReleaseComposition = DZ_RELEASE_COMPOSITION_BUILD;
     document.documentElement.dataset.dzEntitlementOrigin = DZ_ENTITLEMENT_ORIGIN_BUILD;
+    document.documentElement.dataset.dzGenericCategoryRouting = DZ_GENERIC_CATEGORY_ROUTING_BUILD;
     document.documentElement.dataset.dzBuyerMerchandising = DZ_BUYER_MERCHANDISING_BUILD;
     document.documentElement.dataset.dzCategorySearchConversion = DZ_CATEGORY_SEARCH_CONVERSION_BUILD;
     document.documentElement.dataset.dzMerchandisingCollections = DZ_MERCHANDISING_COLLECTIONS_BUILD;
