@@ -190,3 +190,236 @@ body.theme-dark-premium .dz-buyer-trust-panel,
         scroll-behavior: auto;
     }
 }
+
+/* DZ P2.16D — Product Detail vertical information disclosure.
+ * This asset owns the information-disclosure subcomponent because it is already
+ * the composed buyer trust runtime. Product media, variants and action-bar
+ * geometry remain owned by nevo-native-catalog-product.css.
+ */
+#productPage .dz-buyer-trust-panel {
+    border-color: var(--dz-separator, var(--border));
+    border-radius: var(--dz-radius-lg, 14px);
+    background: var(--dz-surface, var(--surface));
+    box-shadow: none;
+}
+
+#productPage .product-info-tabs.dz-product-disclosure-list {
+    display: block;
+    overflow: hidden;
+    margin: 0 0 var(--dz-space-3, 12px);
+    padding: 0;
+    border: 1px solid var(--dz-separator, var(--border));
+    border-radius: var(--dz-radius-lg, 14px);
+    background: var(--dz-surface, var(--surface));
+    box-shadow: none;
+}
+
+#productPage .dz-product-disclosure {
+    margin: 0;
+    padding: 0;
+}
+
+#productPage .dz-product-disclosure + .dz-product-disclosure {
+    border-top: 1px solid var(--dz-separator, var(--border));
+}
+
+#productPage .dz-product-disclosure[hidden] {
+    display: none;
+}
+
+#productPage .dz-product-disclosure-trigger {
+    appearance: none;
+    width: 100%;
+    min-height: var(--dz-row-height, 52px);
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--dz-space-2, 8px);
+    margin: 0;
+    padding: 0 var(--dz-space-3, 12px);
+    border: 0;
+    background: transparent;
+    color: var(--dz-text, var(--text));
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#productPage .dz-product-disclosure-trigger:active {
+    background: color-mix(in srgb, var(--dz-accent, var(--accent)) 6%, transparent);
+}
+
+#productPage .dz-product-disclosure-icon {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--dz-radius-sm, 8px);
+    color: var(--dz-accent, var(--accent));
+    background: color-mix(in srgb, var(--dz-accent, var(--accent)) 10%, transparent);
+}
+
+#productPage .dz-product-disclosure-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+#productPage .dz-product-disclosure-label {
+    min-width: 0;
+    color: var(--dz-text, var(--text));
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+#productPage .dz-product-disclosure-trailing {
+    min-width: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--dz-space-2, 8px);
+}
+
+#productPage .dz-product-disclosure-meta {
+    max-width: 132px;
+    overflow: hidden;
+    color: var(--dz-text-secondary, var(--text-secondary));
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#productPage .dz-product-disclosure-chevron {
+    width: 17px;
+    height: 17px;
+    color: var(--dz-text-secondary, var(--text-secondary));
+    transition: transform var(--dz-motion-fast, 160ms) ease;
+}
+
+#productPage .dz-product-disclosure.is-open .dz-product-disclosure-chevron {
+    transform: rotate(180deg);
+}
+
+#productPage .dz-product-disclosure-panel {
+    margin: 0;
+    padding: 0 var(--dz-space-3, 12px) var(--dz-space-3, 12px);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#productPage .dz-product-disclosure-panel[hidden] {
+    display: none;
+}
+
+#productPage .dz-product-disclosure-panel.product-info-panel {
+    padding: 0 var(--dz-space-3, 12px) var(--dz-space-3, 12px);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#productPage .dz-product-description-content.product-description-card {
+    display: block;
+    margin: 0;
+    padding: 0 var(--dz-space-3, 12px) var(--dz-space-3, 12px);
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none;
+}
+
+#productPage .dz-product-description-content .product-description-title {
+    display: none;
+}
+
+#productPage .dz-product-description-content .product-description-text {
+    margin: 0;
+    color: var(--dz-text-secondary, var(--text-secondary));
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+#productPage .dz-product-description-content .product-description-toggle {
+    min-height: var(--dz-touch-target, 44px);
+    margin-top: var(--dz-space-1, 4px);
+    color: var(--dz-accent, var(--accent));
+}
+
+#productPage .dz-product-characteristics-content .product-specs-row,
+#productPage .dz-product-delivery-content .product-delivery-row {
+    min-height: var(--dz-touch-target, 44px);
+}
+
+#productPage .dz-product-returns-content .product-return-text {
+    color: var(--dz-text-secondary, var(--text-secondary));
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+#productPage .dz-product-reviews-inline {
+    display: grid;
+    gap: var(--dz-space-2, 8px);
+}
+
+#productPage .dz-product-reviews-inline-summary {
+    color: var(--dz-text, var(--text));
+    font-size: 14px;
+    font-weight: 650;
+}
+
+#productPage .dz-product-reviews-inline p {
+    margin: 0;
+    color: var(--dz-text-secondary, var(--text-secondary));
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#productPage .dz-product-reviews-open {
+    width: 100%;
+    min-height: var(--dz-touch-target, 44px);
+    padding: 0 var(--dz-space-3, 12px);
+    border: 0;
+    border-radius: var(--dz-radius-md, 10px);
+    color: var(--dz-accent, var(--accent));
+    background: color-mix(in srgb, var(--dz-accent, var(--accent)) 9%, transparent);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+#productPage .size-btn {
+    min-height: var(--dz-touch-target, 44px);
+}
+
+#productPage #productShareBtn {
+    width: var(--dz-touch-target, 44px);
+    height: var(--dz-touch-target, 44px);
+}
+
+@media (max-width: 360px) {
+    #productPage .dz-product-disclosure-trigger {
+        padding-inline: 10px;
+    }
+
+    #productPage .dz-product-disclosure-panel,
+    #productPage .dz-product-disclosure-panel.product-info-panel,
+    #productPage .dz-product-description-content.product-description-card {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    #productPage .dz-product-disclosure-meta {
+        max-width: 104px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #productPage .dz-product-disclosure-chevron {
+        transition: none;
+    }
+}

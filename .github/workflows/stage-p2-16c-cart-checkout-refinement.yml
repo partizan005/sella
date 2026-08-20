@@ -43,7 +43,12 @@ jobs:
           node --check webapp/js/dz-buyer-checkout-handoff.js
 
       - name: P2.16C Cart Checkout refinement
-        run: python scripts/stage_p2_16c_cart_checkout_refinement_regression_check.py
+        run: |
+          if [ "${GITHUB_BASE_REF}" = "stage-p2-16b-catalog-categories-rebuild" ]; then
+            python scripts/stage_p2_16c_cart_checkout_refinement_regression_check.py
+          else
+            GITHUB_BASE_REF= python scripts/stage_p2_16c_cart_checkout_refinement_regression_check.py
+          fi
 
       - name: P2.16B Catalog categories rebuild
         run: GITHUB_BASE_REF= python scripts/stage_p2_16b_catalog_categories_rebuild_regression_check.py

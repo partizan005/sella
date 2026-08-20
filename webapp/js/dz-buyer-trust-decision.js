@@ -1,10 +1,13 @@
 /* Stage P2.12D — Buyer Trust & Product Decision Layer.
  * Presentation only. Trusted /public-catalog remains seller/product authority.
+ * P2.16D extends the already-composed presentation runtime with a vertical
+ * Product Detail disclosure flow. It adds no data or mutation authority.
  */
 (function () {
     'use strict';
 
     const BUILD = 'P2.12D.0';
+    const PRODUCT_DETAIL_BUILD = 'P2.16D.0';
     let patched = false;
 
     function isMarketplacePage() {
@@ -242,11 +245,264 @@
         returnText.textContent = 'Продавец пока не указал условия возврата. Уточните их до оформления заказа.';
     }
 
+    function disclosureGroup() {
+        return document.getElementById('productInfoTabs');
+    }
+
+    function disclosureItem(name) {
+        const group = disclosureGroup();
+        return group ? group.querySelector(`[data-product-disclosure="${name}"]`) : null;
+    }
+
+    function reviewSummaryText(product) {
+        const count = Math.max(0, Number(product && product._reviewCount) || 0);
+        const rating = Number(product && product._avgStars || 0);
+        if (count > 0 && Number.isFinite(rating) && rating > 0) {
+            return `${rating.toFixed(1)} · ${count} ${pluralReviews(count)}`;
+        }
+        return 'Отзывов пока нет';
+    }
+
+    function updateProductReviewDisclosure(product) {
+        const summary = document.getElementById('productReviewsInlineSummary');
+        const meta = document.getElementById('productReviewsDisclosureMeta');
+        const text = reviewSummaryText(product || window._openProduct || null);
+        if (summary) summary.textContent = text;
+        if (meta) meta.textContent = text;
+    }
+
+    function makeDisclosureItem(options) {
+        const item = document.createElement('section');
+        item.className = 'dz-product-disclosure';
+        item.dataset.productDisclosure = options.name;
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'dz-product-disclosure-trigger';
+        trigger.dataset.productDisclosureTrigger = options.name;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (options.compatTab) trigger.dataset.productInfoTab = options.compatTab;
+
+        const icon = document.createElement('span');
+        icon.className = 'dz-product-disclosure-icon';
+        const iconNode = document.createElement('i');
+        iconNode.setAttribute('data-lucide', options.icon);
+        iconNode.setAttribute('aria-hidden', 'true');
+        icon.appendChild(iconNode);
+
+        const label = document.createElement('span');
+        label.className = 'dz-product-disclosure-label';
+        label.textContent = options.label;
+
+        const trailing = document.createElement('span');
+        trailing.className = 'dz-product-disclosure-trailing';
+        if (options.metaId) {
+            const meta = document.createElement('small');
+            meta.id = options.metaId;
+            meta.className = 'dz-product-disclosure-meta';
+            trailing.appendChild(meta);
+        }
+        const chevron = document.createElement('i');
+        chevron.className = 'dz-product-disclosure-chevron';
+        chevron.setAttribute('data-lucide', 'chevron-down');
+        chevron.setAttribute('aria-hidden', 'true');
+        trailing.appendChild(chevron);
+        trigger.append(icon, label, trailing);
+
+        const panel = options.panel;
+        panel.classList.add('dz-product-disclosure-panel');
+        panel.hidden = true;
+        panel.setAttribute('aria-hidden', 'true');
+
+        trigger.addEventListener('click', () => {
+            toggleProductInfoDisclosure(options.name, { userInitiated: true });
+        });
+        item.append(trigger, panel);
+        return item;
+    }
+
+    function makeReviewsPanel() {
+        const panel = document.createElement('div');
+        panel.className = 'dz-product-reviews-inline';
+        panel.dataset.productInfoPanel = 'reviews';
+
+        const summary = document.createElement('div');
+        summary.id = 'productReviewsInlineSummary';
+        summary.className = 'dz-product-reviews-inline-summary';
+
+        const note = document.createElement('p');
+        note.textContent = 'Отзывы публикуются после подтверждённой покупки.';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dz-product-reviews-open';
+        button.textContent = 'Смотреть все отзывы';
+        button.addEventListener('click', () => {
+            if (typeof window.openReviewsPage === 'function') window.openReviewsPage();
+        });
+
+        panel.append(summary, note, button);
+        return panel;
+    }
+
+    function ensureProductDisclosure(product) {
+        const group = disclosureGroup();
+        if (!group) return false;
+
+        if (group.dataset.dzProductDisclosure === PRODUCT_DETAIL_BUILD) {
+            const descriptionItem = disclosureItem('description');
+            const description = document.getElementById('productDescription');
+            const hasDescription = Boolean(description && clean(
+                document.getElementById('productDescriptionText')?.textContent,
+                4000
+            ));
+            if (descriptionItem) descriptionItem.hidden = !hasDescription;
+            updateProductReviewDisclosure(product);
+            return true;
+        }
+
+        const description = document.getElementById('productDescription');
+        const detailsPanel = document.getElementById('productInfoPanelDetails');
+        const deliveryPanel = document.getElementById('productInfoPanelDelivery');
+        const returnsPanel = document.getElementById('productInfoPanelReturns');
+        if (!description || !detailsPanel || !deliveryPanel || !returnsPanel) return false;
+
+        description.classList.add('dz-product-description-content');
+        detailsPanel.classList.add('dz-product-characteristics-content');
+        deliveryPanel.classList.add('dz-product-delivery-content');
+        returnsPanel.classList.add('dz-product-returns-content');
+
+        const descriptionItem = makeDisclosureItem({
+            name: 'description',
+            label: 'Описание',
+            icon: 'align-left',
+            panel: description
+        });
+        const detailsItem = makeDisclosureItem({
+            name: 'details',
+            label: 'Характеристики',
+            icon: 'list-checks',
+            panel: detailsPanel,
+            compatTab: 'details'
+        });
+        const deliveryItem = makeDisclosureItem({
+            name: 'delivery',
+            label: 'Доставка',
+            icon: 'truck',
+            panel: deliveryPanel,
+            compatTab: 'delivery'
+        });
+        const returnsItem = makeDisclosureItem({
+            name: 'returns',
+            label: 'Обмен и возврат',
+            icon: 'rotate-ccw',
+            panel: returnsPanel,
+            compatTab: 'returns'
+        });
+        const reviewsItem = makeDisclosureItem({
+            name: 'reviews',
+            label: 'Отзывы',
+            icon: 'star',
+            panel: makeReviewsPanel(),
+            metaId: 'productReviewsDisclosureMeta'
+        });
+
+        group.replaceChildren(
+            descriptionItem,
+            detailsItem,
+            deliveryItem,
+            returnsItem,
+            reviewsItem
+        );
+        group.classList.add('dz-product-disclosure-list');
+        group.dataset.dzProductDisclosure = PRODUCT_DETAIL_BUILD;
+        group.setAttribute('aria-label', 'Информация о товаре');
+
+        const hasDescription = Boolean(clean(
+            document.getElementById('productDescriptionText')?.textContent,
+            4000
+        ));
+        descriptionItem.hidden = !hasDescription;
+        updateProductReviewDisclosure(product);
+
+        const hasDetails = Boolean(document.querySelector('#productSpecsRows .product-specs-row'));
+        const defaultSection = hasDescription ? 'description' : (hasDetails ? 'details' : 'delivery');
+        toggleProductInfoDisclosure(defaultSection, { forceOpen: true, silent: true });
+        return true;
+    }
+
+    function toggleProductInfoDisclosure(name, options = {}) {
+        const allowed = new Set(['description', 'details', 'delivery', 'returns', 'reviews']);
+        const targetName = allowed.has(name) ? name : 'description';
+        const group = disclosureGroup();
+        if (!group || group.dataset.dzProductDisclosure !== PRODUCT_DETAIL_BUILD) return false;
+
+        const target = disclosureItem(targetName);
+        if (!target || target.hidden) return false;
+        const wasOpen = target.classList.contains('is-open');
+        const shouldOpen = options.forceOpen === true || !wasOpen;
+
+        group.querySelectorAll('[data-product-disclosure]').forEach(item => {
+            const trigger = item.querySelector('[data-product-disclosure-trigger]');
+            const panel = item.querySelector('.dz-product-disclosure-panel');
+            const open = item === target && shouldOpen;
+            item.classList.toggle('is-open', open);
+            if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (panel) {
+                panel.hidden = !open;
+                panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+            }
+        });
+
+        if (options.userInitiated && typeof window.hapticSelection === 'function') {
+            window.hapticSelection();
+        }
+        if (shouldOpen && options.scroll && typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({
+                block: 'nearest',
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+            });
+        }
+        if (!options.silent) updateProductReviewDisclosure(window._openProduct || null);
+        return shouldOpen;
+    }
+
+    function patchInfoNavigation() {
+        const original = window.activateProductInfoTab;
+        if (typeof original !== 'function' || original.__dzP216dDisclosureAdapter) return;
+        const wrapped = function (name) {
+            const group = disclosureGroup();
+            if (!group || group.dataset.dzProductDisclosure !== PRODUCT_DETAIL_BUILD) {
+                return original.apply(this, arguments);
+            }
+            const target = ['details', 'delivery', 'returns'].includes(name) ? name : 'details';
+            return toggleProductInfoDisclosure(target, { forceOpen: true, scroll: true });
+        };
+        wrapped.__dzP216dDisclosureAdapter = true;
+        wrapped.__dzP216dOriginal = original;
+        window.activateProductInfoTab = wrapped;
+    }
+
+    function patchReviewSummaryRefresh() {
+        const original = window._refreshStarsRow;
+        if (typeof original !== 'function' || original.__dzP216dReviewRefresh) return;
+        const wrapped = function () {
+            const result = original.apply(this, arguments);
+            updateProductReviewDisclosure(window._openProduct || null);
+            return result;
+        };
+        wrapped.__dzP216dReviewRefresh = true;
+        wrapped.__dzP216dOriginal = original;
+        window._refreshStarsRow = wrapped;
+    }
+
     function render(product) {
         if (!product) return;
         ensurePanel(product);
         harmonizeDelivery(product);
         harmonizeReturns(product);
+        ensureProductDisclosure(product);
+        updateProductReviewDisclosure(product);
         try {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
@@ -273,12 +529,15 @@
 
     function apply() {
         if (!isMarketplacePage()) return;
+        patchInfoNavigation();
+        patchReviewSummaryRefresh();
         patchOpenProductDetail();
         const page = document.getElementById('productPage');
         if (page && page.style.display === 'block' && window._openProduct) {
             render(window._openProduct);
         }
         document.documentElement.dataset.dzBuyerTrustDecision = BUILD;
+        document.documentElement.dataset.dzProductDetail = PRODUCT_DETAIL_BUILD;
     }
 
     function boot() {
@@ -292,9 +551,12 @@
     if (document.readyState === 'complete') boot();
     else window.addEventListener('load', boot, { once: true });
 
+    window.toggleProductInfoDisclosure = toggleProductInfoDisclosure;
     window.DZ_BUYER_TRUST_DECISION = Object.freeze({
         build: BUILD,
+        productDetailBuild: PRODUCT_DETAIL_BUILD,
         refresh: apply,
-        renderCurrent: () => render(window._openProduct || null)
+        renderCurrent: () => render(window._openProduct || null),
+        toggleProductInfoDisclosure
     });
 })();
