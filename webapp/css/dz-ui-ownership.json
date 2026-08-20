@@ -25,7 +25,18 @@
     },
     "cart_checkout": {
       "owner": "webapp/css/nevo-native-cart-checkout.css",
-      "status": "canonical-owner-pending-P2.16C-refinement"
+      "runtime": "webapp/js/dz-buyer-checkout-handoff.js",
+      "status": "canonical-P2.16C",
+      "guard_selectors": [
+        "#cartPage.dz-cart-refined",
+        "#orderPage.dz-checkout-refined",
+        ".dz-cart-financial-summary",
+        ".dz-delivery-choice-group"
+      ],
+      "compatibility_assets": [
+        "webapp/css/dz-buyer-checkout-handoff.css",
+        "webapp/css/nevo-reference-final.css"
+      ]
     },
     "theme_appearance": {
       "owner": "webapp/css/theme-appearance.css",
@@ -71,7 +82,7 @@
     "ordinary cards have no shadow by default; floating sheets may use the floating shadow token",
     "interactive controls target at least 44px unless a reviewed compact exception exists",
     "P2.16B owns Catalog navigation shell only; product cards stay with catalog_product owner",
-    "P2.16C owns Cart and Checkout refinement",
+    "P2.16C owns Cart and Checkout refinement; P2.9A checkout CSS is compatibility/cascade-quarantine only and must not define independent visual values",
     "P2.17 owns Control Plane category taxonomy and no-deploy marketplace configuration"
   ]
 }
