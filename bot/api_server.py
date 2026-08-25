@@ -35,6 +35,7 @@ install_aiohttp_telegram_branding()
 from api import API_VERSION, app, parse_and_verify_init_data, supabase
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
+from platega_webhook import register_platega_webhook
 from readiness import register_api_readiness
 from seller_workspace import register_seller_workspace
 from product_size_validation import product_size_validation_middleware
@@ -45,6 +46,7 @@ from product_size_validation import product_size_validation_middleware
 register_control_plane(app)
 register_seller_workspace(app)
 register_dz_seller_webhook(app)
+register_platega_webhook(app, supabase=supabase)
 register_api_readiness(app, supabase=supabase, api_version=API_VERSION)
 
 
