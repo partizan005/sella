@@ -16,29 +16,21 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from dz_seller_plans import (
-    SELLER_SUBSCRIPTION_TERMS_VERSION,
-    SellerPlanOffer,
-    get_seller_plan_offer,
-)
-from platega_provider import PlategaClient, PlategaError, PlategaPaymentLink
+from dz_seller_plans import SELLER_SUBSCRIPTION_TERMS_VERSION, SellerPlanOffer, get_seller_plan_offer
+from platega_provider import PlategaClient, PlategaPaymentLink
 
 
 class SubscriptionCheckoutError(RuntimeError):
     code = "CHECKOUT_ERROR"
 
-
 class SellerNotEligibleError(SubscriptionCheckoutError):
     code = "SELLER_NOT_ELIGIBLE"
-
 
 class SellerIdentityAmbiguousError(SubscriptionCheckoutError):
     code = "SELLER_IDENTITY_AMBIGUOUS"
 
-
 class CheckoutAlreadyPendingError(SubscriptionCheckoutError):
     code = "CHECKOUT_ALREADY_PENDING"
-
 
 class CheckoutStorageError(SubscriptionCheckoutError):
     code = "CHECKOUT_STORAGE_ERROR"
@@ -79,14 +71,7 @@ def _decimal_for_db(amount: Decimal) -> int | float:
 
 
 class SubscriptionCheckoutService:
-    def __init__(
-        self,
-        *,
-        supabase,
-        platega: PlategaClient,
-        return_url: str,
-        failed_url: str,
-    ):
+    def __init__(self, *, supabase, platega: PlategaClient, return_url: str, failed_url: str):
         self._supabase = supabase
         self._platega = platega
         self._return_url = str(return_url or "").strip()
@@ -106,9 +91,7 @@ class SubscriptionCheckoutService:
         if not rows:
             raise SellerNotEligibleError("Active seller was not found")
         if len(rows) != 1:
-            raise SellerIdentityAmbiguousError(
-                "Multiple active seller rows share one Telegram identity"
-            )
+            raise SellerIdentityAmbiguousError("Multiple active seller rows share one Telegram identity")
         return rows[0]
 
     def _find_open_order_sync(self, seller_id: int, offer: SellerPlanOffer):
@@ -124,19 +107,10 @@ class SubscriptionCheckoutService:
         )
         return (response.data or [None])[0]
 
-    def _create_order_sync(
-        self,
-        *,
-        seller: dict[str, Any],
-        telegram_id: str,
-        offer: SellerPlanOffer,
-    ) -> str:
+    def _create_order_sync(self, *, seller: dict[str, Any], telegram_id: str, offer: SellerPlanOffer) -> str:
         seller_id = int(seller["id"])
         if self._find_open_order_sync(seller_id, offer):
-            raise CheckoutAlreadyPendingError(
-                "A Platega checkout is already open for this seller and plan"
-            )
-
+            raise CheckoutAlreadyPendingError("A Platega checkout is already open for this seller and plan")
         payload = {
             "seller_id": seller_id,
             "telegram_id": telegram_id,
@@ -150,51 +124,22 @@ class SubscriptionCheckoutService:
             "status": "created",
         }
         try:
-            response = (
-                self._supabase.table("seller_subscription_orders")
-                .insert(payload)
-                .execute()
-            )
+            response = self._supabase.table("seller_subscription_orders").insert(payload).execute()
         except Exception as error:
             if self._find_open_order_sync(seller_id, offer):
-                raise CheckoutAlreadyPendingError(
-                    "A Platega checkout is already open for this seller and plan"
-                ) from error
+                raise CheckoutAlreadyPendingError("A Platega checkout is already open for this seller and plan") from error
             raise CheckoutStorageError("Could not create payment order") from error
-
         rows = [row for row in (response.data or []) if isinstance(row, dict)]
         if len(rows) != 1:
             raise CheckoutStorageError("Payment order insert returned no row")
         return _normalize_order_id(rows[0].get("id"))
 
-    def _mark_created_order_failed_sync(self, order_id: str) -> None:
-        try:
-            (
-                self._supabase.table("seller_subscription_orders")
-                .update({"status": "failed"})
-                .eq("id", order_id)
-                .eq("status", "created")
-                .execute()
-            )
-        except Exception:
-            return
-
-    def _attach_transaction_sync(
-        self,
-        *,
-        order_id: str,
-        offer: SellerPlanOffer,
-        link: PlategaPaymentLink,
-    ) -> None:
-        metadata = {
-            "payment_url": link.url,
-            "provider_status": link.status,
-        }
+    def _attach_transaction_sync(self, *, order_id: str, offer: SellerPlanOffer, link: PlategaPaymentLink) -> None:
+        metadata = {"payment_url": link.url, "provider_status": link.status}
         if link.expires_in:
             metadata["expires_in"] = link.expires_in
         if link.rate is not None:
             metadata["rate"] = str(link.rate)
-
         try:
             response = self._supabase.rpc(
                 "dz_attach_platega_transaction",
@@ -207,71 +152,38 @@ class SubscriptionCheckoutService:
                 },
             ).execute()
         except Exception as error:
-            raise CheckoutStorageError(
-                "Could not attach Platega transaction to payment order"
-            ) from error
-
+            raise CheckoutStorageError("Could not attach Platega transaction to payment order") from error
         data = response.data
         if isinstance(data, list):
             data = data[0] if data else None
         if not isinstance(data, dict) or data.get("ok") is not True:
-            raise CheckoutStorageError(
-                "Platega transaction attachment was not confirmed by database"
-            )
+            raise CheckoutStorageError("Platega transaction attachment was not confirmed by database")
 
-    async def create_platega_checkout(
-        self,
-        *,
-        telegram_id: int | str,
-        plan_key: str,
-        username: str | None = None,
-    ) -> PlategaCheckoutResult:
+    async def create_platega_checkout(self, *, telegram_id: int | str, plan_key: str, username: str | None = None) -> PlategaCheckoutResult:
         normalized_telegram_id = _normalize_telegram_id(telegram_id)
         try:
             offer = get_seller_plan_offer(plan_key)
         except ValueError as error:
             raise SubscriptionCheckoutError("Unsupported seller plan") from error
+        seller = await asyncio.to_thread(self._resolve_active_seller_sync, normalized_telegram_id)
+        order_id = await asyncio.to_thread(self._create_order_sync, seller=seller, telegram_id=normalized_telegram_id, offer=offer)
 
-        seller = await asyncio.to_thread(
-            self._resolve_active_seller_sync,
-            normalized_telegram_id,
+        # Once the local order exists we must not silently convert it to `failed`
+        # after attempting provider creation. Network/provider/attach failures can
+        # be ambiguous after Platega may already have created a payable transaction.
+        # Keeping the order `created` makes the unique open-order guard block blind
+        # retries until reconciliation resolves the state.
+        link = await self._platega.create_payment(
+            amount=offer.price_rub,
+            currency=offer.currency,
+            description=f"DZ Seller · {offer.title} · 30 дней",
+            return_url=self._return_url,
+            failed_url=self._failed_url,
+            payload=order_id,
+            user_id=normalized_telegram_id,
+            username=username,
         )
-        order_id = await asyncio.to_thread(
-            self._create_order_sync,
-            seller=seller,
-            telegram_id=normalized_telegram_id,
-            offer=offer,
-        )
-
-        try:
-            link = await self._platega.create_payment(
-                amount=offer.price_rub,
-                currency=offer.currency,
-                description=f"DZ Seller · {offer.title} · 30 дней",
-                return_url=self._return_url,
-                failed_url=self._failed_url,
-                payload=order_id,
-                user_id=normalized_telegram_id,
-                username=username,
-            )
-        except PlategaError:
-            await asyncio.to_thread(self._mark_created_order_failed_sync, order_id)
-            raise
-        except Exception:
-            await asyncio.to_thread(self._mark_created_order_failed_sync, order_id)
-            raise
-
-        try:
-            await asyncio.to_thread(
-                self._attach_transaction_sync,
-                order_id=order_id,
-                offer=offer,
-                link=link,
-            )
-        except Exception:
-            await asyncio.to_thread(self._mark_created_order_failed_sync, order_id)
-            raise
-
+        await asyncio.to_thread(self._attach_transaction_sync, order_id=order_id, offer=offer, link=link)
         return PlategaCheckoutResult(
             order_id=order_id,
             transaction_id=link.transaction_id,
