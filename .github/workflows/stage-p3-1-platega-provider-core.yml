@@ -6,12 +6,16 @@ on:
       - "bot/platega_provider.py"
       - "bot/dz_seller_plans.py"
       - "bot/dz_subscription_checkout.py"
+      - "bot/platega_webhook.py"
       - "sql/20260825_stage_p3_2_payment_order_authority.sql"
+      - "sql/20260825_stage_p3_3_platega_callback_entitlement.sql"
       - "scripts/stage_p3_1_platega_provider_core_regression_check.py"
       - "scripts/stage_p3_2_payment_order_authority_regression_check.py"
+      - "scripts/stage_p3_3_platega_callback_entitlement_regression_check.py"
       - ".github/workflows/stage-p3-1-platega-provider-core.yml"
       - "STAGE_P3_1_PLATEGA_PROVIDER_CORE_REPORT.md"
       - "STAGE_P3_2_PAYMENT_ORDER_AUTHORITY_REPORT.md"
+      - "STAGE_P3_3_PLATEGA_CALLBACK_ENTITLEMENT_REPORT.md"
   workflow_dispatch:
 
 permissions:
@@ -35,11 +39,16 @@ jobs:
           python -m py_compile bot/platega_provider.py
           python -m py_compile bot/dz_seller_plans.py
           python -m py_compile bot/dz_subscription_checkout.py
+          python -m py_compile bot/platega_webhook.py
           python -m py_compile scripts/stage_p3_1_platega_provider_core_regression_check.py
           python -m py_compile scripts/stage_p3_2_payment_order_authority_regression_check.py
+          python -m py_compile scripts/stage_p3_3_platega_callback_entitlement_regression_check.py
 
       - name: P3.1 provider regression
         run: python scripts/stage_p3_1_platega_provider_core_regression_check.py
 
       - name: P3.2 order authority regression
         run: python scripts/stage_p3_2_payment_order_authority_regression_check.py
+
+      - name: P3.3 callback and entitlement regression
+        run: python scripts/stage_p3_3_platega_callback_entitlement_regression_check.py
