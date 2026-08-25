@@ -33,14 +33,22 @@ from platega_provider import (
 )
 
 
+DZ_PLATEGA_PAYMENTS_ENABLED_ENV = "DZ_PLATEGA_PAYMENTS_ENABLED"
 DZ_PLATEGA_RETURN_URL_ENV = "DZ_PLATEGA_RETURN_URL"
 DZ_PLATEGA_FAILED_URL_ENV = "DZ_PLATEGA_FAILED_URL"
 _CHECKOUT_CALLBACK_PREFIX = "dzs_provider_"
 _CHECKOUT_PLAN_KEYS = frozenset({"business", "pro"})
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
 class PaymentCheckoutConfigurationError(RuntimeError):
     """Payment checkout cannot be enabled safely with the current backend env."""
+
+
+def payments_enabled() -> bool:
+    """Explicit release switch; disabled unless production opts in."""
+
+    return os.getenv(DZ_PLATEGA_PAYMENTS_ENABLED_ENV, "").strip().lower() in _TRUE_VALUES
 
 
 def _validated_https_url(value: str, *, env_name: str) -> str:
@@ -330,6 +338,14 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
 
 def install_payment_checkout(*, seller_runtime) -> bool:
     """Install same-process checkout interception into the existing Seller dispatcher."""
+
+    if not payments_enabled():
+        log_event(
+            "dz_seller.payment.checkout_disabled",
+            provider="platega",
+            reason="release_switch_off",
+        )
+        return False
 
     dispatcher = seller_runtime.dp
     if getattr(dispatcher, "_dz_platega_checkout_installed", False):

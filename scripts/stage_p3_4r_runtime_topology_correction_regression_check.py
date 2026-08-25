@@ -52,6 +52,23 @@ require(
 )
 
 require(
+    'DZ_PLATEGA_PAYMENTS_ENABLED_ENV = "DZ_PLATEGA_PAYMENTS_ENABLED"' in PAYMENT,
+    "checkout must have an explicit production release switch",
+)
+require(
+    "if not payments_enabled():" in PAYMENT and "release_switch_off" in PAYMENT,
+    "checkout must remain fail-closed while release switch is off",
+)
+require(
+    'PLATEGA_PAYMENTS_ENABLED_ENV = "DZ_PLATEGA_PAYMENTS_ENABLED"' in READINESS,
+    "readiness must understand the payment release switch",
+)
+require(
+    "if not _env_enabled(PLATEGA_PAYMENTS_ENABLED_ENV):" in READINESS,
+    "disabled payments must not fail API readiness merely because credentials exist",
+)
+
+require(
     "seller_runtime.supabase" in PAYMENT,
     "Seller webhook checkout must use the trusted in-process backend client",
 )
@@ -119,7 +136,7 @@ require(
 
 require(
     'PLATEGA_MERCHANT_ENV = "PLATEGA_MERCHANT_ID"' in READINESS,
-    "payment readiness must be activated by backend merchant configuration",
+    "payment readiness must retain backend merchant configuration awareness",
 )
 require(
     '"seller_payments": seller_payments' in READINESS,
@@ -127,7 +144,7 @@ require(
 )
 require(
     "and seller_payments[\"ok\"]" in READINESS,
-    "configured payments must participate in API readiness",
+    "enabled payments must participate in API readiness",
 )
 
 require(
