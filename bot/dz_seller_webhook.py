@@ -1,7 +1,7 @@
 """DZ Seller webhook bridge for the existing API runtime.
 
 Stage P2.3.2 keeps DZ Seller on the already-running Docker DZ API App instead
-of requiring a third always-on Timeweb App.  The Marketplace polling runtime
+of requiring a third always-on Timeweb App. The Marketplace polling runtime
 remains isolated and unchanged.
 
 Important rollout properties:
@@ -9,6 +9,8 @@ Important rollout properties:
 - the Telegram token is never placed in the webhook URL;
 - Telegram's X-Telegram-Bot-Api-Secret-Token is verified by aiogram;
 - webhook registration retries in the background and never blocks API startup;
+- Platega checkout is installed into this same dispatcher only when backend
+  payment configuration validates;
 - disabling webhook mode clears Telegram's webhook (when the seller token is
   still configured), allowing a polling rollback without a stuck webhook.
 """
@@ -23,6 +25,11 @@ import urllib.parse
 from aiohttp import web
 from aiogram import Bot
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
+
+from dz_seller_payment_checkout import (
+    PaymentCheckoutConfigurationError,
+    install_payment_checkout,
+)
 from observability import capture_exception, log_event
 
 
@@ -173,20 +180,17 @@ async def _stop_webhook_registration(app: web.Application) -> None:
 
 
 def register_dz_seller_webhook(app: web.Application) -> bool:
-    """Mount DZ Seller on the existing aiohttp API without starting polling.
-
-    Returns True only when webhook mode was successfully configured and the
-    route was mounted. Configuration errors fail closed for Seller while the
-    core Marketplace API remains available.
-    """
+    """Mount DZ Seller on the existing aiohttp API without starting polling."""
 
     enabled = _enabled()
     app["dz_seller_webhook_enabled"] = enabled
     app["dz_seller_webhook_configured"] = False
     app["dz_seller_webhook_ready"] = False
     app["dz_seller_webhook_status"] = "disabled" if not enabled else "configuring"
+    app["dz_seller_payment_checkout_enabled"] = False
+    app["dz_seller_payment_checkout_status"] = "disabled"
 
-    if not _enabled():
+    if not enabled:
         app.on_startup.append(_clear_disabled_webhook)
         return False
 
@@ -211,15 +215,40 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
             error_type=type(error).__name__,
             reason_code="invalid_webhook_configuration",
         )
-        # If a previous deployment had a valid webhook, do not leave Telegram
-        # posting to a route that this deployment refused to mount.
         app.on_startup.append(_clear_disabled_webhook)
         return False
 
     # Import lazily only when webhook mode is explicitly enabled. Importing
-    # dz_seller_bot creates its Bot/Dispatcher objects, but its polling main()
-    # is guarded by __name__ == '__main__' and therefore does not run here.
+    # dz_seller_bot creates Bot/Dispatcher objects, but its polling main() is
+    # guarded by __name__ == '__main__' and therefore does not run here.
     import dz_seller_bot as seller_runtime
+
+    try:
+        payment_enabled = install_payment_checkout(seller_runtime=seller_runtime)
+        app["dz_seller_payment_checkout_enabled"] = bool(payment_enabled)
+        app["dz_seller_payment_checkout_status"] = (
+            "ready" if payment_enabled else "disabled"
+        )
+    except PaymentCheckoutConfigurationError as error:
+        app["dz_seller_payment_checkout_enabled"] = False
+        app["dz_seller_payment_checkout_status"] = "config_invalid"
+        log_event(
+            "dz_seller.payment.checkout_config_invalid",
+            level="error",
+            error_type=type(error).__name__,
+        )
+    except Exception as error:
+        app["dz_seller_payment_checkout_enabled"] = False
+        app["dz_seller_payment_checkout_status"] = "error"
+        log_event(
+            "dz_seller.payment.checkout_install_failed",
+            level="error",
+            error_type=type(error).__name__,
+        )
+        capture_exception(
+            error,
+            event="dz_seller.payment.checkout_install_failed",
+        )
 
     handler = SimpleRequestHandler(
         dispatcher=seller_runtime.dp,
@@ -243,5 +272,8 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
         "seller_webhook.enabled",
         path=WEBHOOK_PATH,
         webhook_enabled=True,
+        payment_checkout_enabled=bool(
+            app.get("dz_seller_payment_checkout_enabled", False)
+        ),
     )
     return True

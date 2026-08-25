@@ -18,6 +18,10 @@ DATABASE_CHECK_TABLE = "nevo_runtime_leases"
 DEFAULT_CACHE_TTL_SECONDS = 15.0
 DEFAULT_FAILURE_CACHE_TTL_SECONDS = 5.0
 DEFAULT_DATABASE_TIMEOUT_SECONDS = 3.0
+PLATEGA_PAYMENTS_ENABLED_ENV = "DZ_PLATEGA_PAYMENTS_ENABLED"
+PLATEGA_MERCHANT_ENV = "PLATEGA_MERCHANT_ID"
+PLATEGA_SECRET_ENV = "PLATEGA_SECRET"
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
 def _bounded_float(
@@ -31,6 +35,10 @@ def _bounded_float(
     except (TypeError, ValueError):
         return default
     return min(maximum, max(minimum, value))
+
+
+def _env_enabled(env_name: str) -> bool:
+    return os.getenv(env_name, "").strip().lower() in _TRUE_VALUES
 
 
 class ApiReadinessProbe:
@@ -118,14 +126,22 @@ class ApiReadinessProbe:
     async def database(self) -> tuple[dict[str, Any], bool]:
         now = time.monotonic()
         if self._cached_database is not None:
-            ttl = self.cache_ttl if self._cached_database["ok"] else self.failure_cache_ttl
+            ttl = (
+                self.cache_ttl
+                if self._cached_database["ok"]
+                else self.failure_cache_ttl
+            )
             if now - self._cached_at < ttl:
                 return dict(self._cached_database), True
 
         async with self._lock:
             now = time.monotonic()
             if self._cached_database is not None:
-                ttl = self.cache_ttl if self._cached_database["ok"] else self.failure_cache_ttl
+                ttl = (
+                    self.cache_ttl
+                    if self._cached_database["ok"]
+                    else self.failure_cache_ttl
+                )
                 if now - self._cached_at < ttl:
                     return dict(self._cached_database), True
 
@@ -160,14 +176,52 @@ class ApiReadinessProbe:
             "required": True,
         }
 
+    def seller_payments(self) -> dict[str, Any]:
+        if not _env_enabled(PLATEGA_PAYMENTS_ENABLED_ENV):
+            return {
+                "ok": True,
+                "status": "disabled",
+                "required": False,
+            }
+
+        merchant_present = bool(os.getenv(PLATEGA_MERCHANT_ENV, "").strip())
+        secret_present = bool(os.getenv(PLATEGA_SECRET_ENV, "").strip())
+        if not merchant_present or not secret_present:
+            return {
+                "ok": False,
+                "status": "config_invalid",
+                "required": True,
+            }
+
+        enabled = bool(
+            self.app.get("dz_seller_payment_checkout_enabled", False)
+        )
+        runtime_status = str(
+            self.app.get(
+                "dz_seller_payment_checkout_status",
+                "config_invalid",
+            )
+        )
+        return {
+            "ok": enabled,
+            "status": "ready" if enabled else runtime_status,
+            "required": True,
+        }
+
     async def snapshot(self) -> dict[str, Any]:
         database, cached = await self.database()
         seller_webhook = self.seller_webhook()
-        ready = bool(database["ok"] and seller_webhook["ok"])
+        seller_payments = self.seller_payments()
+        ready = bool(
+            database["ok"]
+            and seller_webhook["ok"]
+            and seller_payments["ok"]
+        )
         signature = (
             ready,
             database["status"],
             seller_webhook["status"],
+            seller_payments["status"],
         )
         if signature != self._last_signature:
             log_event(
@@ -176,6 +230,7 @@ class ApiReadinessProbe:
                 ready=ready,
                 database_status=database["status"],
                 seller_webhook_status=seller_webhook["status"],
+                seller_payment_status=seller_payments["status"],
             )
             self._last_signature = signature
 
@@ -188,6 +243,7 @@ class ApiReadinessProbe:
             "checks": {
                 "database": database,
                 "seller_webhook": seller_webhook,
+                "seller_payments": seller_payments,
             },
             "observability": observability_status(),
         }
@@ -208,6 +264,9 @@ def register_api_readiness(app: Any, *, supabase: Any, api_version: str) -> None
     async def health_ready(request: Any) -> Any:
         payload = await probe.snapshot()
         payload["request_id"] = request.get("request_id", "")
-        return web.json_response(payload, status=200 if payload["ready"] else 503)
+        return web.json_response(
+            payload,
+            status=200 if payload["ready"] else 503,
+        )
 
     app.router.add_get("/health/ready", health_ready)
