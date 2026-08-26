@@ -1,0 +1,8 @@
+STAGE_P3_5D_1_CONTRACT_REGRESSION_REPAIR_REPORT.md
+bot/dz_payment_quotes.py
+bot/dz_seller_plans.py
+scripts/stage_p3_5d1_contract_regression_arithmetic_check.py
+scripts/stage_p3_5d_fixed_customer_price_regression_check.py
+webapp/js/dz-early-launch-tariffs.js
+webapp/js/frontend-composition.js
+webapp/terms.html
