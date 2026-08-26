@@ -45,12 +45,12 @@ Platega confirmed:
 - Restored Pro crypto with **20,989.50 RUB** final customer total.
 - Renamed the provider cap in code to make its fiat-only scope explicit.
 - Enforced the 20,000 RUB cap only for SBP/card quotes.
-- Updated public Mini App pricing and legal terms.
+- Updated public Mini App pricing and provider-neutral legal terms.
 - Bumped seller tariff asset version to avoid stale Telegram/WebView cache.
 - Updated the P3.5D regression gate so a future change back to 10,000 RUB or suppression of Pro crypto fails static verification.
 - Advanced subscription terms snapshot to `2026-08-26-v4`.
 
-## Database audit
+## Database audit and verification
 
 The live P3.5D ledger schema already supports this correct model without new DDL:
 - product price is stored on `seller_subscription_orders.price_amount`;
@@ -61,7 +61,20 @@ The live P3.5D ledger schema already supports this correct model without new DDL
 
 No 20,000 RUB limit exists in the database functions, so no schema change is required for Pro crypto.
 
+A rollback integration verification was executed against the live schema after the repair design:
+- Business 9,900 RUB + SBP provider amount 9,124.42 RUB attached and finalized through the current ledger/entitlement functions;
+- Pro 19,990 RUB + crypto customer total 20,989.50 RUB attached and finalized through the current ledger/entitlement functions;
+- the transaction was rolled back;
+- follow-up verification found **0 persisted P3.5D.1 test transactions**.
+
 A legacy 5-argument overload of `dz_attach_platega_transaction` still exists in live Supabase, but its EXECUTE privilege is limited to `postgres` and `service_role`. It is not used by the P3.5D application path. Removing it is a separate cleanup DDL and must be explicitly approved before execution.
+
+## Preview verification
+
+Vercel preview for the repair branch is READY. The preview serves:
+- Business **9,900 RUB**;
+- Pro **19,990 RUB**;
+- tariff asset build `16.EL.6`.
 
 ## Release rule
 
