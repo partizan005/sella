@@ -151,10 +151,10 @@ def main() -> None:
 
     require(terms, "Business — 9 900 ₽ за 30 дней", "legal Business price")
     require(terms, "Pro — 19 990 ₽ за 30 дней", "legal Pro price")
-    require(terms, "Platega добавляет комиссию 5%", "legal crypto fee disclosure")
-    require(terms, "для оплаты криптовалютой такого лимита нет", "legal crypto no-limit disclosure")
+    require(terms, "комиссия платёжного провайдера 5%", "legal crypto fee disclosure")
     forbid(terms, "Business — 10 000 ₽ за 30 дней", "regressed legal Business price")
     forbid(terms, "криптовалюта может быть недоступна", "stale crypto suppression copy")
+    forbid(terms, "лимит 20 000 ₽", "provider-internal limit in public terms")
 
     combined = "\n".join((
         plans, quotes, fixed, checkout, ui, seller_bot, webhook, sql,
