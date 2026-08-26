@@ -55,11 +55,12 @@ TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public/home",
 })
 
-# P3.6: these legacy Mini App payment mutations are permanently retired.
-# Keep an HTTP tombstone for cached clients, but never let them enter the old
-# payment engine that still exists in api.py while repository cleanup finishes.
-LEGACY_SUBSCRIPTION_MUTATION_PATHS = frozenset({
+# P3.6: these legacy Mini App seller-subscription endpoints are permanently
+# retired. Keep HTTP tombstones for cached clients, but never let requests enter
+# the old recurring/yearly engine that remains only as source-cleanup debt.
+LEGACY_SUBSCRIPTION_PATHS = frozenset({
     "/subscription-invoice",
+    "/subscription-status",
     "/subscription-renewal",
 })
 SELLER_BOT_URL = "https://t.me/dz_seller_bot"
@@ -96,11 +97,11 @@ async def telegram_only_public_middleware(request, handler):
     if request.method == "OPTIONS":
         return await handler(request)
 
-    # P3.6 canonical seller checkout lives only in @dz_seller_bot and uses
+    # P3.6 canonical seller checkout/status lives in @dz_seller_bot and uses
     # server-authoritative one-time Telegram Stars invoices. Cached Mini App
     # clients may still call these URLs, so return a permanent fail-closed
-    # tombstone instead of executing the retired recurring/yearly engine.
-    if request.path in LEGACY_SUBSCRIPTION_MUTATION_PATHS:
+    # tombstone instead of executing the retired storage/RPC implementation.
+    if request.path in LEGACY_SUBSCRIPTION_PATHS:
         log_event(
             "legacy_subscription_api.blocked",
             level="warning",
@@ -111,10 +112,11 @@ async def telegram_only_public_middleware(request, handler):
             {
                 "ok": False,
                 "error": (
-                    "Оплата продавца перенесена в @dz_seller_bot. "
-                    "Каждый период оформляется заново через Telegram Stars."
+                    "Тарифы, оплата и статус подписки продавца перенесены "
+                    "в @dz_seller_bot. Каждый период оформляется заново "
+                    "через Telegram Stars."
                 ),
-                "code": "SELLER_PAYMENT_MOVED_TO_DZ_SELLER",
+                "code": "SELLER_SUBSCRIPTION_MOVED_TO_DZ_SELLER",
                 "seller_bot_url": SELLER_BOT_URL,
                 "recurring": False,
                 "api_version": API_VERSION,
