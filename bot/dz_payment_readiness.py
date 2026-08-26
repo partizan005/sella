@@ -1,8 +1,10 @@
-"""DZ paid-launch readiness boundary for the Telegram bot.
+"""Fail-closed retirement boundary for legacy Stars checkout in @dz_app_bot.
 
-This module does not process payments. It keeps seller tariffs directly visible
-inside Telegram, exposes explicit checkout intent, and fails closed for obsolete
-subscription offers until the trusted server-side provider adapter is launched.
+P3.6 makes @dz_seller_bot the only in-Telegram payment surface for seller
+software access.  The marketplace bot may still receive callbacks from old
+messages or pre-checkout updates from invoice links created by the retired
+implementation, so this middleware blocks those paths before the legacy
+handlers in bot.py can mutate subscription state.
 """
 
 from __future__ import annotations
@@ -16,28 +18,33 @@ from aiogram.types import (
     PreCheckoutQuery,
 )
 
+from observability import log_event
+
 
 PUBLIC_BASE_URL = "https://sella-chi.vercel.app"
+SELLER_BOT_URL = "https://t.me/dz_seller_bot"
 TARIFFS_URL = f"{PUBLIC_BASE_URL}/terms.html#tariffs"
 DOCUMENTS_URL = f"{PUBLIC_BASE_URL}/documents.html"
 SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
 
 TARIFFS_CALLBACK = "dz_tariffs"
 CHECKOUT_CALLBACKS = {
-    "dz_checkout_business": ("Business", "9 990 ₽"),
-    "dz_checkout_pro": ("Pro", "19 990 ₽"),
+    "dz_checkout_business": ("Business", "9 000 ⭐"),
+    "dz_checkout_pro": ("Pro", "18 500 ⭐"),
 }
 LEGACY_PAYMENT_ERROR = (
-    "Старое оформление через Telegram Stars отключено. "
-    "Откройте актуальные тарифы DZ."
+    "Этот счёт DZ устарел. Оформите подписку заново в @dz_seller_bot."
 )
 
 _BLOCKED_SUBSCRIPTION_CALLBACK_PREFIXES = (
     "subscribe_",
     "confirm_subscribe_",
+    "ym_",
+    "sbp_paid_",
 )
 _BLOCKED_SUBSCRIPTION_CALLBACKS = {
     "subscription_terms",
+    "subscribe_sbp",
 }
 
 
@@ -98,8 +105,7 @@ def _wrap_menu_factory(runtime, name: str) -> None:
 
 def _tariff_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Оформить Business", callback_data="dz_checkout_business")],
-        [InlineKeyboardButton(text="Оформить Pro", callback_data="dz_checkout_pro")],
+        [InlineKeyboardButton(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
         [InlineKeyboardButton(text="Условия тарифов", url=TARIFFS_URL)],
         [
             InlineKeyboardButton(text="Документы", url=DOCUMENTS_URL),
@@ -108,35 +114,53 @@ def _tariff_keyboard() -> InlineKeyboardMarkup:
     ])
 
 
-async def _send_readiness_message(message: Message) -> None:
+def _seller_redirect_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
+        [InlineKeyboardButton(text="Условия подписки", url=TARIFFS_URL)],
+    ])
+
+
+async def _send_tariffs(message: Message) -> None:
     await message.answer(
         "Тарифы продавца DZ\n\n"
-        "Business — 9 990 ₽ / 30 дней\n"
+        "Business — 9 000 ⭐ / 30 дней\n"
         "• до 30 активных товаров\n"
         "• варианты SKU и точные остатки\n"
         "• управление заказами и статусами\n"
         "• доставка и самовывоз\n"
         "• базовая аналитика\n"
         "• 0% комиссии DZ с продаж\n\n"
-        "Pro — 19 990 ₽ / 30 дней\n"
+        "Pro — 18 500 ⭐ / 30 дней\n"
         "• всё из Business\n"
         "• без лимита товаров по тарифу\n"
         "• AI-помощник для описаний товаров\n"
         "• 0% комиссии DZ с продаж\n\n"
-        "Выберите тариф для оформления.\n\n"
-        "Код проверки: Plaтега",
+        "Оплата цифрового доступа внутри Telegram выполняется в @dz_seller_bot "
+        "через Telegram Stars. Каждый период оплачивается отдельно, без "
+        "автопродления.",
         reply_markup=_tariff_keyboard(),
     )
 
 
-async def _send_checkout_readiness(message: Message, plan: str, price: str) -> None:
+async def _send_subscription_redirect(message: Message) -> None:
+    await message.answer(
+        "Подписка продавца теперь оформляется и проверяется в @dz_seller_bot.\n\n"
+        "Там доступны актуальные тарифы Business и Pro, оплата Telegram Stars "
+        "и раздел «Моя подписка».",
+        reply_markup=_seller_redirect_keyboard(),
+    )
+
+
+async def _send_checkout_redirect(message: Message, plan: str, price: str) -> None:
     await message.answer(
         f"Оформление {plan}\n\n"
-        f"Стоимость: {price}\n"
+        f"К оплате: {price}\n"
         "Период: 30 дней\n\n"
-        "Платёжный модуль подключается. Сейчас списание не выполняется. "
-        "После подключения провайдера эта кнопка откроет защищённую оплату.",
+        "Новый счёт создаётся только в @dz_seller_bot через официальный "
+        "Telegram Stars checkout. Старые счета @dz_app_bot больше не используются.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=f"Открыть {plan} в DZ Seller", url=SELLER_BOT_URL)],
             [InlineKeyboardButton(text="Назад к тарифам", callback_data=TARIFFS_CALLBACK)],
             [InlineKeyboardButton(text="Условия подписки", url=TARIFFS_URL)],
         ]),
@@ -145,13 +169,13 @@ async def _send_checkout_readiness(message: Message, plan: str, price: str) -> N
 
 async def _send_legacy_payment_received(message: Message) -> None:
     await message.answer(
-        "Старый платёжный маршрут Telegram Stars отключён. "
-        "Автоматическая активация по нему не выполняется.\n\n"
-        "Если списание уже произошло, обратитесь в поддержку DZ — платёж будет "
-        "проверен вручную.",
+        "Telegram сообщил об оплате по старому счёту @dz_app_bot. "
+        "Автоматическая активация по этому маршруту заблокирована.\n\n"
+        "Не оплачивайте подписку повторно. Откройте @dz_seller_bot и напишите "
+        "/paysupport — платёж нужно проверить вручную по идентификатору Telegram.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
             [InlineKeyboardButton(text="Поддержка DZ", url=SUPPORT_URL)],
-            [InlineKeyboardButton(text="Актуальные тарифы", callback_data=TARIFFS_CALLBACK)],
         ]),
     )
 
@@ -161,29 +185,37 @@ class _MessageReadinessMiddleware(BaseMiddleware):
         if isinstance(event, Message):
             if event.successful_payment is not None:
                 payment = event.successful_payment
-                print(
-                    "[payment_kill_switch] blocked legacy successful_payment "
-                    f"currency={getattr(payment, 'currency', None)} "
-                    f"amount={getattr(payment, 'total_amount', None)}",
-                    flush=True,
-                )
-                await _send_legacy_payment_received(event)
-                return None
+                if str(getattr(payment, "currency", "") or "").upper() == "XTR":
+                    log_event(
+                        "marketplace_stars.legacy_successful_payment_blocked",
+                        level="critical",
+                        component="telegram_stars",
+                        amount=int(getattr(payment, "total_amount", 0) or 0),
+                    )
+                    await _send_legacy_payment_received(event)
+                    return None
 
             text = str(event.text or "").strip()
             parts = text.split(maxsplit=1)
             command = parts[0].split("@", 1)[0].lower() if parts else ""
             start_payload = parts[1].strip().lower() if len(parts) > 1 else ""
-            legacy_start = command == "/start" and (
-                "subscription" in start_payload or "terms" in start_payload
-            )
+            legacy_subscription_start = command == "/start" and "subscription" in start_payload
+            legacy_terms_start = command == "/start" and "terms" in start_payload
 
-            if (
-                command in {"/terms", "/tariffs"}
-                or text == "📄 Моя подписка"
-                or legacy_start
-            ):
-                await _send_readiness_message(event)
+            if command in {"/tariffs"}:
+                await _send_tariffs(event)
+                return None
+            if command in {"/subscription"} or text == "📄 Моя подписка" or legacy_subscription_start:
+                await _send_subscription_redirect(event)
+                return None
+            if command == "/terms" or legacy_terms_start:
+                await message.answer(
+                    "Актуальные условия подписки DZ доступны по кнопке ниже.",
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+                        [InlineKeyboardButton(text="Открыть условия", url=TARIFFS_URL)],
+                        [InlineKeyboardButton(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
+                    ]),
+                )
                 return None
         return await handler(event, data)
 
@@ -196,14 +228,14 @@ class _CallbackReadinessMiddleware(BaseMiddleware):
             if callback_data == TARIFFS_CALLBACK:
                 await event.answer()
                 if event.message:
-                    await _send_readiness_message(event.message)
+                    await _send_tariffs(event.message)
                 return None
 
             checkout = CHECKOUT_CALLBACKS.get(callback_data)
             if checkout:
-                await event.answer()
+                await event.answer("Оплата перенесена в DZ Seller")
                 if event.message:
-                    await _send_checkout_readiness(event.message, checkout[0], checkout[1])
+                    await _send_checkout_redirect(event.message, checkout[0], checkout[1])
                 return None
 
             blocked = (
@@ -211,12 +243,14 @@ class _CallbackReadinessMiddleware(BaseMiddleware):
                 or callback_data.startswith(_BLOCKED_SUBSCRIPTION_CALLBACK_PREFIXES)
             )
             if blocked:
-                await event.answer(
-                    LEGACY_PAYMENT_ERROR,
-                    show_alert=True,
+                log_event(
+                    "marketplace_stars.legacy_callback_blocked",
+                    component="telegram_stars",
+                    callback_family=callback_data.split("_", 1)[0][:32],
                 )
+                await event.answer(LEGACY_PAYMENT_ERROR, show_alert=True)
                 if event.message:
-                    await _send_readiness_message(event.message)
+                    await _send_tariffs(event.message)
                 return None
         return await handler(event, data)
 
@@ -224,19 +258,20 @@ class _CallbackReadinessMiddleware(BaseMiddleware):
 class _PreCheckoutKillSwitchMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
         if isinstance(event, PreCheckoutQuery):
-            print(
-                "[payment_kill_switch] rejected legacy pre_checkout "
-                f"currency={getattr(event, 'currency', None)} "
-                f"amount={getattr(event, 'total_amount', None)}",
-                flush=True,
-            )
-            await event.answer(ok=False, error_message=LEGACY_PAYMENT_ERROR)
-            return None
+            if str(getattr(event, "currency", "") or "").upper() == "XTR":
+                log_event(
+                    "marketplace_stars.legacy_pre_checkout_rejected",
+                    level="warning",
+                    component="telegram_stars",
+                    amount=int(getattr(event, "total_amount", 0) or 0),
+                )
+                await event.answer(ok=False, error_message=LEGACY_PAYMENT_ERROR)
+                return None
         return await handler(event, data)
 
 
 def install(runtime) -> None:
-    """Install once before polling starts."""
+    """Install once before marketplace polling starts."""
     if getattr(runtime.dp, "_dz_payment_readiness_installed", False):
         return
 
