@@ -1,18 +1,19 @@
 /* DZ early-launch seller tariffs.
- * Public pricing and checkout intent stay directly inside the Mini App while
- * payment methods remain provider-neutral until the trusted adapter launches.
- * No provider calls, invoice creation, observers, or recurring timers.
+ * Public pricing stays explicit in the Mini App. Paid subscription checkout is
+ * completed in @dz_seller_bot where the trusted backend owns payment methods,
+ * provider amounts and entitlement activation.
  */
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.4';
+  const BUILD = '16.EL.5';
   const TERMS_URL = './terms.html#tariffs';
+  const SELLER_BOT_URL = 'https://t.me/dz_seller_bot';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
       name: 'Business',
-      price: '9 990 ₽',
+      price: '10 000 ₽',
       details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
       features: Object.freeze([
         'До 30 активных товаров',
@@ -78,6 +79,21 @@
     container.appendChild(list);
   }
 
+  function openSellerBot() {
+    const app = window.Telegram && window.Telegram.WebApp;
+    try {
+      if (app && typeof app.openTelegramLink === 'function') {
+        app.openTelegramLink(SELLER_BOT_URL);
+        return;
+      }
+      if (app && typeof app.openLink === 'function') {
+        app.openLink(SELLER_BOT_URL);
+        return;
+      }
+    } catch (_) {}
+    window.location.href = SELLER_BOT_URL;
+  }
+
   function renderSelection(section) {
     if (!section) return;
     const detail = section.querySelector('[data-dz-tariff-details]');
@@ -139,8 +155,16 @@
     panel.appendChild(node(
       'p',
       'dz-seller-tariff-checkout-copy',
-      'Платёжный модуль подключается. Сейчас списание не выполняется. После подключения провайдера здесь откроется защищённая оплата.'
+      'Оплата подписки выполняется в DZ Seller. Там до перехода к платёжному провайдеру показываются способ оплаты и итоговая сумма.'
     ));
+
+    const open = node('button', 'dz-seller-tariff-checkout-action', 'Открыть DZ Seller');
+    open.type = 'button';
+    open.addEventListener('click', () => {
+      haptic('success');
+      openSellerBot();
+    });
+    panel.appendChild(open);
 
     const close = node('button', 'dz-seller-tariff-checkout-close', 'Закрыть');
     close.type = 'button';
@@ -215,7 +239,7 @@
     section.appendChild(node(
       'small',
       'dz-seller-tariff-status',
-      'Выберите тариф и нажмите «Оформить». До подключения платёжного провайдера списаний не будет.'
+      'Платная подписка оформляется в DZ Seller. Итоговая сумма показывается до перехода к оплате.'
     ));
     return section;
   }

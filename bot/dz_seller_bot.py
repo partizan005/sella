@@ -2,7 +2,8 @@
 
 This bot intentionally contains no physical-product catalog, cart, delivery or
 buyer checkout. It presents seller software plans and prepares the trusted
-server-side subscription flow. Payment provider activation is a later stage.
+server-side subscription flow. Platega checkout is intercepted by the canonical
+same-process API runtime when the payment release switch is enabled.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from observability import (
 init_observability(
     service="dz-seller-bot",
     runtime_role="telegram-seller",
-    release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-seller@P2.3-stage17.8",
+    release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-seller@P3.5D",
 )
 
 from aiogram import Bot, Dispatcher, F
@@ -37,6 +38,7 @@ from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest, TelegramConflictError, TelegramNetworkError
 from aiogram.filters import Command
 from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from dz_seller_plans import PLAN_BUSINESS, PLAN_PRO, get_seller_plan_offer
 from dz_seller_support import install_native_support
 from dz_stars_technical_verification import install_technical_verification
 from supabase import create_client
@@ -54,7 +56,7 @@ TERMS_URL = f"{PUBLIC_BASE_URL}/terms.html"
 PRIVACY_URL = f"{PUBLIC_BASE_URL}/privacy.html"
 SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
 BANK_REVIEW_CODE = "Plaтега"
-SELLER_BOT_BUILD = "P2.2"
+SELLER_BOT_BUILD = "P3.5D"
 SELLER_RUNTIME_BUILD = "P2.3"
 
 BOT_SHORT_DESCRIPTION = "Подписки Business и Pro для продавцов DZ Marketplace."
@@ -64,15 +66,15 @@ BOT_DESCRIPTION = (
     f"в @{MARKETPLACE_BOT_USERNAME}. Физические товары здесь не продаются."
 )
 
-PLAN_BUSINESS = "business"
-PLAN_PRO = "pro"
+_BUSINESS_OFFER = get_seller_plan_offer(PLAN_BUSINESS)
+_PRO_OFFER = get_seller_plan_offer(PLAN_PRO)
 PUBLIC_PLANS = {
     PLAN_BUSINESS: {
-        "title": "Business",
-        "price_rub": 9990,
-        "price_label": "9 990 ₽",
-        "days": 30,
-        "internal_plan": "basic",
+        "title": _BUSINESS_OFFER.title,
+        "price_rub": int(_BUSINESS_OFFER.price_rub),
+        "price_label": _BUSINESS_OFFER.price_label,
+        "days": _BUSINESS_OFFER.access_days,
+        "internal_plan": _BUSINESS_OFFER.internal_plan,
         "features": (
             "управление до 30 активными карточками товаров",
             "варианты SKU и точный учёт остатков",
@@ -84,11 +86,11 @@ PUBLIC_PLANS = {
         ),
     },
     PLAN_PRO: {
-        "title": "Pro",
-        "price_rub": 19990,
-        "price_label": "19 990 ₽",
-        "days": 30,
-        "internal_plan": "pro",
+        "title": _PRO_OFFER.title,
+        "price_rub": int(_PRO_OFFER.price_rub),
+        "price_label": _PRO_OFFER.price_label,
+        "days": _PRO_OFFER.access_days,
+        "internal_plan": _PRO_OFFER.internal_plan,
         "features": (
             "всё из Business",
             "без лимита активных товаров по тарифу",
@@ -159,9 +161,17 @@ def _button(text: str, *, callback_data: str | None = None, url: str | None = No
 
 
 def main_menu() -> InlineKeyboardMarkup:
+    business = PUBLIC_PLANS[PLAN_BUSINESS]
+    pro = PUBLIC_PLANS[PLAN_PRO]
     return InlineKeyboardMarkup(inline_keyboard=[
-        [_button("Business · 9 990 ₽ · 30 дней", callback_data="dzs_plan_business")],
-        [_button("Pro · 19 990 ₽ · 30 дней", callback_data="dzs_plan_pro")],
+        [_button(
+            f"Business · {business['price_label']} · 30 дней",
+            callback_data="dzs_plan_business",
+        )],
+        [_button(
+            f"Pro · {pro['price_label']} · 30 дней",
+            callback_data="dzs_plan_pro",
+        )],
         [_button("Моя подписка", callback_data="dzs_subscription")],
         [
             _button("Документы", callback_data="dzs_documents"),
@@ -490,12 +500,11 @@ async def callback_provider_pending(callback: CallbackQuery):
         return
     await _edit_or_answer(
         callback,
-        "<b>Подключение оплаты завершается</b>\n\n"
-        "Сейчас списание не выполняется. После подключения Platega эта кнопка "
-        "будет создавать защищённую оплату на сервере DZ.\n\n"
-        "Тариф и стоимость определяются сервером, а доступ активируется "
-        "только после подтверждённого callback платёжного провайдера.",
+        "<b>Оплата временно недоступна</b>\n\n"
+        "Платёжный модуль сейчас выключен на стороне DZ. Списание не выполняется. "
+        "Попробуйте позже или напишите в поддержку.",
         InlineKeyboardMarkup(inline_keyboard=[
+            [_button("Поддержка", callback_data="dzs_support")],
             [_button("Назад к тарифу", callback_data=f"dzs_plan_{plan_key}")],
         ]),
     )
