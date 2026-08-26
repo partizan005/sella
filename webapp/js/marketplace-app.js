@@ -6776,6 +6776,8 @@ function showOrderSuccess(result, deliveryInfo) {
     const screen = document.getElementById('orderSuccessPage');
     if (screen) {
         screen.classList.remove('is-visible');
+        screen.hidden = false;
+        screen.setAttribute('aria-hidden', 'false');
         screen.style.display = 'block';
         void screen.offsetWidth;
         screen.classList.add('is-visible');
@@ -6798,8 +6800,12 @@ function contactSellerFromOrder(sellerTgId) {
 }
 function closeOrderSuccess() {
     const screen = document.getElementById('orderSuccessPage');
-    if (screen)
+    if (screen) {
+        screen.classList.remove('is-visible');
         screen.style.display = 'none';
+        screen.hidden = true;
+        screen.setAttribute('aria-hidden', 'true');
+    }
     openProfile();
 }
 const PENDING_CHECKOUT_TTL_MS = 30 * 60 * 1000;

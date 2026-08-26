@@ -81,6 +81,31 @@ for marker in (
     require(marker in marketplace, f"production buyer contract moved without E2E review: {marker!r}")
 
 for marker in (
+    "screen.hidden = false;",
+    "screen.setAttribute('aria-hidden', 'false');",
+    "screen.hidden = true;",
+    "screen.setAttribute('aria-hidden', 'true');",
+):
+    require(
+        marker in marketplace,
+        f"buyer success visibility contract missing: {marker!r}",
+    )
+
+for marker in (
+    "successPage.getAttribute('hidden')",
+    "toHaveAttribute('aria-hidden', 'false')",
+):
+    require(
+        marker in spec,
+        f"buyer success browser assertion missing: {marker!r}",
+    )
+
+require(
+    "marketplace-app.js?v=3C.34.0-ui15.9G2.1" in index,
+    "marketplace runtime cache version was not advanced",
+)
+
+for marker in (
     'id="homePicks"',
     'id="productAddBtn"',
     'id="cart-toast-btn"',

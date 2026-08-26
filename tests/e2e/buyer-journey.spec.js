@@ -91,7 +91,10 @@ test.describe('DZ buyer journey', () => {
       },
     ]);
 
-    await expect(page.locator('#orderSuccessPage')).toBeVisible();
+    const successPage = page.locator('#orderSuccessPage');
+    await expect(successPage).toBeVisible();
+    await expect(successPage).toHaveAttribute('aria-hidden', 'false');
+    expect(await successPage.getAttribute('hidden')).toBeNull();
     await expect(page.locator('#orderSuccessPage .os-title')).toHaveText('Заказ оформлен');
     await expect(page.locator('#osShopsList')).toContainText('DZ Test Shop');
     await expect(page.locator('#osTotal')).toContainText('9 900');
