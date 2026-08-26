@@ -163,12 +163,6 @@ def _ready_markup(payment_url: str, plan_key: str) -> InlineKeyboardMarkup:
             [InlineKeyboardButton(text="Перейти к оплате", url=payment_url)],
             [
                 InlineKeyboardButton(
-                    text="Другой способ оплаты",
-                    callback_data=f"{_METHOD_SELECT_PREFIX}{plan_key}",
-                )
-            ],
-            [
-                InlineKeyboardButton(
                     text="Моя подписка",
                     callback_data="dzs_subscription",
                 )
