@@ -30,6 +30,26 @@ async def _payment_support_entry(message: Message) -> None:
     )
 
 
+def _current_seller_runtime(dp: Any, bot: Any, supabase: Any, seller_lookup: Any) -> Any | None:
+    # Webhook production imports the module as dz_seller_bot. Polling rollback
+    # executes the same file as __main__. Support both without starting a
+    # second runtime or weakening the identity checks below.
+    for module_name in ("dz_seller_bot", "__main__"):
+        seller_runtime = sys.modules.get(module_name)
+        if seller_runtime is None:
+            continue
+        if getattr(seller_runtime, "dp", None) is not dp:
+            continue
+        if getattr(seller_runtime, "bot", None) is not bot:
+            continue
+        if getattr(seller_runtime, "supabase", None) is not supabase:
+            continue
+        if getattr(seller_runtime, "seller_for_telegram_id", None) is not seller_lookup:
+            continue
+        return seller_runtime
+    return None
+
+
 def install_technical_verification(
     *,
     dp: Any,
@@ -39,16 +59,8 @@ def install_technical_verification(
 ) -> bool:
     """Install canonical Stars checkout through the existing bootstrap hook."""
 
-    seller_runtime = sys.modules.get("dz_seller_bot")
+    seller_runtime = _current_seller_runtime(dp, bot, supabase, seller_lookup)
     if seller_runtime is None:
-        return False
-    if getattr(seller_runtime, "dp", None) is not dp:
-        return False
-    if getattr(seller_runtime, "bot", None) is not bot:
-        return False
-    if getattr(seller_runtime, "supabase", None) is not supabase:
-        return False
-    if getattr(seller_runtime, "seller_for_telegram_id", None) is not seller_lookup:
         return False
 
     if not getattr(dp, "_dz_paysupport_installed", False):
