@@ -109,7 +109,7 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
         rows: list[list[InlineKeyboardButton]] = [
             [
                 _button(
-                    f"Telegram Stars · {offer.stars_label}",
+                    f"Оплатить Stars · {offer.stars_label}",
                     callback_data=f"dzs_stars_{offer.key}",
                 )
             ]
@@ -118,7 +118,7 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
             rows.append(
                 [
                     _button(
-                        f"Оплатить ₽ · {offer.price_label}",
+                        f"Оплатить через Platega · {offer.price_label}",
                         callback_data=f"dzs_provider_{offer.key}",
                     )
                 ]
@@ -132,24 +132,31 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
             ]
         )
 
-        external_line = (
-            f"\nВнешняя оплата: <b>{html.escape(offer.price_label)}</b> "
-            "через Platega (СБП / карта / криптовалюта)."
+        platega_block = (
+            "\n\n<b>Способ 2 · Platega</b>\n"
+            f"Стоимость: <b>{html.escape(offer.price_label)}</b>\n"
+            "СБП · карта · криптовалюта. Оплата открывается на защищённой "
+            "внешней платёжной странице."
             if self.platega_enabled
-            else "\nВнешняя рублёвая оплата сейчас недоступна."
+            else (
+                "\n\n<b>Внешняя рублёвая оплата</b>\n"
+                "Сейчас недоступна."
+            )
         )
         await event.answer("Выберите способ оплаты")
         await _edit_or_answer(
             event,
             text=(
-                f"<b>Оформление {html.escape(offer.title)}</b>\n\n"
-                f"Telegram Stars: <b>{html.escape(offer.stars_label)}</b>."
-                f"{external_line}\n"
-                f"Срок доступа: <b>{offer.access_days} дней</b>.\n\n"
-                "Stars оплачиваются внутри Telegram. Рублёвый вариант открывает "
-                "защищённую внешнюю платёжную страницу. Доступ включается только "
-                "после серверного подтверждения оплаты.\n\n"
-                "Автопродление не включается: каждый период оформляется отдельно."
+                f"<b>{html.escape(offer.title)} · {offer.access_days} дней</b>\n\n"
+                "Это два разных способа оплаты одного и того же тарифа. "
+                "Выберите один вариант.\n\n"
+                "<b>Способ 1 · Telegram Stars</b>\n"
+                f"Стоимость: <b>{html.escape(offer.stars_label)}</b>\n"
+                "Оплата проходит внутри Telegram."
+                f"{platega_block}\n\n"
+                "Доступ одинаковый: <b>30 дней</b>. Автопродление не включается; "
+                "каждый следующий период оформляется отдельно. Доступ активируется "
+                "только после серверного подтверждения оплаты."
             ),
             markup=InlineKeyboardMarkup(inline_keyboard=rows),
         )
