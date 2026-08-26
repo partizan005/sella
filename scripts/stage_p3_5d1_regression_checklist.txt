@@ -1,0 +1,14 @@
+CHECKLIST
+[ok] Business 9 900
+[ok] Pro 19 990
+[ok] SBP 2 / 8.5%
+[ok] Card 11 / 9.5%
+[ok] Crypto 13 / 5%
+[ok] Pro crypto 20 989.50 enabled
+[ok] 20k limit fiat-only
+[ok] live DB rollback verification
+[ok] zero persisted test rows
+[ok] Vercel preview READY
+[blocked] GitHub Actions quota
+[pending] merge corrected PR
+[pending] Docker DZ redeploy
