@@ -18,10 +18,6 @@ DATABASE_CHECK_TABLE = "nevo_runtime_leases"
 DEFAULT_CACHE_TTL_SECONDS = 15.0
 DEFAULT_FAILURE_CACHE_TTL_SECONDS = 5.0
 DEFAULT_DATABASE_TIMEOUT_SECONDS = 3.0
-PLATEGA_PAYMENTS_ENABLED_ENV = "DZ_PLATEGA_PAYMENTS_ENABLED"
-PLATEGA_MERCHANT_ENV = "PLATEGA_MERCHANT_ID"
-PLATEGA_SECRET_ENV = "PLATEGA_SECRET"
-_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
 def _bounded_float(
@@ -35,10 +31,6 @@ def _bounded_float(
     except (TypeError, ValueError):
         return default
     return min(maximum, max(minimum, value))
-
-
-def _env_enabled(env_name: str) -> bool:
-    return os.getenv(env_name, "").strip().lower() in _TRUE_VALUES
 
 
 class ApiReadinessProbe:
@@ -177,20 +169,15 @@ class ApiReadinessProbe:
         }
 
     def seller_payments(self) -> dict[str, Any]:
-        if not _env_enabled(PLATEGA_PAYMENTS_ENABLED_ENV):
+        # P3.6: digital seller access inside Telegram is paid with Telegram
+        # Stars. No external provider secret is required for readiness; the
+        # Telegram bot token is already validated by the webhook component.
+        if not bool(self.app.get("dz_seller_webhook_enabled", False)):
             return {
                 "ok": True,
                 "status": "disabled",
                 "required": False,
-            }
-
-        merchant_present = bool(os.getenv(PLATEGA_MERCHANT_ENV, "").strip())
-        secret_present = bool(os.getenv(PLATEGA_SECRET_ENV, "").strip())
-        if not merchant_present or not secret_present:
-            return {
-                "ok": False,
-                "status": "config_invalid",
-                "required": True,
+                "provider": "telegram_stars",
             }
 
         enabled = bool(
@@ -206,6 +193,7 @@ class ApiReadinessProbe:
             "ok": enabled,
             "status": "ready" if enabled else runtime_status,
             "required": True,
+            "provider": "telegram_stars",
         }
 
     async def snapshot(self) -> dict[str, Any]:
