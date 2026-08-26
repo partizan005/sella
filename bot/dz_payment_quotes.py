@@ -17,6 +17,7 @@ from dz_seller_plans import PLAN_BUSINESS, PLAN_PRO, SellerPlanOffer
 METHOD_SBP = "sbp"
 METHOD_CARD = "card"
 METHOD_CRYPTO = "crypto"
+PLATEGA_MAX_CUSTOMER_CHARGE_RUB = Decimal("20000.00")
 
 
 @dataclass(frozen=True)
@@ -76,14 +77,9 @@ _QUOTES: dict[str, dict[str, PlategaPaymentQuote]] = {
             customer_charge_amount=Decimal("19990.00"),
             provider_fee_percent=Decimal("9.5"),
         ),
-        METHOD_CRYPTO: PlategaPaymentQuote(
-            method=METHOD_CRYPTO,
-            title="Криптовалюта",
-            provider_method_code=13,
-            provider_amount=Decimal("19990.00"),
-            customer_charge_amount=Decimal("20989.50"),
-            provider_fee_percent=Decimal("5"),
-        ),
+        # Crypto is intentionally unavailable for Pro. Platega applies its 5%
+        # payer-side fee on top, which would make the customer charge 20,989.50
+        # RUB and exceed the provider-confirmed 20,000 RUB final-charge limit.
     },
 }
 
@@ -97,11 +93,15 @@ def _rounded_customer_amount(quote: PlategaPaymentQuote) -> Decimal:
 
 def _validate_catalog() -> None:
     for plan_key, methods in _QUOTES.items():
+        if not methods:
+            raise RuntimeError(f"No Platega methods configured for {plan_key}")
         for method_key, quote in methods.items():
             if quote.method != method_key:
                 raise RuntimeError(f"Invalid payment quote key for {plan_key}/{method_key}")
             if _rounded_customer_amount(quote) != quote.customer_charge_amount:
                 raise RuntimeError(f"Invalid Platega quote arithmetic for {plan_key}/{method_key}")
+            if quote.customer_charge_amount > PLATEGA_MAX_CUSTOMER_CHARGE_RUB:
+                raise RuntimeError(f"Platega customer charge exceeds provider limit for {plan_key}/{method_key}")
 
 
 _validate_catalog()
@@ -130,4 +130,8 @@ def list_platega_payment_quotes(offer: SellerPlanOffer) -> tuple[PlategaPaymentQ
     methods = _QUOTES.get(offer.key)
     if methods is None:
         raise ValueError("Unsupported DZ Seller plan")
-    return tuple(methods[key] for key in (METHOD_SBP, METHOD_CARD, METHOD_CRYPTO))
+    return tuple(
+        methods[key]
+        for key in (METHOD_SBP, METHOD_CARD, METHOD_CRYPTO)
+        if key in methods
+    )

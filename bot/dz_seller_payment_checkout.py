@@ -3,7 +3,8 @@
 P3.5D keeps product pricing stable for the buyer while payment-provider fees
 remain an internal payment-layer concern. The buyer chooses a method inside DZ
 Seller before a provider transaction is created. SBP and card show the exact
-public tariff price; crypto shows the provider 5% fee before redirect.
+public tariff price; crypto shows the provider 5% fee before redirect when the
+provider final-charge limit permits that method.
 """
 
 from __future__ import annotations
@@ -20,7 +21,6 @@ from dz_payment_quotes import (
     METHOD_CARD,
     METHOD_CRYPTO,
     METHOD_SBP,
-    get_platega_payment_quote,
     list_platega_payment_quotes,
 )
 from dz_seller_plans import get_seller_plan_offer
@@ -144,16 +144,24 @@ def _method_selection_markup(plan_key: str) -> InlineKeyboardMarkup:
 
 def _method_selection_text(plan_key: str) -> str:
     offer = get_seller_plan_offer(plan_key)
-    crypto = get_platega_payment_quote(offer, METHOD_CRYPTO)
+    quotes = {quote.method: quote for quote in list_platega_payment_quotes(offer)}
+    lines = [
+        "• СБП — рекомендуемый способ, итоговая цена не меняется.",
+        "• Банковская карта — итоговая цена не меняется.",
+    ]
+    crypto = quotes.get(METHOD_CRYPTO)
+    if crypto is not None:
+        lines.append(
+            f"• Криптовалюта — комиссия провайдера {crypto.provider_fee_percent}% уже "
+            f"учтена: <b>{_format_amount(crypto.customer_charge_amount, offer.currency)}</b>."
+        )
+
     return (
         f"<b>Оплата {html.escape(offer.title)}</b>\n\n"
         f"Цена тарифа: <b>{_format_amount(offer.price_rub, offer.currency)}</b>\n"
         f"Срок доступа: <b>{offer.access_days} дней</b>\n\n"
         "Выберите удобный способ оплаты.\n\n"
-        "• СБП — рекомендуемый способ, итоговая цена не меняется.\n"
-        "• Банковская карта — итоговая цена не меняется.\n"
-        f"• Криптовалюта — комиссия провайдера {crypto.provider_fee_percent}% уже "
-        f"учтена: <b>{_format_amount(crypto.customer_charge_amount, offer.currency)}</b>."
+        + "\n".join(lines)
     )
 
 
@@ -398,7 +406,7 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
                 event,
                 text=(
                     "<b>Оплата недоступна</b>\n\n"
-                    "Не удалось подготовить выбранный тариф. "
+                    "Не удалось подготовить выбранный тариф или способ оплаты. "
                     "Списание не выполнялось."
                 ),
                 markup=_temporary_error_markup(plan_key),

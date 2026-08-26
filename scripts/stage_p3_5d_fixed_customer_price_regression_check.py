@@ -62,13 +62,14 @@ def main() -> None:
         "card Business": 'provider_amount=Decimal("9132.42")',
         "card Pro": 'provider_amount=Decimal("18255.71")',
         "crypto Business total": 'customer_charge_amount=Decimal("10500.00")',
-        "crypto Pro total": 'customer_charge_amount=Decimal("20989.50")',
         "SBP method": "provider_method_code=2",
         "card method": "provider_method_code=11",
         "crypto method": "provider_method_code=13",
     }
     for label, needle in expected_quotes.items():
         require(quotes, needle, label)
+    require(quotes, 'PLATEGA_MAX_CUSTOMER_CHARGE_RUB = Decimal("20000.00")', "provider final-charge cap")
+    forbid(quotes, 'customer_charge_amount=Decimal("20989.50")', "Pro crypto above provider cap")
 
     require(fixed, 'PLATEGA_FIXED_CREATE_PATH = "/transaction/process"', "fixed endpoint")
     require(fixed, 'body["paymentMethod"] = normalized_method', "provider method authority")
@@ -96,6 +97,7 @@ def main() -> None:
     require(ui, "Комиссия провайдера", "crypto fee disclosure")
     require(ui, "customer_charge_amount", "buyer final total rendering")
     require(ui, "except CheckoutAlreadyConfirmedError", "confirmed-payment UX")
+    require(ui, "quotes.get(METHOD_CRYPTO)", "conditional crypto disclosure")
     forbid(ui, 'text="Другой способ оплаты"', "method switch after provider create")
 
     require(seller_bot, "get_seller_plan_offer", "canonical seller-bot pricing")
@@ -128,7 +130,7 @@ def main() -> None:
 
     require(terms, "Business — 10 000 ₽ за 30 дней", "legal Business price")
     require(terms, "Pro — 19 990 ₽ за 30 дней", "legal Pro price")
-    require(terms, "комиссия провайдера", "legal crypto fee disclosure")
+    require(terms, "криптовалюта может быть недоступна", "provider limit disclosure")
 
     combined = "\n".join((
         plans, quotes, fixed, checkout, ui, seller_bot, webhook, sql,
