@@ -37,6 +37,7 @@ def main() -> None:
     webhook = py("bot/dz_seller_webhook.py")
     readiness = py("bot/readiness.py")
     marketplace_guard = py("bot/dz_payment_readiness.py")
+    api_server = py("bot/api_server.py")
     marketplace_bot = py("bot/bot.py")
     api = py("bot/api.py")
     profile = read("webapp/js/seller-workspace-profile.js")
@@ -47,6 +48,7 @@ def main() -> None:
     guard_sql = read("sql/20260826_stage_p3_6a_1_stars_duplicate_charge_guard.sql")
     truth_sql = read("sql/20260826_stage_p3_6a_2_financial_truth_hardening.sql")
     truth_fix_sql = read("sql/20260826_stage_p3_6a_2_1_reuse_flag_correction.sql")
+    cleanup_sql = read("sql/20260826_stage_p3_6b_legacy_subscription_payment_cleanup.sql")
 
     require(plans, "stars_price=9000", "Business Stars authority")
     require(plans, "stars_price=18500", "Pro Stars authority")
@@ -86,6 +88,14 @@ def main() -> None:
     require(marketplace_guard, '"confirm_subscribe_"', "legacy confirmation callback tombstone")
     require(marketplace_guard, 'marketplace_stars.legacy_pre_checkout_rejected', "legacy pre-checkout rejection")
     require(marketplace_guard, 'marketplace_stars.legacy_successful_payment_blocked', "legacy successful-payment tombstone")
+    require(marketplace_guard, "_disable_legacy_storage_runtime(runtime)", "legacy storage runtime retirement")
+    require(marketplace_guard, '"create_recurring_invoice_link": invoice_retired', "legacy invoice defense in depth")
+
+    require(api_server, '"/subscription-invoice"', "cached invoice tombstone")
+    require(api_server, '"/subscription-status"', "cached status tombstone")
+    require(api_server, '"/subscription-renewal"', "cached renewal tombstone")
+    require(api_server, "status=410", "permanent legacy API retirement")
+    require(api_server, 'SELLER_BOT_URL = "https://t.me/dz_seller_bot"', "API seller redirect")
 
     # Active runtime must contain no retired Stars business engine. Historical SQL
     # migrations are intentionally excluded from this check.
@@ -99,6 +109,7 @@ def main() -> None:
             '"stars": 12900',
             '"stars": 24900',
             "createInvoiceLink",
+            "editUserStarSubscription",
         ):
             forbid(source, needle, f"{source_name} legacy payment engine")
 
@@ -139,10 +150,18 @@ def main() -> None:
     require(truth_fix_sql, "payment_reused boolean := false", "explicit charge reuse state")
     require(truth_fix_sql, "'reused', payment_reused", "correct pending reuse flag")
 
+    require(cleanup_sql, "legacy_payment_rows <> 0", "legacy row fail-closed precondition")
+    require(cleanup_sql, "legacy_stars_paid_rows <> 0", "stars_paid fail-closed precondition")
+    require(cleanup_sql, "DROP FUNCTION public.nevo_apply_subscription_payment(", "legacy RPC drop")
+    require(cleanup_sql, "DROP TABLE public.subscription_payments;", "legacy ledger drop")
+    require(cleanup_sql, "DROP COLUMN stars_paid;", "legacy seller column drop")
+    require(cleanup_sql, "to_regclass('public.shop_subscriptions')", "unrelated shop subscription preservation")
+    forbid(cleanup_sql, " CASCADE;", "destructive cascade")
+
     combined = "\n".join((
         plans, stars, seller_runtime, seller_support, webhook, readiness,
-        marketplace_guard, profile, tariffs, composition, terms,
-        sql, guard_sql, truth_sql, truth_fix_sql,
+        marketplace_guard, api_server, profile, tariffs, composition, terms,
+        sql, guard_sql, truth_sql, truth_fix_sql, cleanup_sql,
     ))
     for secret_marker in ("SUPABASE_SERVICE_ROLE_KEY=", "PLATEGA_SECRET=", "sb_secret_"):
         forbid(combined, secret_marker, "embedded secret")
