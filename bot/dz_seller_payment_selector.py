@@ -109,7 +109,7 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
         rows: list[list[InlineKeyboardButton]] = [
             [
                 _button(
-                    f"Оплатить Stars · {offer.stars_label}",
+                    f"Оплатить {offer.stars_label}",
                     callback_data=f"dzs_stars_{offer.key}",
                 )
             ]
@@ -118,7 +118,7 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
             rows.append(
                 [
                     _button(
-                        f"Оплатить через Platega · {offer.price_label}",
+                        f"Оплатить {offer.price_label}",
                         callback_data=f"dzs_provider_{offer.key}",
                     )
                 ]
@@ -133,10 +133,10 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
         )
 
         platega_block = (
-            "\n\n<b>Способ 2 · Platega</b>\n"
-            f"Стоимость: <b>{html.escape(offer.price_label)}</b>\n"
-            "СБП · карта · криптовалюта. Оплата открывается на защищённой "
-            "внешней платёжной странице."
+            "\n\n<b>Platega</b>\n"
+            f"<b>{html.escape(offer.price_label)}</b>\n"
+            "СБП · карта · криптовалюта\n"
+            "Оплата на защищённой внешней странице."
             if self.platega_enabled
             else (
                 "\n\n<b>Внешняя рублёвая оплата</b>\n"
@@ -148,15 +148,15 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
             event,
             text=(
                 f"<b>{html.escape(offer.title)} · {offer.access_days} дней</b>\n\n"
-                "Это два разных способа оплаты одного и того же тарифа. "
-                "Выберите один вариант.\n\n"
-                "<b>Способ 1 · Telegram Stars</b>\n"
-                f"Стоимость: <b>{html.escape(offer.stars_label)}</b>\n"
-                "Оплата проходит внутри Telegram."
+                "Выберите способ оплаты. "
+                "Доступ по тарифу одинаковый в обоих вариантах.\n\n"
+                "<b>Telegram Stars</b>\n"
+                f"<b>{html.escape(offer.stars_label)}</b>\n"
+                "Оплата внутри Telegram."
                 f"{platega_block}\n\n"
-                "Доступ одинаковый: <b>30 дней</b>. Автопродление не включается; "
-                "каждый следующий период оформляется отдельно. Доступ активируется "
-                "только после серверного подтверждения оплаты."
+                f"<b>Доступ: {offer.access_days} дней</b>\n"
+                "Без автопродления. "
+                "Активируется после подтверждения оплаты."
             ),
             markup=InlineKeyboardMarkup(inline_keyboard=rows),
         )

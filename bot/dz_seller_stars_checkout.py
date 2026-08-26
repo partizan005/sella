@@ -108,11 +108,11 @@ def _main_menu(runtime: Any) -> InlineKeyboardMarkup:
     pro = get_seller_plan_offer(PLAN_PRO)
     return InlineKeyboardMarkup(inline_keyboard=[
         [_button(
-            f"Business · {business.stars_label} · 30 дней",
+            f"Business · {business.access_days} дней",
             callback_data="dzs_plan_business",
         )],
         [_button(
-            f"Pro · {pro.stars_label} · 30 дней",
+            f"Pro · {pro.access_days} дней",
             callback_data="dzs_plan_pro",
         )],
         [_button("Моя подписка", callback_data="dzs_subscription")],
@@ -128,7 +128,7 @@ def _home_text(runtime: Any) -> str:
     return (
         "<b>DZ Seller</b>\n"
         "Цифровые тарифы для продавцов DZ Marketplace.\n\n"
-        "Оплата внутри Telegram выполняется официально через Telegram Stars. "
+        "Для тарифов доступны разные способы оплаты. "
         f"Доступ используется в <b>@{runtime.MARKETPLACE_BOT_USERNAME}</b>.\n\n"
         "Выберите тариф:"
     )
@@ -139,7 +139,7 @@ def _plan_text(runtime: Any, offer: SellerPlanOffer) -> str:
     features_block = f"{features}\n\n" if features else ""
     return (
         f"<b>DZ Seller · {html.escape(offer.title)}</b>\n\n"
-        f"<b>{offer.stars_label} · доступ на {offer.access_days} дней</b>\n\n"
+        f"<b>Доступ на {offer.access_days} дней</b>\n\n"
         f"{features_block}"
         "Вы приобретаете цифровой доступ к программным функциям продавца. "
         f"Функции используются в <b>@{runtime.MARKETPLACE_BOT_USERNAME}</b>."
@@ -148,7 +148,7 @@ def _plan_text(runtime: Any, offer: SellerPlanOffer) -> str:
 
 def _plan_keyboard(offer: SellerPlanOffer) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [_button("Оформить доступ", callback_data=f"dzs_checkout_{offer.key}")],
+        [_button("Выбрать способ оплаты", callback_data=f"dzs_checkout_{offer.key}")],
         [_button("Назад к тарифам", callback_data="dzs_tariffs")],
     ])
 
