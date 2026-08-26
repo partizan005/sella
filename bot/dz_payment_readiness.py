@@ -103,6 +103,44 @@ def _wrap_menu_factory(runtime, name: str) -> None:
     setattr(runtime, name, wrapped)
 
 
+def _disable_legacy_storage_runtime(runtime) -> None:
+    """Remove live dependencies on the retired subscription storage/RPC.
+
+    bot.py still contains historical handler bodies until the final source
+    deletion commit. Outer middleware makes those handlers unreachable, while
+    these replacements ensure background workers cannot query the table that
+    P3.6B removes from Supabase. This is defense in depth, not a checkout path.
+    """
+
+    def storage_not_ready(*_args, **_kwargs):
+        return False
+
+    def no_recurring_subscription(*_args, **_kwargs):
+        return None
+
+    def recurring_disabled(*_args, **_kwargs):
+        return False
+
+    async def invoice_retired(*_args, **_kwargs):
+        raise RuntimeError("DZ_ERROR:LEGACY_STARS_CHECKOUT_RETIRED")
+
+    replacements = {
+        "subscription_table_ready": storage_not_ready,
+        "get_active_recurring_subscription": no_recurring_subscription,
+        "recurring_is_enabled": recurring_disabled,
+        "create_recurring_invoice_link": invoice_retired,
+    }
+    for name, replacement in replacements.items():
+        if hasattr(runtime, name):
+            setattr(runtime, name, replacement)
+
+    log_event(
+        "marketplace_stars.legacy_runtime_storage_disabled",
+        component="telegram_stars",
+        replacements=sorted(replacements),
+    )
+
+
 def _tariff_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
@@ -278,6 +316,7 @@ def install(runtime) -> None:
     for name in ("get_main_menu", "get_seller_menu", "get_owner_menu"):
         _wrap_menu_factory(runtime, name)
 
+    _disable_legacy_storage_runtime(runtime)
     runtime.dp.message.outer_middleware(_MessageReadinessMiddleware())
     runtime.dp.callback_query.outer_middleware(_CallbackReadinessMiddleware())
     runtime.dp.pre_checkout_query.outer_middleware(_PreCheckoutKillSwitchMiddleware())
