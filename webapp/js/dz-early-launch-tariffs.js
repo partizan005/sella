@@ -6,14 +6,14 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.5';
+  const BUILD = '16.EL.6';
   const TERMS_URL = './terms.html#tariffs';
   const SELLER_BOT_URL = 'https://t.me/dz_seller_bot';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
       name: 'Business',
-      price: '10 000 ₽',
+      price: '9 900 ₽',
       details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
       features: Object.freeze([
         'До 30 активных товаров',
