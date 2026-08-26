@@ -9,6 +9,12 @@ __pycache__/
 venv/
 env/
 
+# Node / Playwright development tooling
+node_modules/
+playwright-report/
+test-results/
+blob-report/
+
 # Local environment and secrets
 .env
 .env.*
