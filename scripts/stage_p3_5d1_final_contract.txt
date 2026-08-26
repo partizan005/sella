@@ -1,0 +1,10 @@
+FINAL CONTRACT
+Business 9900
+Pro 19990
+Business SBP 9124.42 -> 9900
+Business Card 9041.10 -> 9900
+Business Crypto 9900 -> 10395
+Pro SBP 18423.96 -> 19990
+Pro Card 18255.71 -> 19990
+Pro Crypto 19990 -> 20989.50
+Crypto has no Platega payment limit.
