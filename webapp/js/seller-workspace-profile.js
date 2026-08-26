@@ -1,25 +1,18 @@
-/* Stage 16.2C — in-app Seller Workspace shop settings and subscription.
- * Trusted backend only. No browser Supabase mutations.
+/* P3.6 — in-app Seller Workspace profile and canonical subscription entry.
+ * Trusted backend only. No browser Supabase mutations and no legacy invoice
+ * creation. Digital subscription checkout is owned by @dz_seller_bot and the
+ * canonical DZ tariff sheet.
  */
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.1';
+    const BUILD = '16.2J.0';
     const SHOP_ORIGIN = 'https://sella-chi.vercel.app';
-    const OFFERS = Object.freeze([
-        { plan: 'basic', period: 'monthly', label: 'Бизнес · месяц', stars: 1290 },
-        { plan: 'basic', period: 'yearly', label: 'Бизнес · год', stars: 12900 },
-        { plan: 'pro', period: 'monthly', label: 'Pro · месяц', stars: 2490 },
-        { plan: 'pro', period: 'yearly', label: 'Pro · год', stars: 24900 }
-    ]);
 
     let installed = false;
     let panel = null;
     let previousOpenSellerLink = null;
     let sellerState = null;
-    let subscriptionState = null;
-    let selectedSubscriptionPlan = '';
-    let selectedSubscriptionPeriod = 'monthly';
 
     function sellerId() {
         const seller = sellerState || window._currentSellerProfile || null;
@@ -108,7 +101,7 @@
     }
 
     function planLabel(plan) {
-        if (plan === 'basic') return 'Бизнес';
+        if (plan === 'basic') return 'Business';
         if (plan === 'pro') return 'Pro';
         if (plan === 'vip') return 'VIP';
         return 'Старт';
@@ -118,14 +111,20 @@
         if (!value) return 'Без срока';
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return '—';
-        return date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' });
+        return date.toLocaleDateString('ru-RU', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+        });
     }
 
     function makeInput(labelText, value, options) {
         const field = node('label', 'swprofile-field');
         field.appendChild(node('span', '', labelText));
         const opts = options || {};
-        const input = opts.multiline ? node('textarea', 'swprofile-input') : node('input', 'swprofile-input');
+        const input = opts.multiline
+            ? node('textarea', 'swprofile-input')
+            : node('input', 'swprofile-input');
         if (!opts.multiline) input.type = opts.type || 'text';
         if (opts.multiline) input.rows = opts.rows || 3;
         input.value = value == null ? '' : String(value);
@@ -138,7 +137,9 @@
 
     function publicShopUrl(seller) {
         const slug = clean(seller && seller.slug, 100);
-        return slug ? `${SHOP_ORIGIN}/index.html?shop=${encodeURIComponent(slug)}` : SHOP_ORIGIN + '/index.html';
+        return slug
+            ? `${SHOP_ORIGIN}/index.html?shop=${encodeURIComponent(slug)}`
+            : SHOP_ORIGIN + '/index.html';
     }
 
     async function shareShop() {
@@ -284,81 +285,6 @@
         }
     }
 
-    async function loadSubscription() {
-        try {
-            subscriptionState = await post('/subscription-status');
-        } catch (error) {
-            subscriptionState = { error: error.message || 'Подписка недоступна' };
-        }
-        renderSubscription();
-    }
-
-    function openInvoice(url) {
-        return new Promise((resolve, reject) => {
-            const tg = window.Telegram && window.Telegram.WebApp;
-            if (!tg || typeof tg.openInvoice !== 'function') {
-                reject(new Error('Оплата доступна только внутри Telegram'));
-                return;
-            }
-            try {
-                tg.openInvoice(url, status => resolve(status));
-            } catch (error) {
-                reject(error);
-            }
-        });
-    }
-
-    function offerFor(plan, period) {
-        return OFFERS.find(offer => offer.plan === plan && offer.period === period) || null;
-    }
-
-    async function buyOffer(offer, button) {
-        if (!offer || !button || button.disabled) return;
-        button.disabled = true;
-        const oldText = button.textContent;
-        button.textContent = 'Открываем оплату…';
-        try {
-            const data = await post('/subscription-invoice', {
-                plan: offer.plan,
-                billing_period: offer.period,
-                terms_accepted: true
-            }, 15000);
-            if (!data.invoice_url) throw new Error('Ссылка на оплату не получена');
-            const status = await openInvoice(data.invoice_url);
-            if (status === 'paid') {
-                selectedSubscriptionPlan = '';
-                haptic('success');
-                toast('Платёж получен');
-                await loadSeller();
-                await loadSubscription();
-                renderIdentity();
-            }
-        } catch (error) {
-            haptic('error');
-            toast(error.message || 'Не удалось открыть оплату');
-        } finally {
-            if (button.isConnected) {
-                button.disabled = false;
-                button.textContent = oldText;
-            }
-        }
-    }
-
-    async function changeRenewal(action, button) {
-        button.disabled = true;
-        try {
-            const data = await post('/subscription-renewal', { action }, 15000);
-            haptic('success');
-            toast(data.auto_renew_enabled ? 'Автопродление включено' : 'Автопродление отключено');
-            await loadSubscription();
-        } catch (error) {
-            haptic('error');
-            toast(error.message || 'Не удалось изменить автопродление');
-        } finally {
-            button.disabled = false;
-        }
-    }
-
     function identityCard() {
         const card = node('section', 'seller-workspace-card swprofile-identity');
         card.dataset.swprofileIdentity = '1';
@@ -378,7 +304,7 @@
             image.alt = '';
             avatar.appendChild(image);
         } else {
-            avatar.textContent = (clean(sellerState.shop_name, 1) || 'N').toUpperCase();
+            avatar.textContent = (clean(sellerState.shop_name, 1) || 'D').toUpperCase();
         }
         const copy = node('div', 'swprofile-identity-copy');
         copy.appendChild(node('strong', '', clean(sellerState.shop_name, 100) || 'Мой магазин'));
@@ -416,19 +342,33 @@
         card.appendChild(logoRow);
 
         const grid = node('div', 'swprofile-grid');
-        grid.appendChild(makeInput('Название магазина', sellerState.shop_name, { name: 'shop_name', maxLength: 100 }));
-        grid.appendChild(makeInput('Instagram', sellerState.instagram, { name: 'instagram', placeholder: '@username', maxLength: 100 }));
-        const desc = makeInput('Описание', sellerState.description, { name: 'description', multiline: true, rows: 3, maxLength: 500 });
+        grid.appendChild(makeInput('Название магазина', sellerState.shop_name, {
+            name: 'shop_name', maxLength: 100
+        }));
+        grid.appendChild(makeInput('Instagram', sellerState.instagram, {
+            name: 'instagram', placeholder: '@username', maxLength: 100
+        }));
+        const desc = makeInput('Описание', sellerState.description, {
+            name: 'description', multiline: true, rows: 3, maxLength: 500
+        });
         desc.classList.add('is-full');
         grid.appendChild(desc);
-        const delivery = makeInput('Доставка', sellerState.delivery_info, { name: 'delivery_info', multiline: true, rows: 3, maxLength: 1000 });
+        const delivery = makeInput('Доставка', sellerState.delivery_info, {
+            name: 'delivery_info', multiline: true, rows: 3, maxLength: 1000
+        });
         delivery.classList.add('is-full');
         grid.appendChild(delivery);
-        const returns = makeInput('Возврат и обмен', sellerState.return_policy, { name: 'return_policy', multiline: true, rows: 3, maxLength: 1000 });
+        const returns = makeInput('Возврат и обмен', sellerState.return_policy, {
+            name: 'return_policy', multiline: true, rows: 3, maxLength: 1000
+        });
         returns.classList.add('is-full');
         grid.appendChild(returns);
-        grid.appendChild(makeInput('Город самовывоза', sellerState.pickup_city, { name: 'pickup_city', maxLength: 120 }));
-        grid.appendChild(makeInput('Адрес самовывоза', sellerState.pickup_address, { name: 'pickup_address', maxLength: 240 }));
+        grid.appendChild(makeInput('Город самовывоза', sellerState.pickup_city, {
+            name: 'pickup_city', maxLength: 120
+        }));
+        grid.appendChild(makeInput('Адрес самовывоза', sellerState.pickup_address, {
+            name: 'pickup_address', maxLength: 240
+        }));
         card.appendChild(grid);
 
         const save = node('button', 'seller-workspace-primary-button', 'Сохранить изменения');
@@ -438,109 +378,44 @@
         return card;
     }
 
+    function openCanonicalTariffs() {
+        const tariffs = window.DZ_EARLY_LAUNCH_TARIFFS;
+        if (tariffs && typeof tariffs.open === 'function') {
+            tariffs.open();
+            return;
+        }
+        document.dispatchEvent(new CustomEvent('dz:open-seller-tariffs'));
+    }
+
     function subscriptionCard() {
         const card = node('section', 'seller-workspace-card swprofile-card');
         card.dataset.swprofileSubscription = '1';
         card.appendChild(node('h3', '', 'Подписка'));
-        card.appendChild(node('p', 'swprofile-help', 'Загрузка статуса тарифа…'));
-        return card;
-    }
 
-    function renderPlanManager(card, currentPlan) {
-        const manager = node('section', 'swprofile-plan-manager');
-        const head = node('div', 'swprofile-plan-manager-head');
-        head.appendChild(node('h4', '', 'Сменить тариф'));
-        head.appendChild(node('p', '', 'Выберите период и тариф. Оплата откроется только после подтверждения.'));
-        manager.appendChild(head);
-
-        const periodSwitch = node('div', 'swprofile-period-switch');
-        [['monthly', 'Месяц'], ['yearly', 'Год']].forEach(([value, label]) => {
-            const selected = selectedSubscriptionPeriod === value;
-            const button = node('button', 'swprofile-period-button' + (selected ? ' is-selected' : ''), label);
-            button.type = 'button';
-            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-            button.addEventListener('click', () => {
-                selectedSubscriptionPeriod = value;
-                renderSubscription();
-                haptic();
-            });
-            periodSwitch.appendChild(button);
-        });
-        manager.appendChild(periodSwitch);
-
-        const options = node('div', 'swprofile-plan-options');
-        ['basic', 'pro'].forEach(plan => {
-            const offer = offerFor(plan, selectedSubscriptionPeriod);
-            if (!offer) return;
-            const selected = selectedSubscriptionPlan === plan;
-            const option = node('button', 'swprofile-plan-option' + (selected ? ' is-selected' : ''));
-            option.type = 'button';
-            option.setAttribute('aria-pressed', selected ? 'true' : 'false');
-            const top = node('span', 'swprofile-plan-option-top');
-            top.appendChild(node('strong', '', planLabel(plan)));
-            if (currentPlan === plan) top.appendChild(node('span', 'swprofile-current-badge', 'Текущий'));
-            option.appendChild(top);
-            option.appendChild(node('span', 'swprofile-plan-price', `${offer.stars.toLocaleString('ru-RU')} Stars`));
-            option.addEventListener('click', () => {
-                selectedSubscriptionPlan = plan;
-                renderSubscription();
-                haptic();
-            });
-            options.appendChild(option);
-        });
-        manager.appendChild(options);
-
-        const selectedOffer = offerFor(selectedSubscriptionPlan, selectedSubscriptionPeriod);
-        const continueButton = node('button', 'swprofile-plan-continue', 'Продолжить');
-        continueButton.type = 'button';
-        continueButton.disabled = !selectedOffer;
-        continueButton.addEventListener('click', () => buyOffer(selectedOffer, continueButton));
-        manager.appendChild(continueButton);
-        manager.appendChild(node('small', 'swprofile-plan-note', 'Сейчас оплата проходит через Telegram Stars. Способ оплаты можно заменить без изменения сценария выбора тарифа.'));
-        card.appendChild(manager);
-        card.appendChild(node('small', 'swprofile-terms', 'Продолжая оплату, продавец подтверждает согласие с условиями подписки DZ.'));
-    }
-
-    function renderSubscription() {
-        if (!panel) return;
-        const card = panel.querySelector('[data-swprofile-subscription]');
-        if (!card) return;
-        card.replaceChildren();
-        card.appendChild(node('h3', '', 'Подписка'));
-        if (!subscriptionState || subscriptionState.error) {
-            card.appendChild(node('p', 'swprofile-help', subscriptionState && subscriptionState.error ? subscriptionState.error : 'Статус подписки недоступен.'));
-            const retry = node('button', 'seller-workspace-secondary-action', 'Повторить');
-            retry.type = 'button';
-            retry.addEventListener('click', loadSubscription);
-            card.appendChild(retry);
-            return;
-        }
-
-        const plan = clean(subscriptionState.plan, 30) || clean(sellerState && sellerState.plan, 30) || 'free';
         const summary = node('div', 'swprofile-plan-summary');
         const copy = node('div');
         copy.appendChild(node('span', '', 'Текущий тариф'));
-        copy.appendChild(node('strong', '', planLabel(plan)));
-        copy.appendChild(node('small', '', `До ${formatDate(subscriptionState.plan_expires_at)} · лимит ${subscriptionState.product_limit == null ? '—' : subscriptionState.product_limit} товаров`));
+        copy.appendChild(node('strong', '', planLabel(sellerState && sellerState.plan)));
+        copy.appendChild(node('small', '', `Действует до ${formatDate(sellerState && sellerState.plan_expires_at)}`));
         summary.appendChild(copy);
         card.appendChild(summary);
 
-        const recurring = subscriptionState.recurring || null;
-        if (recurring) {
-            const renewal = node('div', 'swprofile-renewal');
-            const enabled = recurring.auto_renew_enabled === true;
-            const text = node('div');
-            text.appendChild(node('strong', '', enabled ? 'Автопродление включено' : 'Автопродление отключено'));
-            text.appendChild(node('span', '', `Следующий период: ${formatDate(recurring.subscription_expiration_date)}`));
-            const button = node('button', 'seller-workspace-secondary-action', enabled ? 'Отключить' : 'Включить');
-            button.type = 'button';
-            button.addEventListener('click', () => changeRenewal(enabled ? 'cancel' : 'enable', button));
-            renewal.appendChild(text);
-            renewal.appendChild(button);
-            card.appendChild(renewal);
-        }
+        card.appendChild(node(
+            'p',
+            'swprofile-help',
+            'Новый платный период внутри Telegram оформляется через Telegram Stars. Автопродление не включается.'
+        ));
 
-        renderPlanManager(card, plan);
+        const tariffs = node('button', 'seller-workspace-primary-button', 'Тарифы и оплата');
+        tariffs.type = 'button';
+        tariffs.dataset.dzComplianceLink = 'seller-tariffs';
+        tariffs.addEventListener('click', event => {
+            event.preventDefault();
+            openCanonicalTariffs();
+            haptic();
+        });
+        card.appendChild(tariffs);
+        return card;
     }
 
     async function renderProfile() {
@@ -561,7 +436,6 @@
             renderIdentity();
             panel.appendChild(subscriptionCard());
             panel.appendChild(settingsCard());
-            await loadSubscription();
         } catch (error) {
             panel.replaceChildren(head);
             const state = node('div', 'seller-workspace-state');
@@ -576,7 +450,9 @@
         const root = document.getElementById('sellerWorkspacePage');
         const dashboard = document.getElementById('profileSellerBlock');
         if (dashboard) dashboard.style.display = 'none';
-        root.querySelectorAll('.seller-workspace-panel').forEach(item => item.classList.toggle('is-active', item === panel));
+        root.querySelectorAll('.seller-workspace-panel').forEach(item => {
+            item.classList.toggle('is-active', item === panel);
+        });
         root.querySelectorAll('[data-seller-workspace-tab]').forEach(button => {
             const selected = button.dataset.sellerWorkspaceTab === 'profile';
             button.classList.toggle('is-active', selected);
@@ -628,5 +504,7 @@
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => boot(0), { once: true });
-    } else boot(0);
+    } else {
+        boot(0);
+    }
 })();
