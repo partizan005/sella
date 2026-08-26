@@ -35,6 +35,7 @@ install_aiohttp_telegram_branding()
 from api import API_VERSION, app, parse_and_verify_init_data, supabase
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
+from platega_reconciliation import run_platega_reconciliation_loop
 from platega_webhook import register_platega_webhook
 from readiness import register_api_readiness
 from seller_workspace import register_seller_workspace
@@ -215,6 +216,7 @@ async def run_api() -> None:
         host="0.0.0.0",
         port=port,
     )
+    reconciliation_task = None
 
     try:
         await site.start()
@@ -230,9 +232,20 @@ async def run_api() -> None:
 
         log_event("api.timeweb_ready", ready=True)
 
+        # Callbacks are the primary Platega completion path. Reconciliation is
+        # started only after the API is healthy and repairs missed callbacks by
+        # asking Platega for authoritative status before touching the ledger.
+        reconciliation_task = asyncio.create_task(
+            run_platega_reconciliation_loop(supabase)
+        )
+        log_event("payments.platega.reconciliation.started")
+
         await asyncio.Event().wait()
 
     finally:
+        if reconciliation_task is not None:
+            reconciliation_task.cancel()
+            await asyncio.gather(reconciliation_task, return_exceptions=True)
         log_event("api.stopping")
         await runner.cleanup()
 

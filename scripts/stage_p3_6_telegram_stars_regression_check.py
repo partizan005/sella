@@ -38,6 +38,7 @@ def main() -> None:
     readiness = py("bot/readiness.py")
     marketplace_guard = py("bot/dz_payment_readiness.py")
     api_server = py("bot/api_server.py")
+    platega_reconciliation = py("bot/platega_reconciliation.py")
     marketplace_bot = py("bot/bot.py")
     api = py("bot/api.py")
     profile = read("webapp/js/seller-workspace-profile.js")
@@ -96,6 +97,24 @@ def main() -> None:
     require(api_server, '"/subscription-renewal"', "cached renewal tombstone")
     require(api_server, "status=410", "permanent legacy API retirement")
     require(api_server, 'SELLER_BOT_URL = "https://t.me/dz_seller_bot"', "API seller redirect")
+    require(api_server, "run_platega_reconciliation_loop", "Platega reconciliation startup")
+    require(api_server, "reconciliation_task.cancel()", "Platega reconciliation shutdown")
+
+    # Platega callbacks remain primary. The reconciliation worker is a bounded
+    # provider-authoritative repair path for missed/delayed callbacks only.
+    require(platega_reconciliation, 'eq("provider", "platega")', "Platega-only reconciliation")
+    require(platega_reconciliation, 'eq("status", "pending")', "pending-only reconciliation")
+    require(platega_reconciliation, 'PlategaConfig.from_env()', "backend provider credentials")
+    require(platega_reconciliation, 'await client.get_transaction(transaction_id)', "authoritative provider status read")
+    require(platega_reconciliation, 'authoritative.amount != local_amount', "amount verification")
+    require(platega_reconciliation, 'authoritative.currency != local_currency', "currency verification")
+    require(platega_reconciliation, 'provider_order_id != order_id', "provider payload/order binding")
+    require(platega_reconciliation, 'provider_status == "PENDING"', "provider pending no-op")
+    require(platega_reconciliation, '"CONFIRMED", "CANCELED", "CHARGEBACKED"', "terminal provider statuses")
+    require(platega_reconciliation, '"dz_finalize_platega_transaction"', "atomic Platega finalizer")
+    require(platega_reconciliation, '_DEFAULT_MIN_AGE_SECONDS = 1800', "30-minute stale threshold")
+    require(platega_reconciliation, '_DEFAULT_INTERVAL_SECONDS = 3600', "bounded reconciliation interval")
+    forbid(platega_reconciliation, '.update(', "direct payment-ledger mutation")
 
     # Active runtime must contain no retired Stars business engine. Historical SQL
     # migrations are intentionally excluded from this check.
@@ -160,8 +179,8 @@ def main() -> None:
 
     combined = "\n".join((
         plans, stars, seller_runtime, seller_support, webhook, readiness,
-        marketplace_guard, api_server, profile, tariffs, composition, terms,
-        sql, guard_sql, truth_sql, truth_fix_sql, cleanup_sql,
+        marketplace_guard, api_server, platega_reconciliation, profile, tariffs,
+        composition, terms, sql, guard_sql, truth_sql, truth_fix_sql, cleanup_sql,
     ))
     for secret_marker in ("SUPABASE_SERVICE_ROLE_KEY=", "PLATEGA_SECRET=", "sb_secret_"):
         forbid(combined, secret_marker, "embedded secret")
