@@ -1,9 +1,9 @@
 """Same-process Platega checkout adapter for the DZ Seller webhook runtime.
 
-DZ Seller already runs inside the canonical Docker DZ API process through the
-Telegram webhook bridge. This module therefore integrates checkout directly
-into that dispatcher and never introduces an internal HTTP hop or a second
-seller runtime.
+P3.5D keeps product pricing stable for the buyer while payment-provider fees
+remain an internal payment-layer concern. The buyer chooses a method inside DZ
+Seller before a provider transaction is created. SBP and card show the exact
+public tariff price; crypto shows the provider 5% fee before redirect.
 """
 
 from __future__ import annotations
@@ -16,7 +16,16 @@ from urllib.parse import urlsplit
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from dz_payment_quotes import (
+    METHOD_CARD,
+    METHOD_CRYPTO,
+    METHOD_SBP,
+    get_platega_payment_quote,
+    list_platega_payment_quotes,
+)
+from dz_seller_plans import get_seller_plan_offer
 from dz_subscription_checkout import (
+    CheckoutMethodConflictError,
     CheckoutReconciliationRequiredError,
     CheckoutStorageError,
     SellerIdentityAmbiguousError,
@@ -25,8 +34,8 @@ from dz_subscription_checkout import (
     SubscriptionCheckoutService,
 )
 from observability import capture_exception, log_event
+from platega_fixed_method import FixedMethodPlategaClient
 from platega_provider import (
-    PlategaClient,
     PlategaConfig,
     PlategaConfigurationError,
     PlategaError,
@@ -36,8 +45,10 @@ from platega_provider import (
 DZ_PLATEGA_PAYMENTS_ENABLED_ENV = "DZ_PLATEGA_PAYMENTS_ENABLED"
 DZ_PLATEGA_RETURN_URL_ENV = "DZ_PLATEGA_RETURN_URL"
 DZ_PLATEGA_FAILED_URL_ENV = "DZ_PLATEGA_FAILED_URL"
-_CHECKOUT_CALLBACK_PREFIX = "dzs_provider_"
+_METHOD_SELECT_PREFIX = "dzs_provider_"
+_METHOD_PAY_PREFIX = "dzs_pay_"
 _CHECKOUT_PLAN_KEYS = frozenset({"business", "pro"})
+_PAYMENT_METHOD_KEYS = frozenset({METHOD_SBP, METHOD_CARD, METHOD_CRYPTO})
 _TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
@@ -96,16 +107,65 @@ def _payment_url_ok(value: str) -> bool:
 def _format_amount(amount: Decimal, currency: str) -> str:
     normalized_currency = str(currency or "").strip().upper()
     if normalized_currency == "RUB":
-        if amount == amount.to_integral_value():
-            return f"{int(amount):,}".replace(",", " ") + " ₽"
-        return f"{amount:.2f} ₽"
+        normalized = Decimal(amount).quantize(Decimal("0.01"))
+        if normalized == normalized.to_integral_value():
+            return f"{int(normalized):,}".replace(",", " ") + " ₽"
+        whole, fraction = f"{normalized:.2f}".split(".")
+        whole = f"{int(whole):,}".replace(",", " ")
+        return f"{whole},{fraction} ₽"
     return f"{amount} {html.escape(normalized_currency)}"
+
+
+def _method_selection_markup(plan_key: str) -> InlineKeyboardMarkup:
+    offer = get_seller_plan_offer(plan_key)
+    rows: list[list[InlineKeyboardButton]] = []
+    for quote in list_platega_payment_quotes(offer):
+        if quote.method == METHOD_SBP:
+            label = f"СБП · {_format_amount(quote.customer_charge_amount, offer.currency)} · Рекомендуем"
+        elif quote.method == METHOD_CARD:
+            label = f"Банковская карта · {_format_amount(quote.customer_charge_amount, offer.currency)}"
+        else:
+            label = f"Криптовалюта · {_format_amount(quote.customer_charge_amount, offer.currency)}"
+        rows.append([
+            InlineKeyboardButton(
+                text=label,
+                callback_data=f"{_METHOD_PAY_PREFIX}{plan_key}_{quote.method}",
+            )
+        ])
+    rows.append([
+        InlineKeyboardButton(
+            text="Назад к тарифу",
+            callback_data=f"dzs_plan_{plan_key}",
+        )
+    ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _method_selection_text(plan_key: str) -> str:
+    offer = get_seller_plan_offer(plan_key)
+    crypto = get_platega_payment_quote(offer, METHOD_CRYPTO)
+    return (
+        f"<b>Оплата {html.escape(offer.title)}</b>\n\n"
+        f"Цена тарифа: <b>{_format_amount(offer.price_rub, offer.currency)}</b>\n"
+        f"Срок доступа: <b>{offer.access_days} дней</b>\n\n"
+        "Выберите удобный способ оплаты.\n\n"
+        "• СБП — рекомендуемый способ, итоговая цена не меняется.\n"
+        "• Банковская карта — итоговая цена не меняется.\n"
+        f"• Криптовалюта — комиссия провайдера {crypto.provider_fee_percent}% уже "
+        f"учтена: <b>{_format_amount(crypto.customer_charge_amount, offer.currency)}</b>."
+    )
 
 
 def _ready_markup(payment_url: str, plan_key: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Перейти к оплате", url=payment_url)],
+            [
+                InlineKeyboardButton(
+                    text="Другой способ оплаты",
+                    callback_data=f"{_METHOD_SELECT_PREFIX}{plan_key}",
+                )
+            ],
             [
                 InlineKeyboardButton(
                     text="Моя подписка",
@@ -127,8 +187,8 @@ def _temporary_error_markup(plan_key: str) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="Попробовать ещё раз",
-                    callback_data=f"dzs_provider_{plan_key}",
+                    text="Выбрать способ оплаты",
+                    callback_data=f"{_METHOD_SELECT_PREFIX}{plan_key}",
                 )
             ],
             [InlineKeyboardButton(text="Поддержка", callback_data="dzs_support")],
@@ -160,6 +220,18 @@ def _reconciliation_markup(plan_key: str) -> InlineKeyboardMarkup:
             ],
         ]
     )
+
+
+def _parse_pay_callback(value: str) -> tuple[str, str] | None:
+    if not value.startswith(_METHOD_PAY_PREFIX):
+        return None
+    tail = value.removeprefix(_METHOD_PAY_PREFIX)
+    if "_" not in tail:
+        return None
+    plan_key, payment_method = tail.split("_", 1)
+    if plan_key not in _CHECKOUT_PLAN_KEYS or payment_method not in _PAYMENT_METHOD_KEYS:
+        return None
+    return plan_key, payment_method
 
 
 async def _edit_or_answer(
@@ -195,17 +267,27 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         callback_data = str(event.data or "")
-        if not callback_data.startswith(_CHECKOUT_CALLBACK_PREFIX):
-            return await handler(event, data)
+        if callback_data.startswith(_METHOD_SELECT_PREFIX):
+            plan_key = callback_data.removeprefix(_METHOD_SELECT_PREFIX)
+            if plan_key not in _CHECKOUT_PLAN_KEYS:
+                return await handler(event, data)
+            await event.answer("Выберите способ оплаты")
+            await _edit_or_answer(
+                event,
+                text=_method_selection_text(plan_key),
+                markup=_method_selection_markup(plan_key),
+            )
+            return None
 
-        plan_key = callback_data.removeprefix(_CHECKOUT_CALLBACK_PREFIX)
-        if plan_key not in _CHECKOUT_PLAN_KEYS:
+        parsed = _parse_pay_callback(callback_data)
+        if parsed is None:
             return await handler(event, data)
+        plan_key, payment_method = parsed
 
         await event.answer("Готовим защищённую оплату…")
 
         try:
-            async with PlategaClient(self._config) as client:
+            async with FixedMethodPlategaClient(self._config) as client:
                 service = SubscriptionCheckoutService(
                     supabase=self._seller_runtime.supabase,
                     platega=client,
@@ -215,6 +297,7 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
                 result = await service.create_platega_checkout(
                     telegram_id=event.from_user.id,
                     plan_key=plan_key,
+                    payment_method=payment_method,
                     username=event.from_user.username,
                 )
         except SellerNotEligibleError:
@@ -235,6 +318,17 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
                     "<b>Нужна проверка аккаунта</b>\n\n"
                     "Обнаружена неоднозначность в профиле продавца. "
                     "Списание не выполнялось. Напишите в поддержку DZ."
+                ),
+                markup=_reconciliation_markup(plan_key),
+            )
+            return None
+        except CheckoutMethodConflictError:
+            await _edit_or_answer(
+                event,
+                text=(
+                    "<b>Платёж уже подготовлен другим способом</b>\n\n"
+                    "Чтобы исключить двойную оплату, DZ не создаёт вторую транзакцию "
+                    "для этого тарифа, пока предыдущая требует проверки."
                 ),
                 markup=_reconciliation_markup(plan_key),
             )
@@ -311,8 +405,19 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
             )
             return None
 
+        if result.payment_method == METHOD_CRYPTO:
+            price_lines = (
+                f"Цена тарифа: <b>{_format_amount(result.amount, result.currency)}</b>\n"
+                f"Комиссия провайдера: <b>{result.provider_fee_percent}%</b>\n"
+                f"Итого к оплате: <b>{_format_amount(result.customer_charge_amount, result.currency)}</b>\n"
+            )
+        else:
+            price_lines = (
+                f"Сумма к оплате: <b>{_format_amount(result.customer_charge_amount, result.currency)}</b>\n"
+            )
+
         reused_suffix = (
-            "\n\nРанее подготовленная платёжная ссылка восстановлена."
+            "\nРанее подготовленная платёжная ссылка восстановлена."
             if result.reused
             else ""
         )
@@ -320,7 +425,8 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
             event,
             text=(
                 f"<b>Оплата {html.escape(result.title)}</b>\n\n"
-                f"Сумма: <b>{_format_amount(result.amount, result.currency)}</b>\n"
+                f"Способ: <b>{html.escape(result.payment_method_title)}</b>\n"
+                f"{price_lines}"
                 f"Срок доступа: <b>{result.access_days} дней</b>\n\n"
                 "Нажмите «Перейти к оплате». Доступ активируется только после "
                 "подтверждения платежа сервером DZ."
@@ -331,6 +437,7 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
         log_event(
             "dz_seller.payment.checkout_ready",
             provider="platega",
+            payment_method=result.payment_method,
             reused=result.reused,
         )
         return None
@@ -365,5 +472,6 @@ def install_payment_checkout(*, seller_runtime) -> bool:
         "dz_seller.payment.checkout_enabled",
         provider="platega",
         topology="same_process_webhook",
+        pricing_model="fixed_customer_price",
     )
     return True
