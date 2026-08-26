@@ -92,7 +92,7 @@ def main() -> None:
     require(sql, "payment_snapshot.amount <> round(p_amount::numeric, 2)", "provider amount finalization")
     require(sql, "payment.payment_method = 'crypto'", "crypto entitlement rule")
 
-    require(seller_webhook, "install_payment_checkout" not in seller_webhook, "Platega Seller checkout retired")
+    forbid(seller_webhook, "install_payment_checkout", "in-Telegram Platega Seller checkout")
     require(seller_webhook, "install_stars_checkout", "Telegram Stars Seller checkout")
 
     for retired in ("bot/dz_subscription_checkout.py", "bot/dz_seller_payment_checkout.py"):
