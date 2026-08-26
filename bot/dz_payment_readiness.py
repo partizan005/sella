@@ -1,7 +1,7 @@
 """Fail-closed retirement boundary for legacy Stars checkout in @dz_app_bot.
 
 P3.6 makes @dz_seller_bot the only in-Telegram payment surface for seller
-software access.  The marketplace bot may still receive callbacks from old
+software access. The marketplace bot may still receive callbacks from old
 messages or pre-checkout updates from invoice links created by the retired
 implementation, so this middleware blocks those paths before the legacy
 handlers in bot.py can mutate subscription state.
@@ -202,14 +202,14 @@ class _MessageReadinessMiddleware(BaseMiddleware):
             legacy_subscription_start = command == "/start" and "subscription" in start_payload
             legacy_terms_start = command == "/start" and "terms" in start_payload
 
-            if command in {"/tariffs"}:
+            if command == "/tariffs":
                 await _send_tariffs(event)
                 return None
-            if command in {"/subscription"} or text == "📄 Моя подписка" or legacy_subscription_start:
+            if command == "/subscription" or text == "📄 Моя подписка" or legacy_subscription_start:
                 await _send_subscription_redirect(event)
                 return None
             if command == "/terms" or legacy_terms_start:
-                await message.answer(
+                await event.answer(
                     "Актуальные условия подписки DZ доступны по кнопке ниже.",
                     reply_markup=InlineKeyboardMarkup(inline_keyboard=[
                         [InlineKeyboardButton(text="Открыть условия", url=TARIFFS_URL)],
