@@ -54,7 +54,6 @@ for marker in (
     "#homePicks .home-pick-card",
     "#productPage",
     'data-variant-size="M"',
-    'data-variant-color="Чёрный"',
     "#productAddBtn",
     "#cart-toast-btn",
     "#openOrderBtn",
@@ -78,6 +77,12 @@ for marker in (
     "toBeHidden()",
 ):
     require(marker in spec, f"buyer browser journey marker missing: {marker!r}")
+
+require(
+    '`#productColors [data-variant-color="${color}"]`' in spec
+    and r"color = '\u0427\u0451\u0440\u043d\u044b\u0439'," in spec,
+    "buyer exact-color selector/default contract missing",
+)
 
 for marker in (
     "function openProductByCatalogIndex",
