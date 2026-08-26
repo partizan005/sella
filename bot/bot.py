@@ -102,58 +102,18 @@ def build_marketplace_url(**params):
 WEBAPP_ENTRY_URL = build_marketplace_url()
 SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
 SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
+SELLER_BOT_URL = "https://t.me/dz_seller_bot"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки DZ\n\n"
-    "1. Подписка открывает цифровые функции панели продавца.\n"
-    "2. Месячный тариф оплачивается в Telegram Stars и автоматически "
-    "продлевается каждые 30 дней, пока автопродление не отключено.\n"
-    "3. Годовой тариф оплачивается один раз и действует 365 дней.\n"
-    "4. Автопродление можно отключить в админке. Уже оплаченный доступ "
-    "останется активным до даты окончания.\n"
-    "5. После окончания платного периода магазин переходит на тариф "
-    "Старт. Товары сверх его лимита скрываются, но не удаляются.\n"
-    "6. Вопросы по платежам и возвратам рассматривает поддержка DZ "
-    "через команду /paysupport.\n"
-    "7. Продавец отвечает за свои товары, описания, цены и исполнение "
-    "заказов.\n\n"
-    "Оплачивая тариф, пользователь подтверждает согласие с этими условиями."
+    "Платные функции продавца оформляются только в @dz_seller_bot "
+    "через Telegram Stars. Каждый период оплачивается отдельно; "
+    "автопродление и годовые Stars-подписки не используются.\n\n"
+    "Актуальные тарифы, стоимость и срок доступа показываются "
+    "непосредственно перед созданием счёта в DZ Seller.\n\n"
+    "Если Telegram уже подтвердил платёж, не оплачивайте повторно — "
+    "используйте /paysupport."
 )
 
-SUBSCRIPTION_OFFERS = {
-    ("basic", "monthly"): {
-        "stars": 1290,
-        "days": 30,
-        "name": "Бизнес",
-        "recurring": True,
-    },
-    ("basic", "yearly"): {
-        "stars": 12900,
-        "days": 365,
-        "name": "Бизнес",
-        "recurring": False,
-    },
-    ("pro", "monthly"): {
-        "stars": 2490,
-        "days": 30,
-        "name": "Pro",
-        "recurring": True,
-    },
-    ("pro", "yearly"): {
-        "stars": 24900,
-        "days": 365,
-        "name": "Pro",
-        "recurring": False,
-    },
-}
-
-# Owner-only live payment smoke test. It verifies Telegram checkout and
-# subscription_payments persistence without changing the seller tariff.
-TEST_SUBSCRIPTION_OFFER = {
-    "stars": 1,
-    "days": 0,
-    "name": "Бизнес · тест",
-    "recurring": False,
-}
 
 bot = Bot(token=TOKEN)
 storage = MemoryStorage()
@@ -455,56 +415,10 @@ PRODUCT_LIMITS = {
 }
 
 
-def parse_subscription_payload(payload):
-    parts = str(payload or "").split("_")
-    if len(parts) >= 4 and parts[0] == "sub":
-        _, plan, billing_period, telegram_id = parts[:4]
-    elif len(parts) >= 3 and parts[0] == "sub":
-        _, plan, telegram_id = parts[:3]
-        billing_period = "monthly"
-    else:
-        return None
-
-    marker = parts[4] if len(parts) >= 5 else ""
-    is_test = marker == "test1"
-
-    if is_test:
-        if plan != "basic" or billing_period != "monthly":
-            return None
-        offer = TEST_SUBSCRIPTION_OFFER
-    else:
-        offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
-
-    if not offer:
-        return None
-
-    return {
-        "plan": plan,
-        "billing_period": billing_period,
-        "telegram_id": str(telegram_id),
-        "offer": offer,
-        "test_mode": is_test,
-    }
 
 
-def payment_field(payment, name, default=None):
-    value = getattr(payment, name, None)
-    if value is not None:
-        return value
-    extra = getattr(payment, "model_extra", None) or {}
-    return extra.get(name, default)
 
 
-def parse_utc_datetime(value):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
-    except (TypeError, ValueError):
-        return None
 
 
 def _rpc_json_payload(response):
@@ -600,110 +514,12 @@ def _order_status_reply_markup(order_id, seller_id, delivery_method, status_valu
 	return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def subscription_table_ready():
-    try:
-        supabase.table("subscription_payments").select("id").limit(1).execute()
-        return True
-    except Exception as error:
-        print(f"Subscription migration unavailable: {error}", flush=True)
-        return False
 
 
-def recurring_is_enabled(seller_id):
-    try:
-        result = (
-            supabase.table("subscription_payments")
-            .select("auto_renew_enabled")
-            .eq("seller_id", seller_id)
-            .eq("is_recurring", True)
-            .eq("status", "applied")
-            .order("paid_at", desc=True)
-            .limit(1)
-            .execute()
-        )
-        return bool(
-            result.data
-            and result.data[0].get("auto_renew_enabled") is True
-        )
-    except Exception:
-        return False
 
 
-def get_active_recurring_subscription(seller_id):
-    try:
-        result = (
-            supabase.table("subscription_payments")
-            .select(
-                "plan,auto_renew_enabled,subscription_expiration_date,"
-                "applied_expires_at"
-            )
-            .eq("seller_id", seller_id)
-            .eq("is_recurring", True)
-            .eq("status", "applied")
-            .order("paid_at", desc=True)
-            .limit(1)
-            .execute()
-        )
-        if not result.data:
-            return None
-        recurring = result.data[0]
-        expiry = parse_utc_datetime(
-            recurring.get("subscription_expiration_date")
-            or recurring.get("applied_expires_at")
-        )
-        if (
-            recurring.get("auto_renew_enabled") is True
-            and expiry
-            and expiry > datetime.now(timezone.utc)
-        ):
-            return recurring
-        return None
-    except Exception as error:
-        print(f"Recurring subscription lookup error: {error}", flush=True)
-        return None
 
 
-async def create_recurring_invoice_link(user_id, plan, billing_period):
-    offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
-    if not offer:
-        raise ValueError("Unknown subscription offer")
-
-    payload = f"sub_{plan}_{billing_period}_{user_id}_t1"
-    request_data = {
-        "title": f"DZ {offer['name']} — {'месяц' if billing_period == 'monthly' else 'год'}",
-        "description": (
-            f"Подписка DZ {offer['name']} "
-            f"на {offer['days']} дней"
-        ),
-        "payload": payload,
-        "provider_token": "",
-        "currency": "XTR",
-        "prices": [{
-            "label": (
-                f"DZ {offer['name']} / "
-                f"{'месяц' if billing_period == 'monthly' else 'год'}"
-            ),
-            "amount": offer["stars"],
-        }],
-    }
-
-    if offer.get("recurring"):
-        request_data["subscription_period"] = 2592000
-
-    timeout = aiohttp.ClientTimeout(total=15)
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.post(
-            f"https://api.telegram.org/bot{TOKEN}/createInvoiceLink",
-            json=request_data,
-        ) as response:
-            result = await response.json(content_type=None)
-
-    if not result.get("ok") or not result.get("result"):
-        raise RuntimeError(
-            result.get("description") or "Telegram did not create invoice"
-        )
-
-    return result["result"]
 
 
 def hide_products_over_limit(seller_id, limit=5):
@@ -895,86 +711,34 @@ def get_seller_menu(seller_id=None, is_admin=False):
 
 
 async def send_subscription_menu(message: Message):
-	seller, seller_rows = get_canonical_seller(message.from_user.id)
+    seller, _seller_rows = get_canonical_seller(message.from_user.id)
+    if not seller:
+        await message.answer(
+            "Вы не зарегистрированы как продавец.",
+            reply_markup=get_main_menu(),
+        )
+        return
 
-	if not seller:
-		await message.answer(
-			"Вы не зарегистрированы как продавец.",
-			reply_markup=get_main_menu()
-		)
-		return
+    plan = str(seller.get("plan") or "free").strip().lower()
+    plan_name = {
+        "free": "Старт",
+        "basic": "Business",
+        "pro": "Pro",
+        "vip": "VIP",
+    }.get(plan, "Старт")
+    expires = str(seller.get("plan_expires_at") or "").strip()
+    expires_text = f"\nДействует до: {expires[:10]}" if expires else ""
 
-	plan = str(seller.get("plan") or "free").lower()
-	expires = seller.get("plan_expires_at")
-
-	if plan == "free":
-		status_text = "🆓 Старт"
-		limits_text = (
-			"• До 5 товаров\n"
-			"• Базовая витрина\n"
-			"• Корзина и заказы\n"
-			"• Чат с клиентом"
-		)
-	elif plan == "basic":
-		status_text = "📦 Бизнес"
-		limits_text = (
-			"• До 30 товаров\n"
-			"• Заказы и аналитика\n"
-			"• Публичная ссылка магазина\n"
-			"• Уведомления покупателям"
-		)
-	elif plan == "pro":
-		status_text = "🚀 Pro"
-		limits_text = (
-			"• Безлимит товаров\n"
-			"• Всё из тарифа Бизнес\n"
-			"• ИИ-описание товаров\n"
-			"• Максимальные лимиты магазина"
-		)
-	elif plan == "vip":
-		status_text = "👑 VIP"
-		limits_text = (
-			"• Настройка под ключ\n"
-			"• Персональное сопровождение\n"
-			"• Всё включено"
-		)
-	else:
-		status_text = "🆓 Старт"
-		limits_text = "• До 5 товаров"
-
-	expires_text = (
-		f"\n📅 Действует до: {str(expires)[:10]}"
-		if expires
-		else ""
-	)
-
-	await message.answer(
-		f"💎 Ваша подписка\n\n"
-		f"Магазин: {seller.get('shop_name') or 'Мой магазин'}\n"
-		f"Тариф: {status_text}\n"
-		f"{limits_text}"
-		f"{expires_text}\n\n"
-		f"Выберите тариф для оплаты:",
-		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[nevo_button(
-				text="Бизнес — 1290 ⭐ / 30 дней · автопродление",
-				callback_data="subscribe_basic_monthly"
-			)],
-			[nevo_button(
-				text="Бизнес — 12900 ⭐ / год",
-				callback_data="subscribe_basic_yearly"
-			)],
-			[nevo_button(
-				text="Pro — 2490 ⭐ / 30 дней · автопродление",
-				callback_data="subscribe_pro_monthly"
-			)],
-			[nevo_button(
-				text="Pro — 24900 ⭐ / год",
-				callback_data="subscribe_pro_yearly"
-			)],
-		])
-	)
-
+    await message.answer(
+        "Моя подписка DZ\n\n"
+        f"Магазин: {seller.get('shop_name') or 'Мой магазин'}\n"
+        f"Тариф: {plan_name}{expires_text}\n\n"
+        "Актуальные тарифы, оплата Telegram Stars и управление доступом "
+        "находятся в @dz_seller_bot.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+            nevo_button(text="Открыть DZ Seller", url=SELLER_BOT_URL)
+        ]]),
+    )
 # ===== СТАРТ =====
 
 @dp.message(Command("start"))
@@ -1625,308 +1389,14 @@ async def subscription_terms_callback(callback: CallbackQuery):
 	await callback.answer()
 
 
-@dp.callback_query(
-	lambda c: c.data.startswith("ym_")
-	or c.data == "subscribe_sbp"
-	or c.data.startswith("sbp_paid_")
-)
-async def legacy_subscription_payment(callback: CallbackQuery):
-	await callback.answer(
-		"Оплата подписки теперь проходит только через Telegram Stars.",
-		show_alert=True,
-	)
 
 
-@dp.callback_query(lambda c: c.data.startswith("subscribe_"))
-async def show_subscription_confirmation(callback: CallbackQuery):
-	parts = callback.data.split("_")
-	if len(parts) == 2:
-		plan, billing_period = parts[1], "monthly"
-	elif len(parts) == 3:
-		plan, billing_period = parts[1], parts[2]
-	else:
-		await callback.answer("Неизвестный тариф", show_alert=True)
-		return
-
-	offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
-	if not offer:
-		await callback.answer("Неизвестный тариф", show_alert=True)
-		return
-
-	period_label = (
-		"30 дней с автопродлением"
-		if billing_period == "monthly"
-		else "365 дней, разовая оплата"
-	)
-	await callback.message.answer(
-		f"⭐ DZ {offer['name']}\n\n"
-		f"Период: {period_label}\n"
-		f"Стоимость: {offer['stars']} Stars\n\n"
-		"Продолжая, вы подтверждаете, что прочитали и принимаете "
-		"условия подписки.",
-		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-			[nevo_button(
-				text="Прочитать условия",
-				callback_data="subscription_terms",
-			)],
-			[nevo_button(
-				text=f"Согласен · оплатить {offer['stars']} ⭐",
-				callback_data=(
-					f"confirm_subscribe_{plan}_{billing_period}"
-				),
-			)],
-		]),
-	)
-	await callback.answer()
 
 
-@dp.callback_query(lambda c: c.data.startswith("confirm_subscribe_"))
-async def process_subscription(callback: CallbackQuery):
-	parts = callback.data.split("_")
-	if len(parts) != 4:
-		await callback.answer("Неизвестный тариф", show_alert=True)
-		return
-
-	plan, billing_period = parts[2], parts[3]
-	offer = SUBSCRIPTION_OFFERS.get((plan, billing_period))
-	if not offer:
-		await callback.answer("Неизвестный тариф", show_alert=True)
-		return
-
-	if not subscription_table_ready():
-		await callback.answer(
-			"Оплата ещё настраивается. Попробуйте позже.",
-			show_alert=True,
-		)
-		return
-
-	seller, _ = get_canonical_seller(callback.from_user.id)
-	if not seller or str(seller.get("status") or "") != "active":
-		await callback.answer("Активный магазин не найден", show_alert=True)
-		return
-
-	if get_active_recurring_subscription(seller["id"]):
-		await callback.answer(
-			"Сначала отключите текущее автопродление в админке.",
-			show_alert=True,
-		)
-		return
-
-	try:
-		invoice_url = await create_recurring_invoice_link(
-			callback.from_user.id,
-			plan,
-			billing_period,
-		)
-		await callback.message.answer(
-			f"Счёт готов: DZ {offer['name']}",
-			reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-				nevo_button(
-					text=f"Оплатить {offer['stars']} ⭐",
-					url=invoice_url,
-				)
-			]]),
-		)
-		await callback.answer()
-	except Exception as error:
-		print(f"Invoice link error: {error}", flush=True)
-		await callback.answer(
-			"Не удалось создать счёт Telegram Stars",
-			show_alert=True,
-		)
 
 
-@dp.pre_checkout_query()
-async def pre_checkout(pre_checkout_query):
-	parsed = parse_subscription_payload(
-		pre_checkout_query.invoice_payload
-	)
-	if not parsed:
-		await bot.answer_pre_checkout_query(
-			pre_checkout_query.id,
-			ok=False,
-			error_message="Некорректный счёт DZ",
-		)
-		return
-
-	if parsed["telegram_id"] != str(pre_checkout_query.from_user.id):
-		await bot.answer_pre_checkout_query(
-			pre_checkout_query.id,
-			ok=False,
-			error_message="Счёт создан для другого пользователя",
-		)
-		return
-
-	if parsed.get("test_mode") and pre_checkout_query.from_user.id != ADMIN_CHAT_ID:
-		await bot.answer_pre_checkout_query(
-			pre_checkout_query.id,
-			ok=False,
-			error_message="Тестовый счёт доступен только владельцу DZ",
-		)
-		return
-
-	offer = parsed["offer"]
-	if (
-		pre_checkout_query.currency != "XTR"
-		or pre_checkout_query.total_amount != offer["stars"]
-	):
-		await bot.answer_pre_checkout_query(
-			pre_checkout_query.id,
-			ok=False,
-			error_message="Стоимость тарифа изменилась. Создайте новый счёт.",
-		)
-		return
-
-	seller, _ = get_canonical_seller(pre_checkout_query.from_user.id)
-	if not seller or str(seller.get("status") or "") != "active":
-		await bot.answer_pre_checkout_query(
-			pre_checkout_query.id,
-			ok=False,
-			error_message="Активный магазин не найден",
-		)
-		return
-
-	await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
 
 
-@dp.message(F.successful_payment)
-async def successful_payment(message: Message):
-	payment = message.successful_payment
-	parsed = parse_subscription_payload(payment.invoice_payload)
-	if not parsed:
-		return
-
-	plan = parsed["plan"]
-	billing_period = parsed["billing_period"]
-	offer = parsed["offer"]
-	telegram_id = parsed["telegram_id"]
-	is_test = bool(parsed.get("test_mode"))
-
-	if telegram_id != str(message.from_user.id):
-		return
-	if is_test and message.from_user.id != ADMIN_CHAT_ID:
-		return
-	if payment.currency != "XTR" or payment.total_amount != offer["stars"]:
-		await bot.send_message(
-			ADMIN_CHAT_ID,
-			f"⚠️ Отклонена активация тарифа: неверная сумма/валюта\n"
-			f"User: {message.from_user.id}\nPayload: {payment.invoice_payload}",
-		)
-		return
-
-	seller, _ = get_canonical_seller(message.from_user.id)
-	if not seller:
-		return
-
-	charge_id = str(payment.telegram_payment_charge_id or "").strip()
-	provider_charge_id = str(payment.provider_payment_charge_id or "").strip()
-	is_recurring = (
-		(billing_period == "monthly" and not is_test)
-		or bool(payment_field(payment, "is_recurring", False))
-	)
-	is_first_recurring = bool(payment_field(payment, "is_first_recurring", False))
-	expiration_unix = payment_field(payment, "subscription_expiration_date", None)
-	subscription_expiry_dt = None
-	if expiration_unix:
-		try:
-			subscription_expiry_dt = datetime.fromtimestamp(int(expiration_unix), tz=timezone.utc)
-		except (TypeError, ValueError, OSError):
-			subscription_expiry_dt = None
-
-	if not charge_id:
-		print("Successful payment without Telegram charge id", flush=True)
-		return
-
-	payment_marker = (
-		str(expiration_unix)
-		if is_recurring and expiration_unix
-		else f"message-{message.message_id}"
-		if is_recurring
-		else "one-time"
-	)
-	payment_key = f"{charge_id}:{payment_marker}"
-	now = datetime.now(timezone.utc)
-
-	try:
-		response = supabase.rpc(
-			"nevo_apply_subscription_payment",
-			{
-				"p_payment_key": payment_key,
-				"p_seller_id": seller["id"],
-				"p_telegram_id": telegram_id,
-				"p_plan": plan,
-				"p_billing_period": billing_period,
-				"p_stars": offer["stars"],
-				"p_currency": payment.currency,
-				"p_invoice_payload": payment.invoice_payload,
-				"p_terms_version": (
-					f"{SUBSCRIPTION_TERMS_VERSION}-test"
-					if is_test
-					else SUBSCRIPTION_TERMS_VERSION
-				),
-				"p_telegram_payment_charge_id": charge_id,
-				"p_provider_payment_charge_id": provider_charge_id or None,
-				"p_is_recurring": is_recurring,
-				"p_is_first_recurring": is_first_recurring,
-				"p_subscription_expiration_date": (
-					subscription_expiry_dt.isoformat() if subscription_expiry_dt else None
-				),
-				"p_paid_at": now.isoformat(),
-				"p_is_test": is_test,
-			},
-		).execute()
-		result = _rpc_json_payload(response)
-		if not result.get("ok"):
-			raise RuntimeError("atomic subscription RPC returned no success marker")
-		applied_expiry = parse_utc_datetime(result.get("applied_expires_at")) or now
-		record_bot_audit_event(
-			actor_telegram_id=telegram_id,
-			actor_role="seller",
-			seller_id=seller.get("id"),
-			action="subscription.payment_applied",
-			entity_type="subscription",
-			entity_id=seller.get("id"),
-			metadata={
-				"plan": plan,
-				"billing_period": billing_period,
-				"stars": offer["stars"],
-				"recurring": is_recurring,
-				"test_mode": is_test,
-				"reused": bool(result.get("reused")),
-			},
-		)
-	except Exception as error:
-		print(f"Atomic subscription activation error: {error}", flush=True)
-		await message.answer(
-			"Платёж получен Telegram, но тариф не обновился автоматически. "
-			"Поддержка уже может проверить платёж по идентификатору."
-		)
-		await bot.send_message(
-			ADMIN_CHAT_ID,
-			f"⚠️ Не применился Stars-платёж\n"
-			f"Seller: {seller['id']}\nUser: {telegram_id}\n"
-			f"Charge: {charge_id}\nError: {str(error)[:300]}",
-		)
-		return
-
-	if result.get("reused"):
-		return
-	if is_test:
-		await message.answer(
-			"🧪 Тестовый платёж DZ прошёл успешно!\n\n"
-			"✅ Telegram подтвердил оплату 1 ⭐\n"
-			"✅ Платёж записан атомарно\n"
-			"ℹ️ Текущий тариф магазина не изменён."
-		)
-	else:
-		period_text = "30 дней · автопродление включено" if is_recurring else "365 дней · разовая оплата"
-		await message.answer(
-			f"🎉 Оплата прошла успешно!\n\n"
-			f"✅ Тариф {offer['name']} активирован\n"
-			f"📅 {period_text}\n"
-			f"Действует до: {applied_expiry.strftime('%d.%m.%Y')}\n\n"
-			f"Спасибо за доверие! 🙏"
-		)
 
 
 @dp.message(Command("app"))
@@ -2701,104 +2171,86 @@ async def check_price_drops():
 		await asyncio.sleep(3600)
 
 async def check_subscriptions():
-	while True:
-		try:
-			now = datetime.now(timezone.utc)
-			soon = (now + timedelta(days=3)).isoformat()
-			today = now.date().isoformat()
+    while True:
+        try:
+            now = datetime.now(timezone.utc)
+            soon = (now + timedelta(days=3)).isoformat()
+            today = now.date().isoformat()
 
-			# Warn only when Telegram auto-renewal is not active.
-			expiring = (
-				await asyncio.to_thread(lambda: supabase.table("sellers")
-				.select("*")
-				.neq("plan", "free")
-				.lte("plan_expires_at", soon)
-				.gte("plan_expires_at", now.isoformat())
-				.execute())
-			)
-			for seller in expiring.data or []:
-				if recurring_is_enabled(seller["id"]):
-					continue
-				last = seller.get("subscription_expiring_notified_at", "")
-				if last and last[:10] == today:
-					continue
+            expiring = await asyncio.to_thread(
+                lambda: supabase.table("sellers")
+                .select("*")
+                .neq("plan", "free")
+                .lte("plan_expires_at", soon)
+                .gte("plan_expires_at", now.isoformat())
+                .execute()
+            )
+            for seller in expiring.data or []:
+                last = str(seller.get("subscription_expiring_notified_at") or "")
+                if last and last[:10] == today:
+                    continue
 
-				expires = str(seller.get("plan_expires_at") or "")[:10]
-				plan_name = "Бизнес" if seller["plan"] == "basic" else "Pro"
-				try:
-					await bot.send_message(
-						int(seller["telegram_id"]),
-						f"⚠️ Подписка {plan_name} истекает {expires}.\n\n"
-						"После окончания магазин останется активным на тарифе Старт. "
-						"Товары сверх лимита 5 будут скрыты.",
-						reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-							nevo_button(
-								text="Продлить подписку",
-								callback_data=(
-									"subscribe_basic_monthly"
-									if seller["plan"] == "basic"
-									else "subscribe_pro_monthly"
-								),
-							)
-						]]),
-					)
-					(
-						await asyncio.to_thread(lambda: supabase.table("sellers")
-						.update({
-							"subscription_expiring_notified_at": now.isoformat()
-						})
-						.eq("id", seller["id"])
-						.execute())
-					)
-				except Exception as error:
-					print(f"Subscription warning error: {error}", flush=True)
+                expires = str(seller.get("plan_expires_at") or "")[:10]
+                plan_name = "Business" if seller.get("plan") == "basic" else "Pro"
+                try:
+                    await bot.send_message(
+                        int(seller["telegram_id"]),
+                        f"⚠️ Тариф {plan_name} истекает {expires}.\n\n"
+                        "После окончания магазин останется активным на тарифе Старт. "
+                        "Товары сверх лимита 5 будут скрыты. Продление оформляется "
+                        "отдельным платежом в DZ Seller.",
+                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                            nevo_button(text="Открыть DZ Seller", url=SELLER_BOT_URL)
+                        ]]),
+                    )
+                    await asyncio.to_thread(
+                        lambda: supabase.table("sellers")
+                        .update({"subscription_expiring_notified_at": now.isoformat()})
+                        .eq("id", seller["id"])
+                        .execute()
+                    )
+                except Exception as error:
+                    print(f"Subscription warning error: {error}", flush=True)
 
-			# Expiry downgrades to Start instead of disabling the shop.
-			expired = (
-				await asyncio.to_thread(lambda: supabase.table("sellers")
-				.select("*")
-				.neq("plan", "free")
-				.lt("plan_expires_at", now.isoformat())
-				.execute())
-			)
-			for seller in expired.data or []:
-				hidden_count = hide_products_over_limit(
-					seller["id"],
-					PRODUCT_LIMITS["free"],
-				)
-				(
-					await asyncio.to_thread(lambda: supabase.table("sellers")
-					.update({
-						"plan": "free",
-						"plan_expires_at": None,
-						"active": True,
-						"subscription_expired_notified_at": now.isoformat(),
-					})
-					.eq("id", seller["id"])
-					.execute())
-				)
-				try:
-					await bot.send_message(
-						int(seller["telegram_id"]),
-						"ℹ️ Платный тариф завершён.\n\n"
-						"Магазин продолжает работать на тарифе Старт.\n"
-						f"Скрыто товаров сверх лимита: {hidden_count}.\n\n"
-						"После продления их можно снова опубликовать.",
-						reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
-							nevo_button(
-								text="Выбрать тариф",
-								callback_data="subscribe_basic_monthly",
-							)
-						]]),
-					)
-				except Exception as error:
-					print(f"Subscription expiry notice error: {error}", flush=True)
+            expired = await asyncio.to_thread(
+                lambda: supabase.table("sellers")
+                .select("*")
+                .neq("plan", "free")
+                .lt("plan_expires_at", now.isoformat())
+                .execute()
+            )
+            for seller in expired.data or []:
+                hidden_count = hide_products_over_limit(
+                    seller["id"], PRODUCT_LIMITS["free"]
+                )
+                await asyncio.to_thread(
+                    lambda: supabase.table("sellers")
+                    .update({
+                        "plan": "free",
+                        "plan_expires_at": None,
+                        "active": True,
+                        "subscription_expired_notified_at": now.isoformat(),
+                    })
+                    .eq("id", seller["id"])
+                    .execute()
+                )
+                try:
+                    await bot.send_message(
+                        int(seller["telegram_id"]),
+                        "ℹ️ Платный тариф завершён.\n\n"
+                        "Магазин продолжает работать на тарифе Старт.\n"
+                        f"Скрыто товаров сверх лимита: {hidden_count}.\n\n"
+                        "Новый период можно оформить в DZ Seller.",
+                        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                            nevo_button(text="Открыть DZ Seller", url=SELLER_BOT_URL)
+                        ]]),
+                    )
+                except Exception as error:
+                    print(f"Subscription expiry notice error: {error}", flush=True)
+        except Exception as error:
+            print(f"Subscription check error: {error}", flush=True)
 
-		except Exception as error:
-			print(f"Subscription check error: {error}", flush=True)
-
-		await asyncio.sleep(3600)
-
+        await asyncio.sleep(3600)
 
 async def clear_webhook_safely():
 	"""Best-effort webhook cleanup that never kills the whole app on a transient Telegram timeout."""

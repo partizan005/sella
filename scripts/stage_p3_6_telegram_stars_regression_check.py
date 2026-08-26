@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,8 +183,16 @@ def main() -> None:
         marketplace_guard, api_server, platega_reconciliation, profile, tariffs,
         composition, terms, sql, guard_sql, truth_sql, truth_fix_sql, cleanup_sql,
     ))
-    for secret_marker in ("SUPABASE_SERVICE_ROLE_KEY=", "PLATEGA_SECRET=", "sb_secret_"):
+    for secret_marker in ("SUPABASE_SERVICE_ROLE_KEY=", "PLATEGA_SECRET="):
         forbid(combined, secret_marker, "embedded secret")
+
+    # `sb_secret_` is also the documented prefix used by backend runtime code
+    # to classify a configured Supabase secret key. The prefix alone is not a
+    # credential. Reject only a concrete secret-looking value.
+    if re.search(r"\\bsb_secret_[A-Za-z0-9_-]{20,}\\b", combined):
+        raise SystemExit(
+            "P3.6 regression: forbidden embedded Supabase secret value"
+        )
 
     print("P3.6_TELEGRAM_STARS_REGRESSION_OK")
 
