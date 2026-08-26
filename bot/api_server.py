@@ -28,8 +28,8 @@ from dz_brand import (
     install_aiohttp_telegram_branding,
 )
 
-# api.py sends some notifications and invoice requests directly through
-# Telegram Bot API. Install the external-brand boundary before importing it.
+# api.py sends marketplace notifications directly through Telegram Bot API.
+# Install the external-brand boundary before importing it.
 install_aiohttp_telegram_branding()
 
 from api import API_VERSION, app, parse_and_verify_init_data, supabase
@@ -54,9 +54,15 @@ TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
 })
-LEGACY_SUBSCRIPTION_CHECKOUT_PATHS = frozenset({
+
+# P3.6: these legacy Mini App payment mutations are permanently retired.
+# Keep an HTTP tombstone for cached clients, but never let them enter the old
+# payment engine that still exists in api.py while repository cleanup finishes.
+LEGACY_SUBSCRIPTION_MUTATION_PATHS = frozenset({
     "/subscription-invoice",
+    "/subscription-renewal",
 })
+SELLER_BOT_URL = "https://t.me/dz_seller_bot"
 TELEGRAM_BOT_USERNAME = DZ_BOT_USERNAME
 
 
@@ -86,22 +92,34 @@ def _share_redirect_start_param(path: str):
 
 @web.middleware
 async def telegram_only_public_middleware(request, handler):
-    """Fail closed for protected marketplace and pre-launch checkout paths."""
+    """Fail closed for protected marketplace and retired payment paths."""
     if request.method == "OPTIONS":
         return await handler(request)
 
-    # Stage 16 Payment Core: old XTR prices remain in legacy code only for
-    # compatibility/history. Never let a client create a fresh invoice from
-    # that route until server-authoritative XTR pricing is launched.
-    if request.path in LEGACY_SUBSCRIPTION_CHECKOUT_PATHS:
+    # P3.6 canonical seller checkout lives only in @dz_seller_bot and uses
+    # server-authoritative one-time Telegram Stars invoices. Cached Mini App
+    # clients may still call these URLs, so return a permanent fail-closed
+    # tombstone instead of executing the retired recurring/yearly engine.
+    if request.path in LEGACY_SUBSCRIPTION_MUTATION_PATHS:
+        log_event(
+            "legacy_subscription_api.blocked",
+            level="warning",
+            component="telegram_stars",
+            path=request.path,
+        )
         return web.json_response(
             {
                 "ok": False,
-                "error": "Оплата подписки временно недоступна. Тарифы готовятся к запуску.",
-                "code": "SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED",
+                "error": (
+                    "Оплата продавца перенесена в @dz_seller_bot. "
+                    "Каждый период оформляется заново через Telegram Stars."
+                ),
+                "code": "SELLER_PAYMENT_MOVED_TO_DZ_SELLER",
+                "seller_bot_url": SELLER_BOT_URL,
+                "recurring": False,
                 "api_version": API_VERSION,
             },
-            status=503,
+            status=410,
         )
 
     share_start_param = _share_redirect_start_param(request.path)
