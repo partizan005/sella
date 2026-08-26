@@ -14,6 +14,65 @@ const MOCK_INIT_DATA = [
   'hash=dz-e2e-not-a-real-signature',
 ].join('&');
 
+const BUYER_PRODUCT = Object.freeze({
+  id: 'e2e-product-1',
+  seller_id: 'e2e-seller-1',
+  seller_username: 'dz_e2e_shop',
+  name: 'DZ E2E Hoodie',
+  brand: 'DZ Test',
+  category: 'clothes',
+  subcategory: 'hoodies',
+  price: 9900,
+  previous_price: 11900,
+  description: 'Deterministic Playwright buyer-journey product.',
+  sizes: 'M,L',
+  colors: 'Чёрный,Белый',
+  stock_status: 'in_stock',
+  created_at: '2026-08-27T00:00:00Z',
+  sellers: {
+    id: 'e2e-seller-1',
+    shop_name: 'DZ Test Shop',
+    slug: 'dz-test-shop',
+    active: true,
+    plan_expires_at: '2099-01-01T00:00:00Z',
+    pickup_city: 'Махачкала',
+    pickup_address: 'ул. Тестовая, 1',
+    return_policy: 'Тестовый возврат без реальных операций.',
+    delivery_info: 'E2E fixture only.',
+  },
+});
+
+const BUYER_VARIANTS = Object.freeze([
+  {
+    id: 'e2e-variant-m-black',
+    product_id: BUYER_PRODUCT.id,
+    size: 'M',
+    color: 'Чёрный',
+    stock: 3,
+  },
+  {
+    id: 'e2e-variant-l-white',
+    product_id: BUYER_PRODUCT.id,
+    size: 'L',
+    color: 'Белый',
+    stock: 2,
+  },
+]);
+
+const MOCK_ORDER_RESPONSE = Object.freeze({
+  ok: true,
+  order_id: 'DZ-E2E-ORDER-1',
+  total: 9900,
+  orders: [
+    {
+      order_id: 'DZ-E2E-ORDER-1',
+      shop_name: 'DZ Test Shop',
+      telegram_id: '900000099',
+      total: 9900,
+    },
+  ],
+});
+
 async function installTelegramMock(page, options = {}) {
   const colorScheme = options.colorScheme || 'dark';
 
@@ -112,7 +171,12 @@ async function installTelegramMock(page, options = {}) {
   );
 }
 
-async function stubDzNetwork(page) {
+async function stubDzNetwork(page, options = {}) {
+  const catalog = Array.isArray(options.catalog) ? options.catalog : [];
+  const variants = Array.isArray(options.variants) ? options.variants : [];
+  const orderResponse = options.orderResponse || MOCK_ORDER_RESPONSE;
+  const state = { requests: [] };
+
   await page.route('https://telegram.org/js/telegram-web-app.js', async (route) => {
     await route.fulfill({
       status: 200,
@@ -122,6 +186,11 @@ async function stubDzNetwork(page) {
   });
 
   await page.route('https://afuqlhopqxuxiyrmckwo.supabase.co/**', async (route) => {
+    state.requests.push({
+      origin: 'supabase',
+      method: route.request().method(),
+      url: route.request().url(),
+    });
     await route.fulfill({
       status: 200,
       contentType: 'application/json; charset=utf-8',
@@ -132,10 +201,17 @@ async function stubDzNetwork(page) {
   await page.route('https://nevo-api.twc1.net/**', async (route) => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
+    state.requests.push({
+      origin: 'api',
+      pathname,
+      method: request.method(),
+      headers: request.headers(),
+      body: request.postData(),
+    });
 
     let payload = { ok: true };
     if (pathname === '/public-catalog') {
-      payload = { ok: true, products: [], catalog: [], sellers: [], categories: [] };
+      payload = { ok: true, products: catalog, variants, shop: null };
     } else if (pathname === '/public/home') {
       payload = { ok: true, banners: [], sections: [] };
     } else if (pathname === '/session-context') {
@@ -151,7 +227,13 @@ async function stubDzNetwork(page) {
         seller: null,
       };
     } else if (pathname === '/favorites/list') {
-      payload = { ok: true, product_ids: [] };
+      payload = { ok: true, product_ids: [], pagination: { has_more: false } };
+    } else if (pathname === '/reviews/public') {
+      payload = { ok: true, summaries: {}, seller_summary: null, reviews: [] };
+    } else if (pathname === '/notification-preferences') {
+      payload = { ok: true, order_updates_enabled: true };
+    } else if (pathname === '/send-order') {
+      payload = orderResponse;
     }
 
     await route.fulfill({
@@ -160,15 +242,20 @@ async function stubDzNetwork(page) {
       body: JSON.stringify(payload),
     });
   });
+
+  return state;
 }
 
 async function prepareDzPage(page, options = {}) {
   await installTelegramMock(page, options);
-  await stubDzNetwork(page);
+  return stubDzNetwork(page, options);
 }
 
 module.exports = {
+  BUYER_PRODUCT,
+  BUYER_VARIANTS,
   MOCK_INIT_DATA,
+  MOCK_ORDER_RESPONSE,
   MOCK_USER,
   installTelegramMock,
   stubDzNetwork,
