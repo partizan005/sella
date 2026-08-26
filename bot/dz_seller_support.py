@@ -1,12 +1,12 @@
 """Native, server-authoritative support relay for DZ Seller.
 
-The flow is intentionally independent from payments and subscription authority.
+The flow is intentionally independent from payment and entitlement authority.
 Users open support in @dz_seller_bot, answer a ForceReply prompt, and the message
 is delivered to one server-configured support operator. The operator replies to
 the bot's ticket message and the bot relays the response back to the user.
 
 No frontend-provided admin/seller authority is trusted and no database mutation
-is required for the bank-review support flow.
+is required for the support flow.
 """
 
 from __future__ import annotations
@@ -19,13 +19,19 @@ from collections import OrderedDict
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, ForceReply, Message
+from aiogram.types import (
+    CallbackQuery,
+    ForceReply,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
 
 from observability import capture_exception, log_event
 
 
 SUPPORT_CHAT_ENV = "DZ_SELLER_SUPPORT_CHAT_ID"
-SUPPORT_BUILD = "P2.5A"
+SUPPORT_BUILD = "P3.6B"
 SUPPORT_MAX_MESSAGE_CHARS = 2000
 SUPPORT_RATE_LIMIT_COUNT = 3
 SUPPORT_RATE_LIMIT_WINDOW_SECONDS = 10 * 60
@@ -140,11 +146,29 @@ async def _send_support_prompt(message: Message, *, requester_id: int | None = N
     )
 
 
+async def _send_payment_support_entry(message: Message) -> None:
+    await message.answer(
+        "<b>Поддержка по оплате DZ Seller</b>\n\n"
+        "Если Telegram уже подтвердил оплату Stars, повторно ничего не оплачивайте. "
+        "По вопросам тарифа, активации доступа или возврата напишите оператору DZ.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="Написать в поддержку", callback_data="dzs_support_write")],
+            [InlineKeyboardButton(text="Моя подписка", callback_data="dzs_subscription")],
+        ]),
+    )
+
+
 def install_native_support(*, dp: Dispatcher, bot: Bot) -> bool:
-    """Install bank-review native support handlers on the DZ Seller dispatcher."""
+    """Install native general/payment support handlers on DZ Seller."""
+
+    if getattr(dp, "_dz_native_support_installed", False):
+        return True
 
     async def command_support(message: Message) -> None:
         await _send_support_prompt(message)
+
+    async def command_payment_support(message: Message) -> None:
+        await _send_payment_support_entry(message)
 
     async def callback_support_write(callback: CallbackQuery) -> None:
         await callback.answer()
@@ -261,7 +285,9 @@ def install_native_support(*, dp: Dispatcher, bot: Bot) -> bool:
         )
 
     dp.message.register(command_support, Command("support"))
+    dp.message.register(command_payment_support, Command("paysupport"))
     dp.callback_query.register(callback_support_write, F.data == "dzs_support_write")
     dp.message.register(operator_reply, _is_operator_ticket_reply)
     dp.message.register(user_support_message, _is_support_prompt_reply)
+    dp._dz_native_support_installed = True
     return True
