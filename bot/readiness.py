@@ -169,31 +169,65 @@ class ApiReadinessProbe:
         }
 
     def seller_payments(self) -> dict[str, Any]:
-        # P3.6: digital seller access inside Telegram is paid with Telegram
-        # Stars. No external provider secret is required for readiness; the
-        # Telegram bot token is already validated by the webhook component.
+        """Expose Stars as required and Platega as an optional external rail."""
         if not bool(self.app.get("dz_seller_webhook_enabled", False)):
+            disabled = {
+                "ok": True,
+                "status": "disabled",
+                "required": False,
+            }
             return {
                 "ok": True,
                 "status": "disabled",
                 "required": False,
                 "provider": "telegram_stars",
+                "providers": {
+                    "telegram_stars": dict(disabled),
+                    "platega": dict(disabled),
+                },
             }
 
-        enabled = bool(
+        stars_enabled = bool(
             self.app.get("dz_seller_payment_checkout_enabled", False)
         )
-        runtime_status = str(
+        stars_status = str(
             self.app.get(
                 "dz_seller_payment_checkout_status",
                 "config_invalid",
             )
         )
+        platega_enabled = bool(
+            self.app.get("dz_seller_platega_checkout_enabled", False)
+        )
+        platega_status = str(
+            self.app.get(
+                "dz_seller_platega_checkout_status",
+                "disabled",
+            )
+        )
+
+        stars = {
+            "ok": stars_enabled,
+            "status": "ready" if stars_enabled else stars_status,
+            "required": True,
+        }
+        platega = {
+            "ok": platega_enabled,
+            "status": "ready" if platega_enabled else platega_status,
+            "required": False,
+        }
         return {
-            "ok": enabled,
-            "status": "ready" if enabled else runtime_status,
+            # Core API readiness intentionally follows the required Stars rail.
+            # An optional Platega configuration/provider issue stays visible but
+            # cannot take the whole seller/API runtime down.
+            "ok": stars["ok"],
+            "status": stars["status"],
             "required": True,
             "provider": "telegram_stars",
+            "providers": {
+                "telegram_stars": stars,
+                "platega": platega,
+            },
         }
 
     async def snapshot(self) -> dict[str, Any]:
@@ -205,11 +239,17 @@ class ApiReadinessProbe:
             and seller_webhook["ok"]
             and seller_payments["ok"]
         )
+        platega_status = str(
+            seller_payments.get("providers", {})
+            .get("platega", {})
+            .get("status", "disabled")
+        )
         signature = (
             ready,
             database["status"],
             seller_webhook["status"],
             seller_payments["status"],
+            platega_status,
         )
         if signature != self._last_signature:
             log_event(
@@ -219,6 +259,7 @@ class ApiReadinessProbe:
                 database_status=database["status"],
                 seller_webhook_status=seller_webhook["status"],
                 seller_payment_status=seller_payments["status"],
+                seller_platega_status=platega_status,
             )
             self._last_signature = signature
 
