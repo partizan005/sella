@@ -1,0 +1,31 @@
+APPROVED DZ SELLER PAYMENT SOURCE OF TRUTH — 2026-08-26
+
+PUBLIC TARIFFS
+Business = 9 900 RUB / 30 days
+Pro = 19 990 RUB / 30 days
+
+SBP
+paymentMethod = 2
+provider fee = 8.5%
+Business provider amount = 9 124.42 RUB
+Business customer total = 9 900.00 RUB
+Pro provider amount = 18 423.96 RUB
+Pro customer total = 19 990.00 RUB
+
+CARD
+paymentMethod = 11
+provider fee = 9.5%
+Business provider amount = 9 041.10 RUB
+Business customer total = 9 900.00 RUB
+Pro provider amount = 18 255.71 RUB
+Pro customer total = 19 990.00 RUB
+
+CRYPTO
+paymentMethod = 13
+provider fee = 5% paid by customer
+Business provider amount = 9 900.00 RUB
+Business customer total = 10 395.00 RUB
+Pro provider amount = 19 990.00 RUB
+Pro customer total = 20 989.50 RUB
+Platega explicitly confirmed that crypto has no payment limit.
+The 20 000 RUB final-charge cap must not be applied to crypto.
