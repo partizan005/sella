@@ -175,6 +175,7 @@ async function stubDzNetwork(page, options = {}) {
   const catalog = Array.isArray(options.catalog) ? options.catalog : [];
   const variants = Array.isArray(options.variants) ? options.variants : [];
   const orderResponse = options.orderResponse || MOCK_ORDER_RESPONSE;
+  const sendOrderStatus = Number(options.sendOrderStatus || 200);
   const state = { requests: [] };
 
   await page.route('https://telegram.org/js/telegram-web-app.js', async (route) => {
@@ -210,6 +211,7 @@ async function stubDzNetwork(page, options = {}) {
     });
 
     let payload = { ok: true };
+    let responseStatus = 200;
     if (pathname === '/public-catalog') {
       payload = { ok: true, products: catalog, variants, shop: null };
     } else if (pathname === '/public/home') {
@@ -234,10 +236,11 @@ async function stubDzNetwork(page, options = {}) {
       payload = { ok: true, order_updates_enabled: true };
     } else if (pathname === '/send-order') {
       payload = orderResponse;
+      responseStatus = sendOrderStatus;
     }
 
     await route.fulfill({
-      status: 200,
+      status: responseStatus,
       contentType: 'application/json; charset=utf-8',
       body: JSON.stringify(payload),
     });

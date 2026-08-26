@@ -42,6 +42,8 @@ for marker in (
     "MOCK_ORDER_RESPONSE",
     "pathname === '/public-catalog'",
     "pathname === '/send-order'",
+    "sendOrderStatus",
+    "responseStatus = sendOrderStatus",
     "state.requests.push",
     "https://nevo-api.twc1.net/**",
     "https://afuqlhopqxuxiyrmckwo.supabase.co/**",
@@ -65,6 +67,15 @@ for marker in (
     "body.items",
     "#orderSuccessPage",
     "#osTotal",
+    "requires size and color before cart mutation",
+    "blocks a fully out-of-stock product before checkout",
+    "rejects invalid Russian phone without sending order",
+    "keeps checkout/cart intact when /send-order is rejected",
+    "sendOrderRequests(network)",
+    "#orderPhoneError",
+    "ORDER_REJECTED",
+    "toBeDisabled()",
+    "toBeHidden()",
 ):
     require(marker in spec, f"buyer browser journey marker missing: {marker!r}")
 
@@ -139,5 +150,6 @@ print(
     "TOOLING_PLAYWRIGHT_BUYER_REGRESSION_OK: the real DZ buyer UI is exercised from "
     "home catalog through exact SKU selection, cart and checkout; Telegram/API/Supabase "
     "are deterministic mocks; /send-order is intercepted; no production dependency or "
-    "credential path is introduced."
+    "credential path is introduced; buyer negative paths cover required variant selection, "
+    "zero stock, invalid phone rejection and failed /send-order without false success."
 )
