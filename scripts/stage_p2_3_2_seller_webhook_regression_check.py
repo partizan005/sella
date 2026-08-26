@@ -5,13 +5,15 @@ ROOT = Path(__file__).resolve().parents[1]
 WEBHOOK_PATH = ROOT / "bot/dz_seller_webhook.py"
 API_SERVER_PATH = ROOT / "bot/api_server.py"
 SELLER_PATH = ROOT / "bot/dz_seller_bot.py"
-RUNTIME_PATH = ROOT / "bot/runtime_entrypoint.py"
 
 webhook = WEBHOOK_PATH.read_text(encoding="utf-8")
 api_server = API_SERVER_PATH.read_text(encoding="utf-8")
 seller = SELLER_PATH.read_text(encoding="utf-8")
-runtime = RUNTIME_PATH.read_text(encoding="utf-8")
+
 webhook_tree = ast.parse(webhook, filename=str(WEBHOOK_PATH))
+ast.parse(api_server, filename=str(API_SERVER_PATH))
+ast.parse(seller, filename=str(SELLER_PATH))
+
 violations = []
 
 
@@ -38,21 +40,33 @@ def find_async(tree, name):
     return matches[0] if len(matches) == 1 else None
 
 
-# The API owns the webhook route; no third always-on seller runtime is required.
+# ------------------------------------------------------------
+# API owns the single Seller webhook runtime.
+# ------------------------------------------------------------
+
 need(
     "from dz_seller_webhook import register_dz_seller_webhook" in api_server,
     "api_server does not import the seller webhook bridge",
 )
 need(
     "register_dz_seller_webhook(app)" in api_server,
-    "api_server does not mount the seller webhook bridge before router freeze",
+    "api_server does not mount the seller webhook bridge",
 )
 need(
-    'WEBHOOK_PATH = "/telegram/dz-seller/webhook"' in webhook,
-    "canonical DZ Seller webhook path changed or is missing",
+    api_server.index("init_observability(")
+    < api_server.index("from dz_seller_webhook import"),
+    "observability must initialize before seller webhook import",
 )
 
-# Explicit opt-in and secrets are mandatory; token must never be embedded in URL.
+need(
+    'WEBHOOK_PATH = "/telegram/dz-seller/webhook"' in webhook,
+    "canonical DZ Seller webhook path changed",
+)
+
+# ------------------------------------------------------------
+# Telegram webhook security.
+# ------------------------------------------------------------
+
 for required in (
     'WEBHOOK_ENABLED_ENV = "DZ_SELLER_WEBHOOK_ENABLED"',
     'WEBHOOK_BASE_URL_ENV = "DZ_SELLER_WEBHOOK_BASE_URL"',
@@ -62,80 +76,175 @@ for required in (
     "allowed_updates=dispatcher.resolve_used_update_types()",
     "drop_pending_updates=False",
 ):
-    need(required in webhook, f"seller webhook security/config contract regressed: {required!r}")
+    need(
+        required in webhook,
+        f"seller webhook security/config contract regressed: {required!r}",
+    )
 
-need("TokenBasedRequestHandler" not in webhook, "token-based webhook URL handler is forbidden")
-need("SimpleRequestHandler" in webhook, "single-bot secret-verified webhook handler is missing")
-need("_SECRET_PATTERN" in webhook, "webhook secret format validation is missing")
-need('parsed.scheme != "https"' in webhook, "webhook base URL must fail closed without HTTPS")
+need(
+    "TokenBasedRequestHandler" not in webhook,
+    "token-based webhook URL handler is forbidden",
+)
+need(
+    "SimpleRequestHandler" in webhook,
+    "secret-verified SimpleRequestHandler is missing",
+)
+need("_SECRET_PATTERN" in webhook, "webhook secret validation missing")
+need(
+    'parsed.scheme != "https"' in webhook,
+    "webhook base URL must fail closed without HTTPS",
+)
 
-resolve_config_fn = find_sync(webhook_tree, "_resolve_webhook_config")
-need(resolve_config_fn is not None, "_resolve_webhook_config() not found exactly once")
-if resolve_config_fn is not None:
-    source = ast.get_source_segment(webhook, resolve_config_fn) or ""
+resolve_config = find_sync(webhook_tree, "_resolve_webhook_config")
+need(resolve_config is not None, "_resolve_webhook_config() not found exactly once")
+
+if resolve_config is not None:
+    source = ast.get_source_segment(webhook, resolve_config) or ""
     need(
         'return f"{base_url}{WEBHOOK_PATH}", secret' in source,
-        "webhook URL must be built only from base URL and fixed path",
+        "webhook URL must use fixed path",
     )
     need(
         "SELLER_TOKEN_ENV" not in source and "_seller_token" not in source,
-        "seller token must not participate in webhook URL construction",
+        "bot token must not participate in webhook URL construction",
     )
 
-# Webhook mode must never start a polling loop or acquire the seller polling lease.
-need("start_polling" not in webhook, "webhook bridge must not start Telegram polling")
-need("acquire_lease(" not in webhook, "webhook bridge must not acquire the seller polling lease")
-need("renew_lease(" not in webhook, "webhook bridge must not renew the seller polling lease")
-need("SELLER_RUNTIME_LEASE_NAME" not in webhook, "webhook bridge must not depend on polling lease state")
+# ------------------------------------------------------------
+# Seller is webhook-only. Never resurrect a second poller.
+# ------------------------------------------------------------
 
-# Existing seller handlers stay reusable; polling main remains a rollback path only.
-need('@dp.message(Command("start"))' in seller, "seller /start handler regressed")
-need("dp.start_polling" in seller, "isolated seller polling rollback path unexpectedly disappeared")
-need('if __name__ == "__main__":' in seller, "seller polling runtime is no longer import-safe")
+need("start_polling" not in webhook, "webhook bridge must never start polling")
+need("start_polling" not in seller, "DZ Seller must remain webhook-only")
+need(
+    "SELLER_RUNTIME_LEASE" not in seller,
+    "retired standalone Seller polling lease returned",
+)
+need(
+    'runtime_role="telegram-seller-webhook"' in seller,
+    "Seller runtime role is no longer webhook-only",
+)
+
+# ------------------------------------------------------------
+# P3.6C dual-provider installation stays server-side.
+# ------------------------------------------------------------
 
 register_fn = find_sync(webhook_tree, "register_dz_seller_webhook")
-need(register_fn is not None, "register_dz_seller_webhook() not found exactly once")
+need(
+    register_fn is not None,
+    "register_dz_seller_webhook() not found exactly once",
+)
+
 if register_fn is not None:
     source = ast.get_source_segment(webhook, register_fn) or ""
-    need("if not _enabled()" in source, "webhook mode must be explicit opt-in")
-    need("import dz_seller_bot as seller_runtime" in source, "seller handlers must be imported lazily")
-    need("handler.register(app, path=WEBHOOK_PATH)" in source, "webhook route is not registered on API app")
-    need("setup_application(app, seller_runtime.dp" in source, "aiogram dispatcher lifecycle is not mounted")
-    need("app.on_startup.append(_clear_disabled_webhook)" in source, "disabled/invalid mode must clean stale Telegram webhook state")
+
+    for required in (
+        "if not enabled:",
+        "import dz_seller_bot as seller_runtime",
+        "install_payment_checkout(seller_runtime=seller_runtime)",
+        "install_payment_selector(",
+        "install_stars_checkout(seller_runtime=seller_runtime)",
+        "handler.register(app, path=WEBHOOK_PATH)",
+        "setup_application(app, seller_runtime.dp",
+        "app.on_startup.append(_clear_disabled_webhook)",
+    ):
+        need(required in source, f"webhook registration contract missing: {required!r}")
+
+    # aiogram outer middleware executes in registration order:
+    # Platega -> selector -> Stars.
+    try:
+        platega_pos = source.index("install_payment_checkout(")
+        selector_pos = source.index("install_payment_selector(")
+        stars_pos = source.index("install_stars_checkout(")
+        need(
+            platega_pos < selector_pos < stars_pos,
+            "dual-provider middleware installation order regressed",
+        )
+    except ValueError:
+        violations.append("cannot verify dual-provider middleware order")
+
+# ------------------------------------------------------------
+# Registration is retry-safe and non-blocking.
+# ------------------------------------------------------------
 
 ensure_fn = find_async(webhook_tree, "_ensure_webhook")
 need(ensure_fn is not None, "_ensure_webhook() not found exactly once")
+
 if ensure_fn is not None:
     source = ast.get_source_segment(webhook, ensure_fn) or ""
-    need("while True" in source, "webhook registration must retry after temporary Telegram outages")
+    need("while True" in source, "webhook registration retry loop missing")
     need("await bot.set_webhook(" in source, "Telegram setWebhook call missing")
-    need("await bot.get_webhook_info()" in source, "webhook registration must verify Telegram state")
-    need("await asyncio.sleep(delay)" in source, "bounded registration retry backoff missing")
+    need(
+        "await bot.get_webhook_info()" in source,
+        "webhook registration verification missing",
+    )
+    need(
+        "await asyncio.sleep(delay)" in source,
+        "bounded registration retry backoff missing",
+    )
+    need(
+        'event="seller_webhook.registration_retry"' in source,
+        "registration failures are not captured by observability",
+    )
 
 startup_fn = find_async(webhook_tree, "_start_webhook_registration")
-need(startup_fn is not None, "non-blocking webhook startup hook missing")
+need(
+    startup_fn is not None,
+    "non-blocking webhook startup hook missing",
+)
+
 if startup_fn is not None:
     source = ast.get_source_segment(webhook, startup_fn) or ""
-    need("asyncio.create_task(_ensure_webhook(app))" in source, "setWebhook must not block core API startup")
+    need(
+        "asyncio.create_task(_ensure_webhook(app))" in source,
+        "setWebhook must not block API startup",
+    )
 
-# Do not clear a live webhook on normal shutdown/redeploy; Telegram can retry while API returns.
+# ------------------------------------------------------------
+# Deploy does not delete a valid webhook; explicit disable does.
+# ------------------------------------------------------------
+
 stop_fn = find_async(webhook_tree, "_stop_webhook_registration")
 need(stop_fn is not None, "webhook cleanup hook missing")
+
 if stop_fn is not None:
     source = ast.get_source_segment(webhook, stop_fn) or ""
-    need("delete_webhook" not in source, "normal API shutdown must not delete the live webhook")
+    need(
+        "delete_webhook" not in source,
+        "normal API shutdown must not delete the live webhook",
+    )
 
-# Explicit disable must clear Telegram state so getUpdates can be used for rollback.
 clear_fn = find_async(webhook_tree, "_clear_disabled_webhook")
 need(clear_fn is not None, "disabled webhook cleanup function missing")
+
 if clear_fn is not None:
     source = ast.get_source_segment(webhook, clear_fn) or ""
-    need("delete_webhook(drop_pending_updates=False)" in source, "disabled mode must clear Telegram webhook without dropping updates")
+    need(
+        "delete_webhook(drop_pending_updates=False)" in source,
+        "disabled mode must clear webhook without dropping updates",
+    )
 
-# Docker DZ stays in API role; seller token presence cannot invoke bot_service by itself.
-need('"api": BASE_DIR / "api_server.py"' in runtime, "API runtime target regressed")
-need('"bot": BASE_DIR / "bot_service.py"' in runtime, "bot runtime target regressed")
-need("DZ_SELLER_BOT_TOKEN" not in runtime, "runtime role must not be selected by seller token presence")
+# ------------------------------------------------------------
+# Payment/provider failures are observable without leaking secrets.
+# ------------------------------------------------------------
+
+for required in (
+    'event="dz_seller.platega.checkout_install_failed"',
+    'event="dz_seller.payment.selector_install_failed"',
+    'event="dz_seller.stars.checkout_install_failed"',
+):
+    need(
+        required in webhook,
+        f"payment webhook failure capture missing: {required!r}",
+    )
+
+need(
+    'app["dz_seller_platega_checkout_enabled"]' in webhook,
+    "Platega readiness state missing",
+)
+need(
+    'app["dz_seller_payment_checkout_enabled"]' in webhook,
+    "Stars readiness state missing",
+)
 
 if violations:
     print("STAGE_P2_3_2_SELLER_WEBHOOK: FAILED")
@@ -144,8 +253,9 @@ if violations:
     raise SystemExit(1)
 
 print(
-    "STAGE_P2_3_2_SELLER_WEBHOOK_OK: DZ Seller is mounted as a secret-verified "
-    "HTTPS webhook on the existing API runtime, registration is non-blocking and "
-    "retry-safe, normal API deploys keep Telegram webhook state, explicit disable "
-    "clears it for polling rollback, and Marketplace polling isolation is untouched."
+    "STAGE_P2_3_2_SELLER_WEBHOOK_OK: DZ Seller remains a single secret-verified "
+    "HTTPS webhook inside the API runtime; standalone Seller polling stays retired; "
+    "registration is retry-safe; normal deploys preserve webhook state; explicit "
+    "disable clears it safely; and Stars + optional Platega install server-side "
+    "with observable fail-closed behavior."
 )

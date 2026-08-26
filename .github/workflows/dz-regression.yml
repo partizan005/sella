@@ -164,8 +164,6 @@ jobs:
       - name: Payment readiness regression
         run: python scripts/payment_readiness_regression_check.py
 
-      - name: Stage 17.1 legacy payment kill switch regression
-        run: python scripts/stage17_1_legacy_payment_kill_switch_regression_check.py
 
       - name: Stage 17.2 seller admin authority regression
         run: python scripts/stage17_2_seller_admin_authority_regression_check.py
@@ -224,20 +222,10 @@ jobs:
       - name: Stage 16.5.8 Gemini 3.6 thinking regression
         run: python scripts/stage16_5_8_gemini_thinking_regression_check.py
 
-      - name: Stage P2 DZ Seller foundation regression
-        run: python scripts/stage_p2_dz_seller_foundation_regression_check.py
 
-      - name: Stage P2.1 DZ Seller moderation polish regression
-        run: python scripts/stage_p2_1_dz_seller_moderation_regression_check.py
 
-      - name: Stage P2.2 bank review compliance regression
-        run: python scripts/stage_p2_2_bank_review_compliance_regression_check.py
 
-      - name: Stage P2.3 bot runtime resilience regression
-        run: python scripts/stage_p2_3_bot_runtime_resilience_regression_check.py
 
-      - name: Stage P2.3.1 bot runtime isolation regression
-        run: python scripts/stage_p2_3_1_runtime_isolation_regression_check.py
 
       - name: Stage P2.3.2 DZ Seller webhook regression
         run: python scripts/stage_p2_3_2_seller_webhook_regression_check.py

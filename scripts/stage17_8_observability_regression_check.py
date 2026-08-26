@@ -191,11 +191,25 @@ need(
 need("capture_exception(error, event=\"marketplace_bot.fatal\")" in marketplace,
      "direct marketplace fatal exceptions are not captured")
 need(
-    seller.index("init_observability(") < seller.index("from aiogram import"),
-    "seller Sentry must initialize before importing aiogram runtime",
+    api_server.index("init_observability(") < api_server.index(
+        "from dz_seller_webhook import"
+    ),
+    "API Sentry must initialize before importing seller webhook runtime",
 )
-need("capture_exception(error, event=\"dz_seller.fatal\")" in seller,
-     "standalone seller fatal exceptions are not captured")
+need(
+    "start_polling" not in seller,
+    "seller runtime must remain webhook-only; standalone polling would duplicate the Telegram runtime",
+)
+for required in (
+    'event="seller_webhook.registration_retry"',
+    'event="dz_seller.stars.checkout_install_failed"',
+    'event="dz_seller.platega.checkout_install_failed"',
+    'event="dz_seller.payment.selector_install_failed"',
+):
+    need(
+        required in webhook,
+        f"seller webhook observability capture missing: {required!r}",
+    )
 
 requirements_in = (ROOT / "requirements.in").read_text(encoding="utf-8")
 requirements_lock = (ROOT / "requirements.txt").read_text(encoding="utf-8")
