@@ -1,19 +1,18 @@
 /* DZ early-launch seller tariffs.
- * Public pricing stays explicit in the Mini App. Paid subscription checkout is
- * completed in @dz_seller_bot where the trusted backend owns payment methods,
- * provider amounts and entitlement activation.
+ * Inside Telegram, digital seller access is purchased with Telegram Stars.
+ * The trusted DZ Seller backend owns XTR pricing and entitlement activation.
  */
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.6';
+  const BUILD = '16.EL.7';
   const TERMS_URL = './terms.html#tariffs';
   const SELLER_BOT_URL = 'https://t.me/dz_seller_bot';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
       name: 'Business',
-      price: '9 900 ₽',
+      price: '9 000 ⭐',
       details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
       features: Object.freeze([
         'До 30 активных товаров',
@@ -29,7 +28,7 @@
     {
       key: 'pro',
       name: 'Pro',
-      price: '19 990 ₽',
+      price: '18 500 ⭐',
       details: '30 дней · без лимита товаров · AI · всё из Business · 0% комиссии',
       features: Object.freeze([
         'Всё из Business'
@@ -155,7 +154,7 @@
     panel.appendChild(node(
       'p',
       'dz-seller-tariff-checkout-copy',
-      'Оплата подписки выполняется в DZ Seller. Там до перехода к платёжному провайдеру показываются способ оплаты и итоговая сумма.'
+      'Оплата цифрового доступа внутри Telegram проходит официально через Telegram Stars. Точная сумма показана до подтверждения платежа.'
     ));
 
     const open = node('button', 'dz-seller-tariff-checkout-action', 'Открыть DZ Seller');
@@ -239,7 +238,7 @@
     section.appendChild(node(
       'small',
       'dz-seller-tariff-status',
-      'Платная подписка оформляется в DZ Seller. Итоговая сумма показывается до перехода к оплате.'
+      'В Telegram подписка оплачивается через Telegram Stars. Автопродление не включается.'
     ));
     return section;
   }
