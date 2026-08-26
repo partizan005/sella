@@ -45,6 +45,7 @@ def main() -> None:
     marketplace_guard = py("bot/dz_payment_readiness.py")
     profile = read("webapp/js/seller-workspace-profile.js")
     tariffs = read("webapp/js/dz-early-launch-tariffs.js")
+    composition = read("webapp/js/frontend-composition.js")
     terms = read("webapp/terms.html")
     sql = read("sql/20260826_stage_p3_6a_telegram_stars_unified_ledger.sql")
     guard_sql = read("sql/20260826_stage_p3_6a_1_stars_duplicate_charge_guard.sql")
@@ -73,6 +74,7 @@ def main() -> None:
     forbid(readiness, "PLATEGA_MERCHANT", "Platega merchant readiness dependency")
 
     require(bootstrap, 'Command("paysupport")', "Stars payment support")
+    require(bootstrap, '("dz_seller_bot", "__main__")', "polling rollback Stars bootstrap")
     forbid(bootstrap, "SMOKE_AMOUNT", "legacy 1-Star smoke")
     forbid(bootstrap, "nevo_apply_subscription_payment", "legacy Stars RPC")
 
@@ -100,6 +102,9 @@ def main() -> None:
     require(tariffs, "price: '9 000 ⭐'", "Business Mini App price")
     require(tariffs, "price: '18 500 ⭐'", "Pro Mini App price")
     require(tariffs, "Автопродление не включается", "one-time Mini App copy")
+    require(composition, "const BUILD = '17.6.4';", "frontend composition build")
+    require(composition, "seller-workspace-profile.js?v=16.2J.0", "Seller Workspace payment cache bust")
+    require(composition, "const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';", "tariff sheet cache bust")
 
     require(terms, "Business — 9 000 ⭐ за 30 дней", "Business legal Stars price")
     require(terms, "Pro — 18 500 ⭐ за 30 дней", "Pro legal Stars price")
@@ -122,6 +127,7 @@ def main() -> None:
         marketplace_guard,
         profile,
         tariffs,
+        composition,
         terms,
         sql,
         guard_sql,
