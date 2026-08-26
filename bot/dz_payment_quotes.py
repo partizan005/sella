@@ -4,6 +4,11 @@ Stage P3.5D separates the public DZ tariff price from the provider base amount.
 The buyer never supplies monetary values. Only the trusted backend resolves a
 (plan, payment_method) pair to the exact Platega request amount and customer
 charge snapshot confirmed by the provider.
+
+Provider contract confirmed for the DZ merchant on 2026-08-26:
+- SBP: paymentMethod=2, 8.5%, final customer charge capped at 20,000 RUB.
+- Card: paymentMethod=11, 9.5%, final customer charge capped at 20,000 RUB.
+- Crypto: paymentMethod=13, 5% payer-side fee, no payment limit.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ from dz_seller_plans import PLAN_BUSINESS, PLAN_PRO, SellerPlanOffer
 METHOD_SBP = "sbp"
 METHOD_CARD = "card"
 METHOD_CRYPTO = "crypto"
-PLATEGA_MAX_CUSTOMER_CHARGE_RUB = Decimal("20000.00")
+PLATEGA_FIAT_MAX_CUSTOMER_CHARGE_RUB = Decimal("20000.00")
 
 
 @dataclass(frozen=True)
@@ -37,8 +42,8 @@ _QUOTES: dict[str, dict[str, PlategaPaymentQuote]] = {
             method=METHOD_SBP,
             title="СБП",
             provider_method_code=2,
-            provider_amount=Decimal("9216.59"),
-            customer_charge_amount=Decimal("10000.00"),
+            provider_amount=Decimal("9124.42"),
+            customer_charge_amount=Decimal("9900.00"),
             provider_fee_percent=Decimal("8.5"),
             recommended=True,
         ),
@@ -46,16 +51,16 @@ _QUOTES: dict[str, dict[str, PlategaPaymentQuote]] = {
             method=METHOD_CARD,
             title="Банковская карта",
             provider_method_code=11,
-            provider_amount=Decimal("9132.42"),
-            customer_charge_amount=Decimal("10000.00"),
+            provider_amount=Decimal("9041.10"),
+            customer_charge_amount=Decimal("9900.00"),
             provider_fee_percent=Decimal("9.5"),
         ),
         METHOD_CRYPTO: PlategaPaymentQuote(
             method=METHOD_CRYPTO,
             title="Криптовалюта",
             provider_method_code=13,
-            provider_amount=Decimal("10000.00"),
-            customer_charge_amount=Decimal("10500.00"),
+            provider_amount=Decimal("9900.00"),
+            customer_charge_amount=Decimal("10395.00"),
             provider_fee_percent=Decimal("5"),
         ),
     },
@@ -77,9 +82,14 @@ _QUOTES: dict[str, dict[str, PlategaPaymentQuote]] = {
             customer_charge_amount=Decimal("19990.00"),
             provider_fee_percent=Decimal("9.5"),
         ),
-        # Crypto is intentionally unavailable for Pro. Platega applies its 5%
-        # payer-side fee on top, which would make the customer charge 20,989.50
-        # RUB and exceed the provider-confirmed 20,000 RUB final-charge limit.
+        METHOD_CRYPTO: PlategaPaymentQuote(
+            method=METHOD_CRYPTO,
+            title="Криптовалюта",
+            provider_method_code=13,
+            provider_amount=Decimal("19990.00"),
+            customer_charge_amount=Decimal("20989.50"),
+            provider_fee_percent=Decimal("5"),
+        ),
     },
 }
 
@@ -100,8 +110,13 @@ def _validate_catalog() -> None:
                 raise RuntimeError(f"Invalid payment quote key for {plan_key}/{method_key}")
             if _rounded_customer_amount(quote) != quote.customer_charge_amount:
                 raise RuntimeError(f"Invalid Platega quote arithmetic for {plan_key}/{method_key}")
-            if quote.customer_charge_amount > PLATEGA_MAX_CUSTOMER_CHARGE_RUB:
-                raise RuntimeError(f"Platega customer charge exceeds provider limit for {plan_key}/{method_key}")
+            if (
+                quote.method in {METHOD_SBP, METHOD_CARD}
+                and quote.customer_charge_amount > PLATEGA_FIAT_MAX_CUSTOMER_CHARGE_RUB
+            ):
+                raise RuntimeError(
+                    f"Platega fiat customer charge exceeds provider limit for {plan_key}/{method_key}"
+                )
 
 
 _validate_catalog()
