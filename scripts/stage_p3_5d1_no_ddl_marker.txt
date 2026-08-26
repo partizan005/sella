@@ -1,0 +1,1 @@
+NO NEW SQL/DDL APPLIED IN P3.5D.1. Live P3.5D ledger schema already supports the corrected 9 900 Business price and Pro crypto 20 989.50 customer total.
