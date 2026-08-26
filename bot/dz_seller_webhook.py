@@ -4,10 +4,10 @@ Stage P2.3.2 keeps DZ Seller on the already-running Docker DZ API App instead
 of requiring a third always-on Timeweb App. The Marketplace polling runtime
 remains isolated and unchanged.
 
-P3.6 makes Telegram Stars the canonical in-Telegram checkout for digital seller
-access. Platega callback/reconciliation remains mounted separately for existing
-external-provider transactions, but no Platega checkout middleware is installed
-into DZ Seller.
+P3.6C keeps Telegram Stars as the canonical in-Telegram checkout and restores
+Platega as an optional external RUB checkout on the same provider-neutral
+subscription ledger. Both providers remain server-authoritative and isolated
+from browser/frontend credentials.
 """
 
 from __future__ import annotations
@@ -21,6 +21,11 @@ from aiohttp import web
 from aiogram import Bot
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
+from dz_seller_payment_checkout import (
+    PaymentCheckoutConfigurationError,
+    install_payment_checkout,
+)
+from dz_seller_payment_selector import install_payment_selector
 from dz_seller_stars_checkout import install_stars_checkout
 from observability import capture_exception, log_event
 
@@ -179,8 +184,15 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
     app["dz_seller_webhook_configured"] = False
     app["dz_seller_webhook_ready"] = False
     app["dz_seller_webhook_status"] = "disabled" if not enabled else "configuring"
+
+    # Existing readiness keys remain the canonical Stars readiness contract.
     app["dz_seller_payment_checkout_enabled"] = False
     app["dz_seller_payment_checkout_status"] = "disabled"
+
+    # Platega is a separate optional external checkout. Its state is exposed
+    # independently so a provider outage cannot silently masquerade as Stars.
+    app["dz_seller_platega_checkout_enabled"] = False
+    app["dz_seller_platega_checkout_status"] = "disabled"
 
     if not enabled:
         app.on_startup.append(_clear_disabled_webhook)
@@ -212,11 +224,62 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
 
     import dz_seller_bot as seller_runtime
 
+    # Register Platega before Stars. aiogram executes outer middlewares in
+    # registration order, so server-owned dzs_provider_* callbacks are consumed
+    # by Platega before the Stars compatibility fallback can see them.
+    platega_enabled = False
     try:
-        payment_enabled = install_stars_checkout(seller_runtime=seller_runtime)
-        app["dz_seller_payment_checkout_enabled"] = bool(payment_enabled)
+        platega_enabled = bool(
+            install_payment_checkout(seller_runtime=seller_runtime)
+        )
+        app["dz_seller_platega_checkout_enabled"] = platega_enabled
+        app["dz_seller_platega_checkout_status"] = (
+            "ready" if platega_enabled else "disabled"
+        )
+    except PaymentCheckoutConfigurationError as error:
+        app["dz_seller_platega_checkout_status"] = "config_invalid"
+        log_event(
+            "dz_seller.platega.checkout_config_invalid",
+            level="error",
+            error_type=type(error).__name__,
+        )
+    except Exception as error:
+        app["dz_seller_platega_checkout_status"] = "error"
+        log_event(
+            "dz_seller.platega.checkout_install_failed",
+            level="error",
+            error_type=type(error).__name__,
+        )
+        capture_exception(
+            error,
+            event="dz_seller.platega.checkout_install_failed",
+        )
+
+    try:
+        install_payment_selector(
+            seller_runtime=seller_runtime,
+            platega_enabled=platega_enabled,
+        )
+    except Exception as error:
+        log_event(
+            "dz_seller.payment.selector_install_failed",
+            level="error",
+            error_type=type(error).__name__,
+        )
+        capture_exception(
+            error,
+            event="dz_seller.payment.selector_install_failed",
+        )
+        # Fail closed: without the provider selector, do not advertise Platega.
+        app["dz_seller_platega_checkout_enabled"] = False
+        app["dz_seller_platega_checkout_status"] = "selector_error"
+        platega_enabled = False
+
+    try:
+        stars_enabled = install_stars_checkout(seller_runtime=seller_runtime)
+        app["dz_seller_payment_checkout_enabled"] = bool(stars_enabled)
         app["dz_seller_payment_checkout_status"] = (
-            "ready" if payment_enabled else "disabled"
+            "ready" if stars_enabled else "disabled"
         )
     except Exception as error:
         app["dz_seller_payment_checkout_enabled"] = False
@@ -254,8 +317,12 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
         path=WEBHOOK_PATH,
         webhook_enabled=True,
         payment_provider="telegram_stars",
+        external_payment_provider="platega",
         payment_checkout_enabled=bool(
             app.get("dz_seller_payment_checkout_enabled", False)
+        ),
+        platega_checkout_enabled=bool(
+            app.get("dz_seller_platega_checkout_enabled", False)
         ),
     )
     return True
