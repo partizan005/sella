@@ -1,9 +1,0 @@
-REVIEW SCOPE
-- approved commercial prices
-- provider method IDs and fee math
-- fiat-only 20k cap
-- Pro crypto enabled
-- provider-neutral public terms
-- cache-bust corrected tariff asset
-- regression prevention artifacts
-- no SQL/DDL changes in this repair
