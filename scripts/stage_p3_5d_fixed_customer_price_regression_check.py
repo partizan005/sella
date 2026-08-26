@@ -2,8 +2,9 @@
 """Static regression gate for Stage P3.5D.
 
 The check intentionally needs no provider credentials or network access. It
-verifies pricing authority, fixed-method routing, buyer-facing disclosure and
-the SQL separation between DZ product price and provider transaction amount.
+verifies pricing authority, fixed-method routing, buyer-facing disclosure,
+legacy pending-payment reconciliation and the SQL separation between DZ product
+price and provider transaction amount.
 """
 
 from __future__ import annotations
@@ -45,7 +46,9 @@ def main() -> None:
     webhook = parse_python("bot/platega_webhook.py")
     sql = read("sql/20260826_stage_p3_5d_fixed_customer_price_ledger.sql")
     tariffs = read("webapp/js/dz-early-launch-tariffs.js")
+    composition = read("webapp/js/frontend-composition.js")
     terms = read("webapp/terms.html")
+    vercel = read("vercel.json")
 
     require(plans, 'Decimal("9900.00")', "Business product price")
     require(plans, 'Decimal("19990.00")', "Pro product price")
@@ -77,11 +80,22 @@ def main() -> None:
     require(checkout, '"p_provider_fee_percent"', "ledger fee snapshot")
     forbid(checkout, "self._platega.create_payment(", "generic provider checkout")
 
+    # Existing pending generic transactions must be reconciled against Platega,
+    # never deleted or blindly replaced with a second provider POST.
+    require(checkout, "await self._platega.get_transaction(transaction_id)", "provider reconciliation GET")
+    require(checkout, 'provider_status == "CANCELED"', "canceled reconciliation")
+    require(checkout, 'provider_status == "CONFIRMED"', "confirmed reconciliation")
+    require(checkout, 'provider_status == "CHARGEBACKED"', "chargeback reconciliation")
+    require(checkout, "CheckoutAlreadyConfirmedError", "confirmed-payment handoff")
+    require(checkout, "authoritative.amount != local_amount", "reconciliation amount match")
+    require(checkout, "provider_order_id != order_id", "reconciliation order payload match")
+
     require(ui, '_METHOD_SELECT_PREFIX = "dzs_provider_"', "method-selection callback")
     require(ui, '_METHOD_PAY_PREFIX = "dzs_pay_"', "method-create callback")
     require(ui, "Рекомендуем", "SBP recommendation")
     require(ui, "Комиссия провайдера", "crypto fee disclosure")
     require(ui, "customer_charge_amount", "buyer final total rendering")
+    require(ui, "except CheckoutAlreadyConfirmedError", "confirmed-payment UX")
 
     require(seller_bot, "get_seller_plan_offer", "canonical seller-bot pricing")
     require(seller_bot, 'SELLER_BOT_BUILD = "P3.5D"', "seller build marker")
@@ -106,11 +120,19 @@ def main() -> None:
     require(tariffs, "https://t.me/dz_seller_bot", "Mini App seller checkout destination")
     forbid(tariffs, "Платёжный модуль подключается", "obsolete Mini App payment copy")
 
+    require(composition, "const DZ_EARLY_LAUNCH_BUILD = '16.EL.5';", "tariff asset cache version")
+    require(composition, "const BUILD = '17.6.1';", "composition build version")
+    require(vercel, '"source": "/js/(.*)"', "JavaScript cache policy")
+    require(vercel, '"value": "no-store, max-age=0, must-revalidate"', "no-store asset policy")
+
     require(terms, "Business — 9 900 ₽ за 30 дней", "legal Business price")
     require(terms, "Pro — 19 990 ₽ за 30 дней", "legal Pro price")
     require(terms, "комиссия провайдера", "legal crypto fee disclosure")
 
-    combined = "\n".join((plans, quotes, fixed, checkout, ui, seller_bot, webhook, sql, tariffs, terms))
+    combined = "\n".join((
+        plans, quotes, fixed, checkout, ui, seller_bot, webhook, sql,
+        tariffs, composition, terms,
+    ))
     for secret_marker in ("PLATEGA_SECRET=", "SUPABASE_SERVICE_ROLE_KEY=", "sb_secret_"):
         forbid(combined, secret_marker, "embedded secret")
 
