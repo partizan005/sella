@@ -3,8 +3,8 @@
 
 This gate does not call Telegram or payment providers. It verifies that the
 canonical DZ Seller / Mini App flow uses one-time Telegram Stars with server
-owned prices and that the legacy in-app invoice endpoints are no longer used by
-the active Seller Workspace.
+owned prices, and that every legacy marketplace Stars entry point fails closed
+or redirects to the canonical DZ Seller checkout.
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ def main() -> None:
     webhook = py("bot/dz_seller_webhook.py")
     readiness = py("bot/readiness.py")
     bootstrap = py("bot/dz_stars_technical_verification.py")
+    marketplace_guard = py("bot/dz_payment_readiness.py")
     profile = read("webapp/js/seller-workspace-profile.js")
     tariffs = read("webapp/js/dz-early-launch-tariffs.js")
     terms = read("webapp/terms.html")
@@ -75,6 +76,19 @@ def main() -> None:
     forbid(bootstrap, "SMOKE_AMOUNT", "legacy 1-Star smoke")
     forbid(bootstrap, "nevo_apply_subscription_payment", "legacy Stars RPC")
 
+    require(marketplace_guard, 'SELLER_BOT_URL = "https://t.me/dz_seller_bot"', "canonical seller payment surface")
+    require(marketplace_guard, '"dz_checkout_business": ("Business", "9 000 ⭐")', "marketplace Business redirect price")
+    require(marketplace_guard, '"dz_checkout_pro": ("Pro", "18 500 ⭐")', "marketplace Pro redirect price")
+    require(marketplace_guard, '"subscribe_"', "legacy subscribe callback block")
+    require(marketplace_guard, '"confirm_subscribe_"', "legacy confirmation callback block")
+    require(marketplace_guard, 'marketplace_stars.legacy_pre_checkout_rejected', "legacy pre-checkout rejection")
+    require(marketplace_guard, 'marketplace_stars.legacy_successful_payment_blocked', "legacy successful-payment block")
+    require(marketplace_guard, 'upper() == "XTR"', "XTR-specific legacy guard")
+    forbid(marketplace_guard, "9 990 ₽", "stale Business RUB price")
+    forbid(marketplace_guard, "1290", "legacy Business Stars price")
+    forbid(marketplace_guard, "2490", "legacy Pro Stars price")
+    forbid(marketplace_guard, "Платёжный модуль подключается", "obsolete payment-readiness copy")
+
     require(profile, "const BUILD = '16.2J.0';", "retired Seller Workspace payment build")
     require(profile, "Тарифы и оплата", "canonical tariff entry")
     forbid(profile, "/subscription-invoice", "legacy Mini App invoice endpoint")
@@ -99,7 +113,19 @@ def main() -> None:
     require(guard_sql, "DZ_ERROR:ORDER_ALREADY_PAID", "second-charge rejection")
     require(guard_sql, "external_transaction_id = normalized_charge_id", "same-charge idempotency")
 
-    combined = "\n".join((plans, stars, webhook, readiness, bootstrap, profile, tariffs, terms, sql, guard_sql))
+    combined = "\n".join((
+        plans,
+        stars,
+        webhook,
+        readiness,
+        bootstrap,
+        marketplace_guard,
+        profile,
+        tariffs,
+        terms,
+        sql,
+        guard_sql,
+    ))
     for secret_marker in ("SUPABASE_SERVICE_ROLE_KEY=", "PLATEGA_SECRET=", "sb_secret_"):
         forbid(combined, secret_marker, "embedded secret")
 
