@@ -10,9 +10,9 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.2';
+    const BUILD = '17.6.3';
     const DZ_BRAND_BUILD = '16.DZ.0';
-    const DZ_EARLY_LAUNCH_BUILD = '16.EL.6';
+    const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
