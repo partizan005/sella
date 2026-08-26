@@ -25,6 +25,7 @@ from dz_payment_quotes import (
 )
 from dz_seller_plans import get_seller_plan_offer
 from dz_subscription_checkout import (
+    CheckoutAlreadyConfirmedError,
     CheckoutMethodConflictError,
     CheckoutReconciliationRequiredError,
     CheckoutStorageError,
@@ -182,6 +183,25 @@ def _ready_markup(payment_url: str, plan_key: str) -> InlineKeyboardMarkup:
     )
 
 
+def _confirmed_markup(plan_key: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="Моя подписка",
+                    callback_data="dzs_subscription",
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    text="Назад к тарифу",
+                    callback_data=f"dzs_plan_{plan_key}",
+                )
+            ],
+        ]
+    )
+
+
 def _temporary_error_markup(plan_key: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -320,6 +340,17 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
                     "Списание не выполнялось. Напишите в поддержку DZ."
                 ),
                 markup=_reconciliation_markup(plan_key),
+            )
+            return None
+        except CheckoutAlreadyConfirmedError:
+            await _edit_or_answer(
+                event,
+                text=(
+                    "<b>Оплата уже подтверждена</b>\n\n"
+                    "DZ сверил ранее созданную транзакцию с Platega и обновил доступ. "
+                    "Проверьте текущий тариф в разделе «Моя подписка»."
+                ),
+                markup=_confirmed_markup(plan_key),
             )
             return None
         except CheckoutMethodConflictError:
