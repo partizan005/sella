@@ -3,11 +3,9 @@
 This is the canonical in-Telegram checkout for digital seller access. It keeps
 all tariff authority on the backend, creates at most one open Stars order per
 seller/plan, sends exactly one invoice for that open order, revalidates the
-invoice at pre-checkout, and grants entitlement only after Telegram emits a
-successful_payment update that is atomically finalized in Supabase.
-
-Legacy Platega checkout remains in the repository for external-channel history
-and reconciliation, but this module never invokes it.
+invoice at pre-checkout, and records Telegram payment truth before entitlement
+activation. Platega remains separate for external-channel history and
+reconciliation; this module never invokes it.
 """
 
 from __future__ import annotations
@@ -376,8 +374,16 @@ def _finalize_sync(
         },
     ).execute()
     result = _rpc_payload(response)
-    if result.get("ok") is not True or result.get("applied") is not True:
-        raise StarsCheckoutStorageError("Stars payment was not applied atomically")
+    if result.get("ok") is not True or result.get("payment_recorded") is not True:
+        raise StarsCheckoutStorageError("Stars financial truth was not recorded")
+    if str(result.get("provider") or "") != STARS_PROVIDER:
+        raise StarsCheckoutStorageError("Stars finalization provider mismatch")
+    if str(result.get("order_id") or "") != str(order_id):
+        raise StarsCheckoutStorageError("Stars finalization order mismatch")
+    if str(result.get("telegram_payment_charge_id") or "") != charge_id:
+        raise StarsCheckoutStorageError("Stars finalization charge mismatch")
+    if result.get("applied") not in {True, False}:
+        raise StarsCheckoutStorageError("Stars finalization returned invalid entitlement state")
     return result
 
 
@@ -576,6 +582,21 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
                 "<b>Платёж подтверждён Telegram, но доступ требует проверки.</b>\n\n"
                 "Повторно ничего не оплачивайте. Напишите в /paysupport — DZ проверит "
                 "уже полученный платёж."
+            )
+            return
+
+        if result.get("applied") is not True:
+            log_event(
+                "stars.payment_recorded_entitlement_pending",
+                level="error",
+                component="telegram_stars",
+                reason=str(result.get("reason") or "ENTITLEMENT_PENDING_REVIEW"),
+                entitlement_error=str(result.get("entitlement_error") or ""),
+            )
+            await message.answer(
+                "<b>Платёж подтверждён.</b>\n\n"
+                "Повторно ничего не оплачивайте. Доступ требует проверки. "
+                "Напишите в /paysupport — DZ проверит уже полученный платёж."
             )
             return
 
