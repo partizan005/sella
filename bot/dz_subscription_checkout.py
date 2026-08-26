@@ -1,9 +1,15 @@
-"""Trusted server authority for DZ Seller Platega checkout intents.
+"""Trusted server authority for creating DZ Seller Platega checkout intents.
 
 P3.5D separates the public DZ tariff price from the provider base amount. The
 caller supplies only Telegram identity, a public plan key and an allowed payment
 method key. Seller identity, product price, Platega method code, provider amount,
 fee snapshot and customer charge are all resolved on the trusted backend.
+
+If an older checkout is already open, the service first asks Platega for the
+authoritative transaction status. A confirmed payment is finalized, a canceled
+payment is closed locally, and only a still-pending transaction may be reused.
+This lets P3.5D safely recover the legacy generic test transactions without
+blind duplicate creates.
 """
 
 from __future__ import annotations
@@ -22,7 +28,7 @@ from dz_seller_plans import (
     get_seller_plan_offer,
 )
 from platega_fixed_method import FixedMethodPlategaClient
-from platega_provider import PlategaError, PlategaPaymentLink
+from platega_provider import PlategaError, PlategaPaymentLink, PlategaTransaction
 
 
 class SubscriptionCheckoutError(RuntimeError):
@@ -43,6 +49,10 @@ class CheckoutAlreadyPendingError(SubscriptionCheckoutError):
 
 class CheckoutMethodConflictError(SubscriptionCheckoutError):
     code = "CHECKOUT_METHOD_CONFLICT"
+
+
+class CheckoutAlreadyConfirmedError(SubscriptionCheckoutError):
+    code = "CHECKOUT_ALREADY_CONFIRMED"
 
 
 class CheckoutReconciliationRequiredError(SubscriptionCheckoutError):
@@ -121,6 +131,15 @@ def _https_url(value: Any) -> str:
     return candidate
 
 
+def _rpc_payload(response) -> dict[str, Any]:
+    data = getattr(response, "data", None)
+    if isinstance(data, list):
+        data = data[0] if data else None
+    if not isinstance(data, dict):
+        raise CheckoutStorageError("Database RPC returned invalid data")
+    return data
+
+
 class SubscriptionCheckoutService:
     def __init__(
         self,
@@ -176,23 +195,7 @@ class SubscriptionCheckoutService:
             )
         return rows[0] if rows else None
 
-    def _recover_open_checkout_sync(
-        self,
-        *,
-        seller_id: int,
-        offer: SellerPlanOffer,
-        quote: PlategaPaymentQuote,
-    ) -> PlategaCheckoutResult | None:
-        order = self._find_open_order_sync(seller_id, offer)
-        if not order:
-            return None
-
-        order_id = _normalize_uuid(order.get("id"), field_name="Payment order id")
-        if str(order.get("status") or "").strip().lower() != "pending":
-            raise CheckoutReconciliationRequiredError(
-                "An earlier provider-create attempt requires reconciliation"
-            )
-
+    def _pending_transaction_sync(self, order_id: str) -> dict[str, Any]:
         response = (
             self._supabase.table("seller_payment_transactions")
             .select(
@@ -211,12 +214,48 @@ class SubscriptionCheckoutService:
             raise CheckoutReconciliationRequiredError(
                 "Pending order does not have exactly one pending provider transaction"
             )
+        return rows[0]
 
-        transaction = rows[0]
+    def _finalize_existing_sync(
+        self,
+        *,
+        order_id: str,
+        transaction: PlategaTransaction,
+    ) -> dict[str, Any]:
+        try:
+            response = self._supabase.rpc(
+                "dz_finalize_platega_transaction",
+                {
+                    "p_order_id": order_id,
+                    "p_external_transaction_id": transaction.transaction_id,
+                    "p_status": transaction.status,
+                    "p_amount": _decimal_for_db(transaction.amount),
+                    "p_currency": transaction.currency,
+                },
+            ).execute()
+        except Exception as error:
+            raise CheckoutStorageError(
+                "Could not reconcile existing Platega transaction"
+            ) from error
+        data = _rpc_payload(response)
+        if data.get("ok") is not True:
+            raise CheckoutStorageError(
+                "Database did not confirm existing Platega reconciliation"
+            )
+        return data
+
+    def _build_recovered_checkout(
+        self,
+        *,
+        order_id: str,
+        transaction: dict[str, Any],
+        offer: SellerPlanOffer,
+        quote: PlategaPaymentQuote,
+    ) -> PlategaCheckoutResult:
         stored_method = str(transaction.get("payment_method") or "").strip().lower()
         if not stored_method:
             raise CheckoutReconciliationRequiredError(
-                "Legacy generic checkout must be reconciled before method-aware payment"
+                "Legacy generic checkout remains pending at the provider"
             )
         if stored_method != quote.method:
             raise CheckoutMethodConflictError(
@@ -289,6 +328,104 @@ class SubscriptionCheckoutService:
             provider_fee_percent=quote.provider_fee_percent,
             expires_in=expires_in,
             reused=True,
+        )
+
+    async def _recover_or_reconcile_open_checkout(
+        self,
+        *,
+        seller_id: int,
+        offer: SellerPlanOffer,
+        quote: PlategaPaymentQuote,
+    ) -> PlategaCheckoutResult | None:
+        order = await asyncio.to_thread(
+            self._find_open_order_sync,
+            seller_id,
+            offer,
+        )
+        if not order:
+            return None
+
+        order_id = _normalize_uuid(order.get("id"), field_name="Payment order id")
+        if str(order.get("status") or "").strip().lower() != "pending":
+            raise CheckoutReconciliationRequiredError(
+                "An earlier provider-create attempt has no attached transaction"
+            )
+
+        transaction = await asyncio.to_thread(
+            self._pending_transaction_sync,
+            order_id,
+        )
+        transaction_id = _normalize_uuid(
+            transaction.get("external_transaction_id"),
+            field_name="Provider transaction id",
+        )
+        local_amount = _decimal_from_row(
+            transaction.get("amount"), field_name="provider amount"
+        )
+        local_currency = str(transaction.get("currency") or "").strip().upper()
+
+        try:
+            authoritative = await self._platega.get_transaction(transaction_id)
+        except PlategaError as error:
+            raise CheckoutReconciliationRequiredError(
+                "Existing provider transaction could not be verified"
+            ) from error
+
+        if authoritative.amount != local_amount or authoritative.currency != local_currency:
+            raise CheckoutReconciliationRequiredError(
+                "Existing provider transaction does not match the local ledger"
+            )
+        try:
+            provider_order_id = str(UUID(str(authoritative.payload or "").strip()))
+        except (ValueError, AttributeError) as error:
+            raise CheckoutReconciliationRequiredError(
+                "Existing provider transaction has invalid order payload"
+            ) from error
+        if provider_order_id != order_id:
+            raise CheckoutReconciliationRequiredError(
+                "Existing provider transaction points to another local order"
+            )
+
+        provider_status = authoritative.status.upper()
+        if provider_status == "CANCELED":
+            await asyncio.to_thread(
+                self._finalize_existing_sync,
+                order_id=order_id,
+                transaction=authoritative,
+            )
+            return None
+        if provider_status == "CONFIRMED":
+            result = await asyncio.to_thread(
+                self._finalize_existing_sync,
+                order_id=order_id,
+                transaction=authoritative,
+            )
+            if result.get("applied") is True:
+                raise CheckoutAlreadyConfirmedError(
+                    "Existing payment was confirmed and subscription was applied"
+                )
+            raise CheckoutReconciliationRequiredError(
+                "Existing payment is confirmed but entitlement needs support"
+            )
+        if provider_status == "CHARGEBACKED":
+            await asyncio.to_thread(
+                self._finalize_existing_sync,
+                order_id=order_id,
+                transaction=authoritative,
+            )
+            raise CheckoutReconciliationRequiredError(
+                "Existing payment was charged back"
+            )
+        if provider_status != "PENDING":
+            raise CheckoutReconciliationRequiredError(
+                "Existing provider transaction has an unsupported status"
+            )
+
+        return self._build_recovered_checkout(
+            order_id=order_id,
+            transaction=transaction,
+            offer=offer,
+            quote=quote,
         )
 
     def _create_order_sync(
@@ -376,10 +513,8 @@ class SubscriptionCheckoutService:
                 "Could not attach Platega transaction to payment order"
             ) from error
 
-        data = response.data
-        if isinstance(data, list):
-            data = data[0] if data else None
-        if not isinstance(data, dict) or data.get("ok") is not True:
+        data = _rpc_payload(response)
+        if data.get("ok") is not True:
             raise CheckoutStorageError(
                 "Platega transaction attachment was not confirmed by database"
             )
@@ -407,8 +542,7 @@ class SubscriptionCheckoutService:
         )
         seller_id = int(seller["id"])
 
-        existing = await asyncio.to_thread(
-            self._recover_open_checkout_sync,
+        existing = await self._recover_or_reconcile_open_checkout(
             seller_id=seller_id,
             offer=offer,
             quote=quote,
@@ -424,8 +558,7 @@ class SubscriptionCheckoutService:
                 offer=offer,
             )
         except CheckoutAlreadyPendingError:
-            existing = await asyncio.to_thread(
-                self._recover_open_checkout_sync,
+            existing = await self._recover_or_reconcile_open_checkout(
                 seller_id=seller_id,
                 offer=offer,
                 quote=quote,
