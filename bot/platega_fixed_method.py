@@ -90,14 +90,14 @@ class FixedMethodPlategaClient(PlategaClient):
             ) from error
 
         status = _normalize_status(data.get("status"))
-        rate_raw = data.get("rate")
+        rate_raw = data.get("usdtRate")
         rate = None
         if rate_raw not in (None, ""):
             try:
                 rate = Decimal(str(rate_raw))
             except (InvalidOperation, ValueError, TypeError) as error:
                 raise PlategaProtocolError(
-                    "Platega fixed-method response contains invalid rate"
+                    "Platega fixed-method response contains invalid usdtRate"
                 ) from error
 
         return PlategaPaymentLink(

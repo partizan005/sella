@@ -50,17 +50,18 @@ def main() -> None:
     terms = read("webapp/terms.html")
     vercel = read("vercel.json")
 
-    require(plans, 'Decimal("9900.00")', "Business product price")
+    require(plans, 'Decimal("10000.00")', "Business product price")
     require(plans, 'Decimal("19990.00")', "Pro product price")
-    require(plans, 'price_label="9 900 ₽"', "Business public label")
-    forbid(plans, 'Decimal("9990.00")', "stale Business backend price")
+    require(plans, 'price_label="10 000 ₽"', "Business public label")
+    forbid(plans, 'Decimal("9900.00")', "stale Business backend price")
+    forbid(plans, 'Decimal("9990.00")', "older Business backend price")
 
     expected_quotes = {
-        "SBP Business": 'provider_amount=Decimal("9124.42")',
+        "SBP Business": 'provider_amount=Decimal("9216.59")',
         "SBP Pro": 'provider_amount=Decimal("18423.96")',
-        "card Business": 'provider_amount=Decimal("9041.10")',
+        "card Business": 'provider_amount=Decimal("9132.42")',
         "card Pro": 'provider_amount=Decimal("18255.71")',
-        "crypto Business total": 'customer_charge_amount=Decimal("10395.00")',
+        "crypto Business total": 'customer_charge_amount=Decimal("10500.00")',
         "crypto Pro total": 'customer_charge_amount=Decimal("20989.50")',
         "SBP method": "provider_method_code=2",
         "card method": "provider_method_code=11",
@@ -72,6 +73,7 @@ def main() -> None:
     require(fixed, 'PLATEGA_FIXED_CREATE_PATH = "/transaction/process"', "fixed endpoint")
     require(fixed, 'body["paymentMethod"] = normalized_method', "provider method authority")
     require(fixed, 'data.get("redirect")', "fixed-method redirect response")
+    require(fixed, 'data.get("usdtRate")', "fixed-method USDT rate response")
 
     require(checkout, "payment_method: str", "method-aware checkout input")
     require(checkout, "get_platega_payment_quote", "server quote resolution")
@@ -80,8 +82,6 @@ def main() -> None:
     require(checkout, '"p_provider_fee_percent"', "ledger fee snapshot")
     forbid(checkout, "self._platega.create_payment(", "generic provider checkout")
 
-    # Existing pending generic transactions must be reconciled against Platega,
-    # never deleted or blindly replaced with a second provider POST.
     require(checkout, "await self._platega.get_transaction(transaction_id)", "provider reconciliation GET")
     require(checkout, 'provider_status == "CANCELED"', "canceled reconciliation")
     require(checkout, 'provider_status == "CONFIRMED"', "confirmed reconciliation")
@@ -96,6 +96,7 @@ def main() -> None:
     require(ui, "Комиссия провайдера", "crypto fee disclosure")
     require(ui, "customer_charge_amount", "buyer final total rendering")
     require(ui, "except CheckoutAlreadyConfirmedError", "confirmed-payment UX")
+    forbid(ui, 'text="Другой способ оплаты"', "method switch after provider create")
 
     require(seller_bot, "get_seller_plan_offer", "canonical seller-bot pricing")
     require(seller_bot, 'SELLER_BOT_BUILD = "P3.5D"', "seller build marker")
@@ -116,7 +117,7 @@ def main() -> None:
     require(webhook, "authoritative = await client.get_transaction(transaction_id)", "provider callback verification")
     require(webhook, "authoritative.amount != callback_amount", "callback/provider amount match")
 
-    require(tariffs, "price: '9 900 ₽'", "Mini App Business price")
+    require(tariffs, "price: '10 000 ₽'", "Mini App Business price")
     require(tariffs, "https://t.me/dz_seller_bot", "Mini App seller checkout destination")
     forbid(tariffs, "Платёжный модуль подключается", "obsolete Mini App payment copy")
 
@@ -125,7 +126,7 @@ def main() -> None:
     require(vercel, '"source": "/js/(.*)"', "JavaScript cache policy")
     require(vercel, '"value": "no-store, max-age=0, must-revalidate"', "no-store asset policy")
 
-    require(terms, "Business — 9 900 ₽ за 30 дней", "legal Business price")
+    require(terms, "Business — 10 000 ₽ за 30 дней", "legal Business price")
     require(terms, "Pro — 19 990 ₽ за 30 дней", "legal Pro price")
     require(terms, "комиссия провайдера", "legal crypto fee disclosure")
 

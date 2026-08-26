@@ -13,7 +13,7 @@
     {
       key: 'business',
       name: 'Business',
-      price: '9 900 ₽',
+      price: '10 000 ₽',
       details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
       features: Object.freeze([
         'До 30 активных товаров',
