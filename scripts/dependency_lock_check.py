@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import re
@@ -69,7 +69,17 @@ def main() -> None:
         raise SystemExit("requirements.lock.sha256: invalid format")
 
     expected_hash = hash_parts[0].lower()
-    actual_hash = hashlib.sha256(LOCK.read_bytes()).hexdigest()
+
+    # Git may materialize text files with CRLF on Windows while the
+    # repository stores the canonical lock with LF. Verify dependency
+    # content, not platform-specific checkout line endings.
+    lock_bytes = LOCK.read_bytes()
+    canonical_lock_bytes = (
+        lock_bytes
+        .replace(b"\r\n", b"\n")
+        .replace(b"\r", b"\n")
+    )
+    actual_hash = hashlib.sha256(canonical_lock_bytes).hexdigest()
 
     if actual_hash != expected_hash:
         raise SystemExit("requirements.txt SHA-256 mismatch")

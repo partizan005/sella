@@ -46,7 +46,11 @@ jobs:
             bot/dz_brand.py \
             bot/dz_bot_entrypoint.py \
             bot/dz_seller_bot.py \
-            bot/dz_stars_technical_verification.py \
+            bot/dz_seller_stars_checkout.py \
+            bot/dz_seller_support.py \
+            bot/platega_provider.py \
+            bot/platega_webhook.py \
+            bot/platega_reconciliation.py \
             bot/dz_seller_webhook.py \
             bot/dz_payment_readiness.py \
             scripts/dependency_lock_check.py \
@@ -66,9 +70,8 @@ jobs:
             scripts/stage_p2_3_bot_runtime_resilience_regression_check.py \
             scripts/stage_p2_3_1_runtime_isolation_regression_check.py \
             scripts/stage_p2_3_2_seller_webhook_regression_check.py \
-            scripts/stage_p2_4_stars_technical_verification_regression_check.py \
-            scripts/stage_p2_4_stars_technical_verification_runtime_check.py \
             scripts/stage_p2_4_api_surface_hardening_regression_check.py \
+            scripts/stage_p3_6_telegram_stars_regression_check.py \
             scripts/stage17_1_legacy_payment_kill_switch_regression_check.py \
             scripts/stage17_2_seller_admin_authority_regression_check.py \
             scripts/stage17_3_permanent_security_gate_regression_check.py \
@@ -239,11 +242,10 @@ jobs:
       - name: Stage P2.3.2 DZ Seller webhook regression
         run: python scripts/stage_p2_3_2_seller_webhook_regression_check.py
 
-      - name: Stage P2.4 Telegram Stars technical verification regression
-        run: python scripts/stage_p2_4_stars_technical_verification_regression_check.py
 
-      - name: Stage P2.4 Telegram Stars technical verification runtime contract
-        run: python scripts/stage_p2_4_stars_technical_verification_runtime_check.py
+
+      - name: Stage P3.6 Telegram Stars and legacy payment retirement regression
+        run: python scripts/stage_p3_6_telegram_stars_regression_check.py
 
       - name: Stage P2.4 API surface hardening regression
         run: python scripts/stage_p2_4_api_surface_hardening_regression_check.py

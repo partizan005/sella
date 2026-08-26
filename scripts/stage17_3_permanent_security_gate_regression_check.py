@@ -17,6 +17,7 @@ API_PATH = ROOT / "bot" / "api.py"
 API_SERVER_PATH = ROOT / "bot" / "api_server.py"
 BOT_PATH = ROOT / "bot" / "bot.py"
 SELLER_BOT_PATH = ROOT / "bot" / "dz_seller_bot.py"
+STARS_CHECKOUT_PATH = ROOT / "bot" / "dz_seller_stars_checkout.py"
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "dz-regression.yml"
 
 failures: list[str] = []
@@ -48,6 +49,7 @@ api = read(API_PATH)
 api_server = read(API_SERVER_PATH)
 bot = read(BOT_PATH)
 seller_bot = read(SELLER_BOT_PATH)
+stars_checkout = read(STARS_CHECKOUT_PATH)
 workflow = read(WORKFLOW_PATH)
 
 # ---------------------------------------------------------------------------
@@ -187,18 +189,62 @@ order_status_body = async_function_source(api, "update_order_status")
 if order_status_body:
     need("nevo_transition_order_status" in order_status_body, "update_order_status: atomic transition RPC missing")
 
-# Stage 17.1: the legacy route may remain registered in api.py for rolling
-# compatibility, but api_server.py must intercept it before the handler runs.
+# P3.6: legacy seller-subscription HTTP handlers are physically retired.
+# Cached clients are handled only by permanent 410 tombstones in api_server.py.
+# The replacement checkout is server-authoritative Telegram Stars in DZ Seller.
+for legacy_path in (
+    "/subscription-invoice",
+    "/subscription-status",
+    "/subscription-renewal",
+):
+    need(
+        legacy_path not in api,
+        f"bot/api.py: retired seller subscription route returned: {legacy_path}",
+    )
+    need(
+        f'"{legacy_path}"' in api_server,
+        f"bot/api_server.py: permanent tombstone missing: {legacy_path}",
+    )
+
 need(
-    'app.router.add_post("/subscription-invoice", create_subscription_invoice)' in api,
-    "legacy subscription invoice route unexpectedly disappeared without a replacement contract",
+    "LEGACY_SUBSCRIPTION_PATHS" in api_server
+    and "if request.path in LEGACY_SUBSCRIPTION_PATHS:" in api_server,
+    "legacy seller subscription paths are not intercepted at the API server boundary",
+)
+
+need(
+    "SELLER_SUBSCRIPTION_MOVED_TO_DZ_SELLER" in api_server
+    and 'SELLER_BOT_URL = "https://t.me/dz_seller_bot"' in api_server
+    and '"recurring": False' in api_server
+    and "status=410" in api_server,
+    "legacy seller subscription tombstone contract is incomplete",
+)
+
+need(
+    'STARS_PROVIDER = "telegram_stars"' in stars_checkout,
+    "DZ Seller canonical Telegram Stars provider contract missing",
 )
 need(
-    '"/subscription-invoice"' in api_server
-    and "LEGACY_SUBSCRIPTION_CHECKOUT_PATHS" in api_server
-    and "SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED" in api_server
-    and "status=503" in api_server,
-    "legacy subscription invoice path is not fail-closed at the API server boundary",
+    'STARS_CURRENCY = "XTR"' in stars_checkout,
+    "DZ Seller canonical XTR currency contract missing",
+)
+need(
+    "self.bot.send_invoice(" in stars_checkout
+    and "currency=STARS_CURRENCY" in stars_checkout,
+    "DZ Seller canonical Telegram Stars invoice path missing",
+)
+need(
+    '"dz_finalize_telegram_stars_payment"' in stars_checkout,
+    "DZ Seller trusted Stars payment finalizer missing",
+)
+need(
+    "Stars financial truth was not recorded" in stars_checkout,
+    "DZ Seller Stars checkout does not fail closed on missing financial truth",
+)
+need(
+    'SELLER_BOT_BUILD = "P3.6"' in seller_bot
+    and "Telegram Stars" in seller_bot,
+    "DZ Seller P3.6 replacement ownership contract missing",
 )
 
 # ---------------------------------------------------------------------------

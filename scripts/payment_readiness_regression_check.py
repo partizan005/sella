@@ -23,6 +23,8 @@ early_launch = read("webapp/js/dz-early-launch-tariffs.js")
 bot_guard = read("bot/dz_payment_readiness.py")
 bot_entrypoint = read("bot/dz_bot_entrypoint.py")
 api_server = read("bot/api_server.py")
+seller_bot = read("bot/dz_seller_bot.py")
+stars_checkout = read("bot/dz_seller_stars_checkout.py")
 
 for page_name, page in (
     ("privacy", privacy),
@@ -31,9 +33,13 @@ for page_name, page in (
     ("support", support),
 ):
     require("@dz_app_bot" in page, f"{page_name} must expose the official DZ support identity")
-    require("13 августа 2026" in page or page_name == "support", f"{page_name} must carry the current document date")
     require("./tariffs.html" not in page, f"{page_name} must not link a non-existent standalone tariff page")
     require("./terms.html#tariffs" in page, f"{page_name} must link the canonical tariff section")
+
+require('class="dz-legal-date"' in privacy, "privacy policy must expose its own revision marker")
+require('class="dz-legal-date"' in terms, "user agreement must expose its own revision marker")
+require('class="dz-legal-date"' in documents, "documents index must expose revision-status metadata")
+require("\u0410\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u044b\u0435 \u0440\u0435\u0434\u0430\u043a\u0446\u0438\u0438" in documents, "documents index must not claim one stale shared revision date")
 
 require("id=\"tariffs\"" in terms, "user agreement must expose a stable public tariff section")
 require("Business" in terms and "Pro" in terms, "public tariff section must identify both seller plans")
@@ -52,20 +58,20 @@ require("new MutationObserver" not in brand_runtime and "setInterval" not in bra
 
 require("TARIFFS_URL" in bot_guard and "DOCUMENTS_URL" in bot_guard and "SUPPORT_URL" in bot_guard, "bot guard must expose all moderation destinations")
 require("TARIFFS_CALLBACK = \"dz_tariffs\"" in bot_guard, "bot tariff entry must stay inside Telegram instead of redirecting to legal pages")
-require("Business — 9 990 ₽ / 30 дней" in bot_guard, "bot must show Business price and period directly")
-require("Pro — 19 990 ₽ / 30 дней" in bot_guard, "bot must show Pro price and period directly")
-require("Оформить Business" in bot_guard and "dz_checkout_business" in bot_guard, "bot must expose Business checkout intent")
-require("Оформить Pro" in bot_guard and "dz_checkout_pro" in bot_guard, "bot must expose Pro checkout intent")
-require("Сейчас списание не выполняется" in bot_guard, "bot checkout intent must not pretend that provider charging is live")
+require('"dz_checkout_business": ("Business", "9 000' in bot_guard, "marketplace kill switch must expose current Business Stars price")
+require('"dz_checkout_pro": ("Pro", "18 500' in bot_guard, "marketplace kill switch must expose current Pro Stars price")
+require("dz_checkout_business" in bot_guard and "SELLER_BOT_URL" in bot_guard, "Business checkout intent must route to DZ Seller")
+require("dz_checkout_pro" in bot_guard and "SELLER_BOT_URL" in bot_guard, "Pro checkout intent must route to DZ Seller")
+require("Telegram Stars" in bot_guard and "LEGACY_PAYMENT_ERROR" in bot_guard, "marketplace bot must block legacy Stars and route new checkout to DZ Seller")
 require("subscribe_" in bot_guard and "confirm_subscribe_" in bot_guard, "bot guard must fail closed for obsolete paid offers")
-require("Plaтега" in bot_guard, "bot moderation flow must expose the temporary review code word")
+require("BANK_REVIEW_CODE" in seller_bot, "DZ Seller must retain the bank-review code-word contract")
 require("install_payment_readiness(bot_runtime)" in bot_entrypoint, "production bot entrypoint must install readiness boundary")
 
-require("const BUILD = '16.EL.4'" in early_launch, "Mini App tariff build must include the in-app moderation entry")
-require("9 990 ₽" in early_launch and "19 990 ₽" in early_launch, "Mini App must show both seller prices directly")
+require("const BUILD = '16.EL.7'" in early_launch, "Mini App tariff build must match P3.6 Stars cutover")
+require("price: '9 000" in early_launch and "price: '18 500" in early_launch, "Mini App must show both current Stars prices directly")
 require("Оформить ${tariff.name}" in early_launch, "Mini App must expose an explicit checkout CTA per tariff")
 require("dataset.dzTariffCheckout = '1'" in early_launch, "Mini App must render an in-app checkout intent surface")
-require("Сейчас списание не выполняется" in early_launch, "Mini App checkout intent must stay honest before provider launch")
+require("SELLER_BOT_URL = 'https://t.me/dz_seller_bot'" in early_launch and "function openSellerBot()" in early_launch, "Mini App checkout must route to canonical DZ Seller")
 require("function handleInAppTariffEntry" in early_launch, "Mini App must intercept tariff navigation inside the app")
 require("[data-dz-compliance-link=\"tariffs\"]" in early_launch, "buyer tariff entry must be handled in-app")
 require("[data-dz-compliance-link=\"seller-tariffs\"]" in early_launch, "seller tariff entry must be handled in-app")
@@ -78,11 +84,16 @@ require(".dz-tariff-sheet-backdrop" in tariff_css and ".dz-tariff-sheet {" in ta
 require(":is(#sellerWorkspacePage, .dz-tariff-sheet)" in tariff_css, "seller and sheet tariffs must share one presentation owner")
 
 require('"/subscription-invoice"' in api_server, "legacy invoice route must remain explicitly guarded")
-require("SUBSCRIPTION_CHECKOUT_NOT_LAUNCHED" in api_server, "legacy invoice route must remain fail closed")
+require("LEGACY_SUBSCRIPTION_PATHS" in api_server and "SELLER_SUBSCRIPTION_MOVED_TO_DZ_SELLER" in api_server and "status=410" in api_server, "legacy subscription HTTP paths must remain permanently tombstoned")
 require("subscription-invoice" not in early_launch, "new Mini App CTA must not resurrect legacy invoices")
 require("openInvoice" not in early_launch, "new Mini App CTA must not resurrect Telegram invoice UI")
-require("Stars" not in early_launch and "СБП" not in early_launch and "Platega" not in early_launch, "Mini App CTA must remain provider-neutral before backend integration")
+require("Telegram Stars" in early_launch and "Platega" not in early_launch and "app.platega.io" not in early_launch, "Mini App may expose Stars but must not embed external provider integration")
 require("new MutationObserver" not in early_launch and "setInterval(" not in early_launch, "tariff runtime must stay observer- and recurring-loop-free")
+
+require('STARS_PROVIDER = "telegram_stars"' in stars_checkout, "Stars provider authority must remain canonical")
+require('STARS_CURRENCY = "XTR"' in stars_checkout, "Stars currency must remain XTR")
+require("self.bot.send_invoice(" in stars_checkout and "currency=STARS_CURRENCY" in stars_checkout, "trusted DZ Seller Stars invoice path must exist")
+require('"dz_finalize_telegram_stars_payment"' in stars_checkout, "Stars checkout must use the trusted payment finalizer")
 
 for forbidden in ("X-MerchantId", "X-Secret", "app.platega.io"):
     require(

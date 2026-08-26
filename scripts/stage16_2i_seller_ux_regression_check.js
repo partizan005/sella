@@ -27,14 +27,21 @@ assert(products.includes('function editorFingerprint()') && products.includes('f
 assert(products.includes('function showValidationError(error)') && products.includes("scrollIntoView({ behavior: 'smooth', block: 'center' })") && productsCss.includes('.swp-invalid'), 'validation must target the exact field');
 assert(products.includes("dangerZone.classList.add('swp-danger-zone')") && products.includes("deleteButton = node('button', 'swp-delete-button', 'Удалить товар')") && products.includes('footer.appendChild(saveButton)'), 'delete must be separated from Save');
 assert(productsCss.includes('.swp-editor-close::before') && productsCss.includes('width: 32px !important') && productsCss.includes('right: 14px !important'), 'close X must be small, geometric and right-aligned');
-assert(profile.includes('function renderPlanManager(card, currentPlan)') && profile.includes("['monthly', 'Месяц']") && profile.includes("['yearly', 'Год']") && profile.includes('buyOffer(selectedOffer, continueButton)') && !profile.includes("const offers = node('div', 'swprofile-offers')"), 'subscription must have one owner DOM');
+assert(
+  profile.includes('function subscriptionCard()') &&
+  profile.includes("card.dataset.swprofileSubscription = '1'") &&
+  profile.includes("tariffs.dataset.dzComplianceLink = 'seller-tariffs'") &&
+  profile.includes('panel.appendChild(subscriptionCard());') &&
+  !hRuntime.includes('function moveSubscription('),
+  'subscription must remain one source-owned canonical tariff entry'
+);
 const subscriptionIndex = profile.indexOf('panel.appendChild(subscriptionCard());');
 const settingsIndex = profile.indexOf('panel.appendChild(settingsCard());');
 assert(subscriptionIndex >= 0 && settingsIndex >= 0 && subscriptionIndex < settingsIndex && !hRuntime.includes('function moveSubscription('), 'subscription order must be source-owned');
 assert(profileCss.includes('--sw-radius-group: 20px') && profileCss.includes('--sw-radius-card: 24px') && productsCss.includes('--sw-radius-control: 16px') && hCss.includes('var(--sw-radius-card, 24px)'), 'radius hierarchy must be consolidated');
 assert(hCss.includes('color: var(--s2h-blue) !important'), 'analytics values must remain blue');
 assert(!polish.includes('MutationObserver') && !polish.includes('setInterval') && polish.includes("document.addEventListener('nevo:seller-product-editor-open'"), 'polish runtime must be event-driven');
-assert(composition.includes('seller-workspace-products.js?v=16.2I.1') && composition.includes('seller-workspace-profile.js?v=16.2I.1') && composition.includes('seller-workspace-polish.js?v=16.2I.1') && composition.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must preserve Stage 16.2I.1 consolidation');
+assert(composition.includes('seller-workspace-products.js?v=16.2I.1') && composition.includes('seller-workspace-profile.js?v=16.2J.0') && composition.includes('seller-workspace-polish.js?v=16.2I.1') && composition.includes('stage16-2g-telegram-ui.js?v=16.2I.1') && marketplace.includes('config.js?v=16.2I.1') && marketplace.includes('api-client.js?v=16.2I.1'), 'cache boundary must preserve Stage 16.2I.1 consolidation');
 assert(!/\bcreateClient\s*\(/.test(products) && !/\bsupabase\s*\.\s*from\s*\(/i.test(products) && !/\bcreateClient\s*\(/.test(profile), 'no browser Supabase authority');
 
 // Stage 16.2I.2 — one canonical soft-graphite dark hierarchy across buyer/seller surfaces.
@@ -43,7 +50,13 @@ assert(referenceCss.includes('--nevo-system-bg: #242426;') && referenceCss.inclu
 assert(referenceCss.includes('--nevo-system-text-2: #b0b0b6;') && referenceCss.includes('--nevo-system-tabbar: rgba(48,48,52,.985);'), 'dark secondary text and tabbar must follow the new hierarchy');
 assert(!referenceCss.includes('--nevo-system-bg: #18181a;') && !referenceCss.includes('background: #1c1c1e !important;'), 'near-black canonical page backgrounds must not return');
 assert(referenceCss.includes('html[data-nevo-theme="dark"] #bottomNav.nevo-ref-tabbar{background:rgba(48,48,52,.985)!important}'), 'dark tabbar must not keep the old near-black surface');
-assert(referenceCss.includes('background: #303034 !important;\n    color: #f5f5f7 !important;\n    border-color: rgba(118,118,128,.48) !important;'), 'appearance sheet must use the canonical graphite surface');
+assert(
+  referenceCss.includes('body.nevo-native-app.theme-dark-premium #themeAppearanceOverlay .theme-appearance-sheet') &&
+  referenceCss.includes('background: #303034 !important;') &&
+  referenceCss.includes('color: #f5f5f7 !important;') &&
+  referenceCss.includes('border-color: rgba(118,118,128,.48) !important;'),
+  'appearance sheet must use the canonical graphite surface'
+);
 
 // Seller profile logo row stays one flat Telegram settings row inside the existing Stage 16.2H owner.
 assert(hCss.includes('/* Logo is one flat Telegram settings row, not a nested rounded card. */'), 'logo row ownership marker missing');
