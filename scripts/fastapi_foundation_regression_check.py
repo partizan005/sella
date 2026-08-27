@@ -7,7 +7,6 @@ import json
 import re
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "requirements.txt"
 RUNTIME = ROOT / "bot/runtime_entrypoint.py"
@@ -21,6 +20,9 @@ FASTAPI_POLICY = ROOT / "bot/fastapi_http_policy.py"
 FASTAPI_SECURITY = ROOT / "bot/fastapi_security.py"
 FASTAPI_OBSERVABILITY = ROOT / "bot/fastapi_observability.py"
 FASTAPI_WORKERS = ROOT / "bot/fastapi_workers.py"
+FASTAPI_RATE_LIMIT = ROOT / "bot/fastapi_rate_limit.py"
+FASTAPI_SAFE_READS = ROOT / "bot/fastapi_safe_reads.py"
+FASTAPI_READ_SERVICE = ROOT / "bot/fastapi_read_service.py"
 SELLER_WEBHOOK_CORE = ROOT / "bot/dz_seller_webhook_core.py"
 FASTAPI_SELLER_WEBHOOK = ROOT / "bot/fastapi_dz_seller_webhook.py"
 PLATEGA_CALLBACK_CORE = ROOT / "bot/platega_callback_core.py"
@@ -51,6 +53,9 @@ fastapi_policy = text(FASTAPI_POLICY)
 fastapi_security = text(FASTAPI_SECURITY)
 fastapi_observability = text(FASTAPI_OBSERVABILITY)
 fastapi_workers = text(FASTAPI_WORKERS)
+fastapi_rate_limit = text(FASTAPI_RATE_LIMIT)
+fastapi_safe_reads = text(FASTAPI_SAFE_READS)
+fastapi_read_service = text(FASTAPI_READ_SERVICE)
 seller_webhook_core = text(SELLER_WEBHOOK_CORE)
 fastapi_seller_webhook = text(FASTAPI_SELLER_WEBHOOK)
 platega_callback_core = text(PLATEGA_CALLBACK_CORE)
@@ -59,19 +64,11 @@ platega_reconciliation = text(PLATEGA_RECONCILIATION)
 surface = json.loads(text(SURFACE))
 status = json.loads(text(STATUS))
 
-
 require("fastapi==0.141.0" in requirements, "audited FastAPI pin changed")
 require("uvicorn==0.52.0" in requirements, "audited Uvicorn pin changed")
 
-# Production remains on the proven aiohttp entrypoint until full parity.
-require(
-    '"api": BASE_DIR / "api_server.py"' in runtime,
-    "production API switched before parity gate",
-)
-require(
-    '"bot": BASE_DIR / "bot_service.py"' in runtime,
-    "polling bot runtime contract changed",
-)
+require('"api": BASE_DIR / "api_server.py"' in runtime, "production API switched before parity gate")
+require('"bot": BASE_DIR / "bot_service.py"' in runtime, "polling bot runtime contract changed")
 
 canonical = set(surface.get("canonical_operations") or [])
 native = set(status.get("native_operations") or [])
@@ -79,26 +76,21 @@ expected_native = {
     "GET /health/live",
     "GET /health",
     "GET /health/ready",
+    "GET /public-catalog",
+    "GET /public/home",
+    "POST /session-context",
+    "POST /verify-seller",
+    "POST /seller-products",
     "POST /payments/platega/callback",
     "POST /telegram/dz-seller/webhook",
 }
 require(len(canonical) == 45, "canonical route inventory drifted")
-require(
-    (surface.get("counts") or {}).get("canonical_operations_total") == 45,
-    "canonical route target drifted",
-)
-require(
-    len(surface.get("middleware_tombstones") or []) == 3,
-    "legacy tombstone inventory drifted",
-)
+require((surface.get("counts") or {}).get("canonical_operations_total") == 45, "canonical route target drifted")
+require(len(surface.get("middleware_tombstones") or []) == 3, "legacy tombstone inventory drifted")
 require(native <= canonical, f"non-canonical native operations declared: {sorted(native - canonical)}")
-require(native == expected_native, "F3.4 native operation set drifted")
-require(
-    status.get("production_authority") is False,
-    "migration marked production-authoritative too early",
-)
+require(native == expected_native, "F4.1 native operation set drifted")
+require(status.get("production_authority") is False, "migration marked production-authoritative too early")
 
-# No new FastAPI/core module may drag aiohttp back into the ASGI runtime.
 for source_name, source in (
     ("fastapi_server.py", foundation),
     ("fastapi_runtime_config.py", fastapi_config),
@@ -106,115 +98,52 @@ for source_name, source in (
     ("fastapi_security.py", fastapi_security),
     ("fastapi_observability.py", fastapi_observability),
     ("fastapi_workers.py", fastapi_workers),
+    ("fastapi_rate_limit.py", fastapi_rate_limit),
+    ("fastapi_safe_reads.py", fastapi_safe_reads),
+    ("fastapi_read_service.py", fastapi_read_service),
     ("fastapi_dz_seller_webhook.py", fastapi_seller_webhook),
     ("fastapi_platega_webhook.py", fastapi_platega_webhook),
     ("dz_seller_webhook_core.py", seller_webhook_core),
     ("platega_callback_core.py", platega_callback_core),
 ):
-    require(
-        "from aiohttp" not in source and "import aiohttp" not in source,
-        f"{source_name} imported aiohttp",
-    )
+    require("from aiohttp" not in source and "import aiohttp" not in source, f"{source_name} imported aiohttp")
+    if source_name in {"fastapi_server.py", "fastapi_rate_limit.py", "fastapi_safe_reads.py", "fastapi_read_service.py"}:
+        require("import api" not in source and "from api" not in source, f"{source_name} imported legacy api.py")
 
 require("FastAPI(" in foundation, "FastAPI application factory missing")
 for path in ("/health/live", "/health", "/health/ready"):
     require(f'"{path}"' in foundation, f"canonical FastAPI route missing: {path}")
-require(
-    "register_fastapi_dz_seller_webhook" in foundation
-    and "register_fastapi_platega_webhook" in foundation,
-    "FastAPI webhook adapters are not mounted",
-)
-require(
-    "external_lifecycle_enabled: bool = False" in foundation,
-    "external side-effect gate is not fail-closed by default",
-)
-require(
-    "runtime_lifecycle_enabled: bool = False" in foundation,
-    "housekeeping side-effect gate is not fail-closed by default",
-)
-require(
-    "PRODUCTION_AUTHORITY = False" in foundation
-    and '"production_authority": PRODUCTION_AUTHORITY' in foundation,
-    "migration lost non-authoritative guard",
-)
-require(
-    'MIGRATION_PHASE = "webhook-lifecycle-foundation"' in foundation
-    and 'FASTAPI_FOUNDATION_VERSION = "FAPI.3.4"' in foundation
-    and "NATIVE_ROUTE_COUNT = 5" in foundation,
-    "F3.4 runtime markers drifted",
-)
+require("register_fastapi_safe_reads" in foundation, "F4.1 safe-read registrar not mounted")
+for path in ("/public-catalog", "/public/home", "/session-context", "/verify-seller", "/seller-products"):
+    require(f'"{path}"' in fastapi_safe_reads, f"F4.1 native safe read missing: {path}")
+require("register_fastapi_dz_seller_webhook" in foundation and "register_fastapi_platega_webhook" in foundation, "FastAPI webhook adapters are not mounted")
+require("external_lifecycle_enabled: bool = False" in foundation, "external side-effect gate is not fail-closed by default")
+require("runtime_lifecycle_enabled: bool = False" in foundation, "housekeeping side-effect gate is not fail-closed by default")
+require("PRODUCTION_AUTHORITY = False" in foundation and '"production_authority": PRODUCTION_AUTHORITY' in foundation, "migration lost non-authoritative guard")
+require('MIGRATION_PHASE = "safe-read-surface"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.4.1"' in foundation and "NATIVE_ROUTE_COUNT = 10" in foundation, "F4.1 runtime markers drifted")
 
-# Guard exact high-value policy parity while old and new runtimes coexist.
 legacy_version = re.search(r'^API_VERSION = "([^"]+)"', legacy_api, re.MULTILINE)
 new_version = re.search(r'^API_VERSION = "([^"]+)"', fastapi_config, re.MULTILINE)
-require(
-    legacy_version is not None
-    and new_version is not None
-    and legacy_version.group(1) == new_version.group(1),
-    "API version drifted between aiohttp and FastAPI",
-)
-require(
-    "MAX_PRODUCT_VARIANTS = 200" in legacy_api
-    and "MAX_PRODUCT_VARIANTS = 200" in fastapi_config,
-    "product variant limit parity drifted",
-)
-require(
-    "DEFAULT_REQUEST_BODY_MAX_BYTES = 256 * 1024" in legacy_api
-    and "DEFAULT_REQUEST_BODY_MAX_BYTES = 256 * 1024" in fastapi_policy,
-    "generic request body cap parity drifted",
-)
-require(
-    '"https://sella-chi.vercel.app"' in legacy_api
-    and 'DEFAULT_ORIGIN = "https://sella-chi.vercel.app"' in fastapi_policy,
-    "canonical frontend CORS origin drifted",
-)
-for path in (
-    "/subscription-invoice",
-    "/subscription-status",
-    "/subscription-renewal",
-):
+require(legacy_version is not None and new_version is not None and legacy_version.group(1) == new_version.group(1), "API version drifted between aiohttp and FastAPI")
+require("MAX_PRODUCT_VARIANTS = 200" in legacy_api and "MAX_PRODUCT_VARIANTS = 200" in fastapi_config, "product variant limit parity drifted")
+require("DEFAULT_REQUEST_BODY_MAX_BYTES = 256 * 1024" in legacy_api and "DEFAULT_REQUEST_BODY_MAX_BYTES = 256 * 1024" in fastapi_policy, "generic request body cap parity drifted")
+require('"https://sella-chi.vercel.app"' in legacy_api and 'DEFAULT_ORIGIN = "https://sella-chi.vercel.app"' in fastapi_policy, "canonical frontend CORS origin drifted")
+for path in ("/subscription-invoice", "/subscription-status", "/subscription-renewal"):
     require(path in legacy_server and path in fastapi_policy, f"tombstone missing: {path}")
 for path in ("/public-catalog", "/public/home"):
-    require(
-        path in legacy_server and path in fastapi_policy,
-        f"Telegram-only public gate missing: {path}",
-    )
+    require(path in legacy_server and path in fastapi_policy, f"Telegram-only public gate missing: {path}")
 
-require(
-    "hmac.compare_digest" in fastapi_security,
-    "FastAPI Telegram signature comparison must be constant-time",
-)
-require(
-    'INIT_DATA_MAX_AGE_SECONDS = 86400' in fastapi_security,
-    "Telegram initData replay window drifted",
-)
-require(
-    "secrets.compare_digest" in fastapi_seller_webhook,
-    "DZ Seller webhook secret comparison must be constant-time",
-)
+require("hmac.compare_digest" in fastapi_security, "FastAPI Telegram signature comparison must be constant-time")
+require('INIT_DATA_MAX_AGE_SECONDS = 86400' in fastapi_security, "Telegram initData replay window drifted")
+require("secrets.compare_digest" in fastapi_seller_webhook, "DZ Seller webhook secret comparison must be constant-time")
 
 readiness = text(ROOT / "bot/readiness.py")
 fastapi_readiness = text(ROOT / "bot/fastapi_readiness.py")
-require(
-    "asyncio.to_thread(self._database_query)" in readiness,
-    "readiness database probe lost thread offload",
-)
-require(
-    'DATABASE_CHECK_TABLE = "nevo_runtime_leases"' in readiness,
-    "readiness database authority drifted",
-)
-require(
-    "create_server_supabase_client" in fastapi_readiness,
-    "FastAPI readiness server Supabase factory missing",
-)
+require("asyncio.to_thread(self._database_query)" in readiness, "readiness database probe lost thread offload")
+require('DATABASE_CHECK_TABLE = "nevo_runtime_leases"' in readiness, "readiness database authority drifted")
+require("create_server_supabase_client" in fastapi_readiness, "FastAPI readiness server Supabase factory missing")
 
-# F3.3 observability guarantees remain mandatory.
-require(
-    "StarletteIntegration" in fastapi_observability
-    and "FastApiIntegration" in fastapi_observability
-    and "AsyncioIntegration" in fastapi_observability,
-    "FastAPI Sentry integration set drifted",
-)
+require("StarletteIntegration" in fastapi_observability and "FastApiIntegration" in fastapi_observability and "AsyncioIntegration" in fastapi_observability, "FastAPI Sentry integration set drifted")
 for privacy_guard in (
     "send_default_pii=False",
     'max_request_body_size="never"',
@@ -225,81 +154,34 @@ for privacy_guard in (
     "before_send=_core._before_send",
     "before_send_transaction=_core._before_send_transaction",
 ):
-    require(
-        privacy_guard in fastapi_observability,
-        f"Sentry privacy guard missing: {privacy_guard}",
-    )
-require(
-    "bind_request_context" in fastapi_policy
-    and "reset_request_context" in fastapi_policy,
-    "FastAPI request-id context inheritance missing",
-)
+    require(privacy_guard in fastapi_observability, f"Sentry privacy guard missing: {privacy_guard}")
+require("bind_request_context" in fastapi_policy and "reset_request_context" in fastapi_policy, "FastAPI request-id context inheritance missing")
 
-# Housekeeping RPCs retain PostgreSQL authority and blocking SDK work stays off
-# the ASGI event loop.
-for rpc_name in (
-    "nevo_release_expired_reservations",
-    "nevo_cleanup_rate_limits",
-    "nevo_cleanup_online_users",
-):
+for rpc_name in ("nevo_release_expired_reservations", "nevo_cleanup_rate_limits", "nevo_cleanup_online_users"):
     require(rpc_name in fastapi_workers, f"FastAPI worker RPC missing: {rpc_name}")
-require(
-    fastapi_workers.count("asyncio.to_thread") >= 3,
-    "FastAPI worker blocking I/O offload drifted",
-)
-require(
-    "FastAPIBackgroundWorkers" in foundation,
-    "FastAPI worker lifecycle missing",
-)
+require(fastapi_workers.count("asyncio.to_thread") >= 3, "FastAPI worker blocking I/O offload drifted")
+require("FastAPIBackgroundWorkers" in foundation, "FastAPI worker lifecycle missing")
 
-# Seller payment middleware authority is shared. Both transports may differ,
-# but the checkout installer order and bot runtime are defined only in the core.
-require(
-    "install_seller_runtime" in legacy_seller_webhook
-    and "install_seller_runtime" in fastapi_seller_webhook,
-    "seller transports do not share the runtime/payment installer",
-)
-for installer in (
-    "install_payment_checkout",
-    "install_payment_selector",
-    "install_stars_checkout",
-):
+require("install_seller_runtime" in legacy_seller_webhook and "install_seller_runtime" in fastapi_seller_webhook, "seller transports do not share the runtime/payment installer")
+for installer in ("install_payment_checkout", "install_payment_selector", "install_stars_checkout"):
     require(installer in seller_webhook_core, f"seller core missing {installer}")
-require(
-    seller_webhook_core.index("install_payment_checkout")
-    < seller_webhook_core.index("install_payment_selector")
-    < seller_webhook_core.index("install_stars_checkout"),
-    "seller payment installer order drifted",
-)
-require(
-    "feed_raw_update" in fastapi_seller_webhook
-    and "emit_startup" in fastapi_seller_webhook
-    and "emit_shutdown" in fastapi_seller_webhook,
-    "aiogram FastAPI lifecycle/dispatch parity missing",
-)
+require(seller_webhook_core.index("install_payment_checkout") < seller_webhook_core.index("install_payment_selector") < seller_webhook_core.index("install_stars_checkout"), "seller payment installer order drifted")
+require("feed_raw_update" in fastapi_seller_webhook and "emit_startup" in fastapi_seller_webhook and "emit_shutdown" in fastapi_seller_webhook, "aiogram FastAPI lifecycle/dispatch parity missing")
 
-# Platega financial authority is one service shared by both HTTP transports.
-require(
-    "process_platega_callback" in legacy_platega_webhook
-    and "process_platega_callback" in fastapi_platega_webhook,
-    "Platega transports do not share callback authority",
-)
-for guard in (
-    "PlategaConfig.from_env",
-    "PlategaClient(config)",
-    "get_transaction(transaction_id)",
-    "dz_finalize_platega_transaction",
-    "asyncio.to_thread",
-):
+require("process_platega_callback" in legacy_platega_webhook and "process_platega_callback" in fastapi_platega_webhook, "Platega transports do not share callback authority")
+for guard in ("PlategaConfig.from_env", "PlategaClient(config)", "get_transaction(transaction_id)", "dz_finalize_platega_transaction", "asyncio.to_thread"):
     require(guard in platega_callback_core, f"Platega callback guard missing: {guard}")
-require(
-    "run_platega_reconciliation_loop" in foundation
-    and "if external_lifecycle_enabled:" in foundation,
-    "Platega reconciliation is not lifecycle-gated",
-)
-require(
-    "asyncio.to_thread" in platega_reconciliation,
-    "Platega reconciliation lost blocking-I/O offload",
-)
+require("run_platega_reconciliation_loop" in foundation and "if external_lifecycle_enabled:" in foundation, "Platega reconciliation is not lifecycle-gated")
+require("asyncio.to_thread" in platega_reconciliation, "Platega reconciliation lost blocking-I/O offload")
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=5/45 webhooks=ready side-effects=gated")
+require("nevo_consume_rate_limit" in fastapi_rate_limit, "distributed rate-limit RPC missing")
+require("asyncio.to_thread" in fastapi_rate_limit, "distributed rate-limit RPC is blocking ASGI")
+require("client_factory()" in fastapi_rate_limit, "rate-limit client is not created inside sync worker path")
+require("asyncio.to_thread" in fastapi_safe_reads and "run_with_client_sync" in fastapi_safe_reads, "safe-read Supabase calls are not consistently offloaded")
+require("client = injected_client if injected_client is not None else client_factory()" in fastapi_read_service, "safe-read client factory escaped worker-thread service")
+require("normalize_optional_seller_id_hint" in fastapi_read_service and "isinstance(value, bool)" in fastapi_read_service, "seller-id strict type guard missing")
+require("telegram_id == ADMIN_CHAT_ID" in fastapi_read_service and 'str(seller.get("telegram_id") or "") == telegram_id' in fastapi_read_service, "seller ownership authority drifted")
+require("PUBLIC_SELLER_KEYS" in fastapi_read_service and 'extra.get("is_published") is not False' in fastapi_read_service, "public catalog sanitization/publish gate drifted")
+require("HOME_BANNER_LIMIT = 3" in fastapi_read_service and 'complete = len(banners) == HOME_BANNER_LIMIT' in fastapi_read_service, "Home 3-slot fallback contract drifted")
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=10/45 safe_reads=ready side-effects=gated")

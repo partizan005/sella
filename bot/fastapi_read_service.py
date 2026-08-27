@@ -1,0 +1,329 @@
+"""Framework-neutral read service for the DZ FastAPI migration.
+
+This module owns seller resolution, public catalog sanitization, Home banner
+selection and exact SKU reads. It accepts an already-created server Supabase
+client and contains no FastAPI/aiohttp transport code.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Callable
+
+
+ADMIN_CHAT_ID = "8730894327"
+CONTROL_PLANE_VERSION = "16.1.0"
+HOME_BANNER_LIMIT = 3
+PUBLIC_PRODUCT_FIELDS = (
+    "id,created_at,name,price,previous_price,description,category,subcategory,"
+    "icon,sizes,colors,specs,photo,photos,brand,stock,stock_status,size_stock,"
+    "extra_fields,is_halal,video_url,seller_id,seller_telegram_id,"
+    "seller_username,article"
+)
+PUBLIC_SELLER_FIELDS = (
+    "id,shop_name,slug,description,logo,instagram,delivery_info,return_policy,"
+    "active,status,plan_expires_at,pickup_city,pickup_address,rating,"
+    "rating_avg,reviews_count"
+)
+PUBLIC_SELLER_KEYS = frozenset({
+    "id", "shop_name", "slug", "description", "logo", "instagram",
+    "delivery_info", "return_policy", "active", "status", "plan_expires_at",
+    "pickup_city", "pickup_address", "rating", "rating_avg", "reviews_count",
+})
+VARIANT_FIELDS = "id,product_id,size,color,stock,is_unassigned,stock_pool_id"
+
+
+def run_with_client_sync(
+    operation: Callable[..., Any],
+    injected_client: Any | None,
+    client_factory: Callable[[], Any],
+    *args,
+):
+    """Create/use the synchronous SDK client inside the worker-thread call."""
+    client = injected_client if injected_client is not None else client_factory()
+    return operation(client, *args)
+
+
+def normalize_optional_seller_id_hint(value):
+    if value is None:
+        return None, None
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        return None, "Invalid seller_id"
+    normalized = str(value).strip()
+    return normalized or None, None
+
+
+def _seller_priority(seller: dict[str, Any]):
+    status = str(seller.get("status") or "").strip().lower()
+    active = seller.get("active") is True
+    status_rank = {
+        "active": 4,
+        "pending": 3,
+        "rejected": 1,
+        "blocked": 0,
+    }.get(status, 2 if active else 1)
+    completeness = sum(
+        1
+        for key in ("shop_name", "slug", "phone", "description")
+        if str(seller.get(key) or "").strip()
+    )
+    return (
+        status_rank,
+        1 if active else 0,
+        completeness,
+        str(seller.get("created_at") or ""),
+        str(seller.get("id") or ""),
+    )
+
+
+def _pick_canonical_seller(rows):
+    candidates = [row for row in (rows or []) if isinstance(row, dict)]
+    return max(candidates, key=_seller_priority) if candidates else None
+
+
+def resolve_seller_for_user_sync(client, telegram_id, requested_seller_id=None):
+    telegram_id = str(telegram_id or "").strip()
+    requested_seller_id = str(requested_seller_id or "").strip()
+    if requested_seller_id:
+        result = (
+            client.table("sellers")
+            .select("*")
+            .eq("id", requested_seller_id)
+            .limit(1)
+            .execute()
+        )
+        seller = result.data[0] if result.data else None
+        if seller and (
+            telegram_id == ADMIN_CHAT_ID
+            or str(seller.get("telegram_id") or "") == telegram_id
+        ):
+            return seller, 1
+        return None, 0
+
+    result = (
+        client.table("sellers")
+        .select("*")
+        .eq("telegram_id", telegram_id)
+        .execute()
+    )
+    rows = result.data or []
+    return _pick_canonical_seller(rows), len(rows)
+
+
+def _public_seller_payload(row):
+    if not isinstance(row, dict):
+        return None
+    return {key: row.get(key) for key in PUBLIC_SELLER_KEYS}
+
+
+def _public_seller_is_available(row) -> bool:
+    return (
+        isinstance(row, dict)
+        and row.get("active") is True
+        and str(row.get("status") or "").strip().lower() == "active"
+    )
+
+
+def _public_product_is_published(row) -> bool:
+    if not isinstance(row, dict):
+        return False
+    extra = row.get("extra_fields")
+    if not isinstance(extra, dict):
+        extra = {}
+    return extra.get("is_published") is not False
+
+
+def _fetch_product_variant_rows_sync(
+    client,
+    *,
+    product_ids=None,
+    seller_id=None,
+    include_unassigned=False,
+    max_rows=50_000,
+):
+    normalized_ids = [str(value) for value in (product_ids or []) if str(value)]
+    rows = []
+    page_size = 1000
+    offset = 0
+    while True:
+        source_name = "product_variants" if include_unassigned else "product_variant_catalog"
+        query = client.table(source_name).select(VARIANT_FIELDS)
+        if normalized_ids:
+            query = query.in_("product_id", normalized_ids)
+        if seller_id not in (None, ""):
+            query = query.eq("seller_id", str(seller_id))
+        if not include_unassigned:
+            query = query.eq("is_unassigned", False)
+        response = (
+            query.order("product_id")
+            .order("id")
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        page = response.data or []
+        rows.extend(page)
+        if len(rows) > max_rows:
+            raise RuntimeError("Too many product variant rows")
+        if len(page) < page_size:
+            break
+        offset += page_size
+    return rows
+
+
+def _parse_utc_datetime(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _public_banner_payload(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row.get("id") or ""),
+        "kicker": str(row.get("kicker") or ""),
+        "title": str(row.get("title") or ""),
+        "subtitle": str(row.get("subtitle") or ""),
+        "image_url": str(row.get("image_url") or ""),
+        "cta_label": str(row.get("cta_label") or "Смотреть"),
+        "target_type": str(row.get("target_type") or "none"),
+        "target_value": row.get("target_value"),
+        "position": int(row.get("position") or 0),
+    }
+
+
+def public_catalog_sync(client, shop_slug: str):
+    selected_shop = None
+    selected_seller_id = None
+    if shop_slug:
+        shop_response = (
+            client.table("sellers")
+            .select(PUBLIC_SELLER_FIELDS)
+            .eq("slug", shop_slug)
+            .eq("active", True)
+            .eq("status", "active")
+            .limit(1)
+            .execute()
+        )
+        if not shop_response.data or not _public_seller_is_available(shop_response.data[0]):
+            return {"products": [], "variants": [], "shop": None}
+        selected_shop = _public_seller_payload(shop_response.data[0])
+        selected_seller_id = str(shop_response.data[0].get("id") or "")
+
+    products_query = client.table("products").select(PUBLIC_PRODUCT_FIELDS)
+    if selected_seller_id:
+        products_query = products_query.eq("seller_id", selected_seller_id)
+    products_response = products_query.order("created_at", desc=True).execute()
+    products = [
+        row for row in (products_response.data or [])
+        if _public_product_is_published(row)
+    ]
+
+    seller_ids = sorted({
+        str(row.get("seller_id") or "").strip()
+        for row in products
+        if str(row.get("seller_id") or "").strip()
+    })
+    sellers_by_id = {}
+    if seller_ids:
+        sellers_response = (
+            client.table("sellers")
+            .select(PUBLIC_SELLER_FIELDS)
+            .in_("id", seller_ids)
+            .eq("active", True)
+            .eq("status", "active")
+            .execute()
+        )
+        sellers_by_id = {
+            str(row.get("id")): _public_seller_payload(row)
+            for row in (sellers_response.data or [])
+            if _public_seller_is_available(row) and row.get("id") is not None
+        }
+
+    products = [p for p in products if str(p.get("seller_id")) in sellers_by_id]
+    for product in products:
+        product["sellers"] = sellers_by_id.get(str(product.get("seller_id")))
+    product_ids = [
+        str(row.get("id")) for row in products if row.get("id") is not None
+    ]
+    variants = (
+        _fetch_product_variant_rows_sync(
+            client, product_ids=product_ids, include_unassigned=False
+        )
+        if product_ids else []
+    )
+    return {"products": products, "variants": variants, "shop": selected_shop}
+
+
+def public_home_sync(client):
+    now = datetime.now(timezone.utc)
+    response = (
+        client.table("home_banners")
+        .select(
+            "id,kicker,title,subtitle,image_url,cta_label,target_type,"
+            "target_value,position,is_active,starts_at,ends_at,archived_at"
+        )
+        .eq("is_active", True)
+        .is_("archived_at", "null")
+        .order("position")
+        .order("created_at")
+        .limit(HOME_BANNER_LIMIT)
+        .execute()
+    )
+    rows = []
+    for row in response.data or []:
+        starts_at = _parse_utc_datetime(row.get("starts_at"))
+        ends_at = _parse_utc_datetime(row.get("ends_at"))
+        if starts_at and starts_at > now:
+            continue
+        if ends_at and ends_at <= now:
+            continue
+        rows.append(row)
+    banners = [_public_banner_payload(row) for row in rows[:HOME_BANNER_LIMIT]]
+    complete = len(banners) == HOME_BANNER_LIMIT
+    return {
+        "banners": banners if complete else [],
+        "complete": complete,
+        "fallback_required": not complete,
+    }
+
+
+def session_context_sync(client, telegram_id):
+    return resolve_seller_for_user_sync(client, telegram_id)
+
+
+def verify_seller_sync(client, telegram_id, requested_seller_id):
+    return resolve_seller_for_user_sync(client, telegram_id, requested_seller_id)
+
+
+def seller_products_sync(client, telegram_id, requested_seller_id):
+    # Re-check ownership after the rate-limit decision so a concurrent ownership
+    # change cannot turn a previously authorized routing hint into a data leak.
+    seller, _ = resolve_seller_for_user_sync(client, telegram_id, requested_seller_id)
+    if not seller:
+        return None, [], []
+    seller_id = seller["id"]
+    products_response = (
+        client.table("products")
+        .select("*")
+        .eq("seller_id", seller_id)
+        .order("created_at", desc=True)
+        .execute()
+    )
+    products = [
+        row for row in (products_response.data or []) if isinstance(row, dict)
+    ]
+    product_ids = [
+        str(row.get("id")) for row in products if row.get("id") is not None
+    ]
+    variants = (
+        _fetch_product_variant_rows_sync(
+            client, product_ids=product_ids, include_unassigned=True
+        )
+        if product_ids else []
+    )
+    return seller, products, variants

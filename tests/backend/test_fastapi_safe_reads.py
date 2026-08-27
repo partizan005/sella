@@ -1,0 +1,260 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from bot.fastapi_rate_limit import RateLimitDecision
+from bot.fastapi_safe_reads import register_fastapi_safe_reads
+
+
+@dataclass
+class _Result:
+    data: object
+
+
+class _Query:
+    def __init__(self, owner, name, rows):
+        self.owner = owner
+        self.name = name
+        self.rows = [dict(row) for row in rows]
+        self._limit = None
+        self._range = None
+
+    def select(self, *args, **kwargs):
+        return self
+
+    def eq(self, key, value):
+        self.rows = [row for row in self.rows if str(row.get(key)) == str(value)]
+        return self
+
+    def in_(self, key, values):
+        values = {str(value) for value in values}
+        self.rows = [row for row in self.rows if str(row.get(key)) in values]
+        return self
+
+    def is_(self, key, value):
+        if value == "null":
+            self.rows = [row for row in self.rows if row.get(key) is None]
+        return self
+
+    def order(self, key, desc=False):
+        self.rows.sort(key=lambda row: str(row.get(key) or ""), reverse=bool(desc))
+        return self
+
+    def limit(self, count):
+        self._limit = int(count)
+        return self
+
+    def range(self, start, end):
+        self._range = (int(start), int(end))
+        return self
+
+    def execute(self):
+        self.owner.reads.append(self.name)
+        rows = self.rows
+        if self._range is not None:
+            start, end = self._range
+            rows = rows[start : end + 1]
+        if self._limit is not None:
+            rows = rows[: self._limit]
+        return _Result(rows)
+
+
+class _Supabase:
+    def __init__(self):
+        self.reads = []
+        self.tables = {
+            "sellers": [
+                {
+                    "id": 77,
+                    "telegram_id": "111",
+                    "shop_name": "DZ Owner",
+                    "slug": "dz-owner",
+                    "description": "public",
+                    "active": True,
+                    "status": "active",
+                    "private_note": "must-not-leak",
+                    "created_at": "2026-01-01T00:00:00+00:00",
+                },
+                {
+                    "id": 88,
+                    "telegram_id": "222",
+                    "shop_name": "Hidden Shop",
+                    "slug": "hidden-shop",
+                    "active": False,
+                    "status": "blocked",
+                    "created_at": "2026-01-02T00:00:00+00:00",
+                },
+            ],
+            "products": [
+                {
+                    "id": 1,
+                    "name": "Published",
+                    "seller_id": 77,
+                    "created_at": "2026-01-03T00:00:00+00:00",
+                    "extra_fields": {"is_published": True},
+                },
+                {
+                    "id": 2,
+                    "name": "Draft",
+                    "seller_id": 77,
+                    "created_at": "2026-01-04T00:00:00+00:00",
+                    "extra_fields": {"is_published": False},
+                },
+                {
+                    "id": 3,
+                    "name": "Blocked seller product",
+                    "seller_id": 88,
+                    "created_at": "2026-01-05T00:00:00+00:00",
+                    "extra_fields": {},
+                },
+            ],
+            "product_variant_catalog": [
+                {
+                    "id": 101,
+                    "product_id": 1,
+                    "size": "M",
+                    "color": "Black",
+                    "stock": 4,
+                    "is_unassigned": False,
+                    "stock_pool_id": None,
+                }
+            ],
+            "product_variants": [
+                {
+                    "id": 101,
+                    "product_id": 1,
+                    "seller_id": 77,
+                    "size": "M",
+                    "color": "Black",
+                    "stock": 4,
+                    "is_unassigned": False,
+                    "stock_pool_id": None,
+                },
+                {
+                    "id": 102,
+                    "product_id": 2,
+                    "seller_id": 77,
+                    "size": None,
+                    "color": None,
+                    "stock": 0,
+                    "is_unassigned": True,
+                    "stock_pool_id": "legacy",
+                },
+            ],
+            "home_banners": [
+                {
+                    "id": index,
+                    "kicker": "DZ",
+                    "title": f"Hero {index}",
+                    "subtitle": "",
+                    "image_url": f"https://cdn/{index}.jpg",
+                    "cta_label": "Смотреть",
+                    "target_type": "none",
+                    "target_value": None,
+                    "position": index,
+                    "is_active": True,
+                    "starts_at": None,
+                    "ends_at": None,
+                    "archived_at": None,
+                    "created_at": f"2026-01-0{index}T00:00:00+00:00",
+                }
+                for index in (1, 2, 3)
+            ],
+        }
+
+    def table(self, name):
+        return _Query(self, name, self.tables.get(name, []))
+
+
+class _AllowAll:
+    async def check(self, *args, **kwargs):
+        return RateLimitDecision(False, 60)
+
+
+def _client():
+    supabase = _Supabase()
+    app = FastAPI()
+    register_fastapi_safe_reads(
+        app,
+        supabase_client=supabase,
+        rate_limiter=_AllowAll(),
+    )
+    return TestClient(app), supabase
+
+
+def test_public_catalog_filters_drafts_and_private_seller_fields():
+    client, _ = _client()
+    response = client.get("/public-catalog")
+    assert response.status_code == 200
+    payload = response.json()
+    assert [row["id"] for row in payload["products"]] == [1]
+    assert [row["id"] for row in payload["variants"]] == [101]
+    assert payload["shop"] is None
+    seller = payload["products"][0]["sellers"]
+    assert seller["shop_name"] == "DZ Owner"
+    assert "telegram_id" not in seller
+    assert "private_note" not in seller
+
+
+def test_public_home_requires_all_three_canonical_slots():
+    client, supabase = _client()
+    response = client.get("/public/home")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["complete"] is True
+    assert payload["fallback_required"] is False
+    assert len(payload["banners"]) == 3
+
+    supabase.tables["home_banners"] = supabase.tables["home_banners"][:2]
+    fallback = client.get("/public/home").json()
+    assert fallback["complete"] is False
+    assert fallback["fallback_required"] is True
+    assert fallback["banners"] == []
+
+
+def test_session_context_is_telegram_authoritative():
+    client, _ = _client()
+    response = client.post("/session-context", json={"init_data": "valid-owner"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["telegram_id"] == "111"
+    assert payload["is_superadmin"] is False
+    assert payload["seller"]["id"] == 77
+
+
+def test_verify_seller_rejects_foreign_and_invalid_hints():
+    client, _ = _client()
+    foreign = client.post(
+        "/verify-seller",
+        json={"init_data": "valid-owner", "seller_id": 88},
+    )
+    assert foreign.status_code == 404
+
+    invalid = client.post(
+        "/verify-seller",
+        json={"init_data": "valid-owner", "seller_id": 77.5},
+    )
+    assert invalid.status_code == 400
+    assert invalid.json()["code"] == "INVALID_SELLER_ID"
+
+
+def test_seller_products_returns_owned_products_and_exact_variants():
+    client, _ = _client()
+    response = client.post(
+        "/seller-products",
+        json={"init_data": "valid-owner", "seller_id": 77},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert {row["id"] for row in payload["products"]} == {1, 2}
+    assert {row["id"] for row in payload["variants"]} == {101, 102}
+
+
+def test_non_object_json_keeps_invalid_json_contract():
+    client, _ = _client()
+    response = client.post("/session-context", json=[None, None])
+    assert response.status_code == 400
+    assert response.json()["code"] == "INVALID_JSON"

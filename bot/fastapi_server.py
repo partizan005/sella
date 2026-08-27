@@ -15,7 +15,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-# Legacy framework-neutral modules still use sibling-style imports.
 BOT_DIR = Path(__file__).resolve().parent
 ROOT_DIR = BOT_DIR.parent
 for candidate in (str(ROOT_DIR), str(BOT_DIR)):
@@ -32,20 +31,20 @@ from bot.fastapi_observability import init_fastapi_observability
 from bot.fastapi_platega_webhook import register_fastapi_platega_webhook
 from bot.fastapi_readiness import configure_fastapi_readiness, health_ready
 from bot.fastapi_runtime_config import health_payload
+from bot.fastapi_safe_reads import register_fastapi_safe_reads
 from bot.fastapi_workers import FastAPIBackgroundWorkers
 from bot.observability import flush_observability, log_event
 from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.3.4"
+FASTAPI_FOUNDATION_VERSION = "FAPI.4.1"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 5
+NATIVE_ROUTE_COUNT = 10
 PRODUCTION_AUTHORITY = False
-MIGRATION_PHASE = "webhook-lifecycle-foundation"
+MIGRATION_PHASE = "safe-read-surface"
 
 
 def resolve_port() -> int:
-    """Resolve the HTTP port and fail closed for invalid Timeweb config."""
     raw = os.getenv("PORT", "8080").strip()
     try:
         port = int(raw)
@@ -72,11 +71,7 @@ def _build_lifespan(
 
         worker_manager: FastAPIBackgroundWorkers | None = None
         reconciliation_task: asyncio.Task[Any] | None = None
-        seller_controller = getattr(
-            app.state,
-            "dz_seller_webhook_controller",
-            None,
-        )
+        seller_controller = getattr(app.state, "dz_seller_webhook_controller", None)
 
         try:
             if runtime_lifecycle_enabled:
@@ -89,8 +84,6 @@ def _build_lifespan(
                 app.state.dz_background_workers = worker_manager
                 await worker_manager.start()
             else:
-                # Shadow FastAPI processes must never race the proven aiohttp
-                # housekeeping loops before the final production cutover.
                 app.state.dz_background_workers = None
 
             if external_lifecycle_enabled:
@@ -104,8 +97,6 @@ def _build_lifespan(
                 if seller_controller is not None:
                     await seller_controller.start()
 
-                # Callbacks stay primary. Reconciliation is defense in depth and
-                # itself re-reads Platega before any trusted finalizer is called.
                 reconciliation_task = asyncio.create_task(
                     run_platega_reconciliation_loop(external_supabase),
                     name="dz-fastapi-platega-reconciliation",
@@ -131,15 +122,11 @@ def _build_lifespan(
                     else "migration_safe"
                 ),
             )
-
             yield
         finally:
             if reconciliation_task is not None:
                 reconciliation_task.cancel()
-                await asyncio.gather(
-                    reconciliation_task,
-                    return_exceptions=True,
-                )
+                await asyncio.gather(reconciliation_task, return_exceptions=True)
                 app.state.dz_platega_reconciliation_task = None
 
             if seller_controller is not None:
@@ -167,12 +154,12 @@ def create_app(
     worker_config: dict[str, int] | None = None,
     seller_runtime_loader=None,
     initialize_observability: bool = True,
+    safe_read_rate_limiter=None,
+    safe_read_client_factory=None,
 ) -> FastAPI:
     """Build the isolated FastAPI application without importing legacy aiohttp."""
 
     if initialize_observability:
-        # Sentry framework integrations must be installed before FastAPI builds
-        # its routing/middleware stack.
         init_fastapi_observability()
 
     app = FastAPI(
@@ -201,6 +188,13 @@ def create_app(
         app,
         external_lifecycle_enabled=external_lifecycle_enabled,
     )
+    safe_read_kwargs: dict[str, Any] = {
+        "supabase_client": supabase_client,
+        "rate_limiter": safe_read_rate_limiter,
+    }
+    if safe_read_client_factory is not None:
+        safe_read_kwargs["client_factory"] = safe_read_client_factory
+    register_fastapi_safe_reads(app, **safe_read_kwargs)
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:
