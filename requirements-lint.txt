@@ -1,0 +1,2 @@
+# Development-only lint tooling. Never install from production manifests.
+ruff==0.16.4
