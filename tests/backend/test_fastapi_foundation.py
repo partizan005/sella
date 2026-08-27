@@ -125,9 +125,6 @@ def test_fastapi_public_routes_fail_closed_without_telegram_auth(monkeypatch):
         user={"id": 900000001},
         auth_date=1_800_000_000,
     )
-    # Freeze verifier time through the explicit unit-level check below; here the
-    # route remains unmigrated, so a valid but naturally stale fixture must not
-    # be accepted accidentally.
     telegram_id, error = parse_and_verify_init_data(
         signed,
         bot_token="123456:dz-fastapi-test-token",
@@ -156,15 +153,16 @@ def test_fastapi_migration_app_is_fail_closed_for_unmigrated_routes():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "core-runtime-foundation",
+        "migration_phase": "webhook-lifecycle-foundation",
         "production_authority": False,
         "canonical_route_target": 45,
-        "native_route_count": 3,
+        "native_route_count": 5,
         "runtime_lifecycle_enabled": False,
-        "foundation_version": "FAPI.3.3",
+        "external_lifecycle_enabled": False,
+        "foundation_version": "FAPI.3.4",
     }
     assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 3
+    assert NATIVE_ROUTE_COUNT == 5
     assert client.get("/send-order").status_code == 404
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
@@ -213,7 +211,9 @@ class _FakeReadinessSupabase:
         return _FakeReadinessQuery(fail=self.fail)
 
 
-def test_fastapi_readiness_reuses_proven_probe_when_seller_webhook_disabled(monkeypatch):
+def test_fastapi_readiness_reuses_proven_probe_when_seller_webhook_disabled(
+    monkeypatch,
+):
     monkeypatch.delenv("DZ_SELLER_WEBHOOK_ENABLED", raising=False)
     client = TestClient(
         create_app(supabase_client=_FakeReadinessSupabase())
@@ -234,7 +234,9 @@ def test_fastapi_readiness_reuses_proven_probe_when_seller_webhook_disabled(monk
     assert payload["request_id"] == response.headers["X-Request-ID"]
 
 
-def test_fastapi_readiness_fails_closed_until_enabled_seller_webhook_is_migrated(monkeypatch):
+def test_fastapi_readiness_fails_closed_while_external_lifecycle_is_gated(
+    monkeypatch,
+):
     monkeypatch.setenv("DZ_SELLER_WEBHOOK_ENABLED", "true")
     client = TestClient(
         create_app(supabase_client=_FakeReadinessSupabase())
@@ -247,7 +249,7 @@ def test_fastapi_readiness_fails_closed_until_enabled_seller_webhook_is_migrated
     assert payload["checks"]["database"]["ok"] is True
     assert payload["checks"]["seller_webhook"]["ok"] is False
     assert payload["checks"]["seller_webhook"]["status"] == "config_invalid"
-    assert payload["checks"]["seller_payments"]["status"] == "migration_not_mounted"
+    assert payload["checks"]["seller_payments"]["status"] == "migration_inactive"
 
 
 def test_fastapi_readiness_reports_database_failure(monkeypatch):

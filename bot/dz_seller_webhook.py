@@ -1,88 +1,41 @@
-"""DZ Seller webhook bridge for the existing API runtime.
+"""DZ Seller webhook bridge for the existing aiohttp API runtime.
 
-Stage P2.3.2 keeps DZ Seller on the already-running Docker DZ API App instead
-of requiring a third always-on Timeweb App. The Marketplace polling runtime
-remains isolated and unchanged.
-
-P3.6C keeps Telegram Stars as the canonical in-Telegram checkout and restores
-Platega as an optional external RUB checkout on the same provider-neutral
-subscription ledger. Both providers remain server-authoritative and isolated
-from browser/frontend credentials.
+During the FastAPI migration this module remains the production transport. The
+framework-neutral webhook configuration and seller payment middleware wiring
+live in ``dz_seller_webhook_core.py`` so aiohttp and FastAPI cannot drift on
+payment-provider installation order or readiness semantics.
 """
 
 from __future__ import annotations
 
 import asyncio
-import os
-import re
-import urllib.parse
 
 from aiohttp import web
 from aiogram import Bot
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
-from dz_seller_payment_checkout import (
-    PaymentCheckoutConfigurationError,
-    install_payment_checkout,
+from dz_seller_webhook_core import (
+    SELLER_TOKEN_ENV,
+    WEBHOOK_PATH,
+    WEBHOOK_RETRY_SECONDS,
+    install_seller_runtime,
+    normalize_base_url,
+    resolve_webhook_config,
+    seller_token,
+    webhook_enabled,
 )
-from dz_seller_payment_selector import install_payment_selector
-from dz_seller_stars_checkout import install_stars_checkout
 from observability import capture_exception, log_event
 
 
-WEBHOOK_PATH = "/telegram/dz-seller/webhook"
-WEBHOOK_ENABLED_ENV = "DZ_SELLER_WEBHOOK_ENABLED"
-WEBHOOK_BASE_URL_ENV = "DZ_SELLER_WEBHOOK_BASE_URL"
-WEBHOOK_SECRET_ENV = "DZ_SELLER_WEBHOOK_SECRET"
-SELLER_TOKEN_ENV = "DZ_SELLER_BOT_TOKEN"
-WEBHOOK_RETRY_SECONDS = (5, 10, 30, 60, 120, 300)
-_SECRET_PATTERN = re.compile(r"^[A-Za-z0-9_-]{16,256}$")
-
-
-def _enabled() -> bool:
-    return os.getenv(WEBHOOK_ENABLED_ENV, "").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
-
-
-def _seller_token() -> str:
-    return os.getenv(SELLER_TOKEN_ENV, "").strip()
-
-
-def _normalize_base_url(raw: str) -> str:
-    value = str(raw or "").strip().rstrip("/")
-    parsed = urllib.parse.urlparse(value)
-    if (
-        parsed.scheme != "https"
-        or not parsed.hostname
-        or parsed.username
-        or parsed.password
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise ValueError("DZ Seller webhook base URL must be a clean HTTPS origin")
-    normalized_path = parsed.path.rstrip("/")
-    return urllib.parse.urlunparse(
-        (parsed.scheme, parsed.netloc, normalized_path, "", "", "")
-    )
-
-
-def _resolve_webhook_config() -> tuple[str, str]:
-    secret = os.getenv(WEBHOOK_SECRET_ENV, "").strip()
-    if not _SECRET_PATTERN.fullmatch(secret):
-        raise ValueError(
-            "DZ_SELLER_WEBHOOK_SECRET must be 16-256 chars using A-Z, a-z, 0-9, _ or -"
-        )
-
-    base_url = _normalize_base_url(os.getenv(WEBHOOK_BASE_URL_ENV, ""))
-    return f"{base_url}{WEBHOOK_PATH}", secret
+# Keep legacy helper names stable while moving their authority to the shared core.
+_enabled = webhook_enabled
+_seller_token = seller_token
+_normalize_base_url = normalize_base_url
+_resolve_webhook_config = resolve_webhook_config
 
 
 async def _clear_disabled_webhook(app: web.Application) -> None:
-    token = _seller_token()
+    token = seller_token()
     if not token:
         log_event("seller_webhook.disabled", webhook_enabled=False)
         return
@@ -179,18 +132,14 @@ async def _stop_webhook_registration(app: web.Application) -> None:
 def register_dz_seller_webhook(app: web.Application) -> bool:
     """Mount DZ Seller on the existing aiohttp API without starting polling."""
 
-    enabled = _enabled()
+    enabled = webhook_enabled()
     app["dz_seller_webhook_enabled"] = enabled
     app["dz_seller_webhook_configured"] = False
     app["dz_seller_webhook_ready"] = False
     app["dz_seller_webhook_status"] = "disabled" if not enabled else "configuring"
 
-    # Existing readiness keys remain the canonical Stars readiness contract.
     app["dz_seller_payment_checkout_enabled"] = False
     app["dz_seller_payment_checkout_status"] = "disabled"
-
-    # Platega is a separate optional external checkout. Its state is exposed
-    # independently so a provider outage cannot silently masquerade as Stars.
     app["dz_seller_platega_checkout_enabled"] = False
     app["dz_seller_platega_checkout_status"] = "disabled"
 
@@ -198,7 +147,7 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
         app.on_startup.append(_clear_disabled_webhook)
         return False
 
-    token = _seller_token()
+    token = seller_token()
     if not token:
         app["dz_seller_webhook_status"] = "config_invalid"
         log_event(
@@ -210,7 +159,7 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
         return False
 
     try:
-        webhook_url, webhook_secret = _resolve_webhook_config()
+        webhook_url, webhook_secret = resolve_webhook_config()
     except ValueError as error:
         app["dz_seller_webhook_status"] = "config_invalid"
         log_event(
@@ -222,77 +171,13 @@ def register_dz_seller_webhook(app: web.Application) -> bool:
         app.on_startup.append(_clear_disabled_webhook)
         return False
 
-    import dz_seller_bot as seller_runtime
+    bundle = install_seller_runtime()
+    seller_runtime = bundle.seller_runtime
 
-    # Register Platega before Stars. aiogram executes outer middlewares in
-    # registration order, so server-owned dzs_provider_* callbacks are consumed
-    # by Platega before the Stars compatibility fallback can see them.
-    platega_enabled = False
-    try:
-        platega_enabled = bool(
-            install_payment_checkout(seller_runtime=seller_runtime)
-        )
-        app["dz_seller_platega_checkout_enabled"] = platega_enabled
-        app["dz_seller_platega_checkout_status"] = (
-            "ready" if platega_enabled else "disabled"
-        )
-    except PaymentCheckoutConfigurationError as error:
-        app["dz_seller_platega_checkout_status"] = "config_invalid"
-        log_event(
-            "dz_seller.platega.checkout_config_invalid",
-            level="error",
-            error_type=type(error).__name__,
-        )
-    except Exception as error:
-        app["dz_seller_platega_checkout_status"] = "error"
-        log_event(
-            "dz_seller.platega.checkout_install_failed",
-            level="error",
-            error_type=type(error).__name__,
-        )
-        capture_exception(
-            error,
-            event="dz_seller.platega.checkout_install_failed",
-        )
-
-    try:
-        install_payment_selector(
-            seller_runtime=seller_runtime,
-            platega_enabled=platega_enabled,
-        )
-    except Exception as error:
-        log_event(
-            "dz_seller.payment.selector_install_failed",
-            level="error",
-            error_type=type(error).__name__,
-        )
-        capture_exception(
-            error,
-            event="dz_seller.payment.selector_install_failed",
-        )
-        # Fail closed: without the provider selector, do not advertise Platega.
-        app["dz_seller_platega_checkout_enabled"] = False
-        app["dz_seller_platega_checkout_status"] = "selector_error"
-        platega_enabled = False
-
-    try:
-        stars_enabled = install_stars_checkout(seller_runtime=seller_runtime)
-        app["dz_seller_payment_checkout_enabled"] = bool(stars_enabled)
-        app["dz_seller_payment_checkout_status"] = (
-            "ready" if stars_enabled else "disabled"
-        )
-    except Exception as error:
-        app["dz_seller_payment_checkout_enabled"] = False
-        app["dz_seller_payment_checkout_status"] = "error"
-        log_event(
-            "dz_seller.stars.checkout_install_failed",
-            level="error",
-            error_type=type(error).__name__,
-        )
-        capture_exception(
-            error,
-            event="dz_seller.stars.checkout_install_failed",
-        )
+    app["dz_seller_platega_checkout_enabled"] = bundle.platega_enabled
+    app["dz_seller_platega_checkout_status"] = bundle.platega_status
+    app["dz_seller_payment_checkout_enabled"] = bundle.stars_enabled
+    app["dz_seller_payment_checkout_status"] = bundle.stars_status
 
     handler = SimpleRequestHandler(
         dispatcher=seller_runtime.dp,

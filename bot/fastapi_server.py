@@ -1,22 +1,21 @@
 """DZ FastAPI migration runtime under construction.
 
 Production continues to use ``api_server.py`` until the 45-operation parity gate
-is closed. This module contains only routes already migrated natively to FastAPI;
-unmigrated marketplace routes deliberately return 404 when this app is run in
-isolation, preventing accidental partial production cutover.
+is closed. Only natively migrated routes are mounted here; remaining marketplace
+routes fail closed. External Telegram/payment side effects stay disabled unless
+an explicit cutover-only lifecycle gate is enabled.
 """
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-# Legacy runtime modules still use sibling-style imports (``import observability``).
-# Keep both the repository root and bot directory importable during migration so
-# package tests and direct Timeweb execution resolve the exact same modules.
+# Legacy framework-neutral modules still use sibling-style imports.
 BOT_DIR = Path(__file__).resolve().parent
 ROOT_DIR = BOT_DIR.parent
 for candidate in (str(ROOT_DIR), str(BOT_DIR)):
@@ -26,20 +25,23 @@ for candidate in (str(ROOT_DIR), str(BOT_DIR)):
 import uvicorn
 from fastapi import FastAPI
 
-from bot.observability import flush_observability, log_event
-
+from bot.fastapi_data import create_server_supabase_client
+from bot.fastapi_dz_seller_webhook import register_fastapi_dz_seller_webhook
 from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
 from bot.fastapi_observability import init_fastapi_observability
+from bot.fastapi_platega_webhook import register_fastapi_platega_webhook
 from bot.fastapi_readiness import configure_fastapi_readiness, health_ready
 from bot.fastapi_runtime_config import health_payload
 from bot.fastapi_workers import FastAPIBackgroundWorkers
+from bot.observability import flush_observability, log_event
+from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.3.3"
+FASTAPI_FOUNDATION_VERSION = "FAPI.3.4"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 3
+NATIVE_ROUTE_COUNT = 5
 PRODUCTION_AUTHORITY = False
-MIGRATION_PHASE = "core-runtime-foundation"
+MIGRATION_PHASE = "webhook-lifecycle-foundation"
 
 
 def resolve_port() -> int:
@@ -57,6 +59,8 @@ def resolve_port() -> int:
 def _build_lifespan(
     *,
     runtime_lifecycle_enabled: bool,
+    external_lifecycle_enabled: bool,
+    supabase_client: Any | None,
     worker_client_factory: Any | None,
     worker_config: dict[str, int] | None,
 ):
@@ -64,34 +68,86 @@ def _build_lifespan(
     async def lifespan(app: FastAPI):
         app.state.dz_fastapi_migration_phase = MIGRATION_PHASE
         app.state.dz_runtime_lifecycle_enabled = runtime_lifecycle_enabled
-        manager: FastAPIBackgroundWorkers | None = None
+        app.state.dz_external_lifecycle_enabled = external_lifecycle_enabled
 
-        if runtime_lifecycle_enabled:
-            worker_kwargs: dict[str, Any] = {}
-            if worker_client_factory is not None:
-                worker_kwargs["client_factory"] = worker_client_factory
-            if worker_config is not None:
-                worker_kwargs["config"] = worker_config
-            manager = FastAPIBackgroundWorkers(**worker_kwargs)
-            app.state.dz_background_workers = manager
-            await manager.start()
-        else:
-            # F3.3 wires the lifecycle but keeps side effects off until the final
-            # production-authority cutover. This prevents a shadow FastAPI
-            # process from racing the proven aiohttp housekeeping workers.
-            app.state.dz_background_workers = None
-
-        log_event(
-            "api.fastapi_lifespan.started",
-            component="runtime",
-            state=("workers_enabled" if runtime_lifecycle_enabled else "migration_safe"),
+        worker_manager: FastAPIBackgroundWorkers | None = None
+        reconciliation_task: asyncio.Task[Any] | None = None
+        seller_controller = getattr(
+            app.state,
+            "dz_seller_webhook_controller",
+            None,
         )
 
         try:
+            if runtime_lifecycle_enabled:
+                worker_kwargs: dict[str, Any] = {}
+                if worker_client_factory is not None:
+                    worker_kwargs["client_factory"] = worker_client_factory
+                if worker_config is not None:
+                    worker_kwargs["config"] = worker_config
+                worker_manager = FastAPIBackgroundWorkers(**worker_kwargs)
+                app.state.dz_background_workers = worker_manager
+                await worker_manager.start()
+            else:
+                # Shadow FastAPI processes must never race the proven aiohttp
+                # housekeeping loops before the final production cutover.
+                app.state.dz_background_workers = None
+
+            if external_lifecycle_enabled:
+                external_supabase = (
+                    supabase_client
+                    if supabase_client is not None
+                    else create_server_supabase_client()
+                )
+                app.state.dz_external_supabase = external_supabase
+
+                if seller_controller is not None:
+                    await seller_controller.start()
+
+                # Callbacks stay primary. Reconciliation is defense in depth and
+                # itself re-reads Platega before any trusted finalizer is called.
+                reconciliation_task = asyncio.create_task(
+                    run_platega_reconciliation_loop(external_supabase),
+                    name="dz-fastapi-platega-reconciliation",
+                )
+                app.state.dz_platega_reconciliation_task = reconciliation_task
+                log_event(
+                    "payments.platega.reconciliation.started",
+                    component="payments",
+                    state="fastapi_lifecycle",
+                )
+            else:
+                app.state.dz_external_supabase = None
+                app.state.dz_platega_reconciliation_task = None
+
+            log_event(
+                "api.fastapi_lifespan.started",
+                component="runtime",
+                state=(
+                    "external_enabled"
+                    if external_lifecycle_enabled
+                    else "workers_enabled"
+                    if runtime_lifecycle_enabled
+                    else "migration_safe"
+                ),
+            )
+
             yield
         finally:
-            if manager is not None:
-                await manager.stop()
+            if reconciliation_task is not None:
+                reconciliation_task.cancel()
+                await asyncio.gather(
+                    reconciliation_task,
+                    return_exceptions=True,
+                )
+                app.state.dz_platega_reconciliation_task = None
+
+            if seller_controller is not None:
+                await seller_controller.stop()
+
+            if worker_manager is not None:
+                await worker_manager.stop()
+
             log_event(
                 "api.fastapi_lifespan.stopped",
                 component="runtime",
@@ -106,8 +162,10 @@ def create_app(
     *,
     supabase_client=None,
     runtime_lifecycle_enabled: bool = False,
+    external_lifecycle_enabled: bool = False,
     worker_client_factory=None,
     worker_config: dict[str, int] | None = None,
+    seller_runtime_loader=None,
     initialize_observability: bool = True,
 ) -> FastAPI:
     """Build the isolated FastAPI application without importing legacy aiohttp."""
@@ -125,12 +183,24 @@ def create_app(
         openapi_url=None,
         lifespan=_build_lifespan(
             runtime_lifecycle_enabled=runtime_lifecycle_enabled,
+            external_lifecycle_enabled=external_lifecycle_enabled,
+            supabase_client=supabase_client,
             worker_client_factory=worker_client_factory,
             worker_config=worker_config,
         ),
     )
     app.add_middleware(DZFastAPIHTTPPolicyMiddleware)
     configure_fastapi_readiness(app, supabase_client=supabase_client)
+
+    register_fastapi_dz_seller_webhook(
+        app,
+        external_lifecycle_enabled=external_lifecycle_enabled,
+        runtime_loader=seller_runtime_loader,
+    )
+    register_fastapi_platega_webhook(
+        app,
+        external_lifecycle_enabled=external_lifecycle_enabled,
+    )
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:
@@ -157,6 +227,7 @@ def create_app(
             "canonical_route_target": CANONICAL_ROUTE_TARGET,
             "native_route_count": NATIVE_ROUTE_COUNT,
             "runtime_lifecycle_enabled": runtime_lifecycle_enabled,
+            "external_lifecycle_enabled": external_lifecycle_enabled,
             "foundation_version": FASTAPI_FOUNDATION_VERSION,
         }
 

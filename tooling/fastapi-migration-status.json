@@ -1,12 +1,14 @@
 {
-  "stage": "FastAPI F3.3",
+  "stage": "FastAPI F3.4",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
   "native_operations": [
     "GET /health/live",
     "GET /health",
-    "GET /health/ready"
+    "GET /health/ready",
+    "POST /payments/platega/callback",
+    "POST /telegram/dz-seller/webhook"
   ],
   "core_policy": {
     "request_id": true,
@@ -22,17 +24,21 @@
     "asgi_observability_adapter": true,
     "sentry_request_body_disabled": true,
     "background_worker_lifecycle": true,
-    "background_workers_side_effect_gated": true
+    "background_workers_side_effect_gated": true,
+    "seller_webhook_fastapi_transport": true,
+    "seller_payment_stack_shared": true,
+    "platega_callback_authority_shared": true,
+    "platega_reconciliation_lifecycle": true,
+    "external_side_effects_fail_closed": true
   },
   "pending_before_cutover": [
-    "Platega reconciliation lifecycle",
-    "DZ Seller webhook lifecycle",
     "remaining canonical operations"
   ],
   "policy": {
     "production_cutover_requires_full_parity": true,
     "unmigrated_routes_fail_closed": true,
     "legacy_runtime_unchanged_until_cutover": true,
+    "external_lifecycle_disabled_by_default": true,
     "stage16_wip_untouched": true
   }
 }
