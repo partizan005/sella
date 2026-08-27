@@ -157,6 +157,14 @@ def _import_runtime_helpers(api_module):
     return control_plane, readiness
 
 
+def _fake_parse_and_verify_init_data(value):
+    if isinstance(value, str) and value:
+        return "555000111", None
+    if value in (None, ""):
+        return None, "Missing init_data"
+    return None, "Invalid init_data"
+
+
 @pytest.fixture
 def contract_server(api_module, monkeypatch):
     fake_supabase = ContractSupabase()
@@ -171,11 +179,7 @@ def contract_server(api_module, monkeypatch):
     monkeypatch.setattr(api_module, "supabase", fake_supabase)
     monkeypatch.setattr(api_module, "check_rate_limit", lambda *args, **kwargs: False)
     monkeypatch.setattr(api_module, "_local_check_rate_limit", lambda *args, **kwargs: False)
-    monkeypatch.setattr(
-        api_module,
-        "parse_and_verify_init_data",
-        lambda value: ("555000111", None) if str(value or "") else (None, "Missing init_data"),
-    )
+    monkeypatch.setattr(api_module, "parse_and_verify_init_data", _fake_parse_and_verify_init_data)
     monkeypatch.setattr(
         api_module,
         "resolve_seller_for_user",
@@ -221,8 +225,5 @@ def contract_server(api_module, monkeypatch):
     ],
 )
 def test_safe_openapi_contract(case, contract_server):
-    response = case.call_and_validate(
-        base_url=contract_server,
-        headers={"X-Telegram-Init-Data": "dz-contract-signed"},
-    )
+    response = case.call_and_validate(base_url=contract_server)
     assert response.request.url.startswith(contract_server)
