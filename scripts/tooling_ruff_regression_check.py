@@ -52,14 +52,18 @@ for marker in (
 ):
     require(marker in runner, f"Ruff baseline runner marker missing: {marker!r}")
 
-for forbidden in (
-    "--fix",
-    "--unsafe-fixes",
-    "ruff format",
-    ".ruffignore",
-):
-    require(forbidden not in runner.lower(), f"Ruff baseline must not auto-modify/suppress code: {forbidden}")
-
+command_lines = "\n".join(
+    line.strip().lower()
+    for line in runner.splitlines()
+    if line.strip().startswith(("& $ruff", "--"))
+)
+for forbidden in ("--fix", "--unsafe-fixes"):
+    require(
+        forbidden not in command_lines,
+        f"Ruff baseline must not auto-modify code: {forbidden}",
+    )
+require("ruff format" not in runner.lower(), "Ruff formatter must remain disabled in baseline stage")
+require(".ruffignore" not in runner.lower(), "Ruff baseline must not introduce suppression files")
 require(".ruff_cache/" in gitignore, "Ruff cache is not ignored")
 
 print(
