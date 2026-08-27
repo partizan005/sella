@@ -1,0 +1,4 @@
+-r requirements-dev.txt
+
+# Tooling 5.2: local-only OpenAPI property testing. Never install in production.
+schemathesis==4.25.0
