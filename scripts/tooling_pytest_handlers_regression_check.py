@@ -34,8 +34,11 @@ for marker in (
     '"reused": True',
     '"price": 1',
     '"seller_id": "attacker-shop"',
-    'assert "price" not in rpc_payload["p_items"][0]',
-    'assert "seller_id" not in rpc_payload["p_items"][0]',
+    'assert rpc_item["qty"] == 3',
+    'assert str(rpc_item["size"]).casefold() == "m"',
+    'assert str(rpc_item["color"]).casefold() == "чёрный"',
+    'assert "price" not in rpc_item',
+    'assert "seller_id" not in rpc_item',
 ):
     require(marker in handler_test, f"handler test marker missing: {marker!r}")
 
@@ -82,5 +85,6 @@ print(
     "TOOLING_PYTEST_HANDLERS_REGRESSION_OK: session-context, verify-seller and send-order "
     "handler boundaries are covered with strict asyncio tests; client identity/role/price/seller "
     "claims are not authoritative; exact-SKU aggregation and insufficient-stock blocking are "
-    "verified through local fakes only; no live database, Telegram or HTTP traffic is introduced."
+    "verified through local fakes only; database canonicalization/finality remains an RPC concern; "
+    "no live database, Telegram or HTTP traffic is introduced."
 )
