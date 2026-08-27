@@ -24,6 +24,11 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit(f"TOOLING_PYTEST_CORE_REGRESSION: {message}")
 
 
+def canonical_git_text(value: str) -> str:
+    """Normalize checkout EOLs to the LF form stored in the Git blob/lock."""
+    return value.replace("\r\n", "\n").replace("\r", "\n")
+
+
 dev = DEV_REQUIREMENTS.read_text(encoding="utf-8")
 prod = PROD_REQUIREMENTS.read_text(encoding="utf-8")
 lock = PROD_LOCK.read_text(encoding="utf-8").strip()
@@ -50,10 +55,12 @@ for forbidden in ("pytest", "coverage", "pytest-asyncio", "pytest-cov"):
         f"development testing dependency leaked into requirements.txt: {forbidden}",
     )
 
-prod_digest = hashlib.sha256(PROD_REQUIREMENTS.read_bytes()).hexdigest()
+prod_digest = hashlib.sha256(
+    canonical_git_text(prod).encode("utf-8")
+).hexdigest()
 require(
     lock == f"{prod_digest}  requirements.txt",
-    "requirements.lock.sha256 no longer matches untouched production requirements",
+    "requirements.lock.sha256 no longer matches canonical production requirements",
 )
 
 for marker in (
@@ -134,7 +141,7 @@ require(
 
 print(
     "TOOLING_PYTEST_CORE_REGRESSION_OK: pytest/pytest-asyncio/pytest-cov are dev-only; "
-    "production dependency lock remains authoritative; bot.api imports through a fail-closed "
-    "Supabase client; Telegram auth, exact-SKU inventory, error mappings, tariff authority "
-    "and dependency-free liveness have deterministic unit coverage."
+    "production dependency lock remains authoritative across LF/CRLF checkouts; bot.api "
+    "imports through a fail-closed Supabase client; Telegram auth, exact-SKU inventory, "
+    "error mappings, tariff authority and dependency-free liveness have deterministic unit coverage."
 )
