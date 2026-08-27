@@ -855,9 +855,9 @@ async def start(message: Message, state: FSMContext):
 				await message.answer(
 					f"🛍 {title}\n\n"
 					f"💰 {int(price):,} ₽\n\n"
-					"Нажмите кнопку чтобы открыть товар 👇",
+					f"Нажмите кнопку чтобы открыть товар 👇",
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-						[nevo_button(text=f"Открыть в DZ", web_app=WebAppInfo(url=product_url))],
+						[nevo_button(text="Открыть в DZ", web_app=WebAppInfo(url=product_url))],
 					])
 				)
 			else:
