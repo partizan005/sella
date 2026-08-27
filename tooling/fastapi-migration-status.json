@@ -1,0 +1,15 @@
+{
+  "stage": "FastAPI F2",
+  "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
+  "production_authority": false,
+  "canonical_route_target": 45,
+  "native_operations": [
+    "GET /health/live"
+  ],
+  "policy": {
+    "production_cutover_requires_full_parity": true,
+    "unmigrated_routes_fail_closed": true,
+    "legacy_runtime_unchanged_until_cutover": true,
+    "stage16_wip_untouched": true
+  }
+}

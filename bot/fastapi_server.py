@@ -1,9 +1,9 @@
-"""DZ FastAPI migration foundation.
+"""DZ FastAPI migration runtime under construction.
 
-This module is deliberately non-authoritative until the migration parity gate is
-closed. Production continues to use ``api_server.py`` while routes are moved to
-FastAPI in controlled waves. Running this module manually exposes only a
-namespaced migration liveness endpoint and cannot serve marketplace traffic.
+Production continues to use ``api_server.py`` until the 45-operation parity gate
+is closed. This module contains only routes already migrated natively to FastAPI;
+unmigrated marketplace routes deliberately return 404 when this app is run in
+isolation, preventing accidental partial production cutover.
 """
 
 from __future__ import annotations
@@ -15,12 +15,12 @@ import uvicorn
 from fastapi import FastAPI
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.1"
+FASTAPI_FOUNDATION_VERSION = "FAPI.2"
 CANONICAL_ROUTE_TARGET = 45
 
 
 def resolve_port() -> int:
-    """Resolve a safe HTTP port without reusing production runtime helpers."""
+    """Resolve the HTTP port and fail closed for invalid Timeweb config."""
     raw = os.getenv("PORT", "8080").strip()
     try:
         port = int(raw)
@@ -33,12 +33,12 @@ def resolve_port() -> int:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.dz_fastapi_migration_phase = "foundation"
+    app.state.dz_fastapi_migration_phase = "native-route-migration"
     yield
 
 
 def create_app() -> FastAPI:
-    """Build the isolated FastAPI foundation without importing legacy aiohttp."""
+    """Build the isolated FastAPI application without importing legacy aiohttp."""
     app = FastAPI(
         title="DZ API",
         version=FASTAPI_FOUNDATION_VERSION,
@@ -48,14 +48,22 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    # First canonical operation migrated 1:1 from api.py. Liveness must stay
+    # dependency-free: no Supabase, Telegram, Platega, Sentry or external I/O.
+    @app.get("/health/live", include_in_schema=False)
+    async def health_live() -> dict[str, bool]:
+        return {"ok": True}
+
+    # Migration-only endpoint; never part of the canonical public API surface.
     @app.get("/__fastapi/health/live", include_in_schema=False)
-    async def fastapi_foundation_liveness() -> dict[str, object]:
+    async def fastapi_migration_liveness() -> dict[str, object]:
         return {
             "ok": True,
-            "service": "dz-api-fastapi-foundation",
-            "migration_phase": "foundation",
+            "service": "dz-api-fastapi-migration",
+            "migration_phase": "native-route-migration",
             "production_authority": False,
             "canonical_route_target": CANONICAL_ROUTE_TARGET,
+            "native_route_count": 1,
             "foundation_version": FASTAPI_FOUNDATION_VERSION,
         }
 
