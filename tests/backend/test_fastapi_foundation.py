@@ -120,16 +120,16 @@ def test_fastapi_migration_app_is_fail_closed_for_unmigrated_routes():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "verified-review-mutations",
+        "migration_phase": "seller-profile-mutations",
         "production_authority": False,
         "canonical_route_target": 45,
-        "native_route_count": 31,
+        "native_route_count": 33,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
-        "foundation_version": "FAPI.5.2",
+        "foundation_version": "FAPI.6.1",
     }
     assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 31
+    assert NATIVE_ROUTE_COUNT == 33
     assert client.get("/send-order").status_code == 404
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404

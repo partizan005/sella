@@ -34,6 +34,9 @@ FASTAPI_ADMIN_READS = ROOT / "bot/fastapi_admin_reads.py"
 FASTAPI_ADMIN_READ_SERVICE = ROOT / "bot/fastapi_admin_read_service.py"
 FASTAPI_BUYER_MUTATIONS = ROOT / "bot/fastapi_buyer_mutations.py"
 FASTAPI_BUYER_MUTATION_SERVICE = ROOT / "bot/fastapi_buyer_mutation_service.py"
+FASTAPI_SELLER_PROFILE_MUTATIONS = ROOT / "bot/fastapi_seller_profile_mutations.py"
+FASTAPI_SELLER_PROFILE_MUTATION_SERVICE = ROOT / "bot/fastapi_seller_profile_mutation_service.py"
+FASTAPI_MEDIA_POLICY = ROOT / "bot/fastapi_media_policy.py"
 AUDIT_LOG_SERVICE = ROOT / "bot/audit_log_service.py"
 SECURITY_SUBJECT_HASH = ROOT / "bot/security_subject_hash.py"
 SELLER_WEBHOOK_CORE = ROOT / "bot/dz_seller_webhook_core.py"
@@ -79,6 +82,9 @@ fastapi_admin_reads = text(FASTAPI_ADMIN_READS)
 fastapi_admin_read_service = text(FASTAPI_ADMIN_READ_SERVICE)
 fastapi_buyer_mutations = text(FASTAPI_BUYER_MUTATIONS)
 fastapi_buyer_mutation_service = text(FASTAPI_BUYER_MUTATION_SERVICE)
+fastapi_seller_profile_mutations = text(FASTAPI_SELLER_PROFILE_MUTATIONS)
+fastapi_seller_profile_mutation_service = text(FASTAPI_SELLER_PROFILE_MUTATION_SERVICE)
+fastapi_media_policy = text(FASTAPI_MEDIA_POLICY)
 audit_log_service = text(AUDIT_LOG_SERVICE)
 security_subject_hash = text(SECURITY_SUBJECT_HASH)
 seller_webhook_core = text(SELLER_WEBHOOK_CORE)
@@ -110,13 +116,14 @@ expected_native = {
     "POST /seller-profile", "POST /session-context",
     "POST /shop-subscriptions/set", "POST /shop-subscriptions/status",
     "POST /submit-review", "POST /superadmin-data",
-    "POST /telegram/dz-seller/webhook", "POST /track-event", "POST /verify-seller",
+    "POST /telegram/dz-seller/webhook", "POST /track-event",
+    "POST /update-logo", "POST /update-shop", "POST /verify-seller",
 }
 require(len(canonical) == 45, "canonical route inventory drifted")
 require((surface.get("counts") or {}).get("canonical_operations_total") == 45, "canonical route target drifted")
 require(len(surface.get("middleware_tombstones") or []) == 3, "legacy tombstone inventory drifted")
 require(native <= canonical, f"non-canonical native operations declared: {sorted(native - canonical)}")
-require(native == expected_native, "F5.2 native operation set drifted")
+require(native == expected_native, "F6.1 native operation set drifted")
 require(status.get("production_authority") is False, "migration marked production-authoritative too early")
 
 sources = (
@@ -134,6 +141,9 @@ sources = (
     ("fastapi_admin_read_service.py", fastapi_admin_read_service),
     ("fastapi_buyer_mutations.py", fastapi_buyer_mutations),
     ("fastapi_buyer_mutation_service.py", fastapi_buyer_mutation_service),
+    ("fastapi_seller_profile_mutations.py", fastapi_seller_profile_mutations),
+    ("fastapi_seller_profile_mutation_service.py", fastapi_seller_profile_mutation_service),
+    ("fastapi_media_policy.py", fastapi_media_policy),
     ("audit_log_service.py", audit_log_service), ("security_subject_hash.py", security_subject_hash),
     ("fastapi_dz_seller_webhook.py", fastapi_seller_webhook),
     ("fastapi_platega_webhook.py", fastapi_platega_webhook),
@@ -156,6 +166,7 @@ for registrar, label in (
     ("register_fastapi_admin_reads", "F4.4"),
     ("register_fastapi_buyer_mutations", "F5.1"),
     ("register_fastapi_review_mutations", "F5.2"),
+    ("register_fastapi_seller_profile_mutations", "F6.1"),
 ):
     require(registrar in foundation, f"{label} registrar not mounted")
 for path in ("/public-catalog", "/public/home", "/session-context", "/verify-seller", "/seller-products"):
@@ -170,13 +181,15 @@ for path in ("/favorites/set", "/shop-subscriptions/set", "/heartbeat", "/notifi
     require(f'"{path}"' in fastapi_buyer_mutations, f"F5.1 native mutation missing: {path}")
 for path in ("/submit-review", "/reviews/delete"):
     require(f'"{path}"' in fastapi_review_mutations, f"F5.2 native review mutation missing: {path}")
+for path in ("/update-shop", "/update-logo"):
+    require(f'"{path}"' in fastapi_seller_profile_mutations, f"F6.1 native seller profile mutation missing: {path}")
 for prefix in ("/share/product/", "/share/shop/"):
     require(prefix in fastapi_policy, f"native share redirect missing: {prefix}")
 
 require("external_lifecycle_enabled: bool = False" in foundation, "external side-effect gate is not fail-closed by default")
 require("runtime_lifecycle_enabled: bool = False" in foundation, "housekeeping side-effect gate is not fail-closed by default")
 require("PRODUCTION_AUTHORITY = False" in foundation and '"production_authority": PRODUCTION_AUTHORITY' in foundation, "migration lost non-authoritative guard")
-require('MIGRATION_PHASE = "verified-review-mutations"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.5.2"' in foundation and "NATIVE_ROUTE_COUNT = 31" in foundation, "F5.2 runtime markers drifted")
+require('MIGRATION_PHASE = "seller-profile-mutations"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.6.1"' in foundation and "NATIVE_ROUTE_COUNT = 33" in foundation, "F6.1 runtime markers drifted")
 
 legacy_version = re.search(r'^API_VERSION = "([^"]+)"', legacy_api, re.MULTILINE)
 new_version = re.search(r'^API_VERSION = "([^"]+)"', fastapi_config, re.MULTILINE)
@@ -218,7 +231,7 @@ require("nevo_consume_rate_limit" in fastapi_rate_limit, "distributed rate-limit
 require("asyncio.to_thread" in fastapi_rate_limit, "distributed rate-limit RPC is blocking ASGI")
 require("subject_hash(scope, subject)" in fastapi_rate_limit, "rate-limit subject hashing is not using shared security helper")
 require("resolve_supabase_server_key" in security_subject_hash and "RATE_LIMIT_HASH_SECRET" in security_subject_hash and "hmac.new" in security_subject_hash, "shared HMAC subject hash authority drifted")
-for module_name, source in (("safe", fastapi_safe_reads), ("account", fastapi_account_reads), ("review", fastapi_review_reads), ("admin", fastapi_admin_reads), ("buyer-mutation", fastapi_buyer_mutations), ("review-mutation", fastapi_review_mutations)):
+for module_name, source in (("safe", fastapi_safe_reads), ("account", fastapi_account_reads), ("review", fastapi_review_reads), ("admin", fastapi_admin_reads), ("buyer-mutation", fastapi_buyer_mutations), ("review-mutation", fastapi_review_mutations), ("seller-profile-mutation", fastapi_seller_profile_mutations)):
     require("asyncio.to_thread" in source and "run_with_client_sync" in source, f"{module_name} Supabase calls are not consistently offloaded")
 require("shared_read_limiter" in foundation and foundation.count('"rate_limiter": shared_read_limiter') == 1, "FastAPI surfaces do not share one limiter instance")
 require("normalize_optional_seller_id_hint" in fastapi_read_service and "isinstance(value, bool)" in fastapi_read_service, "seller-id strict type guard missing")
@@ -259,4 +272,15 @@ require('str(buyer_telegram_id)' in fastapi_review_mutations and 'data.get("buye
 for code in ("INVALID_REVIEW_TARGET", "INVALID_STARS", "PURCHASE_REQUIRED", "PRODUCT_NOT_IN_ORDER", "REVIEW_NOT_FOUND", "REVIEW_STORAGE"):
     require(code in fastapi_review_mutation_service, f"verified review RPC error mapping missing: {code}")
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=31/45 review_mutations=ready side-effects=gated")
+require(fastapi_seller_profile_mutation_service.count("resolve_seller_for_user_sync") >= 3, "seller profile writes lost ownership re-resolution")
+require('f"seller-profile-write:{seller[\'id\']}"' in fastapi_seller_profile_mutations and "max_calls=20" in fastapi_seller_profile_mutations, "seller profile write rate-limit parity drifted")
+for action in ("shop.profile_update", "shop.logo_update"):
+    require(action in fastapi_seller_profile_mutation_service, f"seller profile audit action missing: {action}")
+require(fastapi_seller_profile_mutation_service.count("required=True") >= 2, "seller profile required audit gate missing")
+require("slugify_shop_name" in fastapi_seller_profile_mutation_service and "requested_slug" in fastapi_seller_profile_mutation_service and "saved_slug" in fastapi_seller_profile_mutation_service, "seller slug persistence authority drifted")
+require("Changes were not persisted" in fastapi_seller_profile_mutation_service and "Logo save was not confirmed" in fastapi_seller_profile_mutation_service, "seller profile write confirmation drifted")
+require("owned_media_url" in fastapi_seller_profile_mutation_service and '"shop_logo"' in fastapi_seller_profile_mutation_service, "shop logo ownership guard missing")
+for media_guard in ("/storage/v1/object/public/", '"shop_logo": ("products", "shop-logos", "png")', 'seller_prefix = f"sellers/{seller_id}/"', "parsed.query", "parsed.fragment", '".." in object_path.split("/")'):
+    require(media_guard in fastapi_media_policy, f"seller media ownership guard missing: {media_guard}")
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=33/45 seller_profile_mutations=ready side-effects=gated")

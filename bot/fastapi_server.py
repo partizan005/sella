@@ -38,16 +38,17 @@ from bot.fastapi_review_mutations import register_fastapi_review_mutations
 from bot.fastapi_review_reads import register_fastapi_review_reads
 from bot.fastapi_runtime_config import health_payload
 from bot.fastapi_safe_reads import register_fastapi_safe_reads
+from bot.fastapi_seller_profile_mutations import register_fastapi_seller_profile_mutations
 from bot.fastapi_workers import FastAPIBackgroundWorkers
 from bot.observability import flush_observability, log_event
 from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.5.2"
+FASTAPI_FOUNDATION_VERSION = "FAPI.6.1"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 31
+NATIVE_ROUTE_COUNT = 33
 PRODUCTION_AUTHORITY = False
-MIGRATION_PHASE = "verified-review-mutations"
+MIGRATION_PHASE = "seller-profile-mutations"
 
 
 def resolve_port() -> int:
@@ -209,6 +210,7 @@ def create_app(
     register_fastapi_admin_reads(app, **read_kwargs)
     register_fastapi_buyer_mutations(app, **read_kwargs)
     register_fastapi_review_mutations(app, **read_kwargs)
+    register_fastapi_seller_profile_mutations(app, **read_kwargs)
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:
