@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = json.loads((ROOT / "tooling/api-contract-surface.json").read_text(encoding="utf-8"))
+OPENAPI = json.loads((ROOT / "openapi/dz-api-safe.openapi.json").read_text(encoding="utf-8"))
+
+
+def _spec_operations() -> set[str]:
+    result: set[str] = set()
+    for path, path_item in OPENAPI["paths"].items():
+        for method, operation in path_item.items():
+            if method.lower() not in {"get", "post", "put", "patch", "delete", "head"}:
+                continue
+            assert operation["x-dz-schemathesis-allowed"] is True
+            result.add(f"{method.upper()} {path}")
+    return result
+
+
+def test_openapi_safe_surface_matches_manifest_allowlist():
+    assert OPENAPI["openapi"] == "3.1.0"
+    assert OPENAPI["x-dz-production-fuzzing"] is False
+    assert OPENAPI["x-dz-execution-policy"] == "local_fake_only"
+    assert _spec_operations() == set(MANIFEST["schemathesis_allowed"])
+    assert len(_spec_operations()) == 8
+
+
+def test_openapi_safe_surface_excludes_mutations_and_webhooks():
+    contracted = _spec_operations()
+    assert contracted.isdisjoint(set(MANIFEST["risk_groups"]["mutation"]))
+    assert contracted.isdisjoint(set(MANIFEST["risk_groups"]["webhook"]))
+    assert set(MANIFEST["risk_groups"]["webhook"]) == {
+        "POST /payments/platega/callback",
+        "POST /telegram/dz-seller/webhook",
+    }
+
+
+def test_openapi_server_is_loopback_only():
+    assert OPENAPI["servers"] == [
+        {
+            "url": "http://127.0.0.1:8080",
+            "description": "Local fake-backed contract harness only",
+        }
+    ]
+    serialized = json.dumps(OPENAPI, ensure_ascii=False).lower()
+    for forbidden in (
+        "nevo-api.twc1.net",
+        "partizan005-sella",
+        "sella-chi.vercel.app",
+        "supabase.co",
+    ):
+        assert forbidden not in serialized
+
+
+def test_manifest_canonical_counts_and_tombstones_are_fixed():
+    assert MANIFEST["counts"] == {
+        "canonical_literal_operations": 43,
+        "dynamic_webhook_operations": 2,
+        "canonical_operations_total": 45,
+        "middleware_tombstones": 3,
+        "schemathesis_allowed": 8,
+    }
+    assert len(set(MANIFEST["canonical_operations"])) == 45
+    assert MANIFEST["runtime"]["entrypoint"] == "bot/api_server.py"
+    assert MANIFEST["runtime"]["excluded_runtime"] == "bot/bot_service.py"
+    assert MANIFEST["middleware_tombstones"] == [
+        {"path": "/subscription-invoice", "status": 410},
+        {"path": "/subscription-status", "status": 410},
+        {"path": "/subscription-renewal", "status": 410},
+    ]
+
+
+def test_risk_groups_partition_every_canonical_operation_once():
+    canonical = set(MANIFEST["canonical_operations"])
+    seen: set[str] = set()
+    for operations in MANIFEST["risk_groups"].values():
+        current = set(operations)
+        assert seen.isdisjoint(current)
+        seen |= current
+    assert seen == canonical
