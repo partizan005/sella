@@ -137,19 +137,10 @@ class _LocalAiohttpServer:
 
 
 def _import_runtime_helpers(api_module):
-    """Mirror the production /app/bot import layout without widening sys.path.
-
-    Timeweb executes with /app/bot as the working directory, so readiness.py
-    legitimately imports observability as a top-level module. Tests run from the
-    repository root, where the same module is bot.observability. Alias only the
-    two production-style names required during import, then restore sys.modules.
-    """
-
     previous_api = sys.modules.get("api")
     previous_observability = sys.modules.get("observability")
-    observability = importlib.import_module("bot.observability")
     sys.modules["api"] = api_module
-    sys.modules["observability"] = observability
+    sys.modules["observability"] = importlib.import_module("bot.observability")
     try:
         control_plane = importlib.import_module("bot.control_plane")
         readiness = importlib.import_module("bot.readiness")
@@ -179,6 +170,7 @@ def contract_server(api_module, monkeypatch):
 
     monkeypatch.setattr(api_module, "supabase", fake_supabase)
     monkeypatch.setattr(api_module, "check_rate_limit", lambda *args, **kwargs: False)
+    monkeypatch.setattr(api_module, "_local_check_rate_limit", lambda *args, **kwargs: False)
     monkeypatch.setattr(
         api_module,
         "parse_and_verify_init_data",
@@ -220,7 +212,13 @@ def contract_server(api_module, monkeypatch):
 @settings(
     max_examples=20,
     deadline=None,
-    suppress_health_check=[HealthCheck.too_slow],
+    # The local server is deliberately shared across generated examples for one
+    # operation. Mutable throttling is disabled above, and the Supabase fake is
+    # read-only, so reusing this function-scoped fixture is deterministic.
+    suppress_health_check=[
+        HealthCheck.too_slow,
+        HealthCheck.function_scoped_fixture,
+    ],
 )
 def test_safe_openapi_contract(case, contract_server):
     response = case.call_and_validate(
