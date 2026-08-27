@@ -10,11 +10,14 @@ WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 
 RUN python -m pip install --no-cache-dir --upgrade pip setuptools wheel \
-    && python -m pip install --no-cache-dir -r /app/requirements.txt
+    && python -m pip install --no-cache-dir -r /app/requirements.txt \
+    && groupadd --system dz \
+    && useradd --system --gid dz --home-dir /app --shell /usr/sbin/nologin dz
 
-COPY bot /app/bot
+COPY --chown=dz:dz bot /app/bot
 
 WORKDIR /app/bot
+USER dz
 
 EXPOSE 8080
 
