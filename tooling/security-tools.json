@@ -1,0 +1,12 @@
+{
+  "pip_audit": {
+    "version": "2.10.1"
+  },
+  "trivy": {
+    "version": "0.73.0",
+    "checksums_url": "https://github.com/aquasecurity/trivy/releases/download/v0.73.0/trivy_0.73.0_checksums.txt",
+    "checksums_sha256": "36890275ffdff13025e9bd9fe039724c6e36bf58e698499856b801f619046fe2",
+    "windows_amd64_asset": "trivy_0.73.0_Windows-64bit.zip",
+    "windows_amd64_url": "https://github.com/aquasecurity/trivy/releases/download/v0.73.0/trivy_0.73.0_Windows-64bit.zip"
+  }
+}
