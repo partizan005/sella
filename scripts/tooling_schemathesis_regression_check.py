@@ -50,9 +50,9 @@ for marker in (
     "api_module.seller_products",
     "readiness.register_api_readiness",
     "ContractSupabase",
-    'importlib.import_module("bot.observability")',
-    'sys.modules["observability"] = observability',
-    'sys.modules["api"] = api_module',
+    'sys.modules["observability"] = importlib.import_module("bot.observability")',
+    'monkeypatch.setattr(api_module, "_local_check_rate_limit"',
+    "HealthCheck.function_scoped_fixture",
 ):
     require(marker in test_source, f"required local harness marker missing: {marker}")
 
@@ -61,8 +61,8 @@ for forbidden in (
     "schemathesis.from_aiohttp",
     "api_module.app",
     "run_api()",
-    "sys.path.insert",
     "sys.path.append",
+    "sys.path.insert",
     "nevo-api.twc1.net",
     "partizan005-sella",
     "sella-chi.vercel.app",
@@ -83,8 +83,14 @@ require("RPC access is forbidden" in test_source, "fake Supabase must fail close
 require("unexpected Supabase capability" in test_source, "fake Supabase must fail closed on unknown capability")
 require("app.on_startup" not in test_source, "production startup workers must not run in contract harness")
 require("app.on_cleanup" not in test_source, "production cleanup workers must not be copied into contract harness")
-require("previous_observability" in test_source, "observability alias must be restored after runtime helper imports")
-require("previous_api" in test_source, "api alias must be restored after runtime helper imports")
+require(
+    "HealthCheck.function_scoped_fixture" in test_source,
+    "shared local server fixture must explicitly acknowledge Hypothesis lifecycle",
+)
+require(
+    'monkeypatch.setattr(api_module, "_local_check_rate_limit"' in test_source,
+    "shared generated examples must not accumulate local pre-auth throttling state",
+)
 
 allowed = set(manifest.get("schemathesis_allowed") or [])
 require(len(allowed) == 8, f"safe Schemathesis allowlist drifted: {len(allowed)}")
@@ -105,6 +111,6 @@ require(not (allowed & set(manifest["risk_groups"]["webhook"])), "webhook route 
 print(
     "TOOLING_SCHEMATHESIS_REGRESSION_OK: Schemathesis 4.25.0 isolated; "
     "real aiohttp handlers run only on ephemeral 127.0.0.1 with fake Supabase; "
-    "production-style runtime imports are aliased narrowly without sys.path mutation; "
+    "shared Hypothesis fixture lifecycle is explicit and throttling state is disabled; "
     "8 safe operations allowed; production, mutation and webhook fuzzing forbidden."
 )
