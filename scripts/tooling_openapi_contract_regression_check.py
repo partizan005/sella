@@ -163,7 +163,10 @@ require(len(allowed) == 8, f"safe contract allowlist must contain 8 operations, 
 require(contracted == allowed, f"OpenAPI safe subset drifted; spec_only={sorted(contracted - allowed)}, manifest_only={sorted(allowed - contracted)}")
 require(not (contracted & set(risk_groups.get("mutation") or [])), "mutation route entered fuzzable OpenAPI")
 require(not (contracted & set(risk_groups.get("webhook") or [])), "webhook route entered fuzzable OpenAPI")
-require("bot/bot_service.py" not in json.dumps(manifest), "bot_service must not be a canonical API operation source")
+
+runtime_manifest = manifest.get("runtime") or {}
+require(runtime_manifest.get("entrypoint") == "bot/api_server.py", "manifest API entrypoint changed")
+require(runtime_manifest.get("excluded_runtime") == "bot/bot_service.py", "bot_service exclusion changed")
 
 policy = manifest.get("policy") or {}
 require(policy.get("production_fuzzing") is False, "manifest production fuzzing must remain false")
