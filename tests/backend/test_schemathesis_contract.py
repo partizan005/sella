@@ -137,16 +137,31 @@ class _LocalAiohttpServer:
 
 
 def _import_runtime_helpers(api_module):
-    previous = sys.modules.get("api")
+    """Mirror the production /app/bot import layout without widening sys.path.
+
+    Timeweb executes with /app/bot as the working directory, so readiness.py
+    legitimately imports observability as a top-level module. Tests run from the
+    repository root, where the same module is bot.observability. Alias only the
+    two production-style names required during import, then restore sys.modules.
+    """
+
+    previous_api = sys.modules.get("api")
+    previous_observability = sys.modules.get("observability")
+    observability = importlib.import_module("bot.observability")
     sys.modules["api"] = api_module
+    sys.modules["observability"] = observability
     try:
         control_plane = importlib.import_module("bot.control_plane")
         readiness = importlib.import_module("bot.readiness")
     finally:
-        if previous is None:
+        if previous_api is None:
             sys.modules.pop("api", None)
         else:
-            sys.modules["api"] = previous
+            sys.modules["api"] = previous_api
+        if previous_observability is None:
+            sys.modules.pop("observability", None)
+        else:
+            sys.modules["observability"] = previous_observability
     control_plane.api = api_module
     return control_plane, readiness
 
