@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F4.2",
+  "stage": "FastAPI F4.3",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -14,6 +14,10 @@
     "POST /favorites/list",
     "POST /my-orders",
     "POST /payments/platega/callback",
+    "POST /reviews/check",
+    "POST /reviews/eligibility",
+    "POST /reviews/public",
+    "POST /seller-analytics",
     "POST /seller-orders",
     "POST /seller-product-variants",
     "POST /seller-products",
@@ -51,7 +55,12 @@
     "account_read_sync_sdk_thread_offload": true,
     "buyer_identity_server_authoritative": true,
     "seller_read_ownership_rechecked": true,
-    "shared_read_rate_limiter": true
+    "shared_read_rate_limiter": true,
+    "review_read_surface_native": true,
+    "review_read_sync_sdk_thread_offload": true,
+    "public_review_pii_sanitized": true,
+    "verified_review_eligibility_server_authoritative": true,
+    "seller_analytics_ownership_rechecked": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"
