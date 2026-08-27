@@ -1,0 +1,390 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DZ API Safe Contract Surface",
+    "version": "5.1.0",
+    "description": "Local-only contract foundation for non-destructive DZ aiohttp operations. Mutation and webhook fuzzing is intentionally excluded."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080",
+      "description": "Local fake-backed contract harness only"
+    }
+  ],
+  "x-dz-production-fuzzing": false,
+  "x-dz-execution-policy": "local_fake_only",
+  "x-dz-canonical-runtime": "bot/api_server.py",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "API health summary",
+        "x-dz-risk": "health",
+        "x-dz-schemathesis-allowed": true,
+        "responses": {
+          "200": {
+            "description": "Health response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "healthLive",
+        "summary": "Process liveness",
+        "x-dz-risk": "health",
+        "x-dz-schemathesis-allowed": true,
+        "responses": {
+          "200": {
+            "description": "Process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {"const": true}
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "healthReady",
+        "summary": "Dependency-aware API readiness",
+        "x-dz-risk": "health",
+        "x-dz-schemathesis-allowed": true,
+        "responses": {
+          "200": {
+            "description": "Required dependencies are ready",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Readiness"}
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is not ready",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Readiness"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public-catalog": {
+      "get": {
+        "operationId": "publicCatalog",
+        "summary": "Telegram-authenticated buyer catalog read",
+        "x-dz-risk": "public_read",
+        "x-dz-schemathesis-allowed": true,
+        "security": [
+          {"TelegramInitDataHeader": []}
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalog response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {"$ref": "#/components/responses/AuthError"},
+          "429": {"$ref": "#/components/responses/RateLimit"}
+        }
+      }
+    },
+    "/public/home": {
+      "get": {
+        "operationId": "publicHome",
+        "summary": "Telegram-authenticated buyer Home configuration",
+        "x-dz-risk": "public_read",
+        "x-dz-schemathesis-allowed": true,
+        "security": [
+          {"TelegramInitDataHeader": []}
+        ],
+        "responses": {
+          "200": {
+            "description": "Home configuration",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicHome"}
+              }
+            }
+          },
+          "403": {"$ref": "#/components/responses/AuthError"},
+          "429": {"$ref": "#/components/responses/RateLimit"},
+          "503": {"$ref": "#/components/responses/GenericErrorResponse"}
+        }
+      }
+    },
+    "/session-context": {
+      "post": {
+        "operationId": "sessionContext",
+        "summary": "Resolve trusted Telegram session context",
+        "x-dz-risk": "auth_read",
+        "x-dz-schemathesis-allowed": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/InitDataRequest"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified session context",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SessionContext"}
+              }
+            }
+          },
+          "403": {"$ref": "#/components/responses/AuthError"},
+          "429": {"$ref": "#/components/responses/RateLimit"}
+        }
+      }
+    },
+    "/verify-seller": {
+      "post": {
+        "operationId": "verifySeller",
+        "summary": "Resolve seller ownership from verified Telegram identity",
+        "x-dz-risk": "auth_read",
+        "x-dz-schemathesis-allowed": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SellerReadRequest"}
+            }
+          }
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/GenericOkResponse"},
+          "403": {"$ref": "#/components/responses/AuthError"},
+          "404": {"$ref": "#/components/responses/GenericErrorResponse"},
+          "429": {"$ref": "#/components/responses/RateLimit"}
+        }
+      }
+    },
+    "/seller-products": {
+      "post": {
+        "operationId": "sellerProducts",
+        "summary": "Read products owned by verified seller",
+        "x-dz-risk": "auth_read",
+        "x-dz-schemathesis-allowed": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/SellerProductsRequest"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Seller products",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SellerProductsResponse"}
+              }
+            }
+          },
+          "403": {"$ref": "#/components/responses/AuthError"},
+          "429": {"$ref": "#/components/responses/RateLimit"},
+          "500": {"$ref": "#/components/responses/GenericErrorResponse"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "TelegramInitDataHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Telegram-Init-Data"
+      }
+    },
+    "schemas": {
+      "GenericOk": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {"type": "boolean"}
+        },
+        "additionalProperties": true
+      },
+      "GenericError": {
+        "type": "object",
+        "required": ["ok", "error"],
+        "properties": {
+          "ok": {"const": false},
+          "error": {"type": "string"},
+          "code": {"type": "string"},
+          "retry_after": {"type": "integer"}
+        },
+        "additionalProperties": true
+      },
+      "InitDataRequest": {
+        "type": "object",
+        "required": ["init_data"],
+        "properties": {
+          "init_data": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      },
+      "SellerReadRequest": {
+        "type": "object",
+        "required": ["init_data"],
+        "properties": {
+          "init_data": {"type": "string", "minLength": 1},
+          "seller_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "integer"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "SellerProductsRequest": {
+        "type": "object",
+        "required": ["init_data"],
+        "properties": {
+          "init_data": {"type": "string", "minLength": 1},
+          "seller_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "integer"},
+              {"type": "null"}
+            ]
+          },
+          "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+          "offset": {"type": "integer", "minimum": 0, "maximum": 10000}
+        },
+        "additionalProperties": true
+      },
+      "SessionContext": {
+        "type": "object",
+        "required": ["ok", "telegram_id", "is_superadmin"],
+        "properties": {
+          "ok": {"const": true},
+          "telegram_id": {"type": "string", "minLength": 1},
+          "is_superadmin": {"type": "boolean"},
+          "seller": {
+            "anyOf": [
+              {"type": "object", "additionalProperties": true},
+              {"type": "null"}
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "SellerProductsResponse": {
+        "type": "object",
+        "required": ["ok", "seller_id", "products"],
+        "properties": {
+          "ok": {"const": true},
+          "seller_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "integer"}
+            ]
+          },
+          "products": {
+            "type": "array",
+            "items": {"type": "object", "additionalProperties": true}
+          },
+          "pagination": {"type": "object", "additionalProperties": true}
+        },
+        "additionalProperties": true
+      },
+      "PublicHome": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "banners": {
+            "type": "array",
+            "items": {"type": "object", "additionalProperties": true}
+          },
+          "complete": {"type": "boolean"},
+          "fallback_required": {"type": "boolean"}
+        },
+        "additionalProperties": true
+      },
+      "Readiness": {
+        "type": "object",
+        "required": ["ok", "ready", "service", "api_version", "checks", "observability"],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "ready": {"type": "boolean"},
+          "service": {"type": "string"},
+          "api_version": {"type": "string"},
+          "checks": {"type": "object", "additionalProperties": true},
+          "observability": {"type": "object", "additionalProperties": true},
+          "request_id": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "responses": {
+      "GenericOkResponse": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/GenericOk"}
+          }
+        }
+      },
+      "GenericErrorResponse": {
+        "description": "Error response",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/GenericError"}
+          }
+        }
+      },
+      "AuthError": {
+        "description": "Telegram authentication rejected",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/GenericError"}
+          }
+        }
+      },
+      "RateLimit": {
+        "description": "Rate limited",
+        "headers": {
+          "Retry-After": {"schema": {"type": "string"}}
+        },
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/GenericError"}
+          }
+        }
+      }
+    }
+  }
+}
