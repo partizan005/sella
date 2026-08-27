@@ -23,30 +23,18 @@ def _signed_init_data(*, bot_token: str, user: dict, auth_date: int) -> str:
         "query_id": "AAE2E-FASTAPI",
         "user": json.dumps(user, ensure_ascii=False, separators=(",", ":")),
     }
-    data_check = "\n".join(
-        f"{key}={value}" for key, value in sorted(fields.items())
-    )
-    secret_key = hmac.new(
-        b"WebAppData",
-        bot_token.encode("utf-8"),
-        hashlib.sha256,
-    ).digest()
-    signature = hmac.new(
-        secret_key,
-        data_check.encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+    data_check = "\n".join(f"{key}={value}" for key, value in sorted(fields.items()))
+    secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
+    signature = hmac.new(secret_key, data_check.encode("utf-8"), hashlib.sha256).hexdigest()
     return urllib.parse.urlencode({**fields, "hash": signature})
 
 
 def test_fastapi_canonical_liveness_and_health_contract(monkeypatch):
     monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_dz_test")
     client = TestClient(create_app())
-
     live = client.get("/health/live")
     assert live.status_code == 200
     assert live.json() == {"ok": True}
-
     health = client.get("/health")
     payload = health.json()
     assert health.status_code == 200
@@ -63,38 +51,23 @@ def test_fastapi_core_http_policy_preserves_request_id_and_cors():
     request_id = "dz-request-12345678"
     response = client.get(
         "/health/live",
-        headers={
-            "X-Request-ID": request_id,
-            "Origin": "https://web.telegram.org",
-        },
+        headers={"X-Request-ID": request_id, "Origin": "https://web.telegram.org"},
     )
-
     assert response.status_code == 200
     assert response.headers["X-Request-ID"] == request_id
-    assert response.headers["Access-Control-Allow-Origin"] == (
-        "https://web.telegram.org"
-    )
-    assert response.headers["Access-Control-Allow-Methods"] == (
-        "GET, POST, OPTIONS"
-    )
+    assert response.headers["Access-Control-Allow-Origin"] == "https://web.telegram.org"
+    assert response.headers["Access-Control-Allow-Methods"] == "GET, POST, OPTIONS"
 
 
 def test_fastapi_preflight_and_legacy_subscription_tombstone():
     client = TestClient(create_app())
-
     preflight = client.options(
         "/send-order",
         headers={"Origin": "https://sella-chi.vercel.app"},
     )
     assert preflight.status_code == 200
-    assert preflight.headers["Access-Control-Allow-Origin"] == (
-        "https://sella-chi.vercel.app"
-    )
-
-    tombstone = client.post(
-        "/subscription-status",
-        json={},
-    )
+    assert preflight.headers["Access-Control-Allow-Origin"] == "https://sella-chi.vercel.app"
+    tombstone = client.post("/subscription-status", json={})
     assert tombstone.status_code == 410
     payload = tombstone.json()
     assert payload["code"] == "SELLER_SUBSCRIPTION_MOVED_TO_DZ_SELLER"
@@ -105,21 +78,16 @@ def test_fastapi_preflight_and_legacy_subscription_tombstone():
 def test_fastapi_share_redirect_is_preserved():
     client = TestClient(create_app(), follow_redirects=False)
     response = client.get("/share/shop/test-shop")
-
     assert response.status_code == 302
-    assert response.headers["location"] == (
-        "https://t.me/dz_app_bot?startapp=shop_test-shop"
-    )
+    assert response.headers["location"] == "https://t.me/dz_app_bot?startapp=shop_test-shop"
 
 
 def test_fastapi_public_routes_fail_closed_without_telegram_auth(monkeypatch):
     monkeypatch.setenv("BOT_TOKEN", "123456:dz-fastapi-test-token")
     client = TestClient(create_app())
-
     denied = client.get("/public-catalog")
     assert denied.status_code == 403
     assert denied.json()["code"] == "TELEGRAM_ONLY"
-
     signed = _signed_init_data(
         bot_token="123456:dz-fastapi-test-token",
         user={"id": 900000001},
@@ -148,21 +116,20 @@ def test_fastapi_generic_body_limit_rejects_oversized_request():
 def test_fastapi_migration_app_is_fail_closed_for_unmigrated_routes():
     client = TestClient(create_app())
     response = client.get("/__fastapi/health/live")
-
     assert response.status_code == 200
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "admin-read-surface",
+        "migration_phase": "buyer-state-mutations",
         "production_authority": False,
         "canonical_route_target": 45,
-        "native_route_count": 24,
+        "native_route_count": 29,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
-        "foundation_version": "FAPI.4.4",
+        "foundation_version": "FAPI.5.1",
     }
     assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 24
+    assert NATIVE_ROUTE_COUNT == 29
     assert client.get("/send-order").status_code == 404
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
@@ -171,7 +138,6 @@ def test_fastapi_migration_app_is_fail_closed_for_unmigrated_routes():
 def test_fastapi_foundation_port_validation(monkeypatch):
     monkeypatch.setenv("PORT", "8181")
     assert resolve_port() == 8181
-
     monkeypatch.setenv("PORT", "0")
     try:
         resolve_port()
@@ -189,13 +155,10 @@ class _FakeResult:
 class _FakeReadinessQuery:
     def __init__(self, *, fail=False):
         self.fail = fail
-
     def select(self, *args, **kwargs):
         return self
-
     def limit(self, *args, **kwargs):
         return self
-
     def execute(self):
         if self.fail:
             raise RuntimeError("database unavailable")
@@ -205,45 +168,30 @@ class _FakeReadinessQuery:
 class _FakeReadinessSupabase:
     def __init__(self, *, fail=False):
         self.fail = fail
-
     def table(self, name):
         assert name == "nevo_runtime_leases"
         return _FakeReadinessQuery(fail=self.fail)
 
 
-def test_fastapi_readiness_reuses_proven_probe_when_seller_webhook_disabled(
-    monkeypatch,
-):
+def test_fastapi_readiness_reuses_proven_probe_when_seller_webhook_disabled(monkeypatch):
     monkeypatch.delenv("DZ_SELLER_WEBHOOK_ENABLED", raising=False)
-    client = TestClient(
-        create_app(supabase_client=_FakeReadinessSupabase())
-    )
+    client = TestClient(create_app(supabase_client=_FakeReadinessSupabase()))
     response = client.get("/health/ready")
     payload = response.json()
-
     assert response.status_code == 200
     assert payload["ok"] is True
     assert payload["ready"] is True
     assert payload["checks"]["database"]["status"] == "ready"
-    assert payload["checks"]["seller_webhook"] == {
-        "ok": True,
-        "status": "disabled",
-        "required": False,
-    }
+    assert payload["checks"]["seller_webhook"] == {"ok": True, "status": "disabled", "required": False}
     assert payload["checks"]["seller_payments"]["status"] == "disabled"
     assert payload["request_id"] == response.headers["X-Request-ID"]
 
 
-def test_fastapi_readiness_fails_closed_while_external_lifecycle_is_gated(
-    monkeypatch,
-):
+def test_fastapi_readiness_fails_closed_while_external_lifecycle_is_gated(monkeypatch):
     monkeypatch.setenv("DZ_SELLER_WEBHOOK_ENABLED", "true")
-    client = TestClient(
-        create_app(supabase_client=_FakeReadinessSupabase())
-    )
+    client = TestClient(create_app(supabase_client=_FakeReadinessSupabase()))
     response = client.get("/health/ready")
     payload = response.json()
-
     assert response.status_code == 503
     assert payload["ready"] is False
     assert payload["checks"]["database"]["ok"] is True
@@ -254,12 +202,9 @@ def test_fastapi_readiness_fails_closed_while_external_lifecycle_is_gated(
 
 def test_fastapi_readiness_reports_database_failure(monkeypatch):
     monkeypatch.delenv("DZ_SELLER_WEBHOOK_ENABLED", raising=False)
-    client = TestClient(
-        create_app(supabase_client=_FakeReadinessSupabase(fail=True))
-    )
+    client = TestClient(create_app(supabase_client=_FakeReadinessSupabase(fail=True)))
     response = client.get("/health/ready")
     payload = response.json()
-
     assert response.status_code == 503
     assert payload["ready"] is False
     assert payload["checks"]["database"]["status"] == "unavailable"

@@ -8,16 +8,14 @@ in-process fallback preserves protection during a transient database outage.
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import hmac
-import os
 import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from bot.fastapi_data import create_server_supabase_client, resolve_supabase_server_key
+from bot.fastapi_data import create_server_supabase_client
+from bot.security_subject_hash import subject_hash
 
 
 LOCAL_RATE_LIMIT_MAX_BUCKETS = 10_000
@@ -36,17 +34,6 @@ def _rpc_json_payload(response: Any) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _rate_limit_hash_secret() -> str:
-    server_key, _ = resolve_supabase_server_key()
-    return (
-        os.getenv("RATE_LIMIT_HASH_SECRET", "").strip()
-        or os.getenv("BOT_TOKEN", "").strip()
-        or server_key
-        or os.getenv("ADMIN_SECRET", "").strip()
-        or "nevo-development-rate-limit-secret"
-    )
-
-
 def _normalize_key(key: str, max_calls: int, window: int, cost: int):
     normalized_key = str(key or "").strip()[:512] or "unknown:unknown"
     scope, separator, subject = normalized_key.partition(":")
@@ -58,15 +45,6 @@ def _normalize_key(key: str, max_calls: int, window: int, cost: int):
     window = max(1, min(int(window), 86_400))
     cost = max(1, min(int(cost), max_calls))
     return normalized_key, scope, subject, max_calls, window, cost
-
-
-def _subject_hash(scope: str, subject: str) -> str:
-    payload = f"{scope}:{subject}".encode("utf-8", errors="ignore")
-    return hmac.new(
-        _rate_limit_hash_secret().encode("utf-8", errors="ignore"),
-        payload,
-        hashlib.sha256,
-    ).hexdigest()
 
 
 class FastAPIRateLimiter:
@@ -93,14 +71,12 @@ class FastAPIRateLimiter:
         window: int,
         cost: int,
     ) -> RateLimitDecision:
-        # Production creates the client inside this worker thread so the
-        # synchronous SDK session is never shared with the ASGI event loop.
         client = self._supabase_client or self._client_factory()
         response = client.rpc(
             "nevo_consume_rate_limit",
             {
                 "p_scope": scope,
-                "p_subject_hash": _subject_hash(scope, subject),
+                "p_subject_hash": subject_hash(scope, subject),
                 "p_limit": max_calls,
                 "p_window_seconds": window,
                 "p_cost": cost,
@@ -115,20 +91,10 @@ class FastAPIRateLimiter:
             retry_after=retry_after,
         )
 
-    async def _consume_local(
-        self,
-        key: str,
-        *,
-        max_calls: int,
-        window: int,
-    ) -> RateLimitDecision:
+    async def _consume_local(self, key: str, *, max_calls: int, window: int) -> RateLimitDecision:
         async with self._local_lock:
             now = time.time()
-            bucket = [
-                stamp
-                for stamp in self._local.get(key, ())
-                if now - stamp < window
-            ]
+            bucket = [stamp for stamp in self._local.get(key, ()) if now - stamp < window]
             self._local[key] = bucket
             self._local.move_to_end(key)
             while len(self._local) > LOCAL_RATE_LIMIT_MAX_BUCKETS:
