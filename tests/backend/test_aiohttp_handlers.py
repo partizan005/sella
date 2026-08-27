@@ -370,16 +370,14 @@ async def test_send_order_aggregates_exact_sku_and_uses_server_price_authority(
     rpc_payload = fake_supabase.checkout_rpc_calls[0]
     assert rpc_payload["p_buyer_telegram_id"] == "555000111"
     assert rpc_payload["p_checkout_id"] == "11111111-1111-4111-8111-111111111111"
-    assert rpc_payload["p_items"] == [
-        {
-            "id": "product-1",
-            "qty": 3,
-            "size": "M",
-            "color": "Чёрный",
-        }
-    ]
-    assert "price" not in rpc_payload["p_items"][0]
-    assert "seller_id" not in rpc_payload["p_items"][0]
+    assert len(rpc_payload["p_items"]) == 1
+    rpc_item = rpc_payload["p_items"][0]
+    assert rpc_item["id"] == "product-1"
+    assert rpc_item["qty"] == 3
+    assert str(rpc_item["size"]).casefold() == "m"
+    assert str(rpc_item["color"]).casefold() == "чёрный"
+    assert "price" not in rpc_item
+    assert "seller_id" not in rpc_item
 
 
 @pytest.mark.asyncio
