@@ -147,7 +147,7 @@ for item in tombstones:
 
 # OpenAPI is intentionally local-only and must be a strict safe subset.
 require(spec.get("openapi") == "3.1.0", "OpenAPI version must remain 3.1.0")
-require((spec.get("info") or {}).get("version") == "5.1.1", "safe contract correction version drifted")
+require((spec.get("info") or {}).get("version") == "5.2.0", "safe contract remediation version drifted")
 require(spec.get("x-dz-production-fuzzing") is False, "production fuzzing must remain disabled")
 require(spec.get("x-dz-execution-policy") == "local_fake_only", "OpenAPI execution policy changed")
 servers = spec.get("servers") or []
@@ -176,6 +176,100 @@ seller_response = spec["components"]["schemas"]["SellerProductsResponse"]
 required_seller_response = set(seller_response.get("required") or [])
 require(required_seller_response == {"ok", "products", "variants"}, "seller-products response requirements drifted")
 require("seller_id" not in (seller_response.get("properties") or {}), "seller-products invented seller_id returned")
+
+
+# Auth-read JSON-object robustness is enforced in production.
+api_source = (ROOT / "bot/api.py").read_text(encoding="utf-8")
+require(
+    "async def _read_json_object(request):" in api_source,
+    "shared JSON-object parser missing",
+)
+require(
+    "def _invalid_json_response():" in api_source,
+    "shared invalid-JSON response missing",
+)
+
+for handler_name, next_handler_name in (
+    ("session_context", "verify_seller"),
+    ("verify_seller", "notify_seller"),
+    ("seller_products", "seller_product_variants"),
+):
+    start_marker = f"async def {handler_name}(request):"
+    end_marker = f"async def {next_handler_name}(request):"
+    start = api_source.find(start_marker)
+    end = api_source.find(end_marker, start + len(start_marker))
+    require(start >= 0 and end > start, f"handler source missing: {handler_name}")
+    block = api_source[start:end]
+    require(
+        "data = await _read_json_object(request)" in block,
+        f"JSON-object guard missing: {handler_name}",
+    )
+    require(
+        "return _invalid_json_response()" in block,
+        f"invalid JSON rejection missing: {handler_name}",
+    )
+    require(
+        "data = await request.json()" not in block,
+        f"direct request.json returned: {handler_name}",
+    )
+
+for path in (
+    "/session-context",
+    "/verify-seller",
+    "/seller-products",
+):
+    responses = spec["paths"][path]["post"]["responses"]
+    for status in ("400", "411", "413"):
+        require(
+            status in responses,
+            f"auth-read response {status} missing from OpenAPI: {path}",
+        )
+
+
+# seller_id hints remain typed and server-validated.
+require(
+    "def _normalize_optional_seller_id_hint(value):" in api_source,
+    "seller_id hint validator missing",
+)
+require(
+    "def _invalid_seller_id_response():" in api_source,
+    "seller_id rejection response missing",
+)
+
+for handler_name, next_handler_name in (
+    ("verify_seller", "notify_seller"),
+    ("seller_products", "seller_product_variants"),
+):
+    start_marker = f"async def {handler_name}(request):"
+    end_marker = f"async def {next_handler_name}(request):"
+    start = api_source.find(start_marker)
+    end = api_source.find(end_marker, start + len(start_marker))
+    require(start >= 0 and end > start, f"handler missing: {handler_name}")
+    block = api_source[start:end]
+
+    require(
+        "_normalize_optional_seller_id_hint(" in block,
+        f"seller_id type validation missing: {handler_name}",
+    )
+    require(
+        "return _invalid_seller_id_response()" in block,
+        f"seller_id rejection missing: {handler_name}",
+    )
+
+for schema_name in ("SellerReadRequest", "SellerProductsRequest"):
+    seller_id_schema = (
+        spec["components"]["schemas"][schema_name]
+        ["properties"]["seller_id"]
+    )
+    allowed_types = {
+        item.get("type")
+        for item in seller_id_schema.get("anyOf") or []
+        if isinstance(item, dict)
+    }
+    require(
+        allowed_types == {"string", "integer", "null"},
+        f"seller_id contract types drifted: {schema_name}",
+    )
 
 allowed = set(manifest.get("schemathesis_allowed") or [])
 contracted = openapi_operations(spec)

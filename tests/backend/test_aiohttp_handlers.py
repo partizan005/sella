@@ -433,3 +433,198 @@ async def test_send_order_blocks_insufficient_exact_sku_before_checkout_rpc(
     assert payload["ok"] is False
     assert "осталось 2" in payload["error"]
     assert fake_supabase.checkout_rpc_calls == []
+
+
+
+class _InvalidJsonShapeRequest:
+    def __init__(self, payload):
+        self._payload = payload
+
+    async def json(self):
+        return self._payload
+
+
+class _MalformedJsonRequest:
+    async def json(self):
+        raise ValueError("malformed json")
+
+
+@pytest.mark.parametrize(
+    "handler_name",
+    ("session_context", "verify_seller", "seller_products"),
+)
+@pytest.mark.parametrize(
+    "payload",
+    ([None, None], 7, None),
+)
+@pytest.mark.asyncio
+async def test_auth_read_handlers_reject_non_object_json_before_auth(
+    api_module,
+    monkeypatch,
+    handler_name,
+    payload,
+):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("auth/database flow must not run for invalid JSON shape")
+
+    monkeypatch.setattr(
+        api_module,
+        "parse_and_verify_init_data",
+        forbidden,
+    )
+    monkeypatch.setattr(
+        api_module,
+        "check_rate_limit",
+        forbidden,
+    )
+
+    handler = getattr(api_module, handler_name)
+    response = await handler(_InvalidJsonShapeRequest(payload))
+    body = response_json(response)
+
+    assert response.status == 400
+    assert body["ok"] is False
+    assert body["error"] == "Invalid JSON"
+    assert body["code"] == "INVALID_JSON"
+    assert body["api_version"] == api_module.API_VERSION
+
+
+@pytest.mark.parametrize(
+    "handler_name",
+    ("session_context", "verify_seller", "seller_products"),
+)
+@pytest.mark.asyncio
+async def test_auth_read_handlers_reject_malformed_json_before_auth(
+    api_module,
+    monkeypatch,
+    handler_name,
+):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("auth/database flow must not run for malformed JSON")
+
+    monkeypatch.setattr(
+        api_module,
+        "parse_and_verify_init_data",
+        forbidden,
+    )
+    monkeypatch.setattr(
+        api_module,
+        "check_rate_limit",
+        forbidden,
+    )
+
+    handler = getattr(api_module, handler_name)
+    response = await handler(_MalformedJsonRequest())
+    body = response_json(response)
+
+    assert response.status == 400
+    assert body["ok"] is False
+    assert body["error"] == "Invalid JSON"
+    assert body["code"] == "INVALID_JSON"
+    assert body["api_version"] == api_module.API_VERSION
+
+
+
+@pytest.mark.parametrize(
+    "handler_name",
+    ("verify_seller", "seller_products"),
+)
+@pytest.mark.parametrize(
+    "seller_id",
+    (1.5, True, [], {}),
+)
+@pytest.mark.asyncio
+async def test_auth_read_handlers_reject_invalid_seller_id_type_before_resolution(
+    api_module,
+    monkeypatch,
+    handler_name,
+    seller_id,
+):
+    monkeypatch.setattr(
+        api_module,
+        "parse_and_verify_init_data",
+        lambda value: ("555000111", None),
+    )
+    monkeypatch.setattr(
+        api_module,
+        "check_rate_limit",
+        lambda *args, **kwargs: False,
+    )
+
+    def forbidden_resolve(*args, **kwargs):
+        raise AssertionError(
+            "seller resolution must not run for invalid seller_id type"
+        )
+
+    monkeypatch.setattr(
+        api_module,
+        "resolve_seller_for_user",
+        forbidden_resolve,
+    )
+
+    handler = getattr(api_module, handler_name)
+
+    response = await handler(
+        FakeRequest(
+            {
+                "init_data": "signed-by-telegram",
+                "seller_id": seller_id,
+            }
+        )
+    )
+
+    body = response_json(response)
+
+    assert response.status == 400
+    assert body["ok"] is False
+    assert body["error"] == "Invalid seller_id"
+    assert body["code"] == "INVALID_SELLER_ID"
+    assert body["api_version"] == api_module.API_VERSION
+
+
+@pytest.mark.parametrize(
+    "handler_name",
+    ("verify_seller", "seller_products"),
+)
+@pytest.mark.asyncio
+async def test_auth_read_handlers_normalize_integer_seller_id_hint(
+    api_module,
+    monkeypatch,
+    handler_name,
+):
+    calls = []
+
+    monkeypatch.setattr(
+        api_module,
+        "parse_and_verify_init_data",
+        lambda value: ("555000111", None),
+    )
+    monkeypatch.setattr(
+        api_module,
+        "check_rate_limit",
+        lambda *args, **kwargs: False,
+    )
+
+    def resolve(telegram_id, requested_seller_id=None):
+        calls.append((str(telegram_id), requested_seller_id))
+        return None, 0
+
+    monkeypatch.setattr(
+        api_module,
+        "resolve_seller_for_user",
+        resolve,
+    )
+
+    handler = getattr(api_module, handler_name)
+
+    response = await handler(
+        FakeRequest(
+            {
+                "init_data": "signed-by-telegram",
+                "seller_id": 77,
+            }
+        )
+    )
+
+    assert response.status in {403, 404}
+    assert calls == [("555000111", "77")]

@@ -493,6 +493,49 @@ def rate_limit_response(message="Слишком много запросов. П�
     )
 
 
+async def _read_json_object(request):
+    """Parse one JSON object or return None for malformed/non-object input."""
+    try:
+        payload = await request.json()
+    except (ValueError, aiohttp.ContentTypeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _invalid_json_response():
+    return web.json_response(
+        {
+            "ok": False,
+            "error": "Invalid JSON",
+            "code": "INVALID_JSON",
+            "api_version": API_VERSION,
+        },
+        status=400,
+    )
+
+
+def _normalize_optional_seller_id_hint(value):
+    """Accept only the seller-id types declared by the safe API contract."""
+    if value is None:
+        return None, None
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        return None, "Invalid seller_id"
+    normalized = str(value).strip()
+    return normalized or None, None
+
+
+def _invalid_seller_id_response():
+    return web.json_response(
+        {
+            "ok": False,
+            "error": "Invalid seller_id",
+            "code": "INVALID_SELLER_ID",
+            "api_version": API_VERSION,
+        },
+        status=400,
+    )
+
+
 @middleware
 async def cors_middleware(request, handler):
     token = _RATE_LIMIT_RETRY_AFTER.set(60)
@@ -2622,7 +2665,9 @@ async def public_catalog(request):
 async def session_context(request):
     """Return backend-verified seller and superadmin context for profile UI."""
     try:
-        data = await request.json()
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
 
         if check_rate_limit(
             f"auth-ip:{client_ip(request)}",
@@ -2674,7 +2719,9 @@ async def session_context(request):
 async def verify_seller(request):
     """Проверяет Telegram initData и возвращает профиль своего магазина."""
     try:
-        data = await request.json()
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
 
         if check_rate_limit(
             f"auth-ip:{client_ip(request)}",
@@ -2707,9 +2754,11 @@ async def verify_seller(request):
         ):
             return rate_limit_response()
 
-        requested_seller_id = str(
-            data.get("seller_id") or ""
-        ).strip()
+        requested_seller_id, seller_id_error = _normalize_optional_seller_id_hint(
+            data.get("seller_id")
+        )
+        if seller_id_error:
+            return _invalid_seller_id_response()
 
         seller, duplicate_count = resolve_seller_for_user(
             telegram_id,
@@ -6160,12 +6209,22 @@ async def seller_products(request):
     ownership is resolved on the trusted backend before any product query runs.
     """
     try:
-        data = await request.json()
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
         telegram_id, auth_error = parse_and_verify_init_data(data.get("init_data", ""))
         if auth_error:
             return web.json_response({"ok": False, "error": "Auth required"}, status=403)
 
-        seller, _ = resolve_seller_for_user(telegram_id, data.get("seller_id"))
+        requested_seller_id, seller_id_error = _normalize_optional_seller_id_hint(
+            data.get("seller_id")
+        )
+        if seller_id_error:
+            return _invalid_seller_id_response()
+
+        seller, _ = resolve_seller_for_user(
+            telegram_id, requested_seller_id
+        )
         if not seller:
             return web.json_response({"ok": False, "error": "Seller not found"}, status=403)
 

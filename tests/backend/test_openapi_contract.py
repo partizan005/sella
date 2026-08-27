@@ -22,7 +22,7 @@ def _spec_operations() -> set[str]:
 
 def test_openapi_safe_surface_matches_manifest_allowlist():
     assert OPENAPI["openapi"] == "3.1.0"
-    assert OPENAPI["info"]["version"] == "5.1.1"
+    assert OPENAPI["info"]["version"] == "5.2.0"
     assert OPENAPI["x-dz-production-fuzzing"] is False
     assert OPENAPI["x-dz-execution-policy"] == "local_fake_only"
     assert _spec_operations() == set(MANIFEST["schemathesis_allowed"])
@@ -79,6 +79,45 @@ def test_seller_products_contract_matches_current_unpaginated_runtime_shape():
     assert response_schema["properties"]["products"]["type"] == "array"
     assert response_schema["properties"]["variants"]["type"] == "array"
 
+
+
+def test_auth_read_contract_documents_bad_json_and_body_middleware_rejections():
+    for path in (
+        "/session-context",
+        "/verify-seller",
+        "/seller-products",
+    ):
+        responses = OPENAPI["paths"][path]["post"]["responses"]
+        assert {"400", "411", "413"}.issubset(set(responses))
+        assert (
+            responses["400"]["$ref"]
+            == "#/components/responses/GenericErrorResponse"
+        )
+        assert (
+            responses["411"]["$ref"]
+            == "#/components/responses/GenericErrorResponse"
+        )
+        assert (
+            responses["413"]["$ref"]
+            == "#/components/responses/GenericErrorResponse"
+        )
+
+
+def test_seller_id_hint_contract_rejects_float_boolean_array_and_object_types():
+    for schema_name in ("SellerReadRequest", "SellerProductsRequest"):
+        schema = OPENAPI["components"]["schemas"][schema_name]
+        seller_id = schema["properties"]["seller_id"]
+
+        allowed_types = {
+            item["type"]
+            for item in seller_id["anyOf"]
+        }
+
+        assert allowed_types == {"string", "integer", "null"}
+        assert "number" not in allowed_types
+        assert "boolean" not in allowed_types
+        assert "array" not in allowed_types
+        assert "object" not in allowed_types
 
 def test_manifest_canonical_counts_and_tombstones_are_fixed():
     assert MANIFEST["counts"] == {
