@@ -1,0 +1,16 @@
+target-version = "py311"
+line-length = 100
+cache-dir = ".ruff_cache"
+
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+]
+
+[lint]
+# Tooling 4.1 is intentionally correctness-only. Formatting and style expansion
+# are deferred until the baseline is understood and triaged.
+select = ["E4", "E7", "E9", "F"]
