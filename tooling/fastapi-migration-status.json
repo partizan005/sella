@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F3.2",
+  "stage": "FastAPI F3.3",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -10,6 +10,7 @@
   ],
   "core_policy": {
     "request_id": true,
+    "request_context_inherited": true,
     "cors": true,
     "generic_body_limit": true,
     "telegram_only_public_gate": true,
@@ -17,11 +18,13 @@
     "share_redirects": true,
     "telegram_auth_native": true,
     "readiness_probe_reused": true,
-    "server_supabase_key_fail_closed": true
+    "server_supabase_key_fail_closed": true,
+    "asgi_observability_adapter": true,
+    "sentry_request_body_disabled": true,
+    "background_worker_lifecycle": true,
+    "background_workers_side_effect_gated": true
   },
   "pending_before_cutover": [
-    "ASGI Sentry integration",
-    "background workers",
     "Platega reconciliation lifecycle",
     "DZ Seller webhook lifecycle",
     "remaining canonical operations"

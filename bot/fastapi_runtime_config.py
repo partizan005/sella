@@ -63,6 +63,27 @@ def supabase_server_key_mode() -> str:
     return "missing"
 
 
+def background_worker_config() -> dict[str, int]:
+    """Return one authoritative set of housekeeping-worker intervals."""
+    return {
+        "reservation_sweep_seconds": _bounded_int_env(
+            "RESERVATION_SWEEP_SECONDS", 300, 60, 24 * 60 * 60
+        ),
+        "rate_limit_cleanup_seconds": _bounded_int_env(
+            "RATE_LIMIT_CLEANUP_SECONDS", 3600, 900, 7 * 24 * 60 * 60
+        ),
+        "rate_limit_retention_hours": _bounded_int_env(
+            "RATE_LIMIT_RETENTION_HOURS", 48, 24, 720
+        ),
+        "online_cleanup_seconds": _bounded_int_env(
+            "ONLINE_CLEANUP_SECONDS", 3600, 900, 7 * 24 * 60 * 60
+        ),
+        "online_retention_seconds": _bounded_int_env(
+            "ONLINE_RETENTION_SECONDS", 86400, 300, 604800
+        ),
+    }
+
+
 def health_payload() -> dict[str, object]:
     product_image_max_bytes = _env_megabytes("PRODUCT_IMAGE_MAX_MB", 3)
     product_video_max_bytes = _env_megabytes("PRODUCT_VIDEO_MAX_MB", 25)
@@ -74,24 +95,15 @@ def health_payload() -> dict[str, object]:
         "PRODUCT_VIDEO_MAX_SECONDS", 30, 1, 24 * 60 * 60
     )
     order_reservation_hours = _bounded_int_env("ORDER_RESERVATION_HOURS", 24, 1, 72)
-    reservation_sweep_seconds = _bounded_int_env(
-        "RESERVATION_SWEEP_SECONDS", 300, 60, 24 * 60 * 60
-    )
-    rate_limit_cleanup_seconds = _bounded_int_env(
-        "RATE_LIMIT_CLEANUP_SECONDS", 3600, 900, 7 * 24 * 60 * 60
-    )
-    rate_limit_retention_hours = _bounded_int_env(
-        "RATE_LIMIT_RETENTION_HOURS", 48, 24, 720
-    )
+    worker_config = background_worker_config()
+    reservation_sweep_seconds = worker_config["reservation_sweep_seconds"]
+    rate_limit_cleanup_seconds = worker_config["rate_limit_cleanup_seconds"]
+    rate_limit_retention_hours = worker_config["rate_limit_retention_hours"]
     online_window_seconds = _bounded_int_env(
         "ONLINE_WINDOW_SECONDS", 45, 20, 3600
     )
-    online_cleanup_seconds = _bounded_int_env(
-        "ONLINE_CLEANUP_SECONDS", 3600, 900, 7 * 24 * 60 * 60
-    )
-    online_retention_seconds = _bounded_int_env(
-        "ONLINE_RETENTION_SECONDS", 86400, 300, 604800
-    )
+    online_cleanup_seconds = worker_config["online_cleanup_seconds"]
+    online_retention_seconds = worker_config["online_retention_seconds"]
 
     return {
         "ok": True,

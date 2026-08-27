@@ -125,6 +125,9 @@ def test_fastapi_public_routes_fail_closed_without_telegram_auth(monkeypatch):
         user={"id": 900000001},
         auth_date=1_800_000_000,
     )
+    # Freeze verifier time through the explicit unit-level check below; here the
+    # route remains unmigrated, so a valid but naturally stale fixture must not
+    # be accepted accidentally.
     telegram_id, error = parse_and_verify_init_data(
         signed,
         bot_token="123456:dz-fastapi-test-token",
@@ -153,11 +156,12 @@ def test_fastapi_migration_app_is_fail_closed_for_unmigrated_routes():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "readiness-foundation",
+        "migration_phase": "core-runtime-foundation",
         "production_authority": False,
         "canonical_route_target": 45,
         "native_route_count": 3,
-        "foundation_version": "FAPI.3.2",
+        "runtime_lifecycle_enabled": False,
+        "foundation_version": "FAPI.3.3",
     }
     assert CANONICAL_ROUTE_TARGET == 45
     assert NATIVE_ROUTE_COUNT == 3

@@ -17,6 +17,8 @@ FOUNDATION = ROOT / "bot/fastapi_server.py"
 FASTAPI_CONFIG = ROOT / "bot/fastapi_runtime_config.py"
 FASTAPI_POLICY = ROOT / "bot/fastapi_http_policy.py"
 FASTAPI_SECURITY = ROOT / "bot/fastapi_security.py"
+FASTAPI_OBSERVABILITY = ROOT / "bot/fastapi_observability.py"
+FASTAPI_WORKERS = ROOT / "bot/fastapi_workers.py"
 SURFACE = ROOT / "tooling/api-contract-surface.json"
 STATUS = ROOT / "tooling/fastapi-migration-status.json"
 
@@ -34,6 +36,8 @@ foundation = FOUNDATION.read_text(encoding="utf-8")
 fastapi_config = FASTAPI_CONFIG.read_text(encoding="utf-8")
 fastapi_policy = FASTAPI_POLICY.read_text(encoding="utf-8")
 fastapi_security = FASTAPI_SECURITY.read_text(encoding="utf-8")
+fastapi_observability = FASTAPI_OBSERVABILITY.read_text(encoding="utf-8")
+fastapi_workers = FASTAPI_WORKERS.read_text(encoding="utf-8")
 surface = json.loads(SURFACE.read_text(encoding="utf-8"))
 status = json.loads(STATUS.read_text(encoding="utf-8"))
 
@@ -66,7 +70,7 @@ require(
 )
 require(
     native == {"GET /health/live", "GET /health", "GET /health/ready"},
-    "F3.2 native operation set drifted",
+    "F3.3 native operation set drifted",
 )
 require(
     status.get("production_authority") is False,
@@ -78,6 +82,8 @@ for source_name, source in (
     ("fastapi_runtime_config.py", fastapi_config),
     ("fastapi_http_policy.py", fastapi_policy),
     ("fastapi_security.py", fastapi_security),
+    ("fastapi_observability.py", fastapi_observability),
+    ("fastapi_workers.py", fastapi_workers),
 ):
     require(
         "from aiohttp" not in source and "import aiohttp" not in source,
@@ -93,10 +99,12 @@ require(
     "FastAPI HTTP policy middleware missing",
 )
 require(
-    '"production_authority": False' in foundation,
+    'PRODUCTION_AUTHORITY = False' in foundation
+    and '"production_authority": PRODUCTION_AUTHORITY' in foundation,
     "migration lost non-authoritative guard",
 )
 
+# Guard exact high-value policy parity while old and new runtimes coexist.
 legacy_version = re.search(r'^API_VERSION = "([^"]+)"', legacy_api, re.MULTILINE)
 new_version = re.search(r'^API_VERSION = "([^"]+)"', fastapi_config, re.MULTILINE)
 require(
@@ -141,19 +149,66 @@ require(
     "Telegram initData replay window drifted",
 )
 
-readiness_source = (ROOT / "bot/readiness.py").read_text(encoding="utf-8")
 require(
-    "asyncio.to_thread(self._database_query)" in readiness_source,
+    "asyncio.to_thread(self._database_query)" in (ROOT / "bot/readiness.py").read_text(encoding="utf-8"),
     "readiness database probe lost thread offload",
 )
 require(
-    'DATABASE_CHECK_TABLE = "nevo_runtime_leases"' in readiness_source,
+    'DATABASE_CHECK_TABLE = "nevo_runtime_leases"' in (ROOT / "bot/readiness.py").read_text(encoding="utf-8"),
     "readiness database authority drifted",
 )
 require(
-    "create_server_supabase_client"
-    in (ROOT / "bot/fastapi_readiness.py").read_text(encoding="utf-8"),
+    "create_server_supabase_client" in (ROOT / "bot/fastapi_readiness.py").read_text(encoding="utf-8"),
     "FastAPI readiness server Supabase factory missing",
 )
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=3/45 readiness=ready")
+# F3.3 observability must use the ASGI integrations supported by the pinned
+# Sentry SDK while preserving the existing privacy-first callbacks.
+require(
+    "StarletteIntegration" in fastapi_observability
+    and "FastApiIntegration" in fastapi_observability
+    and "AsyncioIntegration" in fastapi_observability,
+    "FastAPI Sentry integration set drifted",
+)
+for privacy_guard in (
+    "send_default_pii=False",
+    'max_request_body_size="never"',
+    "max_breadcrumbs=0",
+    "include_local_variables=False",
+    "include_source_context=False",
+    "auto_enabling_integrations=False",
+    "before_send=_core._before_send",
+    "before_send_transaction=_core._before_send_transaction",
+):
+    require(privacy_guard in fastapi_observability, f"Sentry privacy guard missing: {privacy_guard}")
+require(
+    "bind_request_context" in fastapi_policy
+    and "reset_request_context" in fastapi_policy,
+    "FastAPI request-id context inheritance missing",
+)
+
+# Housekeeping RPCs keep their PostgreSQL authority and every blocking Supabase
+# call remains behind asyncio.to_thread. Side effects stay disabled in the
+# migration app until the final production-authority cutover.
+for rpc_name in (
+    "nevo_release_expired_reservations",
+    "nevo_cleanup_rate_limits",
+    "nevo_cleanup_online_users",
+):
+    require(rpc_name in fastapi_workers, f"FastAPI worker RPC missing: {rpc_name}")
+require(
+    fastapi_workers.count("asyncio.to_thread") >= 3,
+    "FastAPI worker blocking I/O offload drifted",
+)
+require(
+    "FastAPIBackgroundWorkers" in foundation
+    and "runtime_lifecycle_enabled: bool = False" in foundation,
+    "FastAPI worker lifecycle or migration side-effect gate missing",
+)
+require(
+    'MIGRATION_PHASE = "core-runtime-foundation"' in foundation
+    and 'FASTAPI_FOUNDATION_VERSION = "FAPI.3.3"' in foundation,
+    "F3.3 runtime marker drifted",
+)
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=3/45 core-runtime=ready")

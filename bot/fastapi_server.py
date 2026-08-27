@@ -12,6 +12,7 @@ import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 # Legacy runtime modules still use sibling-style imports (``import observability``).
 # Keep both the repository root and bot directory importable during migration so
@@ -25,14 +26,20 @@ for candidate in (str(ROOT_DIR), str(BOT_DIR)):
 import uvicorn
 from fastapi import FastAPI
 
+from bot.observability import flush_observability, log_event
+
 from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
+from bot.fastapi_observability import init_fastapi_observability
 from bot.fastapi_readiness import configure_fastapi_readiness, health_ready
 from bot.fastapi_runtime_config import health_payload
+from bot.fastapi_workers import FastAPIBackgroundWorkers
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.3.2"
+FASTAPI_FOUNDATION_VERSION = "FAPI.3.3"
 CANONICAL_ROUTE_TARGET = 45
 NATIVE_ROUTE_COUNT = 3
+PRODUCTION_AUTHORITY = False
+MIGRATION_PHASE = "core-runtime-foundation"
 
 
 def resolve_port() -> int:
@@ -47,21 +54,80 @@ def resolve_port() -> int:
     return port
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    app.state.dz_fastapi_migration_phase = "readiness-foundation"
-    yield
+def _build_lifespan(
+    *,
+    runtime_lifecycle_enabled: bool,
+    worker_client_factory: Any | None,
+    worker_config: dict[str, int] | None,
+):
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.dz_fastapi_migration_phase = MIGRATION_PHASE
+        app.state.dz_runtime_lifecycle_enabled = runtime_lifecycle_enabled
+        manager: FastAPIBackgroundWorkers | None = None
+
+        if runtime_lifecycle_enabled:
+            worker_kwargs: dict[str, Any] = {}
+            if worker_client_factory is not None:
+                worker_kwargs["client_factory"] = worker_client_factory
+            if worker_config is not None:
+                worker_kwargs["config"] = worker_config
+            manager = FastAPIBackgroundWorkers(**worker_kwargs)
+            app.state.dz_background_workers = manager
+            await manager.start()
+        else:
+            # F3.3 wires the lifecycle but keeps side effects off until the final
+            # production-authority cutover. This prevents a shadow FastAPI
+            # process from racing the proven aiohttp housekeeping workers.
+            app.state.dz_background_workers = None
+
+        log_event(
+            "api.fastapi_lifespan.started",
+            component="runtime",
+            state=("workers_enabled" if runtime_lifecycle_enabled else "migration_safe"),
+        )
+
+        try:
+            yield
+        finally:
+            if manager is not None:
+                await manager.stop()
+            log_event(
+                "api.fastapi_lifespan.stopped",
+                component="runtime",
+                state="stopped",
+            )
+            flush_observability()
+
+    return lifespan
 
 
-def create_app(*, supabase_client=None) -> FastAPI:
+def create_app(
+    *,
+    supabase_client=None,
+    runtime_lifecycle_enabled: bool = False,
+    worker_client_factory=None,
+    worker_config: dict[str, int] | None = None,
+    initialize_observability: bool = True,
+) -> FastAPI:
     """Build the isolated FastAPI application without importing legacy aiohttp."""
+
+    if initialize_observability:
+        # Sentry framework integrations must be installed before FastAPI builds
+        # its routing/middleware stack.
+        init_fastapi_observability()
+
     app = FastAPI(
         title="DZ API",
         version=FASTAPI_FOUNDATION_VERSION,
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
-        lifespan=lifespan,
+        lifespan=_build_lifespan(
+            runtime_lifecycle_enabled=runtime_lifecycle_enabled,
+            worker_client_factory=worker_client_factory,
+            worker_config=worker_config,
+        ),
     )
     app.add_middleware(DZFastAPIHTTPPolicyMiddleware)
     configure_fastapi_readiness(app, supabase_client=supabase_client)
@@ -86,10 +152,11 @@ def create_app(*, supabase_client=None) -> FastAPI:
         return {
             "ok": True,
             "service": "dz-api-fastapi-migration",
-            "migration_phase": "readiness-foundation",
-            "production_authority": False,
+            "migration_phase": MIGRATION_PHASE,
+            "production_authority": PRODUCTION_AUTHORITY,
             "canonical_route_target": CANONICAL_ROUTE_TARGET,
             "native_route_count": NATIVE_ROUTE_COUNT,
+            "runtime_lifecycle_enabled": runtime_lifecycle_enabled,
             "foundation_version": FASTAPI_FOUNDATION_VERSION,
         }
 

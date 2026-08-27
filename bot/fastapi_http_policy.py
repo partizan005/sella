@@ -19,7 +19,7 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse, RedirectResponse, Response
 
-from observability import (
+from bot.observability import (
     REQUEST_ID_HEADER,
     capture_exception,
     log_event,
@@ -28,6 +28,10 @@ from observability import (
 )
 
 from bot.dz_brand import dz_mini_app_url
+from bot.fastapi_observability import (
+    bind_request_context,
+    reset_request_context,
+)
 from bot.fastapi_runtime_config import API_VERSION
 from bot.fastapi_security import parse_and_verify_init_data
 
@@ -283,6 +287,7 @@ class DZFastAPIHTTPPolicyMiddleware(BaseHTTPMiddleware):
         external_id = request.headers.get(REQUEST_ID_HEADER, "")
         request_id = normalize_request_id(external_id)
         request.state.request_id = request_id
+        request_context_token = bind_request_context(request_id)
         started_at = time.monotonic()
         path = sanitize_path(request.url.path)
         allowed_origin = _cors_origin(request)
@@ -425,3 +430,4 @@ class DZFastAPIHTTPPolicyMiddleware(BaseHTTPMiddleware):
                     source="external" if external_id == request_id else "generated",
                     request_id=request_id,
                 )
+            reset_request_context(request_context_token)
