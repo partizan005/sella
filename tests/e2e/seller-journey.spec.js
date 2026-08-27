@@ -30,19 +30,23 @@ async function openVerifiedSellerProducts(page) {
     window._currentSellerProfile
     && window.NEVO_SELLER_WORKSPACE
     && window.NEVO_SELLER_PRODUCTS
+    && window.NEVO_SELLER_TELEGRAM
   ))).toBe(true);
 
   await sellerEntry.locator('button').click();
   await expect(page.locator('#sellerWorkspacePage')).toBeVisible();
   await expect(page.locator('#profileSellerName')).toHaveText(SELLER_PROFILE.shop_name);
 
-  const productsTab = page.locator('[data-seller-workspace-tab="products"]');
-  await expect(productsTab).toBeVisible();
-  await productsTab.click();
+  // The old chip dock is intentionally hidden by the canonical Telegram-native
+  // seller UI. Navigate through the visible Settings-style management row.
+  const productsRow = page.locator('#sellerWorkspacePage .sn-settings-row').filter({
+    hasText: 'Товары',
+  }).first();
+  await expect(productsRow).toBeVisible();
+  await productsRow.click();
 
   const workspace = page.locator('#sellerWorkspacePage');
   await expect(workspace).toHaveAttribute('data-seller-workspace-view', 'products');
-  await expect(productsTab).toHaveAttribute('aria-current', 'page');
 
   const list = page.locator('[data-seller-workspace-panel="products"] [data-swp-products-list]');
   await expect(list.locator('.swp-product-card')).toHaveCount(1);
