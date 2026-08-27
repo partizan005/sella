@@ -38,9 +38,7 @@ for marker in (
     'host="127.0.0.1"',
     "port=0",
     "web.Application(",
-    "case.call_and_validate(",
-    "base_url=contract_server",
-    'headers={"X-Telegram-Init-Data": "dz-contract-signed"}',
+    "case.call_and_validate(base_url=contract_server)",
     "api_module.health_live",
     "api_module.health",
     "api_module.public_catalog",
@@ -50,6 +48,8 @@ for marker in (
     "api_module.seller_products",
     "readiness.register_api_readiness",
     "ContractSupabase",
+    "_fake_parse_and_verify_init_data",
+    "isinstance(value, str)",
     'sys.modules["observability"] = importlib.import_module("bot.observability")',
     'monkeypatch.setattr(api_module, "_local_check_rate_limit"',
     "HealthCheck.function_scoped_fixture",
@@ -63,6 +63,7 @@ for forbidden in (
     "run_api()",
     "sys.path.append",
     "sys.path.insert",
+    "X-Telegram-Init-Data",
     "nevo-api.twc1.net",
     "partizan005-sella",
     "sella-chi.vercel.app",
@@ -92,6 +93,16 @@ require(
     "shared generated examples must not accumulate local pre-auth throttling state",
 )
 
+# The two buyer discovery reads are intentionally public. Authenticated safe reads
+# receive Telegram initData in the JSON body, not through a fake global header.
+for path in ("/public-catalog", "/public/home"):
+    operation = openapi["paths"][path]["get"]
+    require("security" not in operation, f"public read incorrectly requires auth: {path}")
+require(
+    "TelegramInitDataHeader" not in (openapi.get("components", {}).get("securitySchemes", {}) or {}),
+    "obsolete Telegram header security scheme returned",
+)
+
 allowed = set(manifest.get("schemathesis_allowed") or [])
 require(len(allowed) == 8, f"safe Schemathesis allowlist drifted: {len(allowed)}")
 contracted = {
@@ -111,6 +122,7 @@ require(not (allowed & set(manifest["risk_groups"]["webhook"])), "webhook route 
 print(
     "TOOLING_SCHEMATHESIS_REGRESSION_OK: Schemathesis 4.25.0 isolated; "
     "real aiohttp handlers run only on ephemeral 127.0.0.1 with fake Supabase; "
-    "shared Hypothesis fixture lifecycle is explicit and throttling state is disabled; "
+    "public reads are unauthenticated, auth reads use JSON-body initData, shared "
+    "Hypothesis fixture lifecycle is explicit and throttling state is disabled; "
     "8 safe operations allowed; production, mutation and webhook fuzzing forbidden."
 )
