@@ -28,6 +28,8 @@ FASTAPI_ACCOUNT_READS = ROOT / "bot/fastapi_account_reads.py"
 FASTAPI_ACCOUNT_READ_SERVICE = ROOT / "bot/fastapi_account_read_service.py"
 FASTAPI_REVIEW_READS = ROOT / "bot/fastapi_review_reads.py"
 FASTAPI_REVIEW_READ_SERVICE = ROOT / "bot/fastapi_review_read_service.py"
+FASTAPI_REVIEW_MUTATIONS = ROOT / "bot/fastapi_review_mutations.py"
+FASTAPI_REVIEW_MUTATION_SERVICE = ROOT / "bot/fastapi_review_mutation_service.py"
 FASTAPI_ADMIN_READS = ROOT / "bot/fastapi_admin_reads.py"
 FASTAPI_ADMIN_READ_SERVICE = ROOT / "bot/fastapi_admin_read_service.py"
 FASTAPI_BUYER_MUTATIONS = ROOT / "bot/fastapi_buyer_mutations.py"
@@ -71,6 +73,8 @@ fastapi_account_reads = text(FASTAPI_ACCOUNT_READS)
 fastapi_account_read_service = text(FASTAPI_ACCOUNT_READ_SERVICE)
 fastapi_review_reads = text(FASTAPI_REVIEW_READS)
 fastapi_review_read_service = text(FASTAPI_REVIEW_READ_SERVICE)
+fastapi_review_mutations = text(FASTAPI_REVIEW_MUTATIONS)
+fastapi_review_mutation_service = text(FASTAPI_REVIEW_MUTATION_SERVICE)
 fastapi_admin_reads = text(FASTAPI_ADMIN_READS)
 fastapi_admin_read_service = text(FASTAPI_ADMIN_READ_SERVICE)
 fastapi_buyer_mutations = text(FASTAPI_BUYER_MUTATIONS)
@@ -99,19 +103,20 @@ expected_native = {
     "POST /control/home/banners/list", "POST /favorites/list",
     "POST /favorites/set", "POST /heartbeat", "POST /my-orders",
     "POST /notification-preferences", "POST /payments/platega/callback",
-    "POST /reviews/check", "POST /reviews/eligibility", "POST /reviews/public",
+    "POST /reviews/check", "POST /reviews/delete",
+    "POST /reviews/eligibility", "POST /reviews/public",
     "POST /seller-analytics", "POST /seller-orders",
     "POST /seller-product-variants", "POST /seller-products",
     "POST /seller-profile", "POST /session-context",
     "POST /shop-subscriptions/set", "POST /shop-subscriptions/status",
-    "POST /superadmin-data", "POST /telegram/dz-seller/webhook",
-    "POST /track-event", "POST /verify-seller",
+    "POST /submit-review", "POST /superadmin-data",
+    "POST /telegram/dz-seller/webhook", "POST /track-event", "POST /verify-seller",
 }
 require(len(canonical) == 45, "canonical route inventory drifted")
 require((surface.get("counts") or {}).get("canonical_operations_total") == 45, "canonical route target drifted")
 require(len(surface.get("middleware_tombstones") or []) == 3, "legacy tombstone inventory drifted")
 require(native <= canonical, f"non-canonical native operations declared: {sorted(native - canonical)}")
-require(native == expected_native, "F5.1 native operation set drifted")
+require(native == expected_native, "F5.2 native operation set drifted")
 require(status.get("production_authority") is False, "migration marked production-authoritative too early")
 
 sources = (
@@ -123,6 +128,8 @@ sources = (
     ("fastapi_account_read_service.py", fastapi_account_read_service),
     ("fastapi_review_reads.py", fastapi_review_reads),
     ("fastapi_review_read_service.py", fastapi_review_read_service),
+    ("fastapi_review_mutations.py", fastapi_review_mutations),
+    ("fastapi_review_mutation_service.py", fastapi_review_mutation_service),
     ("fastapi_admin_reads.py", fastapi_admin_reads),
     ("fastapi_admin_read_service.py", fastapi_admin_read_service),
     ("fastapi_buyer_mutations.py", fastapi_buyer_mutations),
@@ -148,6 +155,7 @@ for registrar, label in (
     ("register_fastapi_review_reads", "F4.3"),
     ("register_fastapi_admin_reads", "F4.4"),
     ("register_fastapi_buyer_mutations", "F5.1"),
+    ("register_fastapi_review_mutations", "F5.2"),
 ):
     require(registrar in foundation, f"{label} registrar not mounted")
 for path in ("/public-catalog", "/public/home", "/session-context", "/verify-seller", "/seller-products"):
@@ -160,13 +168,15 @@ for path in ("/control/home/banners/list", "/superadmin-data"):
     require(f'"{path}"' in fastapi_admin_reads, f"F4.4 native admin read missing: {path}")
 for path in ("/favorites/set", "/shop-subscriptions/set", "/heartbeat", "/notification-preferences", "/track-event"):
     require(f'"{path}"' in fastapi_buyer_mutations, f"F5.1 native mutation missing: {path}")
+for path in ("/submit-review", "/reviews/delete"):
+    require(f'"{path}"' in fastapi_review_mutations, f"F5.2 native review mutation missing: {path}")
 for prefix in ("/share/product/", "/share/shop/"):
     require(prefix in fastapi_policy, f"native share redirect missing: {prefix}")
 
 require("external_lifecycle_enabled: bool = False" in foundation, "external side-effect gate is not fail-closed by default")
 require("runtime_lifecycle_enabled: bool = False" in foundation, "housekeeping side-effect gate is not fail-closed by default")
 require("PRODUCTION_AUTHORITY = False" in foundation and '"production_authority": PRODUCTION_AUTHORITY' in foundation, "migration lost non-authoritative guard")
-require('MIGRATION_PHASE = "buyer-state-mutations"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.5.1"' in foundation and "NATIVE_ROUTE_COUNT = 29" in foundation, "F5.1 runtime markers drifted")
+require('MIGRATION_PHASE = "verified-review-mutations"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.5.2"' in foundation and "NATIVE_ROUTE_COUNT = 31" in foundation, "F5.2 runtime markers drifted")
 
 legacy_version = re.search(r'^API_VERSION = "([^"]+)"', legacy_api, re.MULTILINE)
 new_version = re.search(r'^API_VERSION = "([^"]+)"', fastapi_config, re.MULTILINE)
@@ -208,7 +218,7 @@ require("nevo_consume_rate_limit" in fastapi_rate_limit, "distributed rate-limit
 require("asyncio.to_thread" in fastapi_rate_limit, "distributed rate-limit RPC is blocking ASGI")
 require("subject_hash(scope, subject)" in fastapi_rate_limit, "rate-limit subject hashing is not using shared security helper")
 require("resolve_supabase_server_key" in security_subject_hash and "RATE_LIMIT_HASH_SECRET" in security_subject_hash and "hmac.new" in security_subject_hash, "shared HMAC subject hash authority drifted")
-for module_name, source in (("safe", fastapi_safe_reads), ("account", fastapi_account_reads), ("review", fastapi_review_reads), ("admin", fastapi_admin_reads), ("buyer-mutation", fastapi_buyer_mutations)):
+for module_name, source in (("safe", fastapi_safe_reads), ("account", fastapi_account_reads), ("review", fastapi_review_reads), ("admin", fastapi_admin_reads), ("buyer-mutation", fastapi_buyer_mutations), ("review-mutation", fastapi_review_mutations)):
     require("asyncio.to_thread" in source and "run_with_client_sync" in source, f"{module_name} Supabase calls are not consistently offloaded")
 require("shared_read_limiter" in foundation and foundation.count('"rate_limiter": shared_read_limiter') == 1, "FastAPI surfaces do not share one limiter instance")
 require("normalize_optional_seller_id_hint" in fastapi_read_service and "isinstance(value, bool)" in fastapi_read_service, "seller-id strict type guard missing")
@@ -238,4 +248,15 @@ require("sanitize_audit_metadata" in audit_log_service and "_AUDIT_SENSITIVE_KEY
 require('subject_hash("audit-ip", normalized)' in audit_log_service, "audit IP HMAC parity missing")
 require('action="buyer.notifications.update"' in fastapi_buyer_mutation_service and "required=False" in fastapi_buyer_mutation_service, "notification preference non-required audit semantics drifted")
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=29/45 buyer_mutations=ready side-effects=gated")
+for rpc_name in ("nevo_save_verified_review", "nevo_delete_verified_review"):
+    require(rpc_name in fastapi_review_mutation_service, f"verified review RPC missing: {rpc_name}")
+for param_name in ("p_buyer_telegram_id", "p_order_id", "p_product_id", "p_stars", "p_comment", "p_review_id"):
+    require(param_name in fastapi_review_mutation_service, f"verified review RPC parameter missing: {param_name}")
+require('f"review-save:{buyer_telegram_id}"' in fastapi_review_mutations and "max_calls=15" in fastapi_review_mutations, "submit-review rate limit parity drifted")
+require('f"review-delete:{buyer_telegram_id}"' in fastapi_review_mutations and "max_calls=10" in fastapi_review_mutations, "review-delete rate limit parity drifted")
+require("normalize_relation_id" in fastapi_review_mutations and "1 <= stars <= 5" in fastapi_review_mutations and "[:2000]" in fastapi_review_mutations, "verified review input guards drifted")
+require('str(buyer_telegram_id)' in fastapi_review_mutations and 'data.get("buyer_telegram_id")' not in fastapi_review_mutations, "verified review buyer identity can be client-controlled")
+for code in ("INVALID_REVIEW_TARGET", "INVALID_STARS", "PURCHASE_REQUIRED", "PRODUCT_NOT_IN_ORDER", "REVIEW_NOT_FOUND", "REVIEW_STORAGE"):
+    require(code in fastapi_review_mutation_service, f"verified review RPC error mapping missing: {code}")
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=31/45 review_mutations=ready side-effects=gated")

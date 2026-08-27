@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F5.1",
+  "stage": "FastAPI F5.2",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -19,6 +19,7 @@
     "POST /notification-preferences",
     "POST /payments/platega/callback",
     "POST /reviews/check",
+    "POST /reviews/delete",
     "POST /reviews/eligibility",
     "POST /reviews/public",
     "POST /seller-analytics",
@@ -29,6 +30,7 @@
     "POST /session-context",
     "POST /shop-subscriptions/set",
     "POST /shop-subscriptions/status",
+    "POST /submit-review",
     "POST /superadmin-data",
     "POST /telegram/dz-seller/webhook",
     "POST /track-event",
@@ -78,7 +80,12 @@
     "mutation_rate_limit_parity_preserved": true,
     "notification_preference_audit_preserved": true,
     "audit_metadata_sanitized": true,
-    "audit_ip_hmac_preserved": true
+    "audit_ip_hmac_preserved": true,
+    "verified_review_mutation_surface_native": true,
+    "verified_review_mutation_sync_sdk_thread_offload": true,
+    "verified_review_buyer_identity_server_authoritative": true,
+    "verified_review_rpc_authority_preserved": true,
+    "verified_review_error_mapping_preserved": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"
