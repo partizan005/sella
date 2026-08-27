@@ -153,14 +153,14 @@ def test_fastapi_migration_app_is_fail_closed_for_unmigrated_routes():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "core-http-policy",
+        "migration_phase": "readiness-foundation",
         "production_authority": False,
         "canonical_route_target": 45,
-        "native_route_count": 2,
-        "foundation_version": "FAPI.3.1",
+        "native_route_count": 3,
+        "foundation_version": "FAPI.3.2",
     }
     assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 2
+    assert NATIVE_ROUTE_COUNT == 3
     assert client.get("/send-order").status_code == 404
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
@@ -177,3 +177,83 @@ def test_fastapi_foundation_port_validation(monkeypatch):
         assert "out of range" in str(error)
     else:
         raise AssertionError("PORT=0 must fail closed")
+
+
+class _FakeResult:
+    def __init__(self, data):
+        self.data = data
+
+
+class _FakeReadinessQuery:
+    def __init__(self, *, fail=False):
+        self.fail = fail
+
+    def select(self, *args, **kwargs):
+        return self
+
+    def limit(self, *args, **kwargs):
+        return self
+
+    def execute(self):
+        if self.fail:
+            raise RuntimeError("database unavailable")
+        return _FakeResult([{"lease_name": "dz-api"}])
+
+
+class _FakeReadinessSupabase:
+    def __init__(self, *, fail=False):
+        self.fail = fail
+
+    def table(self, name):
+        assert name == "nevo_runtime_leases"
+        return _FakeReadinessQuery(fail=self.fail)
+
+
+def test_fastapi_readiness_reuses_proven_probe_when_seller_webhook_disabled(monkeypatch):
+    monkeypatch.delenv("DZ_SELLER_WEBHOOK_ENABLED", raising=False)
+    client = TestClient(
+        create_app(supabase_client=_FakeReadinessSupabase())
+    )
+    response = client.get("/health/ready")
+    payload = response.json()
+
+    assert response.status_code == 200
+    assert payload["ok"] is True
+    assert payload["ready"] is True
+    assert payload["checks"]["database"]["status"] == "ready"
+    assert payload["checks"]["seller_webhook"] == {
+        "ok": True,
+        "status": "disabled",
+        "required": False,
+    }
+    assert payload["checks"]["seller_payments"]["status"] == "disabled"
+    assert payload["request_id"] == response.headers["X-Request-ID"]
+
+
+def test_fastapi_readiness_fails_closed_until_enabled_seller_webhook_is_migrated(monkeypatch):
+    monkeypatch.setenv("DZ_SELLER_WEBHOOK_ENABLED", "true")
+    client = TestClient(
+        create_app(supabase_client=_FakeReadinessSupabase())
+    )
+    response = client.get("/health/ready")
+    payload = response.json()
+
+    assert response.status_code == 503
+    assert payload["ready"] is False
+    assert payload["checks"]["database"]["ok"] is True
+    assert payload["checks"]["seller_webhook"]["ok"] is False
+    assert payload["checks"]["seller_webhook"]["status"] == "config_invalid"
+    assert payload["checks"]["seller_payments"]["status"] == "migration_not_mounted"
+
+
+def test_fastapi_readiness_reports_database_failure(monkeypatch):
+    monkeypatch.delenv("DZ_SELLER_WEBHOOK_ENABLED", raising=False)
+    client = TestClient(
+        create_app(supabase_client=_FakeReadinessSupabase(fail=True))
+    )
+    response = client.get("/health/ready")
+    payload = response.json()
+
+    assert response.status_code == 503
+    assert payload["ready"] is False
+    assert payload["checks"]["database"]["status"] == "unavailable"

@@ -26,12 +26,13 @@ import uvicorn
 from fastapi import FastAPI
 
 from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
+from bot.fastapi_readiness import configure_fastapi_readiness, health_ready
 from bot.fastapi_runtime_config import health_payload
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.3.1"
+FASTAPI_FOUNDATION_VERSION = "FAPI.3.2"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 2
+NATIVE_ROUTE_COUNT = 3
 
 
 def resolve_port() -> int:
@@ -48,11 +49,11 @@ def resolve_port() -> int:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.dz_fastapi_migration_phase = "core-http-policy"
+    app.state.dz_fastapi_migration_phase = "readiness-foundation"
     yield
 
 
-def create_app() -> FastAPI:
+def create_app(*, supabase_client=None) -> FastAPI:
     """Build the isolated FastAPI application without importing legacy aiohttp."""
     app = FastAPI(
         title="DZ API",
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.add_middleware(DZFastAPIHTTPPolicyMiddleware)
+    configure_fastapi_readiness(app, supabase_client=supabase_client)
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:
@@ -72,12 +74,19 @@ def create_app() -> FastAPI:
     async def health() -> dict[str, object]:
         return health_payload()
 
+    app.add_api_route(
+        "/health/ready",
+        health_ready,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+
     @app.get("/__fastapi/health/live", include_in_schema=False)
     async def fastapi_migration_liveness() -> dict[str, object]:
         return {
             "ok": True,
             "service": "dz-api-fastapi-migration",
-            "migration_phase": "core-http-policy",
+            "migration_phase": "readiness-foundation",
             "production_authority": False,
             "canonical_route_target": CANONICAL_ROUTE_TARGET,
             "native_route_count": NATIVE_ROUTE_COUNT,

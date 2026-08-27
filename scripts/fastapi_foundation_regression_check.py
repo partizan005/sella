@@ -65,8 +65,8 @@ require(
     f"non-canonical native operations declared: {sorted(native - canonical)}",
 )
 require(
-    native == {"GET /health/live", "GET /health"},
-    "F3.1 native operation set drifted",
+    native == {"GET /health/live", "GET /health", "GET /health/ready"},
+    "F3.2 native operation set drifted",
 )
 require(
     status.get("production_authority") is False,
@@ -87,6 +87,7 @@ for source_name, source in (
 require("FastAPI(" in foundation, "FastAPI application factory missing")
 require('"/health/live"' in foundation, "canonical FastAPI liveness missing")
 require('"/health"' in foundation, "canonical FastAPI health missing")
+require('"/health/ready"' in foundation, "canonical FastAPI readiness missing")
 require(
     "DZFastAPIHTTPPolicyMiddleware" in foundation,
     "FastAPI HTTP policy middleware missing",
@@ -140,4 +141,19 @@ require(
     "Telegram initData replay window drifted",
 )
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=2/45 core_policy=ready")
+readiness_source = (ROOT / "bot/readiness.py").read_text(encoding="utf-8")
+require(
+    "asyncio.to_thread(self._database_query)" in readiness_source,
+    "readiness database probe lost thread offload",
+)
+require(
+    'DATABASE_CHECK_TABLE = "nevo_runtime_leases"' in readiness_source,
+    "readiness database authority drifted",
+)
+require(
+    "create_server_supabase_client"
+    in (ROOT / "bot/fastapi_readiness.py").read_text(encoding="utf-8"),
+    "FastAPI readiness server Supabase factory missing",
+)
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=3/45 readiness=ready")
