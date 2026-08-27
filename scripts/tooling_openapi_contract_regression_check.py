@@ -147,6 +147,7 @@ for item in tombstones:
 
 # OpenAPI is intentionally local-only and must be a strict safe subset.
 require(spec.get("openapi") == "3.1.0", "OpenAPI version must remain 3.1.0")
+require((spec.get("info") or {}).get("version") == "5.1.1", "safe contract correction version drifted")
 require(spec.get("x-dz-production-fuzzing") is False, "production fuzzing must remain disabled")
 require(spec.get("x-dz-execution-policy") == "local_fake_only", "OpenAPI execution policy changed")
 servers = spec.get("servers") or []
@@ -156,6 +157,25 @@ require(server_url.startswith("http://127.0.0.1:"), "OpenAPI server must remain 
 serialized_spec = json.dumps(spec, ensure_ascii=False).lower()
 for forbidden in ("nevo-api.twc1.net", "partizan005-sella", "sella-chi.vercel.app", "supabase.co"):
     require(forbidden not in serialized_spec, f"production host leaked into OpenAPI: {forbidden}")
+
+# Public buyer discovery routes are intentionally unauthenticated. Authenticated
+# safe reads carry Telegram initData in their JSON body; there is no global auth header.
+for path in ("/public-catalog", "/public/home"):
+    operation = spec["paths"][path]["get"]
+    require(operation.get("x-dz-risk") == "public_read", f"public read risk drifted: {path}")
+    require("security" not in operation, f"public read incorrectly requires auth: {path}")
+security_schemes = (spec.get("components") or {}).get("securitySchemes") or {}
+require("TelegramInitDataHeader" not in security_schemes, "obsolete Telegram header auth scheme returned")
+
+# seller-products is an unpaginated authenticated read in the current runtime.
+seller_request = spec["components"]["schemas"]["SellerProductsRequest"]
+seller_request_props = seller_request.get("properties") or {}
+require("init_data" in seller_request_props, "seller-products init_data contract missing")
+require("limit" not in seller_request_props and "offset" not in seller_request_props, "seller-products invented pagination returned")
+seller_response = spec["components"]["schemas"]["SellerProductsResponse"]
+required_seller_response = set(seller_response.get("required") or [])
+require(required_seller_response == {"ok", "products", "variants"}, "seller-products response requirements drifted")
+require("seller_id" not in (seller_response.get("properties") or {}), "seller-products invented seller_id returned")
 
 allowed = set(manifest.get("schemathesis_allowed") or [])
 contracted = openapi_operations(spec)
@@ -176,6 +196,7 @@ require(policy.get("local_fake_only") is True, "manifest local fake-only policy 
 
 print(
     "TOOLING_OPENAPI_CONTRACT_REGRESSION_OK: canonical API surface=45 operations; "
-    "3 middleware tombstones preserved; OpenAPI safe subset=8 operations; production, "
-    "mutation and webhook fuzzing remain forbidden."
+    "3 middleware tombstones preserved; corrected OpenAPI safe subset=8 operations; "
+    "public reads remain unauthenticated; seller-products runtime shape is pinned; "
+    "production, mutation and webhook fuzzing remain forbidden."
 )
