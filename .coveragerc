@@ -1,0 +1,11 @@
+[run]
+branch = True
+relative_files = True
+source =
+    bot.api
+    bot.dz_seller_plans
+
+[report]
+show_missing = True
+skip_covered = True
+precision = 1
