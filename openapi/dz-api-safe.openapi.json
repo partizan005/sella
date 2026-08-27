@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DZ API Safe Contract Surface",
-    "version": "5.1.0",
+    "version": "5.1.1",
     "description": "Local-only contract foundation for non-destructive DZ aiohttp operations. Mutation and webhook fuzzing is intentionally excluded."
   },
   "servers": [
@@ -90,12 +90,9 @@
     "/public-catalog": {
       "get": {
         "operationId": "publicCatalog",
-        "summary": "Telegram-authenticated buyer catalog read",
+        "summary": "Public buyer catalog read through the trusted backend",
         "x-dz-risk": "public_read",
         "x-dz-schemathesis-allowed": true,
-        "security": [
-          {"TelegramInitDataHeader": []}
-        ],
         "responses": {
           "200": {
             "description": "Catalog response",
@@ -103,25 +100,41 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": ["ok", "products", "variants", "shop"],
+                  "properties": {
+                    "ok": {"const": true},
+                    "products": {
+                      "type": "array",
+                      "items": {"type": "object", "additionalProperties": true}
+                    },
+                    "variants": {
+                      "type": "array",
+                      "items": {"type": "object", "additionalProperties": true}
+                    },
+                    "shop": {
+                      "anyOf": [
+                        {"type": "object", "additionalProperties": true},
+                        {"type": "null"}
+                      ]
+                    }
+                  },
                   "additionalProperties": true
                 }
               }
             }
           },
-          "403": {"$ref": "#/components/responses/AuthError"},
-          "429": {"$ref": "#/components/responses/RateLimit"}
+          "400": {"$ref": "#/components/responses/GenericErrorResponse"},
+          "429": {"$ref": "#/components/responses/RateLimit"},
+          "500": {"$ref": "#/components/responses/GenericErrorResponse"}
         }
       }
     },
     "/public/home": {
       "get": {
         "operationId": "publicHome",
-        "summary": "Telegram-authenticated buyer Home configuration",
+        "summary": "Public buyer Home configuration",
         "x-dz-risk": "public_read",
         "x-dz-schemathesis-allowed": true,
-        "security": [
-          {"TelegramInitDataHeader": []}
-        ],
         "responses": {
           "200": {
             "description": "Home configuration",
@@ -131,7 +144,6 @@
               }
             }
           },
-          "403": {"$ref": "#/components/responses/AuthError"},
           "429": {"$ref": "#/components/responses/RateLimit"},
           "503": {"$ref": "#/components/responses/GenericErrorResponse"}
         }
@@ -203,7 +215,7 @@
         },
         "responses": {
           "200": {
-            "description": "Seller products",
+            "description": "Seller products and exact variants",
             "content": {
               "application/json": {
                 "schema": {"$ref": "#/components/schemas/SellerProductsResponse"}
@@ -218,13 +230,6 @@
     }
   },
   "components": {
-    "securitySchemes": {
-      "TelegramInitDataHeader": {
-        "type": "apiKey",
-        "in": "header",
-        "name": "X-Telegram-Init-Data"
-      }
-    },
     "schemas": {
       "GenericOk": {
         "type": "object",
@@ -279,9 +284,7 @@
               {"type": "integer"},
               {"type": "null"}
             ]
-          },
-          "limit": {"type": "integer", "minimum": 1, "maximum": 200},
-          "offset": {"type": "integer", "minimum": 0, "maximum": 10000}
+          }
         },
         "additionalProperties": true
       },
@@ -303,20 +306,17 @@
       },
       "SellerProductsResponse": {
         "type": "object",
-        "required": ["ok", "seller_id", "products"],
+        "required": ["ok", "products", "variants"],
         "properties": {
           "ok": {"const": true},
-          "seller_id": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "integer"}
-            ]
-          },
           "products": {
             "type": "array",
             "items": {"type": "object", "additionalProperties": true}
           },
-          "pagination": {"type": "object", "additionalProperties": true}
+          "variants": {
+            "type": "array",
+            "items": {"type": "object", "additionalProperties": true}
+          }
         },
         "additionalProperties": true
       },
