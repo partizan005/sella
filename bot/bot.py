@@ -855,7 +855,7 @@ async def start(message: Message, state: FSMContext):
 				await message.answer(
 					f"🛍 {title}\n\n"
 					f"💰 {int(price):,} ₽\n\n"
-					f"Нажмите кнопку чтобы открыть товар 👇",
+					"Нажмите кнопку чтобы открыть товар 👇",
 					reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 						[nevo_button(text=f"Открыть в DZ", web_app=WebAppInfo(url=product_url))],
 					])
@@ -865,7 +865,7 @@ async def start(message: Message, state: FSMContext):
 					"Товар не найден или временно недоступен.",
 					reply_markup=get_main_menu()
 				)
-		except Exception as e:
+		except Exception:
 			await message.answer("Ошибка открытия товара.", reply_markup=get_main_menu())
 		return
 

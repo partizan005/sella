@@ -3146,7 +3146,7 @@ async def add_product(request):
         try:
             price = int(price)
             assert 1 <= price <= 10_000_000
-        except:
+        except (TypeError, ValueError, AssertionError):
             return web.json_response({"ok": False, "error": "Invalid price"}, status=400)
 
         # previous_price опционально, но если есть — должен быть > price
@@ -3155,7 +3155,7 @@ async def add_product(request):
                 previous_price = float(previous_price)
                 if previous_price <= price or previous_price > 10_000_000:
                     previous_price = None
-            except:
+            except (TypeError, ValueError):
                 previous_price = None
         else:
             previous_price = None
@@ -3163,7 +3163,7 @@ async def add_product(request):
         # stock — целое неотрицательное
         try:
             stock = max(0, int(stock))
-        except:
+        except (TypeError, ValueError):
             stock = 0
 
         try:
@@ -3496,7 +3496,6 @@ async def update_product(request):
             normalized_sizes = existing_product.get("sizes") or None
             normalized_colors = existing_product.get("colors") or None
             stock = existing_product.get("stock") or 0
-            size_stock = existing_product.get("size_stock")
             variants = None
 
         extra_fields = data.get("extra_fields")
