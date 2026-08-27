@@ -1,0 +1,2 @@
+# Development-only security tooling. Never install from production manifests.
+pip-audit==2.10.1
