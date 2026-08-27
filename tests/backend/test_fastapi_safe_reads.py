@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+import bot.fastapi_safe_reads as safe_reads_module
 from bot.fastapi_rate_limit import RateLimitDecision
 from bot.fastapi_safe_reads import register_fastapi_safe_reads
 
@@ -174,7 +175,22 @@ class _AllowAll:
         return RateLimitDecision(False, 60)
 
 
-def _client():
+def _fake_parse_and_verify_init_data(value):
+    identities = {
+        "valid-owner": "111",
+        "valid-foreign": "222",
+        "valid-admin": "8730894327",
+    }
+    telegram_id = identities.get(value)
+    return (telegram_id, None) if telegram_id else (None, "Invalid init_data")
+
+
+def _client(monkeypatch):
+    monkeypatch.setattr(
+        safe_reads_module,
+        "parse_and_verify_init_data",
+        _fake_parse_and_verify_init_data,
+    )
     supabase = _Supabase()
     app = FastAPI()
     register_fastapi_safe_reads(
@@ -185,8 +201,8 @@ def _client():
     return TestClient(app), supabase
 
 
-def test_public_catalog_filters_drafts_and_private_seller_fields():
-    client, _ = _client()
+def test_public_catalog_filters_drafts_and_private_seller_fields(monkeypatch):
+    client, _ = _client(monkeypatch)
     response = client.get("/public-catalog")
     assert response.status_code == 200
     payload = response.json()
@@ -199,8 +215,8 @@ def test_public_catalog_filters_drafts_and_private_seller_fields():
     assert "private_note" not in seller
 
 
-def test_public_home_requires_all_three_canonical_slots():
-    client, supabase = _client()
+def test_public_home_requires_all_three_canonical_slots(monkeypatch):
+    client, supabase = _client(monkeypatch)
     response = client.get("/public/home")
     assert response.status_code == 200
     payload = response.json()
@@ -215,8 +231,8 @@ def test_public_home_requires_all_three_canonical_slots():
     assert fallback["banners"] == []
 
 
-def test_session_context_is_telegram_authoritative():
-    client, _ = _client()
+def test_session_context_is_telegram_authoritative(monkeypatch):
+    client, _ = _client(monkeypatch)
     response = client.post("/session-context", json={"init_data": "valid-owner"})
     assert response.status_code == 200
     payload = response.json()
@@ -225,8 +241,8 @@ def test_session_context_is_telegram_authoritative():
     assert payload["seller"]["id"] == 77
 
 
-def test_verify_seller_rejects_foreign_and_invalid_hints():
-    client, _ = _client()
+def test_verify_seller_rejects_foreign_and_invalid_hints(monkeypatch):
+    client, _ = _client(monkeypatch)
     foreign = client.post(
         "/verify-seller",
         json={"init_data": "valid-owner", "seller_id": 88},
@@ -241,8 +257,8 @@ def test_verify_seller_rejects_foreign_and_invalid_hints():
     assert invalid.json()["code"] == "INVALID_SELLER_ID"
 
 
-def test_seller_products_returns_owned_products_and_exact_variants():
-    client, _ = _client()
+def test_seller_products_returns_owned_products_and_exact_variants(monkeypatch):
+    client, _ = _client(monkeypatch)
     response = client.post(
         "/seller-products",
         json={"init_data": "valid-owner", "seller_id": 77},
@@ -253,8 +269,8 @@ def test_seller_products_returns_owned_products_and_exact_variants():
     assert {row["id"] for row in payload["variants"]} == {101, 102}
 
 
-def test_non_object_json_keeps_invalid_json_contract():
-    client, _ = _client()
+def test_non_object_json_keeps_invalid_json_contract(monkeypatch):
+    client, _ = _client(monkeypatch)
     response = client.post("/session-context", json=[None, None])
     assert response.status_code == 400
     assert response.json()["code"] == "INVALID_JSON"
