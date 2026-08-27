@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F4.1",
+  "stage": "FastAPI F4.2",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -9,11 +9,19 @@
     "GET /health/ready",
     "GET /public-catalog",
     "GET /public/home",
-    "POST /session-context",
-    "POST /verify-seller",
-    "POST /seller-products",
+    "GET /share/product/{id}",
+    "GET /share/shop/{slug}",
+    "POST /favorites/list",
+    "POST /my-orders",
     "POST /payments/platega/callback",
-    "POST /telegram/dz-seller/webhook"
+    "POST /seller-orders",
+    "POST /seller-product-variants",
+    "POST /seller-products",
+    "POST /seller-profile",
+    "POST /session-context",
+    "POST /shop-subscriptions/status",
+    "POST /telegram/dz-seller/webhook",
+    "POST /verify-seller"
   ],
   "core_policy": {
     "request_id": true,
@@ -38,7 +46,12 @@
     "safe_read_surface_native": true,
     "safe_read_sync_sdk_thread_offload": true,
     "distributed_rate_limit_thread_offload": true,
-    "seller_ownership_server_authoritative": true
+    "seller_ownership_server_authoritative": true,
+    "account_read_surface_native": true,
+    "account_read_sync_sdk_thread_offload": true,
+    "buyer_identity_server_authoritative": true,
+    "seller_read_ownership_rechecked": true,
+    "shared_read_rate_limiter": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"

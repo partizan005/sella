@@ -24,11 +24,13 @@ for candidate in (str(ROOT_DIR), str(BOT_DIR)):
 import uvicorn
 from fastapi import FastAPI
 
+from bot.fastapi_account_reads import register_fastapi_account_reads
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_dz_seller_webhook import register_fastapi_dz_seller_webhook
 from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
 from bot.fastapi_observability import init_fastapi_observability
 from bot.fastapi_platega_webhook import register_fastapi_platega_webhook
+from bot.fastapi_rate_limit import FastAPIRateLimiter
 from bot.fastapi_readiness import configure_fastapi_readiness, health_ready
 from bot.fastapi_runtime_config import health_payload
 from bot.fastapi_safe_reads import register_fastapi_safe_reads
@@ -37,11 +39,11 @@ from bot.observability import flush_observability, log_event
 from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.4.1"
+FASTAPI_FOUNDATION_VERSION = "FAPI.4.2"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 10
+NATIVE_ROUTE_COUNT = 18
 PRODUCTION_AUTHORITY = False
-MIGRATION_PHASE = "safe-read-surface"
+MIGRATION_PHASE = "account-read-surface"
 
 
 def resolve_port() -> int:
@@ -188,13 +190,19 @@ def create_app(
         app,
         external_lifecycle_enabled=external_lifecycle_enabled,
     )
-    safe_read_kwargs: dict[str, Any] = {
+
+    read_client_factory = safe_read_client_factory or create_server_supabase_client
+    shared_read_limiter = safe_read_rate_limiter or FastAPIRateLimiter(
+        supabase_client=supabase_client,
+        client_factory=read_client_factory,
+    )
+    read_kwargs: dict[str, Any] = {
         "supabase_client": supabase_client,
-        "rate_limiter": safe_read_rate_limiter,
+        "client_factory": read_client_factory,
+        "rate_limiter": shared_read_limiter,
     }
-    if safe_read_client_factory is not None:
-        safe_read_kwargs["client_factory"] = safe_read_client_factory
-    register_fastapi_safe_reads(app, **safe_read_kwargs)
+    register_fastapi_safe_reads(app, **read_kwargs)
+    register_fastapi_account_reads(app, **read_kwargs)
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:

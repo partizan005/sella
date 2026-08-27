@@ -23,6 +23,8 @@ FASTAPI_WORKERS = ROOT / "bot/fastapi_workers.py"
 FASTAPI_RATE_LIMIT = ROOT / "bot/fastapi_rate_limit.py"
 FASTAPI_SAFE_READS = ROOT / "bot/fastapi_safe_reads.py"
 FASTAPI_READ_SERVICE = ROOT / "bot/fastapi_read_service.py"
+FASTAPI_ACCOUNT_READS = ROOT / "bot/fastapi_account_reads.py"
+FASTAPI_ACCOUNT_READ_SERVICE = ROOT / "bot/fastapi_account_read_service.py"
 SELLER_WEBHOOK_CORE = ROOT / "bot/dz_seller_webhook_core.py"
 FASTAPI_SELLER_WEBHOOK = ROOT / "bot/fastapi_dz_seller_webhook.py"
 PLATEGA_CALLBACK_CORE = ROOT / "bot/platega_callback_core.py"
@@ -56,6 +58,8 @@ fastapi_workers = text(FASTAPI_WORKERS)
 fastapi_rate_limit = text(FASTAPI_RATE_LIMIT)
 fastapi_safe_reads = text(FASTAPI_SAFE_READS)
 fastapi_read_service = text(FASTAPI_READ_SERVICE)
+fastapi_account_reads = text(FASTAPI_ACCOUNT_READS)
+fastapi_account_read_service = text(FASTAPI_ACCOUNT_READ_SERVICE)
 seller_webhook_core = text(SELLER_WEBHOOK_CORE)
 fastapi_seller_webhook = text(FASTAPI_SELLER_WEBHOOK)
 platega_callback_core = text(PLATEGA_CALLBACK_CORE)
@@ -78,17 +82,25 @@ expected_native = {
     "GET /health/ready",
     "GET /public-catalog",
     "GET /public/home",
-    "POST /session-context",
-    "POST /verify-seller",
-    "POST /seller-products",
+    "GET /share/product/{id}",
+    "GET /share/shop/{slug}",
+    "POST /favorites/list",
+    "POST /my-orders",
     "POST /payments/platega/callback",
+    "POST /seller-orders",
+    "POST /seller-product-variants",
+    "POST /seller-products",
+    "POST /seller-profile",
+    "POST /session-context",
+    "POST /shop-subscriptions/status",
     "POST /telegram/dz-seller/webhook",
+    "POST /verify-seller",
 }
 require(len(canonical) == 45, "canonical route inventory drifted")
 require((surface.get("counts") or {}).get("canonical_operations_total") == 45, "canonical route target drifted")
 require(len(surface.get("middleware_tombstones") or []) == 3, "legacy tombstone inventory drifted")
 require(native <= canonical, f"non-canonical native operations declared: {sorted(native - canonical)}")
-require(native == expected_native, "F4.1 native operation set drifted")
+require(native == expected_native, "F4.2 native operation set drifted")
 require(status.get("production_authority") is False, "migration marked production-authoritative too early")
 
 for source_name, source in (
@@ -101,26 +113,47 @@ for source_name, source in (
     ("fastapi_rate_limit.py", fastapi_rate_limit),
     ("fastapi_safe_reads.py", fastapi_safe_reads),
     ("fastapi_read_service.py", fastapi_read_service),
+    ("fastapi_account_reads.py", fastapi_account_reads),
+    ("fastapi_account_read_service.py", fastapi_account_read_service),
     ("fastapi_dz_seller_webhook.py", fastapi_seller_webhook),
     ("fastapi_platega_webhook.py", fastapi_platega_webhook),
     ("dz_seller_webhook_core.py", seller_webhook_core),
     ("platega_callback_core.py", platega_callback_core),
 ):
     require("from aiohttp" not in source and "import aiohttp" not in source, f"{source_name} imported aiohttp")
-    if source_name in {"fastapi_server.py", "fastapi_rate_limit.py", "fastapi_safe_reads.py", "fastapi_read_service.py"}:
+    if source_name in {
+        "fastapi_server.py",
+        "fastapi_rate_limit.py",
+        "fastapi_safe_reads.py",
+        "fastapi_read_service.py",
+        "fastapi_account_reads.py",
+        "fastapi_account_read_service.py",
+    }:
         require("import api" not in source and "from api" not in source, f"{source_name} imported legacy api.py")
 
 require("FastAPI(" in foundation, "FastAPI application factory missing")
 for path in ("/health/live", "/health", "/health/ready"):
     require(f'"{path}"' in foundation, f"canonical FastAPI route missing: {path}")
 require("register_fastapi_safe_reads" in foundation, "F4.1 safe-read registrar not mounted")
+require("register_fastapi_account_reads" in foundation, "F4.2 account-read registrar not mounted")
 for path in ("/public-catalog", "/public/home", "/session-context", "/verify-seller", "/seller-products"):
     require(f'"{path}"' in fastapi_safe_reads, f"F4.1 native safe read missing: {path}")
+for path in (
+    "/favorites/list",
+    "/shop-subscriptions/status",
+    "/my-orders",
+    "/seller-orders",
+    "/seller-product-variants",
+    "/seller-profile",
+):
+    require(f'"{path}"' in fastapi_account_reads, f"F4.2 native account read missing: {path}")
+for prefix in ("/share/product/", "/share/shop/"):
+    require(prefix in fastapi_policy, f"native share redirect missing: {prefix}")
 require("register_fastapi_dz_seller_webhook" in foundation and "register_fastapi_platega_webhook" in foundation, "FastAPI webhook adapters are not mounted")
 require("external_lifecycle_enabled: bool = False" in foundation, "external side-effect gate is not fail-closed by default")
 require("runtime_lifecycle_enabled: bool = False" in foundation, "housekeeping side-effect gate is not fail-closed by default")
 require("PRODUCTION_AUTHORITY = False" in foundation and '"production_authority": PRODUCTION_AUTHORITY' in foundation, "migration lost non-authoritative guard")
-require('MIGRATION_PHASE = "safe-read-surface"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.4.1"' in foundation and "NATIVE_ROUTE_COUNT = 10" in foundation, "F4.1 runtime markers drifted")
+require('MIGRATION_PHASE = "account-read-surface"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.4.2"' in foundation and "NATIVE_ROUTE_COUNT = 18" in foundation, "F4.2 runtime markers drifted")
 
 legacy_version = re.search(r'^API_VERSION = "([^"]+)"', legacy_api, re.MULTILINE)
 new_version = re.search(r'^API_VERSION = "([^"]+)"', fastapi_config, re.MULTILINE)
@@ -178,10 +211,22 @@ require("nevo_consume_rate_limit" in fastapi_rate_limit, "distributed rate-limit
 require("asyncio.to_thread" in fastapi_rate_limit, "distributed rate-limit RPC is blocking ASGI")
 require("client_factory()" in fastapi_rate_limit, "rate-limit client is not created inside sync worker path")
 require("asyncio.to_thread" in fastapi_safe_reads and "run_with_client_sync" in fastapi_safe_reads, "safe-read Supabase calls are not consistently offloaded")
+require("asyncio.to_thread" in fastapi_account_reads and "run_with_client_sync" in fastapi_account_reads, "account-read Supabase calls are not consistently offloaded")
+require("shared_read_limiter" in foundation and foundation.count('"rate_limiter": shared_read_limiter') == 1, "safe/account read surfaces do not share one limiter instance")
 require("client = injected_client if injected_client is not None else client_factory()" in fastapi_read_service, "safe-read client factory escaped worker-thread service")
 require("normalize_optional_seller_id_hint" in fastapi_read_service and "isinstance(value, bool)" in fastapi_read_service, "seller-id strict type guard missing")
 require("telegram_id == ADMIN_CHAT_ID" in fastapi_read_service and 'str(seller.get("telegram_id") or "") == telegram_id' in fastapi_read_service, "seller ownership authority drifted")
 require("PUBLIC_SELLER_KEYS" in fastapi_read_service and 'extra.get("is_published") is not False' in fastapi_read_service, "public catalog sanitization/publish gate drifted")
 require("HOME_BANNER_LIMIT = 3" in fastapi_read_service and 'complete = len(banners) == HOME_BANNER_LIMIT' in fastapi_read_service, "Home 3-slot fallback contract drifted")
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=10/45 safe_reads=ready side-effects=gated")
+for ownership_filter in (
+    '.eq("telegram_id", str(telegram_id))',
+    '.eq("buyer_telegram_id", str(telegram_id))',
+):
+    require(ownership_filter in fastapi_account_read_service, f"buyer account ownership filter missing: {ownership_filter}")
+require("resolve_seller_for_user_sync" in fastapi_account_read_service, "seller account reads lost backend ownership resolution")
+require("seller_orders_sync" in fastapi_account_read_service and "seller_product_variants_sync" in fastapi_account_read_service, "seller read authority missing")
+require("include_unassigned=True" in fastapi_account_read_service and "max_rows=50_000" in fastapi_account_read_service, "seller exact/legacy variant read contract drifted")
+require("BUYER_ORDER_FIELDS" in fastapi_account_read_service and "SELLER_ORDER_FIELDS" in fastapi_account_read_service, "order field allowlist missing")
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=18/45 account_reads=ready side-effects=gated")
