@@ -9,14 +9,23 @@ isolation, preventing accidental partial production cutover.
 from __future__ import annotations
 
 import os
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import uvicorn
 from fastapi import FastAPI
 
+from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
+from bot.fastapi_runtime_config import health_payload
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.2"
+
+FASTAPI_FOUNDATION_VERSION = "FAPI.3.1"
 CANONICAL_ROUTE_TARGET = 45
+NATIVE_ROUTE_COUNT = 2
 
 
 def resolve_port() -> int:
@@ -33,7 +42,7 @@ def resolve_port() -> int:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.dz_fastapi_migration_phase = "native-route-migration"
+    app.state.dz_fastapi_migration_phase = "core-http-policy"
     yield
 
 
@@ -47,23 +56,25 @@ def create_app() -> FastAPI:
         openapi_url=None,
         lifespan=lifespan,
     )
+    app.add_middleware(DZFastAPIHTTPPolicyMiddleware)
 
-    # First canonical operation migrated 1:1 from api.py. Liveness must stay
-    # dependency-free: no Supabase, Telegram, Platega, Sentry or external I/O.
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:
         return {"ok": True}
 
-    # Migration-only endpoint; never part of the canonical public API surface.
+    @app.get("/health", include_in_schema=False)
+    async def health() -> dict[str, object]:
+        return health_payload()
+
     @app.get("/__fastapi/health/live", include_in_schema=False)
     async def fastapi_migration_liveness() -> dict[str, object]:
         return {
             "ok": True,
             "service": "dz-api-fastapi-migration",
-            "migration_phase": "native-route-migration",
+            "migration_phase": "core-http-policy",
             "production_authority": False,
             "canonical_route_target": CANONICAL_ROUTE_TARGET,
-            "native_route_count": 1,
+            "native_route_count": NATIVE_ROUTE_COUNT,
             "foundation_version": FASTAPI_FOUNDATION_VERSION,
         }
 

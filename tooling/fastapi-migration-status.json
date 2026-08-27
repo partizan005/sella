@@ -1,10 +1,28 @@
 {
-  "stage": "FastAPI F2",
+  "stage": "FastAPI F3.1",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
   "native_operations": [
-    "GET /health/live"
+    "GET /health/live",
+    "GET /health"
+  ],
+  "core_policy": {
+    "request_id": true,
+    "cors": true,
+    "generic_body_limit": true,
+    "telegram_only_public_gate": true,
+    "legacy_subscription_tombstones": 3,
+    "share_redirects": true,
+    "telegram_auth_native": true
+  },
+  "pending_before_cutover": [
+    "GET /health/ready",
+    "ASGI Sentry integration",
+    "background workers",
+    "Platega reconciliation lifecycle",
+    "DZ Seller webhook lifecycle",
+    "remaining canonical operations"
   ],
   "policy": {
     "production_cutover_requires_full_parity": true,
