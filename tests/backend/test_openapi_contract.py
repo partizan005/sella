@@ -22,6 +22,7 @@ def _spec_operations() -> set[str]:
 
 def test_openapi_safe_surface_matches_manifest_allowlist():
     assert OPENAPI["openapi"] == "3.1.0"
+    assert OPENAPI["info"]["version"] == "5.1.1"
     assert OPENAPI["x-dz-production-fuzzing"] is False
     assert OPENAPI["x-dz-execution-policy"] == "local_fake_only"
     assert _spec_operations() == set(MANIFEST["schemathesis_allowed"])
@@ -53,6 +54,30 @@ def test_openapi_server_is_loopback_only():
         "supabase.co",
     ):
         assert forbidden not in serialized
+
+
+def test_public_safe_reads_do_not_claim_telegram_header_auth():
+    for path in ("/public-catalog", "/public/home"):
+        operation = OPENAPI["paths"][path]["get"]
+        assert operation["x-dz-risk"] == "public_read"
+        assert "security" not in operation
+
+    security_schemes = OPENAPI.get("components", {}).get("securitySchemes", {})
+    assert "TelegramInitDataHeader" not in security_schemes
+
+
+def test_seller_products_contract_matches_current_unpaginated_runtime_shape():
+    request_schema = OPENAPI["components"]["schemas"]["SellerProductsRequest"]
+    request_properties = request_schema["properties"]
+    assert "init_data" in request_properties
+    assert "limit" not in request_properties
+    assert "offset" not in request_properties
+
+    response_schema = OPENAPI["components"]["schemas"]["SellerProductsResponse"]
+    assert set(response_schema["required"]) == {"ok", "products", "variants"}
+    assert "seller_id" not in response_schema["properties"]
+    assert response_schema["properties"]["products"]["type"] == "array"
+    assert response_schema["properties"]["variants"]["type"] == "array"
 
 
 def test_manifest_canonical_counts_and_tombstones_are_fixed():
