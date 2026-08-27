@@ -13,8 +13,14 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-if __package__ in {None, ""}:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# Legacy runtime modules still use sibling-style imports (``import observability``).
+# Keep both the repository root and bot directory importable during migration so
+# package tests and direct Timeweb execution resolve the exact same modules.
+BOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BOT_DIR.parent
+for candidate in (str(ROOT_DIR), str(BOT_DIR)):
+    if candidate not in sys.path:
+        sys.path.insert(0, candidate)
 
 import uvicorn
 from fastapi import FastAPI
