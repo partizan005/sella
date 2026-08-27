@@ -1,0 +1,152 @@
+{
+  "stage": "Tooling 5.1",
+  "base_commit": "9455e611dd2df374ff5ce50c69534908ff1c3165",
+  "runtime": {
+    "docker_role": "api",
+    "entrypoint": "bot/api_server.py",
+    "excluded_runtime": "bot/bot_service.py"
+  },
+  "counts": {
+    "canonical_literal_operations": 43,
+    "dynamic_webhook_operations": 2,
+    "canonical_operations_total": 45,
+    "middleware_tombstones": 3,
+    "schemathesis_allowed": 8
+  },
+  "canonical_operations": [
+    "GET /health",
+    "GET /health/live",
+    "GET /health/ready",
+    "GET /public-catalog",
+    "GET /public/home",
+    "GET /share/product/{id}",
+    "GET /share/shop/{slug}",
+    "POST /add-product",
+    "POST /control/home/banners/list",
+    "POST /control/home/banners/save",
+    "POST /control/media/upload",
+    "POST /delete-product",
+    "POST /favorites/list",
+    "POST /favorites/set",
+    "POST /generate-description",
+    "POST /heartbeat",
+    "POST /media/delete",
+    "POST /media/upload",
+    "POST /my-orders",
+    "POST /notification-preferences",
+    "POST /notify-seller",
+    "POST /payments/platega/callback",
+    "POST /reviews/check",
+    "POST /reviews/delete",
+    "POST /reviews/eligibility",
+    "POST /reviews/public",
+    "POST /seller-action",
+    "POST /seller-analytics",
+    "POST /seller-orders",
+    "POST /seller-product-variants",
+    "POST /seller-products",
+    "POST /seller-profile",
+    "POST /send-order",
+    "POST /session-context",
+    "POST /shop-subscriptions/set",
+    "POST /shop-subscriptions/status",
+    "POST /submit-review",
+    "POST /superadmin-data",
+    "POST /telegram/dz-seller/webhook",
+    "POST /track-event",
+    "POST /update-logo",
+    "POST /update-order-status",
+    "POST /update-product",
+    "POST /update-shop",
+    "POST /verify-seller"
+  ],
+  "risk_groups": {
+    "health": [
+      "GET /health",
+      "GET /health/live",
+      "GET /health/ready"
+    ],
+    "public_read": [
+      "GET /public-catalog",
+      "GET /public/home"
+    ],
+    "auth_read": [
+      "POST /control/home/banners/list",
+      "POST /favorites/list",
+      "POST /my-orders",
+      "POST /reviews/check",
+      "POST /reviews/eligibility",
+      "POST /reviews/public",
+      "POST /seller-analytics",
+      "POST /seller-orders",
+      "POST /seller-product-variants",
+      "POST /seller-products",
+      "POST /seller-profile",
+      "POST /session-context",
+      "POST /shop-subscriptions/status",
+      "POST /superadmin-data",
+      "POST /verify-seller"
+    ],
+    "redirect": [
+      "GET /share/product/{id}",
+      "GET /share/shop/{slug}"
+    ],
+    "mutation": [
+      "POST /add-product",
+      "POST /control/home/banners/save",
+      "POST /control/media/upload",
+      "POST /delete-product",
+      "POST /favorites/set",
+      "POST /generate-description",
+      "POST /heartbeat",
+      "POST /media/delete",
+      "POST /media/upload",
+      "POST /notification-preferences",
+      "POST /notify-seller",
+      "POST /reviews/delete",
+      "POST /seller-action",
+      "POST /send-order",
+      "POST /shop-subscriptions/set",
+      "POST /submit-review",
+      "POST /track-event",
+      "POST /update-logo",
+      "POST /update-order-status",
+      "POST /update-product",
+      "POST /update-shop"
+    ],
+    "webhook": [
+      "POST /payments/platega/callback",
+      "POST /telegram/dz-seller/webhook"
+    ]
+  },
+  "schemathesis_allowed": [
+    "GET /health",
+    "GET /health/live",
+    "GET /health/ready",
+    "GET /public-catalog",
+    "GET /public/home",
+    "POST /seller-products",
+    "POST /session-context",
+    "POST /verify-seller"
+  ],
+  "middleware_tombstones": [
+    {
+      "path": "/subscription-invoice",
+      "status": 410
+    },
+    {
+      "path": "/subscription-status",
+      "status": 410
+    },
+    {
+      "path": "/subscription-renewal",
+      "status": 410
+    }
+  ],
+  "policy": {
+    "production_fuzzing": false,
+    "mutation_fuzzing": false,
+    "webhook_fuzzing": false,
+    "local_fake_only": true
+  }
+}
