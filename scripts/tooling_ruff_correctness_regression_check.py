@@ -38,8 +38,12 @@ require(
     "dead metadata-only size_stock assignment returned",
 )
 require(
-    'f"Нажмите кнопку чтобы открыть товар 👇"' not in bot,
-    "placeholder-free f-string returned",
+    'text=f"Открыть в DZ"' not in bot,
+    "placeholder-free DZ button f-string returned",
+)
+require(
+    'text="Открыть в DZ"' in bot,
+    "DZ product-open button label is missing",
 )
 require(
     "except Exception as e:\n\t\t\tawait message.answer(\"Ошибка открытия товара.\"" not in bot,
@@ -54,6 +58,6 @@ for marker in (
 
 print(
     "TOOLING_RUFF_CORRECTNESS_REGRESSION_OK: product numeric validation no longer uses bare "
-    "except; targeted dead locals/f-string cleanup is preserved; Tooling 4.1 baseline remains "
-    "unchanged and intentional E402/bootstrap ordering is not rewritten."
+    "except; targeted dead locals/DZ button f-string cleanup is preserved; Tooling 4.1 baseline "
+    "remains unchanged and intentional E402/bootstrap ordering is not rewritten."
 )
