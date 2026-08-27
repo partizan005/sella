@@ -25,6 +25,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from bot.fastapi_account_reads import register_fastapi_account_reads
+from bot.fastapi_admin_reads import register_fastapi_admin_reads
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_dz_seller_webhook import register_fastapi_dz_seller_webhook
 from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
@@ -40,11 +41,11 @@ from bot.observability import flush_observability, log_event
 from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.4.3"
+FASTAPI_FOUNDATION_VERSION = "FAPI.4.4"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 22
+NATIVE_ROUTE_COUNT = 24
 PRODUCTION_AUTHORITY = False
-MIGRATION_PHASE = "reviews-analytics-read-surface"
+MIGRATION_PHASE = "admin-read-surface"
 
 
 def resolve_port() -> int:
@@ -205,6 +206,7 @@ def create_app(
     register_fastapi_safe_reads(app, **read_kwargs)
     register_fastapi_account_reads(app, **read_kwargs)
     register_fastapi_review_reads(app, **read_kwargs)
+    register_fastapi_admin_reads(app, **read_kwargs)
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:

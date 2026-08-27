@@ -27,6 +27,8 @@ FASTAPI_ACCOUNT_READS = ROOT / "bot/fastapi_account_reads.py"
 FASTAPI_ACCOUNT_READ_SERVICE = ROOT / "bot/fastapi_account_read_service.py"
 FASTAPI_REVIEW_READS = ROOT / "bot/fastapi_review_reads.py"
 FASTAPI_REVIEW_READ_SERVICE = ROOT / "bot/fastapi_review_read_service.py"
+FASTAPI_ADMIN_READS = ROOT / "bot/fastapi_admin_reads.py"
+FASTAPI_ADMIN_READ_SERVICE = ROOT / "bot/fastapi_admin_read_service.py"
 SELLER_WEBHOOK_CORE = ROOT / "bot/dz_seller_webhook_core.py"
 FASTAPI_SELLER_WEBHOOK = ROOT / "bot/fastapi_dz_seller_webhook.py"
 PLATEGA_CALLBACK_CORE = ROOT / "bot/platega_callback_core.py"
@@ -64,6 +66,8 @@ fastapi_account_reads = text(FASTAPI_ACCOUNT_READS)
 fastapi_account_read_service = text(FASTAPI_ACCOUNT_READ_SERVICE)
 fastapi_review_reads = text(FASTAPI_REVIEW_READS)
 fastapi_review_read_service = text(FASTAPI_REVIEW_READ_SERVICE)
+fastapi_admin_reads = text(FASTAPI_ADMIN_READS)
+fastapi_admin_read_service = text(FASTAPI_ADMIN_READ_SERVICE)
 seller_webhook_core = text(SELLER_WEBHOOK_CORE)
 fastapi_seller_webhook = text(FASTAPI_SELLER_WEBHOOK)
 platega_callback_core = text(PLATEGA_CALLBACK_CORE)
@@ -87,6 +91,7 @@ expected_native = {
     "GET /public/home",
     "GET /share/product/{id}",
     "GET /share/shop/{slug}",
+    "POST /control/home/banners/list",
     "POST /favorites/list",
     "POST /my-orders",
     "POST /payments/platega/callback",
@@ -100,6 +105,7 @@ expected_native = {
     "POST /seller-profile",
     "POST /session-context",
     "POST /shop-subscriptions/status",
+    "POST /superadmin-data",
     "POST /telegram/dz-seller/webhook",
     "POST /verify-seller",
 }
@@ -107,7 +113,7 @@ require(len(canonical) == 45, "canonical route inventory drifted")
 require((surface.get("counts") or {}).get("canonical_operations_total") == 45, "canonical route target drifted")
 require(len(surface.get("middleware_tombstones") or []) == 3, "legacy tombstone inventory drifted")
 require(native <= canonical, f"non-canonical native operations declared: {sorted(native - canonical)}")
-require(native == expected_native, "F4.3 native operation set drifted")
+require(native == expected_native, "F4.4 native operation set drifted")
 require(status.get("production_authority") is False, "migration marked production-authoritative too early")
 
 sources = (
@@ -124,6 +130,8 @@ sources = (
     ("fastapi_account_read_service.py", fastapi_account_read_service),
     ("fastapi_review_reads.py", fastapi_review_reads),
     ("fastapi_review_read_service.py", fastapi_review_read_service),
+    ("fastapi_admin_reads.py", fastapi_admin_reads),
+    ("fastapi_admin_read_service.py", fastapi_admin_read_service),
     ("fastapi_dz_seller_webhook.py", fastapi_seller_webhook),
     ("fastapi_platega_webhook.py", fastapi_platega_webhook),
     ("dz_seller_webhook_core.py", seller_webhook_core),
@@ -141,6 +149,8 @@ for source_name, source in (
     ("fastapi_account_read_service.py", fastapi_account_read_service),
     ("fastapi_review_reads.py", fastapi_review_reads),
     ("fastapi_review_read_service.py", fastapi_review_read_service),
+    ("fastapi_admin_reads.py", fastapi_admin_reads),
+    ("fastapi_admin_read_service.py", fastapi_admin_read_service),
 ):
     require("import api" not in source and "from api" not in source, f"{source_name} imported legacy api.py")
 
@@ -150,19 +160,22 @@ for path in ("/health/live", "/health", "/health/ready"):
 require("register_fastapi_safe_reads" in foundation, "F4.1 safe-read registrar not mounted")
 require("register_fastapi_account_reads" in foundation, "F4.2 account-read registrar not mounted")
 require("register_fastapi_review_reads" in foundation, "F4.3 review-read registrar not mounted")
+require("register_fastapi_admin_reads" in foundation, "F4.4 admin-read registrar not mounted")
 for path in ("/public-catalog", "/public/home", "/session-context", "/verify-seller", "/seller-products"):
     require(f'"{path}"' in fastapi_safe_reads, f"F4.1 native safe read missing: {path}")
 for path in ("/favorites/list", "/shop-subscriptions/status", "/my-orders", "/seller-orders", "/seller-product-variants", "/seller-profile"):
     require(f'"{path}"' in fastapi_account_reads, f"F4.2 native account read missing: {path}")
 for path in ("/reviews/check", "/reviews/eligibility", "/reviews/public", "/seller-analytics"):
     require(f'"{path}"' in fastapi_review_reads, f"F4.3 native review/analytics read missing: {path}")
+for path in ("/control/home/banners/list", "/superadmin-data"):
+    require(f'"{path}"' in fastapi_admin_reads, f"F4.4 native admin read missing: {path}")
 for prefix in ("/share/product/", "/share/shop/"):
     require(prefix in fastapi_policy, f"native share redirect missing: {prefix}")
 
 require("external_lifecycle_enabled: bool = False" in foundation, "external side-effect gate is not fail-closed by default")
 require("runtime_lifecycle_enabled: bool = False" in foundation, "housekeeping side-effect gate is not fail-closed by default")
 require("PRODUCTION_AUTHORITY = False" in foundation and '"production_authority": PRODUCTION_AUTHORITY' in foundation, "migration lost non-authoritative guard")
-require('MIGRATION_PHASE = "reviews-analytics-read-surface"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.4.3"' in foundation and "NATIVE_ROUTE_COUNT = 22" in foundation, "F4.3 runtime markers drifted")
+require('MIGRATION_PHASE = "admin-read-surface"' in foundation and 'FASTAPI_FOUNDATION_VERSION = "FAPI.4.4"' in foundation and "NATIVE_ROUTE_COUNT = 24" in foundation, "F4.4 runtime markers drifted")
 
 legacy_version = re.search(r'^API_VERSION = "([^"]+)"', legacy_api, re.MULTILINE)
 new_version = re.search(r'^API_VERSION = "([^"]+)"', fastapi_config, re.MULTILINE)
@@ -233,4 +246,9 @@ require("_public_product_is_published" in fastapi_review_read_service and "_publ
 require("resolve_seller_for_user_sync" in fastapi_review_read_service and "seller_analytics_sync" in fastapi_review_read_service, "seller analytics ownership recheck missing")
 require("_is_cancelled_order_status" in fastapi_review_read_service and '"active_orders"' in fastapi_review_read_service, "seller analytics canceled-order contract drifted")
 
-print("FASTAPI_FOUNDATION_REGRESSION: PASS native=22/45 reviews_analytics=ready side-effects=gated")
+require("asyncio.to_thread" in fastapi_admin_reads and "run_with_client_sync" in fastapi_admin_reads, "admin-read Supabase calls are not consistently offloaded")
+require("ADMIN_CHAT_ID" in fastapi_admin_reads and "parse_and_verify_init_data" in fastapi_admin_reads, "admin Telegram authority missing")
+require("control_home_list_sync" in fastapi_admin_read_service and "HOME_BANNER_LIMIT = 3" in fastapi_admin_read_service, "Control Plane 3-slot read contract drifted")
+require("nevo_online_user_count" in fastapi_admin_read_service and "blocked" in fastapi_admin_read_service and "rejected" in fastapi_admin_read_service, "superadmin read contracts drifted")
+
+print("FASTAPI_FOUNDATION_REGRESSION: PASS native=24/45 admin_reads=ready side-effects=gated")

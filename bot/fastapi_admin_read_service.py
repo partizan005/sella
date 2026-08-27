@@ -1,0 +1,216 @@
+"""Framework-neutral DZ Control Plane and superadmin reads for FastAPI.
+
+Only synchronous Supabase SDK operations live here. FastAPI adapters must call
+these functions through ``asyncio.to_thread``. No mutation or authorization
+state is accepted from the browser.
+"""
+
+from __future__ import annotations
+
+import os
+
+
+HOME_BANNER_LIMIT = 3
+SELLER_FIELDS = (
+    "id,telegram_id,shop_name,name,username,logo,description,status,"
+    "active,plan,plan_expires_at,created_at,slug,phone,"
+    "pickup_city,pickup_address"
+)
+
+
+def online_window_seconds() -> int:
+    try:
+        value = int(os.getenv("ONLINE_WINDOW_SECONDS", "45"))
+    except (TypeError, ValueError):
+        return 45
+    return max(20, min(value, 3600))
+
+
+def _scalar_int(response) -> int:
+    data = getattr(response, "data", response)
+    if isinstance(data, list) and len(data) == 1:
+        data = data[0]
+    try:
+        return max(0, int(data or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _control_banner_payload(row: dict) -> dict:
+    return {
+        "id": str(row.get("id") or ""),
+        "kicker": str(row.get("kicker") or ""),
+        "title": str(row.get("title") or ""),
+        "subtitle": str(row.get("subtitle") or ""),
+        "image_url": str(row.get("image_url") or ""),
+        "cta_label": str(row.get("cta_label") or "Смотреть"),
+        "target_type": str(row.get("target_type") or "none"),
+        "target_value": row.get("target_value"),
+        "position": int(row.get("position") or 0),
+        "media_asset_id": (
+            str(row.get("media_asset_id"))
+            if row.get("media_asset_id") is not None
+            else None
+        ),
+        "is_active": row.get("is_active") is True,
+        "starts_at": row.get("starts_at"),
+        "ends_at": row.get("ends_at"),
+        "version": int(row.get("version") or 1),
+        "created_at": row.get("created_at"),
+        "updated_at": row.get("updated_at"),
+    }
+
+
+def control_home_list_sync(client) -> dict:
+    result = (
+        client.table("home_banners")
+        .select(
+            "id,kicker,title,subtitle,image_url,media_asset_id,cta_label,"
+            "target_type,target_value,position,is_active,starts_at,ends_at,"
+            "version,created_at,updated_at,archived_at"
+        )
+        .is_("archived_at", "null")
+        .order("position")
+        .order("created_at")
+        .limit(20)
+        .execute()
+    )
+    rows = [row for row in (result.data or []) if isinstance(row, dict)]
+    managed = rows[:HOME_BANNER_LIMIT]
+    return {
+        "banners": [_control_banner_payload(row) for row in managed],
+        "slot_count": HOME_BANNER_LIMIT,
+        "slots_complete": len(managed) == HOME_BANNER_LIMIT,
+    }
+
+
+def superadmin_data_sync(client, section: str) -> dict:
+    if section == "online":
+        response = client.rpc(
+            "nevo_online_user_count",
+            {"p_window_seconds": online_window_seconds()},
+        ).execute()
+        return {
+            "count": _scalar_int(response),
+            "window_seconds": online_window_seconds(),
+        }
+
+    if section == "audit":
+        result = (
+            client.table("audit_logs")
+            .select(
+                "id,created_at,actor_telegram_id,actor_role,seller_id,"
+                "action,entity_type,entity_id,outcome,request_id,metadata"
+            )
+            .order("id", desc=True)
+            .limit(100)
+            .execute()
+        )
+        return {"events": result.data or []}
+
+    if section == "overview":
+        sellers_result = client.table("sellers").select(SELLER_FIELDS).execute()
+        orders_result = (
+            client.table("orders")
+            .select("id,seller_id,total,status")
+            .execute()
+        )
+        sellers = sellers_result.data or []
+        orders = orders_result.data or []
+        active_sellers = sum(
+            1
+            for seller in sellers
+            if str(seller.get("status") or "").lower() == "active"
+        )
+        pending_count = sum(
+            1
+            for seller in sellers
+            if str(seller.get("status") or "").lower() == "pending"
+        )
+        total_revenue = 0.0
+        seller_order_counts: dict[str, int] = {}
+        for order in orders:
+            status = str(order.get("status") or "").lower()
+            if "отмен" not in status and "cancel" not in status:
+                try:
+                    total_revenue += float(order.get("total") or 0)
+                except (TypeError, ValueError):
+                    pass
+            seller_id = order.get("seller_id")
+            if seller_id is not None:
+                key = str(seller_id)
+                seller_order_counts[key] = seller_order_counts.get(key, 0) + 1
+
+        top_sellers = []
+        for seller in sellers:
+            if str(seller.get("status") or "").lower() != "active":
+                continue
+            top_sellers.append({
+                "id": seller.get("id"),
+                "shop_name": seller.get("shop_name"),
+                "name": seller.get("name"),
+                "plan": seller.get("plan") or "free",
+                "order_count": seller_order_counts.get(str(seller.get("id")), 0),
+            })
+        top_sellers.sort(key=lambda item: item.get("order_count", 0), reverse=True)
+        return {
+            "stats": {
+                "active_sellers": active_sellers,
+                "orders": len(orders),
+                "revenue": round(total_revenue, 2),
+                "pending": pending_count,
+            },
+            "top_sellers": top_sellers[:5],
+        }
+
+    if section == "sellers":
+        result = (
+            client.table("sellers")
+            .select(SELLER_FIELDS)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return {"sellers": result.data or []}
+
+    if section == "pending":
+        result = (
+            client.table("sellers")
+            .select(SELLER_FIELDS)
+            .eq("status", "pending")
+            .order("created_at", desc=False)
+            .execute()
+        )
+        pending = result.data or []
+        ids = sorted({
+            str(seller.get("telegram_id") or "").strip()
+            for seller in pending
+            if str(seller.get("telegram_id") or "").strip()
+        })
+        flagged: dict[str, list[str]] = {}
+        if ids:
+            history = (
+                client.table("sellers")
+                .select("telegram_id,status,shop_name")
+                .in_("telegram_id", ids)
+                .in_("status", ["blocked", "rejected"])
+                .execute()
+            )
+            for row in history.data or []:
+                key = str(row.get("telegram_id") or "")
+                flagged.setdefault(key, []).append(str(row.get("status") or ""))
+        return {"sellers": pending, "flagged": flagged}
+
+    if section == "orders":
+        result = (
+            client.table("orders")
+            .select(
+                "id,seller_id,buyer_name,buyer_phone,items,total,status,"
+                "created_at,delivery_method,payment_method"
+            )
+            .order("created_at", desc=True)
+            .limit(50)
+            .execute()
+        )
+        return {"orders": result.data or []}
+
+    raise ValueError("Unhandled superadmin section")

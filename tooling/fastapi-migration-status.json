@@ -1,16 +1,17 @@
 {
-  "stage": "FastAPI F4.3",
+  "stage": "FastAPI F4.4",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
   "native_operations": [
-    "GET /health/live",
     "GET /health",
+    "GET /health/live",
     "GET /health/ready",
     "GET /public-catalog",
     "GET /public/home",
     "GET /share/product/{id}",
     "GET /share/shop/{slug}",
+    "POST /control/home/banners/list",
     "POST /favorites/list",
     "POST /my-orders",
     "POST /payments/platega/callback",
@@ -24,6 +25,7 @@
     "POST /seller-profile",
     "POST /session-context",
     "POST /shop-subscriptions/status",
+    "POST /superadmin-data",
     "POST /telegram/dz-seller/webhook",
     "POST /verify-seller"
   ],
@@ -60,7 +62,11 @@
     "review_read_sync_sdk_thread_offload": true,
     "public_review_pii_sanitized": true,
     "verified_review_eligibility_server_authoritative": true,
-    "seller_analytics_ownership_rechecked": true
+    "seller_analytics_ownership_rechecked": true,
+    "admin_read_surface_native": true,
+    "admin_read_sync_sdk_thread_offload": true,
+    "superadmin_telegram_authority_preserved": true,
+    "control_plane_read_authority_preserved": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"
