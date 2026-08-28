@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import os
 
+from bot.dz_db_contract import ONLINE_USER_COUNT_RPC
+
 
 HOME_BANNER_LIMIT = 3
 SELLER_FIELDS = (
@@ -87,7 +89,7 @@ def control_home_list_sync(client) -> dict:
 def superadmin_data_sync(client, section: str) -> dict:
     if section == "online":
         response = client.rpc(
-            "nevo_online_user_count",
+            ONLINE_USER_COUNT_RPC,
             {"p_window_seconds": online_window_seconds()},
         ).execute()
         return {
