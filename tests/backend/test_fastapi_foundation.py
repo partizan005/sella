@@ -113,28 +113,33 @@ def test_fastapi_generic_body_limit_rejects_oversized_request():
     assert response.json()["code"] == "REQUEST_TOO_LARGE"
 
 
-def test_fastapi_migration_app_tracks_product_mutations_and_fails_closed_for_remaining_routes():
+def test_fastapi_migration_app_tracks_media_mutations_and_fails_closed_for_remaining_routes():
     client = TestClient(create_app())
     response = client.get("/__fastapi/health/live")
     assert response.status_code == 200
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "product-mutations",
+        "migration_phase": "media-mutations",
         "production_authority": False,
         "canonical_route_target": 45,
-        "native_route_count": 39,
+        "native_route_count": 41,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
-        "foundation_version": "FAPI.6.2B",
+        "foundation_version": "FAPI.6.2C",
     }
     assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 39
+    assert NATIVE_ROUTE_COUNT == 41
     assert client.get("/send-order").status_code == 405
     assert client.post("/add-product", json={}).status_code == 403
     assert client.post("/update-product", json={}).status_code == 403
     assert client.post("/delete-product", json={}).status_code == 403
+    assert client.get("/media/upload").status_code == 405
+    assert client.post("/media/delete", json={}).status_code == 403
     assert client.post("/control/home/banners/save", json={}).status_code == 404
+    assert client.post("/control/media/upload", json={}).status_code == 404
+    assert client.post("/generate-description", json={}).status_code == 404
+    assert client.post("/seller-action", json={}).status_code == 404
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
 

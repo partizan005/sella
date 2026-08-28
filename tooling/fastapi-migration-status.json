@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F6.2B",
+  "stage": "FastAPI F6.2C",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -17,6 +17,8 @@
     "POST /favorites/list",
     "POST /favorites/set",
     "POST /heartbeat",
+    "POST /media/delete",
+    "POST /media/upload",
     "POST /my-orders",
     "POST /notification-preferences",
     "POST /notify-seller",
@@ -118,7 +120,19 @@
     "product_active_reservation_guard_preserved": true,
     "product_media_ownership_preserved": true,
     "product_side_effect_failure_isolated": true,
-    "product_size_scheme_validation_preserved": true
+    "product_size_scheme_validation_preserved": true,
+    "media_mutation_surface_native": true,
+    "media_binary_integrity_preserved": true,
+    "media_exact_shape_validation_preserved": true,
+    "media_seller_ownership_rechecked": true,
+    "media_required_audit_preserved": true,
+    "media_quota_precheck_preserved": true,
+    "media_quota_rpc_authority_preserved": true,
+    "media_registry_service_only_preserved": true,
+    "media_upload_rate_limit_parity_preserved": true,
+    "media_delete_reference_guard_preserved": true,
+    "media_storage_cleanup_on_registration_failure": true,
+    "media_multipart_stream_bounded": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"
