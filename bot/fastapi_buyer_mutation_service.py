@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.dz_db_contract import TOUCH_ONLINE_USER_RPC
 
 
 NOTIFICATION_PREFERENCES_TABLE = "buyer_notification_preferences"
@@ -111,7 +112,7 @@ def shop_subscription_set_sync(client, telegram_id: str, seller_id: str, subscri
 
 def heartbeat_touch_sync(client, user_id: str):
     response = client.rpc(
-        "nevo_touch_online_user",
+        TOUCH_ONLINE_USER_RPC,
         {"p_user_id": str(user_id)},
     ).execute()
     return _result_data(response)
