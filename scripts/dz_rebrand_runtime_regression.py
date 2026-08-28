@@ -27,6 +27,7 @@ LEGACY_DEBT = {
     "bot/api.py",
     "bot/bot.py",
     "bot/control_plane.py",
+    "bot/legacy_brand_bridge.py",
     "webapp/css/nevo-control-plane.css",
     "webapp/css/nevo-native-admin.css",
     "webapp/css/nevo-native-cart-checkout.css",
@@ -83,9 +84,16 @@ def main() -> None:
     api_server = (ROOT / "bot/api_server.py").read_text(encoding="utf-8")
     require('service="dz-api"' in api_server, "legacy API service identity returned")
     require('request["dz_telegram_id"]' in api_server, "legacy request key returned")
+    require(
+        "from legacy_brand_bridge import install_aiohttp_telegram_branding" in api_server,
+        "legacy outbound branding bridge is not isolated",
+    )
 
     bot_service = (ROOT / "bot/bot_service.py").read_text(encoding="utf-8")
     require('BOT_TARGET_ENV = "DZ_BOT_TARGET"' in bot_service, "legacy bot target env returned")
+
+    dz_brand = (ROOT / "bot/dz_brand.py").read_text(encoding="utf-8")
+    require("legacy_brand_bridge" not in dz_brand, "canonical DZ brand module depends on legacy bridge")
 
     print(
         "DZ_REBRAND_RUNTIME_OK canonical_runtime=clean "
