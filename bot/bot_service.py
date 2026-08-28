@@ -16,7 +16,7 @@ from observability import (
 
 
 BASE_DIR = Path(__file__).resolve().parent
-BOT_TARGET_ENV = "NEVO_BOT_TARGET"
+BOT_TARGET_ENV = "DZ_BOT_TARGET"
 BOT_TARGETS = {
     "marketplace": BASE_DIR / "dz_bot_entrypoint.py",
     "seller": BASE_DIR / "dz_seller_bot.py",
