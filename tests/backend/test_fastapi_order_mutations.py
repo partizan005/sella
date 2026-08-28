@@ -147,7 +147,7 @@ def test_update_order_status_passes_seller_hint_only_to_authority_service(monkey
     assert response.status_code == 200
     assert captured == [("222", "s1", "o1", "📦 В сборке", "testclient")]
     assert limiter.calls == [("order-status:222", {"max_calls": 30, "window": 60})]
-    assert spawned == []
+    assert spawned == []  # internal assembly status does not notify buyer
 
 
 def test_update_order_status_external_status_spawns_notification(monkeypatch):
