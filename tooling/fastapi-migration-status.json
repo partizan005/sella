@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F6.2A",
+  "stage": "FastAPI F6.2B",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -11,7 +11,9 @@
     "GET /public/home",
     "GET /share/product/{id}",
     "GET /share/shop/{slug}",
+    "POST /add-product",
     "POST /control/home/banners/list",
+    "POST /delete-product",
     "POST /favorites/list",
     "POST /favorites/set",
     "POST /heartbeat",
@@ -38,6 +40,7 @@
     "POST /track-event",
     "POST /update-logo",
     "POST /update-order-status",
+    "POST /update-product",
     "POST /update-shop",
     "POST /verify-seller"
   ],
@@ -105,7 +108,17 @@
     "order_status_seller_ownership_rechecked": true,
     "order_status_required_audit_preserved": true,
     "order_status_transition_rpc_authority_preserved": true,
-    "seller_notification_superadmin_authority_preserved": true
+    "seller_notification_superadmin_authority_preserved": true,
+    "product_mutation_surface_native": true,
+    "product_mutation_sync_sdk_thread_offload": true,
+    "product_mutation_seller_ownership_rechecked": true,
+    "product_mutation_required_audit_preserved": true,
+    "product_plan_database_authority_preserved": true,
+    "product_exact_sku_rpc_authority_preserved": true,
+    "product_active_reservation_guard_preserved": true,
+    "product_media_ownership_preserved": true,
+    "product_side_effect_failure_isolated": true,
+    "product_size_scheme_validation_preserved": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"
