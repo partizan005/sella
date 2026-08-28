@@ -3,7 +3,7 @@
 Seller identity is re-resolved inside every synchronous worker-thread operation
 immediately before writes. PostgreSQL remains authoritative for final product
 quota and reservation guards, while exact SKU replacement stays delegated to
-``nevo_replace_product_variants``.
+the canonical DZ database contract.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.dz_db_contract import DB_ERROR_PREFIX, REPLACE_PRODUCT_VARIANTS_RPC
 from bot.fastapi_media_policy import owned_media_url
 from bot.fastapi_read_service import ADMIN_CHAT_ID, resolve_seller_for_user_sync
 from bot.fastapi_runtime_config import MAX_PRODUCT_VARIANTS
@@ -288,7 +289,7 @@ def _rpc_json_payload(response):
 
 def _replace_product_variants_sync(client, product_id, seller_id, sizes, colors, variants):
     response = client.rpc(
-        "nevo_replace_product_variants",
+        REPLACE_PRODUCT_VARIANTS_RPC,
         {
             "p_product_id": str(product_id),
             "p_seller_id": str(seller_id),
@@ -301,19 +302,20 @@ def _replace_product_variants_sync(client, product_id, seller_id, sizes, colors,
 
 
 def _product_plan_limit_from_error(error) -> int | None:
-    match = re.search(r"NEVO_ERROR:PRODUCT_PLAN_LIMIT:(\d+)", str(error or ""))
+    marker = re.escape(DB_ERROR_PREFIX)
+    match = re.search(rf"{marker}PRODUCT_PLAN_LIMIT:(\d+)", str(error or ""))
     return int(match.group(1)) if match else None
 
 
 def _variant_rpc_error(error):
     raw = str(error or "")
-    if "NEVO_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED" in raw:
+    if f"{DB_ERROR_PREFIX}RESERVED_VARIANT_CANNOT_BE_REMOVED" in raw:
         raise ProductMutationError(
             409,
             "Этот размер или цвет используется в активном заказе",
             code="ACTIVE_VARIANT_RESERVATION",
         ) from error
-    if "nevo_replace_product_variants" in raw or "product_variants" in raw:
+    if REPLACE_PRODUCT_VARIANTS_RPC in raw or "product_variants" in raw:
         raise ProductMutationError(
             503,
             "Миграция матрицы вариантов не применена",
