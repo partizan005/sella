@@ -10,6 +10,7 @@ WEBAPP = ROOT / "webapp"
 sys.path.insert(0, str(BOT))
 
 from dz_brand import DZ_BOT_USERNAME, dz_mini_app_url  # noqa: E402
+from dz_rebrand_runtime_regression import main as rebrand_runtime_main  # noqa: E402
 
 
 def require(condition: bool, message: str) -> None:
@@ -22,6 +23,8 @@ def text(path: Path) -> str:
 
 
 def main() -> None:
+    rebrand_runtime_main()
+
     require(DZ_BOT_USERNAME == "dz_app_bot", "Main Mini App bot username drifted")
     require(dz_mini_app_url() == "https://t.me/dz_app_bot", "Main Mini App base must use @dz_app_bot")
     require(
