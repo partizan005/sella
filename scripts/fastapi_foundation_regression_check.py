@@ -60,7 +60,10 @@ legacy_source = patch_once(
     'print("FASTAPI_FOUNDATION_REGRESSION: BASE_PASS native=36/45 f61_guards=preserved")',
     "base-pass-message",
 )
-exec(compile(legacy_source, str(F61_GUARDS), "exec"), {"__name__": "__main__"})
+exec(
+    compile(legacy_source, str(F61_GUARDS), "exec"),
+    {"__name__": "__main__", "__file__": str(F61_GUARDS)},
+)
 
 foundation = text(FOUNDATION)
 order_mutations = text(ORDER_MUTATIONS)
@@ -91,31 +94,74 @@ for source_name, source in (
     ("fastapi_order_mutation_service.py", order_service),
     ("fastapi_order_notifications.py", order_notifications),
 ):
-    require("from aiohttp" not in source and "import aiohttp" not in source, f"{source_name} imported aiohttp")
-    require("import api" not in source and "from api" not in source, f"{source_name} imported legacy api.py")
+    require(
+        "from aiohttp" not in source and "import aiohttp" not in source,
+        f"{source_name} imported aiohttp",
+    )
+    require(
+        "import api" not in source and "from api" not in source,
+        f"{source_name} imported legacy api.py",
+    )
 
 for route in ("/send-order", "/notify-seller", "/update-order-status"):
     require(f'"{route}"' in order_mutations, f"F6.2A FastAPI route missing: {route}")
 
-require("asyncio.to_thread" in order_mutations and "run_with_client_sync" in order_mutations, "order mutation Supabase calls are not consistently offloaded")
-require('f"auth-ip:{client_ip(request)}"' in order_mutations and "max_calls=120" in order_mutations, "checkout pre-auth rate limit parity drifted")
-require('f"checkout:{telegram_id}"' in order_mutations and "max_calls=5" in order_mutations, "checkout buyer rate limit parity drifted")
-require('f"order-status:{caller_telegram_id}"' in order_mutations and "max_calls=30" in order_mutations, "order-status rate limit parity drifted")
-require('f"admin-notify:{caller_telegram_id}"' in order_mutations and "max_calls=10" in order_mutations, "seller notification rate limit parity drifted")
-require("str(caller_telegram_id) != str(ADMIN_CHAT_ID)" in order_mutations, "notify-seller superadmin authority drifted")
+require(
+    "asyncio.to_thread" in order_mutations and "run_with_client_sync" in order_mutations,
+    "order mutation Supabase calls are not consistently offloaded",
+)
+require(
+    'f"auth-ip:{client_ip(request)}"' in order_mutations and "max_calls=120" in order_mutations,
+    "checkout pre-auth rate limit parity drifted",
+)
+require(
+    'f"checkout:{telegram_id}"' in order_mutations and "max_calls=5" in order_mutations,
+    "checkout buyer rate limit parity drifted",
+)
+require(
+    'f"order-status:{caller_telegram_id}"' in order_mutations and "max_calls=30" in order_mutations,
+    "order-status rate limit parity drifted",
+)
+require(
+    'f"admin-notify:{caller_telegram_id}"' in order_mutations and "max_calls=10" in order_mutations,
+    "seller notification rate limit parity drifted",
+)
+require(
+    "str(caller_telegram_id) != str(ADMIN_CHAT_ID)" in order_mutations,
+    "notify-seller superadmin authority drifted",
+)
 require("if not result.reused" in order_mutations, "checkout notification idempotency gate missing")
 
 require("_fetch_product_variant_rows_sync" in order_service, "checkout exact-SKU authority missing")
 require("nevo_create_checkout_reservation" in order_service, "atomic checkout reservation RPC missing")
 require("nevo_transition_order_status" in order_service, "order state-machine RPC missing")
 require("resolve_seller_for_user_sync" in order_service, "order seller ownership re-resolution missing")
-require("append_audit_event_sync" in order_service and "required=True" in order_service, "order required audit gate missing")
-require("CHECKOUT_ID_CONFLICT" in order_service and "INSUFFICIENT_STOCK" in order_service, "checkout safe RPC error mapping drifted")
-require("ORDER_STATUS_CONFLICT" in order_service and "reload=error_code == \"ORDER_STATUS_CONFLICT\"" in order_service, "order status conflict recovery drifted")
+require(
+    "append_audit_event_sync" in order_service and "required=True" in order_service,
+    "order required audit gate missing",
+)
+require(
+    "CHECKOUT_ID_CONFLICT" in order_service and "INSUFFICIENT_STOCK" in order_service,
+    "checkout safe RPC error mapping drifted",
+)
+require(
+    "ORDER_STATUS_CONFLICT" in order_service
+    and "reload=error_code == \"ORDER_STATUS_CONFLICT\"" in order_service,
+    "order status conflict recovery drifted",
+)
 
-require("https://t.me/dz_app_bot?startapp=shop_" not in order_notifications, "literal unfinished shop link found")
-require('_DZ_BOT_URL = "https://t.me/dz_app_bot"' in order_notifications, "canonical DZ bot link authority drifted")
-require("buyer_notifications_enabled_sync" in order_notifications, "buyer notification preference gate missing")
+require(
+    "https://t.me/dz_app_bot?startapp=shop_" not in order_notifications,
+    "literal unfinished shop link found",
+)
+require(
+    '_DZ_BOT_URL = "https://t.me/dz_app_bot"' in order_notifications,
+    "canonical DZ bot link authority drifted",
+)
+require(
+    "buyer_notifications_enabled_sync" in order_notifications,
+    "buyer notification preference gate missing",
+)
 require("httpx.AsyncClient" in order_notifications, "async Telegram transport missing")
 
 policy = status.get("core_policy") or {}
