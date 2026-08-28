@@ -25,8 +25,11 @@ import uvicorn
 from fastapi import FastAPI
 
 from bot.fastapi_account_reads import register_fastapi_account_reads
+from bot.fastapi_admin_mutations import register_fastapi_admin_mutations
 from bot.fastapi_admin_reads import register_fastapi_admin_reads
+from bot.fastapi_ai_description import register_fastapi_ai_description
 from bot.fastapi_buyer_mutations import register_fastapi_buyer_mutations
+from bot.fastapi_control_mutations import register_fastapi_control_mutations
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_dz_seller_webhook import register_fastapi_dz_seller_webhook
 from bot.fastapi_http_policy import DZFastAPIHTTPPolicyMiddleware
@@ -47,11 +50,11 @@ from bot.observability import flush_observability, log_event
 from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.6.2C"
+FASTAPI_FOUNDATION_VERSION = "FAPI.6.2D"
 CANONICAL_ROUTE_TARGET = 45
-NATIVE_ROUTE_COUNT = 41
+NATIVE_ROUTE_COUNT = 45
 PRODUCTION_AUTHORITY = False
-MIGRATION_PHASE = "media-mutations"
+MIGRATION_PHASE = "canonical-parity-45-of-45"
 
 
 def resolve_port() -> int:
@@ -217,6 +220,9 @@ def create_app(
     register_fastapi_seller_profile_mutations(app, **read_kwargs)
     register_fastapi_product_mutations(app, **read_kwargs)
     register_fastapi_media_mutations(app, **read_kwargs)
+    register_fastapi_admin_mutations(app, **read_kwargs)
+    register_fastapi_ai_description(app, **read_kwargs)
+    register_fastapi_control_mutations(app, **read_kwargs)
 
     @app.get("/health/live", include_in_schema=False)
     async def health_live() -> dict[str, bool]:

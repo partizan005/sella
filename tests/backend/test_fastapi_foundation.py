@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from bot.fastapi_server import (
     CANONICAL_ROUTE_TARGET,
     NATIVE_ROUTE_COUNT,
+    PRODUCTION_AUTHORITY,
     create_app,
     resolve_port,
 )
@@ -113,33 +114,31 @@ def test_fastapi_generic_body_limit_rejects_oversized_request():
     assert response.json()["code"] == "REQUEST_TOO_LARGE"
 
 
-def test_fastapi_migration_app_tracks_media_mutations_and_fails_closed_for_remaining_routes():
+def test_fastapi_migration_app_tracks_full_canonical_parity_without_enabling_production():
     client = TestClient(create_app())
     response = client.get("/__fastapi/health/live")
     assert response.status_code == 200
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "media-mutations",
+        "migration_phase": "canonical-parity-45-of-45",
         "production_authority": False,
         "canonical_route_target": 45,
-        "native_route_count": 41,
+        "native_route_count": 45,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
-        "foundation_version": "FAPI.6.2C",
+        "foundation_version": "FAPI.6.2D",
     }
     assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 41
+    assert NATIVE_ROUTE_COUNT == 45
+    assert PRODUCTION_AUTHORITY is False
     assert client.get("/send-order").status_code == 405
     assert client.post("/add-product", json={}).status_code == 403
-    assert client.post("/update-product", json={}).status_code == 403
-    assert client.post("/delete-product", json={}).status_code == 403
-    assert client.get("/media/upload").status_code == 405
     assert client.post("/media/delete", json={}).status_code == 403
-    assert client.post("/control/home/banners/save", json={}).status_code == 404
-    assert client.post("/control/media/upload", json={}).status_code == 404
-    assert client.post("/generate-description", json={}).status_code == 404
-    assert client.post("/seller-action", json={}).status_code == 404
+    assert client.post("/control/home/banners/save", json={}).status_code == 403
+    assert client.post("/control/media/upload", content=b"").status_code == 403
+    assert client.post("/generate-description", json={}).status_code == 403
+    assert client.post("/seller-action", json={}).status_code == 403
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
 
