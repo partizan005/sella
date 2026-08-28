@@ -1,5 +1,5 @@
 {
-  "stage": "FastAPI F6.1",
+  "stage": "FastAPI F6.2A",
   "base_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "production_authority": false,
   "canonical_route_target": 45,
@@ -17,6 +17,7 @@
     "POST /heartbeat",
     "POST /my-orders",
     "POST /notification-preferences",
+    "POST /notify-seller",
     "POST /payments/platega/callback",
     "POST /reviews/check",
     "POST /reviews/delete",
@@ -27,6 +28,7 @@
     "POST /seller-product-variants",
     "POST /seller-products",
     "POST /seller-profile",
+    "POST /send-order",
     "POST /session-context",
     "POST /shop-subscriptions/set",
     "POST /shop-subscriptions/status",
@@ -35,6 +37,7 @@
     "POST /telegram/dz-seller/webhook",
     "POST /track-event",
     "POST /update-logo",
+    "POST /update-order-status",
     "POST /update-shop",
     "POST /verify-seller"
   ],
@@ -93,7 +96,16 @@
     "seller_profile_ownership_rechecked": true,
     "seller_profile_required_audit_preserved": true,
     "seller_slug_database_authority_preserved": true,
-    "shop_logo_storage_ownership_preserved": true
+    "shop_logo_storage_ownership_preserved": true,
+    "order_mutation_surface_native": true,
+    "order_mutation_sync_sdk_thread_offload": true,
+    "checkout_exact_sku_authority_preserved": true,
+    "checkout_atomic_reservation_rpc_preserved": true,
+    "checkout_idempotent_notification_dedup_preserved": true,
+    "order_status_seller_ownership_rechecked": true,
+    "order_status_required_audit_preserved": true,
+    "order_status_transition_rpc_authority_preserved": true,
+    "seller_notification_superadmin_authority_preserved": true
   },
   "pending_before_cutover": [
     "remaining canonical operations"
