@@ -10,6 +10,7 @@ from starlette.responses import JSONResponse
 
 from readiness import ApiReadinessProbe
 
+from bot.dz_db_contract import SERVICE_NAME
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_runtime_config import API_VERSION
 
@@ -75,7 +76,7 @@ async def health_ready(request: Request) -> JSONResponse:
         payload = {
             "ok": False,
             "ready": False,
-            "service": "nevo-api",
+            "service": SERVICE_NAME,
             "api_version": API_VERSION,
             "checks": {
                 "database": {
