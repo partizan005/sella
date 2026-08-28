@@ -12,9 +12,9 @@ from observability import (
 )
 
 
-API_RELEASE = os.getenv("SENTRY_RELEASE", "").strip() or "nevo-api@3C.20.8"
+API_RELEASE = os.getenv("SENTRY_RELEASE", "").strip() or "dz-api@3C.20.8"
 init_observability(
-    service="nevo-api",
+    service="dz-api",
     runtime_role="api",
     release=API_RELEASE,
 )
@@ -145,8 +145,7 @@ async def telegram_only_public_middleware(request, handler):
             status=403,
         )
 
-    # Internal request key is intentionally left unchanged for compatibility.
-    request["nevo_telegram_id"] = str(telegram_id)
+    request["dz_telegram_id"] = str(telegram_id)
     return await handler(request)
 
 
