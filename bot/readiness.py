@@ -7,6 +7,11 @@ import os
 import time
 from typing import Any
 
+try:
+    from bot.dz_db_contract import RUNTIME_LEASES_TABLE, SERVICE_NAME
+except ImportError:
+    from dz_db_contract import RUNTIME_LEASES_TABLE, SERVICE_NAME
+
 from observability import (
     capture_exception,
     log_event,
@@ -14,7 +19,7 @@ from observability import (
 )
 
 
-DATABASE_CHECK_TABLE = "nevo_runtime_leases"
+DATABASE_CHECK_TABLE = RUNTIME_LEASES_TABLE
 DEFAULT_CACHE_TTL_SECONDS = 15.0
 DEFAULT_FAILURE_CACHE_TTL_SECONDS = 5.0
 DEFAULT_DATABASE_TIMEOUT_SECONDS = 3.0
@@ -217,9 +222,6 @@ class ApiReadinessProbe:
             "required": False,
         }
         return {
-            # Core API readiness intentionally follows the required Stars rail.
-            # An optional Platega configuration/provider issue stays visible but
-            # cannot take the whole seller/API runtime down.
             "ok": stars["ok"],
             "status": stars["status"],
             "required": True,
@@ -267,7 +269,7 @@ class ApiReadinessProbe:
         return {
             "ok": ready,
             "ready": ready,
-            "service": "nevo-api",
+            "service": SERVICE_NAME,
             "api_version": self.api_version,
             "checks": {
                 "database": database,
