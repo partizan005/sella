@@ -18,11 +18,11 @@ class _RPC:
 
     def execute(self):
         self.calls.append((self.name, self.payload))
-        if self.name == "nevo_release_expired_reservations":
+        if self.name == "dz_release_expired_reservations":
             return _Result({"released_count": 2})
-        if self.name == "nevo_cleanup_rate_limits":
+        if self.name == "dz_cleanup_rate_limits":
             return _Result(3)
-        if self.name == "nevo_cleanup_online_users":
+        if self.name == "dz_cleanup_online_users":
             return _Result(4)
         raise AssertionError(self.name)
 
@@ -60,7 +60,6 @@ def test_fastapi_background_workers_preserve_authoritative_rpcs():
             "rate_limit_cleanup",
             "reservation_expiry",
         )
-        # All three legacy workers execute one sweep immediately, then sleep.
         for _ in range(100):
             if len(calls) >= 3:
                 break
@@ -72,14 +71,14 @@ def test_fastapi_background_workers_preserve_authoritative_rpcs():
 
     names = {name for name, _ in calls}
     assert names == {
-        "nevo_release_expired_reservations",
-        "nevo_cleanup_rate_limits",
-        "nevo_cleanup_online_users",
+        "dz_release_expired_reservations",
+        "dz_cleanup_rate_limits",
+        "dz_cleanup_online_users",
     }
     payloads = {name: payload for name, payload in calls}
-    assert payloads["nevo_release_expired_reservations"] == {"p_limit": 100}
-    assert payloads["nevo_cleanup_rate_limits"] == {"p_max_age_hours": 48}
-    assert payloads["nevo_cleanup_online_users"] == {
+    assert payloads["dz_release_expired_reservations"] == {"p_limit": 100}
+    assert payloads["dz_cleanup_rate_limits"] == {"p_max_age_hours": 48}
+    assert payloads["dz_cleanup_online_users"] == {
         "p_retention_seconds": 86400
     }
 

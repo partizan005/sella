@@ -40,11 +40,11 @@ class _FakeClient:
         self.calls = []
         self.errors = {}
         self.results = {
-            "nevo_save_verified_review": {
+            "dz_save_verified_review": {
                 "review_id": "review-1",
                 "verified_purchase": True,
             },
-            "nevo_delete_verified_review": {
+            "dz_delete_verified_review": {
                 "review_id": "review-1",
                 "deleted": True,
             },
@@ -76,7 +76,7 @@ def test_review_mutation_service_uses_exact_trusted_rpc_parameters():
     )
     assert saved == {"review_id": "review-1", "verified_purchase": True}
     assert client.calls[0] == (
-        "nevo_save_verified_review",
+        "dz_save_verified_review",
         {
             "p_buyer_telegram_id": "verified-buyer",
             "p_order_id": "order-1",
@@ -89,7 +89,7 @@ def test_review_mutation_service_uses_exact_trusted_rpc_parameters():
     deleted = delete_verified_review_sync(client, "verified-buyer", "review-1")
     assert deleted == {"review_id": "review-1", "deleted": True}
     assert client.calls[1] == (
-        "nevo_delete_verified_review",
+        "dz_delete_verified_review",
         {
             "p_buyer_telegram_id": "verified-buyer",
             "p_review_id": "review-1",
@@ -100,17 +100,17 @@ def test_review_mutation_service_uses_exact_trusted_rpc_parameters():
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("NEVO_ERROR:INVALID_REVIEW_TARGET", (400, "Некорректный товар или заказ")),
-        ("NEVO_ERROR:INVALID_STARS", (400, "Оценка должна быть от 1 до 5")),
-        ("NEVO_ERROR:PURCHASE_REQUIRED", (403, "Отзыв можно оставить только после получения товара")),
-        ("NEVO_ERROR:PRODUCT_NOT_IN_ORDER", (403, "Этот товар не найден в завершённом заказе")),
-        ("NEVO_ERROR:REVIEW_NOT_FOUND", (404, "Отзыв не найден")),
-        ("NEVO_ERROR:REVIEW_STORAGE", (503, "Хранилище отзывов обновляется. Повторите через минуту")),
+        ("DZ_ERROR:INVALID_REVIEW_TARGET", (400, "Некорректный товар или заказ")),
+        ("DZ_ERROR:INVALID_STARS", (400, "Оценка должна быть от 1 до 5")),
+        ("DZ_ERROR:PURCHASE_REQUIRED", (403, "Отзыв можно оставить только после получения товара")),
+        ("DZ_ERROR:PRODUCT_NOT_IN_ORDER", (403, "Этот товар не найден в завершённом заказе")),
+        ("DZ_ERROR:REVIEW_NOT_FOUND", (404, "Отзыв не найден")),
+        ("DZ_ERROR:REVIEW_STORAGE", (503, "Хранилище отзывов обновляется. Повторите через минуту")),
         ("column buyer_telegram_id missing", (503, "Нужно применить SQL Stage 5.3 для совместимости отзывов")),
         ("unexpected database failure", (500, "Не удалось безопасно сохранить отзыв")),
     ],
 )
-def test_review_rpc_error_mapping_preserves_legacy_contract(raw, expected):
+def test_review_rpc_error_mapping_preserves_contract(raw, expected):
     assert review_rpc_error(RuntimeError(raw)) == expected
 
 
@@ -188,8 +188,8 @@ def test_submit_review_rejects_invalid_stars_before_rpc(monkeypatch):
 def test_delete_review_http_preserves_rpc_error_status(monkeypatch):
     app = FastAPI()
     fake_client = _FakeClient()
-    fake_client.errors["nevo_delete_verified_review"] = RuntimeError(
-        "NEVO_ERROR:REVIEW_NOT_FOUND"
+    fake_client.errors["dz_delete_verified_review"] = RuntimeError(
+        "DZ_ERROR:REVIEW_NOT_FOUND"
     )
     review_mutations.register_fastapi_review_mutations(
         app,

@@ -11,6 +11,8 @@ import base64
 import json
 import os
 
+from bot.dz_db_contract import SERVICE_NAME
+
 
 API_VERSION = "3C.20.8"
 MAX_PRODUCT_VARIANTS = 200
@@ -107,7 +109,7 @@ def health_payload() -> dict[str, object]:
 
     return {
         "ok": True,
-        "service": "nevo-api",
+        "service": SERVICE_NAME,
         "api_version": API_VERSION,
         "media_limits": {
             "product_images": 5,

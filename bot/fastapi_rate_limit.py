@@ -1,6 +1,6 @@
 """Async-safe distributed rate limiting for the DZ FastAPI runtime.
 
-PostgreSQL remains authoritative through ``nevo_consume_rate_limit``. The
+PostgreSQL remains authoritative through the canonical DZ rate-limit RPC. The
 synchronous Supabase SDK call is always executed in a worker thread. A bounded
 in-process fallback preserves protection during a transient database outage.
 """
@@ -14,6 +14,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from bot.dz_db_contract import RATE_LIMIT_RPC
 from bot.fastapi_data import create_server_supabase_client
 from bot.security_subject_hash import subject_hash
 
@@ -73,7 +74,7 @@ class FastAPIRateLimiter:
     ) -> RateLimitDecision:
         client = self._supabase_client or self._client_factory()
         response = client.rpc(
-            "nevo_consume_rate_limit",
+            RATE_LIMIT_RPC,
             {
                 "p_scope": scope,
                 "p_subject_hash": subject_hash(scope, subject),

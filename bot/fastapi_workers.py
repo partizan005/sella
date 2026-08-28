@@ -11,6 +11,11 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
+from bot.dz_db_contract import (
+    CLEANUP_ONLINE_USERS_RPC,
+    CLEANUP_RATE_LIMITS_RPC,
+    RELEASE_EXPIRED_RESERVATIONS_RPC,
+)
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_runtime_config import background_worker_config
 from bot.observability import log_event
@@ -62,7 +67,7 @@ class FastAPIBackgroundWorkers:
     def _release_expired_reservations_sync(self) -> int:
         client = self.client_factory()
         response = client.rpc(
-            "nevo_release_expired_reservations",
+            RELEASE_EXPIRED_RESERVATIONS_RPC,
             {"p_limit": 100},
         ).execute()
         payload = _rpc_payload(response)
@@ -74,7 +79,7 @@ class FastAPIBackgroundWorkers:
     def _cleanup_rate_limits_sync(self) -> int:
         client = self.client_factory()
         response = client.rpc(
-            "nevo_cleanup_rate_limits",
+            CLEANUP_RATE_LIMITS_RPC,
             {
                 "p_max_age_hours": int(
                     self.config["rate_limit_retention_hours"]
@@ -86,7 +91,7 @@ class FastAPIBackgroundWorkers:
     def _cleanup_online_users_sync(self) -> int:
         client = self.client_factory()
         response = client.rpc(
-            "nevo_cleanup_online_users",
+            CLEANUP_ONLINE_USERS_RPC,
             {
                 "p_retention_seconds": int(
                     self.config["online_retention_seconds"]

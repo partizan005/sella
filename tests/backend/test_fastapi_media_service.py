@@ -87,14 +87,14 @@ def test_prepare_upload_preserves_daily_and_total_quota_precheck(monkeypatch):
 def test_register_media_asset_uses_atomic_quota_rpc_and_maps_limit(monkeypatch):
     client=Client(); install_authority(monkeypatch, {'id':'s1','status':'active'})
     ctx=svc.MediaUploadContext('s1','42','seller','audit-1','product_image')
-    client.rpc_results['nevo_register_media_asset']={'ok':False,'code':'MEDIA_TOTAL_LIMIT'}
+    client.rpc_results['dz_register_media_asset']={'ok':False,'code':'MEDIA_TOTAL_LIMIT'}
     with pytest.raises(svc.MediaMutationError) as error:
         svc.register_media_asset_sync(client,ctx,'products','sellers/s1/product-images/x.jpg',100,{
             'mime_type':'image/jpeg','sha256':'a'*64,'width':900,'height':1200,'duration_seconds':None,
         },None)
     assert error.value.status == 413
     name,payload=client.rpc_calls[-1]
-    assert name == 'nevo_register_media_asset'
+    assert name == 'dz_register_media_asset'
     assert payload['p_seller_id']=='s1'
     assert payload['p_daily_limit_bytes']==250*1024*1024
     assert payload['p_total_limit_bytes']==1024*1024*1024

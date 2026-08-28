@@ -58,15 +58,15 @@ class RPC:
 
     def execute(self):
         self.client.rpc_calls.append((self.name, dict(self.params)))
-        if self.name == "nevo_append_audit_log":
+        if self.name == "dz_append_audit_log":
             if self.client.fail_audit:
                 raise RuntimeError("audit unavailable")
             return Result("audit-id")
-        if self.name == "nevo_create_checkout_reservation":
+        if self.name == "dz_create_checkout_reservation":
             if self.client.checkout_error:
                 raise RuntimeError(self.client.checkout_error)
             return Result(self.client.checkout_rpc_result)
-        if self.name == "nevo_transition_order_status":
+        if self.name == "dz_transition_order_status":
             if self.client.transition_error:
                 raise RuntimeError(self.client.transition_error)
             return Result(self.client.transition_rpc_result)
@@ -189,7 +189,7 @@ def test_checkout_aggregates_duplicate_exact_skus_before_rpc():
         ])
     )
     assert result.total == 2000
-    rpc = [c for c in client.rpc_calls if c[0] == "nevo_create_checkout_reservation"][0]
+    rpc = [c for c in client.rpc_calls if c[0] == "dz_create_checkout_reservation"][0]
     assert rpc[1]["p_items"] == [{"id": "p1", "qty": 2, "size": "M", "color": "Black"}]
 
 
@@ -199,12 +199,12 @@ def test_checkout_rejects_insufficient_exact_variant_stock_before_rpc():
         checkout_create_sync(client, "111", checkout_payload(items=[{"id": "p1", "qty": 5, "size": "M", "color": "Black"}]))
     assert caught.value.status == 409
     assert "осталось 4" in caught.value.message
-    assert not [c for c in client.rpc_calls if c[0] == "nevo_create_checkout_reservation"]
+    assert not [c for c in client.rpc_calls if c[0] == "dz_create_checkout_reservation"]
 
 
 def test_checkout_maps_atomic_rpc_conflict_to_safe_error():
     client = FakeClient()
-    client.checkout_error = "NEVO_ERROR:INSUFFICIENT_STOCK:p1"
+    client.checkout_error = "DZ_ERROR:INSUFFICIENT_STOCK:p1"
     with pytest.raises(OrderMutationError) as caught:
         checkout_create_sync(client, "111", checkout_payload())
     assert caught.value.status == 409
@@ -225,7 +225,7 @@ def test_order_status_rejects_foreign_seller_hint():
     with pytest.raises(OrderMutationError) as caught:
         order_status_update_sync(client, "222", "other", "o1", "📦 В сборке", "203.0.113.1")
     assert caught.value.status == 403
-    assert not [c for c in client.rpc_calls if c[0] == "nevo_transition_order_status"]
+    assert not [c for c in client.rpc_calls if c[0] == "dz_transition_order_status"]
 
 
 def test_order_status_required_audit_fails_closed_before_transition():
@@ -235,7 +235,7 @@ def test_order_status_required_audit_fails_closed_before_transition():
         order_status_update_sync(client, "222", "s1", "o1", "📦 В сборке", "203.0.113.2")
     assert caught.value.status == 503
     assert caught.value.code == "AUDIT_UNAVAILABLE"
-    assert not [c for c in client.rpc_calls if c[0] == "nevo_transition_order_status"]
+    assert not [c for c in client.rpc_calls if c[0] == "dz_transition_order_status"]
 
 
 def test_order_status_uses_authoritative_transition_rpc_and_audits_success():
@@ -243,15 +243,15 @@ def test_order_status_uses_authoritative_transition_rpc_and_audits_success():
     result = order_status_update_sync(client, "222", "s1", "o1", "📦 В сборке", "203.0.113.3")
     assert result.status == "📦 В сборке"
     assert result.inventory_state == "confirmed"
-    transition = [c for c in client.rpc_calls if c[0] == "nevo_transition_order_status"]
-    assert transition == [("nevo_transition_order_status", {"p_order_id": "o1", "p_seller_id": "s1", "p_new_status": "📦 В сборке"})]
-    audit_outcomes = [params["p_outcome"] for name, params in client.rpc_calls if name == "nevo_append_audit_log"]
+    transition = [c for c in client.rpc_calls if c[0] == "dz_transition_order_status"]
+    assert transition == [("dz_transition_order_status", {"p_order_id": "o1", "p_seller_id": "s1", "p_new_status": "📦 В сборке"})]
+    audit_outcomes = [params["p_outcome"] for name, params in client.rpc_calls if name == "dz_append_audit_log"]
     assert audit_outcomes == ["requested", "success"]
 
 
 def test_order_status_maps_state_machine_conflict_and_requests_reload():
     client = FakeClient()
-    client.transition_error = "NEVO_ERROR:INVALID_ORDER_STATUS_TRANSITION"
+    client.transition_error = "DZ_ERROR:INVALID_ORDER_STATUS_TRANSITION"
     client.orders["o1"]["status"] = "🚚 Отправлен"
     with pytest.raises(OrderMutationError) as caught:
         order_status_update_sync(client, "222", "s1", "o1", "✔️ Выполнен", "203.0.113.4")

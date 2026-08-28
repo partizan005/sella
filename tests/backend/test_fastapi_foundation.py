@@ -39,7 +39,7 @@ def test_fastapi_canonical_liveness_and_health_contract(monkeypatch):
     payload = health.json()
     assert health.status_code == 200
     assert payload["ok"] is True
-    assert payload["service"] == "nevo-api"
+    assert payload["service"] == "dz-api"
     assert payload["api_version"] == API_VERSION
     assert payload["inventory"]["max_variants_per_product"] == 200
     assert payload["database"]["server_key_mode"] == "secret"
@@ -182,7 +182,7 @@ class _FakeReadinessSupabase:
         self.fail = fail
 
     def table(self, name):
-        assert name == "nevo_runtime_leases"
+        assert name == "dz_runtime_leases"
         return _FakeReadinessQuery(fail=self.fail)
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.dz_db_contract import DB_ERROR_PREFIX
 from bot.fastapi_read_service import resolve_seller_for_user_sync
 from bot.fastapi_product_mutation_common import (
     ProductDeleteResult, ProductMutationError, _actor_role, _audit_unavailable,
@@ -66,7 +67,7 @@ def delete_product_sync(
             .execute()
         )
     except Exception as delete_error:
-        if "NEVO_ERROR:PRODUCT_HAS_ACTIVE_RESERVATION" in str(delete_error):
+        if f"{DB_ERROR_PREFIX}PRODUCT_HAS_ACTIVE_RESERVATION" in str(delete_error):
             raise ProductMutationError(
                 409,
                 "Нельзя удалить товар, пока по нему есть активный заказ",

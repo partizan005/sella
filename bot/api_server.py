@@ -12,9 +12,9 @@ from observability import (
 )
 
 
-API_RELEASE = os.getenv("SENTRY_RELEASE", "").strip() or "nevo-api@3C.20.8"
+API_RELEASE = os.getenv("SENTRY_RELEASE", "").strip() or "dz-api@3C.20.8"
 init_observability(
-    service="nevo-api",
+    service="dz-api",
     runtime_role="api",
     release=API_RELEASE,
 )
@@ -22,14 +22,11 @@ init_observability(
 import aiohttp
 from aiohttp import web
 
-from dz_brand import (
-    DZ_BOT_USERNAME,
-    dz_mini_app_url,
-    install_aiohttp_telegram_branding,
-)
+from dz_brand import DZ_BOT_USERNAME, dz_mini_app_url
+from legacy_brand_bridge import install_aiohttp_telegram_branding
 
 # api.py sends marketplace notifications directly through Telegram Bot API.
-# Install the external-brand boundary before importing it.
+# Install the temporary legacy outbound-brand bridge before importing it.
 install_aiohttp_telegram_branding()
 
 from api import API_VERSION, app, parse_and_verify_init_data, supabase
@@ -145,8 +142,7 @@ async def telegram_only_public_middleware(request, handler):
             status=403,
         )
 
-    # Internal request key is intentionally left unchanged for compatibility.
-    request["nevo_telegram_id"] = str(telegram_id)
+    request["dz_telegram_id"] = str(telegram_id)
     return await handler(request)
 
 

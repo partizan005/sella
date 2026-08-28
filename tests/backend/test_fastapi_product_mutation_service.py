@@ -198,7 +198,7 @@ def test_add_product_rejects_foreign_media_and_enforces_plan_precheck(monkeypatc
 
 def test_add_product_preserves_db_quota_race_mapping(monkeypatch):
     client = FakeClient()
-    client.insert_error = "NEVO_ERROR:PRODUCT_PLAN_LIMIT:5"
+    client.insert_error = "DZ_ERROR:PRODUCT_PLAN_LIMIT:5"
     patch_authority(monkeypatch, seller())
     audits = patch_audit(monkeypatch)
     with pytest.raises(service.ProductMutationError) as exc:
@@ -214,13 +214,13 @@ def test_add_product_calls_exact_sku_rpc_and_compensates_on_variant_failure(monk
     patch_audit(monkeypatch)
     result = service.add_product_sync(client, "111", "s1", base_create_payload(), "newuser", "ip")
     assert result.product_id == "p-new"
-    rpc = [call for call in client.calls if call[0] == "rpc" and call[1] == "nevo_replace_product_variants"]
+    rpc = [call for call in client.calls if call[0] == "rpc" and call[1] == "dz_replace_product_variants"]
     assert len(rpc) == 1
     assert rpc[0][2]["p_seller_id"] == "s1"
     assert len(rpc[0][2]["p_variants"]) == 2
 
     client = FakeClient()
-    client.rpc_failures["nevo_replace_product_variants"] = "product_variants unavailable"
+    client.rpc_failures["dz_replace_product_variants"] = "product_variants unavailable"
     patch_authority(monkeypatch, seller())
     with pytest.raises(service.ProductMutationError) as exc:
         service.add_product_sync(client, "111", "s1", base_create_payload(), "", "ip")
@@ -243,7 +243,7 @@ def test_update_metadata_only_never_replaces_inventory_but_full_edit_does(monkey
     }
     result = service.update_product_sync(client, "111", "s1", payload, "ip")
     assert result.price_reduced is True
-    assert not any(call[0] == "rpc" and call[1] == "nevo_replace_product_variants" for call in client.calls)
+    assert not any(call[0] == "rpc" and call[1] == "dz_replace_product_variants" for call in client.calls)
 
     client.calls.clear()
     payload.update({
@@ -251,7 +251,7 @@ def test_update_metadata_only_never_replaces_inventory_but_full_edit_does(monkey
         "variants": [{"size": "M", "color": "Black", "stock": 5}],
     })
     service.update_product_sync(client, "111", "s1", payload, "ip")
-    assert any(call[0] == "rpc" and call[1] == "nevo_replace_product_variants" for call in client.calls)
+    assert any(call[0] == "rpc" and call[1] == "dz_replace_product_variants" for call in client.calls)
 
 
 def test_update_maps_reserved_variant_conflict(monkeypatch):
@@ -261,7 +261,7 @@ def test_update_maps_reserved_variant_conflict(monkeypatch):
         "extra_fields": {}, "photo": IMAGE_S1, "photos": [IMAGE_S1], "video_url": None,
         "stock": 0, "size_stock": {"M": 2}, "sizes": "M", "colors": "Black",
     }
-    client.rpc_failures["nevo_replace_product_variants"] = "NEVO_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED"
+    client.rpc_failures["dz_replace_product_variants"] = "DZ_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED"
     patch_authority(monkeypatch, seller())
     patch_audit(monkeypatch)
     payload = {
@@ -287,7 +287,7 @@ def test_delete_maps_active_reservation_and_requires_audit(monkeypatch):
     assert not any(call[0] == "products" and call[1] == "delete" for call in client.calls)
 
     client.calls.clear()
-    client.delete_error = "NEVO_ERROR:PRODUCT_HAS_ACTIVE_RESERVATION"
+    client.delete_error = "DZ_ERROR:PRODUCT_HAS_ACTIVE_RESERVATION"
     patch_audit(monkeypatch)
     with pytest.raises(service.ProductMutationError) as exc:
         service.delete_product_sync(client, "111", "s1", "p1", "ip")

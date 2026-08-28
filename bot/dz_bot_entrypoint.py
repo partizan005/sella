@@ -1,4 +1,4 @@
-"""Launch the proven bot runtime with DZ external-brand middleware installed."""
+"""Launch the proven marketplace bot through the temporary DZ branding bridge."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ init_observability(
 )
 
 import bot as bot_runtime
-from dz_brand import aiogram_brand_middleware
+from legacy_brand_bridge import aiogram_brand_middleware
 from dz_payment_readiness import install as install_payment_readiness
 
 

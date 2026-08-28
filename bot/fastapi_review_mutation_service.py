@@ -10,6 +10,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from bot.dz_db_contract import (
+    DB_ERROR_PREFIX,
+    DELETE_VERIFIED_REVIEW_RPC,
+    SAVE_VERIFIED_REVIEW_RPC,
+)
+
 
 class ReviewMutationServiceError(RuntimeError):
     def __init__(self, status: int, message: str):
@@ -27,7 +33,7 @@ def _rpc_json_payload(response: Any) -> dict[str, Any]:
 
 def review_rpc_error(error: Exception) -> tuple[int, str]:
     raw = str(error or "")
-    marker = "NEVO_ERROR:"
+    marker = DB_ERROR_PREFIX
     token = raw.split(marker, 1)[1].split("\n", 1)[0] if marker in raw else ""
     code = token.split(":", 1)[0]
     messages = {
@@ -61,7 +67,7 @@ def save_verified_review_sync(
 ) -> dict[str, Any]:
     try:
         response = client.rpc(
-            "nevo_save_verified_review",
+            SAVE_VERIFIED_REVIEW_RPC,
             {
                 "p_buyer_telegram_id": str(buyer_telegram_id),
                 "p_order_id": order_id,
@@ -83,7 +89,7 @@ def delete_verified_review_sync(
 ) -> dict[str, Any]:
     try:
         response = client.rpc(
-            "nevo_delete_verified_review",
+            DELETE_VERIFIED_REVIEW_RPC,
             {
                 "p_buyer_telegram_id": str(buyer_telegram_id),
                 "p_review_id": review_id,

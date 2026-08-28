@@ -7,6 +7,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.dz_db_contract import (
+    CREATE_CHECKOUT_RESERVATION_RPC,
+    DB_ERROR_PREFIX,
+    TRANSITION_ORDER_STATUS_RPC,
+)
 from bot.fastapi_read_service import (
     ADMIN_CHAT_ID,
     _fetch_product_variant_rows_sync,
@@ -96,7 +101,7 @@ def _rpc_json_payload(response: Any) -> dict[str, Any]:
 
 def _checkout_rpc_error(error: Exception) -> OrderMutationError:
     raw = str(error or "")
-    marker = "NEVO_ERROR:"
+    marker = DB_ERROR_PREFIX
     token = raw.split(marker, 1)[1].split("\n", 1)[0] if marker in raw else ""
     code = token.split(":", 1)[0]
     messages = {
@@ -124,7 +129,7 @@ def _checkout_rpc_error(error: Exception) -> OrderMutationError:
 
 def _order_transition_rpc_error(error: Exception) -> tuple[int, str, str]:
     raw = str(error or "")
-    marker = "NEVO_ERROR:"
+    marker = DB_ERROR_PREFIX
     token = raw.split(marker, 1)[1].split("\n", 1)[0] if marker in raw else ""
     code = token.split(":", 1)[0]
     if code in {"ORDER_STATUS_TERMINAL", "INVALID_ORDER_STATUS_TRANSITION", "UNKNOWN_ORDER_STATUS"}:
@@ -309,7 +314,7 @@ def checkout_create_sync(client, buyer_telegram_id: str, data: dict[str, Any]) -
     sellers_by_id = {str(s["id"]): s for s in sellers}
 
     try:
-        response = client.rpc("nevo_create_checkout_reservation", {
+        response = client.rpc(CREATE_CHECKOUT_RESERVATION_RPC, {
             "p_buyer_telegram_id": buyer_telegram_id,
             "p_checkout_id": checkout_id,
             "p_buyer_name": buyer_name,
@@ -446,7 +451,7 @@ def order_status_update_sync(
         raise OrderMutationError(503, "Audit log unavailable", code="AUDIT_UNAVAILABLE")
 
     try:
-        response = client.rpc("nevo_transition_order_status", {
+        response = client.rpc(TRANSITION_ORDER_STATUS_RPC, {
             "p_order_id": order_id,
             "p_seller_id": seller_id,
             "p_new_status": status,
