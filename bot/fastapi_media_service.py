@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.dz_db_contract import REGISTER_MEDIA_ASSET_RPC
 from bot.fastapi_media_inspection import (
     SELLER_MEDIA_DAILY_MAX_BYTES,
     SELLER_MEDIA_TOTAL_MAX_BYTES,
@@ -180,7 +181,7 @@ def register_media_asset_sync(
     if context.kind != "shop_logo" and seller.get("status") != "active":
         raise MediaMutationError(403, "Seller not active")
     response = client.rpc(
-        "nevo_register_media_asset",
+        REGISTER_MEDIA_ASSET_RPC,
         {
             "p_seller_id": context.seller_id,
             "p_bucket": str(bucket),
