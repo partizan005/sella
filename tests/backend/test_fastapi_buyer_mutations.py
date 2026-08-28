@@ -76,11 +76,11 @@ class _RPC:
 
     def execute(self):
         self.client.rpc_calls.append((self.name, dict(self.params)))
-        if self.name == "nevo_append_audit_log" and self.client.fail_audit:
+        if self.name == "dz_append_audit_log" and self.client.fail_audit:
             raise RuntimeError("audit unavailable")
-        if self.name == "nevo_append_audit_log":
+        if self.name == "dz_append_audit_log":
             return _Result("audit-1")
-        if self.name == "nevo_touch_online_user":
+        if self.name == "dz_touch_online_user":
             return _Result({"ok": True})
         raise AssertionError(f"unexpected rpc: {self.name}")
 
@@ -243,7 +243,7 @@ def test_notification_preferences_default_audit_privacy_and_non_required_failure
     )
     assert client.preferences["verified-user"]["order_updates_enabled"] is False
     audit_name, audit_payload = client.rpc_calls[-1]
-    assert audit_name == "nevo_append_audit_log"
+    assert audit_name == "dz_append_audit_log"
     assert audit_payload["p_actor_telegram_id"] == "verified-user"
     assert audit_payload["p_action"] == "buyer.notifications.update"
     assert audit_payload["p_ip_hash"]
@@ -328,7 +328,7 @@ def test_heartbeat_rate_limit_is_success_without_presence_write(monkeypatch):
 
     assert response.status_code == 200
     assert response.json() == {"ok": True, "api_version": API_VERSION}
-    assert not any(name == "nevo_touch_online_user" for name, _ in fake_client.rpc_calls)
+    assert not any(name == "dz_touch_online_user" for name, _ in fake_client.rpc_calls)
 
 
 def test_track_event_second_limit_preserves_dedup_contract_without_db_write(monkeypatch):
