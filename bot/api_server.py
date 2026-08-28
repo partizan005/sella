@@ -22,14 +22,11 @@ init_observability(
 import aiohttp
 from aiohttp import web
 
-from dz_brand import (
-    DZ_BOT_USERNAME,
-    dz_mini_app_url,
-    install_aiohttp_telegram_branding,
-)
+from dz_brand import DZ_BOT_USERNAME, dz_mini_app_url
+from legacy_brand_bridge import install_aiohttp_telegram_branding
 
 # api.py sends marketplace notifications directly through Telegram Bot API.
-# Install the external-brand boundary before importing it.
+# Install the temporary legacy outbound-brand bridge before importing it.
 install_aiohttp_telegram_branding()
 
 from api import API_VERSION, app, parse_and_verify_init_data, supabase
