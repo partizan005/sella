@@ -54,7 +54,7 @@ def test_distributed_rate_limit_runs_factory_and_rpc_off_event_loop(monkeypatch)
     assert decision.retry_after == 17
     assert factory_threads and factory_threads[0] != event_loop_thread
     assert supabase.execute_thread != event_loop_thread
-    assert supabase.calls[0][0] == "nevo_consume_rate_limit"
+    assert supabase.calls[0][0] == "dz_consume_rate_limit"
     params = supabase.calls[0][1]
     assert params["p_scope"] == "verify-seller"
     assert params["p_limit"] == 60
