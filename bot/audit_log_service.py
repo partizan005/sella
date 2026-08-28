@@ -10,6 +10,7 @@ import re
 import uuid
 from typing import Any
 
+from bot.dz_db_contract import AUDIT_LOG_RPC
 from bot.security_subject_hash import subject_hash
 
 
@@ -70,7 +71,7 @@ def append_audit_event_sync(
     correlation_id = str(request_id or uuid.uuid4().hex)
     try:
         response = client.rpc(
-            "nevo_append_audit_log",
+            AUDIT_LOG_RPC,
             {
                 "p_actor_telegram_id": str(actor_telegram_id or "system"),
                 "p_actor_role": str(actor_role or "system"),
