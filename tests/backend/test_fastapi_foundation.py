@@ -114,7 +114,7 @@ def test_fastapi_generic_body_limit_rejects_oversized_request():
     assert response.json()["code"] == "REQUEST_TOO_LARGE"
 
 
-def test_fastapi_migration_app_tracks_full_canonical_parity_without_enabling_production():
+def test_fastapi_release_authority_does_not_enable_lifecycle_without_profile():
     client = TestClient(create_app())
     response = client.get("/__fastapi/health/live")
     assert response.status_code == 200
@@ -122,7 +122,7 @@ def test_fastapi_migration_app_tracks_full_canonical_parity_without_enabling_pro
         "ok": True,
         "service": "dz-api-fastapi-migration",
         "migration_phase": "canonical-parity-45-of-45",
-        "production_authority": False,
+        "production_authority": True,
         "canonical_route_target": 45,
         "native_route_count": 45,
         "runtime_lifecycle_enabled": False,
@@ -131,7 +131,7 @@ def test_fastapi_migration_app_tracks_full_canonical_parity_without_enabling_pro
     }
     assert CANONICAL_ROUTE_TARGET == 45
     assert NATIVE_ROUTE_COUNT == 45
-    assert PRODUCTION_AUTHORITY is False
+    assert PRODUCTION_AUTHORITY is True
     assert client.get("/send-order").status_code == 405
     assert client.post("/add-product", json={}).status_code == 403
     assert client.post("/media/delete", json={}).status_code == 403
