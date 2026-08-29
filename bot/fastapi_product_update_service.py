@@ -1,0 +1,249 @@
+"""Update-product authority for DZ FastAPI."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+from bot.audit_log_service import append_audit_event_sync
+from bot.fastapi_product_size_policy import validate_product_size_payload
+from bot.fastapi_read_service import resolve_seller_for_user_sync
+from bot.fastapi_product_mutation_common import (
+    ProductMutationError, ProductUpdateResult, _actor_role, _audit_unavailable,
+    _normalize_csv_options, _product_plan_limit_from_error,
+    _published_product_count_sync, _replace_product_variants_sync,
+    _validated_product_media, _variant_rpc_error, normalize_variant_inventory,
+    product_limit_for_seller,
+)
+
+def update_product_sync(
+    client,
+    telegram_id: str,
+    requested_seller_id,
+    data: dict[str, Any],
+    client_address: str | None,
+) -> ProductUpdateResult:
+    seller, _ = resolve_seller_for_user_sync(client, telegram_id, requested_seller_id)
+    if not seller:
+        raise ProductMutationError(403, "Seller not found")
+    seller_id = seller["id"]
+    product_id = data.get("id")
+    if not product_id:
+        raise ProductMutationError(400, "Missing id")
+    if "variants" in data:
+        size_error = validate_product_size_payload(data)
+        if size_error:
+            raise ProductMutationError(400, size_error, code="INVALID_SIZE_SCHEME")
+
+    check = (
+        client.table("products")
+        .select(
+            "id,price,previous_price,price_drop_sent,extra_fields,"
+            "photo,photos,video_url,stock,size_stock,sizes,colors"
+        )
+        .eq("id", product_id)
+        .eq("seller_id", seller_id)
+        .execute()
+    )
+    if not check.data:
+        raise ProductMutationError(403, "Not found or not yours")
+    existing_product = check.data[0]
+    old_price = existing_product.get("price")
+    existing_prev = existing_product.get("previous_price")
+    existing_price_drop_sent = bool(existing_product.get("price_drop_sent", False))
+
+    name = (data.get("name") or "").strip()[:200]
+    if not name:
+        raise ProductMutationError(400, "Name required")
+    try:
+        price = int(data.get("price"))
+        assert 1 <= price <= 10_000_000
+    except (TypeError, ValueError, AssertionError) as error:
+        raise ProductMutationError(400, "Invalid price") from error
+
+    try:
+        price_was_reduced = old_price is not None and float(price) < float(old_price)
+    except (TypeError, ValueError):
+        price_was_reduced = False
+
+    previous_price = data.get("previous_price")
+    if previous_price is not None and previous_price != "":
+        try:
+            previous_price = float(previous_price)
+            if previous_price <= price or previous_price > 10_000_000:
+                previous_price = None
+        except (TypeError, ValueError):
+            previous_price = None
+    else:
+        try:
+            previous_price = float(old_price) if old_price and price < float(old_price) else existing_prev
+        except (TypeError, ValueError):
+            previous_price = existing_prev
+
+    replace_inventory = "variants" in data
+    if replace_inventory:
+        size_options = _normalize_csv_options(data.get("sizes"))
+        color_options = _normalize_csv_options(data.get("colors"))
+        normalized_sizes = ",".join(size_options) or None
+        normalized_colors = ",".join(color_options) or None
+        try:
+            legacy_stock = max(0, int(data.get("stock"))) if data.get("stock") is not None else 0
+        except (TypeError, ValueError):
+            legacy_stock = 0
+        variants, _stock, _size_stock = normalize_variant_inventory(
+            size_options,
+            color_options,
+            data.get("variants"),
+            legacy_stock=legacy_stock,
+            legacy_size_stock=data.get("size_stock"),
+        )
+    else:
+        normalized_sizes = existing_product.get("sizes") or None
+        normalized_colors = existing_product.get("colors") or None
+        variants = None
+
+    extra_fields = data.get("extra_fields")
+    if extra_fields is not None and not isinstance(extra_fields, dict):
+        extra_fields = None
+    existing_extra_fields = existing_product.get("extra_fields")
+    if not isinstance(existing_extra_fields, dict):
+        existing_extra_fields = {}
+    was_published = existing_extra_fields.get("is_published") is not False
+    will_be_published = not isinstance(extra_fields, dict) or extra_fields.get("is_published") is not False
+    if will_be_published and not was_published:
+        limit = product_limit_for_seller(seller)
+        if _published_product_count_sync(client, seller_id, exclude_product_id=product_id) >= limit:
+            raise ProductMutationError(403, f"Plan publish limit reached: {limit}")
+
+    specs = data.get("specs")
+    if specs is not None and not isinstance(specs, dict):
+        specs = None
+    photo, photos, video_url = _validated_product_media(
+        seller_id,
+        data.get("photo"),
+        data.get("photos") or [],
+        data.get("video_url"),
+        existing=existing_product,
+    )
+    subcategory = str(data.get("subcategory") or "").strip()[:50] or None
+
+    audit_request_id = append_audit_event_sync(
+        client,
+        actor_telegram_id=telegram_id,
+        actor_role=_actor_role(telegram_id),
+        seller_id=seller_id,
+        action="product.update",
+        entity_type="product",
+        entity_id=product_id,
+        outcome="requested",
+        metadata={
+            "old_price": old_price,
+            "new_price": price,
+            "inventory_replaced": replace_inventory,
+            "published_before": was_published,
+            "published_after": will_be_published,
+        },
+        client_address=client_address,
+        required=True,
+    )
+    if not audit_request_id:
+        _audit_unavailable()
+
+    if replace_inventory:
+        try:
+            _replace_product_variants_sync(
+                client,
+                product_id,
+                seller_id,
+                normalized_sizes,
+                normalized_colors,
+                variants,
+            )
+        except Exception as variant_error:
+            _variant_rpc_error(variant_error)
+
+    update_data = {
+        "name": name,
+        "price": price,
+        "previous_price": previous_price,
+        "price_drop_sent": False if price_was_reduced else existing_price_drop_sent,
+        "category": (data.get("category") or "clothes").strip()[:50],
+        "subcategory": subcategory,
+        "brand": data.get("brand") or None,
+        "description": str(data.get("description") or "").strip()[:2000] or None,
+        "specs": specs,
+        "extra_fields": extra_fields,
+        "is_halal": bool(data.get("is_halal", False)),
+        "video_url": video_url,
+        "photo": photo,
+        "photos": photos,
+    }
+    try:
+        (
+            client.table("products")
+            .update(update_data)
+            .eq("id", product_id)
+            .eq("seller_id", seller_id)
+            .execute()
+        )
+    except Exception as product_error:
+        enforced_limit = _product_plan_limit_from_error(product_error)
+        if enforced_limit is None:
+            raise
+        append_audit_event_sync(
+            client,
+            actor_telegram_id=telegram_id,
+            actor_role=_actor_role(telegram_id),
+            seller_id=seller_id,
+            action="product.update",
+            entity_type="product",
+            entity_id=product_id,
+            outcome="failure",
+            request_id=audit_request_id,
+            metadata={"error_code": "PRODUCT_PLAN_LIMIT"},
+            client_address=client_address,
+            required=False,
+        )
+        raise ProductMutationError(
+            403,
+            f"Plan publish limit reached: {enforced_limit}",
+            code="PRODUCT_PLAN_LIMIT",
+        ) from product_error
+
+    append_audit_event_sync(
+        client,
+        actor_telegram_id=telegram_id,
+        actor_role=_actor_role(telegram_id),
+        seller_id=seller_id,
+        action="product.update",
+        entity_type="product",
+        entity_id=product_id,
+        outcome="success",
+        request_id=audit_request_id,
+        metadata={
+            "old_price": old_price,
+            "new_price": price,
+            "inventory_replaced": replace_inventory,
+            "price_reduced": price_was_reduced,
+        },
+        client_address=client_address,
+        required=False,
+    )
+    return ProductUpdateResult(
+        product_id=str(product_id),
+        seller_id=str(seller_id),
+        product_name=name,
+        old_price=old_price,
+        new_price=price,
+        price_reduced=price_was_reduced,
+    )
+
+
+def mark_price_drop_sent_sync(client, seller_id: str, product_id: str) -> None:
+    (
+        client.table("products")
+        .update({"price_drop_sent": True})
+        .eq("id", product_id)
+        .eq("seller_id", seller_id)
+        .execute()
+    )
