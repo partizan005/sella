@@ -42,6 +42,15 @@ def main() -> None:
         host="0.0.0.0",
         port=port,
     )
+
+    # Temporary operational probe for the isolated Timeweb shadow stand. The
+    # helper is disabled by default and refuses to run outside the shadow
+    # profile, so production startup behavior is unchanged unless explicitly
+    # requested on the stand.
+    from bot.platega_startup_probe import start_probe_thread_if_requested
+
+    start_probe_thread_if_requested()
+
     uvicorn.run(
         app,
         host="0.0.0.0",
