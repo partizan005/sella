@@ -77,14 +77,10 @@ def test_startup_probe_runs_once_and_logs_only_summary(monkeypatch):
         (
             "payments.platega.startup_probe.completed",
             {
-                "ok": True,
-                "stale_before": 2,
-                "stale_after": 0,
-                "seen": 2,
-                "provider_pending": 0,
-                "finalized": 2,
-                "errors": 0,
-                "provider_check_disabled": False,
+                "status": (
+                    "ok=1;before=2;after=0;seen=2;pending=0;"
+                    "finalized=2;errors=0;disabled=0"
+                ),
             },
         )
     ]
