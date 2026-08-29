@@ -28,8 +28,13 @@ jobs:
         run: |
           python -m py_compile \
             bot/fastapi_production_cutover_preflight.py \
+            bot/fastapi_readiness.py \
+            bot/pay_sync.py \
+            bot/platega_reconciliation.py \
             tests/backend/test_fastapi_production_cutover_preflight.py \
-            tests/backend/test_fastapi_production_cutover_cli.py
+            tests/backend/test_fastapi_production_cutover_cli.py \
+            tests/backend/test_fastapi_cutover_readiness.py \
+            tests/backend/test_platega_reconciliation_health.py
 
       - name: Fail-closed cutover invariants
         run: |
@@ -41,6 +46,9 @@ jobs:
           docker = (root / 'Dockerfile').read_text(encoding='utf-8')
           server = (root / 'bot/fastapi_server.py').read_text(encoding='utf-8')
           preflight = (root / 'bot/fastapi_production_cutover_preflight.py').read_text(encoding='utf-8')
+          payment_sync = (root / 'bot/pay_sync.py').read_text(encoding='utf-8')
+          reconciliation = (root / 'bot/platega_reconciliation.py').read_text(encoding='utf-8')
+          readiness = (root / 'bot/fastapi_readiness.py').read_text(encoding='utf-8')
           report = json.loads((root / 'tooling/fastapi-production-cutover-verification.json').read_text(encoding='utf-8'))
 
           assert 'ENV DZ_RUNTIME_TARGET=api' in docker
@@ -58,8 +66,13 @@ jobs:
               'PLATEGA_SECRET',
           ):
               assert token in preflight, token
+          assert 'reconcile_pending_platega_transactions' in payment_sync
+          assert 'stale_before' in payment_sync and 'stale_after' in payment_sync
+          assert 'platega_reconciliation_readiness' in reconciliation
+          assert 'record_reconciliation_summary' in reconciliation
+          assert 'platega_reconciliation_readiness(required=True)' in readiness
           assert report['cutover_ready'] is False
           assert report['production_switch_performed'] is False
           assert report['verified']['platega_stale_pending_count'] == 2
-          print('FASTAPI_PRODUCTION_CUTOVER_VERIFICATION_GATE_OK authority=false switch=false')
+          print('FASTAPI_PRODUCTION_CUTOVER_VERIFICATION_GATE_OK authority=false switch=false platega_sync=gated')
           PY
