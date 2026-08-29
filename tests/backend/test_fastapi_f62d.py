@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 from bot.fastapi_admin_mutation_service import SELLER_PLANS
@@ -19,14 +18,13 @@ from bot.fastapi_control_mutation_service import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_f62d_manifest_closes_exactly_45_without_cutover_authority():
-    manifest = json.loads((ROOT / "tooling/fastapi-migration-status.json").read_text(encoding="utf-8"))
+def test_f62d_manifest_preserves_exactly_45_native_operations_through_cutover():
+    manifest = json.loads(
+        (ROOT / "tooling/fastapi-migration-status.json").read_text(encoding="utf-8")
+    )
     operations = manifest["native_operations"]
-    assert manifest["stage"] == "FastAPI F6.2D"
-    assert manifest["production_authority"] is False
     assert manifest["canonical_route_target"] == 45
     assert len(operations) == len(set(operations)) == 45
-    assert manifest["pending_before_cutover"] == ["FastAPI Cutover Readiness Audit"]
     assert {
         "POST /seller-action",
         "POST /generate-description",
@@ -64,11 +62,10 @@ def test_f62d_control_relation_id_matches_legacy_bounded_contract():
             raise AssertionError("invalid relation id accepted")
 
 
-def test_f62d_runtime_source_keeps_production_authority_false():
+def test_f62d_runtime_source_keeps_45_route_registration_after_authority_release():
     source = (ROOT / "bot/fastapi_server.py").read_text(encoding="utf-8")
     assert 'FASTAPI_FOUNDATION_VERSION = "FAPI.6.2D"' in source
     assert "NATIVE_ROUTE_COUNT = 45" in source
-    assert "PRODUCTION_AUTHORITY = False" in source
     assert "register_fastapi_admin_mutations(app, **read_kwargs)" in source
     assert "register_fastapi_ai_description(app, **read_kwargs)" in source
     assert "register_fastapi_control_mutations(app, **read_kwargs)" in source
