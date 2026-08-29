@@ -48,6 +48,43 @@ def readiness_state(app: FastAPI) -> dict[str, Any]:
     return app.state.dz_readiness_state
 
 
+def background_workers_readiness(app: FastAPI) -> dict[str, Any]:
+    required = bool(
+        getattr(app.state, "dz_runtime_lifecycle_enabled", False)
+    )
+    if not required:
+        return {"ok": True, "status": "disabled", "required": False}
+
+    manager = getattr(app.state, "dz_background_workers", None)
+    running = bool(manager is not None and getattr(manager, "running", False))
+    return {
+        "ok": running,
+        "status": "ready" if running else "not_running",
+        "required": True,
+    }
+
+
+def external_lifecycle_readiness(app: FastAPI) -> dict[str, Any]:
+    required = bool(
+        getattr(app.state, "dz_external_lifecycle_enabled", False)
+    )
+    if not required:
+        return {"ok": True, "status": "disabled", "required": False}
+
+    supabase = getattr(app.state, "dz_external_supabase", None)
+    task = getattr(app.state, "dz_platega_reconciliation_task", None)
+    running = bool(
+        supabase is not None
+        and task is not None
+        and not bool(task.done())
+    )
+    return {
+        "ok": running,
+        "status": "ready" if running else "not_running",
+        "required": True,
+    }
+
+
 def _get_or_create_probe(app: FastAPI) -> ApiReadinessProbe:
     probe = getattr(app.state, "dz_readiness_probe", None)
     if probe is not None:
@@ -64,6 +101,17 @@ def _get_or_create_probe(app: FastAPI) -> ApiReadinessProbe:
     )
     app.state.dz_readiness_probe = probe
     return probe
+
+
+def _apply_runtime_gates(payload: dict[str, Any], app: FastAPI) -> None:
+    checks = payload.setdefault("checks", {})
+    workers = background_workers_readiness(app)
+    external = external_lifecycle_readiness(app)
+    checks["background_workers"] = workers
+    checks["external_lifecycle"] = external
+    if not workers["ok"] or not external["ok"]:
+        payload["ok"] = False
+        payload["ready"] = False
 
 
 async def health_ready(request: Request) -> JSONResponse:
@@ -104,6 +152,7 @@ async def health_ready(request: Request) -> JSONResponse:
             },
         }
 
+    _apply_runtime_gates(payload, request.app)
     payload["request_id"] = getattr(request.state, "request_id", "")
     return JSONResponse(
         payload,

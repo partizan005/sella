@@ -15,7 +15,7 @@ violations = []
 
 for required in (
     "ENV PORT=8080",
-    "ENV NEVO_RUNTIME_ROLE=api",
+    "ENV DZ_RUNTIME_TARGET=api",
     "EXPOSE 8080",
     'CMD ["python", "runtime_entrypoint.py"]',
 ):
@@ -23,12 +23,17 @@ for required in (
         violations.append(f"Dockerfile missing {required!r}")
 
 for required in (
+    'RUNTIME_TARGET_ENV = "DZ_RUNTIME_TARGET"',
     '"api": BASE_DIR / "api_server.py"',
     '"bot": BASE_DIR / "bot_service.py"',
+    '"fastapi": BASE_DIR / "fastapi_runtime_entrypoint.py"',
     "os.execv(",
 ):
     if required not in entrypoint:
         violations.append(f"runtime_entrypoint missing {required!r}")
+
+if "NEVO_RUNTIME_ROLE" in docker or "NEVO_RUNTIME_ROLE" in entrypoint:
+    violations.append("legacy runtime selector namespace returned")
 
 if "start_polling" in api_server:
     violations.append("API bootstrap contains polling")
@@ -86,6 +91,6 @@ if violations:
     raise SystemExit(1)
 
 print(
-    "Runtime process split check passed: API is business-HTTP-only; "
-    "bot supervisor has isolated liveness; Telegram polling is isolated."
+    "Runtime process split check passed: Docker defaults to legacy API; "
+    "FastAPI is an explicit isolated runtime target; Telegram polling stays isolated."
 )

@@ -94,7 +94,7 @@ class _FakeReadinessQuery:
 
 class _FakeSupabase:
     def table(self, name):
-        assert name == "nevo_runtime_leases"
+        assert name == "dz_runtime_leases"
         return _FakeReadinessQuery()
 
 
@@ -146,7 +146,7 @@ def test_shadow_fastapi_webhooks_are_mounted_but_side_effects_fail_closed(
     assert seller.json()["code"] == "FASTAPI_EXTERNAL_LIFECYCLE_INACTIVE"
     assert platega.status_code == 503
     assert diagnostic["external_lifecycle_enabled"] is False
-    assert diagnostic["native_route_count"] == 5
+    assert diagnostic["native_route_count"] == 45
 
 
 def test_fastapi_seller_webhook_secret_background_dispatch_and_lifecycle(
@@ -212,6 +212,7 @@ def test_fastapi_seller_webhook_secret_background_dispatch_and_lifecycle(
         ready_payload = ready.json()
         assert ready_payload["checks"]["seller_webhook"]["status"] == "ready"
         assert ready_payload["checks"]["seller_payments"]["status"] == "ready"
+        assert ready_payload["checks"]["external_lifecycle"]["status"] == "ready"
 
     assert runtime.dp.started == 1
     assert runtime.dp.stopped == 1
