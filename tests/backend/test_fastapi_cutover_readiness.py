@@ -28,6 +28,14 @@ def _load_readiness(monkeypatch):
     runtime.API_VERSION = "test"
     monkeypatch.setitem(sys.modules, "bot.fastapi_runtime_config", runtime)
 
+    reconciliation = ModuleType("bot.platega_reconciliation")
+    reconciliation.platega_reconciliation_readiness = lambda *, required: {
+        "ok": True,
+        "status": "ready",
+        "required": bool(required),
+    }
+    monkeypatch.setitem(sys.modules, "bot.platega_reconciliation", reconciliation)
+
     spec = importlib.util.spec_from_file_location(
         "bot.fastapi_readiness_under_test",
         BOT / "fastapi_readiness.py",
@@ -129,6 +137,21 @@ def test_external_lifecycle_readiness_fails_closed_when_reconciliation_is_not_ru
         _external_app(required=True, task_done=True)
     )
     assert check == {"ok": False, "status": "not_running", "required": True}
+
+
+def test_external_lifecycle_readiness_fails_when_payment_sync_configuration_is_invalid(monkeypatch):
+    module = _load_readiness(monkeypatch)
+    module.platega_reconciliation_readiness = lambda *, required: {
+        "ok": False,
+        "status": "config_invalid",
+        "required": bool(required),
+    }
+
+    check = module.external_lifecycle_readiness(
+        _external_app(required=True, task_done=False, has_supabase=True)
+    )
+
+    assert check == {"ok": False, "status": "config_invalid", "required": True}
 
 
 def test_health_ready_requires_live_external_lifecycle_when_enabled(monkeypatch):
