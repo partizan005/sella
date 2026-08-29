@@ -28,6 +28,11 @@ def main() -> None:
     server = read("bot/fastapi_server.py")
     status = json.loads(read("tooling/fastapi-migration-status.json"))
 
+    require(
+        (ROOT / "bot/__init__.py").is_file(),
+        "bot package marker missing; legacy bot.py will shadow Docker FastAPI package imports",
+    )
+
     require("ENV DZ_RUNTIME_TARGET=api" in docker, "Docker must default to legacy api")
     require("NEVO_RUNTIME_ROLE" not in docker, "legacy Docker runtime env returned")
     require("DZ_RUNTIME_TARGET=bot" in procfile, "Procfile bot selector is not canonical DZ")

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -60,6 +62,22 @@ def test_fastapi_profile_defaults_to_shadow_and_invalid_value_fails_closed(monke
     assert resolve_fastapi_runtime_profile(production_authority=False).name == "shadow"
     with pytest.raises(RuntimeError, match="DZ_FASTAPI_RUNTIME_PROFILE"):
         resolve_fastapi_runtime_profile("invalid", production_authority=False)
+
+
+def test_fastapi_runtime_bootstrap_imports_real_bot_package_from_bot_workdir():
+    probe = (
+        "import runpy; "
+        "runpy.run_path('fastapi_runtime_entrypoint.py', "
+        "run_name='fastapi_runtime_import_probe')"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=BOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def _load_fastapi_runtime_entrypoint(monkeypatch, *, profile: str, authority: bool):
