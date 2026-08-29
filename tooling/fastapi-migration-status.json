@@ -82,7 +82,7 @@
     "review_read_sync_sdk_thread_offload": true,
     "public_review_pii_sanitized": true,
     "verified_review_eligibility_server_authoritative": true,
-    "seller_analytics_ownership_recheced": true,
+    "seller_analytics_ownership_rechecked": true,
     "admin_read_surface_native": true,
     "admin_read_sync_sdk_thread_offload": true,
     "superadmin_telegram_authority_preserved": true,
