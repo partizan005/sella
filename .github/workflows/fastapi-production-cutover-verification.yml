@@ -1,4 +1,4 @@
-name: FastAPI Production Cutover Verification Gate
+name: FastAPI Final Production Cutover Gate
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  cutover-verification:
+  final-cutover-verification:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -24,19 +24,32 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Verification tooling syntax
+      - name: Final cutover syntax
         run: |
           python -m py_compile \
             bot/fastapi_production_cutover_preflight.py \
+            bot/fastapi_runtime_policy.py \
+            bot/fastapi_runtime_entrypoint.py \
+            bot/fastapi_server.py \
             bot/fastapi_readiness.py \
-            bot/pay_sync.py \
             bot/platega_reconciliation.py \
+            tests/backend/test_fastapi_final_cutover_authority.py \
             tests/backend/test_fastapi_production_cutover_preflight.py \
             tests/backend/test_fastapi_production_cutover_cli.py \
             tests/backend/test_fastapi_cutover_readiness.py \
             tests/backend/test_platega_reconciliation_health.py
 
-      - name: Fail-closed cutover invariants
+      - name: Final authority and runtime tests
+        run: |
+          pytest -q \
+            tests/backend/test_fastapi_final_cutover_authority.py \
+            tests/backend/test_fastapi_cutover_runtime.py \
+            tests/backend/test_fastapi_production_cutover_preflight.py \
+            tests/backend/test_fastapi_production_cutover_cli.py \
+            tests/backend/test_fastapi_cutover_readiness.py \
+            tests/backend/test_platega_reconciliation_health.py
+
+      - name: Fail-closed final cutover invariants
         run: |
           python - <<'PY'
           import json
@@ -45,14 +58,31 @@ jobs:
           root = Path('.')
           docker = (root / 'Dockerfile').read_text(encoding='utf-8')
           server = (root / 'bot/fastapi_server.py').read_text(encoding='utf-8')
+          policy = (root / 'bot/fastapi_runtime_policy.py').read_text(encoding='utf-8')
+          bootstrap = (root / 'bot/fastapi_runtime_entrypoint.py').read_text(encoding='utf-8')
           preflight = (root / 'bot/fastapi_production_cutover_preflight.py').read_text(encoding='utf-8')
-          payment_sync = (root / 'bot/pay_sync.py').read_text(encoding='utf-8')
           reconciliation = (root / 'bot/platega_reconciliation.py').read_text(encoding='utf-8')
           readiness = (root / 'bot/fastapi_readiness.py').read_text(encoding='utf-8')
           report = json.loads((root / 'tooling/fastapi-production-cutover-verification.json').read_text(encoding='utf-8'))
 
+          # Docker keeps the legacy API as its image default so rollback remains explicit.
           assert 'ENV DZ_RUNTIME_TARGET=api' in docker
-          assert 'PRODUCTION_AUTHORITY = False' in server
+
+          # The release code may enter production only through the explicit profile gate.
+          assert 'PRODUCTION_AUTHORITY = True' in server
+          assert 'external lifecycle cannot be enabled by environment alone' in policy
+          assert 'production_authority=PRODUCTION_AUTHORITY' in bootstrap
+          assert 'platega_startup_probe' not in bootstrap
+
+          # Temporary incident diagnostics must not ship with the final release.
+          for relative in (
+              'bot/pay_diag.py',
+              'bot/pay_sync.py',
+              'bot/platega_startup_probe.py',
+              'bot/platega_legacy_canceled_cleanup.py',
+          ):
+              assert not (root / relative).exists(), relative
+
           for token in (
               'DZ_RUNTIME_TARGET',
               'DZ_FASTAPI_RUNTIME_PROFILE',
@@ -66,13 +96,19 @@ jobs:
               'PLATEGA_SECRET',
           ):
               assert token in preflight, token
-          assert 'reconcile_pending_platega_transactions' in payment_sync
-          assert 'stale_before' in payment_sync and 'stale_after' in payment_sync
+
           assert 'platega_reconciliation_readiness' in reconciliation
           assert 'record_reconciliation_summary' in reconciliation
           assert 'platega_reconciliation_readiness(required=True)' in readiness
-          assert report['cutover_ready'] is False
+
+          assert report['cutover_ready'] is True
           assert report['production_switch_performed'] is False
-          assert report['verified']['platega_stale_pending_count'] == 2
-          print('FASTAPI_PRODUCTION_CUTOVER_VERIFICATION_GATE_OK authority=false switch=false platega_sync=gated')
+          assert report['verified']['production_authority'] is True
+          assert report['verified']['timeweb_shadow_preflight_executed'] is True
+          assert report['verified']['seller_webhook_config_ready'] is True
+          assert report['verified']['platega_config_ready'] is True
+          assert report['verified']['platega_stale_pending_count'] == 0
+          assert report['verified']['temporary_cutover_diagnostics_removed'] is True
+
+          print('FASTAPI_FINAL_CUTOVER_GATE_OK authority=true switch=false shadow_verified=true backlog=0')
           PY
