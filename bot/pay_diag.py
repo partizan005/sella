@@ -2,9 +2,8 @@
 """Read-only diagnosis for stale DZ seller Platega payments.
 
 The helper never calls the database finalizer and never prints transaction ids,
-credentials, amounts or payload values. It only reports bounded reason counts so
-an operator can see whether the stale-payment boundary is provider HTTP,
-provider protocol, or local/provider ledger identity validation.
+credentials, amounts or payload values. It only reports bounded reason/fact
+counts so an operator can locate the stale-payment boundary safely.
 """
 
 from __future__ import annotations
@@ -71,15 +70,40 @@ def _currency(value: Any) -> str:
     return str(value or "").strip().upper()
 
 
+def classify_provider_record(
+    *,
+    order_id: str,
+    local_amount: Decimal,
+    local_currency: str,
+    transaction: Any,
+) -> dict[str, Any]:
+    """Return only non-sensitive comparison facts for one provider response."""
+    status = str(getattr(transaction, "status", "") or "").strip().lower()
+    provider_order_id = _uuid(getattr(transaction, "payload", None))
+    return {
+        "status": status or "unsupported",
+        "amount_mismatch": getattr(transaction, "amount", None) != local_amount,
+        "currency_mismatch": _currency(getattr(transaction, "currency", "")) != local_currency,
+        "payload_mismatch": provider_order_id != order_id,
+    }
+
+
 async def diagnose() -> dict[str, Any]:
     db = create_server_supabase_client()
     rows = await asyncio.to_thread(_load_rows_sync, db)
     reasons: Counter[str] = Counter()
+    statuses: Counter[str] = Counter()
+    mismatches: Counter[str] = Counter()
 
     try:
         config = PlategaConfig.from_env()
     except PlategaConfigurationError:
-        return {"ok": False, "seen": len(rows), "reasons": {"provider_config_invalid": len(rows)}}
+        return {
+            "ok": False,
+            "seen": len(rows),
+            "reasons": {"provider_config_invalid": len(rows)},
+            "read_only": True,
+        }
 
     async with PlategaClient(config) as provider:
         for row in rows:
@@ -106,24 +130,32 @@ async def diagnose() -> dict[str, Any]:
                 reasons["unexpected_provider_error"] += 1
                 continue
 
-            if transaction.amount != local_amount or transaction.currency != local_currency:
-                reasons["ledger_mismatch"] += 1
-                continue
+            facts = classify_provider_record(
+                order_id=order_id,
+                local_amount=local_amount,
+                local_currency=local_currency,
+                transaction=transaction,
+            )
+            statuses[facts["status"]] += 1
+            if facts["amount_mismatch"]:
+                mismatches["amount"] += 1
+            if facts["currency_mismatch"]:
+                mismatches["currency"] += 1
+            if facts["payload_mismatch"]:
+                mismatches["payload"] += 1
 
-            provider_order_id = _uuid(transaction.payload)
-            if provider_order_id != order_id:
-                reasons["payload_mismatch"] += 1
-                continue
-
-            status = str(transaction.status or "").strip().upper()
-            if status in {"PENDING", "CONFIRMED", "CANCELED", "CHARGEBACKED"}:
-                reasons[f"provider_status_{status.lower()}"] += 1
-            else:
+            if facts["status"] not in {"pending", "confirmed", "canceled", "chargebacked"}:
                 reasons["provider_status_unsupported"] += 1
 
     return {
         "ok": True,
         "seen": len(rows),
+        "statuses": dict(sorted(statuses.items())),
+        "mismatches": {
+            "amount": int(mismatches.get("amount", 0)),
+            "currency": int(mismatches.get("currency", 0)),
+            "payload": int(mismatches.get("payload", 0)),
+        },
         "reasons": dict(sorted(reasons.items())),
         "read_only": True,
     }
