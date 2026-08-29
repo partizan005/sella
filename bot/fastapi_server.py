@@ -1,9 +1,8 @@
-"""DZ FastAPI migration runtime under construction.
+"""DZ FastAPI canonical runtime for the production cutover.
 
-Production continues to use ``api_server.py`` until the 45-operation parity gate
-is closed. Only natively migrated routes are mounted here; remaining marketplace
-routes fail closed. External Telegram/payment side effects stay disabled unless
-an explicit cutover-only lifecycle gate is enabled.
+The runtime has full 45-operation parity. External Telegram/payment side effects
+still require the explicit ``production`` runtime profile; ``shadow`` and
+``workers`` remain side-effect gated by ``fastapi_runtime_policy``.
 """
 
 from __future__ import annotations
@@ -53,7 +52,7 @@ from bot.platega_reconciliation import run_platega_reconciliation_loop
 FASTAPI_FOUNDATION_VERSION = "FAPI.6.2D"
 CANONICAL_ROUTE_TARGET = 45
 NATIVE_ROUTE_COUNT = 45
-PRODUCTION_AUTHORITY = False
+PRODUCTION_AUTHORITY = True
 MIGRATION_PHASE = "canonical-parity-45-of-45"
 
 
