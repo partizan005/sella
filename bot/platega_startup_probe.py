@@ -7,7 +7,9 @@ run outside the FastAPI ``shadow`` profile.
 
 from __future__ import annotations
 
+import asyncio
 import os
+import threading
 from typing import Any, Awaitable, Callable
 
 from bot.observability import log_event
@@ -66,3 +68,25 @@ async def run_startup_probe(
         **safe_summary,
     )
     return safe_summary
+
+
+def start_probe_thread_if_requested() -> threading.Thread | None:
+    """Schedule the one-shot probe without delaying Timeweb HTTP readiness."""
+    if not startup_probe_requested():
+        return None
+
+    def target() -> None:
+        asyncio.run(run_startup_probe())
+
+    thread = threading.Thread(
+        target=target,
+        name="dz-platega-startup-probe",
+        daemon=True,
+    )
+    thread.start()
+    log_event(
+        "payments.platega.startup_probe.scheduled",
+        component="payments",
+        profile="shadow",
+    )
+    return thread
