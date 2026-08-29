@@ -30,6 +30,39 @@ _DEFAULT_INTERVAL_SECONDS = 3600
 _DEFAULT_MIN_AGE_SECONDS = 1800
 _DEFAULT_BATCH_LIMIT = 25
 _MAX_BATCH_LIMIT = 100
+_LAST_RECONCILIATION_SUMMARY: dict[str, int | bool] | None = None
+
+
+def reset_reconciliation_status() -> None:
+    global _LAST_RECONCILIATION_SUMMARY
+    _LAST_RECONCILIATION_SUMMARY = None
+
+
+def record_reconciliation_summary(summary: dict[str, Any]) -> None:
+    """Remember only non-sensitive counters needed by readiness checks."""
+    global _LAST_RECONCILIATION_SUMMARY
+    _LAST_RECONCILIATION_SUMMARY = {
+        "seen": max(0, int(summary.get("seen") or 0)),
+        "pending": max(0, int(summary.get("pending") or 0)),
+        "finalized": max(0, int(summary.get("finalized") or 0)),
+        "errors": max(0, int(summary.get("errors") or 0)),
+        "disabled": summary.get("disabled") is True,
+    }
+
+
+def platega_reconciliation_readiness(*, required: bool) -> dict[str, Any]:
+    """Fail closed when the payment-status synchronizer is required but unhealthy."""
+    if not required:
+        return {"ok": True, "status": "disabled", "required": False}
+
+    summary = _LAST_RECONCILIATION_SUMMARY
+    if summary is None:
+        return {"ok": False, "status": "starting", "required": True}
+    if summary.get("disabled") is True:
+        return {"ok": False, "status": "config_invalid", "required": True}
+    if int(summary.get("errors") or 0) > 0:
+        return {"ok": False, "status": "error", "required": True}
+    return {"ok": True, "status": "ready", "required": True}
 
 
 def _bounded_env_int(name: str, default: int, *, minimum: int, maximum: int) -> int:
@@ -252,13 +285,24 @@ async def run_platega_reconciliation_loop(supabase) -> None:
         minimum=300,
         maximum=86400,
     )
+    reset_reconciliation_status()
 
     while True:
         try:
-            await reconcile_pending_platega_transactions(supabase)
+            summary = await reconcile_pending_platega_transactions(supabase)
+            record_reconciliation_summary(summary)
         except asyncio.CancelledError:
             raise
         except Exception as error:
+            record_reconciliation_summary(
+                {
+                    "seen": 0,
+                    "pending": 0,
+                    "finalized": 0,
+                    "errors": 1,
+                    "disabled": False,
+                }
+            )
             capture_exception(error, event="payments.platega.reconciliation.loop")
 
         await asyncio.sleep(interval_seconds)
