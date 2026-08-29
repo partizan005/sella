@@ -1,0 +1,65 @@
+name: FastAPI Production Cutover Verification Gate
+
+on:
+  push:
+    branches:
+      - stage-fastapi-backend-foundation-v2
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  cutover-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verification tooling syntax
+        run: |
+          python -m py_compile \
+            bot/fastapi_production_cutover_preflight.py \
+            tests/backend/test_fastapi_production_cutover_preflight.py \
+            tests/backend/test_fastapi_production_cutover_cli.py
+
+      - name: Fail-closed cutover invariants
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path('.')
+          docker = (root / 'Dockerfile').read_text(encoding='utf-8')
+          server = (root / 'bot/fastapi_server.py').read_text(encoding='utf-8')
+          preflight = (root / 'bot/fastapi_production_cutover_preflight.py').read_text(encoding='utf-8')
+          report = json.loads((root / 'tooling/fastapi-production-cutover-verification.json').read_text(encoding='utf-8'))
+
+          assert 'ENV DZ_RUNTIME_TARGET=api' in docker
+          assert 'PRODUCTION_AUTHORITY = False' in server
+          for token in (
+              'DZ_RUNTIME_TARGET',
+              'DZ_FASTAPI_RUNTIME_PROFILE',
+              'SUPABASE_SECRET_KEY',
+              'BOT_TOKEN',
+              'DZ_SELLER_WEBHOOK_ENABLED',
+              'DZ_SELLER_WEBHOOK_BASE_URL',
+              'DZ_SELLER_WEBHOOK_SECRET',
+              'DZ_PLATEGA_PAYMENTS_ENABLED',
+              'PLATEGA_MERCHANT_ID',
+              'PLATEGA_SECRET',
+          ):
+              assert token in preflight, token
+          assert report['cutover_ready'] is False
+          assert report['production_switch_performed'] is False
+          assert report['verified']['platega_stale_pending_count'] == 2
+          print('FASTAPI_PRODUCTION_CUTOVER_VERIFICATION_GATE_OK authority=false switch=false')
+          PY

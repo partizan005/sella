@@ -1,0 +1,31 @@
+{
+  "stage": "FastAPI Production Cutover Verification",
+  "observed_date": "2026-08-29",
+  "source_head": "49545b513f2ce9191ac1ad6597a3a17ce0fae934",
+  "production_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
+  "canonical_route_target": 45,
+  "cutover_ready": false,
+  "production_switch_performed": false,
+  "verified": {
+    "canonical_parity_complete": true,
+    "vercel_production_unchanged": true,
+    "live_buyer_polling_lease_active": true,
+    "runtime_metadata_rls_underlying_tables_enabled": true,
+    "runtime_metadata_views_security_invoker": true,
+    "runtime_metadata_ddl_required": false,
+    "production_authority": false,
+    "timeweb_environment_preflight_executed": false,
+    "platega_stale_pending_count": 2
+  },
+  "blockers": [
+    "Timeweb production environment preflight has not been executed inside the candidate container",
+    "Two stale Platega pending transactions require provider-authoritative reconciliation",
+    "FastAPI production authority remains disabled in code"
+  ],
+  "next_actions": [
+    "Run bot/fastapi_production_cutover_preflight.py inside the candidate Timeweb Docker container",
+    "Resolve stale Platega pending transactions only through the existing authenticated provider reconciliation path",
+    "Re-run the preflight until environment and Platega backlog checks are ready",
+    "Only then prepare the production-authority commit and Timeweb runtime switch"
+  ]
+}
