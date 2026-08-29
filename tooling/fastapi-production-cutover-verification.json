@@ -1,10 +1,10 @@
 {
-  "stage": "FastAPI Production Cutover Verification",
+  "stage": "FastAPI Final Production Cutover",
   "observed_date": "2026-08-29",
-  "source_head": "49545b513f2ce9191ac1ad6597a3a17ce0fae934",
+  "source_head": "stage-fastapi-backend-foundation-v2",
   "production_main": "04ebd1cfc5aa689ef282567753a289acab1f6232",
   "canonical_route_target": 45,
-  "cutover_ready": false,
+  "cutover_ready": true,
   "production_switch_performed": false,
   "verified": {
     "canonical_parity_complete": true,
@@ -13,19 +13,23 @@
     "runtime_metadata_rls_underlying_tables_enabled": true,
     "runtime_metadata_views_security_invoker": true,
     "runtime_metadata_ddl_required": false,
-    "production_authority": false,
-    "timeweb_environment_preflight_executed": false,
-    "platega_stale_pending_count": 2
+    "production_authority": true,
+    "timeweb_shadow_preflight_executed": true,
+    "timeweb_shadow_runtime_target_ready": true,
+    "seller_webhook_config_ready": true,
+    "platega_config_ready": true,
+    "platega_stale_pending_count": 0,
+    "legacy_canceled_cleanup_completed": true,
+    "temporary_cutover_diagnostics_removed": true
   },
   "blockers": [
-    "Timeweb production environment preflight has not been executed inside the candidate container",
-    "Two stale Platega pending transactions require provider-authoritative reconciliation",
-    "FastAPI production authority remains disabled in code"
+    "Production Timeweb runtime switch has not been performed",
+    "Post-cutover health and regression checks are pending"
   ],
   "next_actions": [
-    "Run bot/fastapi_production_cutover_preflight.py inside the candidate Timeweb Docker container",
-    "Resolve stale Platega pending transactions only through the existing authenticated provider reconciliation path",
-    "Re-run the preflight until environment and Platega backlog checks are ready",
-    "Only then prepare the production-authority commit and Timeweb runtime switch"
+    "Deploy the final authority-enabled release candidate to the isolated Timeweb shadow stand",
+    "Re-run the preflight in shadow; all checks except runtime_profile should be ready",
+    "Only after shadow verification, switch production Docker DZ to DZ_RUNTIME_TARGET=fastapi and DZ_FASTAPI_RUNTIME_PROFILE=production",
+    "Verify production health, seller webhook, Platega reconciliation, buyer bot continuity, and rollback path"
   ]
 }
