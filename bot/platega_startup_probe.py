@@ -25,6 +25,20 @@ def startup_probe_requested() -> bool:
     return enabled and profile == "shadow"
 
 
+def _summary_status(summary: dict[str, Any]) -> str:
+    """Return a bounded, identifier-free status line for structured logs."""
+    return (
+        f"ok={int(summary.get('ok') is True)};"
+        f"before={int(summary.get('stale_before') or 0)};"
+        f"after={int(summary.get('stale_after') or 0)};"
+        f"seen={int(summary.get('seen') or 0)};"
+        f"pending={int(summary.get('provider_pending') or 0)};"
+        f"finalized={int(summary.get('finalized') or 0)};"
+        f"errors={int(summary.get('errors') or 0)};"
+        f"disabled={int(summary.get('provider_check_disabled') is True)}"
+    )
+
+
 async def run_startup_probe(
     *,
     run_once: Callable[[], Awaitable[tuple[dict[str, Any], int]]] | None = None,
@@ -65,7 +79,7 @@ async def run_startup_probe(
     }
     log_event(
         "payments.platega.startup_probe.completed",
-        **safe_summary,
+        status=_summary_status(safe_summary),
     )
     return safe_summary
 
@@ -87,6 +101,6 @@ def start_probe_thread_if_requested() -> threading.Thread | None:
     log_event(
         "payments.platega.startup_probe.scheduled",
         component="payments",
-        profile="shadow",
+        state="shadow",
     )
     return thread
