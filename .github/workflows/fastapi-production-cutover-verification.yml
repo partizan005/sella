@@ -34,15 +34,19 @@ jobs:
             bot/fastapi_readiness.py \
             bot/platega_reconciliation.py \
             tests/backend/test_fastapi_final_cutover_authority.py \
+            tests/backend/test_fastapi_foundation.py \
+            tests/backend/test_fastapi_f62d.py \
             tests/backend/test_fastapi_production_cutover_preflight.py \
             tests/backend/test_fastapi_production_cutover_cli.py \
             tests/backend/test_fastapi_cutover_readiness.py \
             tests/backend/test_platega_reconciliation_health.py
 
-      - name: Final authority and runtime tests
+      - name: Final authority, parity and runtime tests
         run: |
           pytest -q \
             tests/backend/test_fastapi_final_cutover_authority.py \
+            tests/backend/test_fastapi_foundation.py \
+            tests/backend/test_fastapi_f62d.py \
             tests/backend/test_fastapi_cutover_runtime.py \
             tests/backend/test_fastapi_production_cutover_preflight.py \
             tests/backend/test_fastapi_production_cutover_cli.py \
@@ -70,6 +74,7 @@ jobs:
 
           # The release code may enter production only through the explicit profile gate.
           assert 'PRODUCTION_AUTHORITY = True' in server
+          assert 'NATIVE_ROUTE_COUNT = 45' in server
           assert 'external lifecycle cannot be enabled by environment alone' in policy
           assert 'production_authority=PRODUCTION_AUTHORITY' in bootstrap
           assert 'platega_startup_probe' not in bootstrap
