@@ -66,7 +66,8 @@ def test_fastapi_profile_defaults_to_shadow_and_invalid_value_fails_closed(monke
 
 def test_fastapi_runtime_bootstrap_imports_real_bot_package_from_bot_workdir():
     probe = (
-        "import runpy; "
+        "import runpy, sys; "
+        f"sys.path[0] = {str(BOT)!r}; "
         "runpy.run_path('fastapi_runtime_entrypoint.py', "
         "run_name='fastapi_runtime_import_probe')"
     )
