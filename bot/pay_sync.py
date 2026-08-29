@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """One-shot provider-authoritative sync for stale DZ seller tariff payments.
 
-This operational helper never guesses a payment result from age. It asks the
-existing Platega reconciliation service, which verifies provider identity,
-amount, currency and order payload before the trusted database finalizer can
-change any local payment/order state.
+The current reconciliation stays strict for all active payment formats. Before
+it runs, a bounded compatibility cleanup may close only retired generic Platega
+rows that the authenticated provider reports as CANCELED. The compatibility
+path never activates subscription access and never relaxes CONFIRMED payments.
 
 Output is intentionally limited to counts/status flags. Transaction ids and
 credentials are never printed.
@@ -26,6 +26,9 @@ for candidate in (str(ROOT_DIR), str(BOT_DIR)):
         sys.path.insert(0, candidate)
 
 from bot.fastapi_data import create_server_supabase_client
+from bot.platega_legacy_canceled_cleanup import (
+    reconcile_legacy_canceled_platega_transactions,
+)
 from bot.platega_reconciliation import reconcile_pending_platega_transactions
 
 
@@ -60,18 +63,31 @@ def exit_code_for_summary(summary: dict[str, Any]) -> int:
 async def run_once() -> tuple[dict[str, Any], int]:
     client = create_server_supabase_client()
     stale_before = await asyncio.to_thread(_stale_pending_count_sync, client)
-    summary = await reconcile_pending_platega_transactions(client)
+
+    legacy = await reconcile_legacy_canceled_platega_transactions(client)
+    strict = await reconcile_pending_platega_transactions(client)
+
     stale_after = await asyncio.to_thread(_stale_pending_count_sync, client)
-    code = exit_code_for_summary(summary)
+    legacy_code = exit_code_for_summary(legacy)
+    strict_code = exit_code_for_summary(strict)
+    code = max(legacy_code, strict_code)
+
     payload = {
         "ok": code == 0,
         "stale_before": stale_before,
         "stale_after": stale_after,
-        "seen": int(summary.get("seen") or 0),
-        "provider_pending": int(summary.get("pending") or 0),
-        "finalized": int(summary.get("finalized") or 0),
-        "errors": int(summary.get("errors") or 0),
-        "provider_check_disabled": summary.get("disabled") is True,
+        "legacy_seen": int(legacy.get("seen") or 0),
+        "legacy_canceled": int(legacy.get("canceled") or 0),
+        "legacy_finalized": int(legacy.get("finalized") or 0),
+        "legacy_pending": int(legacy.get("pending") or 0),
+        "legacy_errors": int(legacy.get("errors") or 0),
+        "seen": int(strict.get("seen") or 0),
+        "provider_pending": int(strict.get("pending") or 0),
+        "finalized": int(strict.get("finalized") or 0),
+        "errors": int(strict.get("errors") or 0),
+        "provider_check_disabled": (
+            legacy.get("disabled") is True or strict.get("disabled") is True
+        ),
     }
     return payload, code
 
