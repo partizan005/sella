@@ -13,6 +13,7 @@ from readiness import ApiReadinessProbe
 from bot.dz_db_contract import SERVICE_NAME
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_runtime_config import API_VERSION
+from bot.platega_reconciliation import platega_reconciliation_readiness
 
 
 def _enabled(name: str) -> bool:
@@ -78,11 +79,10 @@ def external_lifecycle_readiness(app: FastAPI) -> dict[str, Any]:
         and task is not None
         and not bool(task.done())
     )
-    return {
-        "ok": running,
-        "status": "ready" if running else "not_running",
-        "required": True,
-    }
+    if not running:
+        return {"ok": False, "status": "not_running", "required": True}
+
+    return platega_reconciliation_readiness(required=True)
 
 
 def _get_or_create_probe(app: FastAPI) -> ApiReadinessProbe:
