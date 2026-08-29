@@ -114,3 +114,27 @@ def test_startup_probe_failure_is_reported_without_crashing_runtime(monkeypatch)
             },
         )
     ]
+
+
+def test_startup_probe_thread_runs_once_only_when_shadow_requested(monkeypatch):
+    module = _load_probe(monkeypatch)
+    monkeypatch.setenv("DZ_PLATEGA_SYNC_ON_STARTUP_ONCE", "1")
+    monkeypatch.setenv("DZ_FASTAPI_RUNTIME_PROFILE", "shadow")
+
+    calls = []
+
+    async def fake_probe():
+        calls.append("run")
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "run_startup_probe", fake_probe)
+    thread = module.start_probe_thread_if_requested()
+
+    assert thread is not None
+    thread.join(timeout=2)
+    assert thread.is_alive() is False
+    assert calls == ["run"]
+
+    monkeypatch.setenv("DZ_FASTAPI_RUNTIME_PROFILE", "production")
+    assert module.start_probe_thread_if_requested() is None
+    assert calls == ["run"]
