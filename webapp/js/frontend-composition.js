@@ -10,13 +10,14 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.8';
+    const BUILD = '17.6.9';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_TYPOGRAPHY_BUILD = 'TP.1';
+    const DZ_PRODUCT_PAGE_TELEGRAM_BUILD = 'PDP.1';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -257,6 +258,23 @@
         );
     }
 
+    function loadDzProductPageTelegram() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-product-page-telegram]',
+            './css/dz-product-page-telegram.css?v=' + encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),
+            'dzProductPageTelegram',
+            DZ_PRODUCT_PAGE_TELEGRAM_BUILD
+        );
+        addScript(
+            'script[data-dz-product-page-telegram]',
+            './js/dz-product-page-telegram.js?v=' + encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),
+            'dzProductPageTelegram',
+            DZ_PRODUCT_PAGE_TELEGRAM_BUILD,
+            { async: false }
+        );
+    }
+
     loadStage16_2g();
     loadControlPlane();
     loadSellerWorkspace();
@@ -265,5 +283,6 @@
     loadDzPaymentKillSwitch();
     loadDzStage16_5();
     loadDzTypographyPolish();
+    loadDzProductPageTelegram();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
