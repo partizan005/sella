@@ -9,10 +9,13 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
+    const BUILD = 'PIP.1';
     const TARGET_WIDTH = 900;
     const TARGET_HEIGHT = 1200;
     const TARGET_RATIO = TARGET_WIDTH / TARGET_HEIGHT;
     const RISKY_CROP_LOSS_RATIO = 0.12;
+    const DEFAULT_MAX_BYTES = 3 * 1024 * 1024;
+    const JPEG_QUALITIES = Object.freeze([0.9, 0.82, 0.74, 0.66, 0.58]);
 
     function finiteDimension(value) {
         const number = Number(value);
@@ -70,7 +73,7 @@
             mode: source.mode === 'contain' ? 'contain' : 'fill',
             centerX: clamp(Number.isFinite(Number(source.centerX)) ? Number(source.centerX) : 0.5, 0, 1),
             centerY: clamp(Number.isFinite(Number(source.centerY)) ? Number(source.centerY) : 0.5, 0, 1),
-            zoom: Math.max(1, Number.isFinite(Number(source.zoom)) ? Number(source.zoom) : 1)
+            zoom: clamp(Math.max(1, Number.isFinite(Number(source.zoom)) ? Number(source.zoom) : 1), 1, 6)
         };
     }
 
@@ -164,14 +167,112 @@
         });
     }
 
+    function browserReady() {
+        return typeof document !== 'undefined'
+            && typeof Image !== 'undefined'
+            && typeof URL !== 'undefined'
+            && typeof URL.createObjectURL === 'function';
+    }
+
+    function loadBrowserImage(file) {
+        if (!browserReady()) return Promise.reject(new Error('IMAGE_BROWSER_UNAVAILABLE'));
+        if (!(file instanceof Blob)) return Promise.reject(new Error('INVALID_IMAGE_FILE'));
+        return new Promise((resolve, reject) => {
+            const objectUrl = URL.createObjectURL(file);
+            const image = new Image();
+            const release = () => {
+                try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+            };
+            image.decoding = 'async';
+            image.onload = () => resolve({ image, release });
+            image.onerror = () => {
+                release();
+                reject(new Error('Файл не распознан как изображение'));
+            };
+            image.src = objectUrl;
+        });
+    }
+
+    function canvasBlob(canvas, quality) {
+        return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+    }
+
+    async function inspectFile(file) {
+        const loaded = await loadBrowserImage(file);
+        try {
+            const width = loaded.image.naturalWidth;
+            const height = loaded.image.naturalHeight;
+            const geometry = assessGeometry(width, height);
+            const cropState = createDefaultCropState(width, height);
+            const quality = assessQuality(width, height, cropState.mode);
+            return Object.freeze({ width, height, geometry, cropState, quality });
+        } finally {
+            loaded.release();
+        }
+    }
+
+    async function prepareFile(file, state, options) {
+        const loaded = await loadBrowserImage(file);
+        try {
+            const width = loaded.image.naturalWidth;
+            const height = loaded.image.naturalHeight;
+            if (!width || !height) throw new Error('У фото некорректный размер');
+            const geometry = assessGeometry(width, height);
+            const cropState = normalizedCropState(state || createDefaultCropState(width, height));
+            const plan = computeRenderPlan(width, height, cropState);
+            const quality = assessQuality(width, height, cropState.mode);
+            const canvas = document.createElement('canvas');
+            canvas.width = TARGET_WIDTH;
+            canvas.height = TARGET_HEIGHT;
+            const context = canvas.getContext('2d', { alpha: false });
+            if (!context) throw new Error('Не удалось обработать фото');
+            context.imageSmoothingEnabled = true;
+            if ('imageSmoothingQuality' in context) context.imageSmoothingQuality = 'high';
+            context.fillStyle = String(options && options.background || '#ffffff');
+            context.fillRect(0, 0, TARGET_WIDTH, TARGET_HEIGHT);
+            context.drawImage(
+                loaded.image,
+                plan.source.x, plan.source.y, plan.source.width, plan.source.height,
+                plan.destination.x, plan.destination.y, plan.destination.width, plan.destination.height
+            );
+            const maxBytes = Math.max(1, Number(options && options.maxBytes) || DEFAULT_MAX_BYTES);
+            const qualities = Array.isArray(options && options.qualities) && options.qualities.length
+                ? options.qualities
+                : JPEG_QUALITIES;
+            for (const jpegQuality of qualities) {
+                const blob = await canvasBlob(canvas, jpegQuality);
+                if (blob && blob.type === 'image/jpeg' && blob.size <= maxBytes) {
+                    return Object.freeze({
+                        blob,
+                        width,
+                        height,
+                        geometry,
+                        cropState: Object.freeze({ ...cropState }),
+                        quality,
+                        renderPlan: plan,
+                        jpegQuality
+                    });
+                }
+            }
+            throw new Error('Фото не удалось сжать до 3 МБ');
+        } finally {
+            loaded.release();
+        }
+    }
+
     return Object.freeze({
+        BUILD,
         TARGET_WIDTH,
         TARGET_HEIGHT,
         TARGET_RATIO,
         RISKY_CROP_LOSS_RATIO,
+        DEFAULT_MAX_BYTES,
+        JPEG_QUALITIES,
         assessGeometry,
         createDefaultCropState,
         computeRenderPlan,
-        assessQuality
+        assessQuality,
+        inspectFile,
+        prepareFile
     });
 });
