@@ -1,4 +1,4 @@
-/* Stage 17.6A — explicit frontend feature composition owner.
+/* DZ frontend feature composition owner.
  * Core modules stay narrow:
  *   config.js             -> public configuration only
  *   api-client.js         -> HTTP + Telegram-only request boundary
@@ -10,14 +10,16 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.9';
+    const BUILD = '17.7.0';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_TYPOGRAPHY_BUILD = 'TP.1';
-    const DZ_PRODUCT_PAGE_TELEGRAM_BUILD = 'PDP.1';
+    const DZ_BUYER_PRODUCT_BUILD = '1.0.0';
+    const DZ_BUYER_SIZE_FIT_BUILD = '1.0.0';
+    const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -191,9 +193,10 @@
         );
     }
 
-    function loadDzStage16_5() {
+    /* Seller/editor Stage16 assets remain temporarily scoped to seller editing only.
+     * Buyer product/variant ownership has moved to canonical DZ modules below. */
+    function loadDzSellerEditingCompatibility() {
         if (isAdmin || isSuperadmin) return;
-
         addStyle(
             'link[data-dz-stage16-5-style-loader]',
             './css/stage16-5-size-fit.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
@@ -212,12 +215,6 @@
             'dzStage16_5_4Style',
             DZ_STAGE16_5_BUILD
         );
-        addStyle(
-            'link[data-dz-stage16-5-5-style]',
-            './css/stage16-5-5-buyer-variant-ux.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_5Style',
-            DZ_STAGE16_5_BUILD
-        );
         addScript(
             'script[data-dz-stage16-5-seller-loader]',
             './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
@@ -229,13 +226,6 @@
             'script[data-dz-stage16-5-editor-guard-loader]',
             './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
             'dzStage16_5EditorGuardLoader',
-            DZ_STAGE16_5_BUILD,
-            { async: false }
-        );
-        addScript(
-            'script[data-dz-stage16-5-buyer-loader]',
-            './js/stage16-5-buyer-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5BuyerLoader',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
@@ -258,19 +248,39 @@
         );
     }
 
-    function loadDzProductPageTelegram() {
+    function loadDzBuyerProduct() {
         if (!isMarketplace) return;
         addStyle(
-            'link[data-dz-product-page-telegram]',
-            './css/dz-product-page-telegram.css?v=' + encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),
-            'dzProductPageTelegram',
-            DZ_PRODUCT_PAGE_TELEGRAM_BUILD
+            'link[data-dz-buyer-size-fit]',
+            './css/dz-buyer-size-fit.css?v=' + encodeURIComponent(DZ_BUYER_SIZE_FIT_BUILD),
+            'dzBuyerSizeFit',
+            DZ_BUYER_SIZE_FIT_BUILD
+        );
+        addStyle(
+            'link[data-dz-buyer-product]',
+            './css/dz-buyer-product.css?v=' + encodeURIComponent(DZ_BUYER_PRODUCT_BUILD),
+            'dzBuyerProduct',
+            DZ_BUYER_PRODUCT_BUILD
         );
         addScript(
-            'script[data-dz-product-page-telegram]',
-            './js/dz-product-page-telegram.js?v=' + encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),
-            'dzProductPageTelegram',
-            DZ_PRODUCT_PAGE_TELEGRAM_BUILD,
+            'script[data-dz-buyer-size-fit]',
+            './js/dz-buyer-size-fit.js?v=' + encodeURIComponent(DZ_BUYER_SIZE_FIT_BUILD),
+            'dzBuyerSizeFit',
+            DZ_BUYER_SIZE_FIT_BUILD,
+            { async: false }
+        );
+        addScript(
+            'script[data-dz-buyer-stock-pools]',
+            './js/dz-buyer-stock-pools.js?v=' + encodeURIComponent(DZ_BUYER_STOCK_POOLS_BUILD),
+            'dzBuyerStockPools',
+            DZ_BUYER_STOCK_POOLS_BUILD,
+            { async: false }
+        );
+        addScript(
+            'script[data-dz-buyer-product]',
+            './js/dz-buyer-product.js?v=' + encodeURIComponent(DZ_BUYER_PRODUCT_BUILD),
+            'dzBuyerProduct',
+            DZ_BUYER_PRODUCT_BUILD,
             { async: false }
         );
     }
@@ -281,8 +291,8 @@
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
-    loadDzStage16_5();
+    loadDzSellerEditingCompatibility();
     loadDzTypographyPolish();
-    loadDzProductPageTelegram();
+    loadDzBuyerProduct();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
