@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.0.0';
+    const BUILD = '1.1.0';
     const DZ_TELEGRAM_BLUE = '#2aabee';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
@@ -13,6 +13,48 @@
 
     function syncAccent() {
         document.documentElement.style.setProperty('--dz-telegram-blue', DZ_TELEGRAM_BLUE);
+    }
+
+    function swapClass(node, legacyName, dzName) {
+        if (!node) return;
+        if (legacyName) node.classList.remove(legacyName);
+        if (dzName) node.classList.add(dzName);
+    }
+
+    function migrateLegacyClasses() {
+        const page = document.getElementById('productPage');
+        if (!page) return;
+
+        swapClass(page.querySelector('.nv-product-media, .dz-product-media'), 'nv-product-media', 'dz-product-media');
+        swapClass(document.getElementById('productImg'), 'product-detail-img', 'dz-product-media-frame');
+
+        const info = page.querySelector('.product-detail-info, .dz-product-info');
+        swapClass(info, 'product-detail-info', 'dz-product-info');
+        swapClass(page.querySelector('.nv-product-summary, .dz-product-summary'), 'nv-product-summary', 'dz-product-summary');
+        swapClass(document.getElementById('productBrand'), 'product-detail-brand', 'dz-product-brand');
+        swapClass(document.getElementById('productName'), 'product-detail-name', 'dz-product-name');
+        swapClass(document.getElementById('productPrice'), 'product-detail-price', 'dz-product-price');
+
+        const seller = document.getElementById('productContactBtn');
+        swapClass(seller, 'product-seller-contact', 'dz-product-seller');
+        swapClass(seller?.querySelector('.product-seller-contact-icon, .dz-product-seller-icon'), 'product-seller-contact-icon', 'dz-product-seller-icon');
+        swapClass(seller?.querySelector('.product-seller-contact-copy, .dz-product-seller-copy'), 'product-seller-contact-copy', 'dz-product-seller-copy');
+        swapClass(seller?.querySelector('.product-seller-contact-arrow, .dz-product-seller-arrow'), 'product-seller-contact-arrow', 'dz-product-seller-arrow');
+
+        const options = document.getElementById('productOptions');
+        swapClass(options, 'nv-product-options', 'dz-product-options');
+
+        const description = document.getElementById('productDescription');
+        swapClass(description, 'product-description-card', 'dz-product-description');
+        swapClass(document.getElementById('productDescriptionTitle'), 'product-description-title', 'dz-product-description-title');
+        swapClass(document.getElementById('productDescriptionText'), 'product-description-text', 'dz-product-description-text');
+        swapClass(document.getElementById('productDescriptionToggle'), 'product-description-toggle', 'dz-product-description-toggle');
+
+        const infoGroup = document.getElementById('productInfoTabs');
+        swapClass(infoGroup, 'product-info-tabs', 'dz-product-info-group');
+        swapClass(infoGroup?.querySelector('.product-info-tablist, .dz-product-info-list'), 'product-info-tablist', 'dz-product-info-list');
+        infoGroup?.querySelectorAll('[data-product-info-tab]').forEach(button => swapClass(button, 'product-info-tab', 'dz-product-info-row'));
+        infoGroup?.querySelectorAll('[data-product-info-panel]').forEach(panel => swapClass(panel, 'product-info-panel', 'dz-product-info-panel'));
     }
 
     function initials(value) {
@@ -37,9 +79,10 @@
         const name = shopName(product);
         if (!button || !name) return;
 
-        const icon = button.querySelector('.product-seller-contact-icon');
-        const strong = button.querySelector('.product-seller-contact-copy strong');
-        const small = button.querySelector('.product-seller-contact-copy small');
+        const icon = button.querySelector('.dz-product-seller-icon, .product-seller-contact-icon');
+        const copy = button.querySelector('.dz-product-seller-copy, .product-seller-contact-copy');
+        const strong = copy?.querySelector('strong');
+        const small = copy?.querySelector('small');
         if (icon) icon.replaceChildren(document.createTextNode(initials(name)));
         if (strong) strong.textContent = name;
         if (small) small.textContent = 'Написать продавцу';
@@ -80,11 +123,9 @@
             if (!label) {
                 label = document.createElement('span');
                 label.className = 'dz-product-color-label';
-                label.textContent = color;
                 button.appendChild(label);
-            } else {
-                label.textContent = color;
             }
+            label.textContent = color;
             button.classList.add('dz-product-color-option');
             button.setAttribute('aria-label', color);
         });
@@ -131,7 +172,7 @@
     }
 
     function reorderCommercialContent() {
-        const info = document.querySelector('#productPage .product-detail-info');
+        const info = document.querySelector('#productPage .dz-product-info, #productPage .product-detail-info');
         const seller = document.getElementById('productContactBtn');
         const options = document.getElementById('productOptions');
         const description = document.getElementById('productDescription');
@@ -144,6 +185,7 @@
         const page = document.getElementById('productPage');
         if (!page) return;
         syncAccent();
+        migrateLegacyClasses();
         decorateSeller(product || window._openProduct || null);
         decorateRating();
         decorateSizeButtons();
