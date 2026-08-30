@@ -157,7 +157,6 @@ async function installSellerNetwork(page, options = {}) {
       await route.fulfill({
         status: 200,
         contentType: 'image/svg+xml; charset=utf-8',
-        headers: { 'Content-Length': '176' },
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#ddd"/><rect x="260" y="150" width="380" height="900" fill="#666"/></svg>',
       });
       return;
