@@ -57,9 +57,10 @@
         const icon = button.querySelector('.product-seller-contact-icon');
         const strong = button.querySelector('.product-seller-contact-copy strong');
         const small = button.querySelector('.product-seller-contact-copy small');
+        const sellerInitials = initials(shopName);
 
-        if (icon && icon.textContent.trim() !== initials(shopName)) {
-            icon.replaceChildren(document.createTextNode(initials(shopName)));
+        if (icon && icon.textContent.trim() !== sellerInitials) {
+            icon.replaceChildren(document.createTextNode(sellerInitials));
         }
         if (strong && strong.textContent.trim() !== shopName) {
             strong.textContent = shopName;
@@ -91,8 +92,8 @@
             const existingLabel = button.querySelector('.dz-product-color-label');
             const existingSwatch = button.querySelector('.dz-product-color-swatch');
             if (existingLabel && existingSwatch) {
-                existingLabel.textContent = color;
-                button.setAttribute('aria-label', color);
+                if (existingLabel.textContent !== color) existingLabel.textContent = color;
+                if (button.getAttribute('aria-label') !== color) button.setAttribute('aria-label', color);
                 return;
             }
 
@@ -128,8 +129,10 @@
     }
 
     function hideHeroMetaBadges() {
-        const badges = document.querySelector('.product-meta-badges');
-        if (badges) badges.setAttribute('aria-hidden', 'true');
+        const badges = document.querySelector('#productPage .product-meta-badges');
+        if (badges && badges.getAttribute('aria-hidden') !== 'true') {
+            badges.setAttribute('aria-hidden', 'true');
+        }
     }
 
     function decorateProductPage() {
