@@ -10,14 +10,14 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.9';
+    const BUILD = '17.6.10';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_TYPOGRAPHY_BUILD = 'TP.1';
-    const DZ_PRODUCT_PAGE_TELEGRAM_BUILD = 'PDP.1';
+    const DZ_PRODUCT_PAGE_TELEGRAM_BUILD = 'PDP.2';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -48,241 +48,48 @@
 
     function loadStage16_2g() {
         if (!isMarketplace) return;
-        addStyle(
-            'link[data-nevo-stage16-2g-ui]',
-            './css/stage16-2g-telegram-ui.css?v=16.2G.0',
-            'nevoStage16_2gUi',
-            '16.2G.0'
-        );
-        addScript(
-            'script[data-nevo-stage16-2g-ui]',
-            './js/stage16-2g-telegram-ui.js?v=16.2I.1',
-            'nevoStage16_2gUi',
-            '16.2I.1',
-            { async: false }
-        );
+        addStyle('link[data-nevo-stage16-2g-ui]','./css/stage16-2g-telegram-ui.css?v=16.2G.0','nevoStage16_2gUi','16.2G.0');
+        addScript('script[data-nevo-stage16-2g-ui]','./js/stage16-2g-telegram-ui.js?v=16.2I.1','nevoStage16_2gUi','16.2I.1',{ async:false });
     }
-
     function loadControlPlane() {
         if (!isMarketplace && !isSuperadmin) return;
-        addScript(
-            'script[data-nevo-control-plane-runtime]',
-            './js/control-plane-runtime.js?v=16.1.0',
-            'nevoControlPlaneRuntime',
-            '16.1.0',
-            { async: true }
-        );
+        addScript('script[data-nevo-control-plane-runtime]','./js/control-plane-runtime.js?v=16.1.0','nevoControlPlaneRuntime','16.1.0',{ async:true });
     }
-
     function loadSellerWorkspace() {
         if (!isMarketplace) return;
-
-        addScript(
-            'script[data-nevo-seller-workspace-runtime]',
-            './js/seller-workspace-runtime.js?v=16.2.0',
-            'nevoSellerWorkspaceRuntime',
-            '16.2.0',
-            { async: true }
-        );
-
-        function loadSellerProducts() {
-            addScript(
-                'script[data-nevo-seller-products-runtime]',
-                './js/seller-workspace-products.js?v=16.2I.3',
-                'nevoSellerProductsRuntime',
-                '16.2I.3',
-                { async: true }
-            );
-        }
-
-        const existingImagePipeline = document.querySelector('script[data-dz-seller-image-pipeline]');
-        if (!existingImagePipeline) {
-            addScript(
-                'script[data-dz-seller-image-pipeline]',
-                './js/seller-image-pipeline.js?v=' + encodeURIComponent(DZ_IMAGE_PIPELINE_BUILD),
-                'dzSellerImagePipeline',
-                DZ_IMAGE_PIPELINE_BUILD,
-                { async: false, load: loadSellerProducts, error: loadSellerProducts }
-            );
-        } else if (window.DZ_SELLER_IMAGE_PIPELINE) {
-            loadSellerProducts();
-        } else {
-            existingImagePipeline.addEventListener('load', loadSellerProducts, { once: true });
-            existingImagePipeline.addEventListener('error', loadSellerProducts, { once: true });
-        }
-
-        addScript(
-            'script[data-nevo-seller-profile-runtime]',
-            './js/seller-workspace-profile.js?v=16.2J.0',
-            'nevoSellerProfileRuntime',
-            '16.2J.0',
-            { async: true }
-        );
-
-        function loadSellerNavigationStability() {
-            addScript(
-                'script[data-nevo-seller-navigation-stability]',
-                './js/seller-navigation-stability.js?v=16.2F.0',
-                'nevoSellerNavigationStability',
-                '16.2F.0',
-                { async: false }
-            );
-        }
-
-        function loadSellerPolish() {
-            const existing = document.querySelector('script[data-nevo-seller-polish-runtime]');
-            if (existing) {
-                if (window.NEVO_SELLER_TELEGRAM) loadSellerNavigationStability();
-                else existing.addEventListener('load', loadSellerNavigationStability, { once: true });
-                return;
-            }
-            addScript(
-                'script[data-nevo-seller-polish-runtime]',
-                './js/seller-workspace-polish.js?v=16.2I.1',
-                'nevoSellerPolishRuntime',
-                '16.2I.1',
-                { async: true, load: loadSellerNavigationStability, error: loadSellerNavigationStability }
-            );
-        }
-
-        const existingNative = document.querySelector('script[data-nevo-seller-telegram-runtime]');
-        if (!existingNative) {
-            addScript(
-                'script[data-nevo-seller-telegram-runtime]',
-                './js/seller-workspace-telegram.js?v=16.2F.0',
-                'nevoSellerTelegramRuntime',
-                '16.2F.0',
-                { async: false, load: loadSellerPolish, error: loadSellerNavigationStability }
-            );
-        } else if (window.NEVO_SELLER_TELEGRAM) {
-            loadSellerPolish();
-        } else {
-            existingNative.addEventListener('load', loadSellerPolish, { once: true });
-        }
+        addScript('script[data-nevo-seller-workspace-runtime]','./js/seller-workspace-runtime.js?v=16.2.0','nevoSellerWorkspaceRuntime','16.2.0',{ async:true });
+        function loadSellerProducts(){ addScript('script[data-nevo-seller-products-runtime]','./js/seller-workspace-products.js?v=16.2I.3','nevoSellerProductsRuntime','16.2I.3',{ async:true }); }
+        const existingImagePipeline=document.querySelector('script[data-dz-seller-image-pipeline]');
+        if(!existingImagePipeline){addScript('script[data-dz-seller-image-pipeline]','./js/seller-image-pipeline.js?v='+encodeURIComponent(DZ_IMAGE_PIPELINE_BUILD),'dzSellerImagePipeline',DZ_IMAGE_PIPELINE_BUILD,{async:false,load:loadSellerProducts,error:loadSellerProducts});}
+        else if(window.DZ_SELLER_IMAGE_PIPELINE) loadSellerProducts();
+        else {existingImagePipeline.addEventListener('load',loadSellerProducts,{once:true});existingImagePipeline.addEventListener('error',loadSellerProducts,{once:true});}
+        addScript('script[data-nevo-seller-profile-runtime]','./js/seller-workspace-profile.js?v=16.2J.0','nevoSellerProfileRuntime','16.2J.0',{async:true});
+        function loadSellerNavigationStability(){addScript('script[data-nevo-seller-navigation-stability]','./js/seller-navigation-stability.js?v=16.2F.0','nevoSellerNavigationStability','16.2F.0',{async:false});}
+        function loadSellerPolish(){const existing=document.querySelector('script[data-nevo-seller-polish-runtime]');if(existing){if(window.NEVO_SELLER_TELEGRAM)loadSellerNavigationStability();else existing.addEventListener('load',loadSellerNavigationStability,{once:true});return;}addScript('script[data-nevo-seller-polish-runtime]','./js/seller-workspace-polish.js?v=16.2I.1','nevoSellerPolishRuntime','16.2I.1',{async:true,load:loadSellerNavigationStability,error:loadSellerNavigationStability});}
+        const existingNative=document.querySelector('script[data-nevo-seller-telegram-runtime]');
+        if(!existingNative){addScript('script[data-nevo-seller-telegram-runtime]','./js/seller-workspace-telegram.js?v=16.2F.0','nevoSellerTelegramRuntime','16.2F.0',{async:false,load:loadSellerPolish,error:loadSellerNavigationStability});}
+        else if(window.NEVO_SELLER_TELEGRAM) loadSellerPolish(); else existingNative.addEventListener('load',loadSellerPolish,{once:true});
     }
-
-    function loadDzBrandRuntime() {
-        addScript(
-            'script[data-dz-brand-runtime-loader]',
-            './js/dz-brand-runtime.js?v=' + encodeURIComponent(DZ_BRAND_BUILD),
-            'dzBrandRuntimeLoader',
-            DZ_BRAND_BUILD,
-            { async: false }
-        );
+    function loadDzBrandRuntime(){addScript('script[data-dz-brand-runtime-loader]','./js/dz-brand-runtime.js?v='+encodeURIComponent(DZ_BRAND_BUILD),'dzBrandRuntimeLoader',DZ_BRAND_BUILD,{async:false});}
+    function loadDzEarlyLaunchTariffs(){addScript('script[data-dz-early-launch-tariffs-loader]','./js/dz-early-launch-tariffs.js?v='+encodeURIComponent(DZ_EARLY_LAUNCH_BUILD),'dzEarlyLaunchTariffsLoader',DZ_EARLY_LAUNCH_BUILD,{async:false});}
+    function loadDzPaymentKillSwitch(){addScript('script[data-dz-payment-kill-switch-loader]','./js/dz-payment-kill-switch.js?v='+encodeURIComponent(DZ_PAYMENT_KILL_SWITCH_BUILD),'dzPaymentKillSwitchLoader',DZ_PAYMENT_KILL_SWITCH_BUILD,{async:false});}
+    function loadDzStage16_5(){
+        if(isAdmin||isSuperadmin)return;
+        addStyle('link[data-dz-stage16-5-style-loader]','./css/stage16-5-size-fit.css?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5StyleLoader',DZ_STAGE16_5_BUILD);
+        addStyle('link[data-dz-stage16-5-2-style]','./css/stage16-5-2-editor-canonical.css?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5_2Style',DZ_STAGE16_5_BUILD);
+        addStyle('link[data-dz-stage16-5-4-style]','./css/stage16-5-4-category-sizing.css?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5_4Style',DZ_STAGE16_5_BUILD);
+        addStyle('link[data-dz-stage16-5-5-style]','./css/stage16-5-5-buyer-variant-ux.css?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5_5Style',DZ_STAGE16_5_BUILD);
+        addScript('script[data-dz-stage16-5-seller-loader]','./js/stage16-5-seller-size-fit.js?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5SellerLoader',DZ_STAGE16_5_BUILD,{async:false});
+        addScript('script[data-dz-stage16-5-editor-guard-loader]','./js/stage16-5-editor-dirty-guard.js?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5EditorGuardLoader',DZ_STAGE16_5_BUILD,{async:false});
+        addScript('script[data-dz-stage16-5-buyer-loader]','./js/stage16-5-buyer-size-fit.js?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5BuyerLoader',DZ_STAGE16_5_BUILD,{async:false});
+        addScript('script[data-dz-stage16-5-2-editor-loader]','./js/stage16-5-2-editor-canonical.js?v='+encodeURIComponent(DZ_STAGE16_5_BUILD),'dzStage16_5_2EditorLoader',DZ_STAGE16_5_BUILD,{async:false});
     }
-
-    function loadDzEarlyLaunchTariffs() {
-        addScript(
-            'script[data-dz-early-launch-tariffs-loader]',
-            './js/dz-early-launch-tariffs.js?v=' + encodeURIComponent(DZ_EARLY_LAUNCH_BUILD),
-            'dzEarlyLaunchTariffsLoader',
-            DZ_EARLY_LAUNCH_BUILD,
-            { async: false }
-        );
+    function loadDzTypographyPolish(){if(!isMarketplace)return;addStyle('link[data-dz-typography-polish]','./css/dz-typography-polish.css?v='+encodeURIComponent(DZ_TYPOGRAPHY_BUILD),'dzTypographyPolish',DZ_TYPOGRAPHY_BUILD);}
+    function loadDzProductPageTelegram(){
+        if(!isMarketplace)return;
+        addStyle('link[data-dz-product-page-telegram]','./css/dz-product-page-telegram.css?v='+encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),'dzProductPageTelegram',DZ_PRODUCT_PAGE_TELEGRAM_BUILD);
+        addScript('script[data-dz-product-page-telegram]','./js/dz-product-page-telegram.js?v='+encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),'dzProductPageTelegram',DZ_PRODUCT_PAGE_TELEGRAM_BUILD,{async:false});
     }
-
-    function loadDzPaymentKillSwitch() {
-        addScript(
-            'script[data-dz-payment-kill-switch-loader]',
-            './js/dz-payment-kill-switch.js?v=' + encodeURIComponent(DZ_PAYMENT_KILL_SWITCH_BUILD),
-            'dzPaymentKillSwitchLoader',
-            DZ_PAYMENT_KILL_SWITCH_BUILD,
-            { async: false }
-        );
-    }
-
-    function loadDzStage16_5() {
-        if (isAdmin || isSuperadmin) return;
-
-        addStyle(
-            'link[data-dz-stage16-5-style-loader]',
-            './css/stage16-5-size-fit.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5StyleLoader',
-            DZ_STAGE16_5_BUILD
-        );
-        addStyle(
-            'link[data-dz-stage16-5-2-style]',
-            './css/stage16-5-2-editor-canonical.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_2Style',
-            DZ_STAGE16_5_BUILD
-        );
-        addStyle(
-            'link[data-dz-stage16-5-4-style]',
-            './css/stage16-5-4-category-sizing.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_4Style',
-            DZ_STAGE16_5_BUILD
-        );
-        addStyle(
-            'link[data-dz-stage16-5-5-style]',
-            './css/stage16-5-5-buyer-variant-ux.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_5Style',
-            DZ_STAGE16_5_BUILD
-        );
-        addScript(
-            'script[data-dz-stage16-5-seller-loader]',
-            './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5SellerLoader',
-            DZ_STAGE16_5_BUILD,
-            { async: false }
-        );
-        addScript(
-            'script[data-dz-stage16-5-editor-guard-loader]',
-            './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5EditorGuardLoader',
-            DZ_STAGE16_5_BUILD,
-            { async: false }
-        );
-        addScript(
-            'script[data-dz-stage16-5-buyer-loader]',
-            './js/stage16-5-buyer-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5BuyerLoader',
-            DZ_STAGE16_5_BUILD,
-            { async: false }
-        );
-        addScript(
-            'script[data-dz-stage16-5-2-editor-loader]',
-            './js/stage16-5-2-editor-canonical.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_2EditorLoader',
-            DZ_STAGE16_5_BUILD,
-            { async: false }
-        );
-    }
-
-    function loadDzTypographyPolish() {
-        if (!isMarketplace) return;
-        addStyle(
-            'link[data-dz-typography-polish]',
-            './css/dz-typography-polish.css?v=' + encodeURIComponent(DZ_TYPOGRAPHY_BUILD),
-            'dzTypographyPolish',
-            DZ_TYPOGRAPHY_BUILD
-        );
-    }
-
-    function loadDzProductPageTelegram() {
-        if (!isMarketplace) return;
-        addStyle(
-            'link[data-dz-product-page-telegram]',
-            './css/dz-product-page-telegram.css?v=' + encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),
-            'dzProductPageTelegram',
-            DZ_PRODUCT_PAGE_TELEGRAM_BUILD
-        );
-        addScript(
-            'script[data-dz-product-page-telegram]',
-            './js/dz-product-page-telegram.js?v=' + encodeURIComponent(DZ_PRODUCT_PAGE_TELEGRAM_BUILD),
-            'dzProductPageTelegram',
-            DZ_PRODUCT_PAGE_TELEGRAM_BUILD,
-            { async: false }
-        );
-    }
-
-    loadStage16_2g();
-    loadControlPlane();
-    loadSellerWorkspace();
-    loadDzBrandRuntime();
-    loadDzEarlyLaunchTariffs();
-    loadDzPaymentKillSwitch();
-    loadDzStage16_5();
-    loadDzTypographyPolish();
-    loadDzProductPageTelegram();
-    document.documentElement.dataset.dzFrontendComposition = BUILD;
+    loadStage16_2g(); loadControlPlane(); loadSellerWorkspace(); loadDzBrandRuntime(); loadDzEarlyLaunchTariffs(); loadDzPaymentKillSwitch(); loadDzStage16_5(); loadDzTypographyPolish(); loadDzProductPageTelegram();
+    document.documentElement.dataset.dzFrontendComposition=BUILD;
 })();
