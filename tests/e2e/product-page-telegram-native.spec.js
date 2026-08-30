@@ -4,7 +4,7 @@ const {
   prepareDzPage,
 } = require('./telegram-fixture');
 
-const TELEGRAM_BLUE_RGB = 'rgb(42, 171, 238)';
+const DZ_TELEGRAM_BLUE_RGB = 'rgb(42, 171, 238)';
 
 const PRODUCT_WITH_FOUR_COLORS = Object.freeze({
   ...BUYER_PRODUCT,
@@ -35,29 +35,73 @@ for (const colorScheme of ['dark', 'light']) {
   test(`Telegram-native product page contract in ${colorScheme} theme`, async ({ page }) => {
     await openProduct(page, colorScheme);
 
+    await expect(page.locator('#productPage')).toHaveAttribute('data-dz-telegram-product-page', 'PDP.2');
+
     const colorButtons = page.locator('#productColors [data-variant-color]');
     await expect(colorButtons).toHaveCount(4);
     await expect(page.locator('#productColors .dz-product-color-swatch')).toHaveCount(4);
 
     const layout = await page.locator('#productColors').evaluate((element) => {
       const style = getComputedStyle(element);
-      return {
-        flexWrap: style.flexWrap,
-        overflowX: style.overflowX,
-      };
+      return { flexWrap: style.flexWrap, overflowX: style.overflowX };
     });
     expect(layout.flexWrap).toBe('nowrap');
     expect(['auto', 'scroll']).toContain(layout.overflowX);
 
-    const sizeStyle = await page.locator('#productSizes .size-btn').first().evaluate((element) => {
+    const sizeButton = page.locator('#productSizes .size-btn').first();
+    const sizeStyle = await sizeButton.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
         radius: style.borderRadius,
         borderWidth: style.borderTopWidth,
+        width: element.getBoundingClientRect().width,
+        text: element.textContent.trim(),
       };
     });
     expect(sizeStyle.radius).toBe('999px');
     expect(sizeStyle.borderWidth).toBe('0px');
+    expect(sizeStyle.width).toBeLessThanOrEqual(96);
+    expect(sizeStyle.text).toBe('M');
+
+    const swatchStyle = await colorButtons.first().evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+        radius: style.borderRadius,
+        background: style.backgroundColor,
+      };
+    });
+    expect(swatchStyle.width).toBeLessThanOrEqual(56);
+    expect(swatchStyle.height).toBeLessThanOrEqual(56);
+    expect(swatchStyle.radius).toBe('999px');
+    expect(swatchStyle.background).toBe('rgba(0, 0, 0, 0)');
+
+    const shopMeta = page.locator('#productShopName');
+    await expect(shopMeta).toBeHidden();
+    await expect(page.locator('#productContactBtn')).toContainText('Написать продавцу');
+
+    const optionsBox = await page.locator('#productOptions').boundingBox();
+    const descriptionBox = await page.locator('#productDescription').boundingBox();
+    expect(optionsBox).not.toBeNull();
+    expect(descriptionBox).not.toBeNull();
+    expect(optionsBox.y).toBeLessThan(descriptionBox.y);
+
+    const hero = page.locator('#productImg');
+    const heroStyle = await hero.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        height: element.getBoundingClientRect().height,
+        minHeight: style.minHeight,
+      };
+    });
+    expect(heroStyle.height).toBeLessThanOrEqual(520);
+    expect(heroStyle.minHeight).toBe('0px');
+
+    const activeInfoBackground = await page.locator('#productInfoTabDetails').evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    expect(activeInfoBackground).toBe('rgba(0, 0, 0, 0)');
 
     const buyStyle = await page.locator('#productBuyNowBtn').evaluate((element) => {
       const style = getComputedStyle(element);
@@ -69,23 +113,10 @@ for (const colorScheme of ['dark', 'light']) {
       };
     });
     expect(buyStyle.radius).toBe('999px');
-    expect(buyStyle.background).toBe(TELEGRAM_BLUE_RGB);
+    expect(buyStyle.background).toBe(DZ_TELEGRAM_BLUE_RGB);
     expect(buyStyle.borderWidth).toBe('0px');
     expect(buyStyle.fontSize).toBeGreaterThanOrEqual(14);
 
-    const cartStyle = await page.locator('#productAddBtn').evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        radius: style.borderRadius,
-        borderWidth: style.borderTopWidth,
-      };
-    });
-    expect(cartStyle.radius).toBe('999px');
-    expect(cartStyle.borderWidth).toBe('0px');
-
     await expect(page.locator('#productInfoTabs .dz-product-info-icon')).toHaveCount(3);
-    await expect(page.locator('#productInfoTabDetails')).toContainText('О товаре');
-    await expect(page.locator('#productInfoTabDelivery')).toContainText('Доставка');
-    await expect(page.locator('#productInfoTabReturns')).toContainText('Возврат и обмен');
   });
 }
