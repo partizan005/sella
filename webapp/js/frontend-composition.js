@@ -10,12 +10,12 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.5';
+    const BUILD = '17.6.6';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
-    const DZ_IMAGE_PIPELINE_BUILD = 'PIP.1';
+    const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -86,9 +86,9 @@
         function loadSellerProducts() {
             addScript(
                 'script[data-nevo-seller-products-runtime]',
-                './js/seller-workspace-products.js?v=16.2I.1',
+                './js/seller-workspace-products.js?v=16.2I.2',
                 'nevoSellerProductsRuntime',
-                '16.2I.1',
+                '16.2I.2',
                 { async: true }
             );
         }
