@@ -109,12 +109,20 @@
         return window.DZ_SELLER_IMAGE_PIPELINE || null;
     }
     function addStylesheet() {
-        if (document.querySelector('link[data-nevo-seller-products]')) return;
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = './css/seller-workspace-products.css?v=' + encodeURIComponent(BUILD);
-        link.dataset.nevoSellerProducts = BUILD;
-        document.head.appendChild(link);
+        if (!document.querySelector('link[data-nevo-seller-products]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = './css/seller-workspace-products.css?v=' + encodeURIComponent(BUILD);
+            link.dataset.nevoSellerProducts = BUILD;
+            document.head.appendChild(link);
+        }
+        if (!document.querySelector('link[data-dz-seller-image-pipeline]')) {
+            const pipelineStyle = document.createElement('link');
+            pipelineStyle.rel = 'stylesheet';
+            pipelineStyle.href = './css/seller-image-pipeline.css?v=PIP.1';
+            pipelineStyle.dataset.dzSellerImagePipeline = 'PIP.1';
+            document.head.appendChild(pipelineStyle);
+        }
     }
 
     async function post(path, payload, timeoutMs) {
@@ -341,7 +349,7 @@
         } else if (sizes.length) {
             sizes.forEach(size => result.push({ size, color: null, stock: old.get(variantKey(size, null)) || 0 }));
         } else {
-            colors.forEach(color => result.push({ size: null, color, stock: old.get(variantKey(null, color)) || 0));
+            colors.forEach(color => result.push({ size: null, color, stock: old.get(variantKey(null, color)) || 0 }));
         }
         return result;
     }
