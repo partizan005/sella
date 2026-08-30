@@ -1,4 +1,26 @@
-/* DZ Buyer Size Fit — recommendations only. No buyer variant-control ownership. */
+/* DZ Buyer Size Fit — buyer size guide and recommendations only. No variant-control ownership. */
+#sizeGuideLink { white-space: nowrap; }
+
+#sizeGuideModalRows tr.is-selected td {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--text);
+    font-weight: 700;
+}
+
+#sizeGuideModalRows td,
+#sizeGuideModalHead th {
+    padding: 10px 9px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+#sizeGuideModalHead th:first-child,
+#sizeGuideModalRows td:first-child { text-align: left; }
+#sizeGuideModalHead th { font-weight: 650; }
+#sizeGuideModalRows td.is-size { color: var(--text); font-weight: 700; }
+
 .dz-size-fit-recommendations {
     margin: 10px 0 14px;
     padding: 12px;
@@ -45,4 +67,8 @@
 .dz-size-fit-map-item strong { color: var(--accent, #0a84ff); font-weight: 700; }
 .dz-size-fit-map-item.is-selected {
     box-shadow: inset 0 0 0 1.5px var(--accent, #0a84ff);
+}
+
+.cart-item[data-shared-stock-pool="1"] .cart-item-qty {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
 }
