@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 const {
   BUYER_PRODUCT,
   prepareDzPage,
@@ -30,6 +32,20 @@ async function openProduct(page, colorScheme) {
   await page.locator('#homePicks .home-pick-card').first().click();
   await expect(page.locator('#productPage')).toBeVisible();
 }
+
+test('marketplace source renders clean PDP variants without post-render repair', async () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/marketplace-app.js'), 'utf8');
+  const start = source.indexOf('function openProductDetail(product)');
+  const end = source.indexOf('\nlet _currentReviewProduct', start);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  const renderSource = source.slice(start, end);
+
+  expect(renderSource).not.toContain('size-stock-sup');
+  expect(renderSource).not.toContain("shopNameEl.style.display = 'block'");
+  expect(renderSource).toContain("button.className = `dz-product-color-option${isOut ? ' sold-out' : ''}`");
+  expect(renderSource).toContain("swatch.className = 'dz-product-color-swatch'");
+});
 
 for (const colorScheme of ['dark', 'light']) {
   test(`canonical DZ product owner in ${colorScheme} theme`, async ({ page }) => {
