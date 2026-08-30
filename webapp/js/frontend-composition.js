@@ -10,16 +10,17 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.0';
+    const BUILD = '17.7.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_TYPOGRAPHY_BUILD = 'TP.1';
-    const DZ_BUYER_PRODUCT_BUILD = '1.0.0';
+    const DZ_BUYER_PRODUCT_BUILD = '1.1.1';
     const DZ_BUYER_SIZE_FIT_BUILD = '1.0.0';
     const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0';
+    const DZ_SELLER_SIZE_FIT_BUILD = '1.0.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -193,15 +194,13 @@
         );
     }
 
-    /* Seller/editor Stage16 assets remain temporarily scoped to seller editing only.
-     * Buyer product/variant ownership has moved to canonical DZ modules below. */
     function loadDzSellerEditingCompatibility() {
         if (isAdmin || isSuperadmin) return;
         addStyle(
-            'link[data-dz-stage16-5-style-loader]',
-            './css/stage16-5-size-fit.css?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5StyleLoader',
-            DZ_STAGE16_5_BUILD
+            'link[data-dz-seller-size-fit]',
+            './css/dz-seller-size-fit.css?v=' + encodeURIComponent(DZ_SELLER_SIZE_FIT_BUILD),
+            'dzSellerSizeFit',
+            DZ_SELLER_SIZE_FIT_BUILD
         );
         addStyle(
             'link[data-dz-stage16-5-2-style]',
@@ -255,6 +254,12 @@
             './css/dz-buyer-size-fit.css?v=' + encodeURIComponent(DZ_BUYER_SIZE_FIT_BUILD),
             'dzBuyerSizeFit',
             DZ_BUYER_SIZE_FIT_BUILD
+        );
+        addStyle(
+            'link[data-dz-buyer-stock-pools]',
+            './css/dz-buyer-stock-pools.css?v=' + encodeURIComponent(DZ_BUYER_STOCK_POOLS_BUILD),
+            'dzBuyerStockPools',
+            DZ_BUYER_STOCK_POOLS_BUILD
         );
         addStyle(
             'link[data-dz-buyer-product]',
