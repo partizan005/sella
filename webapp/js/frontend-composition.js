@@ -10,11 +10,12 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.4';
+    const BUILD = '17.6.5';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
+    const DZ_IMAGE_PIPELINE_BUILD = 'PIP.1';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -81,13 +82,33 @@
             '16.2.0',
             { async: true }
         );
-        addScript(
-            'script[data-nevo-seller-products-runtime]',
-            './js/seller-workspace-products.js?v=16.2I.1',
-            'nevoSellerProductsRuntime',
-            '16.2I.1',
-            { async: true }
-        );
+
+        function loadSellerProducts() {
+            addScript(
+                'script[data-nevo-seller-products-runtime]',
+                './js/seller-workspace-products.js?v=16.2I.1',
+                'nevoSellerProductsRuntime',
+                '16.2I.1',
+                { async: true }
+            );
+        }
+
+        const existingImagePipeline = document.querySelector('script[data-dz-seller-image-pipeline]');
+        if (!existingImagePipeline) {
+            addScript(
+                'script[data-dz-seller-image-pipeline]',
+                './js/seller-image-pipeline.js?v=' + encodeURIComponent(DZ_IMAGE_PIPELINE_BUILD),
+                'dzSellerImagePipeline',
+                DZ_IMAGE_PIPELINE_BUILD,
+                { async: false, load: loadSellerProducts, error: loadSellerProducts }
+            );
+        } else if (window.DZ_SELLER_IMAGE_PIPELINE) {
+            loadSellerProducts();
+        } else {
+            existingImagePipeline.addEventListener('load', loadSellerProducts, { once: true });
+            existingImagePipeline.addEventListener('error', loadSellerProducts, { once: true });
+        }
+
         addScript(
             'script[data-nevo-seller-profile-runtime]',
             './js/seller-workspace-profile.js?v=16.2J.0',
