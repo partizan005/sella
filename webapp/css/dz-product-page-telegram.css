@@ -18,8 +18,11 @@ body.nevo-native-app #productPage {
     --dz-pdp-separator: rgba(60, 60, 67, 0.14);
     --dz-pdp-shadow: 0 7px 22px rgba(0, 0, 0, 0.055);
     --dz-pdp-pill: 999px;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
     --nv-accent: var(--dz-telegram-blue);
     --nv-accent-soft: color-mix(in srgb, var(--dz-telegram-blue) 12%, transparent);
+    font-family: var(--font-ui);
     background: var(--dz-pdp-bg);
 }
 
@@ -344,7 +347,7 @@ body.nevo-native-app #productPage .product-info-tablist {
 body.nevo-native-app #productPage .product-info-tab {
     position: relative;
     min-height: 62px;
-    padding: 10px 42px 10px 17px;
+    padding: 10px 42px 10px 58px;
     border: 0;
     border-bottom: 1px solid var(--dz-pdp-separator);
     border-radius: 0;
@@ -354,6 +357,33 @@ body.nevo-native-app #productPage .product-info-tab {
     font-size: 15px;
     font-weight: 500 !important;
     text-align: left;
+}
+
+body.nevo-native-app #productPage .dz-product-info-icon {
+    position: absolute;
+    top: 50%;
+    left: 17px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    color: var(--dz-pdp-secondary);
+    transform: translateY(-50%);
+}
+
+body.nevo-native-app #productPage .dz-product-info-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+body.nevo-native-app #productPage .dz-product-info-label {
+    display: block;
+    color: inherit;
 }
 
 body.nevo-native-app #productPage .product-info-tab::after {
@@ -398,6 +428,7 @@ body.nevo-native-app #productActionBar {
     --dz-pdp-action-text: #111111;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
     border-top: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
     background: color-mix(in srgb, var(--dz-pdp-action-surface) 92%, transparent);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
     -webkit-backdrop-filter: blur(20px) saturate(160%);
