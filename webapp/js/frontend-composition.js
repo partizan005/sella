@@ -10,12 +10,13 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.6.7';
+    const BUILD = '17.6.8';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
+    const DZ_TYPOGRAPHY_BUILD = 'TP.1';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -246,6 +247,16 @@
         );
     }
 
+    function loadDzTypographyPolish() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-typography-polish]',
+            './css/dz-typography-polish.css?v=' + encodeURIComponent(DZ_TYPOGRAPHY_BUILD),
+            'dzTypographyPolish',
+            DZ_TYPOGRAPHY_BUILD
+        );
+    }
+
     loadStage16_2g();
     loadControlPlane();
     loadSellerWorkspace();
@@ -253,5 +264,6 @@
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
     loadDzStage16_5();
+    loadDzTypographyPolish();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
