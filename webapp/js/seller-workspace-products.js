@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.1';
+    const BUILD = '16.2I.3';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
@@ -57,6 +57,10 @@
     let discardOverlay = null;
     let deleteConfirmOverlay = null;
     let deleteConfirmResolve = null;
+    let photoGuideOverlay = null;
+    let cropOverlay = null;
+    let cropSession = null;
+    let imagePreparationQueue = Promise.resolve();
 
     function seller() { return window._currentSellerProfile || null; }
     function sellerId() { return seller() && seller().id != null ? String(seller().id) : ''; }
@@ -101,13 +105,24 @@
             else feedback.selectionChanged();
         } catch (_) {}
     }
+    function imagePipeline() {
+        return window.DZ_SELLER_IMAGE_PIPELINE || null;
+    }
     function addStylesheet() {
-        if (document.querySelector('link[data-nevo-seller-products]')) return;
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = './css/seller-workspace-products.css?v=' + encodeURIComponent(BUILD);
-        link.dataset.nevoSellerProducts = BUILD;
-        document.head.appendChild(link);
+        if (!document.querySelector('link[data-nevo-seller-products]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = './css/seller-workspace-products.css?v=' + encodeURIComponent(BUILD);
+            link.dataset.nevoSellerProducts = BUILD;
+            document.head.appendChild(link);
+        }
+        if (!document.querySelector('link[data-dz-seller-image-pipeline]')) {
+            const pipelineStyle = document.createElement('link');
+            pipelineStyle.rel = 'stylesheet';
+            pipelineStyle.href = './css/seller-image-pipeline.css?v=PIP.2';
+            pipelineStyle.dataset.dzSellerImagePipeline = 'PIP.2';
+            document.head.appendChild(pipelineStyle);
+        }
     }
 
     async function post(path, payload, timeoutMs) {
@@ -500,30 +515,175 @@
         });
     }
 
-    function mediaItemPreview(item) {
-        const card = node('div', 'swp-media-item');
+    function photoViewUrl(item) {
+        return item && (item.preparedPreview || item.url || item.preview) || '';
+    }
+
+    function releasePreparedPreview(item) {
+        if (!item || !item.preparedPreview) return;
+        try { URL.revokeObjectURL(item.preparedPreview); } catch (_) {}
+        item.preparedPreview = '';
+    }
+
+    function releaseLocalPhotoUrls(item) {
+        if (!item) return;
+        if (item.preview) {
+            try { URL.revokeObjectURL(item.preview); } catch (_) {}
+            item.preview = '';
+        }
+        releasePreparedPreview(item);
+    }
+
+    function photoWarnings(item) {
+        const warnings = [];
+        if (item && item.analysis && item.analysis.geometry && item.analysis.geometry.risky && !item.cropAdjusted) {
+            warnings.push('Проверьте кадр');
+        }
+        if (item && item.analysis && item.analysis.quality && item.analysis.quality.lowResolution) {
+            warnings.push('Фото низкого качества');
+        }
+        return warnings;
+    }
+
+    function renderCoverPreview() {
+        const host = editorFields && editorFields.coverPreview;
+        if (!host || !editorState) return;
+        host.replaceChildren();
+        const item = editorState.photos[0];
+        const source = photoViewUrl(item);
+        if (!item || !source) {
+            host.hidden = true;
+            return;
+        }
+        host.hidden = false;
+        const media = node('div', 'swp-cover-preview-media');
         const image = node('img');
-        if (item.url) image.src = item.url;
-        else if (item.preview) image.src = item.preview;
+        image.src = source;
+        image.alt = '';
+        media.appendChild(image);
+        const copy = node('div', 'swp-cover-preview-copy');
+        copy.appendChild(node('span', 'swp-cover-preview-kicker', 'Так увидит покупатель'));
+        copy.appendChild(node('strong', 'swp-cover-preview-title', clean(editorFields.name.value, 200) || 'Название товара'));
+        copy.appendChild(node('span', 'swp-cover-preview-price', money(editorFields.price.value)));
+        host.append(media, copy);
+    }
+
+    function makeCover(key) {
+        const index = editorState.photos.findIndex(item => item.key === key);
+        if (index <= 0) return;
+        const [item] = editorState.photos.splice(index, 1);
+        editorState.photos.unshift(item);
+        renderMedia();
+        haptic();
+    }
+
+    async function preparePhotoItem(item, state, manual) {
+        if (!item || !item.file) return null;
+        const pipeline = imagePipeline();
+        if (!pipeline || typeof pipeline.prepareFile !== 'function') {
+            item.pipelineUnavailable = true;
+            return null;
+        }
+        item.preparing = true;
+        item.prepareError = '';
+        if (editorState && editorState.photos.includes(item)) renderMedia();
+        try {
+            const result = await pipeline.prepareFile(item.file, state || item.cropState || null, {
+                maxBytes: IMAGE_MAX_BYTES,
+                background: '#ffffff'
+            });
+            if (!editorState || !editorState.photos.includes(item)) return result;
+            releasePreparedPreview(item);
+            item.preparedBlob = result.blob;
+            item.preparedPreview = URL.createObjectURL(result.blob);
+            item.analysis = {
+                width: result.width,
+                height: result.height,
+                geometry: result.geometry,
+                quality: result.quality
+            };
+            item.cropState = { ...result.cropState };
+            if (!item.autoCropState) item.autoCropState = { ...result.cropState };
+            if (manual) item.cropAdjusted = true;
+            return result;
+        } catch (error) {
+            item.preparedBlob = null;
+            item.prepareError = error && error.message ? error.message : 'Не удалось подготовить фото';
+            return null;
+        } finally {
+            item.preparing = false;
+            if (editorState && editorState.photos.includes(item)) renderMedia();
+        }
+    }
+
+    function queuePhotoPreparation(item, state, manual) {
+        const task = imagePreparationQueue
+            .catch(() => null)
+            .then(() => preparePhotoItem(item, state, manual));
+        imagePreparationQueue = task.catch(() => null);
+        item.preparePromise = task;
+        return task;
+    }
+
+    function mediaItemPreview(item, index) {
+        const card = node('div', 'swp-media-item');
+        card.dataset.cropMode = item && item.cropState && item.cropState.mode || '';
+        card.dataset.preparing = item && item.preparing ? 'true' : 'false';
+        const image = node('img');
+        image.src = photoViewUrl(item);
         image.alt = '';
         card.appendChild(image);
+
+        if (index === 0) card.appendChild(node('span', 'swp-cover-badge', 'Обложка'));
+        const warnings = photoWarnings(item);
+        if (warnings.length) card.appendChild(node('span', 'swp-media-warning', warnings.join(' · ')));
+
+        if (index > 0) {
+            const left = node('button', 'swp-media-shift is-left', '‹');
+            left.type = 'button';
+            left.setAttribute('aria-label', 'Сдвинуть фото влево');
+            left.addEventListener('click', () => movePhoto(item.key, -1));
+            card.appendChild(left);
+        }
+        if (index < editorState.photos.length - 1) {
+            const right = node('button', 'swp-media-shift is-right', '›');
+            right.type = 'button';
+            right.setAttribute('aria-label', 'Сдвинуть фото вправо');
+            right.addEventListener('click', () => movePhoto(item.key, 1));
+            card.appendChild(right);
+        }
+
         const actions = node('div', 'swp-media-item-actions');
-        const left = node('button', '', '←');
+        if (item.file || item.url) {
+            const edit = node('button', 'swp-media-edit-action', '⌗');
+            edit.type = 'button';
+            edit.disabled = Boolean(item.preparing || (item.file && !item.analysis && !item.url));
+            edit.setAttribute('aria-label', 'Скорректировать фото');
+            edit.addEventListener('click', () => openCropEditor(item));
+            actions.appendChild(edit);
+        }
+        if (index > 0) {
+            const cover = node('button', 'swp-media-cover-action', '★');
+            cover.type = 'button';
+            cover.setAttribute('aria-label', 'Сделать обложкой');
+            cover.addEventListener('click', () => makeCover(item.key));
+            actions.appendChild(cover);
+        }
         const remove = node('button', '', '×');
-        const right = node('button', '', '→');
-        left.type = remove.type = right.type = 'button';
-        left.addEventListener('click', () => movePhoto(item.key, -1));
-        right.addEventListener('click', () => movePhoto(item.key, 1));
+        remove.type = 'button';
+        remove.setAttribute('aria-label', 'Удалить фото');
         remove.addEventListener('click', () => removePhoto(item.key));
-        actions.append(left, remove, right);
+        actions.appendChild(remove);
         card.appendChild(actions);
         return card;
     }
 
     function renderMedia() {
+        if (!editorFields || !editorState) return;
         editorFields.mediaHost.replaceChildren();
-        editorState.photos.forEach(item => editorFields.mediaHost.appendChild(mediaItemPreview(item)));
+        editorState.photos.forEach((item, index) => editorFields.mediaHost.appendChild(mediaItemPreview(item, index)));
         editorFields.photoButton.disabled = editorState.photos.length >= MAX_PHOTOS;
+        renderCoverPreview();
     }
 
     function movePhoto(key, direction) {
@@ -540,23 +700,355 @@
         const index = editorState.photos.findIndex(item => item.key === key);
         if (index < 0) return;
         const [item] = editorState.photos.splice(index, 1);
-        if (item.preview) URL.revokeObjectURL(item.preview);
+        releaseLocalPhotoUrls(item);
         renderMedia();
     }
 
     function addPhotoFiles(files) {
         const remaining = MAX_PHOTOS - editorState.photos.length;
+        const added = [];
         Array.from(files || []).slice(0, remaining).forEach(file => {
             if (!String(file.type || '').startsWith('image/')) return;
-            editorState.photos.push({
+            const item = {
                 key: 'file-' + Date.now() + '-' + Math.random().toString(36).slice(2),
                 file,
                 preview: URL.createObjectURL(file),
+                preparedPreview: '',
+                preparedBlob: null,
+                analysis: null,
+                cropState: null,
+                autoCropState: null,
+                cropAdjusted: false,
+                preparing: false,
+                preparePromise: null,
+                prepareError: '',
+                existingEditSource: '',
+                replaceOriginalUrl: '',
                 url: '',
                 uploadedThisSession: false
-            });
+            };
+            editorState.photos.push(item);
+            added.push(item);
         });
         renderMedia();
+        added.forEach(item => queuePhotoPreparation(item, null, false));
+    }
+
+    function photoGuideItems(category) {
+        if (category === 'shoes') return ['Обложка — обувь целиком', 'Вид сбоку', 'Вид сверху', 'Подошва', 'Деталь материала или фурнитуры'];
+        if (category === 'accessories') return ['Обложка — товар целиком', 'Вид спереди', 'Вид сбоку', 'Внутри или обратная сторона', 'Деталь и масштаб на человеке'];
+        if (category === 'beauty' || category === 'perfume') return ['Обложка — упаковка и товар целиком', 'Флакон или средство крупнее', 'Обратная сторона упаковки', 'Состав или маркировка', 'Деталь без бликов'];
+        return ['Обложка — товар целиком', 'Вид спереди', 'Вид сзади', 'Посадка или дополнительный ракурс', 'Деталь ткани или фурнитуры'];
+    }
+
+    function ensurePhotoGuideOverlay() {
+        if (photoGuideOverlay && photoGuideOverlay.isConnected) return photoGuideOverlay;
+        const overlay = node('div', 'swp-photo-guide-overlay');
+        overlay.hidden = true;
+        const sheet = node('section', 'swp-photo-guide-sheet');
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.appendChild(node('div', 'swp-photo-guide-handle'));
+        const head = node('div', 'swp-photo-guide-head');
+        head.appendChild(node('h3', '', 'Как сфотографировать товар'));
+        const close = node('button', 'swp-photo-guide-close', '×');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Закрыть');
+        head.appendChild(close);
+        sheet.appendChild(head);
+        const lead = node('p', 'swp-photo-guide-lead');
+        lead.dataset.swpPhotoGuideLead = '1';
+        sheet.appendChild(lead);
+        const list = node('ul', 'swp-photo-guide-list');
+        list.dataset.swpPhotoGuideList = '1';
+        sheet.appendChild(list);
+        overlay.appendChild(sheet);
+        const hide = () => {
+            overlay.classList.remove('is-open');
+            window.setTimeout(() => { if (!overlay.classList.contains('is-open')) overlay.hidden = true; }, 180);
+        };
+        close.addEventListener('click', hide);
+        overlay.addEventListener('click', event => { if (event.target === overlay) hide(); });
+        document.body.appendChild(overlay);
+        photoGuideOverlay = overlay;
+        photoGuideOverlay._hide = hide;
+        return overlay;
+    }
+
+    function closePhotoGuide() {
+        if (!photoGuideOverlay) return;
+        if (typeof photoGuideOverlay._hide === 'function') {
+            photoGuideOverlay._hide();
+            return;
+        }
+        photoGuideOverlay.classList.remove('is-open');
+        photoGuideOverlay.hidden = true;
+    }
+
+    function openPhotoGuide() {
+        const overlay = ensurePhotoGuideOverlay();
+        const lead = overlay.querySelector('[data-swp-photo-guide-lead]');
+        const list = overlay.querySelector('[data-swp-photo-guide-list]');
+        if (lead) lead.textContent = 'Снимайте товар целиком на спокойном фоне и при мягком свете. Оставляйте немного свободного места вокруг товара.';
+        if (list) {
+            list.replaceChildren();
+            photoGuideItems(editorFields.category.value).forEach(text => list.appendChild(node('li', '', text)));
+        }
+        overlay.hidden = false;
+        window.requestAnimationFrame(() => overlay.classList.add('is-open'));
+        haptic();
+    }
+
+    function cropDisplayMetrics() {
+        if (!cropSession || !cropSession.item || !cropSession.item.analysis) return null;
+        const stage = cropSession.stage;
+        const rect = stage.getBoundingClientRect();
+        const sourceWidth = cropSession.item.analysis.width;
+        const sourceHeight = cropSession.item.analysis.height;
+        const state = cropSession.draft;
+        const contain = state.mode === 'contain';
+        const baseScale = contain
+            ? Math.min(rect.width / sourceWidth, rect.height / sourceHeight)
+            : Math.max(rect.width / sourceWidth, rect.height / sourceHeight);
+        const scale = baseScale * (contain ? 1 : state.zoom);
+        const width = sourceWidth * scale;
+        const height = sourceHeight * scale;
+        let left = rect.width / 2 - state.centerX * width;
+        let top = rect.height / 2 - state.centerY * height;
+        if (contain) {
+            left = (rect.width - width) / 2;
+            top = (rect.height - height) / 2;
+        } else {
+            left = Math.max(rect.width - width, Math.min(0, left));
+            top = Math.max(rect.height - height, Math.min(0, top));
+        }
+        return { rect, width, height, left, top };
+    }
+
+    function updateCropVisual() {
+        if (!cropSession) return;
+        const metrics = cropDisplayMetrics();
+        if (!metrics) return;
+        const image = cropSession.image;
+        image.style.width = metrics.width + 'px';
+        image.style.height = metrics.height + 'px';
+        image.style.left = metrics.left + 'px';
+        image.style.top = metrics.top + 'px';
+        cropSession.fillButton.setAttribute('aria-pressed', String(cropSession.draft.mode === 'fill'));
+        cropSession.containButton.setAttribute('aria-pressed', String(cropSession.draft.mode === 'contain'));
+    }
+
+    function setCropMode(mode) {
+        if (!cropSession) return;
+        cropSession.draft.mode = mode === 'contain' ? 'contain' : 'fill';
+        if (cropSession.draft.mode === 'contain') {
+            cropSession.draft.centerX = 0.5;
+            cropSession.draft.centerY = 0.5;
+            cropSession.draft.zoom = 1;
+        }
+        updateCropVisual();
+        haptic();
+    }
+
+    function closeCropEditor() {
+        if (!cropOverlay) return;
+        cropOverlay.classList.remove('is-open');
+        cropSession = null;
+        window.setTimeout(() => { if (cropOverlay && !cropOverlay.classList.contains('is-open')) cropOverlay.hidden = true; }, 180);
+    }
+
+    async function commitCropEditor() {
+        if (!cropSession) return;
+        const session = cropSession;
+        session.doneButton.disabled = true;
+        const result = await queuePhotoPreparation(session.item, { ...session.draft }, true);
+        session.doneButton.disabled = false;
+        if (!result) {
+            toast('Не удалось скорректировать фото');
+            haptic('error');
+            return;
+        }
+        if (session.item.existingEditSource && session.item.url === session.item.existingEditSource) {
+            session.item.replaceOriginalUrl = session.item.existingEditSource;
+        }
+        closeCropEditor();
+        haptic('success');
+    }
+
+    function ensureCropOverlay() {
+        if (cropOverlay && cropOverlay.isConnected) return cropOverlay;
+        const overlay = node('div', 'swp-crop-overlay');
+        overlay.hidden = true;
+        const sheet = node('section', 'swp-crop-sheet');
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.appendChild(node('div', 'swp-crop-handle'));
+        const head = node('div', 'swp-crop-head');
+        head.appendChild(node('h3', '', 'Кадр фотографии'));
+        sheet.appendChild(head);
+        const stage = node('div', 'swp-crop-stage');
+        const image = node('img');
+        image.alt = '';
+        stage.append(image, node('div', 'swp-crop-frame'));
+        sheet.appendChild(stage);
+        const modes = node('div', 'swp-crop-mode-row');
+        const fill = node('button', '', 'Во весь кадр');
+        const contain = node('button', '', 'Целиком');
+        fill.type = contain.type = 'button';
+        fill.addEventListener('click', () => setCropMode('fill'));
+        contain.addEventListener('click', () => setCropMode('contain'));
+        modes.append(fill, contain);
+        sheet.appendChild(modes);
+        sheet.appendChild(node('p', 'swp-crop-help', 'Во весь кадр: двигайте фото и увеличивайте двумя пальцами. Целиком: DZ сохраняет весь снимок.'));
+        const actions = node('div', 'swp-crop-actions');
+        const reset = node('button', 'swp-crop-reset', 'Вернуть');
+        const cancel = node('button', 'swp-crop-cancel', 'Отмена');
+        const done = node('button', 'swp-crop-done', 'Готово');
+        reset.type = cancel.type = done.type = 'button';
+        reset.addEventListener('click', () => {
+            if (!cropSession) return;
+            cropSession.draft = { ...(cropSession.item.autoCropState || { mode: 'fill', centerX: 0.5, centerY: 0.5, zoom: 1 }) };
+            updateCropVisual();
+            haptic();
+        });
+        cancel.addEventListener('click', closeCropEditor);
+        done.addEventListener('click', commitCropEditor);
+        actions.append(reset, cancel, done);
+        sheet.appendChild(actions);
+        overlay.appendChild(sheet);
+        overlay.addEventListener('click', event => { if (event.target === overlay) closeCropEditor(); });
+
+        const pointers = new Map();
+        let lastSingle = null;
+        let pinch = null;
+        function distance(a, b) {
+            return Math.hypot(a.x - b.x, a.y - b.y);
+        }
+        stage.addEventListener('pointerdown', event => {
+            if (!cropSession || cropSession.draft.mode !== 'fill') return;
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            try { stage.setPointerCapture(event.pointerId); } catch (_) {}
+            if (pointers.size === 1) lastSingle = { x: event.clientX, y: event.clientY };
+            if (pointers.size >= 2) {
+                const [a, b] = Array.from(pointers.values());
+                pinch = { distance: Math.max(1, distance(a, b)), zoom: cropSession.draft.zoom };
+                lastSingle = null;
+            }
+        });
+        stage.addEventListener('pointermove', event => {
+            if (!cropSession || cropSession.draft.mode !== 'fill' || !pointers.has(event.pointerId)) return;
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (pointers.size >= 2) {
+                const [a, b] = Array.from(pointers.values());
+                if (!pinch) pinch = { distance: Math.max(1, distance(a, b)), zoom: cropSession.draft.zoom };
+                const nextZoom = Math.max(1, Math.min(6, pinch.zoom * distance(a, b) / pinch.distance));
+                cropSession.draft.zoom = nextZoom;
+                updateCropVisual();
+                return;
+            }
+            const point = pointers.get(event.pointerId);
+            if (!lastSingle) { lastSingle = { ...point }; return; }
+            const metrics = cropDisplayMetrics();
+            if (!metrics || !metrics.width || !metrics.height) return;
+            const dx = point.x - lastSingle.x;
+            const dy = point.y - lastSingle.y;
+            cropSession.draft.centerX = Math.max(0, Math.min(1, cropSession.draft.centerX - dx / metrics.width));
+            cropSession.draft.centerY = Math.max(0, Math.min(1, cropSession.draft.centerY - dy / metrics.height));
+            lastSingle = { ...point };
+            updateCropVisual();
+        });
+        function releasePointer(event) {
+            pointers.delete(event.pointerId);
+            if (pointers.size < 2) pinch = null;
+            if (pointers.size === 1) {
+                const point = Array.from(pointers.values())[0];
+                lastSingle = { ...point };
+            } else if (!pointers.size) lastSingle = null;
+        }
+        stage.addEventListener('pointerup', releasePointer);
+        stage.addEventListener('pointercancel', releasePointer);
+
+        document.body.appendChild(overlay);
+        cropOverlay = overlay;
+        cropOverlay._parts = { stage, image, fill, contain, done };
+        return overlay;
+    }
+
+    async function hydrateExistingPhotoForEdit(item) {
+        if (!item || item.file) return Boolean(item && item.file);
+        const sourceUrl = safeImage(item.url);
+        if (!sourceUrl || !['owned', 'legacy'].includes(productStorageUrlKind(sourceUrl))) {
+            toast('Это фото нельзя безопасно скорректировать. Загрузите его заново.');
+            return false;
+        }
+        const pipeline = imagePipeline();
+        if (!pipeline || typeof pipeline.inspectFile !== 'function') {
+            toast('Коррекция фото временно недоступна');
+            return false;
+        }
+        try {
+            const response = await fetch(sourceUrl, {
+                method: 'GET',
+                credentials: 'omit',
+                cache: 'no-store',
+                headers: { 'Accept': 'image/*' }
+            });
+            if (!response.ok) throw new Error('Не удалось загрузить исходное фото');
+            const maxSourceBytes = 12 * 1024 * 1024;
+            const declaredSize = Number(response.headers.get('Content-Length') || 0);
+            if (declaredSize > maxSourceBytes) throw new Error('Исходное фото слишком большое');
+            const source = await response.blob();
+            if (!String(source.type || '').startsWith('image/') || !source.size || source.size > maxSourceBytes) {
+                throw new Error('Исходное фото не удалось безопасно обработать');
+            }
+            const inspection = await pipeline.inspectFile(source);
+            item.file = source;
+            item.preview = URL.createObjectURL(source);
+            item.analysis = {
+                width: inspection.width,
+                height: inspection.height,
+                geometry: inspection.geometry,
+                quality: inspection.quality
+            };
+            item.cropState = { ...inspection.cropState };
+            item.autoCropState = { ...inspection.cropState };
+            item.existingEditSource = sourceUrl;
+            return true;
+        } catch (error) {
+            toast(error && error.message ? error.message : 'Не удалось открыть коррекцию фото');
+            return false;
+        }
+    }
+
+    async function openCropEditor(item) {
+        if (!item) return;
+        if (!item.file && !(await hydrateExistingPhotoForEdit(item))) return;
+        if (item.preparePromise) await item.preparePromise.catch(() => null);
+        if (!item.analysis || !item.cropState) {
+            const result = await queuePhotoPreparation(item, null, false);
+            if (!result) {
+                toast('Не удалось открыть коррекцию фото');
+                return;
+            }
+        }
+        const overlay = ensureCropOverlay();
+        const parts = overlay._parts;
+        cropSession = {
+            item,
+            draft: { ...item.cropState },
+            stage: parts.stage,
+            image: parts.image,
+            fillButton: parts.fill,
+            containButton: parts.contain,
+            doneButton: parts.done
+        };
+        parts.image.src = item.preview;
+        overlay.hidden = false;
+        window.requestAnimationFrame(() => {
+            overlay.classList.add('is-open');
+            updateCropVisual();
+        });
+        haptic();
     }
 
     function loadImage(file) {
@@ -641,9 +1133,14 @@
     }
 
     async function ensurePhotoUploaded(item) {
-        if (item.url) return item.url;
+        const replacingExisting = Boolean(item && item.replaceOriginalUrl && item.url === item.replaceOriginalUrl);
+        if (item.url && !replacingExisting) return item.url;
         if (!item.file) throw new Error('Фото недоступно');
-        const blob = await prepareProductImage(item.file);
+        if (item.preparePromise) await item.preparePromise.catch(() => null);
+        if (!item.preparedBlob && imagePipeline() && typeof imagePipeline().prepareFile === 'function') {
+            await preparePhotoItem(item, item.cropState || null, false);
+        }
+        const blob = item.preparedBlob || await prepareProductImage(item.file);
         item.url = await uploadMedia(blob, 'product_image', 'product-' + Date.now() + '.jpg');
         item.uploadedThisSession = true;
         return item.url;
@@ -669,6 +1166,7 @@
 
     async function ensureAiCover(item) {
         if (!item) throw new Error('Фото недоступно');
+        if (item.replaceOriginalUrl) return ensurePhotoUploaded(item);
         if (!item.url) return ensurePhotoUploaded(item);
         const kind = productStorageUrlKind(item.url);
         if (kind === 'owned') return item.url;
@@ -803,7 +1301,15 @@
             type: field.type || '',
             value: field.type === 'checkbox' ? Boolean(field.checked) : String(field.value || '')
         }));
-        const photos = editorState.photos.map(item => String(item.url || item.preview || item.key || ''));
+        const photos = editorState.photos.map(item => ({
+            ref: String(item.url || item.preview || item.key || ''),
+            crop: item.cropAdjusted && item.cropState ? {
+                mode: item.cropState.mode,
+                centerX: Number(item.cropState.centerX || 0),
+                centerY: Number(item.cropState.centerY || 0),
+                zoom: Number(item.cropState.zoom || 1)
+            } : null
+        }));
         const video = editorState.videoFile
             ? [String(editorState.videoFile.name || ''), Number(editorState.videoFile.size || 0), Number(editorState.videoFile.lastModified || 0)]
             : String(editorState.videoUrl || '');
@@ -896,7 +1402,8 @@
     async function uploadPendingMedia() {
         const newlyUploaded = [];
         for (const item of editorState.photos) {
-            if (!item.url) {
+            const needsReplacement = Boolean(item.replaceOriginalUrl && item.url === item.replaceOriginalUrl);
+            if (!item.url || needsReplacement) {
                 await ensurePhotoUploaded(item);
                 newlyUploaded.push(item.url);
             }
@@ -969,7 +1476,7 @@
             for (const url of uploaded) await deleteMedia(url);
             editorState.photos.forEach(item => {
                 if (uploaded.includes(item.url)) {
-                    item.url = '';
+                    item.url = item.replaceOriginalUrl || '';
                     item.uploadedThisSession = false;
                 }
             });
@@ -1067,8 +1574,8 @@
         sheet.addEventListener('click', event => event.stopPropagation());
         const clearEditorFeedback = event => {
             clearValidation();
-            const section = event.target?.closest?.('.swp-section');
-            if (section) clearSectionNotice(section);
+            const targetSection = event.target?.closest?.('.swp-section');
+            if (targetSection) clearSectionNotice(targetSection);
         };
         sheet.addEventListener('input', clearEditorFeedback);
         sheet.addEventListener('change', clearEditorFeedback);
@@ -1120,6 +1627,14 @@
         scroll.appendChild(main);
 
         const media = section('Фото и видео');
+        media.appendChild(node('p', 'swp-image-quality-intro', 'Лучше всего смотрятся вертикальные фото, где товар виден целиком. Оставляйте немного свободного места вокруг товара.'));
+        const guideButton = node('button', 'swp-photo-guide-link', 'Как сфотографировать товар');
+        guideButton.type = 'button';
+        guideButton.addEventListener('click', openPhotoGuide);
+        media.appendChild(guideButton);
+        const coverPreview = node('div', 'swp-cover-preview');
+        coverPreview.hidden = true;
+        media.appendChild(coverPreview);
         const mediaHost = node('div', 'swp-media-list');
         const photoInput = node('input');
         photoInput.type = 'file';
@@ -1156,7 +1671,7 @@
         videoButton.addEventListener('click', () => videoInput.click());
         const videoLabel = node('small', 'swp-media-hint');
         media.append(mediaHost, photoInput, photoButton, aiButton, videoInput, videoButton, videoLabel,
-            node('small', 'swp-media-hint', 'Фото автоматически приводятся к JPEG 900×1200. До 5 фото; видео MP4 до 25 МБ.'));
+            node('small', 'swp-media-hint', 'DZ готовит новые фото в JPEG 900×1200. До 5 фото; видео MP4 до 25 МБ.'));
         scroll.appendChild(media);
 
         const descriptionSection = section('Описание');
@@ -1225,12 +1740,14 @@
 
         editorFields = {
             title, name, brand, price, previousPrice, category, subcategory, audience,
-            extraHost, mediaHost, photoInput, photoButton, aiButton, videoInput, videoLabel,
+            extraHost, mediaHost, coverPreview, photoInput, photoButton, aiButton, videoInput, videoLabel,
             mediaSection: media,
             description, sizes, colors, rebuild, variantSummary, variantHost, specs,
             inventorySection: inventory, dangerZone,
             published: publishedSwitch.checkbox, halal: halalSwitch.checkbox, halalRow: halalSwitch.row
         };
+        name.addEventListener('input', renderCoverPreview);
+        price.addEventListener('input', renderCoverPreview);
         category.addEventListener('change', () => {
             editorState.extra = {};
             editorFields.subcategory.value = '';
@@ -1279,7 +1796,24 @@
             originalSizes,
             originalColors,
             extra,
-            photos: mediaUrls.map((url, index) => ({ key: 'url-' + index, url, file: null, preview: '', uploadedThisSession: false })),
+            photos: mediaUrls.map((url, index) => ({
+                key: 'url-' + index,
+                url,
+                file: null,
+                preview: '',
+                preparedPreview: '',
+                preparedBlob: null,
+                analysis: null,
+                cropState: null,
+                autoCropState: null,
+                cropAdjusted: false,
+                preparing: false,
+                preparePromise: null,
+                prepareError: '',
+                existingEditSource: '',
+                replaceOriginalUrl: '',
+                uploadedThisSession: false
+            })),
             originalMedia: [...mediaUrls, ...(product && product.video_url ? [String(product.video_url)] : [])],
             videoUrl: product && product.video_url ? String(product.video_url) : null,
             videoFile: null
@@ -1318,8 +1852,8 @@
         if (!editorState) return;
         const urls = [];
         editorState.photos.forEach(item => {
-            if (item.uploadedThisSession && item.url) urls.push(item.url);
-            if (item.preview) URL.revokeObjectURL(item.preview);
+            if (item.uploadedThisSession && item.url && item.url !== item.replaceOriginalUrl) urls.push(item.url);
+            releaseLocalPhotoUrls(item);
         });
         if (editorState.videoFile && editorState.videoUrl && !editorState.originalMedia.includes(editorState.videoUrl)) urls.push(editorState.videoUrl);
         for (const url of urls) await deleteMedia(url);
@@ -1329,10 +1863,13 @@
         if (!editor || editor.hidden) return;
         const keepUploaded = Boolean(options && options.keepUploaded);
         hideDiscardOverlay();
+        closePhotoGuide();
+        closeCropEditor();
         clearValidation();
         editor.classList.remove('is-open');
         editor.setAttribute('aria-hidden', 'true');
         if (!keepUploaded) await cleanupUnsavedUploads();
+        else if (editorState) editorState.photos.forEach(releaseLocalPhotoUrls);
         setTimeout(() => { editor.hidden = true; }, 210);
         editorState = null;
     }
