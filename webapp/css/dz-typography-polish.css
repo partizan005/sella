@@ -1,7 +1,7 @@
 /*
  * DZ Typography Polish — final commercial hierarchy layer.
  * Purpose: reduce visual shouting while preserving purchase anchors.
- * Scope: typography only. No layout, color, navigation, data or behavior changes.
+ * Scope: shared typography only. Product detail typography belongs to dz-buyer-product.css.
  */
 
 /* ===== BUYER — BRAND / HOME ===== */
@@ -91,36 +91,6 @@ body.nevo-native-app .nv-catalog-card .old-price {
 body.nevo-native-app .nv-catalog-card .discount-badge,
 body.nevo-native-app .nv-catalog-card .out-of-stock-label {
     font-weight: 600 !important;
-}
-
-/* ===== BUYER — PRODUCT DETAIL ===== */
-body.nevo-native-app #productPage .product-detail-brand {
-    font-weight: 650 !important;
-}
-body.nevo-native-app #productPage #productName {
-    font-weight: 650 !important;
-    letter-spacing: -0.02em !important;
-}
-body.nevo-native-app #productPage #productPrice {
-    font-weight: 700 !important;
-    letter-spacing: -0.025em !important;
-}
-body.nevo-native-app #productPage .product-detail-shop {
-    font-weight: 500 !important;
-}
-body.nevo-native-app #productPage .product-action-btn {
-    font-weight: 600 !important;
-}
-body.nevo-native-app #productPage .product-description-title,
-body.nevo-native-app #productPage .sizes-title,
-body.nevo-native-app #productPage .product-info-tab,
-body.nevo-native-app #productPage .product-seller-contact-copy strong {
-    font-weight: 600 !important;
-}
-body.nevo-native-app #productPage .product-seller-contact-copy small,
-body.nevo-native-app #productPage .product-description-text,
-body.nevo-native-app #productPage .product-return-text {
-    font-weight: 400 !important;
 }
 
 /* ===== PROFILE / ORDERS — preserve the approved iOS-like calm scale ===== */
