@@ -68,7 +68,3 @@
 .dz-size-fit-map-item.is-selected {
     box-shadow: inset 0 0 0 1.5px var(--accent, #0a84ff);
 }
-
-.cart-item[data-shared-stock-pool="1"] .cart-item-qty {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
-}
