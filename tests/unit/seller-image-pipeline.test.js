@@ -121,3 +121,20 @@ test('assessQuality warns about upscaling without blocking publication', () => {
   assert.equal(largeContain.lowResolution, false);
   assert.equal(largeContain.blocking, false);
 });
+
+test('assessQuality includes manual fill zoom when deciding whether resolution is low', () => {
+  const pipeline = loadPipeline();
+
+  const source = { width: 1800, height: 2400 };
+  const unzoomed = pipeline.assessQuality(source.width, source.height, {
+    mode: 'fill', centerX: 0.5, centerY: 0.5, zoom: 1,
+  });
+  const zoomed = pipeline.assessQuality(source.width, source.height, {
+    mode: 'fill', centerX: 0.5, centerY: 0.5, zoom: 3,
+  });
+
+  assert.equal(unzoomed.lowResolution, false);
+  assert.equal(zoomed.lowResolution, true);
+  assert.ok(zoomed.upscaleFactor > 1);
+  assert.equal(zoomed.blocking, false);
+});
