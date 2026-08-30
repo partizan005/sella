@@ -126,6 +126,42 @@ test.describe('DZ product image pipeline', () => {
     expect(apiRequests(network, '/media/upload')).toHaveLength(0);
   });
 
+  test('existing product photo is reprocessed only after explicit correction and old media is removed after save', async ({ page }) => {
+    const network = await prepareDzSellerPage(page, { colorScheme: 'dark' });
+    const editor = await openSellerProductEditor(page);
+    const oldUrl = SELLER_PRODUCT.photo;
+    const oldItem = editor.locator('.swp-media-item').first();
+
+    await expect(apiRequests(network, '/media/upload')).toHaveLength(0);
+    const editButton = oldItem.getByRole('button', { name: 'Скорректировать фото' });
+    await expect(editButton).toBeVisible();
+    await editButton.click();
+
+    const cropEditor = page.locator('.swp-crop-overlay');
+    await expect(cropEditor).toBeVisible();
+    await cropEditor.getByRole('button', { name: 'Во весь кадр' }).click();
+    await cropEditor.getByRole('button', { name: 'Готово' }).click();
+    await expect(cropEditor).toBeHidden();
+
+    expect(apiRequests(network, '/media/upload')).toHaveLength(0);
+
+    const updateRequestPromise = page.waitForRequest((request) => (
+      request.method() === 'POST'
+      && new URL(request.url()).pathname === '/update-product'
+    ));
+    await editor.locator('.swp-save-button').click();
+    const updateRequest = await updateRequestPromise;
+    const body = updateRequest.postDataJSON();
+
+    await expect.poll(() => apiRequests(network, '/media/upload').length).toBe(1);
+    expect(body.photo).toMatch(/product-images\/e2e-upload-1\.jpg$/);
+    expect(body.photo).not.toBe(oldUrl);
+    expect(body.photos[0]).toBe(body.photo);
+
+    await expect.poll(() => apiRequests(network, '/media/delete').length).toBe(1);
+    expect(apiRequests(network, '/media/delete')[0].body.url).toBe(oldUrl);
+  });
+
   test('photo guide is optional, short, and category-aware', async ({ page }) => {
     await prepareDzSellerPage(page, { colorScheme: 'dark' });
     const editor = await openSellerProductEditor(page);
@@ -144,6 +180,19 @@ test.describe('DZ product image pipeline', () => {
     await expect(guide).toContainText('Вид сзади');
     await expect(guide).toContainText('Деталь');
     await guide.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(guide).toBeHidden();
+  });
+
+  test('closing the product editor also closes nested photo sheets', async ({ page }) => {
+    await prepareDzSellerPage(page, { colorScheme: 'dark' });
+    const editor = await openSellerProductEditor(page);
+    await editor.getByRole('button', { name: 'Как сфотографировать товар' }).click();
+
+    const guide = page.locator('.swp-photo-guide-overlay');
+    await expect(guide).toBeVisible();
+    await page.evaluate(() => document.querySelector('.swp-editor-close')?.click());
+
+    await expect(editor).toBeHidden();
     await expect(guide).toBeHidden();
   });
 
