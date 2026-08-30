@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.1.0';
+    const BUILD = '1.1.1';
     const DZ_TELEGRAM_BLUE = '#2aabee';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
@@ -209,6 +209,13 @@
             }));
             return result;
         };
+
+        // Direct-product bootstrap may finish before this adapter has wrapped the
+        // marketplace function. Canonicalize that already-open DOM exactly once.
+        if (window._openProduct) {
+            decorate(window._openProduct);
+        }
+
         document.documentElement.dataset.dzBuyerProduct = BUILD;
         return true;
     }
