@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.2';
+    const BUILD = '16.2I.3';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
@@ -119,8 +119,8 @@
         if (!document.querySelector('link[data-dz-seller-image-pipeline]')) {
             const pipelineStyle = document.createElement('link');
             pipelineStyle.rel = 'stylesheet';
-            pipelineStyle.href = './css/seller-image-pipeline.css?v=PIP.1';
-            pipelineStyle.dataset.dzSellerImagePipeline = 'PIP.1';
+            pipelineStyle.href = './css/seller-image-pipeline.css?v=PIP.2';
+            pipelineStyle.dataset.dzSellerImagePipeline = 'PIP.2';
             document.head.appendChild(pipelineStyle);
         }
     }
@@ -654,10 +654,10 @@
         }
 
         const actions = node('div', 'swp-media-item-actions');
-        if (item.file) {
+        if (item.file || item.url) {
             const edit = node('button', 'swp-media-edit-action', '⌗');
             edit.type = 'button';
-            edit.disabled = Boolean(item.preparing || !item.analysis);
+            edit.disabled = Boolean(item.preparing || (item.file && !item.analysis && !item.url));
             edit.setAttribute('aria-label', 'Скорректировать фото');
             edit.addEventListener('click', () => openCropEditor(item));
             actions.appendChild(edit);
@@ -722,6 +722,8 @@
                 preparing: false,
                 preparePromise: null,
                 prepareError: '',
+                existingEditSource: '',
+                replaceOriginalUrl: '',
                 url: '',
                 uploadedThisSession: false
             };
@@ -771,6 +773,16 @@
         photoGuideOverlay = overlay;
         photoGuideOverlay._hide = hide;
         return overlay;
+    }
+
+    function closePhotoGuide() {
+        if (!photoGuideOverlay) return;
+        if (typeof photoGuideOverlay._hide === 'function') {
+            photoGuideOverlay._hide();
+            return;
+        }
+        photoGuideOverlay.classList.remove('is-open');
+        photoGuideOverlay.hidden = true;
     }
 
     function openPhotoGuide() {
@@ -855,6 +867,9 @@
             toast('Не удалось скорректировать фото');
             haptic('error');
             return;
+        }
+        if (session.item.existingEditSource && session.item.url === session.item.existingEditSource) {
+            session.item.replaceOriginalUrl = session.item.existingEditSource;
         }
         closeCropEditor();
         haptic('success');
@@ -959,8 +974,55 @@
         return overlay;
     }
 
+    async function hydrateExistingPhotoForEdit(item) {
+        if (!item || item.file) return Boolean(item && item.file);
+        const sourceUrl = safeImage(item.url);
+        if (!sourceUrl || !['owned', 'legacy'].includes(productStorageUrlKind(sourceUrl))) {
+            toast('Это фото нельзя безопасно скорректировать. Загрузите его заново.');
+            return false;
+        }
+        const pipeline = imagePipeline();
+        if (!pipeline || typeof pipeline.inspectFile !== 'function') {
+            toast('Коррекция фото временно недоступна');
+            return false;
+        }
+        try {
+            const response = await fetch(sourceUrl, {
+                method: 'GET',
+                credentials: 'omit',
+                cache: 'no-store',
+                headers: { 'Accept': 'image/*' }
+            });
+            if (!response.ok) throw new Error('Не удалось загрузить исходное фото');
+            const maxSourceBytes = 12 * 1024 * 1024;
+            const declaredSize = Number(response.headers.get('Content-Length') || 0);
+            if (declaredSize > maxSourceBytes) throw new Error('Исходное фото слишком большое');
+            const source = await response.blob();
+            if (!String(source.type || '').startsWith('image/') || !source.size || source.size > maxSourceBytes) {
+                throw new Error('Исходное фото не удалось безопасно обработать');
+            }
+            const inspection = await pipeline.inspectFile(source);
+            item.file = source;
+            item.preview = URL.createObjectURL(source);
+            item.analysis = {
+                width: inspection.width,
+                height: inspection.height,
+                geometry: inspection.geometry,
+                quality: inspection.quality
+            };
+            item.cropState = { ...inspection.cropState };
+            item.autoCropState = { ...inspection.cropState };
+            item.existingEditSource = sourceUrl;
+            return true;
+        } catch (error) {
+            toast(error && error.message ? error.message : 'Не удалось открыть коррекцию фото');
+            return false;
+        }
+    }
+
     async function openCropEditor(item) {
-        if (!item || !item.file) return;
+        if (!item) return;
+        if (!item.file && !(await hydrateExistingPhotoForEdit(item))) return;
         if (item.preparePromise) await item.preparePromise.catch(() => null);
         if (!item.analysis || !item.cropState) {
             const result = await queuePhotoPreparation(item, null, false);
@@ -1071,7 +1133,8 @@
     }
 
     async function ensurePhotoUploaded(item) {
-        if (item.url) return item.url;
+        const replacingExisting = Boolean(item && item.replaceOriginalUrl && item.url === item.replaceOriginalUrl);
+        if (item.url && !replacingExisting) return item.url;
         if (!item.file) throw new Error('Фото недоступно');
         if (item.preparePromise) await item.preparePromise.catch(() => null);
         if (!item.preparedBlob && imagePipeline() && typeof imagePipeline().prepareFile === 'function') {
@@ -1103,6 +1166,7 @@
 
     async function ensureAiCover(item) {
         if (!item) throw new Error('Фото недоступно');
+        if (item.replaceOriginalUrl) return ensurePhotoUploaded(item);
         if (!item.url) return ensurePhotoUploaded(item);
         const kind = productStorageUrlKind(item.url);
         if (kind === 'owned') return item.url;
@@ -1239,7 +1303,7 @@
         }));
         const photos = editorState.photos.map(item => ({
             ref: String(item.url || item.preview || item.key || ''),
-            crop: item.cropState ? {
+            crop: item.cropAdjusted && item.cropState ? {
                 mode: item.cropState.mode,
                 centerX: Number(item.cropState.centerX || 0),
                 centerY: Number(item.cropState.centerY || 0),
@@ -1338,7 +1402,8 @@
     async function uploadPendingMedia() {
         const newlyUploaded = [];
         for (const item of editorState.photos) {
-            if (!item.url) {
+            const needsReplacement = Boolean(item.replaceOriginalUrl && item.url === item.replaceOriginalUrl);
+            if (!item.url || needsReplacement) {
                 await ensurePhotoUploaded(item);
                 newlyUploaded.push(item.url);
             }
@@ -1411,7 +1476,7 @@
             for (const url of uploaded) await deleteMedia(url);
             editorState.photos.forEach(item => {
                 if (uploaded.includes(item.url)) {
-                    item.url = '';
+                    item.url = item.replaceOriginalUrl || '';
                     item.uploadedThisSession = false;
                 }
             });
@@ -1744,6 +1809,9 @@
                 cropAdjusted: false,
                 preparing: false,
                 preparePromise: null,
+                prepareError: '',
+                existingEditSource: '',
+                replaceOriginalUrl: '',
                 uploadedThisSession: false
             })),
             originalMedia: [...mediaUrls, ...(product && product.video_url ? [String(product.video_url)] : [])],
@@ -1784,7 +1852,7 @@
         if (!editorState) return;
         const urls = [];
         editorState.photos.forEach(item => {
-            if (item.uploadedThisSession && item.url) urls.push(item.url);
+            if (item.uploadedThisSession && item.url && item.url !== item.replaceOriginalUrl) urls.push(item.url);
             releaseLocalPhotoUrls(item);
         });
         if (editorState.videoFile && editorState.videoUrl && !editorState.originalMedia.includes(editorState.videoUrl)) urls.push(editorState.videoUrl);
@@ -1795,6 +1863,7 @@
         if (!editor || editor.hidden) return;
         const keepUploaded = Boolean(options && options.keepUploaded);
         hideDiscardOverlay();
+        closePhotoGuide();
         closeCropEditor();
         clearValidation();
         editor.classList.remove('is-open');
