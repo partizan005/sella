@@ -82,5 +82,10 @@ for (const colorScheme of ['dark', 'light']) {
     });
     expect(cartStyle.radius).toBe('999px');
     expect(cartStyle.borderWidth).toBe('0px');
+
+    await expect(page.locator('#productInfoTabs .dz-product-info-icon')).toHaveCount(3);
+    await expect(page.locator('#productInfoTabDetails')).toContainText('О товаре');
+    await expect(page.locator('#productInfoTabDelivery')).toContainText('Доставка');
+    await expect(page.locator('#productInfoTabReturns')).toContainText('Возврат и обмен');
   });
 }
