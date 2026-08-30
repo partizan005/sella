@@ -133,6 +133,7 @@ async function installSellerNetwork(page, options = {}) {
     requests: [],
     product: clone(options.product || SELLER_PRODUCT),
     variants: clone(options.variants || SELLER_VARIANTS),
+    uploadCount: 0,
   };
 
   await page.route('https://telegram.org/js/telegram-web-app.js', async (route) => {
@@ -144,17 +145,20 @@ async function installSellerNetwork(page, options = {}) {
   });
 
   await page.route('https://afuqlhopqxuxiyrmckwo.supabase.co/**', async (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
     state.requests.push({
       origin: 'supabase',
-      method: route.request().method(),
-      pathname: new URL(route.request().url()).pathname,
+      method: request.method(),
+      pathname,
     });
 
-    if (route.request().resourceType() === 'image') {
+    if (pathname.includes('/storage/v1/object/public/products/')) {
       await route.fulfill({
         status: 200,
         contentType: 'image/svg+xml; charset=utf-8',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="12"><rect width="9" height="12" fill="#ddd"/></svg>',
+        headers: { 'Content-Length': '176' },
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#ddd"/><rect x="260" y="150" width="380" height="900" fill="#666"/></svg>',
       });
       return;
     }
@@ -236,6 +240,14 @@ async function installSellerNetwork(page, options = {}) {
       };
     } else if (pathname === '/seller-product-variants') {
       payload = { ok: true, variants: clone(state.variants) };
+    } else if (pathname === '/media/upload') {
+      state.uploadCount += 1;
+      payload = {
+        ok: true,
+        url: `https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/sellers/${SELLER_PROFILE.id}/product-images/e2e-upload-${state.uploadCount}.jpg`,
+      };
+    } else if (pathname === '/media/delete') {
+      payload = { ok: true, deleted: true };
     } else if (pathname === '/update-product') {
       const incoming = body && typeof body === 'object' ? body : {};
       const {
