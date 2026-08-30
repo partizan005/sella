@@ -7,6 +7,11 @@
 
     const BUILD = 'PDP.1';
     const FALLBACK_TELEGRAM_BLUE = '#2aabee';
+    const INFO_ICONS = Object.freeze({
+        details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
+        delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
+        returns: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>',
+    });
 
     function normalizedTelegramBlue() {
         const raw = String(
@@ -113,17 +118,41 @@
         container.classList.toggle('dz-has-many-colors', buttons.length > 4);
     }
 
+    function ensureInfoIcon(button, iconName) {
+        let icon = button.querySelector('.dz-product-info-icon');
+        if (icon) return icon;
+        icon = document.createElement('span');
+        icon.className = 'dz-product-info-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = INFO_ICONS[iconName] || INFO_ICONS.details;
+        button.prepend(icon);
+        return icon;
+    }
+
+    function ensureInfoLabel(button, label) {
+        let labelNode = button.querySelector('.dz-product-info-label');
+        if (!labelNode) {
+            const textNodes = Array.from(button.childNodes).filter(node => node.nodeType === Node.TEXT_NODE);
+            textNodes.forEach(node => node.remove());
+            labelNode = document.createElement('span');
+            labelNode.className = 'dz-product-info-label';
+            button.appendChild(labelNode);
+        }
+        if (labelNode.textContent !== label) labelNode.textContent = label;
+    }
+
     function decorateInfoTabs() {
         const configs = [
-            ['productInfoTabDetails', 'О товаре', 'Характеристики и описание'],
-            ['productInfoTabDelivery', 'Доставка', 'Сроки и способы получения'],
-            ['productInfoTabReturns', 'Возврат и обмен', 'Условия продавца'],
+            ['productInfoTabDetails', 'О товаре', 'Характеристики и описание', 'details'],
+            ['productInfoTabDelivery', 'Доставка', 'Сроки и способы получения', 'delivery'],
+            ['productInfoTabReturns', 'Возврат и обмен', 'Условия продавца', 'returns'],
         ];
 
-        configs.forEach(([id, label, subtitle]) => {
+        configs.forEach(([id, label, subtitle, iconName]) => {
             const button = document.getElementById(id);
             if (!button) return;
-            if (button.textContent.trim() !== label) button.textContent = label;
+            ensureInfoIcon(button, iconName);
+            ensureInfoLabel(button, label);
             if (button.dataset.dzSubtitle !== subtitle) button.dataset.dzSubtitle = subtitle;
         });
     }
