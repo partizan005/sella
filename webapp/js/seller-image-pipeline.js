@@ -9,7 +9,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'PIP.1';
+    const BUILD = 'PIP.2';
     const TARGET_WIDTH = 900;
     const TARGET_HEIGHT = 1200;
     const TARGET_RATIO = TARGET_WIDTH / TARGET_HEIGHT;
@@ -140,20 +140,21 @@
         });
     }
 
-    function assessQuality(width, height, mode) {
+    function assessQuality(width, height, stateOrMode) {
         const sourceWidth = finiteDimension(width);
         const sourceHeight = finiteDimension(height);
         if (!sourceWidth || !sourceHeight) {
             throw new Error('INVALID_IMAGE_GEOMETRY');
         }
 
+        const cropState = typeof stateOrMode === 'string'
+            ? normalizedCropState({ mode: stateOrMode })
+            : normalizedCropState(stateOrMode);
         let upscaleFactor;
-        if (mode === 'contain') {
+        if (cropState.mode === 'contain') {
             upscaleFactor = Math.min(TARGET_WIDTH / sourceWidth, TARGET_HEIGHT / sourceHeight);
         } else {
-            const plan = computeRenderPlan(sourceWidth, sourceHeight, {
-                mode: 'fill', centerX: 0.5, centerY: 0.5, zoom: 1
-            });
+            const plan = computeRenderPlan(sourceWidth, sourceHeight, cropState);
             upscaleFactor = Math.max(
                 TARGET_WIDTH / plan.source.width,
                 TARGET_HEIGHT / plan.source.height
@@ -204,7 +205,7 @@
             const height = loaded.image.naturalHeight;
             const geometry = assessGeometry(width, height);
             const cropState = createDefaultCropState(width, height);
-            const quality = assessQuality(width, height, cropState.mode);
+            const quality = assessQuality(width, height, cropState);
             return Object.freeze({ width, height, geometry, cropState, quality });
         } finally {
             loaded.release();
@@ -220,7 +221,7 @@
             const geometry = assessGeometry(width, height);
             const cropState = normalizedCropState(state || createDefaultCropState(width, height));
             const plan = computeRenderPlan(width, height, cropState);
-            const quality = assessQuality(width, height, cropState.mode);
+            const quality = assessQuality(width, height, cropState);
             const canvas = document.createElement('canvas');
             canvas.width = TARGET_WIDTH;
             canvas.height = TARGET_HEIGHT;
