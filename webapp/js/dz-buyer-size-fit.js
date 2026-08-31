@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.0.0';
+    const BUILD = '1.1.0';
     const FIT = Object.freeze({
         small: ['Маломерит', 'Рекомендуем рассмотреть размер больше привычного.'],
         true_to_size: ['Размер в размер', 'Соответствует размерной сетке.'],
@@ -167,7 +167,7 @@
     }
 
     function highlightGuide() {
-        const active = document.querySelector('#productSizes .size-btn.active[data-variant-size]');
+        const active = document.querySelector('#productSizes .dz-product-size-option.active[data-variant-size]');
         const key = clean(active?.dataset.variantSize, 50).toLocaleLowerCase('ru-RU');
         document.querySelectorAll('#sizeGuideModalRows tr[data-size-guide-size]').forEach(row =>
             row.classList.toggle('is-selected', Boolean(key) && row.dataset.sizeGuideSize.toLocaleLowerCase('ru-RU') === key));
