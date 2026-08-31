@@ -22,6 +22,20 @@ except ImportError:
 _INSTALL_MARKER = "_dz_preview_gate_installed"
 
 
+def _log_delivery_failure(runtime, error: Exception) -> None:
+    logger = getattr(runtime, "log_event", None)
+    if not callable(logger):
+        return
+    try:
+        logger(
+            "dz_preview.delivery_failed",
+            level="warning",
+            error_type=type(error).__name__,
+        )
+    except Exception:
+        pass
+
+
 def create_preview_handler(runtime):
     async def preview_command(message):
         chat = getattr(message, "chat", None)
@@ -59,16 +73,19 @@ def create_preview_handler(runtime):
         except Exception:
             pass
 
-        button = runtime.nevo_button(
-            text="DZ Preview",
-            emoji_key="open",
-            style="primary",
-            web_app=WebAppInfo(url=preview_url),
-        )
-        await message.answer(
-            "DZ Preview готов.",
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[button]]),
-        )
+        try:
+            button = runtime.nevo_button(
+                text="DZ Preview",
+                emoji_key="open",
+                style="primary",
+                web_app=WebAppInfo(url=preview_url),
+            )
+            await message.answer(
+                "DZ Preview готов.",
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[[button]]),
+            )
+        except Exception as error:
+            _log_delivery_failure(runtime, error)
 
     preview_command.__name__ = "dz_preview_command"
     return preview_command
