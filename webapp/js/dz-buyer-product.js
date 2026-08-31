@@ -2,14 +2,13 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.1.1';
+    const BUILD = '1.2.0';
     const DZ_TELEGRAM_BLUE = '#2aabee';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
         returns: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>'
     });
-    let installed = false;
 
     function syncAccent() {
         document.documentElement.style.setProperty('--dz-telegram-blue', DZ_TELEGRAM_BLUE);
@@ -41,11 +40,8 @@
         swapClass(seller?.querySelector('.product-seller-contact-copy, .dz-product-seller-copy'), 'product-seller-contact-copy', 'dz-product-seller-copy');
         swapClass(seller?.querySelector('.product-seller-contact-arrow, .dz-product-seller-arrow'), 'product-seller-contact-arrow', 'dz-product-seller-arrow');
 
-        const options = document.getElementById('productOptions');
-        swapClass(options, 'nv-product-options', 'dz-product-options');
-
-        const description = document.getElementById('productDescription');
-        swapClass(description, 'product-description-card', 'dz-product-description');
+        swapClass(document.getElementById('productOptions'), 'nv-product-options', 'dz-product-options');
+        swapClass(document.getElementById('productDescription'), 'product-description-card', 'dz-product-description');
         swapClass(document.getElementById('productDescriptionTitle'), 'product-description-title', 'dz-product-description-title');
         swapClass(document.getElementById('productDescriptionText'), 'product-description-text', 'dz-product-description-text');
         swapClass(document.getElementById('productDescriptionToggle'), 'product-description-toggle', 'dz-product-description-toggle');
@@ -69,12 +65,6 @@
     }
 
     function decorateSeller(product) {
-        const legacyShop = document.getElementById('productShopName');
-        if (legacyShop) {
-            legacyShop.style.display = 'none';
-            legacyShop.setAttribute('aria-hidden', 'true');
-        }
-
         const button = document.getElementById('productContactBtn');
         const name = shopName(product);
         if (!button || !name) return;
@@ -97,39 +87,20 @@
         rating.classList.toggle('dz-no-social-proof', !text || text.includes('нет отзывов') || text.includes('пока нет отзывов'));
     }
 
-    function decorateSizeButtons() {
-        document.querySelectorAll('#productSizes [data-variant-size]').forEach(button => {
-            button.querySelectorAll('.size-stock-sup').forEach(node => node.remove());
+    function decorateVariants() {
+        document.querySelectorAll('#productSizes .dz-product-size-option[data-variant-size]').forEach(button => {
             const size = String(button.dataset.variantSize || '').trim();
             if (size) button.setAttribute('aria-label', `Размер ${size}`);
         });
-    }
 
-    function decorateColorButtons() {
-        const container = document.getElementById('productColors');
-        if (!container) return;
-        const buttons = Array.from(container.querySelectorAll('[data-variant-color]'));
+        const colors = document.getElementById('productColors');
+        if (!colors) return;
+        const buttons = Array.from(colors.querySelectorAll('.dz-product-color-option[data-variant-color]'));
         buttons.forEach(button => {
             const color = String(button.dataset.variantColor || '').trim();
-            if (!color) return;
-
-            let swatch = button.querySelector('.dz-product-color-swatch');
-            let label = button.querySelector('.dz-product-color-label');
-            if (!swatch) {
-                swatch = button.querySelector('span');
-                if (!swatch) return;
-                swatch.classList.add('dz-product-color-swatch');
-            }
-            if (!label) {
-                label = document.createElement('span');
-                label.className = 'dz-product-color-label';
-                button.appendChild(label);
-            }
-            label.textContent = color;
-            button.classList.add('dz-product-color-option');
-            button.setAttribute('aria-label', color);
+            if (color) button.setAttribute('aria-label', color);
         });
-        container.classList.toggle('dz-has-many-colors', buttons.length > 4);
+        colors.classList.toggle('dz-has-many-colors', buttons.length > 4);
     }
 
     function ensureInfoIcon(button, iconName) {
@@ -171,16 +142,6 @@
         });
     }
 
-    function reorderCommercialContent() {
-        const info = document.querySelector('#productPage .dz-product-info, #productPage .product-detail-info');
-        const seller = document.getElementById('productContactBtn');
-        const options = document.getElementById('productOptions');
-        const description = document.getElementById('productDescription');
-        if (!info || !seller || !options || !description) return;
-        if (seller.nextElementSibling !== options) info.insertBefore(options, seller.nextElementSibling);
-        if (options.nextElementSibling !== description) info.insertBefore(description, options.nextElementSibling);
-    }
-
     function decorate(product) {
         const page = document.getElementById('productPage');
         if (!page) return;
@@ -188,49 +149,28 @@
         migrateLegacyClasses();
         decorateSeller(product || window._openProduct || null);
         decorateRating();
-        decorateSizeButtons();
-        decorateColorButtons();
+        decorateVariants();
         decorateInfoRows();
-        reorderCommercialContent();
         page.dataset.dzProductOwner = 'dz-buyer-product';
         delete page.dataset.dzTelegramProductPage;
     }
 
-    function install() {
-        if (installed) return true;
-        if (typeof window.openProductDetail !== 'function') return false;
-        installed = true;
-        const originalOpen = window.openProductDetail;
-        window.openProductDetail = function (product) {
-            const result = originalOpen.apply(this, arguments);
-            decorate(product);
-            window.dispatchEvent(new CustomEvent('dz:buyer-product-opened', {
-                detail: { product }
-            }));
-            return result;
-        };
+    window.addEventListener('dz:buyer-product-opened', event => {
+        decorate(event.detail?.product || window._openProduct || null);
+    });
 
-        // Direct-product bootstrap may finish before this adapter has wrapped the
-        // marketplace function. Canonicalize that already-open DOM exactly once.
-        if (window._openProduct) {
-            decorate(window._openProduct);
-        }
-
-        document.documentElement.dataset.dzBuyerProduct = BUILD;
-        return true;
-    }
-
-    function boot(attempt) {
-        if (install()) return;
-        if (attempt < 180) window.setTimeout(() => boot(attempt + 1), 75);
-        else console.warn('[dz/buyer-product] marketplace runtime was not ready');
+    function decorateAlreadyOpenProduct() {
+        const page = document.getElementById('productPage');
+        if (!window._openProduct || !page || page.style.display === 'none') return;
+        decorate(window._openProduct);
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => boot(0), { once: true });
+        document.addEventListener('DOMContentLoaded', () => window.queueMicrotask(decorateAlreadyOpenProduct), { once: true });
     } else {
-        boot(0);
+        window.queueMicrotask(decorateAlreadyOpenProduct);
     }
 
+    document.documentElement.dataset.dzBuyerProduct = BUILD;
     window.DZ_BUYER_PRODUCT = Object.freeze({ BUILD, decorate, syncAccent });
 })();
