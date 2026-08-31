@@ -96,6 +96,15 @@ def run_handler(message, runtime=None):
     return runtime
 
 
+def assert_safe_failure_log(runtime):
+    assert len(runtime.log_calls) == 1
+    event, metadata = runtime.log_calls[0]
+    assert event == "dz_preview.handler_failed"
+    assert metadata == {"level": "warning", "error_type": "RuntimeError"}
+    assert "secret-token" not in repr(runtime.log_calls)
+    assert VALID_SHARE_URL not in repr(runtime.log_calls)
+
+
 def test_preview_handler_returns_real_webapp_button_without_echoing_token():
     message = FakeMessage(f"/preview {VALID_SHARE_URL}")
     runtime = run_handler(message)
@@ -128,12 +137,7 @@ def test_preview_delivery_failure_is_contained_without_logging_share_token():
 
     assert message.deleted is True
     assert message.answers == []
-    assert len(runtime.log_calls) == 1
-    event, metadata = runtime.log_calls[0]
-    assert event == "dz_preview.delivery_failed"
-    assert metadata == {"level": "warning", "error_type": "RuntimeError"}
-    assert "secret-token" not in repr(runtime.log_calls)
-    assert VALID_SHARE_URL not in repr(runtime.log_calls)
+    assert_safe_failure_log(runtime)
 
 
 def test_preview_handler_denies_non_admin_without_button():
@@ -143,6 +147,20 @@ def test_preview_handler_denies_non_admin_without_button():
     assert message.deleted is False
     assert message.answers == [("Недоступно.", None)]
     assert runtime.button_calls == []
+
+
+def test_preview_unauthorized_delivery_failure_is_contained_without_logging_share_token():
+    message = FakeMessage(
+        f"/preview {VALID_SHARE_URL}",
+        actor_id=1,
+        answer_raises=True,
+    )
+    runtime = run_handler(message)
+
+    assert message.deleted is False
+    assert message.answers == []
+    assert runtime.button_calls == []
+    assert_safe_failure_log(runtime)
 
 
 def test_preview_handler_denies_non_private_chat_without_button():
