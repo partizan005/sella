@@ -22,6 +22,7 @@ init_observability(
 import bot as bot_runtime
 from legacy_brand_bridge import aiogram_brand_middleware
 from dz_payment_readiness import install as install_payment_readiness
+from dz_preview_bot import install as install_preview_gate
 
 
 def install_brand_middleware() -> None:
@@ -35,6 +36,7 @@ def install_brand_middleware() -> None:
 if __name__ == "__main__":
     install_brand_middleware()
     install_payment_readiness(bot_runtime)
+    install_preview_gate(bot_runtime)
     try:
         asyncio.run(bot_runtime.main())
     except Exception as error:
