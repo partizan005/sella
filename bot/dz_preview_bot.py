@@ -79,7 +79,18 @@ def install(runtime):
     if getattr(dispatcher, _INSTALL_MARKER, False):
         return None
 
+    observer = dispatcher.message
+    handlers = getattr(observer, "handlers", None)
+    if not isinstance(handlers, list):
+        raise RuntimeError("DZ Preview requires aiogram message handler ordering")
+
+    before_count = len(handlers)
     handler = create_preview_handler(runtime)
-    dispatcher.message.register(handler, Command("preview"))
+    observer.register(handler, Command("preview"))
+    if len(handlers) != before_count + 1:
+        raise RuntimeError("DZ Preview handler registration contract changed")
+
+    preview_handler = handlers.pop()
+    handlers.insert(0, preview_handler)
     setattr(dispatcher, _INSTALL_MARKER, True)
     return handler
