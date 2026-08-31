@@ -33,7 +33,7 @@ async function openProduct(page, colorScheme) {
   await expect(page.locator('#productPage')).toBeVisible();
 }
 
-test('marketplace source renders clean PDP variants without post-render repair', async () => {
+test('marketplace source owns clean DZ PDP variant DOM', async () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/marketplace-app.js'), 'utf8');
   const start = source.indexOf('function openProductDetail(product)');
   const end = source.indexOf('\nlet _currentReviewProduct', start);
@@ -42,9 +42,21 @@ test('marketplace source renders clean PDP variants without post-render repair',
   const renderSource = source.slice(start, end);
 
   expect(renderSource).not.toContain('size-stock-sup');
-  expect(renderSource).not.toContain("shopNameEl.style.display = 'block'");
+  expect(renderSource).not.toContain('productShopName');
+  expect(renderSource).not.toContain("button.className = `size-btn");
+  expect(renderSource).toContain("button.className = `dz-product-size-option${isOut ? ' sold-out' : ''}`");
   expect(renderSource).toContain("button.className = `dz-product-color-option${isOut ? ' sold-out' : ''}`");
   expect(renderSource).toContain("swatch.className = 'dz-product-color-swatch'");
+  expect(renderSource).toContain("new CustomEvent('dz:buyer-product-opened'");
+});
+
+test('canonical markup owns commercial PDP order', async () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../webapp/index.html'), 'utf8');
+  expect(source).not.toContain('id="productShopName"');
+  const optionsAt = source.indexOf('id="productOptions"');
+  const descriptionAt = source.indexOf('id="productDescription"');
+  expect(optionsAt).toBeGreaterThanOrEqual(0);
+  expect(descriptionAt).toBeGreaterThan(optionsAt);
 });
 
 for (const colorScheme of ['dark', 'light']) {
@@ -53,19 +65,10 @@ for (const colorScheme of ['dark', 'light']) {
 
     await expect(page.locator('#productPage')).toHaveAttribute('data-dz-product-owner', 'dz-buyer-product');
     await expect(page.locator('#productPage')).not.toHaveAttribute('data-dz-telegram-product-page', /.+/);
+    await expect(page.locator('#productOptions .size-btn')).toHaveCount(0);
 
-    const colorButtons = page.locator('#productColors [data-variant-color]');
-    await expect(colorButtons).toHaveCount(4);
-    await expect(page.locator('#productColors .dz-product-color-swatch')).toHaveCount(4);
-
-    const layout = await page.locator('#productColors').evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { flexWrap: style.flexWrap, overflowX: style.overflowX };
-    });
-    expect(layout.flexWrap).toBe('nowrap');
-    expect(['auto', 'scroll']).toContain(layout.overflowX);
-
-    const sizeButton = page.locator('#productSizes .size-btn').first();
+    const sizeButton = page.locator('#productSizes .dz-product-size-option').first();
+    await expect(sizeButton).toBeVisible();
     await expect(sizeButton.locator('.size-stock-sup')).toHaveCount(0);
     const sizeStyle = await sizeButton.evaluate((element) => {
       const style = getComputedStyle(element);
@@ -81,6 +84,17 @@ for (const colorScheme of ['dark', 'light']) {
     expect(sizeStyle.width).toBeLessThanOrEqual(96);
     expect(sizeStyle.text).toBe('M');
 
+    const colorButtons = page.locator('#productColors .dz-product-color-option');
+    await expect(colorButtons).toHaveCount(4);
+    await expect(page.locator('#productColors .dz-product-color-swatch')).toHaveCount(4);
+
+    const layout = await page.locator('#productColors').evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { flexWrap: style.flexWrap, overflowX: style.overflowX };
+    });
+    expect(layout.flexWrap).toBe('nowrap');
+    expect(['auto', 'scroll']).toContain(layout.overflowX);
+
     const swatchStyle = await colorButtons.first().evaluate((element) => {
       const style = getComputedStyle(element);
       return {
@@ -95,7 +109,7 @@ for (const colorScheme of ['dark', 'light']) {
     expect(swatchStyle.radius).toBe('999px');
     expect(swatchStyle.background).toBe('rgba(0, 0, 0, 0)');
 
-    await expect(page.locator('#productShopName')).toBeHidden();
+    await expect(page.locator('#productShopName')).toHaveCount(0);
     await expect(page.locator('#productContactBtn')).toContainText('Написать продавцу');
 
     const optionsBox = await page.locator('#productOptions').boundingBox();
