@@ -167,12 +167,22 @@ def test_install_registers_command_once():
     assert filters[0].commands == ("preview",)
 
 
-def test_marketplace_entrypoint_installs_preview_gate_before_main():
+def test_marketplace_bot_installs_preview_before_legacy_message_handlers():
+    source = Path("bot/bot.py").read_text(encoding="utf-8")
+
+    assert "dz_preview_bot import install as install_preview_gate" in source
+    install_call = "install_preview_gate(sys.modules[__name__])"
+    assert install_call in source
+
+    button_factory = source.index("def nevo_button(")
+    install_index = source.index(install_call)
+    first_message_handler = source.index("@dp.message(")
+    assert button_factory < install_index < first_message_handler
+
+
+def test_marketplace_entrypoint_has_no_preview_registration_layer():
     source = Path("bot/dz_bot_entrypoint.py").read_text(encoding="utf-8")
 
-    assert "from dz_preview_bot import install as install_preview_gate" in source
-    assert "install_preview_gate(bot_runtime)" in source
-    assert source.index("install_preview_gate(bot_runtime)") < source.index(
-        "asyncio.run(bot_runtime.main())"
-    )
+    assert "install_preview_gate" not in source
+    assert "dz_preview_bot" not in source
     assert "WEBAPP_BASE_URL" not in source
