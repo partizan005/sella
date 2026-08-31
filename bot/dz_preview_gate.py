@@ -55,8 +55,12 @@ def _split_https_preview_url(raw: str) -> urllib.parse.SplitResult:
 
 
 def validate_preview_share_url(raw_url: str) -> str:
-    raw = str(raw_url or "").strip()
-    if not raw or len(raw) > MAX_PREVIEW_URL_LENGTH or _CONTROL_CHARS.search(raw):
+    source = str(raw_url or "")
+    if len(source) > MAX_PREVIEW_URL_LENGTH or _CONTROL_CHARS.search(source):
+        raise PreviewGateError("Invalid preview URL")
+
+    raw = source.strip()
+    if not raw:
         raise PreviewGateError("Invalid preview URL")
 
     parsed = _split_https_preview_url(raw)
@@ -72,8 +76,12 @@ def validate_preview_share_url(raw_url: str) -> str:
 
 
 def is_allowed_dz_preview_origin(origin: str) -> bool:
-    raw = str(origin or "").strip()
-    if not raw or len(raw) > MAX_PREVIEW_URL_LENGTH or _CONTROL_CHARS.search(raw):
+    source = str(origin or "")
+    if len(source) > MAX_PREVIEW_URL_LENGTH or _CONTROL_CHARS.search(source):
+        return False
+
+    raw = source.strip()
+    if not raw:
         return False
 
     try:
