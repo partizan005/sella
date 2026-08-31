@@ -45,9 +45,13 @@ class FakeMessage:
 class FakeMessageObserver:
     def __init__(self):
         self.registrations = []
+        self.handlers = []
 
     def register(self, handler, *filters):
+        registration = SimpleNamespace(callback=handler, filters=filters)
         self.registrations.append((handler, filters))
+        self.handlers.append(registration)
+        return handler
 
 
 class FakeDispatcher:
@@ -154,35 +158,30 @@ def test_preview_handler_reports_usage_for_missing_url():
     assert runtime.button_calls == []
 
 
-def test_install_registers_command_once():
+def test_install_registers_command_once_and_promotes_it_ahead_of_legacy_handlers():
     runtime = make_runtime()
+    legacy = SimpleNamespace(callback=lambda _message: None, filters=())
+    runtime.dp.message.handlers.append(legacy)
 
-    install(runtime)
+    handler = install(runtime)
     install(runtime)
 
     assert len(runtime.dp.message.registrations) == 1
-    handler, filters = runtime.dp.message.registrations[0]
+    registered_handler, filters = runtime.dp.message.registrations[0]
+    assert registered_handler is handler
     assert callable(handler)
     assert len(filters) == 1
     assert filters[0].commands == ("preview",)
+    assert runtime.dp.message.handlers[0].callback is handler
+    assert runtime.dp.message.handlers[1] is legacy
 
 
-def test_marketplace_bot_installs_preview_before_legacy_message_handlers():
-    source = Path("bot/bot.py").read_text(encoding="utf-8")
-
-    assert "dz_preview_bot import install as install_preview_gate" in source
-    install_call = "install_preview_gate(sys.modules[__name__])"
-    assert install_call in source
-
-    button_factory = source.index("def nevo_button(")
-    install_index = source.index(install_call)
-    first_message_handler = source.index("@dp.message(")
-    assert button_factory < install_index < first_message_handler
-
-
-def test_marketplace_entrypoint_has_no_preview_registration_layer():
+def test_marketplace_entrypoint_installs_preview_gate_before_polling():
     source = Path("bot/dz_bot_entrypoint.py").read_text(encoding="utf-8")
 
-    assert "install_preview_gate" not in source
-    assert "dz_preview_bot" not in source
+    assert "from dz_preview_bot import install as install_preview_gate" in source
+    assert "install_preview_gate(bot_runtime)" in source
+    assert source.index("install_preview_gate(bot_runtime)") < source.index(
+        "asyncio.run(bot_runtime.main())"
+    )
     assert "WEBAPP_BASE_URL" not in source
