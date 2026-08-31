@@ -24,12 +24,14 @@ class FakeMessage:
         chat_type="private",
         forward_origin=None,
         delete_raises=False,
+        answer_raises=False,
     ):
         self.text = text
         self.from_user = SimpleNamespace(id=actor_id) if actor_id is not None else None
         self.chat = SimpleNamespace(id=chat_id, type=chat_type)
         self.forward_origin = forward_origin
         self.delete_raises = delete_raises
+        self.answer_raises = answer_raises
         self.deleted = False
         self.answers = []
 
@@ -39,6 +41,8 @@ class FakeMessage:
         self.deleted = True
 
     async def answer(self, text, reply_markup=None):
+        if self.answer_raises:
+            raise RuntimeError("telegram delivery failed secret-token")
         self.answers.append((text, reply_markup))
 
 
@@ -64,6 +68,7 @@ def make_runtime():
     runtime.ADMIN_CHAT_ID = ADMIN_CHAT_ID
     runtime.dp = FakeDispatcher()
     runtime.button_calls = []
+    runtime.log_calls = []
 
     def button_factory(*, text, emoji_key=None, style=None, **kwargs):
         runtime.button_calls.append(
@@ -76,7 +81,11 @@ def make_runtime():
         )
         return InlineKeyboardButton(text=text, **kwargs)
 
+    def log_event(event, **kwargs):
+        runtime.log_calls.append((event, kwargs))
+
     runtime.nevo_button = button_factory
+    runtime.log_event = log_event
     return runtime
 
 
@@ -100,15 +109,31 @@ def test_preview_handler_returns_real_webapp_button_without_echoing_token():
     assert markup.inline_keyboard[0][0].web_app.url == VALID_SHARE_URL
     assert runtime.button_calls[0]["emoji_key"] == "open"
     assert runtime.button_calls[0]["style"] == "primary"
+    assert runtime.log_calls == []
 
 
 def test_preview_handler_delete_failure_does_not_break_valid_preview():
     message = FakeMessage(f"/preview {VALID_SHARE_URL}", delete_raises=True)
-    run_handler(message)
+    runtime = run_handler(message)
 
     assert message.deleted is False
     assert message.answers[0][0] == "DZ Preview готов."
     assert message.answers[0][1].inline_keyboard[0][0].web_app.url == VALID_SHARE_URL
+    assert runtime.log_calls == []
+
+
+def test_preview_delivery_failure_is_contained_without_logging_share_token():
+    message = FakeMessage(f"/preview {VALID_SHARE_URL}", answer_raises=True)
+    runtime = run_handler(message)
+
+    assert message.deleted is True
+    assert message.answers == []
+    assert len(runtime.log_calls) == 1
+    event, metadata = runtime.log_calls[0]
+    assert event == "dz_preview.delivery_failed"
+    assert metadata == {"level": "warning", "error_type": "RuntimeError"}
+    assert "secret-token" not in repr(runtime.log_calls)
+    assert VALID_SHARE_URL not in repr(runtime.log_calls)
 
 
 def test_preview_handler_denies_non_admin_without_button():
