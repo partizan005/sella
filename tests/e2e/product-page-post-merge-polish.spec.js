@@ -12,6 +12,18 @@ const CONTACTABLE_PRODUCT = Object.freeze({
   seller_telegram_id: '900000099',
 });
 
+const PRODUCT_WITHOUT_SELLER = Object.freeze({
+  ...BUYER_PRODUCT,
+  id: 'e2e-product-without-seller',
+  seller_id: null,
+  seller_username: null,
+  seller_telegram_id: null,
+  seller_name: '',
+  shop_name: '',
+  shop_slug: '',
+  sellers: null,
+});
+
 async function openProduct(page, colorScheme = 'light') {
   await prepareDzPage(page, {
     colorScheme,
@@ -49,6 +61,16 @@ test('seller storefront and message actions are explicit and independent', async
   await storeButton.click();
   await expect.poll(() => page.evaluate(() => window._shopSlug || '')).toBe('dz-test-shop');
   await expect(page.locator('#homePage')).toBeVisible();
+});
+
+test('seller presentation never leaks the previous shop into a sellerless product', async ({ page }) => {
+  await openProduct(page);
+  await expect(page.locator('#productSellerStoreBtn')).toContainText('DZ Test Shop');
+
+  await page.evaluate((product) => window.openProductDetail(product), PRODUCT_WITHOUT_SELLER);
+
+  await expect(page.locator('#productSellerActions')).toBeHidden();
+  await expect(page.locator('#productSellerStoreBtn')).not.toContainText('DZ Test Shop');
 });
 
 test('marketplace remains the buyer shop navigation behavior authority', () => {
