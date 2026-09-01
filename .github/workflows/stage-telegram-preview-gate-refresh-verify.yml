@@ -33,7 +33,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install test dependencies
-        run: python -m pip install -r requirements-dev.txt
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install schemathesis==4.25.0
 
       - name: Targeted Preview Gate suite
         run: |
@@ -62,7 +64,7 @@ jobs:
           BRANCH_RC=$?
           set -e
           echo "BRANCH_RC=$BRANCH_RC"
-          tail -n 40 /tmp/branch.log || true
+          tail -n 80 /tmp/branch.log || true
 
           git fetch origin main --depth=1
           MAIN_SHA="$(git rev-parse origin/main)"
@@ -75,7 +77,7 @@ jobs:
           MAIN_RC=$?
           set -e
           echo "MAIN_RC=$MAIN_RC"
-          tail -n 40 /tmp/main.log || true
+          tail -n 80 /tmp/main.log || true
 
           python - <<'PY'
           import xml.etree.ElementTree as ET
