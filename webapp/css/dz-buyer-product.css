@@ -1,5 +1,5 @@
 /* DZ Buyer Product — canonical visual owner for #productPage. */
-:root { --dz-telegram-blue: #2aabee; }
+:root { --dz-telegram-blue: var(--nevo-system-blue, #007aff); }
 
 body.nevo-native-app #productPage {
     --dz-pdp-bg:#f2f2f7;
@@ -203,8 +203,8 @@ body.nevo-native-app #productPage .dz-product-options .sizes {
     width:100%;
     display:flex;
     flex-wrap:nowrap;
-    gap:9px;
-    margin:9px 0 15px;
+    gap:8px;
+    margin:8px 0 12px;
     padding:0 1px 2px;
     overflow-x:auto;
     overscroll-behavior-x:contain;
@@ -214,23 +214,25 @@ body.nevo-native-app #productPage .dz-product-options .sizes {
 body.nevo-native-app #productPage .dz-product-options .sizes::-webkit-scrollbar { display:none; }
 body.nevo-native-app #productPage #productSizes .dz-product-size-option {
     width:auto;
-    min-width:58px;
+    min-width:54px;
     max-width:96px;
-    min-height:44px;
+    height:38px;
+    min-height:38px;
     flex:0 0 auto;
-    padding:0 17px;
+    padding:0 15px;
     border:0;
     border-radius:999px;
     color:var(--dz-pdp-text);
-    background:var(--dz-pdp-soft);
+    background:var(--dz-pdp-surface);
     font-size:14px;
     font-weight:600;
     line-height:1;
-    box-shadow:none;
+    box-shadow:var(--dz-pdp-shadow);
 }
 body.nevo-native-app #productPage #productSizes .dz-product-size-option.active {
     color:#fff;
     background:var(--dz-telegram-blue);
+    box-shadow:none;
 }
 body.nevo-native-app #productPage #productSizes .dz-product-size-option.sold-out {
     opacity:.38;
@@ -239,10 +241,10 @@ body.nevo-native-app #productPage #productSizes .dz-product-size-option.sold-out
 
 body.nevo-native-app #productPage #productColors {
     flex-wrap:nowrap;
-    gap:14px;
+    gap:10px;
     overflow-x:auto;
     overflow-y:hidden;
-    padding:6px 6px 8px;
+    padding:4px 4px 6px;
     scrollbar-width:none;
     -webkit-overflow-scrolling:touch;
 }
@@ -251,12 +253,12 @@ body.nevo-native-app #productPage #productColors .dz-product-color-option {
     position:relative;
     display:grid;
     place-items:center;
-    width:46px;
-    height:46px;
-    min-width:46px;
-    min-height:46px;
-    flex:0 0 46px;
-    padding:4px;
+    width:40px;
+    height:40px;
+    min-width:40px;
+    min-height:40px;
+    flex:0 0 40px;
+    padding:3px;
     border:0;
     border-radius:999px;
     color:transparent;
@@ -265,7 +267,7 @@ body.nevo-native-app #productPage #productColors .dz-product-color-option {
 }
 body.nevo-native-app #productPage #productColors .dz-product-color-option.active {
     background:transparent;
-    box-shadow:0 0 0 3px var(--dz-pdp-bg),0 0 0 6px var(--dz-telegram-blue);
+    box-shadow:0 0 0 2px var(--dz-pdp-bg),0 0 0 5px var(--dz-telegram-blue);
 }
 body.nevo-native-app #productPage #productColors .dz-product-color-option.sold-out { opacity:.34; }
 body.nevo-native-app #productPage .dz-product-color-swatch {
@@ -439,8 +441,8 @@ body.nevo-native-app #productActionBar .product-action-btn-cart {
 }
 body.nevo-native-app #productActionBar .product-action-btn-buy {
     color:#fff;
-    background:var(--dz-telegram-blue,#2aabee);
-    box-shadow:0 8px 20px color-mix(in srgb,var(--dz-telegram-blue,#2aabee) 24%,transparent);
+    background:var(--dz-telegram-blue,var(--nevo-system-blue,#007aff));
+    box-shadow:0 8px 20px color-mix(in srgb,var(--dz-telegram-blue,var(--nevo-system-blue,#007aff)) 24%,transparent);
 }
 body.nevo-native-app #productActionBar .product-action-favorite.active {
     color:var(--nv-favorite,#ff3b5c);
@@ -449,7 +451,7 @@ body.nevo-native-app #productActionBar .product-action-favorite.active {
 
 @media (max-width:360px) {
     body.nevo-native-app #productPage .dz-product-info { padding-inline:14px; }
-    body.nevo-native-app #productPage #productSizes .dz-product-size-option { min-width:56px; }
+    body.nevo-native-app #productPage #productSizes .dz-product-size-option { min-width:52px; }
     body.nevo-native-app #productActionBar .product-action-bar-three {
         grid-template-columns:50px minmax(0,1fr) minmax(0,1.08fr);
         gap:7px;
