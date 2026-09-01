@@ -2,8 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.2.0';
-    const DZ_TELEGRAM_BLUE = '#2aabee';
+    const BUILD = '1.3.0';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
@@ -11,7 +10,9 @@
     });
 
     function syncAccent() {
-        document.documentElement.style.setProperty('--dz-telegram-blue', DZ_TELEGRAM_BLUE);
+        const root = document.documentElement;
+        root.style.removeProperty('--dz-telegram-blue');
+        root.style.setProperty('--dz-pdp-primary', 'var(--nevo-system-blue, #007aff)');
     }
 
     function swapClass(node, legacyName, dzName) {
@@ -103,6 +104,57 @@
         colors.classList.toggle('dz-has-many-colors', buttons.length > 4);
     }
 
+    function currentMediaIndex(frame) {
+        const dots = Array.from(frame.querySelectorAll('.photo-dot'));
+        const active = dots.findIndex(dot => dot.classList.contains('active'));
+        return active >= 0 ? active : 0;
+    }
+
+    function syncHeroAspect(frame = document.getElementById('productImg')) {
+        if (!frame) return;
+        const slides = Array.from(frame.querySelectorAll('.photo-slide'));
+        if (!slides.length) {
+            frame.style.removeProperty('aspect-ratio');
+            return;
+        }
+        const index = Math.min(currentMediaIndex(frame), slides.length - 1);
+        const media = slides[index]?.querySelector('img, video');
+        if (!media) return;
+
+        const apply = () => {
+            const width = Number(media.naturalWidth || media.videoWidth || 0);
+            const height = Number(media.naturalHeight || media.videoHeight || 0);
+            if (width <= 0 || height <= 0) return;
+            frame.style.aspectRatio = `${width} / ${height}`;
+            frame.dataset.dzHeroMediaIndex = String(index);
+        };
+
+        const ready = media.tagName === 'IMG'
+            ? Boolean(media.complete && media.naturalWidth > 0)
+            : Number(media.readyState || 0) >= 1;
+        if (ready) {
+            apply();
+            return;
+        }
+        media.addEventListener(media.tagName === 'IMG' ? 'load' : 'loadedmetadata', apply, { once: true });
+    }
+
+    function bindHeroMedia() {
+        const frame = document.getElementById('productImg');
+        if (!frame || frame.dataset.dzHeroMediaBound === 'true') return;
+        frame.dataset.dzHeroMediaBound = 'true';
+        frame.addEventListener('click', event => {
+            if (!event.target.closest('.photo-dot')) return;
+            window.queueMicrotask(() => syncHeroAspect(frame));
+        });
+        frame.querySelector('.photo-slider')?.addEventListener('transitionend', () => syncHeroAspect(frame));
+        frame.querySelectorAll('img, video').forEach(media => {
+            const eventName = media.tagName === 'IMG' ? 'load' : 'loadedmetadata';
+            media.addEventListener(eventName, () => syncHeroAspect(frame), { once: true });
+        });
+        syncHeroAspect(frame);
+    }
+
     function ensureInfoIcon(button, iconName) {
         let icon = button.querySelector('.dz-product-info-icon');
         if (icon) return icon;
@@ -150,6 +202,7 @@
         decorateSeller(product || window._openProduct || null);
         decorateRating();
         decorateVariants();
+        bindHeroMedia();
         decorateInfoRows();
         page.dataset.dzProductOwner = 'dz-buyer-product';
         delete page.dataset.dzTelegramProductPage;
@@ -172,5 +225,5 @@
     }
 
     document.documentElement.dataset.dzBuyerProduct = BUILD;
-    window.DZ_BUYER_PRODUCT = Object.freeze({ BUILD, decorate, syncAccent });
+    window.DZ_BUYER_PRODUCT = Object.freeze({ BUILD, decorate, syncAccent, syncHeroAspect });
 })();
