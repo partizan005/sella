@@ -174,7 +174,9 @@ for (const colorScheme of ['dark', 'light']) {
     expect(swatchStyle.background).toBe('rgba(0, 0, 0, 0)');
 
     await expect(page.locator('#productShopName')).toHaveCount(0);
-    await expect(page.locator('#productContactBtn')).toContainText('Написать продавцу');
+    await expect(page.locator('#productSellerStoreBtn')).toBeVisible();
+    await expect(page.locator('#productSellerStoreBtn')).toContainText('Магазин на DZ');
+    await expect(page.locator('#productContactBtn')).toHaveText('Написать');
 
     const optionsBox = await page.locator('#productOptions').boundingBox();
     const descriptionBox = await page.locator('#productDescription').boundingBox();
