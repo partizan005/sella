@@ -63,6 +63,23 @@ test('seller storefront and message actions are explicit and independent', async
   await expect(page.locator('#homePage')).toBeVisible();
 });
 
+test('seller message action stays a compact centered pill beside the storefront', async ({ page }) => {
+  await openProduct(page);
+
+  const storeButton = page.locator('#productSellerStoreBtn');
+  const messageButton = page.locator('#productContactBtn');
+  const storeBox = await storeButton.boundingBox();
+  const messageBox = await messageButton.boundingBox();
+
+  expect(storeBox).not.toBeNull();
+  expect(messageBox).not.toBeNull();
+  expect(storeBox.height).toBeGreaterThanOrEqual(62);
+  expect(messageBox.height).toBeGreaterThanOrEqual(40);
+  expect(messageBox.height).toBeLessThan(storeBox.height);
+  await expect(messageButton).toHaveCSS('align-self', 'center');
+  await expect(messageButton).toHaveCSS('border-radius', '999px');
+});
+
 test('seller presentation never leaks the previous shop into a sellerless product', async ({ page }) => {
   await openProduct(page);
   await expect(page.locator('#productSellerStoreBtn')).toContainText('DZ Test Shop');
