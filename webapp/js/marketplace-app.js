@@ -4467,7 +4467,7 @@ function getSelectedProductOptions(product) {
             title.classList.add('select-required');
             title.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        const hasAvailableSize = Array.from(sizesEl.querySelectorAll('.size-btn'))
+        const hasAvailableSize = Array.from(sizesEl.querySelectorAll('[data-variant-size]'))
             .some(button => !button.disabled);
         showToast(hasAvailableSize ? 'Выберите размер' : 'Нет доступных размеров');
         return null;
@@ -4739,21 +4739,14 @@ function openProductDetail(product) {
                     return;
                 const stockForSize = variantOptionStock(product, size, undefined);
                 const isOut = stockForSize <= 0;
-                const isLow = stockForSize > 0 && stockForSize <= 2;
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+                button.className = `dz-product-size-option${isOut ? ' sold-out' : ''}`;
                 button.dataset.variantSize = size;
                 button.disabled = isOut;
                 button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
                 button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForSize}`;
                 button.append(document.createTextNode(size));
-                if (isLow) {
-                    const sup = document.createElement('sup');
-                    sup.className = 'size-stock-sup';
-                    sup.textContent = String(stockForSize);
-                    button.appendChild(sup);
-                }
                 if (!isOut)
                     button.addEventListener('click', () => selectSize(button, size));
                 sizesEl.appendChild(button);
@@ -4781,24 +4774,19 @@ function openProductDetail(product) {
                 const isOut = stockForColor <= 0;
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = `size-btn${isOut ? ' sold-out' : ''}`;
+                button.className = `dz-product-color-option${isOut ? ' sold-out' : ''}`;
                 button.dataset.variantColor = color;
                 button.disabled = isOut;
                 button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
                 button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForColor}`;
-                button.style.display = 'inline-flex';
-                button.style.alignItems = 'center';
-                button.style.gap = '6px';
+                button.style.setProperty('--dz-product-color', COLOR_HEX[color] || '#bbb');
                 const swatch = document.createElement('span');
-                swatch.style.width = '14px';
-                swatch.style.height = '14px';
-                swatch.style.borderRadius = '50%';
-                swatch.style.background = COLOR_HEX[color] || '#bbb';
-                swatch.style.border = '1.5px solid #fff';
-                swatch.style.boxShadow = '0 0 0 1px rgba(0,0,0,0.12)';
-                swatch.style.flexShrink = '0';
-                button.appendChild(swatch);
-                button.append(document.createTextNode(color));
+                swatch.className = 'dz-product-color-swatch';
+                swatch.setAttribute('aria-hidden', 'true');
+                const label = document.createElement('span');
+                label.className = 'dz-product-color-label';
+                label.textContent = color;
+                button.append(swatch, label);
                 if (!isOut)
                     button.addEventListener('click', () => selectColor(button, color));
                 colorsEl.appendChild(button);
@@ -4917,29 +4905,6 @@ function openProductDetail(product) {
         returnText.textContent = 'Условия обмена и возврата уточняйте у продавца перед оформлением заказа.';
     }
     activateProductInfoTab(hasProductDetails ? 'details' : 'delivery');
-    const shopNameEl = document.getElementById('productShopName');
-    if (shopNameEl) {
-        shopNameEl.style.display = 'none';
-        shopNameEl.onclick = null;
-        const publicSeller = product.sellers || null;
-        if (publicSeller === null || publicSeller === void 0 ? void 0 : publicSeller.shop_name) {
-            shopNameEl.innerText = `Магазин: ${publicSeller.shop_name}`;
-            shopNameEl.style.display = 'block';
-            shopNameEl.onclick = () => {
-                if (publicSeller.slug) {
-                    window._shopSlug = publicSeller.slug;
-                    const heroSlider = document.getElementById('heroSlider');
-                    if (heroSlider)
-                        heroSlider.style.display = 'none';
-                    loadCatalog().then(() => {
-                        currentProduct = null;
-                        currentCategory = null;
-                        updatePage('homePage');
-                    });
-                }
-            };
-        }
-    }
     const addBtn = document.getElementById('productAddBtn');
     const buyNowBtn = document.getElementById('productBuyNowBtn');
     const stockForButtons = totalStock(product);
@@ -5075,6 +5040,9 @@ function openProductDetail(product) {
             productPage.scrollTop = 0;
     });
     // Загружаем отзывы по названию товара
+    window.dispatchEvent(new CustomEvent('dz:buyer-product-opened', {
+        detail: { product }
+    }));
     loadProductReviews(product.id);
 }
 let _currentReviewProduct = null;
@@ -5481,7 +5449,7 @@ function refreshProductVariantButtons() {
 function selectSize(btn, size) {
     if (btn.disabled)
         return;
-    document.querySelectorAll('#productSizes .size-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#productSizes [data-variant-size]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     selectedSize = size;
     const t = document.getElementById('sizesTitle');
@@ -5492,7 +5460,7 @@ function selectSize(btn, size) {
 function selectColor(btn, color) {
     if (btn.disabled)
         return;
-    document.querySelectorAll('#productColors .size-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#productColors [data-variant-color]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     selectedColor = color;
     const t = document.getElementById('colorsTitle');
@@ -6370,7 +6338,7 @@ function openCartProduct(index) {
     openProductDetail(product);
     if (cartItem.size) {
         requestAnimationFrame(() => {
-            const sizeBtns = document.querySelectorAll('#productSizes .size-btn');
+            const sizeBtns = document.querySelectorAll('#productSizes [data-variant-size]');
             sizeBtns.forEach(btn => {
                 if (btn.textContent.trim() === cartItem.size) {
                     btn.click();
@@ -6380,7 +6348,7 @@ function openCartProduct(index) {
     }
     if (cartItem.color) {
         requestAnimationFrame(() => {
-            const colorBtns = document.querySelectorAll('#productColors .size-btn');
+            const colorBtns = document.querySelectorAll('#productColors [data-variant-color]');
             colorBtns.forEach(btn => {
                 if (btn.textContent.trim() === cartItem.color) {
                     btn.click();

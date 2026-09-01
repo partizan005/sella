@@ -1089,8 +1089,8 @@
 
         <!-- СТРАНИЦА ТОВАРА -->
         <div class="product-detail nv-product-page" id="productPage" hidden aria-hidden="true" style="display:none;">
-            <section class="nv-product-media" aria-label="Фото и видео товара">
-                <div class="product-detail-img" id="productImg"></div>
+            <section class="dz-product-media" aria-label="Фото и видео товара">
+                <div class="dz-product-media-frame" id="productImg"></div>
                 <div class="product-media-actions">
                     <button id="productShareBtn" type="button" onclick="shareProduct()" aria-label="Поделиться товаром">
                         <svg class="nv-ios-share-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -1102,32 +1102,25 @@
                 </div>
             </section>
 
-            <div class="product-detail-info">
-                <section class="nv-product-summary" aria-label="Основная информация о товаре">
-                    <div class="product-detail-brand" id="productBrand" style="display:none;"></div>
-                    <div class="product-detail-name" id="productName"></div>
-                    <div class="product-detail-shop" id="productShopName">Магазин: </div>
-                    <div class="product-detail-price" id="productPrice"></div>
+            <div class="dz-product-info">
+                <section class="dz-product-summary" aria-label="Основная информация о товаре">
+                    <div class="dz-product-brand" id="productBrand" style="display:none;"></div>
+                    <div class="dz-product-name" id="productName"></div>
+                    <div class="dz-product-price" id="productPrice"></div>
                     <div id="productStarsRow" class="nv-product-rating" style="display:none;"></div>
                     <div id="productStock" class="product-stock" style="display:none;"></div>
                 </section>
 
-                <button class="product-seller-contact" id="productContactBtn" type="button" style="display:none;">
-                    <span class="product-seller-contact-icon nv-semantic-icon nv-semantic-blue"><i data-lucide="message-circle"></i></span>
-                    <span class="product-seller-contact-copy">
+                <button class="dz-product-seller" id="productContactBtn" type="button" style="display:none;">
+                    <span class="dz-product-seller-icon nv-semantic-icon nv-semantic-blue"><i data-lucide="message-circle"></i></span>
+                    <span class="dz-product-seller-copy">
                         <strong>Написать продавцу</strong>
                         <small>Наличие, доставка и детали товара</small>
                     </span>
-                    <i class="product-seller-contact-arrow" data-lucide="chevron-right" aria-hidden="true"></i>
+                    <i class="dz-product-seller-arrow" data-lucide="chevron-right" aria-hidden="true"></i>
                 </button>
 
-                <section class="product-description-card" id="productDescription" style="display:none;" aria-labelledby="productDescriptionTitle">
-                    <div class="product-description-title" id="productDescriptionTitle">Описание</div>
-                    <div class="product-description-text" id="productDescriptionText"></div>
-                    <button class="product-description-toggle" id="productDescriptionToggle" type="button" onclick="toggleProductDescription()" style="display:none;">Показать полностью</button>
-                </section>
-
-                <section class="nv-product-options" id="productOptions" aria-label="Выбор варианта товара">
+                <section class="dz-product-options" id="productOptions" aria-label="Выбор варианта товара">
                     <div class="sizes-title-row" id="sizesTitleRow">
                         <div class="sizes-title" id="sizesTitle">Размер</div>
                         <button class="size-guide-link" type="button" id="sizeGuideLink" onclick="openSizeGuide()" style="display:none;">
@@ -1140,20 +1133,26 @@
                     <div class="sizes" id="productColors"></div>
                 </section>
 
-                <section class="product-info-tabs" id="productInfoTabs" aria-label="Информация о товаре">
-                    <div class="product-info-tablist" role="tablist" aria-label="Детали, доставка и возврат">
-                        <button class="product-info-tab is-active" id="productInfoTabDetails" type="button" role="tab" aria-selected="true" aria-controls="productInfoPanelDetails" data-product-info-tab="details" onclick="activateProductInfoTab('details')">Детали</button>
-                        <button class="product-info-tab" id="productInfoTabDelivery" type="button" role="tab" aria-selected="false" aria-controls="productInfoPanelDelivery" data-product-info-tab="delivery" onclick="activateProductInfoTab('delivery')">Доставка</button>
-                        <button class="product-info-tab" id="productInfoTabReturns" type="button" role="tab" aria-selected="false" aria-controls="productInfoPanelReturns" data-product-info-tab="returns" onclick="activateProductInfoTab('returns')">Возврат</button>
+                <section class="dz-product-description" id="productDescription" style="display:none;" aria-labelledby="productDescriptionTitle">
+                    <div class="dz-product-description-title" id="productDescriptionTitle">Описание</div>
+                    <div class="dz-product-description-text" id="productDescriptionText"></div>
+                    <button class="dz-product-description-toggle" id="productDescriptionToggle" type="button" onclick="toggleProductDescription()" style="display:none;">Показать полностью</button>
+                </section>
+
+                <section class="dz-product-info-group" id="productInfoTabs" aria-label="Информация о товаре">
+                    <div class="dz-product-info-list" role="tablist" aria-label="Детали, доставка и возврат">
+                        <button class="dz-product-info-row is-active" id="productInfoTabDetails" type="button" role="tab" aria-selected="true" aria-controls="productInfoPanelDetails" data-product-info-tab="details" onclick="activateProductInfoTab('details')">Детали</button>
+                        <button class="dz-product-info-row" id="productInfoTabDelivery" type="button" role="tab" aria-selected="false" aria-controls="productInfoPanelDelivery" data-product-info-tab="delivery" onclick="activateProductInfoTab('delivery')">Доставка</button>
+                        <button class="dz-product-info-row" id="productInfoTabReturns" type="button" role="tab" aria-selected="false" aria-controls="productInfoPanelReturns" data-product-info-tab="returns" onclick="activateProductInfoTab('returns')">Возврат</button>
                     </div>
-                    <div class="product-info-panel is-active" id="productInfoPanelDetails" role="tabpanel" aria-labelledby="productInfoTabDetails" data-product-info-panel="details">
+                    <div class="dz-product-info-panel is-active" id="productInfoPanelDetails" role="tabpanel" aria-labelledby="productInfoTabDetails" data-product-info-panel="details">
                         <div id="productSpecsRows"></div>
                         <div class="product-info-empty" id="productSpecsEmpty">Характеристики пока не указаны продавцом.</div>
                     </div>
-                    <div class="product-info-panel" id="productInfoPanelDelivery" role="tabpanel" aria-labelledby="productInfoTabDelivery" data-product-info-panel="delivery" hidden>
+                    <div class="dz-product-info-panel" id="productInfoPanelDelivery" role="tabpanel" aria-labelledby="productInfoTabDelivery" data-product-info-panel="delivery" hidden>
                         <div id="productDeliveryBody"></div>
                     </div>
-                    <div class="product-info-panel" id="productInfoPanelReturns" role="tabpanel" aria-labelledby="productInfoTabReturns" data-product-info-panel="returns" hidden>
+                    <div class="dz-product-info-panel" id="productInfoPanelReturns" role="tabpanel" aria-labelledby="productInfoTabReturns" data-product-info-panel="returns" hidden>
                         <div class="product-return-text" id="productReturnText">Условия обмена и возврата уточняйте у продавца перед оформлением заказа.</div>
                     </div>
                 </section>
@@ -1589,10 +1588,10 @@
 <script src="./js/api-client.js?v=16.2I.1"></script>
 <script src="./js/telegram-auth.js?v=3C.34.0"></script>
 <script src="./js/runtime-stability.js?v=3C.34.0"></script>
-<script src="./js/frontend-composition.js?v=17.6.0"></script>
+<script src="./js/frontend-composition.js?v=17.7.2"></script>
 <script src="./js/nevo-icons.js?v=3C.34.0"></script>
 <script src="./js/storage-migrations.js?v=3C.34.0"></script>
-<script src="./js/marketplace-app.js?v=3C.34.0-ui15.9G2.1"></script>
+<script src="./js/marketplace-app.js?v=3C.34.0-pdp-owner-1.2.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
