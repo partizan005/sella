@@ -55,9 +55,9 @@ test('marketplace remains the buyer shop navigation behavior authority', () => {
   const marketplaceSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/marketplace-app.js'), 'utf8');
   const presenterSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-buyer-product.js'), 'utf8');
 
-  expect(marketplaceSource).toContain('function openBuyerProductShop(');
-  expect(marketplaceSource).toContain('window.DZ_BUYER_PRODUCT_ACTIONS');
-  expect(presenterSource).toContain('window.DZ_BUYER_PRODUCT_ACTIONS');
+  expect(marketplaceSource).toContain('function openSellerLink(type)');
+  expect(marketplaceSource).toContain("type === 'shop'");
+  expect(presenterSource).toContain("window.openSellerLink('shop')");
   expect(presenterSource).not.toContain('window._shopSlug =');
   expect(presenterSource).not.toContain('loadCatalog(');
 });
