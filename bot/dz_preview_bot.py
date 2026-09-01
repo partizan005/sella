@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from aiogram.filters import Command
-from aiogram.types import InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 try:
     from .dz_preview_gate import (
@@ -73,10 +73,8 @@ def create_preview_handler(runtime):
         except Exception:
             pass
 
-        button = runtime.nevo_button(
+        button = InlineKeyboardButton(
             text="DZ Preview",
-            emoji_key="open",
-            style="primary",
             web_app=WebAppInfo(url=preview_url),
         )
         await message.answer(
