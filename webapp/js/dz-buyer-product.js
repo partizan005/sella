@@ -11,8 +11,8 @@
 
     function syncAccent() {
         const root = document.documentElement;
-        root.style.removeProperty('--dz-telegram-blue');
-        root.style.setProperty('--dz-pdp-primary', 'var(--nevo-system-blue, #007aff)');
+        root.style.removeProperty('--dz-pdp-primary');
+        root.style.setProperty('--dz-telegram-blue', 'var(--nevo-system-blue, #007aff)');
     }
 
     function swapClass(node, legacyName, dzName) {
