@@ -2,8 +2,6 @@ import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 
-from aiogram.types import InlineKeyboardButton
-
 from bot.dz_preview_bot import create_preview_handler, install
 
 
@@ -67,24 +65,11 @@ def make_runtime():
     runtime = SimpleNamespace()
     runtime.ADMIN_CHAT_ID = ADMIN_CHAT_ID
     runtime.dp = FakeDispatcher()
-    runtime.button_calls = []
     runtime.log_calls = []
-
-    def button_factory(*, text, emoji_key=None, style=None, **kwargs):
-        runtime.button_calls.append(
-            {
-                "text": text,
-                "emoji_key": emoji_key,
-                "style": style,
-                **kwargs,
-            }
-        )
-        return InlineKeyboardButton(text=text, **kwargs)
 
     def log_event(event, **kwargs):
         runtime.log_calls.append((event, kwargs))
 
-    runtime.nevo_button = button_factory
     runtime.log_event = log_event
     return runtime
 
@@ -105,6 +90,11 @@ def assert_safe_failure_log(runtime):
     assert VALID_SHARE_URL not in repr(runtime.log_calls)
 
 
+def test_preview_module_is_canonical_dz_runtime():
+    source = Path("bot/dz_preview_bot.py").read_text(encoding="utf-8")
+    assert "nevo" not in source.lower()
+
+
 def test_preview_handler_returns_real_webapp_button_without_echoing_token():
     message = FakeMessage(f"/preview {VALID_SHARE_URL}")
     runtime = run_handler(message)
@@ -116,8 +106,6 @@ def test_preview_handler_returns_real_webapp_button_without_echoing_token():
     assert "secret-token" not in text
     assert markup.inline_keyboard[0][0].text == "DZ Preview"
     assert markup.inline_keyboard[0][0].web_app.url == VALID_SHARE_URL
-    assert runtime.button_calls[0]["emoji_key"] == "open"
-    assert runtime.button_calls[0]["style"] == "primary"
     assert runtime.log_calls == []
 
 
@@ -146,7 +134,6 @@ def test_preview_handler_denies_non_admin_without_button():
 
     assert message.deleted is False
     assert message.answers == [("Недоступно.", None)]
-    assert runtime.button_calls == []
 
 
 def test_preview_unauthorized_delivery_failure_is_contained_without_logging_share_token():
@@ -159,7 +146,6 @@ def test_preview_unauthorized_delivery_failure_is_contained_without_logging_shar
 
     assert message.deleted is False
     assert message.answers == []
-    assert runtime.button_calls == []
     assert_safe_failure_log(runtime)
 
 
@@ -168,7 +154,6 @@ def test_preview_handler_denies_non_private_chat_without_button():
     runtime = run_handler(message)
 
     assert message.answers == [("Недоступно.", None)]
-    assert runtime.button_calls == []
 
 
 def test_preview_handler_denies_forwarded_command_without_button():
@@ -179,7 +164,6 @@ def test_preview_handler_denies_forwarded_command_without_button():
     runtime = run_handler(message)
 
     assert message.answers == [("Недоступно.", None)]
-    assert runtime.button_calls == []
 
 
 def test_preview_handler_rejects_invalid_url_without_echoing_it():
@@ -190,7 +174,6 @@ def test_preview_handler_rejects_invalid_url_without_echoing_it():
     assert message.deleted is False
     assert message.answers == [("Недопустимая DZ Preview ссылка.", None)]
     assert "leak" not in message.answers[0][0]
-    assert runtime.button_calls == []
 
 
 def test_preview_handler_reports_usage_for_missing_url():
@@ -198,7 +181,6 @@ def test_preview_handler_reports_usage_for_missing_url():
     runtime = run_handler(message)
 
     assert message.answers == [("Использование: /preview <Vercel Share URL>", None)]
-    assert runtime.button_calls == []
 
 
 def test_install_registers_command_once_and_promotes_it_ahead_of_legacy_handlers():
