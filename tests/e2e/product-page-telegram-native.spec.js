@@ -6,8 +6,6 @@ const {
   prepareDzPage,
 } = require('./telegram-fixture');
 
-const DZ_TELEGRAM_BLUE_RGB = 'rgb(42, 171, 238)';
-
 const PRODUCT_WITH_FOUR_COLORS = Object.freeze({
   ...BUYER_PRODUCT,
   colors: 'Чёрный,Белый,Коричневый,Синий',
@@ -20,10 +18,18 @@ const FOUR_COLOR_VARIANTS = Object.freeze([
   { id: 'tg-ui-m-blue', product_id: BUYER_PRODUCT.id, size: 'M', color: 'Синий', stock: 2 },
 ]);
 
-async function openProduct(page, colorScheme) {
+const MIXED_ASPECT_PRODUCT = Object.freeze({
+  ...PRODUCT_WITH_FOUR_COLORS,
+  photos: [
+    'https://dz-e2e.invalid/landscape.svg',
+    'https://dz-e2e.invalid/portrait.svg',
+  ],
+});
+
+async function openProduct(page, colorScheme, product = PRODUCT_WITH_FOUR_COLORS) {
   await prepareDzPage(page, {
     colorScheme,
-    catalog: [PRODUCT_WITH_FOUR_COLORS],
+    catalog: [product],
     variants: FOUR_COLOR_VARIANTS,
   });
 
@@ -31,6 +37,29 @@ async function openProduct(page, colorScheme) {
   await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
   await page.locator('#homePicks .home-pick-card').first().click();
   await expect(page.locator('#productPage')).toBeVisible();
+}
+
+async function installMixedAspectMedia(page) {
+  await page.route('https://dz-e2e.invalid/**', async (route) => {
+    const portrait = route.request().url().includes('portrait');
+    const width = portrait ? 900 : 1200;
+    const height = portrait ? 1200 : 600;
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml; charset=utf-8',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#111"/></svg>`,
+    });
+  });
+}
+
+async function waitForProductImages(page) {
+  await page.locator('#productImg img').evaluateAll((images) => Promise.all(images.map((image) => {
+    if (image.complete && image.naturalWidth > 0) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', reject, { once: true });
+    });
+  })));
 }
 
 test('marketplace source owns clean DZ PDP variant DOM', async () => {
@@ -57,6 +86,39 @@ test('canonical markup owns commercial PDP order', async () => {
   const descriptionAt = source.indexOf('id="productDescription"');
   expect(optionsAt).toBeGreaterThanOrEqual(0);
   expect(descriptionAt).toBeGreaterThan(optionsAt);
+});
+
+test('PDP hero follows the active mixed-aspect photo', async ({ page }) => {
+  await installMixedAspectMedia(page);
+  await openProduct(page, 'light', MIXED_ASPECT_PRODUCT);
+  await waitForProductImages(page);
+
+  const heroRatio = async () => page.locator('#productImg').evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.height / rect.width;
+  });
+
+  await expect.poll(heroRatio).toBeLessThan(0.65);
+  await page.locator('.photo-dot').nth(1).click();
+  await expect.poll(heroRatio).toBeGreaterThan(1.2);
+  await expect.poll(heroRatio).toBeLessThan(1.4);
+});
+
+test('inactive PDP size control is compact and visibly distinct in light theme', async ({ page }) => {
+  await openProduct(page, 'light');
+  const sizeButton = page.locator('#productSizes .dz-product-size-option').first();
+  const style = await sizeButton.evaluate((element) => {
+    const buttonStyle = getComputedStyle(element);
+    const pageStyle = getComputedStyle(document.getElementById('productPage'));
+    return {
+      height: element.getBoundingClientRect().height,
+      background: buttonStyle.backgroundColor,
+      pageBackground: pageStyle.backgroundColor,
+    };
+  });
+
+  expect(style.height).toBeLessThanOrEqual(40);
+  expect(style.background).not.toBe(style.pageBackground);
 });
 
 for (const colorScheme of ['dark', 'light']) {
@@ -118,17 +180,26 @@ for (const colorScheme of ['dark', 'light']) {
     expect(descriptionBox).not.toBeNull();
     expect(optionsBox.y).toBeLessThan(descriptionBox.y);
 
+    const commerceColors = await page.evaluate(() => {
+      const buy = document.getElementById('productBuyNowBtn');
+      const activeNav = document.querySelector('#bottomNav .nevo-ref-tabbar-item.active');
+      return {
+        buy: getComputedStyle(buy).backgroundColor,
+        activeNav: activeNav ? getComputedStyle(activeNav).color : '',
+      };
+    });
+    expect(commerceColors.activeNav).not.toBe('');
+    expect(commerceColors.buy).toBe(commerceColors.activeNav);
+
     const buyStyle = await page.locator('#productBuyNowBtn').evaluate((element) => {
       const style = getComputedStyle(element);
       return {
         radius: style.borderRadius,
-        background: style.backgroundColor,
         borderWidth: style.borderTopWidth,
         fontSize: parseFloat(style.fontSize),
       };
     });
     expect(buyStyle.radius).toBe('999px');
-    expect(buyStyle.background).toBe(DZ_TELEGRAM_BLUE_RGB);
     expect(buyStyle.borderWidth).toBe('0px');
     expect(buyStyle.fontSize).toBeGreaterThanOrEqual(14);
 
