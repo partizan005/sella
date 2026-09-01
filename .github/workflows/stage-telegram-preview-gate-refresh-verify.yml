@@ -1,0 +1,115 @@
+name: DZ Telegram Preview Gate Refresh Verify
+
+on:
+  push:
+    branches:
+      - stage/telegram-preview-gate
+    paths:
+      - 'bot/dz_bot_entrypoint.py'
+      - 'bot/dz_preview_bot.py'
+      - 'bot/dz_preview_gate.py'
+      - 'bot/fastapi_http_policy.py'
+      - 'tests/backend/test_dz_preview_bot.py'
+      - 'tests/backend/test_dz_preview_gate.py'
+      - 'tests/backend/test_fastapi_preview_cors.py'
+      - '.github/workflows/stage-telegram-preview-gate-refresh-verify.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout refreshed Preview Gate
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Targeted Preview Gate suite
+        run: |
+          python -m pytest -q \
+            tests/backend/test_dz_preview_gate.py \
+            tests/backend/test_dz_preview_bot.py \
+            tests/backend/test_fastapi_preview_cors.py
+
+      - name: Preview Gate syntax
+        run: |
+          python -m py_compile \
+            bot/dz_preview_gate.py \
+            bot/dz_preview_bot.py \
+            bot/dz_bot_entrypoint.py \
+            bot/fastapi_http_policy.py
+
+      - name: Branch versus current-main backend differential
+        shell: bash
+        run: |
+          set -u
+          BRANCH_SHA="$(git rev-parse HEAD)"
+          echo "BRANCH_SHA=$BRANCH_SHA"
+
+          set +e
+          python -m pytest tests/backend -q --junitxml=/tmp/branch.xml > /tmp/branch.log 2>&1
+          BRANCH_RC=$?
+          set -e
+          echo "BRANCH_RC=$BRANCH_RC"
+          tail -n 40 /tmp/branch.log || true
+
+          git fetch origin main --depth=1
+          MAIN_SHA="$(git rev-parse origin/main)"
+          echo "MAIN_SHA=$MAIN_SHA"
+          test "$MAIN_SHA" = "9a99afe3de2c97c28e199bec99b8d4d624494dae"
+          git checkout --detach origin/main
+
+          set +e
+          python -m pytest tests/backend -q --junitxml=/tmp/main.xml > /tmp/main.log 2>&1
+          MAIN_RC=$?
+          set -e
+          echo "MAIN_RC=$MAIN_RC"
+          tail -n 40 /tmp/main.log || true
+
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          def bad_cases(path):
+              root = ET.parse(path).getroot()
+              bad = set()
+              for case in root.iter('testcase'):
+                  if case.find('failure') is None and case.find('error') is None:
+                      continue
+                  file_name = case.attrib.get('file', '')
+                  class_name = case.attrib.get('classname', '')
+                  name = case.attrib.get('name', '')
+                  bad.add((file_name, class_name, name))
+              return bad
+
+          branch = bad_cases('/tmp/branch.xml')
+          main = bad_cases('/tmp/main.xml')
+          new = sorted(branch - main)
+          print(f'BRANCH_BAD={len(branch)}')
+          print(f'MAIN_BAD={len(main)}')
+          print(f'NEW_BAD={len(new)}')
+          if branch:
+              print('BRANCH_BAD_CASES:')
+              for item in sorted(branch):
+                  print(item)
+          if main:
+              print('MAIN_BAD_CASES:')
+              for item in sorted(main):
+                  print(item)
+          if new:
+              print('PREVIEW_GATE_NEW_BACKEND_REGRESSIONS:')
+              for item in new:
+                  print(item)
+              raise SystemExit(1)
+          print('DZ_PREVIEW_GATE_DIFFERENTIAL_OK')
+          PY
