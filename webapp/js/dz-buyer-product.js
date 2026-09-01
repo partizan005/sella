@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.4.0';
+    const BUILD = '1.4.1';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
@@ -122,6 +122,33 @@
         return { actions, storeButton };
     }
 
+    function resetSellerActions(contactButton) {
+        const actions = document.getElementById('productSellerActions');
+        const storeButton = document.getElementById('productSellerStoreBtn');
+        if (storeButton) {
+            const icon = storeButton.querySelector('.dz-product-seller-store-icon');
+            const strong = storeButton.querySelector('.dz-product-seller-store-copy strong');
+            if (icon) icon.textContent = '';
+            if (strong) strong.textContent = '';
+            storeButton.onclick = null;
+            storeButton.disabled = true;
+            storeButton.hidden = true;
+            storeButton.removeAttribute('aria-label');
+        }
+        if (!actions) return;
+
+        delete actions.dataset.dzSellerActions;
+        const contactUnavailable = !contactButton || contactButton.hidden || contactButton.style.display === 'none';
+        actions.hidden = contactUnavailable;
+        if (!contactUnavailable && contactButton) {
+            contactButton.classList.remove('product-seller-contact', 'dz-product-seller');
+            contactButton.classList.add('dz-product-seller-message');
+            contactButton.replaceChildren(document.createTextNode('Написать'));
+            contactButton.dataset.dzSellerMessage = 'true';
+            contactButton.setAttribute('aria-label', 'Написать продавцу');
+        }
+    }
+
     function openProductSellerShop(product) {
         const seller = sellerRecord(product);
         const slug = String(seller?.slug || product?.shop_slug || '').trim();
@@ -141,8 +168,13 @@
 
     function decorateSeller(product) {
         const contactButton = document.getElementById('productContactBtn');
+        if (!contactButton) return;
+
         const name = shopName(product);
-        if (!contactButton || !name) return;
+        if (!name) {
+            resetSellerActions(contactButton);
+            return;
+        }
 
         const seller = sellerRecord(product);
         const slug = String(seller?.slug || product?.shop_slug || '').trim();
@@ -152,6 +184,7 @@
 
         if (icon) icon.textContent = initials(name);
         if (strong) strong.textContent = name;
+        storeButton.hidden = false;
         storeButton.disabled = !slug || typeof window.openSellerLink !== 'function';
         storeButton.setAttribute('aria-label', slug ? `Открыть магазин ${name}` : `Магазин ${name}`);
         storeButton.onclick = storeButton.disabled ? null : () => openProductSellerShop(product);
