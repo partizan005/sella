@@ -199,12 +199,13 @@ body.nevo-native-app #productPage .dz-product-seller-store-arrow {
     line-height:1;
 }
 body.nevo-native-app #productPage .dz-product-seller-message {
-    align-self:stretch;
+    align-self:center;
     min-width:92px;
-    min-height:62px;
-    padding:0 16px;
+    height:40px;
+    min-height:40px;
+    padding:0 14px;
     border:0;
-    border-radius:22px;
+    border-radius:999px;
     color:var(--dz-telegram-blue);
     background:color-mix(in srgb,var(--dz-telegram-blue) 11%,var(--dz-pdp-surface));
     box-shadow:none;
