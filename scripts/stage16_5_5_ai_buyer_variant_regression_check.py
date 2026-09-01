@@ -8,11 +8,12 @@ def need(value, message):
 
 api = text('bot/api.py')
 products = text('webapp/js/seller-workspace-products.js')
-buyer = text('webapp/js/stage16-5-buyer-size-fit.js')
+buyer = text('webapp/js/dz-buyer-size-fit.js')
+product_css = text('webapp/css/dz-buyer-product.css')
+buyer_css = text('webapp/css/dz-buyer-size-fit.css')
 composition = text('webapp/js/frontend-composition.js')
 g2 = text('webapp/css/stage16-2g-telegram-ui.css')
 g4 = text('webapp/css/stage16-5-4-category-sizing.css')
-ux = text('webapp/css/stage16-5-5-buyer-variant-ux.css')
 
 need('API_VERSION = "3C.20.8"' in api, 'API version')
 need('"x-goog-api-key": api_key' in api, 'Gemini header auth')
@@ -27,15 +28,25 @@ need('linear-gradient(#fff,#fff) center / 16px 2px no-repeat' not in g2, 'old pl
 need("color: #fff !important" in g2 and 'font-size: 31px !important' in g2, 'DOM plus glyph')
 need("content: '' !important" not in g4, 'pseudo plus owner remains')
 need('content: none !important' in g4, 'pseudo plus disabled')
-need("const BUILD = '16.5.5'" in buyer, 'buyer build')
+
+need("const BUILD = '1.1.0'" in buyer, 'canonical buyer size-fit build')
 need('FIT_SCALES' in buyer and 'fitRecommendationRows' in buyer and "config.value === 'small' ? -1" in buyer and "config.value === 'large' ? 1" in buyer, 'fit mapping against full standard scales')
 need("['clothes_intl', 'clothes_ru', 'shoes_eu']" in buyer, 'known fit schemes')
 need("data.source !== 'dz_standard'" in buyer, 'custom guides are not guessed')
 need('Ваш обычный размер → размер этой модели' in buyer, 'fit recommendation explanation')
-need("DZ_STAGE16_5_BUILD = '16.5.5'" in composition and 'stage16-5-5-buyer-variant-ux.css' in composition, '16.5.5 composition cache/style')
-need('min-height: 46px !important' in ux and 'font-size: 15px !important' in ux, 'buyer size visibility')
-need('min-height: 48px !important' in ux and 'width: 20px !important' in ux, 'buyer color visibility')
-need('.dz-size-fit-map-item.is-selected' in ux, 'fit map selected state')
+
+need("DZ_BUYER_PRODUCT_BUILD = '1.3.0'" in composition, 'canonical PDP build pin')
+need("DZ_BUYER_SIZE_FIT_BUILD = '1.1.0'" in composition, 'canonical size-fit build pin')
+need('dz-buyer-product.css' in composition and 'dz-buyer-product.js' in composition, 'canonical buyer PDP owner must be composed')
+need('dz-buyer-size-fit.css' in composition and 'dz-buyer-size-fit.js' in composition, 'canonical buyer size-fit owner must be composed')
+need('stage16-5-5-buyer-variant-ux.css' not in composition, 'retired buyer variant override must not return')
+need('stage16-5-buyer-size-fit.js' not in composition, 'retired mixed buyer runtime must not return')
+
+need('height:38px' in product_css and 'min-height:38px' in product_css and 'font-size:14px' in product_css, 'buyer size control must use compact canonical PDP geometry')
+need('width:40px' in product_css and 'height:40px' in product_css, 'buyer color control must use compact canonical PDP geometry')
+need('background:var(--dz-telegram-blue)' in product_css, 'buyer PDP active controls must use canonical DZ blue')
+need('.dz-size-fit-map-item.is-selected' in buyer_css, 'fit map selected state')
+
 for source in (products, buyer):
     need('service_role' not in source, 'privileged frontend credential')
     need('new MutationObserver' not in source, 'MutationObserver patching')

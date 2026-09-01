@@ -1,69 +1,4 @@
-/* Stage 16.5 — DZ product size, fit and exact-SKU migration surfaces. */
-
-.dz-product-size-behavior {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 8px 0 12px;
-    padding: 11px 12px;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--surface);
-}
-
-.dz-product-size-behavior-icon {
-    flex: 0 0 auto;
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-    border-radius: 11px;
-    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-    color: var(--accent);
-}
-
-.dz-product-size-behavior-icon svg { width: 18px; height: 18px; }
-
-.dz-product-size-behavior-copy {
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-}
-
-.dz-product-size-behavior-copy strong {
-    color: var(--text);
-    font-size: 13px;
-    line-height: 1.25;
-}
-
-.dz-product-size-behavior-copy small {
-    color: var(--text-secondary);
-    font-size: 11px;
-    line-height: 1.35;
-}
-
-#sizeGuideLink { white-space: nowrap; }
-
-#sizeGuideModalRows tr.is-selected td {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-    color: var(--text);
-    font-weight: 700;
-}
-
-#sizeGuideModalRows td,
-#sizeGuideModalHead th {
-    padding: 10px 9px;
-    border-bottom: 1px solid var(--border);
-    text-align: center;
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-#sizeGuideModalHead th:first-child,
-#sizeGuideModalRows td:first-child { text-align: left; }
-#sizeGuideModalHead th { font-weight: 650; }
-#sizeGuideModalRows td.is-size { color: var(--text); font-weight: 700; }
-
+/* DZ Seller Size Fit — seller/editor-only size and legacy-inventory surfaces. */
 .dz-size-fit-editor[hidden] { display: none !important; }
 
 .dz-size-fit-help {
@@ -222,10 +157,6 @@
 }
 
 .dz-legacy-inventory-status.is-ok { color: #34c759; }
-
-.cart-item[data-shared-stock-pool="1"] .cart-item-qty {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
-}
 
 @media (max-width: 380px) {
     .dz-size-chart-editor-row {

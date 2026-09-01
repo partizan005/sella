@@ -104,7 +104,9 @@ jobs:
           node --check webapp/js/dz-payment-kill-switch.js
           node --check webapp/js/stage16-5-seller-size-fit.js
           node --check webapp/js/stage16-5-editor-dirty-guard.js
-          node --check webapp/js/stage16-5-buyer-size-fit.js
+          node --check webapp/js/dz-buyer-size-fit.js
+          node --check webapp/js/dz-buyer-stock-pools.js
+          node --check webapp/js/dz-buyer-product.js
           node --check webapp/js/stage16-5-2-editor-canonical.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
@@ -164,7 +166,6 @@ jobs:
       - name: Payment readiness regression
         run: python scripts/payment_readiness_regression_check.py
 
-
       - name: Stage 17.2 seller admin authority regression
         run: python scripts/stage17_2_seller_admin_authority_regression_check.py
 
@@ -222,15 +223,8 @@ jobs:
       - name: Stage 16.5.8 Gemini 3.6 thinking regression
         run: python scripts/stage16_5_8_gemini_thinking_regression_check.py
 
-
-
-
-
-
       - name: Stage P2.3.2 DZ Seller webhook regression
         run: python scripts/stage_p2_3_2_seller_webhook_regression_check.py
-
-
 
       - name: Stage P3.6 Telegram Stars and legacy payment retirement regression
         run: python scripts/stage_p3_6_telegram_stars_regression_check.py
