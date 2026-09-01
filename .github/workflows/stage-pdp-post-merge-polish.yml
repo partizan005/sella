@@ -11,6 +11,7 @@ on:
       - 'webapp/js/marketplace-app.js'
       - 'webapp/js/frontend-composition.js'
       - 'tests/e2e/product-page-post-merge-polish.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
       - '.github/workflows/stage-pdp-post-merge-polish.yml'
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - 'webapp/js/marketplace-app.js'
       - 'webapp/js/frontend-composition.js'
       - 'tests/e2e/product-page-post-merge-polish.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
       - '.github/workflows/stage-pdp-post-merge-polish.yml'
 
 permissions:
@@ -41,5 +43,5 @@ jobs:
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Focused PDP polish contract
-        run: npx playwright test tests/e2e/product-page-post-merge-polish.spec.js --project=chromium-mobile
+      - name: Focused PDP polish and canonical regression
+        run: npx playwright test tests/e2e/product-page-post-merge-polish.spec.js tests/e2e/product-page-telegram-native.spec.js --project=chromium-mobile
