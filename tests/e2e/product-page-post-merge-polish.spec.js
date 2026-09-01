@@ -73,6 +73,16 @@ test('seller presentation never leaks the previous shop into a sellerless produc
   await expect(page.locator('#productSellerStoreBtn')).not.toContainText('DZ Test Shop');
 });
 
+test('PDP asset cache version matches the canonical presenter build', () => {
+  const presenterSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-buyer-product.js'), 'utf8');
+  const indexSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/index.html'), 'utf8');
+  const build = presenterSource.match(/const BUILD = '([^']+)'/)?.[1];
+
+  expect(build).toBeTruthy();
+  expect(indexSource).toContain(`/css/dz-buyer-product.css?v=${build}`);
+  expect(indexSource).toContain(`/js/dz-buyer-product.js?v=${build}`);
+});
+
 test('marketplace remains the buyer shop navigation behavior authority', () => {
   const marketplaceSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/marketplace-app.js'), 'utf8');
   const presenterSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-buyer-product.js'), 'utf8');
