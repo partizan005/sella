@@ -681,7 +681,7 @@ function removedMappedColors(colors) {
                 maxBytes: IMAGE_MAX_BYTES,
                 background: '#ffffff'
             });
-            if (!editorState || !editorState.photos.includes(item)) return result;
+            if (!editorState || !allPhotoItems().includes(item)) return result;
             releasePreparedPreview(item);
             item.preparedBlob = result.blob;
             item.preparedPreview = URL.createObjectURL(result.blob);
