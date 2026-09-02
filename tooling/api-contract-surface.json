@@ -7,11 +7,11 @@
     "excluded_runtime": "bot/bot_service.py"
   },
   "counts": {
-    "canonical_literal_operations": 43,
+    "canonical_literal_operations": 44,
     "dynamic_webhook_operations": 2,
-    "canonical_operations_total": 45,
+    "canonical_operations_total": 46,
     "middleware_tombstones": 3,
-    "schemathesis_allowed": 8
+    "schemathesis_allowed": 9
   },
   "canonical_operations": [
     "GET /health",
@@ -19,6 +19,7 @@
     "GET /health/ready",
     "GET /public-catalog",
     "GET /public/home",
+    "GET /public/product-media",
     "GET /share/product/{id}",
     "GET /share/shop/{slug}",
     "POST /add-product",
@@ -68,7 +69,8 @@
     ],
     "public_read": [
       "GET /public-catalog",
-      "GET /public/home"
+      "GET /public/home",
+      "GET /public/product-media"
     ],
     "auth_read": [
       "POST /control/home/banners/list",
@@ -125,6 +127,7 @@
     "GET /health/ready",
     "GET /public-catalog",
     "GET /public/home",
+    "GET /public/product-media",
     "POST /seller-products",
     "POST /session-context",
     "POST /verify-seller"
