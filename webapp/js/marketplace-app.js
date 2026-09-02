@@ -4494,6 +4494,22 @@ function getSelectedProductOptions(product) {
 function cloneCartSnapshot(items) {
     return JSON.parse(JSON.stringify(Array.isArray(items) ? items : []));
 }
+function resolveProductVariantDisplayImage(product, color) {
+    const mappedPhotos = getProductColorPhotos(product, color);
+    if (mappedPhotos.length)
+        return mappedPhotos[0];
+    const primary = String(product?.photo || '').trim();
+    if (primary)
+        return primary;
+    if (Array.isArray(product?.photos)) {
+        const fallback = product.photos
+            .map(value => String(value || '').trim())
+            .find(Boolean);
+        if (fallback)
+            return fallback;
+    }
+    return null;
+}
 function buildBuyNowItem(product, options) {
     var _a, _b;
     const shopName = ((_a = product.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || product.seller_username || 'Магазин';
@@ -4508,7 +4524,7 @@ function buildBuyNowItem(product, options) {
         brand: product.brand || null,
         price: Number(product.price),
         previous_price: product.previous_price ? Number(product.previous_price) : null,
-        photo: product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || null,
+        photo: resolveProductVariantDisplayImage(product, options.color),
         qty: 1,
         size: options.size || null,
         color: options.color || null
@@ -5884,7 +5900,7 @@ function syncCartWithCatalog() {
         const product = catalog.find(p => String(p.id) === String(item.product_id));
         if (!product)
             return item; // не трогаем если не нашли — НЕ удаляем
-        return Object.assign(Object.assign({}, item), { product_id: product.id, seller_id: product.seller_id || item.seller_id || null, name: product.name, price: Number(product.price), photo: product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || item.photo || null });
+        return Object.assign(Object.assign({}, item), { product_id: product.id, seller_id: product.seller_id || item.seller_id || null, name: product.name, price: Number(product.price), photo: item.photo || product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || null });
     });
     // Фильтруем только полностью пустые записи, а не отсутствие product_id
     cart = cart.filter(item => item && (item.name || item.product_id));
@@ -6014,7 +6030,7 @@ function validateCartAvailability({ notify = true } = {}) {
         item.price = Number(product.price) || Number(item.price) || 0;
         item.name = product.name || item.name;
         item.brand = product.brand || null;
-        item.photo = product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || item.photo || null;
+        item.photo = item.photo || product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || null;
         item.shop_name = ((_a = product.sellers) === null || _a === void 0 ? void 0 : _a.shop_name) || item.shop_name || product.seller_username || 'Магазин';
     }
     for (const [scopeKey, quantity] of quantityByScope.entries()) {
@@ -6065,7 +6081,7 @@ function addToCart(product, options = {}) {
         existing.brand = product.brand || existing.brand || null;
         existing.price = Number(product.price);
         existing.previous_price = product.previous_price ? Number(product.previous_price) : null;
-        existing.photo = product.photo || null;
+        existing.photo = resolveProductVariantDisplayImage(product, color);
     }
     else {
         cart.push({
@@ -6078,7 +6094,7 @@ function addToCart(product, options = {}) {
             brand: product.brand || null,
             price: Number(product.price),
             previous_price: product.previous_price ? Number(product.previous_price) : null,
-            photo: product.photo || null,
+            photo: resolveProductVariantDisplayImage(product, color),
             qty: 1,
             size,
             color
