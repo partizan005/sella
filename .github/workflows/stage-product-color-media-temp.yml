@@ -1,0 +1,26 @@
+name: DZ Product Color Media Temporary TDD
+
+on:
+  push:
+    branches:
+      - stage/product-color-media
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused-color-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Focused product color media contract
+        run: python -m pytest tests/backend/test_product_color_media.py -q
