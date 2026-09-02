@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DZ Tooling 5.1: guard the canonical aiohttp route surface and safe OpenAPI subset."""
+"""DZ Tooling 5.1: guard the canonical backend route surface and safe OpenAPI subset."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ OPENAPI_PATH = ROOT / "openapi/dz-api-safe.openapi.json"
 DOCKERFILE = ROOT / "Dockerfile"
 RUNTIME_ENTRYPOINT = ROOT / "bot/runtime_entrypoint.py"
 API_SERVER = ROOT / "bot/api_server.py"
+FASTAPI_SAFE_READS = ROOT / "bot/fastapi_safe_reads.py"
 PLATEGA_WEBHOOK = ROOT / "bot/platega_webhook.py"
 SELLER_WEBHOOK = ROOT / "bot/dz_seller_webhook.py"
 
@@ -29,6 +30,14 @@ METHODS = {
     "add_patch": "PATCH",
     "add_delete": "DELETE",
     "add_head": "HEAD",
+}
+FASTAPI_METHODS = {
+    "get": "GET",
+    "post": "POST",
+    "put": "PUT",
+    "patch": "PATCH",
+    "delete": "DELETE",
+    "head": "HEAD",
 }
 
 
@@ -67,6 +76,24 @@ def literal_operations(path: Path) -> set[str]:
     return operations
 
 
+def fastapi_decorator_operations(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    operations: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for decorator in node.decorator_list:
+            if not isinstance(decorator, ast.Call) or not isinstance(decorator.func, ast.Attribute):
+                continue
+            method = FASTAPI_METHODS.get(decorator.func.attr)
+            if not method or not decorator.args:
+                continue
+            route_arg = decorator.args[0]
+            if isinstance(route_arg, ast.Constant) and isinstance(route_arg.value, str):
+                operations.add(f"{method} {route_arg.value}")
+    return operations
+
+
 def openapi_operations(spec: dict) -> set[str]:
     operations: set[str] = set()
     for route, item in (spec.get("paths") or {}).items():
@@ -90,19 +117,24 @@ def openapi_operations(spec: dict) -> set[str]:
 manifest = load_json(MANIFEST_PATH)
 spec = load_json(OPENAPI_PATH)
 
-# Production runtime authority: Timeweb Docker runs runtime_entrypoint in API role.
+# Docker intentionally retains aiohttp as the rollback default. FastAPI production
+# is selected explicitly by DZ_RUNTIME_TARGET, so inventory must include the
+# FastAPI-only safe read without duplicating its business logic into aiohttp.
 docker = DOCKERFILE.read_text(encoding="utf-8")
 runtime = RUNTIME_ENTRYPOINT.read_text(encoding="utf-8")
-require("ENV NEVO_RUNTIME_ROLE=api" in docker, "Docker API role changed")
+require("ENV DZ_RUNTIME_TARGET=api" in docker, "Docker rollback API target changed")
 require('CMD ["python", "runtime_entrypoint.py"]' in docker, "Docker runtime entrypoint changed")
-require('"api": BASE_DIR / "api_server.py"' in runtime, "API role no longer maps to api_server.py")
+require('"api": BASE_DIR / "api_server.py"' in runtime, "API rollback target no longer maps to api_server.py")
 require('"bot": BASE_DIR / "bot_service.py"' in runtime, "bot runtime isolation contract changed")
+require('"fastapi": BASE_DIR / "fastapi_runtime_entrypoint.py"' in runtime, "FastAPI runtime target missing")
 
-# Discover only the files mounted by api_server as canonical HTTP route owners.
+# Canonical contract inventory is the union of legacy literal routes and native
+# FastAPI safe-read decorators. Existing parity routes dedupe; product-media adds one.
 literal: set[str] = set()
 for source in CANONICAL_LITERAL_FILES:
     literal |= literal_operations(source)
-require(len(literal) == 43, f"canonical literal operation count drifted: {len(literal)}")
+literal |= fastapi_decorator_operations(FASTAPI_SAFE_READS)
+require(len(literal) == 44, f"canonical literal operation count drifted: {len(literal)}")
 
 # Dynamic provider/webhook routes are deliberately resolved separately.
 platega = PLATEGA_WEBHOOK.read_text(encoding="utf-8")
@@ -119,10 +151,10 @@ expected = set(manifest.get("canonical_operations") or [])
 require(discovered == expected, f"canonical API surface drifted; added={sorted(discovered - expected)}, removed={sorted(expected - discovered)}")
 
 counts = manifest.get("counts") or {}
-require(counts.get("canonical_literal_operations") == 43, "manifest literal count changed")
+require(counts.get("canonical_literal_operations") == 44, "manifest literal count changed")
 require(counts.get("dynamic_webhook_operations") == 2, "manifest dynamic webhook count changed")
-require(counts.get("canonical_operations_total") == 45, "manifest canonical total changed")
-require(len(expected) == 45, f"manifest operation set must contain 45 entries, got {len(expected)}")
+require(counts.get("canonical_operations_total") == 46, "manifest canonical total changed")
+require(len(expected) == 46, f"manifest operation set must contain 46 entries, got {len(expected)}")
 
 # Risk groups must partition the canonical operation set exactly once.
 risk_groups = manifest.get("risk_groups") or {}
@@ -158,14 +190,24 @@ serialized_spec = json.dumps(spec, ensure_ascii=False).lower()
 for forbidden in ("nevo-api.twc1.net", "partizan005-sella", "sella-chi.vercel.app", "supabase.co"):
     require(forbidden not in serialized_spec, f"production host leaked into OpenAPI: {forbidden}")
 
-# Public buyer discovery routes are intentionally unauthenticated. Authenticated
-# safe reads carry Telegram initData in their JSON body; there is no global auth header.
+# Catalog/home discovery stays unauthenticated. Product color media is lazy and
+# Telegram-gated, matching the canonical FastAPI middleware/browser contract.
 for path in ("/public-catalog", "/public/home"):
     operation = spec["paths"][path]["get"]
     require(operation.get("x-dz-risk") == "public_read", f"public read risk drifted: {path}")
-    require("security" not in operation, f"public read incorrectly requires auth: {path}")
+    require("security" not in operation, f"public discovery incorrectly requires auth: {path}")
+media_operation = spec["paths"]["/public/product-media"]["get"]
+require(media_operation.get("x-dz-risk") == "public_read", "product media risk drifted")
+require(media_operation.get("security") == [{"TelegramInitDataHeader": []}], "product media Telegram header gate missing")
 security_schemes = (spec.get("components") or {}).get("securitySchemes") or {}
-require("TelegramInitDataHeader" not in security_schemes, "obsolete Telegram header auth scheme returned")
+require(
+    security_schemes.get("TelegramInitDataHeader") == {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Telegram-Init-Data",
+    },
+    "product media Telegram header scheme drifted",
+)
 
 # seller-products is an unpaginated authenticated read in the current runtime.
 seller_request = spec["components"]["schemas"]["SellerProductsRequest"]
@@ -176,7 +218,6 @@ seller_response = spec["components"]["schemas"]["SellerProductsResponse"]
 required_seller_response = set(seller_response.get("required") or [])
 require(required_seller_response == {"ok", "products", "variants"}, "seller-products response requirements drifted")
 require("seller_id" not in (seller_response.get("properties") or {}), "seller-products invented seller_id returned")
-
 
 # Auth-read JSON-object robustness is enforced in production.
 api_source = (ROOT / "bot/api.py").read_text(encoding="utf-8")
@@ -225,7 +266,6 @@ for path in (
             f"auth-read response {status} missing from OpenAPI: {path}",
         )
 
-
 # seller_id hints remain typed and server-validated.
 require(
     "def _normalize_optional_seller_id_hint(value):" in api_source,
@@ -273,7 +313,7 @@ for schema_name in ("SellerReadRequest", "SellerProductsRequest"):
 
 allowed = set(manifest.get("schemathesis_allowed") or [])
 contracted = openapi_operations(spec)
-require(len(allowed) == 8, f"safe contract allowlist must contain 8 operations, got {len(allowed)}")
+require(len(allowed) == 9, f"safe contract allowlist must contain 9 operations, got {len(allowed)}")
 require(contracted == allowed, f"OpenAPI safe subset drifted; spec_only={sorted(contracted - allowed)}, manifest_only={sorted(allowed - contracted)}")
 require(not (contracted & set(risk_groups.get("mutation") or [])), "mutation route entered fuzzable OpenAPI")
 require(not (contracted & set(risk_groups.get("webhook") or [])), "webhook route entered fuzzable OpenAPI")
@@ -289,8 +329,8 @@ require(policy.get("webhook_fuzzing") is False, "manifest webhook fuzzing must r
 require(policy.get("local_fake_only") is True, "manifest local fake-only policy changed")
 
 print(
-    "TOOLING_OPENAPI_CONTRACT_REGRESSION_OK: canonical API surface=45 operations; "
-    "3 middleware tombstones preserved; corrected OpenAPI safe subset=8 operations; "
-    "public reads remain unauthenticated; seller-products runtime shape is pinned; "
+    "TOOLING_OPENAPI_CONTRACT_REGRESSION_OK: canonical API surface=46 operations; "
+    "3 middleware tombstones preserved; corrected OpenAPI safe subset=9 operations; "
+    "public discovery remains unauthenticated; product media is Telegram-header gated; "
     "production, mutation and webhook fuzzing remain forbidden."
 )
