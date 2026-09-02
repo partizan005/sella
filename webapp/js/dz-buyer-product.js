@@ -259,14 +259,22 @@
 
     function bindHeroMedia() {
         const frame = document.getElementById('productImg');
-        if (!frame || frame.dataset.dzHeroMediaBound === 'true') return;
-        frame.dataset.dzHeroMediaBound = 'true';
-        frame.addEventListener('click', event => {
-            if (!event.target.closest('.photo-dot')) return;
-            window.queueMicrotask(() => syncHeroAspect(frame));
-        });
-        frame.querySelector('.photo-slider')?.addEventListener('transitionend', () => syncHeroAspect(frame));
+        if (!frame) return;
+        if (frame.dataset.dzHeroMediaBound !== 'true') {
+            frame.dataset.dzHeroMediaBound = 'true';
+            frame.addEventListener('click', event => {
+                if (!event.target.closest('.photo-dot')) return;
+                window.queueMicrotask(() => syncHeroAspect(frame));
+            });
+        }
+        const slider = frame.querySelector('.photo-slider');
+        if (slider && slider.dataset.dzHeroAspectBound !== 'true') {
+            slider.dataset.dzHeroAspectBound = 'true';
+            slider.addEventListener('transitionend', () => syncHeroAspect(frame));
+        }
         frame.querySelectorAll('img, video').forEach(media => {
+            if (media.dataset.dzHeroAspectBound === 'true') return;
+            media.dataset.dzHeroAspectBound = 'true';
             const eventName = media.tagName === 'IMG' ? 'load' : 'loadedmetadata';
             media.addEventListener(eventName, () => syncHeroAspect(frame), { once: true });
         });
@@ -329,6 +337,10 @@
 
     window.addEventListener('dz:buyer-product-opened', event => {
         decorate(event.detail?.product || window._openProduct || null);
+    });
+
+    window.addEventListener('dz:buyer-product-media-changed', () => {
+        bindHeroMedia();
     });
 
     function decorateAlreadyOpenProduct() {
