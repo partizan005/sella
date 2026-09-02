@@ -225,10 +225,10 @@ test.describe('DZ seller product color media', () => {
     const network = await prepareDzSellerPage(page, { colorScheme: 'dark', product });
     const editor = await openSellerProductEditor(page);
 
-    const colors = editor.locator('.swp-input').filter({ has: page.locator('nothing') });
-    const colorsInput = editor.locator('label.swp-field').filter({ hasText: 'Цвета через запятую' }).locator('input');
-    await colorsInput.fill('Чёрный');
-    await colorsInput.dispatchEvent('change');
+    const colorEditor = editor.locator('[data-dzv-kind="color"]');
+    await expect(colorEditor).toBeVisible();
+    await colorEditor.getByRole('button', { name: 'Убрать Белый' }).click();
+    await expect(colorEditor.getByRole('button', { name: 'Убрать Белый' })).toHaveCount(0);
 
     await editor.locator('.swp-save-button').click();
     const confirm = page.locator('.swp-color-media-prune-overlay');
