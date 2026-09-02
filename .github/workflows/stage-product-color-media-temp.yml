@@ -38,5 +38,12 @@ jobs:
           tests/backend/test_schemathesis_contract.py
           -q
 
+      - name: Order snapshot authority contract
+        run: >-
+          python -m pytest
+          tests/backend/test_fastapi_order_mutation_service.py
+          tests/backend/test_fastapi_order_mutations.py
+          -q
+
       - name: Canonical API contract inventory
         run: python scripts/tooling_openapi_contract_regression_check.py
