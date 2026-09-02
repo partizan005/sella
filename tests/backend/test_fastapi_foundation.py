@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import urllib.parse
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -89,6 +90,9 @@ def test_fastapi_public_routes_fail_closed_without_telegram_auth(monkeypatch):
     denied = client.get("/public-catalog")
     assert denied.status_code == 403
     assert denied.json()["code"] == "TELEGRAM_ONLY"
+    denied_media = client.get("/public/product-media?product_id=1")
+    assert denied_media.status_code == 403
+    assert denied_media.json()["code"] == "TELEGRAM_ONLY"
     signed = _signed_init_data(
         bot_token="123456:dz-fastapi-test-token",
         user={"id": 900000001},
@@ -101,6 +105,15 @@ def test_fastapi_public_routes_fail_closed_without_telegram_auth(monkeypatch):
     )
     assert error is None
     assert telegram_id == "900000001"
+
+
+def test_browser_api_client_marks_product_media_as_telegram_only():
+    source = Path("webapp/js/api-client.js").read_text(encoding="utf-8")
+    marker = "const TELEGRAM_ONLY_API_PATHS = new Set("
+    assert marker in source
+    telegram_only_block = source.split(marker, 1)[1].split(";", 1)[0]
+    assert "'/public/product-media'" in telegram_only_block
+    assert "X-Telegram-Init-Data" in source
 
 
 def test_fastapi_generic_body_limit_rejects_oversized_request():
@@ -121,16 +134,16 @@ def test_fastapi_release_authority_does_not_enable_lifecycle_without_profile():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "canonical-parity-45-of-45",
+        "migration_phase": "canonical-parity-46-of-46",
         "production_authority": True,
-        "canonical_route_target": 45,
-        "native_route_count": 45,
+        "canonical_route_target": 46,
+        "native_route_count": 46,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
         "foundation_version": "FAPI.6.2D",
     }
-    assert CANONICAL_ROUTE_TARGET == 45
-    assert NATIVE_ROUTE_COUNT == 45
+    assert CANONICAL_ROUTE_TARGET == 46
+    assert NATIVE_ROUTE_COUNT == 46
     assert PRODUCTION_AUTHORITY is True
     assert client.get("/send-order").status_code == 405
     assert client.post("/add-product", json={}).status_code == 403

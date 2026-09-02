@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.fastapi_product_color_media import validated_product_color_media
 from bot.fastapi_product_size_policy import validate_product_size_payload
 from bot.fastapi_read_service import resolve_seller_for_user_sync
 from bot.fastapi_product_mutation_common import (
@@ -13,6 +14,7 @@ from bot.fastapi_product_mutation_common import (
     _replace_product_variants_sync, _validated_product_media, _variant_rpc_error,
     normalize_variant_inventory, product_limit_for_seller,
 )
+
 
 def add_product_sync(
     client,
@@ -105,6 +107,11 @@ def add_product_sync(
         data.get("photos") or [],
         data.get("video_url"),
     )
+    color_media = validated_product_color_media(
+        seller_id,
+        data.get("color_media", {}),
+        color_options,
+    )
 
     audit_request_id = append_audit_event_sync(
         client,
@@ -146,6 +153,7 @@ def add_product_sync(
             "photo": photo,
             "photos": photos,
             "video_url": video_url,
+            "color_media": color_media,
             "icon": "🛍",
             "seller_id": seller_id,
             "seller_telegram_id": seller["telegram_id"],

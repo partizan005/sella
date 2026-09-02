@@ -15,6 +15,7 @@ from bot.fastapi_media_inspection import (
 )
 from bot.fastapi_media_policy import owned_media_url, parse_storage_public_url
 from bot.fastapi_read_service import ADMIN_CHAT_ID, resolve_seller_for_user_sync
+from bot.product_color_media import iter_color_media_urls
 
 
 class MediaMutationError(RuntimeError):
@@ -252,7 +253,7 @@ def _media_url_is_referenced_sync(client, seller_id: str, url: str) -> bool:
 
     products = (
         client.table("products")
-        .select("photo,photos,video_url")
+        .select("photo,photos,video_url,color_media")
         .eq("seller_id", seller_id)
         .execute()
     )
@@ -263,6 +264,8 @@ def _media_url_is_referenced_sync(client, seller_id: str, url: str) -> bool:
             return True
         photos = product.get("photos") if isinstance(product.get("photos"), list) else []
         if url in [str(item) for item in photos]:
+            return True
+        if url in iter_color_media_urls(product.get("color_media")):
             return True
     return False
 

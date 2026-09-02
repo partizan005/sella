@@ -3,7 +3,7 @@
   "info": {
     "title": "DZ API Safe Contract Surface",
     "version": "5.2.0",
-    "description": "Local-only contract foundation for non-destructive DZ aiohttp operations. Mutation and webhook fuzzing is intentionally excluded."
+    "description": "Local-only contract foundation for non-destructive DZ backend operations. Mutation and webhook fuzzing is intentionally excluded."
   },
   "servers": [
     {
@@ -149,6 +149,43 @@
         }
       }
     },
+    "/public/product-media": {
+      "get": {
+        "operationId": "publicProductMedia",
+        "summary": "Lazy buyer color-media gallery read through the trusted backend",
+        "x-dz-risk": "public_read",
+        "x-dz-schemathesis-allowed": true,
+        "security": [
+          {"TelegramInitDataHeader": []}
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanitized color-media mapping for a visible product",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PublicProductMedia"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/GenericErrorResponse"},
+          "403": {"$ref": "#/components/responses/AuthError"},
+          "404": {"$ref": "#/components/responses/GenericErrorResponse"},
+          "429": {"$ref": "#/components/responses/RateLimit"},
+          "500": {"$ref": "#/components/responses/GenericErrorResponse"}
+        }
+      }
+    },
     "/session-context": {
       "post": {
         "operationId": "sessionContext",
@@ -239,6 +276,13 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "TelegramInitDataHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Telegram-Init-Data"
+      }
+    },
     "schemas": {
       "GenericOk": {
         "type": "object",
@@ -340,6 +384,24 @@
           },
           "complete": {"type": "boolean"},
           "fallback_required": {"type": "boolean"}
+        },
+        "additionalProperties": true
+      },
+      "PublicProductMedia": {
+        "type": "object",
+        "required": ["ok", "product_id", "color_media"],
+        "properties": {
+          "ok": {"const": true},
+          "product_id": {"type": "string", "pattern": "^[1-9][0-9]{0,18}$"},
+          "color_media": {
+            "type": "object",
+            "maxProperties": 40,
+            "additionalProperties": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {"type": "string"}
+            }
+          }
         },
         "additionalProperties": true
       },

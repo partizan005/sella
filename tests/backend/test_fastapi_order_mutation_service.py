@@ -193,6 +193,29 @@ def test_checkout_aggregates_duplicate_exact_skus_before_rpc():
     assert rpc[1]["p_items"] == [{"id": "p1", "qty": 2, "size": "M", "color": "Black"}]
 
 
+def test_checkout_never_trusts_client_photo_for_order_snapshot():
+    client = FakeClient()
+    checkout_create_sync(
+        client,
+        "111",
+        checkout_payload(items=[{
+            "id": "p1",
+            "qty": 1,
+            "size": "m",
+            "color": "black",
+            "photo": "https://attacker.invalid/fake-cover.jpg",
+        }]),
+    )
+    rpc = [c for c in client.rpc_calls if c[0] == "dz_create_checkout_reservation"][0]
+    assert rpc[1]["p_items"] == [{
+        "id": "p1",
+        "qty": 1,
+        "size": "M",
+        "color": "Black",
+    }]
+    assert "photo" not in rpc[1]["p_items"][0]
+
+
 def test_checkout_rejects_insufficient_exact_variant_stock_before_rpc():
     client = FakeClient()
     with pytest.raises(OrderMutationError) as caught:

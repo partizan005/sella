@@ -475,3 +475,72 @@
 .swp-discard-actions button { min-height: 48px; border: 0; border-radius: var(--sw-radius-action); font-size: 16px; font-weight: 600; }
 .swp-discard-keep { background: var(--nv-accent, #007aff); color: #fff; }
 .swp-discard-close { background: color-mix(in srgb, #ff3b30 9%, transparent); color: #ff3b30; }
+
+
+/* DZ Product Color Media — seller photo scopes. */
+.swp-editor-sheet .swp-media-scopes {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.swp-editor-sheet .swp-media-scopes::-webkit-scrollbar { display: none; }
+.swp-editor-sheet .swp-media-scope {
+    flex: 0 0 auto;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 11px;
+    border: 1px solid var(--border, rgba(34,38,55,.10));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface, #fff) 90%, var(--bg, #f5f6fa));
+    color: var(--text, #202124);
+    font: 700 12px/1 var(--font-ui, sans-serif);
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+.swp-editor-sheet .swp-media-scope small {
+    color: var(--text-secondary, #8e8e93);
+    font-size: 10px;
+    font-weight: 650;
+}
+.swp-editor-sheet .swp-media-scope[aria-pressed="true"] {
+    border-color: color-mix(in srgb, #3390ec 46%, transparent);
+    background: color-mix(in srgb, #3390ec 12%, var(--surface, #fff));
+    color: #3390ec;
+}
+.swp-editor-sheet .swp-media-scope[aria-pressed="true"] small { color: #3390ec; }
+
+.swp-color-media-prune-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 535;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(10, 12, 20, .46);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+}
+.swp-color-media-prune-overlay[hidden] { display: none !important; }
+.swp-color-media-prune-overlay.is-open { opacity: 1; pointer-events: auto; }
+.swp-color-media-prune-sheet {
+    width: min(100%, 420px);
+    padding: 18px;
+    border-radius: 22px;
+    background: var(--surface, #fff);
+    color: var(--text, #202124);
+    box-shadow: 0 20px 60px rgba(15, 20, 32, .24);
+}
+.swp-color-media-prune-sheet h3 { margin: 0; font-size: 17px; line-height: 1.2; }
+.swp-color-media-prune-sheet p { margin: 8px 0 0; color: var(--text-secondary, #7f8490); font-size: 12px; line-height: 1.45; }
+.swp-color-media-prune-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+.swp-color-media-prune-actions button { min-height: 44px; border-radius: 14px; font-size: 13px; font-weight: 750; }
+.swp-color-media-prune-cancel { border: 1px solid var(--border, rgba(34,38,55,.10)); background: var(--surface, #fff); color: var(--text, #202124); }
+.swp-color-media-prune-submit { border: 0; background: #3390ec; color: #fff; }

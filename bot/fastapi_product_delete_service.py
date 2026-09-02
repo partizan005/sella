@@ -8,6 +8,8 @@ from bot.fastapi_read_service import resolve_seller_for_user_sync
 from bot.fastapi_product_mutation_common import (
     ProductDeleteResult, ProductMutationError, _actor_role, _audit_unavailable,
 )
+from bot.product_color_media import iter_color_media_urls
+
 
 def delete_product_sync(
     client,
@@ -25,7 +27,7 @@ def delete_product_sync(
 
     check = (
         client.table("products")
-        .select("id,photo,photos,video_url")
+        .select("id,photo,photos,video_url,color_media")
         .eq("id", product_id)
         .eq("seller_id", seller_id)
         .execute()
@@ -38,6 +40,7 @@ def delete_product_sync(
         media_urls.append(str(product["photo"]))
     if isinstance(product.get("photos"), list):
         media_urls.extend(str(url) for url in product["photos"] if url)
+    media_urls.extend(iter_color_media_urls(product.get("color_media")))
     if product.get("video_url"):
         media_urls.append(str(product["video_url"]))
     media_urls = list(dict.fromkeys(media_urls))
