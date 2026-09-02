@@ -35,4 +35,8 @@ jobs:
           tests/backend/test_fastapi_safe_reads.py
           tests/backend/test_fastapi_foundation.py
           tests/backend/test_openapi_contract.py
+          tests/backend/test_schemathesis_contract.py
           -q
+
+      - name: Canonical API contract inventory
+        run: python scripts/tooling_openapi_contract_regression_check.py
