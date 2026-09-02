@@ -4555,26 +4555,66 @@ function addCurrentProductToCart(openCheckout = false) {
     }
     addToCart(product, options);
 }
-function openProductDetail(product) {
-    var _a;
-    if (!product)
-        return;
-    currentProduct = product;
-    window._openProduct = product;
-    selectedSize = null;
-    selectedColor = null;
+const productColorMediaCache = new Map();
+const productColorMediaInFlight = new Map();
+let activeProductPhotos = [];
+
+function getGeneralProductPhotos(product) {
+    const photos = Array.isArray(product?.photos)
+        ? product.photos.map(value => String(value || '').trim()).filter(Boolean)
+        : [];
+    if (photos.length)
+        return [...new Set(photos)];
+    const primary = String(product?.photo || '').trim();
+    return primary ? [primary] : [];
+}
+
+function normalizeBuyerColorMedia(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        return {};
+    const normalized = {};
+    Object.entries(value).forEach(([rawColor, rawGallery]) => {
+        const color = String(rawColor || '').trim();
+        if (!color || !Array.isArray(rawGallery))
+            return;
+        const gallery = [...new Set(rawGallery
+            .map(url => String(url || '').trim())
+            .filter(Boolean))].slice(0, 5);
+        if (gallery.length)
+            normalized[color] = gallery;
+    });
+    return normalized;
+}
+
+function getProductColorPhotos(product, color) {
+    const productId = String(product?.id || '').trim();
+    const colorKey = String(color || '').trim().toLocaleLowerCase('ru-RU');
+    if (!productId || !colorKey || !productColorMediaCache.has(productId))
+        return [];
+    const mapping = productColorMediaCache.get(productId) || {};
+    const matchedKey = Object.keys(mapping).find(key => String(key || '').trim().toLocaleLowerCase('ru-RU') === colorKey);
+    const gallery = matchedKey ? mapping[matchedKey] : null;
+    return Array.isArray(gallery) ? [...gallery] : [];
+}
+
+function renderProductMedia(product, photos, options = {}) {
     const oldImgEl = document.getElementById('productImg');
     const cleanImgEl = oldImgEl.cloneNode(false);
     oldImgEl.parentNode.replaceChild(cleanImgEl, oldImgEl);
     const productImgEl = document.getElementById('productImg');
-    const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
-        ? product.photos
-        : (product.photo ? [product.photo] : []);
+    const allPhotos = Array.isArray(photos)
+        ? photos.map(value => String(value || '').trim()).filter(Boolean)
+        : [];
+    activeProductPhotos = [...allPhotos];
     // Собираем медиа: видео первым (если есть), потом фотки
     const mediaSlides = [];
+    const photosFirst = Boolean(options.photosFirst);
+    if (photosFirst)
+        allPhotos.forEach(p => mediaSlides.push({ type: 'photo', url: p }));
     if (product.video_url)
         mediaSlides.push({ type: 'video', url: product.video_url });
-    allPhotos.forEach(p => mediaSlides.push({ type: 'photo', url: p }));
+    if (!photosFirst)
+        allPhotos.forEach(p => mediaSlides.push({ type: 'photo', url: p }));
     currentPhotoIndex = 0;
     if (mediaSlides.length > 0) {
         productImgEl.innerHTML = `
@@ -4586,7 +4626,7 @@ function openProductDetail(product) {
                                 <video src="${escHtml(safeHttpsUrl(m.url))}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;background:#000;border-radius:inherit;"></video>
                             </div>`;
             }
-            const photoIdx = product.video_url ? i - 1 : i;
+            const photoIdx = allPhotos.indexOf(m.url);
             return `
                         <div class="photo-slide ${i === 0 ? 'active' : ''}" data-index="${i}">
                             <img src="${escHtml(safeHttpsUrl(m.url))}" alt="${escHtml(product.name)}" onclick="openFullscreen(${photoIdx})" style="cursor:zoom-in;">
@@ -4617,6 +4657,77 @@ function openProductDetail(product) {
     else {
         productImgEl.innerHTML = `<div style="font-size:80px;">🛍</div>`;
     }
+    window.dispatchEvent(new CustomEvent('dz:buyer-product-media-changed', {
+        detail: {
+            product,
+            color: selectedColor || null,
+            photos: [...activeProductPhotos],
+            mapped: Boolean(options.photosFirst)
+        }
+    }));
+}
+
+async function ensureProductColorMedia(product) {
+    const productId = String(product?.id || '').trim();
+    if (!productId)
+        return {};
+    if (productColorMediaCache.has(productId))
+        return productColorMediaCache.get(productId);
+    if (productColorMediaInFlight.has(productId))
+        return productColorMediaInFlight.get(productId);
+
+    const request = apiJson(`/public/product-media?product_id=${encodeURIComponent(productId)}`)
+        .then(({ data, ok }) => {
+            const responseProductId = String(data?.product_id || '').trim();
+            const mapping = ok && responseProductId === productId
+                ? normalizeBuyerColorMedia(data?.color_media)
+                : {};
+            productColorMediaCache.set(productId, mapping);
+            return mapping;
+        })
+        .catch(error => {
+            console.warn('[product-color-media] lazy media unavailable:', error);
+            const fallback = {};
+            productColorMediaCache.set(productId, fallback);
+            return fallback;
+        })
+        .finally(() => {
+            productColorMediaInFlight.delete(productId);
+        });
+    productColorMediaInFlight.set(productId, request);
+    return request;
+}
+
+function applySelectedProductMedia() {
+    const product = currentProduct;
+    if (!product)
+        return;
+    const productId = String(product.id || '').trim();
+    if (!productColorMediaCache.has(productId))
+        return;
+    const colorPhotos = getProductColorPhotos(product, selectedColor);
+    if (colorPhotos.length) {
+        renderProductMedia(product, colorPhotos, { photosFirst: true });
+        return;
+    }
+    renderProductMedia(product, getGeneralProductPhotos(product), { photosFirst: false });
+}
+
+function openProductDetail(product) {
+    var _a;
+    if (!product)
+        return;
+    currentProduct = product;
+    window._openProduct = product;
+    selectedSize = null;
+    selectedColor = null;
+    renderProductMedia(product, getGeneralProductPhotos(product), { photosFirst: false });
+    const colorMediaProductId = String(product.id || '').trim();
+    void ensureProductColorMedia(product).then(() => {
+        if (!currentProduct || String(currentProduct.id || '').trim() !== colorMediaProductId)
+            return;
+        applySelectedProductMedia();
+    });
     const brandEl = document.getElementById('productBrand');
     if (brandEl) {
         if (product.brand) {
@@ -5467,6 +5578,7 @@ function selectColor(btn, color) {
     if (t)
         t.classList.remove('select-required');
     refreshProductVariantButtons();
+    applySelectedProductMedia();
 }
 function toggleProductDescription() {
     const block = document.getElementById('productDescription');
@@ -5575,9 +5687,9 @@ function openFullscreen(index) {
     const product = window._openProduct;
     if (!product)
         return;
-    const allPhotos = Array.isArray(product.photos) && product.photos.length > 0
-        ? product.photos
-        : (product.photo ? [product.photo] : []);
+    const allPhotos = activeProductPhotos.length
+        ? [...activeProductPhotos]
+        : getGeneralProductPhotos(product);
     if (!allPhotos.length)
         return;
     fullscreenPhotos = allPhotos;
