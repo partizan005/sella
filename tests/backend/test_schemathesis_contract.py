@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import queue
+import re
 import sys
 import threading
 from dataclasses import dataclass
@@ -13,6 +14,8 @@ import pytest
 import schemathesis
 from aiohttp import web
 from hypothesis import HealthCheck, settings
+
+from bot.fastapi_read_service import public_product_media_sync
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -189,6 +192,26 @@ def contract_server(api_module, monkeypatch):
 
     control_plane, readiness = _import_runtime_helpers(api_module)
 
+    async def public_product_media_contract(request):
+        if not str(request.headers.get("X-Telegram-Init-Data") or "").strip():
+            return web.json_response(
+                {"ok": False, "error": "Open DZ inside Telegram"},
+                status=403,
+            )
+        product_id = str(request.query.get("product_id") or "").strip()
+        if not re.fullmatch(r"[1-9][0-9]{0,18}", product_id):
+            return web.json_response(
+                {"ok": False, "error": "Invalid product_id"},
+                status=400,
+            )
+        payload = public_product_media_sync(fake_supabase, product_id)
+        if payload is None:
+            return web.json_response(
+                {"ok": False, "error": "Product not found"},
+                status=404,
+            )
+        return web.json_response({"ok": True, **payload})
+
     app = web.Application(
         middlewares=[
             api_module.cors_middleware,
@@ -199,6 +222,7 @@ def contract_server(api_module, monkeypatch):
     app.router.add_get("/health", api_module.health)
     app.router.add_get("/public-catalog", api_module.public_catalog)
     app.router.add_get("/public/home", control_plane.public_home)
+    app.router.add_get("/public/product-media", public_product_media_contract)
     app.router.add_post("/session-context", api_module.session_context)
     app.router.add_post("/verify-seller", api_module.verify_seller)
     app.router.add_post("/seller-products", api_module.seller_products)
