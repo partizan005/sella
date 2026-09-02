@@ -15,7 +15,7 @@ var __rest = (this && this.__rest) || function (s, e) {
     const DEFAULT_TIMEOUT_MS = 15000;
     const TELEGRAM_SESSION_TIMEOUT_MS = 8000;
     const API_ORIGIN = new URL(window.NEVO_CONFIG.API_URL).origin;
-    const TELEGRAM_ONLY_API_PATHS = new Set(['/public-catalog', '/public/home']);
+    const TELEGRAM_ONLY_API_PATHS = new Set(['/public-catalog', '/public/home', '/public/product-media']);
 
     class NevoApiError extends Error {
         constructor(message, details = {}) {
