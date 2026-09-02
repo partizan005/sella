@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.3';
+    const BUILD = '17.7.4';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
@@ -91,9 +91,9 @@
         function loadSellerProducts() {
             addScript(
                 'script[data-nevo-seller-products-runtime]',
-                './js/seller-workspace-products.js?v=16.2I.3',
+                './js/seller-workspace-products.js?v=16.2I.4',
                 'nevoSellerProductsRuntime',
-                '16.2I.3',
+                '16.2I.4',
                 { async: true }
             );
         }

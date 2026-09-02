@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.3';
+    const BUILD = '16.2I.4';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
@@ -57,6 +57,8 @@
     let discardOverlay = null;
     let deleteConfirmOverlay = null;
     let deleteConfirmResolve = null;
+    let colorMediaPruneOverlay = null;
+    let colorMediaPruneResolve = null;
     let photoGuideOverlay = null;
     let cropOverlay = null;
     let cropSession = null;
@@ -515,6 +517,91 @@
         });
     }
 
+    function currentEditorColors() {
+    return editorFields ? optionList(editorFields.colors.value) : [];
+}
+
+function ensureColorPhotoScope(color) {
+    if (!editorState) return [];
+    if (!editorState.colorPhotos || typeof editorState.colorPhotos !== 'object') editorState.colorPhotos = {};
+    if (Object.prototype.hasOwnProperty.call(editorState.colorPhotos, color)) return editorState.colorPhotos[color];
+    const folded = String(color || '').toLowerCase();
+    const previous = Object.keys(editorState.colorPhotos).find(key => key.toLowerCase() === folded);
+    if (previous) {
+        editorState.colorPhotos[color] = editorState.colorPhotos[previous];
+        if (previous !== color) delete editorState.colorPhotos[previous];
+    } else {
+        editorState.colorPhotos[color] = [];
+    }
+    return editorState.colorPhotos[color];
+}
+
+function activeMediaPhotos() {
+    if (!editorState) return [];
+    const scope = String(editorState.activeMediaScope || '');
+    return scope ? ensureColorPhotoScope(scope) : editorState.photos;
+}
+
+function allPhotoItems() {
+    if (!editorState) return [];
+    const items = [...editorState.photos];
+    Object.values(editorState.colorPhotos || {}).forEach(list => {
+        if (Array.isArray(list)) items.push(...list);
+    });
+    return Array.from(new Set(items));
+}
+
+function currentPhotoItems(colors) {
+    if (!editorState) return [];
+    const items = [...editorState.photos];
+    (colors || currentEditorColors()).forEach(color => items.push(...ensureColorPhotoScope(color)));
+    return Array.from(new Set(items));
+}
+
+function renderMediaScopes() {
+    if (!editorFields || !editorState || !editorFields.mediaScopeHost) return;
+    const colors = currentEditorColors();
+    colors.forEach(ensureColorPhotoScope);
+    if (editorState.activeMediaScope && !colors.includes(editorState.activeMediaScope)) {
+        editorState.activeMediaScope = '';
+    }
+    const host = editorFields.mediaScopeHost;
+    host.replaceChildren();
+    const scopes = [{ key: '', label: 'Общие', photos: editorState.photos }]
+        .concat(colors.map(color => ({ key: color, label: color, photos: ensureColorPhotoScope(color) })));
+    scopes.forEach(scope => {
+        const button = node('button', 'swp-media-scope');
+        button.type = 'button';
+        button.dataset.swpMediaScope = scope.key || 'general';
+        const active = String(editorState.activeMediaScope || '') === scope.key;
+        button.setAttribute('aria-pressed', String(active));
+        button.append(node('span', '', scope.label), node('small', '', `${scope.photos.length}/${MAX_PHOTOS}`));
+        button.addEventListener('click', () => {
+            editorState.activeMediaScope = scope.key;
+            renderMedia();
+            haptic();
+        });
+        host.appendChild(button);
+    });
+}
+
+function serializedColorMedia(colors) {
+    const result = {};
+    (colors || currentEditorColors()).forEach(color => {
+        const urls = ensureColorPhotoScope(color).map(item => safeImage(item.url)).filter(Boolean).slice(0, MAX_PHOTOS);
+        if (urls.length) result[color] = urls;
+    });
+    return result;
+}
+
+function removedMappedColors(colors) {
+    if (!editorState) return [];
+    const current = new Set((colors || currentEditorColors()).map(color => color.toLowerCase()));
+    return Object.entries(editorState.colorPhotos || {})
+        .filter(([color, items]) => !current.has(color.toLowerCase()) && Array.isArray(items) && items.some(item => item && (item.url || item.file)))
+        .map(([color]) => color);
+}
+
     function photoViewUrl(item) {
         return item && (item.preparedPreview || item.url || item.preview) || '';
     }
@@ -549,6 +636,7 @@
         const host = editorFields && editorFields.coverPreview;
         if (!host || !editorState) return;
         host.replaceChildren();
+        if (editorState.activeMediaScope) { host.hidden = true; return; }
         const item = editorState.photos[0];
         const source = photoViewUrl(item);
         if (!item || !source) {
@@ -569,13 +657,14 @@
     }
 
     function makeCover(key) {
-        const index = editorState.photos.findIndex(item => item.key === key);
-        if (index <= 0) return;
-        const [item] = editorState.photos.splice(index, 1);
-        editorState.photos.unshift(item);
-        renderMedia();
-        haptic();
-    }
+    const photos = activeMediaPhotos();
+    const index = photos.findIndex(item => item.key === key);
+    if (index <= 0) return;
+    const [item] = photos.splice(index, 1);
+    photos.unshift(item);
+    renderMedia();
+    haptic();
+}
 
     async function preparePhotoItem(item, state, manual) {
         if (!item || !item.file) return null;
@@ -586,7 +675,7 @@
         }
         item.preparing = true;
         item.prepareError = '';
-        if (editorState && editorState.photos.includes(item)) renderMedia();
+        if (editorState && allPhotoItems().includes(item)) renderMedia();
         try {
             const result = await pipeline.prepareFile(item.file, state || item.cropState || null, {
                 maxBytes: IMAGE_MAX_BYTES,
@@ -612,7 +701,7 @@
             return null;
         } finally {
             item.preparing = false;
-            if (editorState && editorState.photos.includes(item)) renderMedia();
+            if (editorState && allPhotoItems().includes(item)) renderMedia();
         }
     }
 
@@ -645,7 +734,7 @@
             left.addEventListener('click', () => movePhoto(item.key, -1));
             card.appendChild(left);
         }
-        if (index < editorState.photos.length - 1) {
+        if (index < activeMediaPhotos().length - 1) {
             const right = node('button', 'swp-media-shift is-right', '›');
             right.type = 'button';
             right.setAttribute('aria-label', 'Сдвинуть фото вправо');
@@ -679,60 +768,65 @@
     }
 
     function renderMedia() {
-        if (!editorFields || !editorState) return;
-        editorFields.mediaHost.replaceChildren();
-        editorState.photos.forEach((item, index) => editorFields.mediaHost.appendChild(mediaItemPreview(item, index)));
-        editorFields.photoButton.disabled = editorState.photos.length >= MAX_PHOTOS;
-        renderCoverPreview();
-    }
+    if (!editorFields || !editorState) return;
+    renderMediaScopes();
+    const photos = activeMediaPhotos();
+    editorFields.mediaHost.replaceChildren();
+    photos.forEach((item, index) => editorFields.mediaHost.appendChild(mediaItemPreview(item, index)));
+    editorFields.photoButton.disabled = photos.length >= MAX_PHOTOS;
+    renderCoverPreview();
+}
 
-    function movePhoto(key, direction) {
-        const index = editorState.photos.findIndex(item => item.key === key);
-        const next = index + direction;
-        if (index < 0 || next < 0 || next >= editorState.photos.length) return;
-        const [item] = editorState.photos.splice(index, 1);
-        editorState.photos.splice(next, 0, item);
-        renderMedia();
-        haptic();
-    }
+function movePhoto(key, direction) {
+    const photos = activeMediaPhotos();
+    const index = photos.findIndex(item => item.key === key);
+    const next = index + direction;
+    if (index < 0 || next < 0 || next >= photos.length) return;
+    const [item] = photos.splice(index, 1);
+    photos.splice(next, 0, item);
+    renderMedia();
+    haptic();
+}
 
-    function removePhoto(key) {
-        const index = editorState.photos.findIndex(item => item.key === key);
-        if (index < 0) return;
-        const [item] = editorState.photos.splice(index, 1);
-        releaseLocalPhotoUrls(item);
-        renderMedia();
-    }
+function removePhoto(key) {
+    const photos = activeMediaPhotos();
+    const index = photos.findIndex(item => item.key === key);
+    if (index < 0) return;
+    const [item] = photos.splice(index, 1);
+    releaseLocalPhotoUrls(item);
+    renderMedia();
+}
 
-    function addPhotoFiles(files) {
-        const remaining = MAX_PHOTOS - editorState.photos.length;
-        const added = [];
-        Array.from(files || []).slice(0, remaining).forEach(file => {
-            if (!String(file.type || '').startsWith('image/')) return;
-            const item = {
-                key: 'file-' + Date.now() + '-' + Math.random().toString(36).slice(2),
-                file,
-                preview: URL.createObjectURL(file),
-                preparedPreview: '',
-                preparedBlob: null,
-                analysis: null,
-                cropState: null,
-                autoCropState: null,
-                cropAdjusted: false,
-                preparing: false,
-                preparePromise: null,
-                prepareError: '',
-                existingEditSource: '',
-                replaceOriginalUrl: '',
-                url: '',
-                uploadedThisSession: false
-            };
-            editorState.photos.push(item);
-            added.push(item);
-        });
-        renderMedia();
-        added.forEach(item => queuePhotoPreparation(item, null, false));
-    }
+function addPhotoFiles(files) {
+    const photos = activeMediaPhotos();
+    const remaining = MAX_PHOTOS - photos.length;
+    const added = [];
+    Array.from(files || []).slice(0, remaining).forEach(file => {
+        if (!String(file.type || '').startsWith('image/')) return;
+        const item = {
+            key: 'file-' + Date.now() + '-' + Math.random().toString(36).slice(2),
+            file,
+            preview: URL.createObjectURL(file),
+            preparedPreview: '',
+            preparedBlob: null,
+            analysis: null,
+            cropState: null,
+            autoCropState: null,
+            cropAdjusted: false,
+            preparing: false,
+            preparePromise: null,
+            prepareError: '',
+            existingEditSource: '',
+            replaceOriginalUrl: '',
+            url: '',
+            uploadedThisSession: false
+        };
+        photos.push(item);
+        added.push(item);
+    });
+    renderMedia();
+    added.forEach(item => queuePhotoPreparation(item, null, false));
+}
 
     function photoGuideItems(category) {
         if (category === 'shoes') return ['Обложка — обувь целиком', 'Вид сбоку', 'Вид сверху', 'Подошва', 'Деталь материала или фурнитуры'];
@@ -1291,30 +1385,35 @@
     }
 
     function editorFingerprint() {
-        if (!editorState || !editor) return '';
-        const sheet = editor.querySelector('.swp-editor-sheet');
-        if (!sheet) return '';
-        const fields = Array.from(sheet.querySelectorAll(
-            '.swp-input, .swp-select, .swp-textarea, .swp-switch-row input[type="checkbox"]'
-        )).map(field => ({
-            tag: field.tagName,
-            type: field.type || '',
-            value: field.type === 'checkbox' ? Boolean(field.checked) : String(field.value || '')
-        }));
-        const photos = editorState.photos.map(item => ({
-            ref: String(item.url || item.preview || item.key || ''),
-            crop: item.cropAdjusted && item.cropState ? {
-                mode: item.cropState.mode,
-                centerX: Number(item.cropState.centerX || 0),
-                centerY: Number(item.cropState.centerY || 0),
-                zoom: Number(item.cropState.zoom || 1)
-            } : null
-        }));
-        const video = editorState.videoFile
-            ? [String(editorState.videoFile.name || ''), Number(editorState.videoFile.size || 0), Number(editorState.videoFile.lastModified || 0)]
-            : String(editorState.videoUrl || '');
-        return JSON.stringify({ fields, photos, video });
-    }
+    if (!editorState || !editor) return '';
+    const sheet = editor.querySelector('.swp-editor-sheet');
+    if (!sheet) return '';
+    const fields = Array.from(sheet.querySelectorAll(
+        '.swp-input, .swp-select, .swp-textarea, .swp-switch-row input[type="checkbox"]'
+    )).map(field => ({
+        tag: field.tagName,
+        type: field.type || '',
+        value: field.type === 'checkbox' ? Boolean(field.checked) : String(field.value || '')
+    }));
+    const fingerprintPhotos = items => (items || []).map(item => ({
+        ref: String(item.url || item.preview || item.key || ''),
+        crop: item.cropAdjusted && item.cropState ? {
+            mode: item.cropState.mode,
+            centerX: Number(item.cropState.centerX || 0),
+            centerY: Number(item.cropState.centerY || 0),
+            zoom: Number(item.cropState.zoom || 1)
+        } : null
+    }));
+    const photos = fingerprintPhotos(editorState.photos);
+    const colorPhotos = Object.fromEntries(
+        Object.keys(editorState.colorPhotos || {}).sort((a, b) => a.localeCompare(b, 'ru'))
+            .map(color => [color, fingerprintPhotos(editorState.colorPhotos[color])])
+    );
+    const video = editorState.videoFile
+        ? [String(editorState.videoFile.name || ''), Number(editorState.videoFile.size || 0), Number(editorState.videoFile.lastModified || 0)]
+        : String(editorState.videoUrl || '');
+    return JSON.stringify({ fields, photos, colorPhotos, video });
+}
 
     function isEditorDirty() {
         return Boolean(editorState && editorState.baseline && editorFingerprint() !== editorState.baseline);
@@ -1399,105 +1498,163 @@
         }
     }
 
-    async function uploadPendingMedia() {
-        const newlyUploaded = [];
-        for (const item of editorState.photos) {
-            const needsReplacement = Boolean(item.replaceOriginalUrl && item.url === item.replaceOriginalUrl);
-            if (!item.url || needsReplacement) {
-                await ensurePhotoUploaded(item);
-                newlyUploaded.push(item.url);
-            }
+    async function uploadPendingMedia(colors) {
+    const newlyUploaded = [];
+    for (const item of currentPhotoItems(colors)) {
+        const needsReplacement = Boolean(item.replaceOriginalUrl && item.url === item.replaceOriginalUrl);
+        if (!item.url || needsReplacement) {
+            await ensurePhotoUploaded(item);
+            newlyUploaded.push(item.url);
         }
-        let videoUrl = editorState.videoUrl || null;
-        if (editorState.videoFile) {
-            if (editorState.videoFile.size > VIDEO_MAX_BYTES) throw new Error('Видео больше 25 МБ');
-            if (editorState.videoFile.type !== 'video/mp4') throw new Error('Видео должно быть MP4');
-            videoUrl = await uploadMedia(editorState.videoFile, 'product_video', 'product-' + Date.now() + '.mp4');
-            newlyUploaded.push(videoUrl);
-        }
-        return { newlyUploaded, videoUrl };
     }
+    let videoUrl = editorState.videoUrl || null;
+    if (editorState.videoFile) {
+        if (editorState.videoFile.size > VIDEO_MAX_BYTES) throw new Error('Видео больше 25 МБ');
+        if (editorState.videoFile.type !== 'video/mp4') throw new Error('Видео должно быть MP4');
+        videoUrl = await uploadMedia(editorState.videoFile, 'product_video', 'product-' + Date.now() + '.mp4');
+        newlyUploaded.push(videoUrl);
+    }
+    return { newlyUploaded, videoUrl };
+}
 
     async function saveProduct() {
-        if (!editorState || saveButton.disabled) return;
-        try { validateForm(); }
-        catch (error) { showValidationError(error); return; }
+    if (!editorState || saveButton.disabled) return;
+    try { validateForm(); }
+    catch (error) { showValidationError(error); return; }
 
-        clearSectionNotice(editorFields.inventorySection);
-        saveButton.disabled = true;
-        if (deleteButton) deleteButton.disabled = true;
-        const oldText = saveButton.textContent;
-        saveButton.textContent = 'Сохраняем…';
-        editorTone('Подготавливаем медиа и остатки…', '');
-        let uploaded = [];
-        try {
-            const media = await uploadPendingMedia();
-            uploaded = media.newlyUploaded;
-            const sizes = optionList(editorFields.sizes.value);
-            const colors = optionList(editorFields.colors.value);
-            const variants = currentVariantRows();
-            const inventory = legacyInventory(variants, sizes);
-            const photos = editorState.photos.map(item => item.url).filter(Boolean);
-            const previous = Number(editorFields.previousPrice.value);
-            const payload = {
-                name: clean(editorFields.name.value, 200),
-                brand: clean(editorFields.brand.value, 120) || null,
-                price: Math.round(Number(editorFields.price.value)),
-                previous_price: Number.isFinite(previous) && previous > Number(editorFields.price.value) ? previous : null,
-                category: editorFields.category.value,
-                subcategory: clean(editorFields.subcategory.value, 50) || null,
-                description: clean(editorFields.description.value, 2000) || null,
-                sizes: sizes.length ? sizes.join(',') : null,
-                colors: colors.length ? colors.join(',') : null,
-                variants,
-                stock: inventory.stock,
-                size_stock: inventory.size_stock,
-                specs: specsObject(),
-                extra_fields: extraObject(),
-                is_halal: editorFields.halal.checked,
-                photo: photos[0] || null,
-                photos,
-                video_url: media.videoUrl
-            };
-            if (editorState.product) payload.id = editorState.product.id;
-            const endpoint = editorState.product ? '/update-product' : '/add-product';
-            await post(endpoint, payload, 30000);
+    const sizes = optionList(editorFields.sizes.value);
+    const colors = optionList(editorFields.colors.value);
+    const prunedColors = removedMappedColors(colors);
+    if (prunedColors.length && !(await requestColorMediaPruneConfirmation(prunedColors))) return;
 
-            const retained = new Set(photos);
-            if (media.videoUrl) retained.add(media.videoUrl);
-            const removed = editorState.originalMedia.filter(url => url && !retained.has(url));
-            for (const url of removed) deleteMedia(url);
+    clearSectionNotice(editorFields.inventorySection);
+    saveButton.disabled = true;
+    if (deleteButton) deleteButton.disabled = true;
+    const oldText = saveButton.textContent;
+    saveButton.textContent = 'Сохраняем…';
+    editorTone('Подготавливаем медиа и остатки…', '');
+    let uploaded = [];
+    try {
+        const media = await uploadPendingMedia(colors);
+        uploaded = media.newlyUploaded;
+        const variants = currentVariantRows();
+        const inventory = legacyInventory(variants, sizes);
+        const photos = editorState.photos.map(item => item.url).filter(Boolean);
+        const colorMedia = serializedColorMedia(colors);
+        const previous = Number(editorFields.previousPrice.value);
+        const payload = {
+            name: clean(editorFields.name.value, 200),
+            brand: clean(editorFields.brand.value, 120) || null,
+            price: Math.round(Number(editorFields.price.value)),
+            previous_price: Number.isFinite(previous) && previous > Number(editorFields.price.value) ? previous : null,
+            category: editorFields.category.value,
+            subcategory: clean(editorFields.subcategory.value, 50) || null,
+            description: clean(editorFields.description.value, 2000) || null,
+            sizes: sizes.length ? sizes.join(',') : null,
+            colors: colors.length ? colors.join(',') : null,
+            variants,
+            stock: inventory.stock,
+            size_stock: inventory.size_stock,
+            specs: specsObject(),
+            extra_fields: extraObject(),
+            is_halal: editorFields.halal.checked,
+            photo: photos[0] || null,
+            photos,
+            color_media: colorMedia,
+            video_url: media.videoUrl
+        };
+        if (editorState.product) payload.id = editorState.product.id;
+        const endpoint = editorState.product ? '/update-product' : '/add-product';
+        await post(endpoint, payload, 30000);
 
-            editorTone('Товар сохранён.', 'success');
-            haptic('success');
-            await closeEditor({ keepUploaded: true });
-            await refresh();
-        } catch (error) {
-            for (const url of uploaded) await deleteMedia(url);
-            editorState.photos.forEach(item => {
-                if (uploaded.includes(item.url)) {
-                    item.url = item.replaceOriginalUrl || '';
-                    item.uploadedThisSession = false;
-                }
-            });
-            if (error.code === 'ACTIVE_VARIANT_RESERVATION') {
-                editorTone('', '');
-                sectionTone(
-                    editorFields.inventorySection,
-                    'Этот размер или цвет используется в активном заказе. Завершите или отмените заказ и повторите изменение.',
-                    'warning'
-                );
-                editorFields.inventorySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else {
-                editorTone(error.message || 'Не удалось сохранить товар', 'error');
+        const retained = new Set(photos);
+        Object.values(colorMedia).forEach(urls => urls.forEach(url => retained.add(url)));
+        if (media.videoUrl) retained.add(media.videoUrl);
+        const removed = editorState.originalMedia.filter(url => url && !retained.has(url));
+        for (const url of removed) await deleteMedia(url);
+
+        editorTone('Товар сохранён.', 'success');
+        haptic('success');
+        await closeEditor({ keepUploaded: true });
+        await refresh();
+    } catch (error) {
+        for (const url of uploaded) await deleteMedia(url);
+        allPhotoItems().forEach(item => {
+            if (uploaded.includes(item.url)) {
+                item.url = item.replaceOriginalUrl || '';
+                item.uploadedThisSession = false;
             }
-            haptic('error');
-        } finally {
-            saveButton.disabled = false;
-            if (deleteButton) deleteButton.disabled = false;
-            saveButton.textContent = oldText;
+        });
+        if (error.code === 'ACTIVE_VARIANT_RESERVATION') {
+            editorTone('', '');
+            sectionTone(
+                editorFields.inventorySection,
+                'Этот размер или цвет используется в активном заказе. Завершите или отмените заказ и повторите изменение.',
+                'warning'
+            );
+            editorFields.inventorySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            editorTone(error.message || 'Не удалось сохранить товар', 'error');
         }
+        haptic('error');
+    } finally {
+        saveButton.disabled = false;
+        if (deleteButton) deleteButton.disabled = false;
+        saveButton.textContent = oldText;
     }
+}
+
+function closeColorMediaPruneConfirmation(result) {
+    if (!colorMediaPruneOverlay) return;
+    colorMediaPruneOverlay.classList.remove('is-open');
+    const resolve = colorMediaPruneResolve;
+    colorMediaPruneResolve = null;
+    window.setTimeout(() => {
+        if (colorMediaPruneOverlay && !colorMediaPruneOverlay.classList.contains('is-open')) colorMediaPruneOverlay.hidden = true;
+    }, 180);
+    if (resolve) resolve(Boolean(result));
+}
+
+function ensureColorMediaPruneConfirmation() {
+    if (colorMediaPruneOverlay && colorMediaPruneOverlay.isConnected) return colorMediaPruneOverlay;
+    const overlay = node('div', 'swp-color-media-prune-overlay');
+    overlay.hidden = true;
+    const sheet = node('section', 'swp-color-media-prune-sheet');
+    sheet.setAttribute('role', 'alertdialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.appendChild(node('h3', '', 'Удалить фото цвета?'));
+    const message = node('p', '');
+    message.dataset.swpColorMediaPruneMessage = '1';
+    sheet.appendChild(message);
+    const actions = node('div', 'swp-color-media-prune-actions');
+    const cancel = node('button', 'swp-color-media-prune-cancel', 'Отмена');
+    const confirm = node('button', 'swp-color-media-prune-submit', 'Продолжить');
+    cancel.type = confirm.type = 'button';
+    cancel.addEventListener('click', () => closeColorMediaPruneConfirmation(false));
+    confirm.addEventListener('click', () => closeColorMediaPruneConfirmation(true));
+    actions.append(cancel, confirm);
+    sheet.appendChild(actions);
+    overlay.appendChild(sheet);
+    overlay.addEventListener('click', event => {
+        if (event.target === overlay) closeColorMediaPruneConfirmation(false);
+    });
+    document.body.appendChild(overlay);
+    colorMediaPruneOverlay = overlay;
+    return overlay;
+}
+
+function requestColorMediaPruneConfirmation(colors) {
+    const overlay = ensureColorMediaPruneConfirmation();
+    const message = overlay.querySelector('[data-swp-color-media-prune-message]');
+    if (message) {
+        const labels = colors.map(color => `«${color}»`).join(', ');
+        message.textContent = `У ${labels} есть отдельные фото. После сохранения они будут удалены из карточки товара.`;
+    }
+    overlay.hidden = false;
+    window.requestAnimationFrame(() => overlay.classList.add('is-open'));
+    haptic();
+    return new Promise(resolve => { colorMediaPruneResolve = resolve; });
+}
 
     function closeDeleteConfirmation(result) {
         if (!deleteConfirmOverlay) return;
@@ -1632,6 +1789,10 @@
         guideButton.type = 'button';
         guideButton.addEventListener('click', openPhotoGuide);
         media.appendChild(guideButton);
+        const mediaScopeHost = node('div', 'swp-media-scopes');
+        mediaScopeHost.setAttribute('role', 'group');
+        mediaScopeHost.setAttribute('aria-label', 'Фото по цветам');
+        media.appendChild(mediaScopeHost);
         const coverPreview = node('div', 'swp-cover-preview');
         coverPreview.hidden = true;
         media.appendChild(coverPreview);
@@ -1740,7 +1901,7 @@
 
         editorFields = {
             title, name, brand, price, previousPrice, category, subcategory, audience,
-            extraHost, mediaHost, coverPreview, photoInput, photoButton, aiButton, videoInput, videoLabel,
+            extraHost, mediaHost, mediaScopeHost, coverPreview, photoInput, photoButton, aiButton, videoInput, videoLabel,
             mediaSection: media,
             description, sizes, colors, rebuild, variantSummary, variantHost, specs,
             inventorySection: inventory, dangerZone,
@@ -1756,7 +1917,7 @@
             renderVariants(true);
         });
         sizes.addEventListener('change', () => renderVariants(true));
-        colors.addEventListener('change', () => renderVariants(true));
+        colors.addEventListener('change', () => { renderVariants(true); renderMedia(); });
     }
 
     function normalizeProductMedia(product) {
@@ -1773,106 +1934,146 @@
         return urls;
     }
 
+
+function existingPhotoItem(url, key) {
+    return {
+        key,
+        url,
+        file: null,
+        preview: '',
+        preparedPreview: '',
+        preparedBlob: null,
+        analysis: null,
+        cropState: null,
+        autoCropState: null,
+        cropAdjusted: false,
+        preparing: false,
+        preparePromise: null,
+        prepareError: '',
+        existingEditSource: '',
+        replaceOriginalUrl: '',
+        uploadedThisSession: false
+    };
+}
+
+function normalizeProductColorMedia(product, colors) {
+    const source = product && product.color_media && typeof product.color_media === 'object' && !Array.isArray(product.color_media)
+        ? product.color_media
+        : {};
+    const folded = new Map();
+    Object.entries(source).forEach(([key, values]) => {
+        const normalizedKey = String(key || '').trim().toLowerCase();
+        if (normalizedKey && !folded.has(normalizedKey) && Array.isArray(values)) folded.set(normalizedKey, values);
+    });
+    const result = {};
+    (colors || []).forEach(color => {
+        const seen = new Set();
+        const urls = [];
+        (folded.get(color.toLowerCase()) || []).forEach(value => {
+            const url = safeImage(value);
+            if (url && !seen.has(url) && urls.length < MAX_PHOTOS) {
+                seen.add(url);
+                urls.push(url);
+            }
+        });
+        result[color] = urls;
+    });
+    return result;
+}
+
     function specsText(specs) {
         if (!specs || typeof specs !== 'object') return '';
         return Object.entries(specs).map(([key, value]) => clean(key, 80) + ': ' + clean(value, 300)).join('\n');
     }
 
     function openEditor(product) {
-        buildEditor();
-        const productId = product && product.id != null ? String(product.id) : '';
-        const originalVariants = productId
-            ? (variantsByProduct.get(productId) || []).map(row => ({ ...row }))
-            : [];
-        const originalSizes = optionList(product && product.sizes);
-        const originalColors = optionList(product && product.colors);
-        const mediaUrls = normalizeProductMedia(product || {});
-        const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
-            ? { ...product.extra_fields }
-            : {};
-        editorState = {
-            product: product || null,
-            originalVariants,
-            originalSizes,
-            originalColors,
-            extra,
-            photos: mediaUrls.map((url, index) => ({
-                key: 'url-' + index,
-                url,
-                file: null,
-                preview: '',
-                preparedPreview: '',
-                preparedBlob: null,
-                analysis: null,
-                cropState: null,
-                autoCropState: null,
-                cropAdjusted: false,
-                preparing: false,
-                preparePromise: null,
-                prepareError: '',
-                existingEditSource: '',
-                replaceOriginalUrl: '',
-                uploadedThisSession: false
-            })),
-            originalMedia: [...mediaUrls, ...(product && product.video_url ? [String(product.video_url)] : [])],
-            videoUrl: product && product.video_url ? String(product.video_url) : null,
-            videoFile: null
-        };
-        editorFields.title.textContent = product ? 'Редактировать товар' : 'Добавить товар';
-        editorFields.name.value = product ? clean(product.name, 200) : '';
-        editorFields.brand.value = product ? clean(product.brand, 120) : '';
-        editorFields.price.value = product && product.price != null ? product.price : '';
-        editorFields.previousPrice.value = product && product.previous_price != null ? product.previous_price : '';
-        editorFields.category.value = product && SUBCATEGORIES[product.category] ? product.category : 'clothes';
-        renderSubcategories();
-        editorFields.subcategory.value = product && product.subcategory ? String(product.subcategory) : '';
-        editorFields.audience.value = clean(extra.audience, 30);
-        renderExtraFields();
-        editorFields.description.value = product ? clean(product.description, 2000) : '';
-        editorFields.sizes.value = originalSizes.join(',');
-        editorFields.colors.value = originalColors.join(',');
-        editorFields.specs.value = specsText(product && product.specs);
-        editorFields.published.checked = !(extra.is_published === false);
-        editorFields.halal.checked = Boolean(product && product.is_halal);
-        editorFields.videoLabel.textContent = editorState.videoUrl ? 'Видео уже загружено' : 'Видео не добавлено';
-        renderMedia();
-        renderVariants(false);
-        deleteButton.hidden = !product;
-        editorFields.dangerZone.hidden = !product;
-        editorTone('', '');
-        editorState.baseline = editorFingerprint();
-        editor.hidden = false;
-        editor.setAttribute('aria-hidden', 'false');
-        requestAnimationFrame(() => editor.classList.add('is-open'));
-        document.dispatchEvent(new CustomEvent('nevo:seller-product-editor-open'));
-        haptic();
-    }
+    buildEditor();
+    const productId = product && product.id != null ? String(product.id) : '';
+    const originalVariants = productId
+        ? (variantsByProduct.get(productId) || []).map(row => ({ ...row }))
+        : [];
+    const originalSizes = optionList(product && product.sizes);
+    const originalColors = optionList(product && product.colors);
+    const mediaUrls = normalizeProductMedia(product || {});
+    const originalColorMedia = normalizeProductColorMedia(product || {}, originalColors);
+    const colorPhotos = {};
+    originalColors.forEach((color, colorIndex) => {
+        colorPhotos[color] = (originalColorMedia[color] || []).map((url, index) => existingPhotoItem(url, `color-${colorIndex}-${index}`));
+    });
+    const colorMediaUrls = Object.values(originalColorMedia).flat();
+    const videoUrl = product && product.video_url ? String(product.video_url) : null;
+    const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
+        ? { ...product.extra_fields }
+        : {};
+    editorState = {
+        product: product || null,
+        originalVariants,
+        originalSizes,
+        originalColors,
+        originalColorMedia,
+        extra,
+        photos: mediaUrls.map((url, index) => existingPhotoItem(url, 'url-' + index)),
+        colorPhotos,
+        activeMediaScope: '',
+        originalMedia: Array.from(new Set([...mediaUrls, ...colorMediaUrls, ...(videoUrl ? [videoUrl] : [])])),
+        videoUrl,
+        videoFile: null
+    };
+    editorFields.title.textContent = product ? 'Редактировать товар' : 'Добавить товар';
+    editorFields.name.value = product ? clean(product.name, 200) : '';
+    editorFields.brand.value = product ? clean(product.brand, 120) : '';
+    editorFields.price.value = product && product.price != null ? product.price : '';
+    editorFields.previousPrice.value = product && product.previous_price != null ? product.previous_price : '';
+    editorFields.category.value = product && SUBCATEGORIES[product.category] ? product.category : 'clothes';
+    renderSubcategories();
+    editorFields.subcategory.value = product && product.subcategory ? String(product.subcategory) : '';
+    editorFields.audience.value = clean(extra.audience, 30);
+    renderExtraFields();
+    editorFields.description.value = product ? clean(product.description, 2000) : '';
+    editorFields.sizes.value = originalSizes.join(',');
+    editorFields.colors.value = originalColors.join(',');
+    editorFields.specs.value = specsText(product && product.specs);
+    editorFields.published.checked = !(extra.is_published === false);
+    editorFields.halal.checked = Boolean(product && product.is_halal);
+    editorFields.videoLabel.textContent = editorState.videoUrl ? 'Видео уже загружено' : 'Видео не добавлено';
+    renderMedia();
+    renderVariants(false);
+    deleteButton.hidden = !product;
+    editorFields.dangerZone.hidden = !product;
+    editorTone('', '');
+    editorState.baseline = editorFingerprint();
+    editor.hidden = false;
+    editor.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => editor.classList.add('is-open'));
+    document.dispatchEvent(new CustomEvent('nevo:seller-product-editor-open'));
+    haptic();
+}
 
     async function cleanupUnsavedUploads() {
-        if (!editorState) return;
-        const urls = [];
-        editorState.photos.forEach(item => {
-            if (item.uploadedThisSession && item.url && item.url !== item.replaceOriginalUrl) urls.push(item.url);
-            releaseLocalPhotoUrls(item);
-        });
-        if (editorState.videoFile && editorState.videoUrl && !editorState.originalMedia.includes(editorState.videoUrl)) urls.push(editorState.videoUrl);
-        for (const url of urls) await deleteMedia(url);
-    }
+    if (!editorState) return;
+    const urls = new Set();
+    allPhotoItems().forEach(item => {
+        if (item.uploadedThisSession && item.url && item.url !== item.replaceOriginalUrl) urls.add(item.url);
+        releaseLocalPhotoUrls(item);
+    });
+    if (editorState.videoFile && editorState.videoUrl && !editorState.originalMedia.includes(editorState.videoUrl)) urls.add(editorState.videoUrl);
+    for (const url of urls) await deleteMedia(url);
+}
 
-    async function closeEditor(options) {
-        if (!editor || editor.hidden) return;
-        const keepUploaded = Boolean(options && options.keepUploaded);
-        hideDiscardOverlay();
-        closePhotoGuide();
-        closeCropEditor();
-        clearValidation();
-        editor.classList.remove('is-open');
-        editor.setAttribute('aria-hidden', 'true');
-        if (!keepUploaded) await cleanupUnsavedUploads();
-        else if (editorState) editorState.photos.forEach(releaseLocalPhotoUrls);
-        setTimeout(() => { editor.hidden = true; }, 210);
-        editorState = null;
-    }
+async function closeEditor(options) {
+    if (!editor || editor.hidden) return;
+    const keepUploaded = Boolean(options && options.keepUploaded);
+    hideDiscardOverlay();
+    closePhotoGuide();
+    closeCropEditor();
+    clearValidation();
+    editor.classList.remove('is-open');
+    editor.setAttribute('aria-hidden', 'true');
+    if (!keepUploaded) await cleanupUnsavedUploads();
+    else if (editorState) allPhotoItems().forEach(releaseLocalPhotoUrls);
+    setTimeout(() => { editor.hidden = true; }, 210);
+    editorState = null;
+}
 
     function install() {
         if (installed) return true;
