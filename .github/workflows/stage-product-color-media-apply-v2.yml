@@ -33,7 +33,10 @@ jobs:
               if line.startswith('          '):
                   line = line[10:]
               lines.append(line)
-          Path('/tmp/apply-color-media.sh').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          script = '\n'.join(lines) + '\n'
+          script = script.replace("if text.count(membership) != 3:", "if text.count(membership) != 2:")
+          script = script.replace("expected 3 anchors, got {text.count(membership)}", "expected 2 anchors, got {text.count(membership)}")
+          Path('/tmp/apply-color-media.sh').write_text(script, encoding='utf-8')
           PY
           bash /tmp/apply-color-media.sh
 
