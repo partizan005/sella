@@ -25,6 +25,7 @@ This is a commercial UX feature, not only visual polish: it reduces uncertainty 
 - Media upload is already server-owned, seller-scoped, registered in `media_assets`, inspected, quota-limited, and audited.
 - Product delete and media delete reference checks currently know only `photo`, `photos`, and `video_url`.
 - The canonical HTTP policy already gates buyer `/public-*` reads to valid Telegram WebApp traffic; an unauthenticated `/public-catalog` request is intentionally rejected.
+- The browser API client explicitly attaches `X-Telegram-Init-Data` only for known Telegram-only buyer read paths, so any new `/public-*` buyer read must be registered there as well as remaining covered by server middleware.
 - Live Supabase audit on 2026-09-02 showed 16 products total, 12 with colors, and 7 with multiple colors.
 
 ## 3. Product principles
@@ -165,6 +166,7 @@ Requirements:
 
 - implemented through the existing `fastapi_safe_reads.py` + framework-neutral `fastapi_read_service.py` pattern;
 - remains behind the same canonical Telegram-only HTTP gate as `/public-catalog` and `/public/home`; no new unauthenticated public surface is introduced;
+- `webapp/js/api-client.js` adds `/public/product-media` to `TELEGRAM_ONLY_API_PATHS` so valid Mini App requests attach `X-Telegram-Init-Data` before reaching that server gate;
 - uses its own IP rate-limit key through the existing safe-read limiter;
 - product ID is validated before database access;
 - product must exist, be published, and belong to an active seller;
@@ -172,7 +174,7 @@ Requirements:
 - errors fail contained without raw backend details;
 - buyer caches the resolved mapping in memory per product ID for the session.
 
-This preserves fast catalog startup and the existing buyer security boundary.
+This preserves fast catalog startup and the existing buyer security boundary end-to-end.
 
 ## 8. Seller Workspace UX
 
@@ -368,13 +370,14 @@ API-contract metadata affected by the added safe GET:
 
 Frontend:
 
+- `webapp/js/api-client.js` — register the new buyer read in the existing Telegram-only request-header allowlist.
 - `webapp/js/seller-workspace-products.js`
 - `webapp/css/seller-workspace-products.css`
 - `webapp/js/marketplace-app.js`
 - `webapp/js/dz-buyer-product.js`
 - no permanent MutationObserver.
 
-Tests additionally include focused product mutation, media delete, safe read, checkout, seller editor, PDP, cart/buy-now, and legacy regressions.
+Tests additionally include focused product mutation, media delete, safe read, checkout, API-client Telegram gating, seller editor, PDP, cart/buy-now, and legacy regressions.
 
 ## 16. Test strategy
 
@@ -398,6 +401,7 @@ Tests additionally include focused product mutation, media delete, safe read, ch
 
 ### Frontend RED/GREEN contracts
 
+- API client attaches `X-Telegram-Init-Data` for `/public/product-media` through the same Telegram-only path mechanism as the existing catalog/home reads;
 - seller tabs derive from the same color options;
 - each color maintains independent ordered media;
 - removing a mapped color requires confirmation before save;
@@ -434,7 +438,7 @@ Mitigation: server validates every new URL against seller-owned product image st
 Mitigation: canonical case-insensitive resolution; explicit unknown mappings fail, old-client omitted mappings are pruned to still-valid colors.
 
 ### Buyer read surface accidentally broadened
-Mitigation: `/public/product-media` remains covered by the existing Telegram-only `/public-*` HTTP gate and gets a regression test.
+Mitigation: `/public/product-media` remains covered by the existing Telegram-only `/public-*` HTTP gate, and the browser client sends Telegram initData for that path through the existing allowlist mechanism; both halves get regression coverage.
 
 ### Catalog payload growth
 Mitigation: lazy PDP-only media read; do not add full mapping to general catalog.
@@ -460,7 +464,7 @@ Mitigation: `product_variants` remains untouched.
 2. Add RED tests for pure color-media contracts and backend persistence/security.
 3. Prepare and review the exact migration file; apply only the already-approved DDL/function change to live Supabase, then verify.
 4. Implement backend validation, safe lazy read, media reference safety, and checkout integration.
-5. Update FastAPI/API-contract route metadata for the new safe GET surface.
+5. Update FastAPI/API-contract route metadata and browser Telegram-only request wiring for the new safe GET surface.
 6. Implement Seller Workspace color media scopes.
 7. Implement Buyer PDP lazy media loading/switching and cart/buy-now snapshots.
 8. Run focused and differential verification.
