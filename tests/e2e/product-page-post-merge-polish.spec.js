@@ -80,6 +80,16 @@ test('seller message action stays a compact centered pill beside the storefront'
   await expect(messageButton).toHaveCSS('border-radius', '999px');
 });
 
+test('seller message label is centered inside its pill', async ({ page }) => {
+  await openProduct(page);
+
+  const messageButton = page.locator('#productContactBtn');
+  await expect(messageButton).toHaveCSS('display', 'flex');
+  await expect(messageButton).toHaveCSS('align-items', 'center');
+  await expect(messageButton).toHaveCSS('justify-content', 'center');
+  await expect(messageButton).toHaveCSS('text-align', 'center');
+});
+
 test('seller presentation never leaks the previous shop into a sellerless product', async ({ page }) => {
   await openProduct(page);
   await expect(page.locator('#productSellerStoreBtn')).toContainText('DZ Test Shop');
