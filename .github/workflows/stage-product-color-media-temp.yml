@@ -31,4 +31,5 @@ jobs:
           tests/backend/test_product_color_media.py
           tests/backend/test_fastapi_product_mutation_service.py
           tests/backend/test_fastapi_media_service.py
+          tests/backend/test_product_color_media_delete_safety.py
           -q
