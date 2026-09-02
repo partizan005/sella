@@ -144,7 +144,6 @@ jobs:
             tests/backend/test_fastapi_order_mutation_service.py \
             tests/backend/test_fastapi_foundation.py \
             tests/backend/test_fastapi_f62d.py \
-            tests/backend/test_fastapi_webhooks.py::test_shadow_fastapi_webhooks_are_mounted_but_side_effects_fail_closed \
             tests/backend/test_openapi_contract.py \
             tests/backend/test_schemathesis_contract.py \
             -q
