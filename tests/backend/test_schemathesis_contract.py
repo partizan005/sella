@@ -61,7 +61,7 @@ class _ReadOnlyQuery:
             "products",
             "sellers",
             "home_banners",
-            "nevo_runtime_leases",
+            "dz_runtime_leases",
             "product_variant_catalog",
         }:
             return _FakeResult([])
