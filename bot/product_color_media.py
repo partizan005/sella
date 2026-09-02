@@ -40,6 +40,8 @@ def normalize_color_media_shape(raw, color_options, *, reject_unknown=True):
         if len(value) > MAX_COLOR_MEDIA_PHOTOS:
             raise ColorMediaShapeError("too many color_media photos")
 
-        result[canonical_key] = list(value)
+        gallery = list(dict.fromkeys(value))
+        if gallery:
+            result[canonical_key] = gallery
 
     return result
