@@ -6,6 +6,10 @@ from typing import Any
 
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.fastapi_product_color_media import (
+    preserved_product_color_media,
+    validated_product_color_media,
+)
 from bot.fastapi_product_size_policy import validate_product_size_payload
 from bot.fastapi_read_service import resolve_seller_for_user_sync
 from bot.fastapi_product_mutation_common import (
@@ -15,6 +19,7 @@ from bot.fastapi_product_mutation_common import (
     _validated_product_media, _variant_rpc_error, normalize_variant_inventory,
     product_limit_for_seller,
 )
+
 
 def update_product_sync(
     client,
@@ -39,7 +44,7 @@ def update_product_sync(
         client.table("products")
         .select(
             "id,price,previous_price,price_drop_sent,extra_fields,"
-            "photo,photos,video_url,stock,size_stock,sizes,colors"
+            "photo,photos,video_url,color_media,stock,size_stock,sizes,colors"
         )
         .eq("id", product_id)
         .eq("seller_id", seller_id)
@@ -100,6 +105,7 @@ def update_product_sync(
     else:
         normalized_sizes = existing_product.get("sizes") or None
         normalized_colors = existing_product.get("colors") or None
+        color_options = _normalize_csv_options(existing_product.get("colors"))
         variants = None
 
     extra_fields = data.get("extra_fields")
@@ -125,6 +131,15 @@ def update_product_sync(
         data.get("video_url"),
         existing=existing_product,
     )
+    if "color_media" in data:
+        color_media = validated_product_color_media(
+            seller_id,
+            data.get("color_media"),
+            color_options,
+            existing=existing_product,
+        )
+    else:
+        color_media = preserved_product_color_media(existing_product, color_options)
     subcategory = str(data.get("subcategory") or "").strip()[:50] or None
 
     audit_request_id = append_audit_event_sync(
@@ -177,6 +192,7 @@ def update_product_sync(
         "video_url": video_url,
         "photo": photo,
         "photos": photos,
+        "color_media": color_media,
     }
     try:
         (
