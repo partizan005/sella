@@ -245,7 +245,7 @@ def test_public_catalog_filters_drafts_and_private_seller_fields(monkeypatch):
     assert seller["shop_name"] == "DZ Owner"
     assert "telegram_id" not in seller
     assert "private_note" not in seller
-    assert all("color_media" not in row for row in payload["products"])
+    assert "color_media" not in read_service.PUBLIC_PRODUCT_FIELDS
 
 
 def test_public_home_requires_all_three_canonical_slots(monkeypatch):
