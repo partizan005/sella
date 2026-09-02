@@ -15,6 +15,7 @@ DOCKERFILE = ROOT / "Dockerfile"
 RUNTIME_ENTRYPOINT = ROOT / "bot/runtime_entrypoint.py"
 API_SERVER = ROOT / "bot/api_server.py"
 FASTAPI_SAFE_READS = ROOT / "bot/fastapi_safe_reads.py"
+PLATEGA_CALLBACK_CORE = ROOT / "bot/platega_callback_core.py"
 PLATEGA_WEBHOOK = ROOT / "bot/platega_webhook.py"
 SELLER_WEBHOOK = ROOT / "bot/dz_seller_webhook.py"
 
@@ -136,10 +137,14 @@ for source in CANONICAL_LITERAL_FILES:
 literal |= fastapi_decorator_operations(FASTAPI_SAFE_READS)
 require(len(literal) == 44, f"canonical literal operation count drifted: {len(literal)}")
 
-# Dynamic provider/webhook routes are deliberately resolved separately.
+# Dynamic provider/webhook routes are deliberately resolved separately. Platega's
+# path constant lives with the framework-neutral callback authority; aiohttp only
+# imports that authority and registers the transport route.
+platega_core = PLATEGA_CALLBACK_CORE.read_text(encoding="utf-8")
 platega = PLATEGA_WEBHOOK.read_text(encoding="utf-8")
 seller_webhook = SELLER_WEBHOOK.read_text(encoding="utf-8")
-require('PLATEGA_CALLBACK_PATH = "/payments/platega/callback"' in platega, "Platega callback path drifted")
+require('PLATEGA_CALLBACK_PATH = "/payments/platega/callback"' in platega_core, "Platega callback path drifted")
+require("PLATEGA_CALLBACK_PATH," in platega, "Platega callback authority import missing")
 require("app.router.add_post(PLATEGA_CALLBACK_PATH, platega_callback)" in platega, "Platega callback registration missing")
 require('WEBHOOK_PATH = "/telegram/dz-seller/webhook"' in seller_webhook, "DZ Seller webhook path drifted")
 require("handler.register(app, path=WEBHOOK_PATH)" in seller_webhook, "DZ Seller webhook registration missing")
