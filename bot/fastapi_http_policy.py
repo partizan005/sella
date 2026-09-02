@@ -50,6 +50,7 @@ ALLOWED_HEADERS = (
 TELEGRAM_ONLY_PUBLIC_PATHS = frozenset({
     "/public-catalog",
     "/public/home",
+    "/public/product-media",
 })
 LEGACY_SUBSCRIPTION_PATHS = frozenset({
     "/subscription-invoice",
