@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+import bot.fastapi_read_service as read_service
 import bot.fastapi_safe_reads as safe_reads_module
 from bot.fastapi_rate_limit import RateLimitDecision
 from bot.fastapi_safe_reads import register_fastapi_safe_reads
@@ -95,13 +96,24 @@ class _Supabase:
                     "name": "Published",
                     "seller_id": 77,
                     "created_at": "2026-01-03T00:00:00+00:00",
+                    "colors": "Black, White",
+                    "color_media": {
+                        "black": [
+                            " https://cdn/black.jpg ",
+                            "https://cdn/black.jpg",
+                        ],
+                        "Ghost": ["https://cdn/ghost.jpg"],
+                    },
                     "extra_fields": {"is_published": True},
+                    "private_product_note": "must-not-leak",
                 },
                 {
                     "id": 2,
                     "name": "Draft",
                     "seller_id": 77,
                     "created_at": "2026-01-04T00:00:00+00:00",
+                    "colors": "Black",
+                    "color_media": {"Black": ["https://cdn/draft.jpg"]},
                     "extra_fields": {"is_published": False},
                 },
                 {
@@ -109,7 +121,18 @@ class _Supabase:
                     "name": "Blocked seller product",
                     "seller_id": 88,
                     "created_at": "2026-01-05T00:00:00+00:00",
+                    "colors": "Black",
+                    "color_media": {"Black": ["https://cdn/blocked.jpg"]},
                     "extra_fields": {},
+                },
+                {
+                    "id": 4,
+                    "name": "Malformed media",
+                    "seller_id": 77,
+                    "created_at": "2026-01-06T00:00:00+00:00",
+                    "colors": "Black",
+                    "color_media": ["not-an-object"],
+                    "extra_fields": {"is_published": True},
                 },
             ],
             "product_variant_catalog": [
@@ -175,6 +198,15 @@ class _AllowAll:
         return RateLimitDecision(False, 60)
 
 
+class _RecordingAllowAll:
+    def __init__(self):
+        self.calls = []
+
+    async def check(self, key, **kwargs):
+        self.calls.append((key, dict(kwargs)))
+        return RateLimitDecision(False, 60)
+
+
 def _fake_parse_and_verify_init_data(value):
     identities = {
         "valid-owner": "111",
@@ -185,7 +217,7 @@ def _fake_parse_and_verify_init_data(value):
     return (telegram_id, None) if telegram_id else (None, "Invalid init_data")
 
 
-def _client(monkeypatch):
+def _client(monkeypatch, *, rate_limiter=None):
     monkeypatch.setattr(
         safe_reads_module,
         "parse_and_verify_init_data",
@@ -196,7 +228,7 @@ def _client(monkeypatch):
     register_fastapi_safe_reads(
         app,
         supabase_client=supabase,
-        rate_limiter=_AllowAll(),
+        rate_limiter=rate_limiter or _AllowAll(),
     )
     return TestClient(app), supabase
 
@@ -206,13 +238,14 @@ def test_public_catalog_filters_drafts_and_private_seller_fields(monkeypatch):
     response = client.get("/public-catalog")
     assert response.status_code == 200
     payload = response.json()
-    assert [row["id"] for row in payload["products"]] == [1]
+    assert [row["id"] for row in payload["products"]] == [4, 1]
     assert [row["id"] for row in payload["variants"]] == [101]
     assert payload["shop"] is None
     seller = payload["products"][0]["sellers"]
     assert seller["shop_name"] == "DZ Owner"
     assert "telegram_id" not in seller
     assert "private_note" not in seller
+    assert all("color_media" not in row for row in payload["products"])
 
 
 def test_public_home_requires_all_three_canonical_slots(monkeypatch):
@@ -265,7 +298,7 @@ def test_seller_products_returns_owned_products_and_exact_variants(monkeypatch):
     )
     assert response.status_code == 200
     payload = response.json()
-    assert {row["id"] for row in payload["products"]} == {1, 2}
+    assert {row["id"] for row in payload["products"]} == {1, 2, 4}
     assert {row["id"] for row in payload["variants"]} == {101, 102}
 
 
@@ -274,3 +307,77 @@ def test_non_object_json_keeps_invalid_json_contract(monkeypatch):
     response = client.post("/session-context", json=[None, None])
     assert response.status_code == 400
     assert response.json()["code"] == "INVALID_JSON"
+
+
+def test_public_product_media_service_returns_only_sanitized_public_mapping():
+    supabase = _Supabase()
+    payload = read_service.public_product_media_sync(supabase, "1")
+    assert set(payload) == {"product_id", "color_media"}
+    assert str(payload["product_id"]) == "1"
+    assert payload["color_media"] == {"Black": ["https://cdn/black.jpg"]}
+    assert "private_product_note" not in payload
+
+
+def test_public_product_media_service_hides_unpublished_and_inactive_seller_products():
+    supabase = _Supabase()
+    assert read_service.public_product_media_sync(supabase, "2") is None
+    assert read_service.public_product_media_sync(supabase, "3") is None
+    assert read_service.public_product_media_sync(supabase, "999") is None
+
+
+def test_public_product_media_service_contains_malformed_stored_mapping():
+    supabase = _Supabase()
+    payload = read_service.public_product_media_sync(supabase, "4")
+    assert payload == {"product_id": "4", "color_media": {}}
+
+
+def test_public_product_media_http_validates_id_before_db_and_returns_mapping(monkeypatch):
+    client, supabase = _client(monkeypatch)
+    response = client.get("/public/product-media?product_id=1")
+    assert response.status_code == 200
+    assert response.json()["color_media"] == {"Black": ["https://cdn/black.jpg"]}
+
+    supabase.reads.clear()
+    invalid = client.get("/public/product-media?product_id=abc")
+    assert invalid.status_code == 400
+    assert supabase.reads == []
+
+    oversized = client.get("/public/product-media?product_id=" + "9" * 20)
+    assert oversized.status_code == 400
+    assert supabase.reads == []
+
+
+def test_public_product_media_http_uses_generic_404_for_hidden_and_unknown(monkeypatch):
+    client, _ = _client(monkeypatch)
+    hidden = client.get("/public/product-media?product_id=2")
+    unknown = client.get("/public/product-media?product_id=999")
+    assert hidden.status_code == 404
+    assert unknown.status_code == 404
+    assert hidden.json() == unknown.json()
+
+
+def test_public_product_media_http_uses_ip_scoped_rate_limit_key(monkeypatch):
+    limiter = _RecordingAllowAll()
+    client, _ = _client(monkeypatch, rate_limiter=limiter)
+    monkeypatch.setattr(safe_reads_module, "client_ip", lambda _request: "203.0.113.7")
+    response = client.get("/public/product-media?product_id=1")
+    assert response.status_code == 200
+    assert limiter.calls[0][0] == "public-product-media:203.0.113.7"
+
+
+def test_public_product_media_http_contains_internal_exception(monkeypatch):
+    client, _ = _client(monkeypatch)
+
+    def explode(*_args, **_kwargs):
+        raise RuntimeError("secret database detail")
+
+    monkeypatch.setattr(
+        safe_reads_module,
+        "public_product_media_sync",
+        explode,
+        raising=False,
+    )
+    response = client.get("/public/product-media?product_id=1")
+    assert response.status_code == 500
+    assert "secret database detail" not in response.text
+    assert response.json()["ok"] is False
