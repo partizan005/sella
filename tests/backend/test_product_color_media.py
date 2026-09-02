@@ -81,3 +81,27 @@ def test_normalize_color_media_shape_rejects_more_than_five_photos_per_color():
 
     with pytest.raises(pcm.ColorMediaShapeError):
         pcm.normalize_color_media_shape({"Black": photos}, ["Black"])
+
+
+def test_normalize_color_media_shape_deduplicates_gallery_urls_in_order():
+    pcm = product_color_media_module()
+    first = "https://example.test/black-1.jpg"
+    second = "https://example.test/black-2.jpg"
+
+    result = pcm.normalize_color_media_shape(
+        {"Black": [first, second, first, second]},
+        ["Black"],
+    )
+
+    assert result == {"Black": [first, second]}
+
+
+def test_normalize_color_media_shape_prunes_empty_galleries():
+    pcm = product_color_media_module()
+
+    result = pcm.normalize_color_media_shape(
+        {"Black": [], "White": ["https://example.test/white.jpg"]},
+        ["Black", "White"],
+    )
+
+    assert result == {"White": ["https://example.test/white.jpg"]}
