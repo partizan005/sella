@@ -306,3 +306,143 @@ def test_add_product_preserves_size_scheme_validation(monkeypatch):
     assert exc.value.status == 400
     assert exc.value.code == "INVALID_SIZE_SCHEME"
     assert not any(call[0] == "products" and call[1] == "insert" for call in client.calls)
+
+
+LEGACY_COLOR_IMAGE = "https://legacy.example.test/product-images/black-old.jpg"
+
+
+def existing_editable_product(*, colors="Black", color_media=None):
+    return {
+        "id": "p1",
+        "price": 2000,
+        "previous_price": None,
+        "price_drop_sent": False,
+        "extra_fields": {"is_published": True},
+        "photo": IMAGE_S1,
+        "photos": [IMAGE_S1],
+        "video_url": None,
+        "stock": 0,
+        "size_stock": {"M": 2},
+        "sizes": "M",
+        "colors": colors,
+        "color_media": color_media or {},
+    }
+
+
+def base_update_payload():
+    return {
+        "id": "p1",
+        "name": "Футболка",
+        "price": 2000,
+        "photo": IMAGE_S1,
+        "photos": [IMAGE_S1],
+        "extra_fields": {"is_published": True},
+    }
+
+
+def last_product_write(client, action):
+    writes = [call for call in client.calls if call[0] == "products" and call[1] == action]
+    assert writes, f"expected products {action} call"
+    return writes[-1][2]
+
+
+def test_add_product_persists_canonical_color_media_and_defaults_omission(monkeypatch):
+    client = FakeClient()
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_create_payload()
+    payload["color_media"] = {"black": [IMAGE_S1]}
+
+    service.add_product_sync(client, "111", "s1", payload, "", "ip")
+
+    assert last_product_write(client, "insert")["color_media"] == {"Black": [IMAGE_S1]}
+
+    client = FakeClient()
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    service.add_product_sync(client, "111", "s1", base_create_payload(), "", "ip")
+    assert last_product_write(client, "insert")["color_media"] == {}
+
+
+def test_add_product_rejects_foreign_and_unknown_color_media(monkeypatch):
+    client = FakeClient()
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_create_payload()
+    payload["color_media"] = {"Black": [IMAGE_S2]}
+
+    with pytest.raises(service.ProductMutationError) as exc:
+        service.add_product_sync(client, "111", "s1", payload, "", "ip")
+    assert exc.value.status == 400
+    assert not any(call[0] == "products" and call[1] == "insert" for call in client.calls)
+
+    client = FakeClient()
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_create_payload()
+    payload["color_media"] = {"White": [IMAGE_S1]}
+    with pytest.raises(service.ProductMutationError) as exc:
+        service.add_product_sync(client, "111", "s1", payload, "", "ip")
+    assert exc.value.status == 400
+
+
+def test_update_explicit_color_media_replaces_and_empty_object_clears(monkeypatch):
+    client = FakeClient()
+    client.product_row = existing_editable_product(color_media={"Black": [LEGACY_COLOR_IMAGE]})
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_update_payload()
+    payload["color_media"] = {"black": [IMAGE_S1]}
+
+    service.update_product_sync(client, "111", "s1", payload, "ip")
+    assert last_product_write(client, "update")["color_media"] == {"Black": [IMAGE_S1]}
+
+    client.calls.clear()
+    payload["color_media"] = {}
+    service.update_product_sync(client, "111", "s1", payload, "ip")
+    assert last_product_write(client, "update")["color_media"] == {}
+
+
+def test_update_omitted_color_media_preserves_still_valid_mapping(monkeypatch):
+    client = FakeClient()
+    client.product_row = existing_editable_product(color_media={"Black": [IMAGE_S1]})
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+
+    service.update_product_sync(client, "111", "s1", base_update_payload(), "ip")
+
+    assert last_product_write(client, "update")["color_media"] == {"Black": [IMAGE_S1]}
+    assert not any(call[0] == "rpc" and call[1] == "dz_replace_product_variants" for call in client.calls)
+
+
+def test_old_client_inventory_edit_prunes_removed_color_mapping(monkeypatch):
+    client = FakeClient()
+    client.product_row = existing_editable_product(
+        colors="Black,White",
+        color_media={"Black": [IMAGE_S1], "White": [IMAGE_S1]},
+    )
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_update_payload()
+    payload.update({
+        "sizes": "M",
+        "colors": "Black",
+        "variants": [{"size": "M", "color": "Black", "stock": 2}],
+    })
+
+    service.update_product_sync(client, "111", "s1", payload, "ip")
+
+    assert last_product_write(client, "update")["color_media"] == {"Black": [IMAGE_S1]}
+
+
+def test_update_allows_existing_legacy_color_media_url_to_survive(monkeypatch):
+    client = FakeClient()
+    client.product_row = existing_editable_product(color_media={"Black": [LEGACY_COLOR_IMAGE]})
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_update_payload()
+    payload["color_media"] = {"Black": [LEGACY_COLOR_IMAGE]}
+
+    service.update_product_sync(client, "111", "s1", payload, "ip")
+
+    assert last_product_write(client, "update")["color_media"] == {"Black": [LEGACY_COLOR_IMAGE]}
