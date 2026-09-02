@@ -105,3 +105,70 @@ def test_normalize_color_media_shape_prunes_empty_galleries():
     )
 
     assert result == {"White": ["https://example.test/white.jpg"]}
+
+
+def test_normalize_color_media_shape_strips_urls_and_drops_empty_strings():
+    pcm = product_color_media_module()
+    url = "https://example.test/black.jpg"
+
+    result = pcm.normalize_color_media_shape(
+        {"Black": [f"  {url}  ", "", "   ", url]},
+        ["Black"],
+    )
+
+    assert result == {"Black": [url]}
+
+
+def test_normalize_color_media_shape_rejects_non_string_gallery_items():
+    pcm = product_color_media_module()
+
+    with pytest.raises(pcm.ColorMediaShapeError):
+        pcm.normalize_color_media_shape({"Black": [123]}, ["Black"])
+
+
+def test_sanitize_stored_color_media_keeps_valid_known_entries_only():
+    pcm = product_color_media_module()
+    black = "https://example.test/black.jpg"
+
+    result = pcm.sanitize_stored_color_media(
+        {
+            "BLACK": [f" {black} ", black, ""],
+            "Ghost": ["https://example.test/ghost.jpg"],
+            "White": "not-an-array",
+        },
+        ["Black", "White"],
+    )
+
+    assert result == {"Black": [black]}
+
+
+def test_sanitize_stored_color_media_fails_contained_for_non_object():
+    pcm = product_color_media_module()
+
+    assert pcm.sanitize_stored_color_media(["broken"], ["Black"]) == {}
+
+
+def test_iter_color_media_urls_flattens_and_deduplicates_valid_strings():
+    pcm = product_color_media_module()
+    first = "https://example.test/first.jpg"
+    second = "https://example.test/second.jpg"
+    third = "https://example.test/third.jpg"
+
+    result = list(
+        pcm.iter_color_media_urls(
+            {
+                "Black": [first, second, first],
+                "White": [second, third],
+                "Broken": {"nested": "https://example.test/not-a-gallery.jpg"},
+                "Other": [None, 123, ""],
+            }
+        )
+    )
+
+    assert result == [first, second, third]
+
+
+def test_iter_color_media_urls_fails_contained_for_non_object():
+    pcm = product_color_media_module()
+
+    assert list(pcm.iter_color_media_urls(["broken"])) == []
