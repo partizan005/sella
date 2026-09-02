@@ -1,3 +1,4 @@
+# Rerun after operation-46 characterization repair.
 name: DZ Product Color Media Full Differential TEMP
 
 on:
@@ -55,8 +56,6 @@ jobs:
               root = ET.parse(path).getroot()
               bad = set()
               total = failures = errors = skipped = 0
-              suites = [root] if root.tag == 'testsuite' else list(root.iter('testsuite'))
-              # Only leaf testcases are authoritative for identities.
               cases = list(root.iter('testcase'))
               total = len(cases)
               for case in cases:
