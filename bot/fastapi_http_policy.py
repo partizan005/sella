@@ -28,6 +28,7 @@ from bot.observability import (
 )
 
 from bot.dz_brand import dz_mini_app_url
+from bot.dz_preview_gate import is_allowed_dz_preview_origin
 from bot.fastapi_observability import (
     bind_request_context,
     reset_request_context,
@@ -262,21 +263,37 @@ def _body_rate_limit_response() -> JSONResponse:
     )
 
 
-def _cors_origin(request: Request) -> str:
+def _cors_origin(request: Request) -> str | None:
     origin = request.headers.get("Origin", "")
-    return origin if origin in ALLOWED_ORIGINS else DEFAULT_ORIGIN
+    if origin in ALLOWED_ORIGINS:
+        return origin
+    if is_allowed_dz_preview_origin(origin):
+        return origin
+    return None
 
 
 def _apply_common_headers(
     response: Response,
     *,
     request_id: str,
-    allowed_origin: str,
+    allowed_origin: str | None,
 ) -> Response:
-    response.headers["Access-Control-Allow-Origin"] = allowed_origin
+    if allowed_origin is not None:
+        response.headers["Access-Control-Allow-Origin"] = allowed_origin
+    elif "Access-Control-Allow-Origin" in response.headers:
+        del response.headers["Access-Control-Allow-Origin"]
+
     response.headers["Access-Control-Allow-Methods"] = ALLOWED_METHODS
     response.headers["Access-Control-Allow-Headers"] = ALLOWED_HEADERS
     response.headers[REQUEST_ID_HEADER] = request_id
+
+    vary = {
+        value.strip()
+        for value in response.headers.get("Vary", "").split(",")
+        if value.strip()
+    }
+    vary.add("Origin")
+    response.headers["Vary"] = ", ".join(sorted(vary))
     return response
 
 
