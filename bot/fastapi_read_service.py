@@ -10,6 +10,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from bot.product_color_media import sanitize_stored_color_media
+
 
 ADMIN_CHAT_ID = "8730894327"
 CONTROL_PLANE_VERSION = "16.1.0"
@@ -20,11 +22,13 @@ PUBLIC_PRODUCT_FIELDS = (
     "extra_fields,is_halal,video_url,seller_id,seller_telegram_id,"
     "seller_username,article"
 )
+PUBLIC_PRODUCT_MEDIA_FIELDS = "id,seller_id,colors,color_media,extra_fields"
 PUBLIC_SELLER_FIELDS = (
     "id,shop_name,slug,description,logo,instagram,delivery_info,return_policy,"
     "active,status,plan_expires_at,pickup_city,pickup_address,rating,"
     "rating_avg,reviews_count"
 )
+PUBLIC_PRODUCT_MEDIA_SELLER_FIELDS = "id,active,status"
 PUBLIC_SELLER_KEYS = frozenset({
     "id", "shop_name", "slug", "description", "logo", "instagram",
     "delivery_info", "return_policy", "active", "status", "plan_expires_at",
@@ -131,6 +135,14 @@ def _public_product_is_published(row) -> bool:
     if not isinstance(extra, dict):
         extra = {}
     return extra.get("is_published") is not False
+
+
+def _product_color_options(row) -> list[str]:
+    return [
+        value.strip()
+        for value in str((row or {}).get("colors") or "").split(",")
+        if value.strip()
+    ]
 
 
 def _fetch_product_variant_rows_sync(
@@ -257,6 +269,42 @@ def public_catalog_sync(client, shop_slug: str):
         if product_ids else []
     )
     return {"products": products, "variants": variants, "shop": selected_shop}
+
+
+def public_product_media_sync(client, product_id: str):
+    product_response = (
+        client.table("products")
+        .select(PUBLIC_PRODUCT_MEDIA_FIELDS)
+        .eq("id", str(product_id))
+        .limit(1)
+        .execute()
+    )
+    if not product_response.data:
+        return None
+    product = product_response.data[0]
+    if not _public_product_is_published(product):
+        return None
+
+    seller_id = str(product.get("seller_id") or "").strip()
+    if not seller_id:
+        return None
+    seller_response = (
+        client.table("sellers")
+        .select(PUBLIC_PRODUCT_MEDIA_SELLER_FIELDS)
+        .eq("id", seller_id)
+        .limit(1)
+        .execute()
+    )
+    if not seller_response.data or not _public_seller_is_available(seller_response.data[0]):
+        return None
+
+    return {
+        "product_id": str(product.get("id") or product_id),
+        "color_media": sanitize_stored_color_media(
+            product.get("color_media"),
+            _product_color_options(product),
+        ),
+    }
 
 
 def public_home_sync(client):
