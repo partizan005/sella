@@ -199,6 +199,9 @@ body.nevo-native-app #productPage .dz-product-seller-store-arrow {
     line-height:1;
 }
 body.nevo-native-app #productPage .dz-product-seller-message {
+    display:flex;
+    align-items:center;
+    justify-content:center;
     align-self:center;
     min-width:92px;
     height:40px;
@@ -212,6 +215,8 @@ body.nevo-native-app #productPage .dz-product-seller-message {
     font-family:var(--font-ui);
     font-size:14px;
     font-weight:650;
+    line-height:1;
+    text-align:center;
     white-space:nowrap;
     -webkit-tap-highlight-color:transparent;
 }
