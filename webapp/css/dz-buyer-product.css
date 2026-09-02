@@ -310,7 +310,7 @@ body.nevo-native-app #productPage #productColors .dz-product-color-option {
 }
 body.nevo-native-app #productPage #productColors .dz-product-color-option.active {
     background:transparent;
-    box-shadow:0 0 0 2px var(--dz-pdp-bg),0 0 0 5px var(--dz-telegram-blue);
+    box-shadow:none;
 }
 body.nevo-native-app #productPage #productColors .dz-product-color-option.sold-out { opacity:.34; }
 body.nevo-native-app #productPage .dz-product-color-swatch {
@@ -322,6 +322,9 @@ body.nevo-native-app #productPage .dz-product-color-swatch {
     border:1px solid var(--dz-pdp-separator);
     border-radius:999px;
     box-shadow:none;
+}
+body.nevo-native-app #productPage #productColors .dz-product-color-option.active .dz-product-color-swatch {
+    box-shadow:0 0 0 3px var(--dz-telegram-blue);
 }
 body.nevo-native-app #productPage .dz-product-color-label {
     position:absolute;
@@ -389,6 +392,7 @@ body.nevo-native-app #productPage .dz-product-info-row {
     font-size:15px;
     font-weight:500;
     text-align:left;
+    -webkit-tap-highlight-color:transparent;
 }
 body.nevo-native-app #productPage .dz-product-info-row.is-active {
     color:var(--dz-pdp-text);
