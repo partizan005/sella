@@ -1,0 +1,53 @@
+name: DZ Product Color Media One-shot Patch V2
+
+on:
+  push:
+    branches:
+      - stage/product-color-media
+    paths:
+      - .github/workflows/stage-product-color-media-apply-v2.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Extract reviewed patch body
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path('.github/workflows/stage-product-color-media-apply.yml').read_text(encoding='utf-8')
+          marker = "        run: |\n          python - <<'PY'\n"
+          start = source.index(marker) + len("        run: |\n")
+          end = source.index("\n\n      - name: Syntax check", start)
+          block = source[start:end]
+          lines = []
+          for line in block.splitlines():
+              if line.startswith('          '):
+                  line = line[10:]
+              lines.append(line)
+          Path('/tmp/apply-color-media.sh').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          PY
+          bash /tmp/apply-color-media.sh
+
+      - name: Syntax and diff checks
+        run: |
+          node --check webapp/js/seller-workspace-products.js
+          node --check webapp/js/frontend-composition.js
+          git diff --check
+
+      - name: Commit exact patch
+        run: |
+          git config user.name 'partizan005'
+          git config user.email '32170118+partizan005@users.noreply.github.com'
+          git add webapp/js/seller-workspace-products.js webapp/css/seller-workspace-products.css webapp/js/frontend-composition.js webapp/index.html
+          git diff --cached --check
+          git commit -m 'feat: add seller color media scopes'
+          git push origin HEAD:stage/product-color-media
