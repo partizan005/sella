@@ -26,7 +26,7 @@ def test_openapi_safe_surface_matches_manifest_allowlist():
     assert OPENAPI["x-dz-production-fuzzing"] is False
     assert OPENAPI["x-dz-execution-policy"] == "local_fake_only"
     assert _spec_operations() == set(MANIFEST["schemathesis_allowed"])
-    assert len(_spec_operations()) == 8
+    assert len(_spec_operations()) == 9
 
 
 def test_openapi_safe_surface_excludes_mutations_and_webhooks():
@@ -56,14 +56,45 @@ def test_openapi_server_is_loopback_only():
         assert forbidden not in serialized
 
 
-def test_public_safe_reads_do_not_claim_telegram_header_auth():
+def test_public_discovery_stays_unauthenticated_but_product_media_documents_telegram_gate():
     for path in ("/public-catalog", "/public/home"):
         operation = OPENAPI["paths"][path]["get"]
         assert operation["x-dz-risk"] == "public_read"
         assert "security" not in operation
 
-    security_schemes = OPENAPI.get("components", {}).get("securitySchemes", {})
-    assert "TelegramInitDataHeader" not in security_schemes
+    media_operation = OPENAPI["paths"]["/public/product-media"]["get"]
+    assert media_operation["x-dz-risk"] == "public_read"
+    assert media_operation["security"] == [{"TelegramInitDataHeader": []}]
+
+    security_scheme = OPENAPI["components"]["securitySchemes"]["TelegramInitDataHeader"]
+    assert security_scheme == {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Telegram-Init-Data",
+    }
+
+
+def test_product_media_contract_is_lazy_bounded_and_read_only():
+    operation = OPENAPI["paths"]["/public/product-media"]["get"]
+    assert operation["x-dz-risk"] == "public_read"
+    parameters = operation["parameters"]
+    assert len(parameters) == 1
+    parameter = parameters[0]
+    assert parameter["name"] == "product_id"
+    assert parameter["in"] == "query"
+    assert parameter["required"] is True
+    assert parameter["schema"]["type"] == "string"
+    assert parameter["schema"]["pattern"] == "^[1-9][0-9]{0,18}$"
+
+    responses = operation["responses"]
+    assert {"200", "400", "403", "404", "429", "500"}.issubset(set(responses))
+    schema = OPENAPI["components"]["schemas"]["PublicProductMedia"]
+    assert set(schema["required"]) == {"ok", "product_id", "color_media"}
+    assert schema["properties"]["color_media"]["maxProperties"] == 40
+    gallery = schema["properties"]["color_media"]["additionalProperties"]
+    assert gallery["type"] == "array"
+    assert gallery["maxItems"] == 5
+    assert gallery["items"]["type"] == "string"
 
 
 def test_seller_products_contract_matches_current_unpaginated_runtime_shape():
@@ -78,7 +109,6 @@ def test_seller_products_contract_matches_current_unpaginated_runtime_shape():
     assert "seller_id" not in response_schema["properties"]
     assert response_schema["properties"]["products"]["type"] == "array"
     assert response_schema["properties"]["variants"]["type"] == "array"
-
 
 
 def test_auth_read_contract_documents_bad_json_and_body_middleware_rejections():
@@ -119,15 +149,19 @@ def test_seller_id_hint_contract_rejects_float_boolean_array_and_object_types():
         assert "array" not in allowed_types
         assert "object" not in allowed_types
 
+
 def test_manifest_canonical_counts_and_tombstones_are_fixed():
     assert MANIFEST["counts"] == {
-        "canonical_literal_operations": 43,
+        "canonical_literal_operations": 44,
         "dynamic_webhook_operations": 2,
-        "canonical_operations_total": 45,
+        "canonical_operations_total": 46,
         "middleware_tombstones": 3,
-        "schemathesis_allowed": 8,
+        "schemathesis_allowed": 9,
     }
-    assert len(set(MANIFEST["canonical_operations"])) == 45
+    assert len(set(MANIFEST["canonical_operations"])) == 46
+    assert "GET /public/product-media" in MANIFEST["canonical_operations"]
+    assert "GET /public/product-media" in MANIFEST["risk_groups"]["public_read"]
+    assert "GET /public/product-media" in MANIFEST["schemathesis_allowed"]
     assert MANIFEST["runtime"]["entrypoint"] == "bot/api_server.py"
     assert MANIFEST["runtime"]["excluded_runtime"] == "bot/bot_service.py"
     assert MANIFEST["middleware_tombstones"] == [
