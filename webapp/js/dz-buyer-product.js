@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.3.0';
+    const BUILD = '1.4.1';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
@@ -36,10 +36,12 @@
         swapClass(document.getElementById('productPrice'), 'product-detail-price', 'dz-product-price');
 
         const seller = document.getElementById('productContactBtn');
-        swapClass(seller, 'product-seller-contact', 'dz-product-seller');
-        swapClass(seller?.querySelector('.product-seller-contact-icon, .dz-product-seller-icon'), 'product-seller-contact-icon', 'dz-product-seller-icon');
-        swapClass(seller?.querySelector('.product-seller-contact-copy, .dz-product-seller-copy'), 'product-seller-contact-copy', 'dz-product-seller-copy');
-        swapClass(seller?.querySelector('.product-seller-contact-arrow, .dz-product-seller-arrow'), 'product-seller-contact-arrow', 'dz-product-seller-arrow');
+        if (seller && !seller.closest('#productSellerActions')) {
+            swapClass(seller, 'product-seller-contact', 'dz-product-seller');
+            swapClass(seller.querySelector('.product-seller-contact-icon, .dz-product-seller-icon'), 'product-seller-contact-icon', 'dz-product-seller-icon');
+            swapClass(seller.querySelector('.product-seller-contact-copy, .dz-product-seller-copy'), 'product-seller-contact-copy', 'dz-product-seller-copy');
+            swapClass(seller.querySelector('.product-seller-contact-arrow, .dz-product-seller-arrow'), 'product-seller-contact-arrow', 'dz-product-seller-arrow');
+        }
 
         swapClass(document.getElementById('productOptions'), 'nv-product-options', 'dz-product-options');
         swapClass(document.getElementById('productDescription'), 'product-description-card', 'dz-product-description');
@@ -60,25 +62,141 @@
         return result || 'DZ';
     }
 
+    function sellerRecord(product) {
+        return product?.sellers && typeof product.sellers === 'object' ? product.sellers : null;
+    }
+
     function shopName(product) {
-        const seller = product?.sellers && typeof product.sellers === 'object' ? product.sellers : null;
+        const seller = sellerRecord(product);
         return String(seller?.shop_name || product?.shop_name || product?.seller_name || '').trim();
     }
 
-    function decorateSeller(product) {
-        const button = document.getElementById('productContactBtn');
-        const name = shopName(product);
-        if (!button || !name) return;
+    function removeStandaloneShare() {
+        const share = document.getElementById('productShareBtn');
+        if (!share) return;
+        const actions = share.closest('.product-media-actions');
+        share.remove();
+        if (actions && !actions.children.length) actions.remove();
+    }
 
-        const icon = button.querySelector('.dz-product-seller-icon, .product-seller-contact-icon');
-        const copy = button.querySelector('.dz-product-seller-copy, .product-seller-contact-copy');
-        const strong = copy?.querySelector('strong');
-        const small = copy?.querySelector('small');
-        if (icon) icon.replaceChildren(document.createTextNode(initials(name)));
+    function createSellerStoreButton() {
+        const button = document.createElement('button');
+        button.id = 'productSellerStoreBtn';
+        button.className = 'dz-product-seller-store';
+        button.type = 'button';
+
+        const icon = document.createElement('span');
+        icon.className = 'dz-product-seller-store-icon';
+        icon.setAttribute('aria-hidden', 'true');
+
+        const copy = document.createElement('span');
+        copy.className = 'dz-product-seller-store-copy';
+        const strong = document.createElement('strong');
+        const small = document.createElement('small');
+        small.textContent = 'Магазин на DZ';
+        copy.append(strong, small);
+
+        const arrow = document.createElement('span');
+        arrow.className = 'dz-product-seller-store-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '›';
+
+        button.append(icon, copy, arrow);
+        return button;
+    }
+
+    function ensureSellerActions(contactButton) {
+        let actions = document.getElementById('productSellerActions');
+        let storeButton = document.getElementById('productSellerStoreBtn');
+        if (!actions) {
+            actions = document.createElement('div');
+            actions.id = 'productSellerActions';
+            actions.className = 'dz-product-seller-actions';
+            contactButton.parentNode?.insertBefore(actions, contactButton);
+        }
+        if (!storeButton) {
+            storeButton = createSellerStoreButton();
+            actions.appendChild(storeButton);
+        }
+        if (contactButton.parentNode !== actions) actions.appendChild(contactButton);
+        return { actions, storeButton };
+    }
+
+    function resetSellerActions(contactButton) {
+        const actions = document.getElementById('productSellerActions');
+        const storeButton = document.getElementById('productSellerStoreBtn');
+        if (storeButton) {
+            const icon = storeButton.querySelector('.dz-product-seller-store-icon');
+            const strong = storeButton.querySelector('.dz-product-seller-store-copy strong');
+            if (icon) icon.textContent = '';
+            if (strong) strong.textContent = '';
+            storeButton.onclick = null;
+            storeButton.disabled = true;
+            storeButton.hidden = true;
+            storeButton.removeAttribute('aria-label');
+        }
+        if (!actions) return;
+
+        delete actions.dataset.dzSellerActions;
+        const contactUnavailable = !contactButton || contactButton.hidden || contactButton.style.display === 'none';
+        actions.hidden = contactUnavailable;
+        if (!contactUnavailable && contactButton) {
+            contactButton.classList.remove('product-seller-contact', 'dz-product-seller');
+            contactButton.classList.add('dz-product-seller-message');
+            contactButton.replaceChildren(document.createTextNode('Написать'));
+            contactButton.dataset.dzSellerMessage = 'true';
+            contactButton.setAttribute('aria-label', 'Написать продавцу');
+        }
+    }
+
+    function openProductSellerShop(product) {
+        const seller = sellerRecord(product);
+        const slug = String(seller?.slug || product?.shop_slug || '').trim();
+        if (!slug || typeof window.openSellerLink !== 'function') return;
+
+        const previousSeller = window._currentSellerProfile;
+        window._currentSellerProfile = Object.assign({}, seller || {}, {
+            slug,
+            shop_name: shopName(product) || seller?.shop_name || 'Магазин'
+        });
+        try {
+            window.openSellerLink('shop');
+        } finally {
+            window._currentSellerProfile = previousSeller;
+        }
+    }
+
+    function decorateSeller(product) {
+        const contactButton = document.getElementById('productContactBtn');
+        if (!contactButton) return;
+
+        const name = shopName(product);
+        if (!name) {
+            resetSellerActions(contactButton);
+            return;
+        }
+
+        const seller = sellerRecord(product);
+        const slug = String(seller?.slug || product?.shop_slug || '').trim();
+        const { actions, storeButton } = ensureSellerActions(contactButton);
+        const icon = storeButton.querySelector('.dz-product-seller-store-icon');
+        const strong = storeButton.querySelector('.dz-product-seller-store-copy strong');
+
+        if (icon) icon.textContent = initials(name);
         if (strong) strong.textContent = name;
-        if (small) small.textContent = 'Написать продавцу';
-        button.dataset.dzSellerCapsule = 'true';
-        button.setAttribute('aria-label', `Магазин ${name}. Написать продавцу`);
+        storeButton.hidden = false;
+        storeButton.disabled = !slug || typeof window.openSellerLink !== 'function';
+        storeButton.setAttribute('aria-label', slug ? `Открыть магазин ${name}` : `Магазин ${name}`);
+        storeButton.onclick = storeButton.disabled ? null : () => openProductSellerShop(product);
+
+        contactButton.classList.remove('product-seller-contact', 'dz-product-seller');
+        contactButton.classList.add('dz-product-seller-message');
+        contactButton.replaceChildren(document.createTextNode('Написать'));
+        contactButton.dataset.dzSellerMessage = 'true';
+        contactButton.setAttribute('aria-label', `Написать продавцу ${name}`);
+
+        actions.dataset.dzSellerActions = 'true';
+        actions.hidden = false;
     }
 
     function decorateRating() {
@@ -199,6 +317,7 @@
         if (!page) return;
         syncAccent();
         migrateLegacyClasses();
+        removeStandaloneShare();
         decorateSeller(product || window._openProduct || null);
         decorateRating();
         decorateVariants();
