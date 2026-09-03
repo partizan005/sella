@@ -1,0 +1,126 @@
+name: DZ Buyer Trust Green Apply
+
+on:
+  push:
+    branches:
+      - 'stage/buyer-trust-conversion'
+    paths:
+      - '.github/workflows/buyer-trust-green-apply.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage/buyer-trust-conversion
+          fetch-depth: 0
+      - name: Apply strict buyer trust patch
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          js_path = Path('webapp/js/dz-buyer-product.js')
+          js = js_path.read_text()
+
+          replacements = [
+              ("const BUILD = '1.5.0';", "const BUILD = '1.5.1';"),
+              ("""        const pickupCity = sellerField(product, 'pickup_city');
+        const pickupAddress = sellerField(product, 'pickup_address');
+        const returnPolicy = sellerField(product, 'return_policy');
+        const pickupValue = [pickupCity, pickupAddress].filter(Boolean).join(' · ');
+        const rows = [];
+        if (pickupValue) rows.push(['delivery', 'Получение', `Самовывоз · ${pickupValue}`]);
+        if (returnPolicy) rows.push(['returns', 'Возврат и обмен', returnPolicy]);
+""",
+               """        const pickupCity = sellerField(product, 'pickup_city');
+        const pickupAddress = sellerField(product, 'pickup_address');
+        const deliveryInfo = sellerField(product, 'delivery_info');
+        const returnPolicy = sellerField(product, 'return_policy');
+        const pickupValue = [pickupCity, pickupAddress].filter(Boolean).join(' · ');
+        const rows = [];
+        if (pickupValue) {
+            rows.push(['delivery', 'Получение', `Самовывоз · ${pickupValue}`]);
+        } else if (deliveryInfo) {
+            rows.push(['delivery', 'Получение', `Доставка · ${deliveryInfo}`]);
+        }
+        if (returnPolicy) rows.push(['returns', 'Возврат и обмен', returnPolicy]);
+"""),
+              ("""    function ensureCheckoutTrust() {
+        const submit = document.querySelector('#orderPage .nv-checkout-submit');
+        if (!submit || document.getElementById('checkoutPaymentHint')) return;
+        const hint = document.createElement('div');
+        hint.id = 'checkoutPaymentHint';
+        hint.className = 'dz-checkout-payment-hint';
+        hint.textContent = 'Способ оплаты подтверждает продавец — реквизиты продавец сообщит после оформления заказа.';
+        const legal = submit.querySelector('.nv-checkout-legal');
+        if (legal) submit.insertBefore(hint, legal);
+        else submit.appendChild(hint);
+    }
+""",
+               """    function ensureCheckoutTrust() {
+        const payment = document.getElementById('orderPayment');
+        const row = payment?.closest('.nv-form-row');
+        if (!payment || !row) return;
+
+        let hint = document.getElementById('checkoutPaymentHint');
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'checkoutPaymentHint';
+            hint.className = 'dz-checkout-payment-hint';
+        }
+        hint.textContent = 'Способ оплаты продавец сообщит после оформления заказа.';
+        if (row.nextElementSibling !== hint) row.after(hint);
+
+        const sync = () => {
+            hint.hidden = payment.value !== 'ask_seller';
+        };
+        if (payment.dataset.dzPaymentTrustBound !== 'true') {
+            payment.dataset.dzPaymentTrustBound = 'true';
+            payment.addEventListener('change', sync);
+        }
+        sync();
+    }
+""")
+          ]
+
+          for old, new in replacements:
+              count = js.count(old)
+              if count != 1:
+                  raise SystemExit(f'dz-buyer-product strict replacement expected once, got {count}: {old[:80]!r}')
+              js = js.replace(old, new, 1)
+          js_path.write_text(js)
+
+          composition_path = Path('webapp/js/frontend-composition.js')
+          composition = composition_path.read_text()
+          for old, new in [
+              ("const BUILD = '17.7.6';", "const BUILD = '17.7.7';"),
+              ("const DZ_BUYER_PRODUCT_BUILD = '1.5.0';", "const DZ_BUYER_PRODUCT_BUILD = '1.5.1';"),
+          ]:
+              count = composition.count(old)
+              if count != 1:
+                  raise SystemExit(f'frontend-composition strict replacement expected once, got {count}: {old!r}')
+              composition = composition.replace(old, new, 1)
+          composition_path.write_text(composition)
+          PY
+
+          node --check webapp/js/dz-buyer-product.js
+          node --check webapp/js/frontend-composition.js
+          grep -F "const BUILD = '1.5.1';" webapp/js/dz-buyer-product.js
+          grep -F "const BUILD = '17.7.7';" webapp/js/frontend-composition.js
+          grep -F "const DZ_BUYER_PRODUCT_BUILD = '1.5.1';" webapp/js/frontend-composition.js
+          git diff --check
+
+      - name: Commit final green implementation and remove apply workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/buyer-trust-green-apply.yml
+          git add webapp/js/dz-buyer-product.js webapp/js/frontend-composition.js
+          git diff --cached --check
+          git commit -m "fix: complete buyer trust conversion"
+          git push origin HEAD:stage/buyer-trust-conversion
