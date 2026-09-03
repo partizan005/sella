@@ -1,0 +1,171 @@
+name: DZ Typography Apply
+
+on:
+  push:
+    branches:
+      - 'stage/typography-hierarchy-final'
+    paths:
+      - '.github/workflows/typography-apply.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply guarded typography implementation
+        shell: python
+        run: |
+          from pathlib import Path
+
+          composition_path = Path('webapp/js/frontend-composition.js')
+          composition = composition_path.read_text(encoding='utf-8')
+          expected = [
+              "const BUILD = '17.7.4';",
+              "const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';",
+              "const DZ_TYPOGRAPHY_BUILD = 'TP.1';",
+              "'./js/seller-workspace-products.js?v=16.2I.4',",
+              "'nevoSellerProductsRuntime',\n                '16.2I.4',",
+          ]
+          for needle in expected:
+              if needle not in composition:
+                  raise SystemExit(f'composition guard failed: {needle}')
+          if 'DZ_SELLER_PRODUCTS_BUILD' in composition:
+              raise SystemExit('composition already contains seller build constant')
+
+          composition = composition.replace("const BUILD = '17.7.4';", "const BUILD = '17.7.5';", 1)
+          composition = composition.replace(
+              "const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';",
+              "const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';\n    const DZ_SELLER_PRODUCTS_BUILD = '16.2I.7';",
+              1,
+          )
+          composition = composition.replace("const DZ_TYPOGRAPHY_BUILD = 'TP.1';", "const DZ_TYPOGRAPHY_BUILD = 'TP.2';", 1)
+          composition = composition.replace(
+              "'./js/seller-workspace-products.js?v=16.2I.4',",
+              "'./js/seller-workspace-products.js?v=' + encodeURIComponent(DZ_SELLER_PRODUCTS_BUILD),",
+              1,
+          )
+          composition = composition.replace(
+              "'nevoSellerProductsRuntime',\n                '16.2I.4',",
+              "'nevoSellerProductsRuntime',\n                DZ_SELLER_PRODUCTS_BUILD,",
+              1,
+          )
+          composition_path.write_text(composition, encoding='utf-8')
+
+          seller_js_path = Path('webapp/js/seller-workspace-products.js')
+          seller_js = seller_js_path.read_text(encoding='utf-8')
+          if "const BUILD = '16.2I.6';" not in seller_js:
+              raise SystemExit('seller JS build guard failed')
+          if "const BUILD = '16.2I.7';" in seller_js:
+              raise SystemExit('seller JS already patched')
+          seller_js = seller_js.replace("const BUILD = '16.2I.6';", "const BUILD = '16.2I.7';", 1)
+          seller_js_path.write_text(seller_js, encoding='utf-8')
+
+          seller_css_path = Path('webapp/css/seller-workspace-products.css')
+          seller_css = seller_css_path.read_text(encoding='utf-8')
+          marker = '/* DZ Typography Hierarchy TP.2 — canonical seller product editor. */'
+          if marker in seller_css:
+              raise SystemExit('seller CSS already contains TP.2 marker')
+          if '.swp-color-media-prune-submit { border: 0; background: #3390ec; color: #fff; }' not in seller_css:
+              raise SystemExit('seller CSS tail guard failed')
+
+          block = r'''
+
+/* DZ Typography Hierarchy TP.2 — canonical seller product editor. */
+.swp-editor-sheet .swp-editor-header span {
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-editor-header h2 {
+    font-weight: 650;
+}
+.swp-editor-sheet .swp-section-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-field > span {
+    font-size: 12px;
+    font-weight: 500;
+}
+.swp-editor-sheet .swp-input,
+.swp-editor-sheet .swp-select,
+.swp-editor-sheet .swp-textarea {
+    font-size: 14px;
+    font-weight: 500;
+}
+.swp-editor-sheet .swp-switch-row strong {
+    font-size: 14px;
+    font-weight: 550;
+}
+.swp-editor-sheet .swp-switch-row small {
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.swp-editor-sheet .swp-upload-button,
+.swp-editor-sheet .swp-ai-button,
+.swp-editor-sheet .swp-secondary-button {
+    font-size: 13px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-media-hint {
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.swp-editor-sheet .swp-variant-row span {
+    font-size: 12px;
+    font-weight: 450;
+}
+.swp-editor-sheet .swp-variant-summary {
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.swp-editor-sheet .swp-editor-footer button {
+    font-size: 15px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-editor-status {
+    font-size: 12px;
+    font-weight: 450;
+}
+.swp-editor-sheet .swp-media-scope {
+    font-size: 12px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-media-scope small {
+    font-size: 10.5px;
+    font-weight: 500;
+}
+.swp-color-media-prune-sheet h3 {
+    font-weight: 650;
+}
+.swp-color-media-prune-sheet p {
+    font-size: 13px;
+    font-weight: 400;
+}
+.swp-color-media-prune-actions button {
+    font-size: 14px;
+    font-weight: 600;
+}
+'''
+          seller_css_path.write_text(seller_css.rstrip() + block + '\n', encoding='utf-8')
+
+      - name: Verify patch shape
+        run: |
+          node --check webapp/js/frontend-composition.js
+          node --check webapp/js/seller-workspace-products.js
+          node --test tests/unit/dz-typography-polish.test.js
+          git diff --check
+
+      - name: Commit canonical typography implementation
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add webapp/js/frontend-composition.js webapp/js/seller-workspace-products.js webapp/css/seller-workspace-products.css
+          git commit -m 'feat: finalize DZ typography hierarchy'
+          git push origin HEAD:stage/typography-hierarchy-final
