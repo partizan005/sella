@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.5.0';
+    const BUILD = '1.5.1';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
@@ -383,10 +383,15 @@
 
         const pickupCity = sellerField(product, 'pickup_city');
         const pickupAddress = sellerField(product, 'pickup_address');
+        const deliveryInfo = sellerField(product, 'delivery_info');
         const returnPolicy = sellerField(product, 'return_policy');
         const pickupValue = [pickupCity, pickupAddress].filter(Boolean).join(' · ');
         const rows = [];
-        if (pickupValue) rows.push(['delivery', 'Получение', `Самовывоз · ${pickupValue}`]);
+        if (pickupValue) {
+            rows.push(['delivery', 'Получение', `Самовывоз · ${pickupValue}`]);
+        } else if (deliveryInfo) {
+            rows.push(['delivery', 'Получение', `Доставка · ${deliveryInfo}`]);
+        }
         if (returnPolicy) rows.push(['returns', 'Возврат и обмен', returnPolicy]);
 
         let preview = document.getElementById('productTrustPreview');
@@ -405,15 +410,27 @@
     }
 
     function ensureCheckoutTrust() {
-        const submit = document.querySelector('#orderPage .nv-checkout-submit');
-        if (!submit || document.getElementById('checkoutPaymentHint')) return;
-        const hint = document.createElement('div');
-        hint.id = 'checkoutPaymentHint';
-        hint.className = 'dz-checkout-payment-hint';
-        hint.textContent = 'Способ оплаты подтверждает продавец — реквизиты продавец сообщит после оформления заказа.';
-        const legal = submit.querySelector('.nv-checkout-legal');
-        if (legal) submit.insertBefore(hint, legal);
-        else submit.appendChild(hint);
+        const payment = document.getElementById('orderPayment');
+        const row = payment?.closest('.nv-form-row');
+        if (!payment || !row) return;
+
+        let hint = document.getElementById('checkoutPaymentHint');
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'checkoutPaymentHint';
+            hint.className = 'dz-checkout-payment-hint';
+        }
+        hint.textContent = 'Способ оплаты продавец сообщит после оформления заказа.';
+        if (row.nextElementSibling !== hint) row.after(hint);
+
+        const sync = () => {
+            hint.hidden = payment.value !== 'ask_seller';
+        };
+        if (payment.dataset.dzPaymentTrustBound !== 'true') {
+            payment.dataset.dzPaymentTrustBound = 'true';
+            payment.addEventListener('change', sync);
+        }
+        sync();
     }
 
     function decorate(product) {
