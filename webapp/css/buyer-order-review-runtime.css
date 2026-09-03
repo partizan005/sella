@@ -17,7 +17,7 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 15px;
+    padding: 12px 15px;
     border-bottom: 1px solid var(--border);
 }
 
@@ -59,7 +59,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 13px 15px 10px;
+    padding: 11px 15px 8px;
 }
 
 .nv-suborder-head span,
@@ -78,11 +78,40 @@
 }
 
 .nv-suborder-head .order-history-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 6px 9px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
+}
+
+.nv-suborder-head .order-history-status svg {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 auto;
+}
+
+.nv-order-cancel-context {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 15px 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(171, 64, 64, 0.07);
+    color: #a33f3f;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.nv-order-cancel-context svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
 }
 
 .order-status-pending,
@@ -111,7 +140,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
-    padding: 8px 15px 13px;
+    padding: 6px 15px 10px;
 }
 
 .nv-order-progress::before,
@@ -187,15 +216,15 @@
 
 .nv-order-item {
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr);
-    gap: 11px;
-    padding: 11px 0;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 0;
     border-top: 1px solid var(--border);
 }
 
 .nv-order-item-media {
-    width: 58px;
-    height: 68px;
+    width: 54px;
+    height: 62px;
     padding: 0;
     overflow: hidden;
     display: grid;
@@ -278,7 +307,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 11px 15px;
+    padding: 9px 15px;
     border-top: 1px solid var(--border);
 }
 
@@ -295,7 +324,7 @@
 .nv-order-contact,
 .nv-order-repeat {
     width: calc(100% - 30px);
-    min-height: 40px;
+    min-height: 42px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -328,7 +357,7 @@
     grid-template-columns: 34px minmax(0, 1fr);
     gap: 8px;
     align-items: center;
-    min-height: 51px;
+    min-height: 47px;
 }
 
 .nv-order-meta > div + div {
@@ -685,6 +714,7 @@ body.theme-dark-premium .order-status-done {
 }
 
 body.theme-dark-premium .order-status-cancelled,
+body.theme-dark-premium .nv-order-cancel-context,
 body.theme-dark-premium .nv-review-delete {
     color: #e28b8b;
 }

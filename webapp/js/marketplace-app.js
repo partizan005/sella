@@ -676,6 +676,36 @@ function getStatusClass(status) {
         return 'order-status-accepted';
     return 'order-status-pending';
 }
+function formatBuyerOrderNumber(value) {
+    const raw = String(value || '').trim();
+    if (!raw)
+        return '';
+    const display = raw.replace(/^NV-/i, '');
+    return `#${display}`;
+}
+function getBuyerOrderStatusMeta(status) {
+    const normalized = normalizeOrderHistoryStatus(status);
+    const statusClass = getStatusClass(normalized);
+    if (statusClass === 'order-status-cancelled')
+        return { text: 'Отменён', icon: 'circle-x', className: statusClass };
+    if (statusClass === 'order-status-done')
+        return { text: 'Выполнен', icon: 'badge-check', className: statusClass };
+    if (statusClass === 'order-status-shipped')
+        return { text: 'Отправлен', icon: 'truck', className: statusClass };
+    return { text: 'В сборке', icon: 'package-check', className: statusClass };
+}
+function getOrderCancellationContext(subOrder) {
+    const statusClass = getStatusClass(String((subOrder && subOrder.status) || ''));
+    if (statusClass !== 'order-status-cancelled')
+        return '';
+    const reason = String((subOrder && (subOrder.inventoryReleaseReason || subOrder.inventory_release_reason)) || '').trim();
+    return reason === 'seller_cancelled' ? 'Отменён продавцом' : '';
+}
+function isCancelledOnlyOrderGroup(group) {
+    const subOrders = Array.isArray(group && group.subOrders) ? group.subOrders : [];
+    return Boolean(subOrders.length) && subOrders.every(sub =>
+        getStatusClass(String((sub && sub.status) || '')) === 'order-status-cancelled');
+}
 let currentOrderTab = 'all';
 let currentOrderSearch = '';
 let currentOrderDeliveryFilter = 'all';
@@ -884,10 +914,14 @@ function renderOrderHistoryUnsafe() {
         const groupKey = String(group.checkoutId || group.id || '');
         const itemsCount = subOrders.reduce((sum, sub) => sum + (sub.items || []).reduce((itemSum, item) => itemSum + (Number(item.qty) || 1), 0), 0);
         const shopCount = Math.max(1, Number(group.shopCount) || subOrders.length || 1);
+        const cancelledOnly = isCancelledOnlyOrderGroup(group);
 
         const subOrdersHtml = subOrders.map(sub => {
-            const statusClass = getStatusClass(sub.status);
+            const statusMeta = getBuyerOrderStatusMeta(sub.status);
+            const statusClass = statusMeta.className;
             const statusStep = getOrderStatusStep(sub.status);
+            const cancelled = statusClass === 'order-status-cancelled';
+            const cancellationContext = getOrderCancellationContext(sub);
             const contactTelegramId = getOrderSellerTelegramId(sub);
             const itemsHtml = (sub.items || []).map(item => {
                 const productId = resolveReviewProductId(item);
@@ -917,16 +951,17 @@ function renderOrderHistoryUnsafe() {
                             <span>Магазин</span>
                             <strong>${escHtml(sub.shopName || 'Магазин')}</strong>
                         </div>
-                        <span class="order-history-status ${statusClass}">${escHtml(sub.status)}</span>
+                        <span class="order-history-status ${statusClass}"><i data-lucide="${statusMeta.icon}" aria-hidden="true"></i><span>${escHtml(statusMeta.text)}</span></span>
                     </header>
-                    <div class="nv-order-progress" data-step="${statusStep}" aria-label="Этап заказа: ${statusStep} из 3">
+                    ${cancelled ? '' : `<div class="nv-order-progress" data-step="${statusStep}" aria-label="Этап заказа: ${statusStep} из 3">
                         <span><i data-lucide="package-check"></i><small>В сборке</small></span>
                         <span><i data-lucide="truck"></i><small>Отправлен</small></span>
                         <span><i data-lucide="badge-check"></i><small>Завершён</small></span>
-                    </div>
+                    </div>`}
+                    ${cancellationContext ? `<div class="nv-order-cancel-context"><i data-lucide="info" aria-hidden="true"></i><span>${escHtml(cancellationContext)}</span></div>` : ''}
                     <div class="nv-order-items">${itemsHtml}</div>
                     <footer class="nv-suborder-foot">
-                        <span>Заказ #${escHtml(String(sub.id || ''))}</span>
+                        <span>Заказ ${escHtml(formatBuyerOrderNumber(sub.id))}</span>
                         <strong>${Number(sub.total || 0).toLocaleString()} ₽</strong>
                     </footer>
                     ${contactTelegramId ? `<button class="nv-order-contact" type="button" onclick="contactSellerFromOrder(${inlineJsArg(contactTelegramId)})"><i data-lucide="message-circle"></i>Написать продавцу</button>` : ''}
@@ -952,7 +987,7 @@ function renderOrderHistoryUnsafe() {
                     <span>Итого</span>
                     <strong>${Number(group.totalAmount || group.total || 0).toLocaleString()} ₽</strong>
                 </footer>
-                ${getOrderGroupState(group) === 'done' ? `<button class="nv-order-repeat" type="button" onclick="repeatOrderGroup(${inlineJsArg(groupKey)})"><i data-lucide="rotate-ccw"></i>Повторить заказ</button>` : ''}
+                ${getOrderGroupState(group) === 'done' ? `<button class="nv-order-repeat" type="button" onclick="repeatOrderGroup(${inlineJsArg(groupKey)})"><i data-lucide="${cancelledOnly ? 'shopping-bag' : 'rotate-ccw'}"></i>${cancelledOnly ? 'Добавить товары снова' : 'Повторить заказ'}</button>` : ''}
             </article>`;
     }).join('');
 
@@ -1215,9 +1250,13 @@ function createNotificationElement(order) {
     const icon = document.createElement('div');
     icon.className = 'notification-item-icon';
     const iconNode = document.createElement('i');
-    const status = String(order.status || (order.allDone ? 'Доставлен' : 'В обработке'));
+    const singleSubStatus = Array.isArray(order.subOrders) && order.subOrders.length === 1
+        ? order.subOrders[0].status
+        : '';
+    const rawStatus = String(singleSubStatus || order.status || (order.allDone ? 'done' : 'pending'));
+    const status = rawStatus === 'mixed' ? 'Статусы обновлены' : normalizeOrderHistoryStatus(rawStatus);
     const statusLower = status.toLowerCase();
-    const completed = Boolean(order.allDone) || statusLower.includes('достав') || statusLower.includes('заверш');
+    const completed = Boolean(order.allDone) || statusLower.includes('выполн') || statusLower.includes('достав') || statusLower.includes('заверш');
     iconNode.setAttribute('data-lucide', completed ? 'package-check' : 'package');
     icon.appendChild(iconNode);
     const body = document.createElement('div');
@@ -1230,7 +1269,7 @@ function createNotificationElement(order) {
     time.textContent = formatOrderHistoryDate(order.createdAt || order.created_at);
     top.append(title, time);
     const text = document.createElement('p');
-    const orderId = String(order.id || order.order_id || '').trim();
+    const orderId = formatBuyerOrderNumber(order.id || order.order_id || '');
     text.textContent = `${orderId ? `Заказ ${orderId}: ` : ''}${status}`;
     const meta = document.createElement('span');
     meta.className = 'notification-item-meta';
@@ -1415,7 +1454,7 @@ function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, item
     const normalizedItems = normalizeOrderHistoryItems(items);
     const normalizedTotal = Number(total) || normalizedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
     const firstItem = normalizedItems[0] || {};
-    const status = '📦 В сборке';
+    const status = normalizeOrderHistoryStatus('pending');
     const subOrder = {
         id,
         sellerId: firstItem.sellerId || firstItem.seller_id || null,
@@ -2075,27 +2114,7 @@ async function loadOrdersFromSupabase() {
         const result = await res.json();
         if (!result.ok || !result.orders)
             return;
-        // Все «исторические» статусы старых заказов мапим в новый чистый flow.
-        // Покупателю показываем только: 📦 В сборке → 🚚 Отправлен → ✔️ Выполнен.
-        // Отменённые показываем отдельно (status_cancelled style остаётся для истории).
-        const statusMap = {
-            // legacy → new
-            'pending': '📦 В сборке',
-            'Принят': '📦 В сборке',
-            '✅ Принят': '📦 В сборке',
-            'accepted': '📦 В сборке',
-            'assembly': '📦 В сборке',
-            '📦 В сборке': '📦 В сборке',
-            'shipped': '🚚 Отправлен',
-            'Отправлен': '🚚 Отправлен',
-            '🚚 Отправлен': '🚚 Отправлен',
-            'done': '✔️ Выполнен',
-            'Выполнен': '✔️ Выполнен',
-            '✔️ Выполнен': '✔️ Выполнен',
-            'cancelled': '❌ Отменён',
-            'Отменён': '❌ Отменён',
-            '❌ Отменён': '❌ Отменён'
-        };
+        // Visible order status normalization is owned by NEVO_STORAGE.
         // === ГРУППИРОВКА ПО checkout_id ===
         // Заказы с одним checkout_id (один акт оформления) → объединяем
         // в одну родительскую карточку с массивом sub-orders по магазинам.
@@ -2110,8 +2129,9 @@ async function loadOrdersFromSupabase() {
                 shopName: order.shop_name || ((_b = (_a = order.items) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.shop_name) || 'Магазин',
                 items: (order.items || []).map(item => (Object.assign(Object.assign({}, item), { _orderId: String(order.id || ''), _sellerId: String(order.seller_id || ''), _reviewCompleted: reviewCompleted }))),
                 total: order.total,
-                status: statusMap[order.status] || order.status || '📦 В сборке',
-                rawStatus: order.status
+                status: normalizeOrderHistoryStatus(order.status),
+                rawStatus: order.status,
+                inventoryReleaseReason: String(order.inventory_release_reason || '').trim()
             };
             if (!groups.has(key)) {
                 groups.set(key, {
@@ -2133,7 +2153,7 @@ async function loadOrdersFromSupabase() {
                 g.createdAt = order.created_at;
         }
         orderHistory = Array.from(groups.values()).map(g => {
-            const allDone = g.subOrders.every(s => s.status === '✔️ Выполнен' || s.status === '❌ Отменён');
+            const allDone = g.subOrders.every(s => isOrderHistoryDoneStatus(s.status));
             const flatStatus = g.subOrders.length === 1 ? g.subOrders[0].status : 'mixed';
             return {
                 // Новые поля для объединённой карточки
