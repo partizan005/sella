@@ -544,3 +544,78 @@
 .swp-color-media-prune-actions button { min-height: 44px; border-radius: 14px; font-size: 13px; font-weight: 750; }
 .swp-color-media-prune-cancel { border: 1px solid var(--border, rgba(34,38,55,.10)); background: var(--surface, #fff); color: var(--text, #202124); }
 .swp-color-media-prune-submit { border: 0; background: #3390ec; color: #fff; }
+
+/* DZ Typography Hierarchy TP.2 — canonical seller product editor. */
+.swp-editor-sheet .swp-editor-header span {
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-editor-header h2 {
+    font-weight: 650;
+}
+.swp-editor-sheet .swp-section-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-field > span {
+    font-size: 12px;
+    font-weight: 500;
+}
+.swp-editor-sheet .swp-input,
+.swp-editor-sheet .swp-select,
+.swp-editor-sheet .swp-textarea {
+    font-size: 14px;
+    font-weight: 500;
+}
+.swp-editor-sheet .swp-switch-row strong {
+    font-size: 14px;
+    font-weight: 550;
+}
+.swp-editor-sheet .swp-switch-row small {
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.swp-editor-sheet .swp-upload-button,
+.swp-editor-sheet .swp-ai-button,
+.swp-editor-sheet .swp-secondary-button {
+    font-size: 13px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-media-hint {
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.swp-editor-sheet .swp-variant-row span {
+    font-size: 12px;
+    font-weight: 450;
+}
+.swp-editor-sheet .swp-variant-summary {
+    font-size: 11.5px;
+    font-weight: 400;
+}
+.swp-editor-sheet .swp-editor-footer button {
+    font-size: 15px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-editor-status {
+    font-size: 12px;
+    font-weight: 450;
+}
+.swp-editor-sheet .swp-media-scope {
+    font-size: 12px;
+    font-weight: 600;
+}
+.swp-editor-sheet .swp-media-scope small {
+    font-size: 10.5px;
+    font-weight: 500;
+}
+.swp-color-media-prune-sheet h3 {
+    font-weight: 650;
+}
+.swp-color-media-prune-sheet p {
+    font-size: 13px;
+    font-weight: 400;
+}
+.swp-color-media-prune-actions button {
+    font-size: 14px;
+    font-weight: 600;
+}

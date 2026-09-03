@@ -346,3 +346,51 @@ body.nevo-native-app .nevo-ref-seller-entry-copy strong {
 body.nevo-native-app .nevo-ref-seller-entry-copy small {
     font-weight: 400 !important;
 }
+
+/* ===== DYNAMIC ORDERS / REVIEWS / RETURNS ===== */
+body.nevo-native-app .nevo-ref-orders-page .nv-order-card-head strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-suborder-head strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .order-history-status {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > span {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-contact,
+body.nevo-native-app .nevo-ref-orders-page .nv-order-repeat,
+body.nevo-native-app .nevo-ref-orders-page .nv-order-review-action {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total span {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total strong {
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+}
+body.nevo-native-app .nv-reviews-title {
+    font-weight: 650 !important;
+}
+body.nevo-native-app .order-history-title {
+    font-weight: 650 !important;
+    letter-spacing: -0.02em !important;
+}
+body.nevo-native-app .nv-returns-heading {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nv-returns-copy {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nv-returns-emphasis {
+    font-weight: 650 !important;
+}
+body.nevo-native-app .nv-returns-contact-button {
+    font-weight: 600 !important;
+}
