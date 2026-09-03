@@ -44,6 +44,7 @@ on:
       - 'tests/backend/test_fastapi_webhooks.py'
       - 'tests/backend/test_openapi_contract.py'
       - 'tests/backend/test_schemathesis_contract.py'
+      - 'tests/e2e/product-media-final-polish.spec.js'
       - 'tests/e2e/product-color-media.spec.js'
       - 'tests/e2e/product-page-post-merge-polish.spec.js'
       - 'tests/e2e/product-page-telegram-native.spec.js'
@@ -97,6 +98,7 @@ on:
       - 'tests/backend/test_fastapi_webhooks.py'
       - 'tests/backend/test_openapi_contract.py'
       - 'tests/backend/test_schemathesis_contract.py'
+      - 'tests/e2e/product-media-final-polish.spec.js'
       - 'tests/e2e/product-color-media.spec.js'
       - 'tests/e2e/product-page-post-merge-polish.spec.js'
       - 'tests/e2e/product-page-telegram-native.spec.js'
@@ -204,6 +206,7 @@ jobs:
       - name: Focused Color Media and canonical regressions
         run: >-
           npx playwright test
+          tests/e2e/product-media-final-polish.spec.js
           tests/e2e/product-color-media.spec.js
           tests/e2e/product-page-post-merge-polish.spec.js
           tests/e2e/product-page-telegram-native.spec.js
