@@ -30,6 +30,7 @@ on:
       - 'scripts/tooling_openapi_contract_regression_check.py'
       - 'sql/20260902_stage_product_color_media.sql'
       - 'tests/backend/test_product_media_policy.py'
+      - 'tests/backend/test_product_media_final_polish.py'
       - 'tests/backend/test_product_color_media.py'
       - 'tests/backend/test_product_color_media_delete_safety.py'
       - 'tests/backend/test_fastapi_product_mutation_service.py'
@@ -82,6 +83,7 @@ on:
       - 'scripts/tooling_openapi_contract_regression_check.py'
       - 'sql/20260902_stage_product_color_media.sql'
       - 'tests/backend/test_product_media_policy.py'
+      - 'tests/backend/test_product_media_final_polish.py'
       - 'tests/backend/test_product_color_media.py'
       - 'tests/backend/test_product_color_media_delete_safety.py'
       - 'tests/backend/test_fastapi_product_mutation_service.py'
@@ -153,6 +155,7 @@ jobs:
         run: |
           python -m pytest \
             tests/backend/test_product_media_policy.py \
+            tests/backend/test_product_media_final_polish.py \
             tests/backend/test_product_color_media.py \
             tests/backend/test_product_color_media_delete_safety.py \
             tests/backend/test_fastapi_product_mutation_service.py \
