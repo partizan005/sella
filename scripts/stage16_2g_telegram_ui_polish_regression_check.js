@@ -13,9 +13,10 @@ const runtime = read('webapp/js/stage16-2g-telegram-ui.js');
 const css = read('webapp/css/stage16-2g-telegram-ui.css');
 
 assert(
-  composition.includes('stage16-2g-telegram-ui.css?v=16.2G.0') &&
+  composition.includes('stage16-2g-telegram-ui.css?v=16.2G.1') &&
   composition.includes('stage16-2g-telegram-ui.js?v=16.2I.1') &&
   composition.includes("'nevoStage16_2gUi',") &&
+  composition.includes("'16.2G.1'") &&
   composition.includes("'16.2I.1'"),
   'config must load the Stage 16.2G presentation layer with a fresh cache version'
 );
