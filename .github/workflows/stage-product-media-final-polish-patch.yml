@@ -31,7 +31,7 @@ jobs:
           python-version: '3.11'
 
       - name: Apply guarded patch
-        run: python -m scripts.stage_product_media_final_polish_patch_v2
+        run: python -m scripts.stage_product_media_final_polish_patch_v3
 
       - name: Verify JavaScript syntax
         run: |
