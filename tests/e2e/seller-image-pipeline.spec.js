@@ -86,7 +86,7 @@ test.describe('DZ product image pipeline', () => {
     expect(result.landscape.recommendedMode).toBe('contain');
   });
 
-  test('first photo is the commercial cover and another old photo can become cover without upload', async ({ page }) => {
+  test('global cover can change without upload or reordering the General gallery', async ({ page }) => {
     const secondPhoto = SELLER_PRODUCT.photo.replace('e2e-product.jpg', 'e2e-product-2.jpg');
     const product = {
       ...SELLER_PRODUCT,
@@ -109,8 +109,10 @@ test.describe('DZ product image pipeline', () => {
 
     await mediaItems.nth(1).getByRole('button', { name: 'Сделать обложкой' }).click();
 
-    await expect(mediaItems.first().locator('.swp-cover-badge')).toHaveText('Обложка');
-    await expect(mediaItems.first().locator('img')).toHaveAttribute('src', secondPhoto);
+    await expect(mediaItems.first().locator('.swp-cover-badge')).toHaveCount(0);
+    await expect(mediaItems.first().locator('img')).toHaveAttribute('src', SELLER_PRODUCT.photo);
+    await expect(mediaItems.nth(1).locator('.swp-cover-badge')).toHaveText('Обложка');
+    await expect(mediaItems.nth(1).locator('img')).toHaveAttribute('src', secondPhoto);
     await expect(catalogPreview.locator('img')).toHaveAttribute('src', secondPhoto);
 
     const updateRequestPromise = page.waitForRequest((request) => (
@@ -122,7 +124,7 @@ test.describe('DZ product image pipeline', () => {
     const body = updateRequest.postDataJSON();
 
     expect(body.photo).toBe(secondPhoto);
-    expect(body.photos).toEqual([secondPhoto, SELLER_PRODUCT.photo]);
+    expect(body.photos).toEqual([SELLER_PRODUCT.photo, secondPhoto]);
     expect(apiRequests(network, '/media/upload')).toHaveLength(0);
   });
 
