@@ -9,13 +9,11 @@
 (function () {
     'use strict';
 
-    const BUILD = 'UI1.1';
+    const BUILD = 'UI1.2';
     const RETRY_MS = 25;
     const RETRY_LIMIT = 240;
     const backHandlerWrappers = new WeakMap();
-    let patchedBackButton = null;
-    let pageLifecycleInstalled = false;
-    let sellerLifecycleInstalled = false;
+    const reboundBackOwners = new WeakSet();
 
     function visible(node) {
         if (!node || node.hidden) return false;
@@ -202,19 +200,31 @@
         return dismissed;
     }
 
+    function markLifecycleOwner(target) {
+        try {
+            Object.defineProperty(target, '__dzInteractionLifecycle', {
+                value: BUILD,
+                configurable: false,
+                enumerable: false,
+                writable: false
+            });
+        } catch (_) {}
+        return target;
+    }
+
     function patchBackButton() {
         const backButton = window.Telegram
             && window.Telegram.WebApp
             && window.Telegram.WebApp.BackButton;
         if (!backButton || typeof backButton.onClick !== 'function') return false;
-        if (patchedBackButton === backButton) return true;
+        if (backButton.onClick.__dzInteractionLifecycle === BUILD) return true;
 
         const nativeOnClick = backButton.onClick.bind(backButton);
         const nativeOffClick = typeof backButton.offClick === 'function'
             ? backButton.offClick.bind(backButton)
             : null;
 
-        const lifecycleOnClick = function (handler) {
+        const lifecycleOnClick = markLifecycleOwner(function (handler) {
             if (typeof handler !== 'function') return nativeOnClick(handler);
             let wrapped = backHandlerWrappers.get(handler);
             if (!wrapped) {
@@ -225,83 +235,109 @@
                 backHandlerWrappers.set(handler, wrapped);
             }
             return nativeOnClick(wrapped);
-        };
+        });
 
-        const lifecycleOffClick = function (handler) {
+        const lifecycleOffClick = markLifecycleOwner(function (handler) {
             if (!nativeOffClick) return undefined;
             const wrapped = typeof handler === 'function' ? backHandlerWrappers.get(handler) : null;
             return nativeOffClick(wrapped || handler);
-        };
+        });
 
         try {
             backButton.onClick = lifecycleOnClick;
             if (nativeOffClick) backButton.offClick = lifecycleOffClick;
-            patchedBackButton = backButton;
-            return true;
+            return backButton.onClick === lifecycleOnClick;
         } catch (error) {
             console.warn('[dz-ui1] Telegram BackButton lifecycle patch unavailable:', error);
             return false;
         }
     }
 
-    function installPageLifecycle() {
-        if (pageLifecycleInstalled) return true;
-        const current = window.updatePage;
-        if (typeof current !== 'function') return false;
-        if (current.__dzInteractionLifecycle === BUILD) {
-            pageLifecycleInstalled = true;
-            return true;
+    function currentBackPageId() {
+        const sellerWorkspace = document.getElementById('sellerWorkspacePage');
+        if (sellerWorkspace && !sellerWorkspace.hidden && sellerWorkspace.style.display !== 'none') {
+            return 'sellerWorkspacePage';
         }
-
-        const wrapped = function () {
-            dismissNavigationTransients();
-            return current.apply(this, arguments);
-        };
-        try {
-            Object.defineProperty(wrapped, '__dzInteractionLifecycle', {
-                value: BUILD,
-                configurable: false,
-                enumerable: false,
-                writable: false
-            });
-        } catch (_) {}
-        window.updatePage = wrapped;
-        pageLifecycleInstalled = true;
-        return true;
+        if (typeof window.getVisibleBuyerPageId === 'function') {
+            try {
+                return window.getVisibleBuyerPageId();
+            } catch (_) {}
+        }
+        return null;
     }
 
-    function installSellerLifecycle() {
-        if (sellerLifecycleInstalled) return true;
-        const current = window.NEVO_SELLER_WORKSPACE;
-        if (!current || typeof current.open !== 'function') return false;
-        if (current.__dzInteractionLifecycle === BUILD) {
-            sellerLifecycleInstalled = true;
+    function rebindBackButtonOwner() {
+        const backButton = window.Telegram
+            && window.Telegram.WebApp
+            && window.Telegram.WebApp.BackButton;
+        const onClick = backButton && backButton.onClick;
+        if (!onClick || onClick.__dzInteractionLifecycle !== BUILD) return false;
+        if (reboundBackOwners.has(onClick)) return true;
+        if (typeof window.updateTelegramBackButton !== 'function') return false;
+        const pageId = currentBackPageId();
+        if (!pageId) return false;
+        try {
+            window.updateTelegramBackButton(pageId);
+            reboundBackOwners.add(onClick);
             return true;
+        } catch (error) {
+            console.warn('[dz-ui1] Telegram BackButton owner rebind unavailable:', error);
+            return false;
         }
+    }
 
-        const facade = Object.create(current);
-        Object.defineProperty(facade, 'open', {
-            value: function () {
-                dismissSellerViewTransients();
-                return current.open.apply(current, arguments);
-            },
-            enumerable: true
+    function installPageLifecycle() {
+        const current = window.updatePage;
+        if (typeof current !== 'function') return false;
+        if (current.__dzInteractionLifecycle === BUILD) return true;
+
+        const wrapped = markLifecycleOwner(function () {
+            dismissNavigationTransients();
+            return current.apply(this, arguments);
         });
-        Object.defineProperty(facade, '__dzInteractionLifecycle', {
-            value: BUILD,
-            enumerable: false
-        });
-        Object.freeze(facade);
-        window.NEVO_SELLER_WORKSPACE = facade;
-        sellerLifecycleInstalled = true;
-        return true;
+        try {
+            window.updatePage = wrapped;
+            return window.updatePage === wrapped;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function installSellerObjectLifecycle(globalName) {
+        const current = window[globalName];
+        if (!current || typeof current.open !== 'function') return false;
+        if (current.__dzInteractionLifecycle === BUILD) return true;
+
+        try {
+            const facade = Object.create(current);
+            Object.defineProperty(facade, 'open', {
+                value: markLifecycleOwner(function () {
+                    dismissSellerViewTransients();
+                    return current.open.apply(current, arguments);
+                }),
+                enumerable: true
+            });
+            Object.defineProperty(facade, '__dzInteractionLifecycle', {
+                value: BUILD,
+                enumerable: false
+            });
+            Object.freeze(facade);
+            window[globalName] = facade;
+            return window[globalName] === facade;
+        } catch (error) {
+            console.warn(`[dz-ui1] ${globalName} lifecycle patch unavailable:`, error);
+            return false;
+        }
     }
 
     function refreshInstallation(attempt) {
-        patchBackButton();
-        installPageLifecycle();
-        installSellerLifecycle();
-        if (pageLifecycleInstalled && sellerLifecycleInstalled && patchedBackButton) return;
+        const backReady = patchBackButton();
+        const pageReady = installPageLifecycle();
+        const sellerWorkspaceReady = installSellerObjectLifecycle('NEVO_SELLER_WORKSPACE');
+        const sellerTelegramReady = installSellerObjectLifecycle('NEVO_SELLER_TELEGRAM');
+        const backOwnerReady = rebindBackButtonOwner();
+
+        if (backReady && pageReady && sellerWorkspaceReady && sellerTelegramReady && backOwnerReady) return;
         if (attempt < RETRY_LIMIT) {
             window.setTimeout(() => refreshInstallation(attempt + 1), RETRY_MS);
         } else {
@@ -309,7 +345,6 @@
         }
     }
 
-    patchBackButton();
     refreshInstallation(0);
 
     window.DZ_INTERACTION_LIFECYCLE = Object.freeze({
