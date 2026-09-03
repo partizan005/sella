@@ -121,6 +121,12 @@ def prepare_media_upload_sync(
     if kind != "shop_logo" and seller.get("status") != "active":
         raise MediaMutationError(403, "Seller not active")
     seller_id = str(seller["id"])
+    if kind == "product_video":
+        raise MediaMutationError(
+            410,
+            "Загрузка видео для товаров временно отключена.",
+            code="PRODUCT_VIDEO_UPLOAD_DISABLED",
+        )
 
     try:
         total_usage, daily_usage = _media_usage_for_seller_sync(client, seller_id)
