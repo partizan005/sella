@@ -1,0 +1,63 @@
+name: DZ Orders Recovery Apply V2
+
+on:
+  push:
+    branches:
+      - 'stage/orders-recovery-ux'
+    paths:
+      - '.github/workflows/stage-orders-recovery-apply-v2.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage/orders-recovery-ux
+          fetch-depth: 0
+
+      - name: Narrow CSS guard to order item owner
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('.github/scripts/apply_orders_recovery.py')
+          text = path.read_text(encoding='utf-8')
+          old = "text = replace_once(text, 'grid-template-columns: 58px minmax(0, 1fr);', 'grid-template-columns: 54px minmax(0, 1fr);', 'order item columns')"
+          new = '''text = replace_once(
+              text,
+              """.nv-order-item {
+              display: grid;
+              grid-template-columns: 58px minmax(0, 1fr);""",
+              """.nv-order-item {
+              display: grid;
+              grid-template-columns: 54px minmax(0, 1fr);""",
+              'order item columns'
+          )'''
+          if text.count(old) != 1:
+              raise SystemExit(f'expected one patcher line, got {text.count(old)}')
+          path.write_text(text.replace(old, new, 1), encoding='utf-8')
+          PY
+
+      - name: Apply guarded production patch
+        run: python .github/scripts/apply_orders_recovery.py
+
+      - name: Remove temporary V2 workflow
+        run: rm -f .github/workflows/stage-orders-recovery-apply-v2.yml
+
+      - name: Syntax and diff smoke
+        run: |
+          node --check webapp/js/marketplace-app.js
+          node --check webapp/js/storage-migrations.js
+          git diff --check
+          git status --short
+
+      - name: Commit production patch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: recover buyer orders UX"
+          git push origin HEAD:stage/orders-recovery-ux
