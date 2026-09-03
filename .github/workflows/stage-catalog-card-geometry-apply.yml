@@ -1,0 +1,68 @@
+name: DZ Catalog Card Geometry Apply
+
+on:
+  push:
+    branches:
+      - 'stage/catalog-card-geometry'
+    paths:
+      - '.github/workflows/stage-catalog-card-geometry-apply.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage/catalog-card-geometry
+          fetch-depth: 0
+
+      - name: Apply guarded canonical geometry patch
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          css_path = Path('webapp/css/nevo-native-catalog-product.css')
+          css = css_path.read_text()
+
+          replacements = [
+              ('    align-items: start;\n    margin: 0;\n    overflow: visible;',
+               '    align-items: stretch;\n    margin: 0;\n    overflow: visible;'),
+              ('    align-self: start;\n    display: flex;\n    flex-direction: column;',
+               '    align-self: stretch;\n    display: flex;\n    flex-direction: column;'),
+              ('    display: flex;\n    flex: 0 0 auto;\n    flex-direction: column;\n    padding: 10px 10px 12px;',
+               '    display: flex;\n    flex: 1 1 auto;\n    flex-direction: column;\n    padding: 10px 10px 12px;'),
+              ('    display: block;\n    margin-top: 7px;\n    padding-top: 0;',
+               '    display: block;\n    margin-top: auto;\n    padding-top: 7px;'),
+          ]
+          for old, new in replacements:
+              count = css.count(old)
+              if count != 1:
+                  raise SystemExit(f'CSS guard failed: expected 1 match, got {count}: {old[:70]!r}')
+              css = css.replace(old, new, 1)
+          css_path.write_text(css)
+
+          index_path = Path('webapp/index.html')
+          index = index_path.read_text()
+          import re
+          pattern = r'(nevo-native-catalog-product\.css\?v=)([^"\']+)'
+          matches = re.findall(pattern, index)
+          if len(matches) != 1:
+              raise SystemExit(f'Index guard failed: expected one catalog CSS version, got {len(matches)}')
+          index = re.sub(pattern, r'\g<1>15.9E4', index, count=1)
+          index_path.write_text(index)
+          PY
+
+          git diff --check
+          git diff -- webapp/css/nevo-native-catalog-product.css webapp/index.html
+
+      - name: Commit canonical geometry fix
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add webapp/css/nevo-native-catalog-product.css webapp/index.html
+          git commit -m 'fix: align catalog card geometry'
+          git push origin HEAD:stage/catalog-card-geometry
