@@ -12,13 +12,29 @@ from bot.fastapi_product_color_media import (
 )
 from bot.fastapi_product_size_policy import validate_product_size_payload
 from bot.fastapi_read_service import resolve_seller_for_user_sync
+from bot.product_media_policy import (
+    missing_required_color_media,
+    required_color_media_on_update,
+)
 from bot.fastapi_product_mutation_common import (
     ProductMutationError, ProductUpdateResult, _actor_role, _audit_unavailable,
     _normalize_csv_options, _product_plan_limit_from_error,
     _published_product_count_sync, _replace_product_variants_sync,
-    _validated_product_media, _variant_rpc_error, normalize_variant_inventory,
-    product_limit_for_seller,
+    _validated_general_product_media, _validated_product_cover,
+    _variant_rpc_error, normalize_variant_inventory, product_limit_for_seller,
 )
+
+
+def _load_product_variants_sync(client, product_id, seller_id) -> list[dict[str, Any]]:
+    """Read previous exact variant stock from the trusted database state."""
+    response = (
+        client.table("product_variants")
+        .select("product_id,seller_id,color,stock")
+        .eq("product_id", product_id)
+        .eq("seller_id", seller_id)
+        .execute()
+    )
+    return [row for row in (response.data or []) if isinstance(row, dict)]
 
 
 def update_product_sync(
@@ -86,6 +102,7 @@ def update_product_sync(
             previous_price = existing_prev
 
     replace_inventory = "variants" in data
+    previous_variants: list[dict[str, Any]] | None = None
     if replace_inventory:
         size_options = _normalize_csv_options(data.get("sizes"))
         color_options = _normalize_csv_options(data.get("colors"))
@@ -102,6 +119,7 @@ def update_product_sync(
             legacy_stock=legacy_stock,
             legacy_size_stock=data.get("size_stock"),
         )
+        previous_variants = _load_product_variants_sync(client, product_id, seller_id)
     else:
         normalized_sizes = existing_product.get("sizes") or None
         normalized_colors = existing_product.get("colors") or None
@@ -124,11 +142,11 @@ def update_product_sync(
     specs = data.get("specs")
     if specs is not None and not isinstance(specs, dict):
         specs = None
-    photo, photos, video_url = _validated_product_media(
+
+    photos, video_url = _validated_general_product_media(
         seller_id,
-        data.get("photo"),
         data.get("photos") or [],
-        data.get("video_url"),
+        data.get("video_url", existing_product.get("video_url")),
         existing=existing_product,
     )
     if "color_media" in data:
@@ -140,6 +158,33 @@ def update_product_sync(
         )
     else:
         color_media = preserved_product_color_media(existing_product, color_options)
+
+    if replace_inventory:
+        required_color_media = required_color_media_on_update(
+            previous_variants,
+            variants,
+            color_options,
+        )
+        missing_color_media = missing_required_color_media(
+            required_color_media,
+            color_media,
+            color_options,
+        )
+        if missing_color_media:
+            raise ProductMutationError(
+                400,
+                f"Добавьте фото для цвета: {', '.join(missing_color_media)}",
+                code="COLOR_MEDIA_REQUIRED",
+            )
+
+    photo = _validated_product_cover(
+        seller_id,
+        data.get("photo"),
+        photos,
+        color_media,
+        existing=existing_product,
+        allow_default=False,
+    )
     subcategory = str(data.get("subcategory") or "").strip()[:50] or None
 
     audit_request_id = append_audit_event_sync(
