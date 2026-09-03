@@ -1,0 +1,81 @@
+name: DZ Catalog Card Geometry
+
+on:
+  push:
+    branches:
+      - 'stage/catalog-card-geometry'
+    paths:
+      - 'webapp/css/nevo-native-catalog-product.css'
+      - 'webapp/index.html'
+      - 'tests/e2e/catalog-card-geometry.spec.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-catalog-card-geometry.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/css/nevo-native-catalog-product.css'
+      - 'webapp/index.html'
+      - 'tests/e2e/catalog-card-geometry.spec.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-catalog-card-geometry.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-catalog-geometry-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-mobile:
+    name: Catalog geometry and buyer regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend tooling
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Catalog geometry and buyer regression
+        run: npx playwright test tests/e2e/catalog-card-geometry.spec.js tests/e2e/buyer-journey.spec.js --project=chromium-mobile
+
+  webkit-iphone:
+    name: Catalog geometry iPhone regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend tooling
+        run: npm ci
+
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+
+      - name: Catalog geometry on iPhone WebKit
+        run: npx playwright test tests/e2e/catalog-card-geometry.spec.js --project=webkit-iphone

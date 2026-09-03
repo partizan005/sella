@@ -228,7 +228,7 @@ body.nevo-native-app .native-products-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 11px;
-    align-items: start;
+    align-items: stretch;
     margin: 0;
     overflow: visible;
     overscroll-behavior-x: none;
@@ -239,7 +239,7 @@ body.nevo-native-app .nv-catalog-card {
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    align-self: start;
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -376,7 +376,7 @@ body.nevo-native-app .nv-catalog-card .out-of-stock-label {
 body.nevo-native-app .nv-catalog-card-body {
     min-height: 0;
     display: flex;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     flex-direction: column;
     padding: 10px 10px 12px;
 }
@@ -439,8 +439,8 @@ body.nevo-native-app .nv-catalog-card .nv-catalog-rating small {
 body.nevo-native-app .nv-catalog-card-footer {
     min-width: 0;
     display: block;
-    margin-top: 7px;
-    padding-top: 0;
+    margin-top: auto;
+    padding-top: 7px;
 }
 
 body.nevo-native-app .nv-catalog-card .product-price {
