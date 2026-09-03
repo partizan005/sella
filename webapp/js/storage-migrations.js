@@ -33,28 +33,29 @@
     function normalizeOrderHistoryStatus(status) {
         const value = String(status || '').trim();
         const map = {
-            pending: '📦 В сборке',
-            'Принят': '📦 В сборке',
-            '✅ Принят': '📦 В сборке',
-            accepted: '📦 В сборке',
-            assembly: '📦 В сборке',
-            '📦 В сборке': '📦 В сборке',
-            shipped: '🚚 Отправлен',
-            'Отправлен': '🚚 Отправлен',
-            '🚚 Отправлен': '🚚 Отправлен',
-            done: '✔️ Выполнен',
-            'Выполнен': '✔️ Выполнен',
-            '✔️ Выполнен': '✔️ Выполнен',
-            cancelled: '❌ Отменён',
-            'Отменён': '❌ Отменён',
-            '❌ Отменён': '❌ Отменён'
+            pending: 'В сборке',
+            'Принят': 'В сборке',
+            '✅ Принят': 'В сборке',
+            accepted: 'В сборке',
+            assembly: 'В сборке',
+            'В сборке': 'В сборке',
+            '📦 В сборке': 'В сборке',
+            shipped: 'Отправлен',
+            'Отправлен': 'Отправлен',
+            '🚚 Отправлен': 'Отправлен',
+            done: 'Выполнен',
+            'Выполнен': 'Выполнен',
+            '✔️ Выполнен': 'Выполнен',
+            cancelled: 'Отменён',
+            'Отменён': 'Отменён',
+            '❌ Отменён': 'Отменён'
         };
-        return map[value] || value || '📦 В сборке';
+        return map[value] || value || 'В сборке';
     }
 
     function isOrderHistoryDoneStatus(status) {
         const normalized = normalizeOrderHistoryStatus(status);
-        return normalized === '✔️ Выполнен' || normalized === '❌ Отменён';
+        return normalized === 'Выполнен' || normalized === 'Отменён';
     }
 
     function normalizeOrderHistoryItems(items) {
@@ -99,7 +100,8 @@
                             return sum + item.price * item.qty;
                         }, 0),
                         status: status,
-                        rawStatus: sub.rawStatus || sub.status || ''
+                        rawStatus: sub.rawStatus || sub.status || '',
+                        inventoryReleaseReason: sub.inventoryReleaseReason || sub.inventory_release_reason || null
                     });
                 });
         }
@@ -117,7 +119,8 @@
                     return sum + item.price * item.qty;
                 }, 0),
                 status: status,
-                rawStatus: entry.rawStatus || entry.status || ''
+                rawStatus: entry.rawStatus || entry.status || '',
+                inventoryReleaseReason: entry.inventoryReleaseReason || entry.inventory_release_reason || null
             }];
         }
 

@@ -174,6 +174,7 @@ async function installTelegramMock(page, options = {}) {
 async function stubDzNetwork(page, options = {}) {
   const catalog = Array.isArray(options.catalog) ? options.catalog : [];
   const variants = Array.isArray(options.variants) ? options.variants : [];
+  const orders = Array.isArray(options.orders) ? options.orders : [];
   const orderResponse = options.orderResponse || MOCK_ORDER_RESPONSE;
   const sendOrderStatus = Number(options.sendOrderStatus || 200);
   const state = { requests: [] };
@@ -234,6 +235,8 @@ async function stubDzNetwork(page, options = {}) {
       payload = { ok: true, summaries: {}, seller_summary: null, reviews: [] };
     } else if (pathname === '/notification-preferences') {
       payload = { ok: true, order_updates_enabled: true };
+    } else if (pathname === '/my-orders') {
+      payload = { ok: true, orders, pagination: { limit: 100, offset: 0, has_more: false } };
     } else if (pathname === '/send-order') {
       payload = orderResponse;
       responseStatus = sendOrderStatus;

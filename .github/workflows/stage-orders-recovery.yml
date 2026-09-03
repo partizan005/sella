@@ -1,0 +1,90 @@
+name: DZ Orders Recovery
+
+on:
+  push:
+    branches:
+      - 'stage/orders-recovery-ux'
+    paths:
+      - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/storage-migrations.js'
+      - 'webapp/css/buyer-order-review-runtime.css'
+      - 'webapp/css/stage16-2g-telegram-ui.css'
+      - 'webapp/css/nevo-reference-final.css'
+      - 'webapp/js/frontend-composition.js'
+      - 'webapp/index.html'
+      - 'tests/e2e/orders-recovery.spec.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-orders-recovery.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/storage-migrations.js'
+      - 'webapp/css/buyer-order-review-runtime.css'
+      - 'webapp/css/stage16-2g-telegram-ui.css'
+      - 'webapp/css/nevo-reference-final.css'
+      - 'webapp/js/frontend-composition.js'
+      - 'webapp/index.html'
+      - 'tests/e2e/orders-recovery.spec.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-orders-recovery.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-orders-recovery-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-mobile:
+    name: Orders recovery and buyer regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Frontend syntax and diff integrity
+        run: |
+          node --check webapp/js/marketplace-app.js
+          node --check webapp/js/storage-migrations.js
+          node --check webapp/js/frontend-composition.js
+          node --check tests/e2e/orders-recovery.spec.js
+          git diff --check HEAD^ HEAD
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Orders recovery and buyer regressions
+        run: npx playwright test tests/e2e/orders-recovery.spec.js tests/e2e/buyer-journey.spec.js --project=chromium-mobile
+
+  webkit-iphone:
+    name: Orders recovery iPhone regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Orders recovery on iPhone WebKit
+        run: npx playwright test tests/e2e/orders-recovery.spec.js --project=webkit-iphone
