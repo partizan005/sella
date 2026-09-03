@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.7';
+    const BUILD = '17.7.8';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
@@ -54,9 +54,9 @@
         if (!isMarketplace) return;
         addStyle(
             'link[data-nevo-stage16-2g-ui]',
-            './css/stage16-2g-telegram-ui.css?v=16.2G.0',
+            './css/stage16-2g-telegram-ui.css?v=16.2G.1',
             'nevoStage16_2gUi',
-            '16.2G.0'
+            '16.2G.1'
         );
         addScript(
             'script[data-nevo-stage16-2g-ui]',
