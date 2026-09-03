@@ -97,6 +97,45 @@ test.describe('DZ Product Media Final Polish seller contract', () => {
     });
   });
 
+  test('deleting the global cover requires an explicit replacement before save', async ({ page }) => {
+    const black1 = ownedPhoto('black-cover-delete.jpg');
+    const black2 = ownedPhoto('black-cover-replacement.jpg');
+    const white1 = ownedPhoto('white-cover-delete.jpg');
+    const product = {
+      ...SELLER_PRODUCT,
+      photo: black1,
+      photos: [],
+      color_media: {
+        Чёрный: [black1, black2],
+        Белый: [white1],
+      },
+    };
+    await prepareDzSellerPage(page, { colorScheme: 'dark', product, variants: SELLER_VARIANTS });
+    const editor = await openSellerEditor(page);
+    await selectScope(editor, 'Чёрный');
+
+    const coverCard = editor.locator('.swp-media-item').filter({ hasText: 'Обложка' }).first();
+    await expect(coverCard).toBeVisible();
+    await coverCard.getByRole('button', { name: 'Удалить фото' }).click();
+    await expect(editor.locator('.swp-cover-badge')).toHaveCount(0);
+
+    let updateCount = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/update-product') updateCount += 1;
+    });
+    await editor.locator('.swp-save-button').click();
+    await expect(editor).toContainText('Выберите обложку');
+    await page.waitForTimeout(150);
+    expect(updateCount).toBe(0);
+
+    const replacement = editor.locator('.swp-media-item').first();
+    await replacement.getByRole('button', { name: 'Сделать обложкой' }).click();
+    await expect(replacement.locator('.swp-cover-badge')).toHaveCount(1);
+
+    const request = await updateRequest(page, editor);
+    expect(request.postDataJSON().photo).toBe(black2);
+  });
+
   test('seller V1 is photo-only and exposes no new product video chooser', async ({ page }) => {
     const black = ownedPhoto('black.jpg');
     const product = {
