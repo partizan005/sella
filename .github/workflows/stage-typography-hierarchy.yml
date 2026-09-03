@@ -1,0 +1,90 @@
+name: DZ Typography Hierarchy
+
+on:
+  push:
+    branches:
+      - 'stage/typography-hierarchy-final'
+    paths:
+      - 'webapp/css/dz-typography-polish.css'
+      - 'webapp/css/dz-buyer-product.css'
+      - 'webapp/css/seller-workspace-products.css'
+      - 'webapp/js/frontend-composition.js'
+      - 'tests/unit/dz-typography-polish.test.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'tests/e2e/seller-journey.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-typography-hierarchy.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/css/dz-typography-polish.css'
+      - 'webapp/css/dz-buyer-product.css'
+      - 'webapp/css/seller-workspace-products.css'
+      - 'webapp/js/frontend-composition.js'
+      - 'tests/unit/dz-typography-polish.test.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'tests/e2e/seller-journey.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-typography-hierarchy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-typography-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Typography contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Typography unit contract
+        run: node --test tests/unit/dz-typography-polish.test.js
+
+      - name: Composition syntax
+        run: node --check webapp/js/frontend-composition.js
+
+  mobile:
+    name: Buyer seller mobile regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend tooling
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Canonical buyer seller journeys
+        run: >-
+          npx playwright test
+          tests/e2e/buyer-journey.spec.js
+          tests/e2e/seller-journey.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          --project=chromium-mobile
