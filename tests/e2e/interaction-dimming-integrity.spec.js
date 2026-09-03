@@ -66,6 +66,10 @@ async function visibleBlockingDimmers(page) {
   });
 }
 
+async function assertNoBlockingDimmers(page) {
+  await expect.poll(async () => visibleBlockingDimmers(page)).toEqual([]);
+}
+
 test.describe('DZ interaction dimming integrity', () => {
   test('seller shop-name focus and blur do not activate a full-screen dimmer', async ({ page }) => {
     await prepareDzSellerPage(page, { colorScheme: 'dark' });
@@ -125,7 +129,7 @@ test.describe('DZ interaction dimming integrity', () => {
 
     await page.evaluate(() => window.NEVO_SELLER_TELEGRAM.open('profile'));
     await expect(page.locator('[data-swprofile-field="shop_name"]')).toBeVisible();
-    await expect.poll(async () => visibleBlockingDimmers(page)).toEqual([]);
+    await assertNoBlockingDimmers(page);
   });
 
   test('buyer page navigation clears an open filter dimmer and restores aria state', async ({ page }) => {
@@ -140,7 +144,63 @@ test.describe('DZ interaction dimming integrity', () => {
 
     await page.evaluate(() => window.openProfile());
     await expect(page.locator('#profilePage')).toBeVisible();
-    await expect.poll(async () => visibleBlockingDimmers(page)).toEqual([]);
+    await assertNoBlockingDimmers(page);
     await expect(overlay).toHaveAttribute('aria-hidden', 'true');
   });
+
+  const buyerOverlayScenarios = [
+    {
+      name: 'notifications',
+      open: 'openNotifications',
+      selector: '#notificationOverlay',
+      activeClass: /open/,
+      bodyClass: 'notification-open',
+    },
+    {
+      name: 'theme appearance',
+      open: 'openThemeAppearanceSheet',
+      selector: '#themeAppearanceOverlay',
+      activeClass: /is-open/,
+      bodyClass: 'theme-appearance-open',
+    },
+    {
+      name: 'action menu',
+      open: 'openMenu',
+      selector: '#nevoActionMenuOverlay',
+      activeClass: /is-open/,
+      bodyClass: 'nevo-action-menu-open',
+    },
+    {
+      name: 'all categories',
+      open: 'openAllCategoriesSheet',
+      selector: '#allCategoriesOverlay',
+      activeClass: /open/,
+      bodyClass: 'all-categories-open',
+    },
+  ];
+
+  for (const scenario of buyerOverlayScenarios) {
+    test(`buyer page navigation clears ${scenario.name} dimmer and body state`, async ({ page }) => {
+      await prepareDzPage(page, { colorScheme: 'dark', orders: [] });
+      await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#homePage')).toBeVisible();
+
+      await page.evaluate((openName) => {
+        const open = window[openName];
+        if (typeof open !== 'function') throw new Error(`Missing overlay owner: ${openName}`);
+        open();
+      }, scenario.open);
+
+      const overlay = page.locator(scenario.selector);
+      await expect(overlay).toHaveClass(scenario.activeClass);
+      await expect(overlay).toHaveAttribute('aria-hidden', 'false');
+      await expect(page.locator('body')).toHaveClass(new RegExp(`(?:^|\\s)${scenario.bodyClass}(?:\\s|$)`));
+
+      await page.evaluate(() => window.openProfile());
+      await expect(page.locator('#profilePage')).toBeVisible();
+      await assertNoBlockingDimmers(page);
+      await expect(overlay).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator('body')).not.toHaveClass(new RegExp(`(?:^|\\s)${scenario.bodyClass}(?:\\s|$)`));
+    });
+  }
 });
