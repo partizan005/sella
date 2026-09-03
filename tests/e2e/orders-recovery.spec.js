@@ -99,8 +99,8 @@ test.describe('DZ orders recovery UX', () => {
     await expect(cancelledStatus).toHaveText('Отменён');
     await expect(completedStatus.locator('svg')).toHaveCount(1);
     await expect(cancelledStatus.locator('svg')).toHaveCount(1);
-    await expect(completedStatus.locator('svg')).toHaveAttribute('data-lucide', 'badge-check');
-    await expect(cancelledStatus.locator('svg')).toHaveAttribute('data-lucide', 'circle-x');
+    await expect(completedStatus.locator('svg')).toHaveAttribute('data-nevo-icon', 'badge-check');
+    await expect(cancelledStatus.locator('svg')).toHaveAttribute('data-nevo-icon', 'circle-x');
   });
 
   test('uses safe cancellation context and never exposes technical inventory reason', async ({ page }) => {
@@ -165,6 +165,60 @@ test.describe('DZ orders recovery UX', () => {
     });
 
     await openOrders(page, [completed], 'dark');
+
+    const mediaDiagnostics = await page.locator('.nv-order-item-media').first().evaluate(element => {
+      const computed = getComputedStyle(element);
+      const matches = [];
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules;
+        try {
+          rules = Array.from(sheet.cssRules || []);
+        } catch (_) {
+          continue;
+        }
+        for (const rule of rules) {
+          if (!rule.selectorText || !rule.style)
+            continue;
+          let matched = false;
+          try {
+            matched = element.matches(rule.selectorText);
+          } catch (_) {
+            matched = false;
+          }
+          if (!matched)
+            continue;
+          const interesting = ['height', 'min-height', 'max-height', 'padding', 'padding-top', 'padding-bottom', 'border', 'border-top-width', 'border-bottom-width', 'box-sizing'];
+          const declarations = {};
+          for (const property of interesting) {
+            const value = rule.style.getPropertyValue(property);
+            if (value)
+              declarations[property] = value + (rule.style.getPropertyPriority(property) ? ' !important' : '');
+          }
+          if (Object.keys(declarations).length) {
+            matches.push({
+              href: sheet.href || 'inline',
+              selector: rule.selectorText,
+              declarations,
+            });
+          }
+        }
+      }
+      return {
+        rectHeight: element.getBoundingClientRect().height,
+        computed: {
+          height: computed.height,
+          minHeight: computed.minHeight,
+          maxHeight: computed.maxHeight,
+          paddingTop: computed.paddingTop,
+          paddingBottom: computed.paddingBottom,
+          borderTopWidth: computed.borderTopWidth,
+          borderBottomWidth: computed.borderBottomWidth,
+          boxSizing: computed.boxSizing,
+        },
+        matches,
+      };
+    });
+    console.log('ORDER_MEDIA_DIAGNOSTICS=' + JSON.stringify(mediaDiagnostics));
 
     const mediaBox = await page.locator('.nv-order-item-media').first().boundingBox();
     expect(mediaBox).not.toBeNull();
