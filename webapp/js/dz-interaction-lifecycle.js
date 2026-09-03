@@ -17,21 +17,12 @@
     let pageLifecycleInstalled = false;
     let sellerLifecycleInstalled = false;
 
-    function visible(node) {
-        if (!node || node.hidden) return false;
+    function findActive(selector) {
         try {
-            const style = window.getComputedStyle(node);
-            return style.display !== 'none'
-                && style.visibility !== 'hidden'
-                && Number(style.opacity || 1) > 0.01
-                && style.pointerEvents !== 'none';
+            return document.querySelector(selector) || null;
         } catch (_) {
-            return true;
+            return null;
         }
-    }
-
-    function findVisible(selector) {
-        return Array.from(document.querySelectorAll(selector)).find(visible) || null;
     }
 
     function callOwner(names) {
@@ -61,7 +52,11 @@
     }
 
     function dismissLayer(layer) {
-        const node = findVisible(layer.selector);
+        // Layer selectors encode logical ownership (.is-open/.open/.active, or
+        // presence-only for the tariff sheet). Do not gate dismissal on
+        // computed opacity/pointer-events: WebKit can still report the opening
+        // transition's previous frame immediately after the active state lands.
+        const node = findActive(layer.selector);
         if (!node) return false;
         if (callOwner(layer.owners)) return true;
         if (clickControl(node, layer.controls)) return true;
