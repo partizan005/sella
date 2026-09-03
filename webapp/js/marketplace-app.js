@@ -4579,8 +4579,9 @@ function getGeneralProductPhotos(product) {
     const photos = Array.isArray(product?.photos)
         ? product.photos.map(value => String(value || '').trim()).filter(Boolean)
         : [];
-    if (photos.length)
-        return [...new Set(photos)];
+    const cover = String(product?.photo || '').trim();
+    if (photos.length || cover)
+        return [...new Set([cover, ...photos].filter(Boolean))];
     const primary = String(product?.photo || '').trim();
     return primary ? [primary] : [];
 }
