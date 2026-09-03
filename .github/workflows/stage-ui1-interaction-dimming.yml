@@ -6,6 +6,7 @@ on:
       - 'stage/ui1-interaction-dimming-integrity'
     paths:
       - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/dz-interaction-lifecycle.js'
       - 'webapp/js/seller-workspace-telegram.js'
       - 'webapp/js/seller-workspace-products.js'
       - 'webapp/js/seller-navigation-stability.js'
@@ -26,6 +27,7 @@ on:
       - main
     paths:
       - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/dz-interaction-lifecycle.js'
       - 'webapp/js/seller-workspace-telegram.js'
       - 'webapp/js/seller-workspace-products.js'
       - 'webapp/js/seller-navigation-stability.js'
@@ -66,6 +68,8 @@ jobs:
         run: |
           node --check tests/e2e/interaction-dimming-integrity.spec.js
           node --check webapp/js/marketplace-app.js
+          node --check webapp/js/dz-interaction-lifecycle.js
+          node --check webapp/js/frontend-composition.js
           node --check webapp/js/seller-workspace-telegram.js
           node --check webapp/js/seller-navigation-stability.js
           node --check webapp/js/seller-workspace-products.js
