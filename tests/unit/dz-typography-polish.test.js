@@ -6,6 +6,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const typographyPath = path.join(root, 'webapp/css/dz-typography-polish.css');
 const sellerProductsPath = path.join(root, 'webapp/css/seller-workspace-products.css');
+const sellerProductsJsPath = path.join(root, 'webapp/js/seller-workspace-products.js');
 const buyerProductPath = path.join(root, 'webapp/css/dz-buyer-product.css');
 const compositionPath = path.join(root, 'webapp/js/frontend-composition.js');
 
@@ -112,8 +113,13 @@ test('shared typography does not compete with canonical PDP or seller editor own
   assert.equal(weightFor(buyerProduct, 'body.nevo-native-app #productActionBar .product-action-btn-buy'), 600);
 });
 
-test('frontend composition loads the TP.2 final hierarchy layer', () => {
+test('frontend composition loads TP.2 and aligns the seller editor cache build', () => {
   const composition = fs.readFileSync(compositionPath, 'utf8');
+  const sellerProducts = fs.readFileSync(sellerProductsJsPath, 'utf8');
+
   assert.match(composition, /DZ_TYPOGRAPHY_BUILD\s*=\s*'TP\.2'/);
   assert.match(composition, /\.\/css\/dz-typography-polish\.css\?v='\s*\+\s*encodeURIComponent\(DZ_TYPOGRAPHY_BUILD\)/);
+  assert.match(composition, /DZ_SELLER_PRODUCTS_BUILD\s*=\s*'16\.2I\.7'/);
+  assert.match(composition, /\.\/js\/seller-workspace-products\.js\?v='\s*\+\s*encodeURIComponent\(DZ_SELLER_PRODUCTS_BUILD\)/);
+  assert.match(sellerProducts, /const BUILD\s*=\s*'16\.2I\.7'/);
 });
