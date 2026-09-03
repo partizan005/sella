@@ -10,10 +10,14 @@ const buyerProductPath = path.join(root, 'webapp/css/dz-buyer-product.css');
 const compositionPath = path.join(root, 'webapp/js/frontend-composition.js');
 
 function ruleBody(css, selector) {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = css.match(new RegExp(`${escaped}\\s*\\{([^}]]*)\\}`, 'm'));
-  assert.ok(match, `missing typography rule for ${selector}`);
-  return match[1];
+  for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = match[1]
+      .split(',')
+      .map(value => value.trim())
+      .filter(Boolean);
+    if (selectors.includes(selector)) return match[2];
+  }
+  assert.fail(`missing typography rule for ${selector}`);
 }
 
 function propertyFor(css, selector, property) {
