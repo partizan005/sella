@@ -5,10 +5,10 @@ const {
   prepareDzPage,
 } = require('./telegram-fixture');
 
-async function openProduct(page) {
+async function openProduct(page, product = BUYER_PRODUCT) {
   await prepareDzPage(page, {
     colorScheme: 'light',
-    catalog: [BUYER_PRODUCT],
+    catalog: [product],
     variants: BUYER_VARIANTS,
   });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
@@ -68,6 +68,24 @@ test.describe('DZ buyer trust and conversion', () => {
     expect(order.previewBeforeDescription).toBe(true);
   });
 
+  test('uses seller delivery info when pickup is unavailable instead of inventing fulfillment facts', async ({ page }) => {
+    const product = {
+      ...BUYER_PRODUCT,
+      sellers: {
+        ...BUYER_PRODUCT.sellers,
+        pickup_city: '',
+        pickup_address: '',
+        delivery_info: 'Доставка по городу после подтверждения продавцом.',
+      },
+    };
+    await openProduct(page, product);
+
+    const delivery = page.locator('[data-dz-trust-target="delivery"]');
+    await expect(delivery).toBeVisible();
+    await expect(delivery).toContainText('Получение');
+    await expect(delivery).toContainText('Доставка · Доставка по городу после подтверждения продавцом.');
+  });
+
   test('trust preview opens the existing authoritative delivery and return panels', async ({ page }) => {
     await openProduct(page);
 
@@ -88,12 +106,19 @@ test.describe('DZ buyer trust and conversion', () => {
     await expect(page.locator('#cartTotalSaving')).toContainText('2 000');
   });
 
-  test('explains seller-confirmed payment and gives checkout fields a visible focus state', async ({ page }) => {
+  test('explains ask-seller payment next to the selector and gives checkout fields a visible focus state', async ({ page }) => {
     await openCheckout(page);
 
+    const paymentRow = page.locator('#orderPayment').locator('..');
     const hint = page.locator('#checkoutPaymentHint');
     await expect(hint).toBeVisible();
     await expect(hint).toContainText('продавец сообщит после оформления');
+    await expect(paymentRow.locator('xpath=following-sibling::*[1]')).toHaveAttribute('id', 'checkoutPaymentHint');
+
+    await page.locator('#orderPayment').selectOption('on_delivery');
+    await expect(hint).toBeHidden();
+    await page.locator('#orderPayment').selectOption('ask_seller');
+    await expect(hint).toBeVisible();
 
     const row = page.locator('#orderName').locator('..');
     const before = await row.evaluate((node) => getComputedStyle(node).boxShadow);
