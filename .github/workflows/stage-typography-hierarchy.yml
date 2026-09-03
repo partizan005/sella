@@ -9,10 +9,13 @@ on:
       - 'webapp/css/dz-buyer-product.css'
       - 'webapp/css/seller-workspace-products.css'
       - 'webapp/js/frontend-composition.js'
+      - 'webapp/js/seller-workspace-products.js'
       - 'tests/unit/dz-typography-polish.test.js'
       - 'tests/e2e/buyer-journey.spec.js'
       - 'tests/e2e/seller-journey.spec.js'
       - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'tests/e2e/product-media-final-polish.spec.js'
+      - 'tests/e2e/seller-image-pipeline.spec.js'
       - 'package.json'
       - 'package-lock.json'
       - 'playwright.config.js'
@@ -25,10 +28,13 @@ on:
       - 'webapp/css/dz-buyer-product.css'
       - 'webapp/css/seller-workspace-products.css'
       - 'webapp/js/frontend-composition.js'
+      - 'webapp/js/seller-workspace-products.js'
       - 'tests/unit/dz-typography-polish.test.js'
       - 'tests/e2e/buyer-journey.spec.js'
       - 'tests/e2e/seller-journey.spec.js'
       - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'tests/e2e/product-media-final-polish.spec.js'
+      - 'tests/e2e/seller-image-pipeline.spec.js'
       - 'package.json'
       - 'package-lock.json'
       - 'playwright.config.js'
@@ -59,7 +65,9 @@ jobs:
         run: node --test tests/unit/dz-typography-polish.test.js
 
       - name: Composition syntax
-        run: node --check webapp/js/frontend-composition.js
+        run: |
+          node --check webapp/js/frontend-composition.js
+          node --check webapp/js/seller-workspace-products.js
 
   mobile:
     name: Buyer seller mobile regression
@@ -87,4 +95,6 @@ jobs:
           tests/e2e/buyer-journey.spec.js
           tests/e2e/seller-journey.spec.js
           tests/e2e/product-page-telegram-native.spec.js
+          tests/e2e/product-media-final-polish.spec.js
+          tests/e2e/seller-image-pipeline.spec.js
           --project=chromium-mobile
