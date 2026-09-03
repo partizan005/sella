@@ -10,13 +10,15 @@ const buyerProductPath = path.join(root, 'webapp/css/dz-buyer-product.css');
 const compositionPath = path.join(root, 'webapp/js/frontend-composition.js');
 
 function ruleBody(css, selector) {
+  let found = null;
   for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selectors = match[1]
       .split(',')
       .map(value => value.trim())
       .filter(Boolean);
-    if (selectors.includes(selector)) return match[2];
+    if (selectors.includes(selector)) found = match[2];
   }
+  if (found !== null) return found;
   assert.fail(`missing typography rule for ${selector}`);
 }
 
