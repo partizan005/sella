@@ -31,7 +31,7 @@ jobs:
           python-version: '3.11'
 
       - name: Apply guarded patch
-        run: python -m scripts.stage_product_media_final_polish_patch_v3
+        run: python scripts/stage_product_media_final_polish_patch_v4.py
 
       - name: Verify JavaScript syntax
         run: |
@@ -50,5 +50,5 @@ jobs:
             echo "No canonical UI changes produced"
             exit 1
           fi
-          git commit -m "feat: finalize seller and buyer product media UX"
+          git commit -m "fix: require explicit product cover replacement"
           git push origin HEAD:stage/product-media-final-polish
