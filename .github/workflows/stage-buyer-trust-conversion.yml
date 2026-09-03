@@ -7,6 +7,7 @@ on:
     paths:
       - 'webapp/index.html'
       - 'webapp/js/dz-buyer-product.js'
+      - 'webapp/js/frontend-composition.js'
       - 'webapp/js/marketplace-app.js'
       - 'webapp/css/dz-buyer-product.css'
       - 'webapp/css/nevo-native-cart-checkout.css'
@@ -25,6 +26,7 @@ on:
     paths:
       - 'webapp/index.html'
       - 'webapp/js/dz-buyer-product.js'
+      - 'webapp/js/frontend-composition.js'
       - 'webapp/js/marketplace-app.js'
       - 'webapp/css/dz-buyer-product.css'
       - 'webapp/css/nevo-native-cart-checkout.css'
@@ -59,6 +61,7 @@ jobs:
       - name: JavaScript syntax
         run: |
           node --check webapp/js/dz-buyer-product.js
+          node --check webapp/js/frontend-composition.js
           node --check webapp/js/marketplace-app.js
       - name: Install frontend tooling
         run: npm ci
