@@ -27,6 +27,19 @@ async function openSellerProfile(page) {
   await expect(page.locator('[data-swprofile-field="shop_name"]')).toBeVisible();
 }
 
+async function openSellerProducts(page) {
+  await openSellerWorkspace(page);
+  const products = page.locator('#sellerWorkspacePage .sn-settings-row').filter({
+    hasText: 'Товары',
+  }).first();
+  await expect(products).toBeVisible();
+  await products.click();
+  const panel = page.locator('[data-seller-workspace-panel="products"]');
+  await expect(panel).toHaveClass(/is-active/);
+  await expect(panel.locator('.swp-product-card')).toHaveCount(1);
+  return panel;
+}
+
 async function visibleBlockingDimmers(page) {
   return page.evaluate(() => {
     const selectors = [
@@ -70,6 +83,39 @@ async function assertNoBlockingDimmers(page) {
   await expect.poll(async () => visibleBlockingDimmers(page)).toEqual([]);
 }
 
+async function stubPendingSellerOrder(page) {
+  await page.route('**/seller-orders', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json; charset=utf-8',
+      body: JSON.stringify({
+        ok: true,
+        orders: [{
+          id: 'NV-E2E-STATUS-1',
+          status: 'pending',
+          created_at: '2026-09-03T12:00:00Z',
+          total: 2500,
+          buyer_name: 'DZ Buyer',
+          buyer_phone: '+79990000000',
+          delivery_method: 'pickup',
+          pickup_city: 'Каспийск',
+          pickup_address: 'Гагарина д. 19',
+          payment_method: 'ask_seller',
+          items: [{
+            product_id: 'e2e-seller-product-1',
+            name: 'DZ Test Product',
+            quantity: 1,
+            price: 2500,
+            size: 'M',
+            color: 'Чёрный',
+          }],
+        }],
+        pagination: { has_more: false },
+      }),
+    });
+  });
+}
+
 test.describe('DZ interaction dimming integrity', () => {
   test('seller shop-name focus and blur do not activate a full-screen dimmer', async ({ page }) => {
     await prepareDzSellerPage(page, { colorScheme: 'dark' });
@@ -87,36 +133,7 @@ test.describe('DZ interaction dimming integrity', () => {
 
   test('seller view transition cannot leave the order status dimmer over the next view', async ({ page }) => {
     await prepareDzSellerPage(page, { colorScheme: 'dark' });
-    await page.route('**/seller-orders', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json; charset=utf-8',
-        body: JSON.stringify({
-          ok: true,
-          orders: [{
-            id: 'NV-E2E-STATUS-1',
-            status: 'pending',
-            created_at: '2026-09-03T12:00:00Z',
-            total: 2500,
-            buyer_name: 'DZ Buyer',
-            buyer_phone: '+79990000000',
-            delivery_method: 'pickup',
-            pickup_city: 'Каспийск',
-            pickup_address: 'Гагарина д. 19',
-            payment_method: 'ask_seller',
-            items: [{
-              product_id: 'e2e-seller-product-1',
-              name: 'DZ Test Product',
-              quantity: 1,
-              price: 2500,
-              size: 'M',
-              color: 'Чёрный',
-            }],
-          }],
-          pagination: { has_more: false },
-        }),
-      });
-    });
+    await stubPendingSellerOrder(page);
 
     await openSellerWorkspace(page);
     await page.locator('#sellerWorkspacePage .sn-settings-row').filter({ hasText: 'Заказы' }).first().click();
@@ -130,6 +147,43 @@ test.describe('DZ interaction dimming integrity', () => {
     await page.evaluate(() => window.NEVO_SELLER_TELEGRAM.open('profile'));
     await expect(page.locator('[data-swprofile-field="shop_name"]')).toBeVisible();
     await assertNoBlockingDimmers(page);
+  });
+
+  test('Telegram Back closes seller status sheet before leaving Orders', async ({ page }) => {
+    await prepareDzSellerPage(page, { colorScheme: 'dark' });
+    await stubPendingSellerOrder(page);
+
+    await openSellerWorkspace(page);
+    await page.locator('#sellerWorkspacePage .sn-settings-row').filter({ hasText: 'Заказы' }).first().click();
+    await expect(page.locator('#sellerWorkspacePage')).toHaveAttribute('data-seller-workspace-view', 'orders');
+
+    const statusRow = page.locator('#sellerWorkspacePage .sn-detail-row').filter({ hasText: 'Статус' }).first();
+    await statusRow.click();
+    await expect(page.locator('.sn-action-overlay')).toHaveClass(/is-open/);
+
+    await page.evaluate(() => window.__DZ_E2E__.pressBack());
+    await expect(page.locator('#sellerWorkspacePage')).toHaveAttribute('data-seller-workspace-view', 'orders');
+    await expect(page.locator('.sn-action-overlay')).not.toHaveClass(/is-open/);
+    await assertNoBlockingDimmers(page);
+  });
+
+  test('Telegram Back closes seller delete confirmation before the product editor', async ({ page }) => {
+    await prepareDzSellerPage(page, { colorScheme: 'dark' });
+    const products = await openSellerProducts(page);
+
+    await products.locator('.swp-product-card .swp-product-open').first().click();
+    const editor = page.locator('.swp-editor-overlay');
+    await expect(editor).toHaveClass(/is-open/);
+    await expect(editor).toHaveAttribute('aria-hidden', 'false');
+
+    await editor.locator('.swp-delete-button').click();
+    const confirm = page.locator('.swp-delete-confirm-overlay');
+    await expect(confirm).toHaveClass(/is-open/);
+
+    await page.evaluate(() => window.__DZ_E2E__.pressBack());
+    await expect(page.locator('#sellerWorkspacePage')).toHaveAttribute('data-seller-workspace-view', 'products');
+    await expect(editor).toHaveClass(/is-open/);
+    await expect(confirm).not.toHaveClass(/is-open/);
   });
 
   test('buyer page navigation clears an open filter dimmer and restores aria state', async ({ page }) => {
