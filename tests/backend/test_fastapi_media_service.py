@@ -140,3 +140,24 @@ def test_register_media_asset_rechecks_seller_authority_immediately_before_rpc(m
     assert error.value.status == 403
     assert calls == [('42','s1')]
     assert not client.rpc_calls
+
+
+def test_prepare_upload_rejects_new_product_video_before_quota_or_audit(monkeypatch):
+    client=Client()
+    calls=install_authority(monkeypatch, {'id':'s1','status':'active'})
+
+    with pytest.raises(svc.MediaMutationError) as error:
+        svc.prepare_media_upload_sync(
+            client,
+            '42',
+            's1',
+            'product_video',
+            1024,
+            {'mime_type':'video/mp4','duration_seconds':3},
+            None,
+        )
+
+    assert error.value.status == 410
+    assert error.value.code == 'PRODUCT_VIDEO_UPLOAD_DISABLED'
+    assert calls == [('42','s1')]
+    assert not client.rpc_calls
