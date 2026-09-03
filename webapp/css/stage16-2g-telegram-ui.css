@@ -809,7 +809,6 @@
 }
 .nv-order-item-media {
   width: 54px !important;
-  height: 66px !important;
   border-radius: 8px !important;
   background: rgba(118,118,128,.10) !important;
 }
@@ -821,62 +820,50 @@
 .nv-order-item-copy > span {
   margin-top: 2px !important;
   font-size: 13px !important;
-  line-height: 1.3 !important;
+  line-height: 1.25 !important;
 }
 .nv-order-review-action {
   min-height: 32px !important;
   margin-top: 7px !important;
-  padding: 0 9px !important;
+  padding: 0 10px !important;
   border: 0 !important;
-  border-radius: 8px !important;
-  background: rgba(0,122,255,.10) !important;
+  border-radius: 9px !important;
+  background: rgba(0,122,255,.08) !important;
   color: var(--g-blue) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
 }
 .nv-suborder-foot,
 .nv-order-card-total {
-  min-height: 48px;
-  padding: 8px 12px !important;
-  border-top: 0 !important;
+  min-height: 44px;
+  padding: 7px 12px !important;
+  border-top: .5px solid var(--g-separator) !important;
 }
 .nv-suborder-foot span,
-.nv-order-card-total span {
-  font-size: 13px !important;
-}
-.nv-order-card-total strong {
-  font-size: 17px !important;
-  font-weight: 650 !important;
-}
+.nv-order-card-total span { font-size: 13px !important; }
+.nv-suborder-foot strong { font-size: 15px !important; font-weight: 600 !important; }
 .nv-order-meta {
-  display: block !important;
   gap: 0 !important;
-  margin: 4px 12px 0 !important;
-  padding: 4px 0 !important;
+  padding: 0 12px !important;
   border-top: .5px solid var(--g-separator) !important;
 }
 .nv-order-meta > div {
-  min-height: 46px !important;
-  grid-template-columns: 30px minmax(0,1fr) !important;
-  gap: 8px !important;
+  min-height: 48px !important;
+  grid-template-columns: 28px minmax(0,1fr) !important;
+  gap: 9px !important;
 }
-.nv-order-meta > div + div {
-  border-top: 0 !important;
+.nv-order-meta > div + div { border-top: .5px solid var(--g-separator) !important; }
+.nv-order-meta > div > svg { color: var(--g-blue) !important; }
+.nv-order-meta strong { font-size: 15px !important; font-weight: 500 !important; }
+.nv-order-meta small { margin-top: 1px !important; font-size: 12px !important; }
+.nv-order-card-total strong {
+  font-size: 18px !important;
+  font-weight: 650 !important;
 }
-.nv-order-meta > div > svg {
-  width: 18px !important;
-  height: 18px !important;
-  color: var(--g-blue) !important;
-}
-.nv-order-meta strong {
-  font-size: 14px !important;
-  font-weight: 500 !important;
-}
-.nv-order-meta small {
-  margin-top: 1px !important;
-  font-size: 12px !important;
-}
+.nv-order-contact,
 .nv-order-repeat {
-  width: 100% !important;
-  min-height: 46px !important;
+  width: auto !important;
+  min-height: 44px !important;
   margin: 0 !important;
   border: 0 !important;
   border-top: .5px solid var(--g-separator) !important;
@@ -886,27 +873,30 @@
   font-size: 15px !important;
   font-weight: 500 !important;
 }
+.nv-order-contact svg,
+.nv-order-repeat svg { color: currentColor !important; }
 
-@media (max-width: 380px) {
-  #sellerWorkspacePage .seller-workspace-page-head h2,
-  #sellerWorkspacePage .sn-page-head h1,
-  .nv-orders-header h1 {
-    font-size: 20px !important;
-  }
-  .s2g-fast-choice {
-    min-width: 38px;
-    padding-inline: 9px;
-  }
-  .swe-characteristic-row {
-    grid-template-columns: 106px minmax(0,1fr) !important;
-  }
+@media (max-width: 360px) {
+  .nv-orders-page { padding-left: 8px !important; padding-right: 8px !important; }
+  .nv-order-card-head,
+  .nv-suborder-head,
+  .nv-order-items,
+  .nv-order-meta,
+  .nv-suborder-foot,
+  .nv-order-card-total { padding-left: 10px !important; padding-right: 10px !important; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .s2g-fast-choice,
-  .nv-order-tab,
-  .nv-orders-refresh {
-    transition: none !important;
-    animation: none !important;
-  }
+/* ---------- Dark palette: no gradients ---------- */
+html[data-nevo-theme="dark"] #sellerWorkspacePage .sn-settings-group,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .sn-order-card,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .sn-metrics-group,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .sn-top-products-group,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .swprofile-logo-row,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .swprofile-grid,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .swprofile-plan-summary,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .swprofile-renewal,
+html[data-nevo-theme="dark"] #sellerWorkspacePage .swprofile-offers,
+html[data-nevo-theme="dark"] .nv-buyer-profile .nevo-ref-orders-overview,
+html[data-nevo-theme="dark"] .nv-order-card {
+  background: var(--g-surface) !important;
 }
