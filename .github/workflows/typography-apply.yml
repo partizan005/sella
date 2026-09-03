@@ -26,6 +26,64 @@ jobs:
           from pathlib import Path
           from textwrap import dedent
 
+          shared_path = Path('webapp/css/dz-typography-polish.css')
+          shared = shared_path.read_text(encoding='utf-8')
+          shared_marker = '/* ===== DYNAMIC ORDERS / REVIEWS / RETURNS ===== */'
+          if shared_marker in shared:
+              raise SystemExit('shared TP.2 dynamic block already present')
+          if 'DZ Typography Hierarchy TP.2' not in shared:
+              raise SystemExit('shared TP.2 base guard failed')
+          shared_block = dedent(r'''
+          /* ===== DYNAMIC ORDERS / REVIEWS / RETURNS ===== */
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-card-head strong {
+              font-weight: 600 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .nv-suborder-head strong {
+              font-weight: 600 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .order-history-status {
+              font-weight: 600 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > strong {
+              font-weight: 600 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > span {
+              font-weight: 400 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-contact,
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-repeat,
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-review-action {
+              font-weight: 600 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total span {
+              font-weight: 450 !important;
+          }
+          body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total strong {
+              font-weight: 700 !important;
+              letter-spacing: -0.02em !important;
+          }
+          body.nevo-native-app .nv-reviews-title {
+              font-weight: 650 !important;
+          }
+          body.nevo-native-app .order-history-title {
+              font-weight: 650 !important;
+              letter-spacing: -0.02em !important;
+          }
+          body.nevo-native-app .nv-returns-heading {
+              font-weight: 600 !important;
+          }
+          body.nevo-native-app .nv-returns-copy {
+              font-weight: 400 !important;
+          }
+          body.nevo-native-app .nv-returns-emphasis {
+              font-weight: 650 !important;
+          }
+          body.nevo-native-app .nv-returns-contact-button {
+              font-weight: 600 !important;
+          }
+          ''')
+          shared_path.write_text(shared.rstrip() + '\n\n' + shared_block.strip() + '\n', encoding='utf-8')
+
           composition_path = Path('webapp/js/frontend-composition.js')
           composition = composition_path.read_text(encoding='utf-8')
           expected = [
@@ -164,6 +222,6 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add webapp/js/frontend-composition.js webapp/js/seller-workspace-products.js webapp/css/seller-workspace-products.css
+          git add webapp/css/dz-typography-polish.css webapp/css/seller-workspace-products.css webapp/js/frontend-composition.js webapp/js/seller-workspace-products.js
           git commit -m 'feat: finalize DZ typography hierarchy'
           git push origin HEAD:stage/typography-hierarchy-final
