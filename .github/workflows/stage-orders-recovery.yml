@@ -8,6 +8,7 @@ on:
       - 'webapp/js/marketplace-app.js'
       - 'webapp/js/storage-migrations.js'
       - 'webapp/css/buyer-order-review-runtime.css'
+      - 'webapp/css/stage16-2g-telegram-ui.css'
       - 'webapp/css/nevo-reference-final.css'
       - 'webapp/js/frontend-composition.js'
       - 'webapp/index.html'
@@ -25,6 +26,7 @@ on:
       - 'webapp/js/marketplace-app.js'
       - 'webapp/js/storage-migrations.js'
       - 'webapp/css/buyer-order-review-runtime.css'
+      - 'webapp/css/stage16-2g-telegram-ui.css'
       - 'webapp/css/nevo-reference-final.css'
       - 'webapp/js/frontend-composition.js'
       - 'webapp/index.html'
@@ -54,11 +56,13 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: JavaScript syntax
+      - name: Frontend syntax and diff integrity
         run: |
           node --check webapp/js/marketplace-app.js
           node --check webapp/js/storage-migrations.js
+          node --check webapp/js/frontend-composition.js
           node --check tests/e2e/orders-recovery.spec.js
+          git diff --check HEAD^ HEAD
       - name: Install frontend tooling
         run: npm ci
       - name: Install Chromium
