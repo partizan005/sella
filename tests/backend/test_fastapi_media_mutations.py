@@ -17,6 +17,7 @@ class Limiter:
 
 def build_app(monkeypatch, limiter=None):
     app=FastAPI()
+    monkeypatch.setattr(media,'parse_and_verify_init_data',lambda _raw:('42', None))
     monkeypatch.setattr(media,'resolve_media_seller_sync',lambda _client,_tg,_hint:{'id':'s1','status':'active'})
     media.register_fastapi_media_mutations(
         app,
