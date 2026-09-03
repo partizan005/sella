@@ -131,6 +131,28 @@ test.describe('DZ interaction dimming integrity', () => {
     expect(await visibleBlockingDimmers(page)).toEqual([]);
   });
 
+  test('canonical lifecycle primitive closes seller status sheet without navigation', async ({ page }) => {
+    await prepareDzSellerPage(page, { colorScheme: 'dark' });
+    await stubPendingSellerOrder(page);
+
+    await openSellerWorkspace(page);
+    await page.locator('#sellerWorkspacePage .sn-settings-row').filter({ hasText: 'Заказы' }).first().click();
+    await expect(page.locator('#sellerWorkspacePage')).toHaveAttribute('data-seller-workspace-view', 'orders');
+
+    const statusRow = page.locator('#sellerWorkspacePage .sn-detail-row').filter({ hasText: 'Статус' }).first();
+    await statusRow.click();
+    await expect(page.locator('.sn-action-overlay')).toHaveClass(/is-open/);
+
+    const result = await page.evaluate(() => ({
+      build: window.DZ_INTERACTION_LIFECYCLE && window.DZ_INTERACTION_LIFECYCLE.build,
+      dismissed: Boolean(window.DZ_INTERACTION_LIFECYCLE && window.DZ_INTERACTION_LIFECYCLE.dismissTopForBack()),
+    }));
+    expect(result).toEqual({ build: 'UI1.1', dismissed: true });
+    await expect(page.locator('#sellerWorkspacePage')).toHaveAttribute('data-seller-workspace-view', 'orders');
+    await expect(page.locator('.sn-action-overlay')).not.toHaveClass(/is-open/);
+    await assertNoBlockingDimmers(page);
+  });
+
   test('seller view transition cannot leave the order status dimmer over the next view', async ({ page }) => {
     await prepareDzSellerPage(page, { colorScheme: 'dark' });
     await stubPendingSellerOrder(page);
@@ -184,6 +206,30 @@ test.describe('DZ interaction dimming integrity', () => {
     await expect(page.locator('#sellerWorkspacePage')).toHaveAttribute('data-seller-workspace-view', 'products');
     await expect(editor).toHaveClass(/is-open/);
     await expect(confirm).not.toHaveClass(/is-open/);
+  });
+
+  test('buyer lifecycle owner is installed and its cleanup primitive closes notifications', async ({ page }) => {
+    await prepareDzPage(page, { colorScheme: 'dark', orders: [] });
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#homePage')).toBeVisible();
+
+    await expect.poll(async () => page.evaluate(() => (
+      window.updatePage && window.updatePage.__dzInteractionLifecycle
+    ))).toBe('UI1.1');
+
+    await page.evaluate(() => window.openNotifications());
+    const overlay = page.locator('#notificationOverlay');
+    await expect(overlay).toHaveClass(/open/);
+    await expect(overlay).toHaveAttribute('aria-hidden', 'false');
+
+    const dismissed = await page.evaluate(() => (
+      window.DZ_INTERACTION_LIFECYCLE.dismissNavigationTransients()
+    ));
+    expect(dismissed).toBe(true);
+    await expect(overlay).not.toHaveClass(/open/);
+    await expect(overlay).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('body')).not.toHaveClass(/notification-open/);
+    await assertNoBlockingDimmers(page);
   });
 
   test('buyer page navigation clears an open filter dimmer and restores aria state', async ({ page }) => {
