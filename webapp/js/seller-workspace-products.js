@@ -4,10 +4,9 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.4';
+    const BUILD = '16.2I.6';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
-    const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
     const SUBCATEGORIES = {
         clothes: ['Платья','Рубашки','Футболки','Брюки','Юбки','Куртки','Пальто','Пуховики','Свитеры','Худи','Костюмы','Бельё','Спортивная','Домашняя одежда','Пижамы','Халаты','Хиджабы','Абайи','Платки','Никабы','Туники'],
         shoes: ['Кроссовки','Ботинки','Туфли','Сандалии','Босоножки','Сланцы','Сапоги','Тапочки','Домашняя обувь','Балетки'],
@@ -558,6 +557,28 @@ function currentPhotoItems(colors) {
     return Array.from(new Set(items));
 }
 
+
+function coverPhotoItem(colors) {
+    if (!editorState || !editorState.coverKey) return null;
+    return currentPhotoItems(colors).find(item => item && item.key === editorState.coverKey) || null;
+}
+
+function ensureCoverSelection(colors) {
+    if (!editorState) return null;
+    const items = currentPhotoItems(colors);
+    let cover = items.find(item => item && item.key === editorState.coverKey) || null;
+    if (cover) return cover;
+    if (editorState.coverKey) {
+        editorState.coverKey = '';
+        editorState.coverNeedsExplicitSelection = true;
+        return null;
+    }
+    if (editorState.coverNeedsExplicitSelection) return null;
+    cover = items[0] || null;
+    editorState.coverKey = cover ? cover.key : '';
+    return cover;
+}
+
 function renderMediaScopes() {
     if (!editorFields || !editorState || !editorFields.mediaScopeHost) return;
     const colors = currentEditorColors();
@@ -636,8 +657,7 @@ function removedMappedColors(colors) {
         const host = editorFields && editorFields.coverPreview;
         if (!host || !editorState) return;
         host.replaceChildren();
-        if (editorState.activeMediaScope) { host.hidden = true; return; }
-        const item = editorState.photos[0];
+        const item = coverPhotoItem(currentEditorColors());
         const source = photoViewUrl(item);
         if (!item || !source) {
             host.hidden = true;
@@ -657,11 +677,11 @@ function removedMappedColors(colors) {
     }
 
     function makeCover(key) {
-    const photos = activeMediaPhotos();
-    const index = photos.findIndex(item => item.key === key);
-    if (index <= 0) return;
-    const [item] = photos.splice(index, 1);
-    photos.unshift(item);
+    if (!editorState) return;
+    const item = currentPhotoItems(currentEditorColors()).find(photo => photo && photo.key === key);
+    if (!item || editorState.coverKey === item.key) return;
+    editorState.coverKey = item.key;
+    editorState.coverNeedsExplicitSelection = false;
     renderMedia();
     haptic();
 }
@@ -723,7 +743,8 @@ function removedMappedColors(colors) {
         image.alt = '';
         card.appendChild(image);
 
-        if (index === 0) card.appendChild(node('span', 'swp-cover-badge', 'Обложка'));
+        const isCover = Boolean(editorState && item && editorState.coverKey === item.key);
+        if (isCover) card.appendChild(node('span', 'swp-cover-badge', 'Обложка'));
         const warnings = photoWarnings(item);
         if (warnings.length) card.appendChild(node('span', 'swp-media-warning', warnings.join(' · ')));
 
@@ -751,7 +772,7 @@ function removedMappedColors(colors) {
             edit.addEventListener('click', () => openCropEditor(item));
             actions.appendChild(edit);
         }
-        if (index > 0) {
+        if (!isCover) {
             const cover = node('button', 'swp-media-cover-action', '★');
             cover.type = 'button';
             cover.setAttribute('aria-label', 'Сделать обложкой');
@@ -770,6 +791,7 @@ function removedMappedColors(colors) {
     function renderMedia() {
     if (!editorFields || !editorState) return;
     renderMediaScopes();
+    ensureCoverSelection(currentEditorColors());
     const photos = activeMediaPhotos();
     editorFields.mediaHost.replaceChildren();
     photos.forEach((item, index) => editorFields.mediaHost.appendChild(mediaItemPreview(item, index)));
@@ -793,7 +815,12 @@ function removePhoto(key) {
     const index = photos.findIndex(item => item.key === key);
     if (index < 0) return;
     const [item] = photos.splice(index, 1);
+    if (editorState && editorState.coverKey === key) {
+        editorState.coverKey = '';
+        editorState.coverNeedsExplicitSelection = true;
+    }
     releaseLocalPhotoUrls(item);
+    ensureCoverSelection(currentEditorColors());
     renderMedia();
 }
 
@@ -824,6 +851,7 @@ function addPhotoFiles(files) {
         photos.push(item);
         added.push(item);
     });
+    ensureCoverSelection(currentEditorColors());
     renderMedia();
     added.forEach(item => queuePhotoPreparation(item, null, false));
 }
@@ -1294,8 +1322,9 @@ function addPhotoFiles(files) {
 
     async function aiDescription() {
         clearSectionNotice(editorFields.mediaSection);
-        if (!editorState.photos.length) {
-            sectionTone(editorFields.mediaSection, 'Добавьте хотя бы одно фото.', 'error');
+        const coverItem = coverPhotoItem(currentEditorColors());
+        if (!coverItem) {
+            sectionTone(editorFields.mediaSection, 'Выберите обложку товара.', 'error');
             return;
         }
         const button = editorFields.aiButton;
@@ -1303,7 +1332,7 @@ function addPhotoFiles(files) {
         const oldText = button.textContent;
         button.textContent = 'Генерируем…';
         try {
-            const cover = await ensureAiCover(editorState.photos[0]);
+            const cover = await ensureAiCover(coverItem);
             sectionTone(editorFields.mediaSection, 'AI анализирует обложку…', 'info');
             const data = await post('/generate-description', {
                 photo_url: cover,
@@ -1409,10 +1438,13 @@ function addPhotoFiles(files) {
         Object.keys(editorState.colorPhotos || {}).sort((a, b) => a.localeCompare(b, 'ru'))
             .map(color => [color, fingerprintPhotos(editorState.colorPhotos[color])])
     );
-    const video = editorState.videoFile
-        ? [String(editorState.videoFile.name || ''), Number(editorState.videoFile.size || 0), Number(editorState.videoFile.lastModified || 0)]
-        : String(editorState.videoUrl || '');
-    return JSON.stringify({ fields, photos, colorPhotos, video });
+    return JSON.stringify({
+        fields,
+        photos,
+        colorPhotos,
+        coverKey: String(editorState.coverKey || ''),
+        video: String(editorState.videoUrl || '')
+    });
 }
 
     function isEditorDirty() {
@@ -1485,8 +1517,14 @@ function addPhotoFiles(files) {
         if (['clothes','shoes'].includes(category) && !editorFields.audience.value) {
             throw validationError('Укажите, для кого товар', editorFields.audience.closest('.swp-field'), editorFields.audience);
         }
-        if (!editorState.photos.length) {
-            throw validationError('Добавьте хотя бы одно фото', editorFields.mediaSection, editorFields.photoButton);
+        const colors = currentEditorColors();
+        const mediaItems = currentPhotoItems(colors);
+        if (!mediaItems.length) {
+            throw validationError('Добавьте хотя бы одно фото товара', editorFields.mediaSection, editorFields.photoButton);
+        }
+        const cover = coverPhotoItem(colors);
+        if (!cover) {
+            throw validationError('Выберите обложку товара', editorFields.mediaSection, editorFields.photoButton);
         }
         const rows = currentVariantRows();
         if (!rows.length || rows.length > 200) {
@@ -1495,6 +1533,31 @@ function addPhotoFiles(files) {
                 editorFields.inventorySection,
                 editorFields.variantHost.querySelector('input') || editorFields.rebuild
             );
+        }
+        const previouslySellable = new Set(
+            (editorState.originalVariants || [])
+                .filter(row => Math.max(0, Number(row.stock) || 0) > 0 && row.color)
+                .map(row => String(row.color).trim().toLowerCase())
+                .filter(Boolean)
+        );
+        const currentlySellable = new Set(
+            rows
+                .filter(row => Math.max(0, Number(row.stock) || 0) > 0 && row.color)
+                .map(row => String(row.color).trim().toLowerCase())
+                .filter(Boolean)
+        );
+        for (const color of colors) {
+            const folded = color.toLowerCase();
+            if (!currentlySellable.has(folded) || previouslySellable.has(folded)) continue;
+            if (!ensureColorPhotoScope(color).length) {
+                editorState.activeMediaScope = color;
+                renderMedia();
+                throw validationError(
+                    `Добавьте фото для цвета «${color}»: он есть в наличии`,
+                    editorFields.mediaSection,
+                    editorFields.photoButton
+                );
+            }
         }
     }
 
@@ -1507,14 +1570,7 @@ function addPhotoFiles(files) {
             newlyUploaded.push(item.url);
         }
     }
-    let videoUrl = editorState.videoUrl || null;
-    if (editorState.videoFile) {
-        if (editorState.videoFile.size > VIDEO_MAX_BYTES) throw new Error('Видео больше 25 МБ');
-        if (editorState.videoFile.type !== 'video/mp4') throw new Error('Видео должно быть MP4');
-        videoUrl = await uploadMedia(editorState.videoFile, 'product_video', 'product-' + Date.now() + '.mp4');
-        newlyUploaded.push(videoUrl);
-    }
-    return { newlyUploaded, videoUrl };
+    return { newlyUploaded, videoUrl: editorState.videoUrl || null };
 }
 
     async function saveProduct() {
@@ -1541,6 +1597,8 @@ function addPhotoFiles(files) {
         const inventory = legacyInventory(variants, sizes);
         const photos = editorState.photos.map(item => item.url).filter(Boolean);
         const colorMedia = serializedColorMedia(colors);
+        const coverItem = coverPhotoItem(colors);
+        const coverUrl = safeImage(coverItem && coverItem.url);
         const previous = Number(editorFields.previousPrice.value);
         const payload = {
             name: clean(editorFields.name.value, 200),
@@ -1558,7 +1616,7 @@ function addPhotoFiles(files) {
             specs: specsObject(),
             extra_fields: extraObject(),
             is_halal: editorFields.halal.checked,
-            photo: photos[0] || null,
+            photo: coverUrl || null,
             photos,
             color_media: colorMedia,
             video_url: media.videoUrl
@@ -1783,7 +1841,7 @@ function requestColorMediaPruneConfirmation(colors) {
         main.append(mainGrid, extraHost);
         scroll.appendChild(main);
 
-        const media = section('Фото и видео');
+        const media = section('Фото');
         media.appendChild(node('p', 'swp-image-quality-intro', 'Лучше всего смотрятся вертикальные фото, где товар виден целиком. Оставляйте немного свободного места вокруг товара.'));
         const guideButton = node('button', 'swp-photo-guide-link', 'Как сфотографировать товар');
         guideButton.type = 'button';
@@ -1812,27 +1870,13 @@ function requestColorMediaPruneConfirmation(colors) {
         const aiButton = node('button', 'swp-ai-button', 'Сгенерировать описание по фото · Pro');
         aiButton.type = 'button';
         aiButton.addEventListener('click', aiDescription);
-        const videoInput = node('input');
-        videoInput.type = 'file';
-        videoInput.accept = 'video/mp4';
-        videoInput.hidden = true;
-        videoInput.addEventListener('change', () => {
-            const file = videoInput.files && videoInput.files[0];
-            if (!file) return;
-            if (file.size > VIDEO_MAX_BYTES || file.type !== 'video/mp4') {
-                editorTone('Видео должно быть MP4 до 25 МБ.', 'error');
-                videoInput.value = '';
-                return;
-            }
-            editorState.videoFile = file;
-            editorFields.videoLabel.textContent = 'Новое видео: ' + clean(file.name, 90);
-        });
-        const videoButton = node('button', 'swp-secondary-button', 'Выбрать MP4-видео');
-        videoButton.type = 'button';
-        videoButton.addEventListener('click', () => videoInput.click());
-        const videoLabel = node('small', 'swp-media-hint');
-        media.append(mediaHost, photoInput, photoButton, aiButton, videoInput, videoButton, videoLabel,
-            node('small', 'swp-media-hint', 'DZ готовит новые фото в JPEG 900×1200. До 5 фото; видео MP4 до 25 МБ.'));
+        media.append(
+            mediaHost,
+            photoInput,
+            photoButton,
+            aiButton,
+            node('small', 'swp-media-hint', 'DZ готовит новые фото в JPEG 900×1200. До 5 фото в каждой вкладке. «Общие» необязательны; обложку можно выбрать из любой вкладки.')
+        );
         scroll.appendChild(media);
 
         const descriptionSection = section('Описание');
@@ -1901,7 +1945,7 @@ function requestColorMediaPruneConfirmation(colors) {
 
         editorFields = {
             title, name, brand, price, previousPrice, category, subcategory, audience,
-            extraHost, mediaHost, mediaScopeHost, coverPreview, photoInput, photoButton, aiButton, videoInput, videoLabel,
+            extraHost, mediaHost, mediaScopeHost, coverPreview, photoInput, photoButton, aiButton,
             mediaSection: media,
             description, sizes, colors, rebuild, variantSummary, variantHost, specs,
             inventorySection: inventory, dangerZone,
@@ -1923,7 +1967,7 @@ function requestColorMediaPruneConfirmation(colors) {
     function normalizeProductMedia(product) {
         const urls = [];
         const seen = new Set();
-        const source = [product && product.photo, ...(Array.isArray(product && product.photos) ? product.photos : [])];
+        const source = Array.isArray(product && product.photos) ? product.photos : [];
         source.forEach(value => {
             const url = safeImage(value);
             if (url && !seen.has(url) && urls.length < MAX_PHOTOS) {
@@ -1996,11 +2040,21 @@ function normalizeProductColorMedia(product, colors) {
     const originalColors = optionList(product && product.colors);
     const mediaUrls = normalizeProductMedia(product || {});
     const originalColorMedia = normalizeProductColorMedia(product || {}, originalColors);
+    const generalPhotos = mediaUrls.map((url, index) => existingPhotoItem(url, 'url-' + index));
     const colorPhotos = {};
     originalColors.forEach((color, colorIndex) => {
         colorPhotos[color] = (originalColorMedia[color] || []).map((url, index) => existingPhotoItem(url, `color-${colorIndex}-${index}`));
     });
+    const colorItems = Object.values(colorPhotos).flat();
+    const requestedCoverUrl = safeImage(product && product.photo);
+    let coverItem = [...generalPhotos, ...colorItems].find(item => safeImage(item.url) === requestedCoverUrl) || null;
+    if (!coverItem && requestedCoverUrl && generalPhotos.length < MAX_PHOTOS) {
+        coverItem = existingPhotoItem(requestedCoverUrl, 'legacy-cover');
+        generalPhotos.unshift(coverItem);
+    }
+    if (!coverItem) coverItem = generalPhotos[0] || colorItems[0] || null;
     const colorMediaUrls = Object.values(originalColorMedia).flat();
+    const generalMediaUrls = generalPhotos.map(item => item.url).filter(Boolean);
     const videoUrl = product && product.video_url ? String(product.video_url) : null;
     const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
         ? { ...product.extra_fields }
@@ -2012,12 +2066,13 @@ function normalizeProductColorMedia(product, colors) {
         originalColors,
         originalColorMedia,
         extra,
-        photos: mediaUrls.map((url, index) => existingPhotoItem(url, 'url-' + index)),
+        photos: generalPhotos,
         colorPhotos,
+        coverKey: coverItem ? coverItem.key : '',
+        coverNeedsExplicitSelection: false,
         activeMediaScope: '',
-        originalMedia: Array.from(new Set([...mediaUrls, ...colorMediaUrls, ...(videoUrl ? [videoUrl] : [])])),
-        videoUrl,
-        videoFile: null
+        originalMedia: Array.from(new Set([...generalMediaUrls, ...colorMediaUrls, ...(videoUrl ? [videoUrl] : [])])),
+        videoUrl
     };
     editorFields.title.textContent = product ? 'Редактировать товар' : 'Добавить товар';
     editorFields.name.value = product ? clean(product.name, 200) : '';
@@ -2035,7 +2090,6 @@ function normalizeProductColorMedia(product, colors) {
     editorFields.specs.value = specsText(product && product.specs);
     editorFields.published.checked = !(extra.is_published === false);
     editorFields.halal.checked = Boolean(product && product.is_halal);
-    editorFields.videoLabel.textContent = editorState.videoUrl ? 'Видео уже загружено' : 'Видео не добавлено';
     renderMedia();
     renderVariants(false);
     deleteButton.hidden = !product;
@@ -2056,7 +2110,6 @@ function normalizeProductColorMedia(product, colors) {
         if (item.uploadedThisSession && item.url && item.url !== item.replaceOriginalUrl) urls.add(item.url);
         releaseLocalPhotoUrls(item);
     });
-    if (editorState.videoFile && editorState.videoUrl && !editorState.originalMedia.includes(editorState.videoUrl)) urls.add(editorState.videoUrl);
     for (const url of urls) await deleteMedia(url);
 }
 

@@ -107,6 +107,15 @@ def register_fastapi_media_mutations(
         )
         if denied:
             return denied
+        if kind == "product_video":
+            return _response(
+                {
+                    "ok": False,
+                    "error": "Загрузка видео для товаров временно отключена.",
+                    "code": "PRODUCT_VIDEO_UPLOAD_DISABLED",
+                },
+                status=410,
+            )
 
         limited = await _limited(
             limiter,

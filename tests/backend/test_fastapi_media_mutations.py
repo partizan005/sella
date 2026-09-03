@@ -17,6 +17,7 @@ class Limiter:
 
 def build_app(monkeypatch, limiter=None):
     app=FastAPI()
+    monkeypatch.setattr(media,'parse_and_verify_init_data',lambda _raw:('42', None))
     monkeypatch.setattr(media,'resolve_media_seller_sync',lambda _client,_tg,_hint:{'id':'s1','status':'active'})
     media.register_fastapi_media_mutations(
         app,
@@ -119,3 +120,25 @@ def test_delete_uses_seller_scoped_rate_limit(monkeypatch):
     response=client.post('/media/delete',json={'init_data':'ok','seller_id':'forged','url':'https://x'})
     assert response.status_code==429
     assert limiter.calls==[('media-delete:s1',30,60)]
+
+
+def test_product_video_upload_is_rejected_before_multipart_or_storage(monkeypatch):
+    limiter=Limiter()
+    client=build_app(monkeypatch,limiter)
+    multipart_reads=[]
+
+    async def unexpected_read(*_args, **_kwargs):
+        multipart_reads.append(True)
+        raise AssertionError('video upload must be rejected before multipart parsing')
+
+    monkeypatch.setattr(media,'_read_single_multipart_file',unexpected_read)
+    response=client.post(
+        '/media/upload',
+        headers={'X-Media-Kind':'product_video','X-Telegram-Init-Data':'ok'},
+        files={'file':('x.mp4',b'legacy-video-content','video/mp4')},
+    )
+
+    assert response.status_code==410
+    assert response.json()['code']=='PRODUCT_VIDEO_UPLOAD_DISABLED'
+    assert not multipart_reads
+    assert not limiter.calls

@@ -19,6 +19,7 @@ from bot.fastapi_media_policy import owned_media_url
 from bot.fastapi_read_service import ADMIN_CHAT_ID, resolve_seller_for_user_sync
 from bot.fastapi_runtime_config import MAX_PRODUCT_VARIANTS
 from bot.fastapi_product_size_policy import validate_product_size_payload
+from bot.product_color_media import iter_color_media_urls
 
 
 PRODUCT_LIMITS = {
@@ -230,20 +231,27 @@ def normalize_variant_inventory(
     return variants, stock, size_stock
 
 
-def _validated_product_media(
+def _existing_product_image_urls(existing: dict[str, Any] | None) -> set[str]:
+    existing = existing or {}
+    urls: set[str] = set()
+    legacy = existing.get("photos") if isinstance(existing.get("photos"), list) else []
+    urls.update(str(url).strip() for url in legacy if str(url or "").strip())
+    if existing.get("photo"):
+        urls.add(str(existing["photo"]).strip())
+    urls.update(iter_color_media_urls(existing.get("color_media")))
+    return urls
+
+
+def _validated_general_product_media(
     seller_id,
-    photo,
     photos,
     video_url,
     *,
     existing: dict[str, Any] | None = None,
 ):
+    """Validate optional 0..5 general photos plus legacy-compatible video URL."""
     existing = existing or {}
-    existing_photos: set[str] = set()
-    legacy = existing.get("photos") if isinstance(existing.get("photos"), list) else []
-    existing_photos.update(str(url) for url in legacy if url)
-    if existing.get("photo"):
-        existing_photos.add(str(existing["photo"]))
+    existing_images = _existing_product_image_urls(existing)
     existing_video = str(existing.get("video_url") or "")
 
     if not isinstance(photos, list):
@@ -256,28 +264,94 @@ def _validated_product_media(
         url = str(raw_url or "").strip()
         if not url or url in normalized_photos:
             continue
-        if not owned_media_url(url, seller_id, "product_image") and url not in existing_photos:
+        if not owned_media_url(url, seller_id, "product_image") and url not in existing_images:
             raise ProductMutationError(400, "Invalid product photo")
         normalized_photos.append(url)
     if len(normalized_photos) > 5:
         raise ProductMutationError(400, "Maximum 5 product photos")
 
-    photo = str(photo or "").strip()
-    if photo and photo not in normalized_photos:
-        if owned_media_url(photo, seller_id, "product_image") or photo in existing_photos:
-            normalized_photos.insert(0, photo)
-        else:
-            raise ProductMutationError(400, "Invalid cover photo")
-    if len(normalized_photos) > 5:
-        raise ProductMutationError(400, "Maximum 5 product photos")
-    if not normalized_photos:
-        raise ProductMutationError(400, "At least one product photo is required")
-    photo = normalized_photos[0]
-
-    video_url = str(video_url or "").strip() or None
-    if video_url and not owned_media_url(video_url, seller_id, "product_video") and video_url != existing_video:
+    normalized_video = str(video_url or "").strip() or None
+    if (
+        normalized_video
+        and not owned_media_url(normalized_video, seller_id, "product_video")
+        and normalized_video != existing_video
+    ):
         raise ProductMutationError(400, "Invalid product video")
-    return photo, normalized_photos, video_url
+    return normalized_photos, normalized_video
+
+
+def _validated_product_cover(
+    seller_id,
+    photo,
+    photos,
+    color_media,
+    *,
+    existing: dict[str, Any] | None = None,
+    allow_default: bool = False,
+):
+    """Validate one global cover against the product's final retained image union."""
+    retained: list[str] = []
+    for raw_url in list(photos or []) + list(iter_color_media_urls(color_media)):
+        url = str(raw_url or "").strip()
+        if url and url not in retained:
+            retained.append(url)
+
+    cover = str(photo or "").strip()
+    if not cover and allow_default and retained:
+        cover = retained[0]
+    if not cover:
+        raise ProductMutationError(
+            400,
+            "Выберите обложку товара",
+            code="PRODUCT_COVER_REQUIRED",
+        )
+    if cover not in retained:
+        raise ProductMutationError(
+            400,
+            "Обложка должна быть одним из фото товара",
+            code="INVALID_PRODUCT_COVER",
+        )
+
+    # Gallery validators are the primary ownership authority. Keep this final
+    # defense for direct helper callers while allowing already-accepted legacy
+    # product media that remains retained on an update.
+    if not owned_media_url(cover, seller_id, "product_image"):
+        existing_images = _existing_product_image_urls(existing)
+        if cover not in existing_images:
+            raise ProductMutationError(
+                400,
+                "Invalid cover photo",
+                code="INVALID_PRODUCT_COVER",
+            )
+    return cover
+
+
+def _validated_product_media(
+    seller_id,
+    photo,
+    photos,
+    video_url,
+    *,
+    color_media=None,
+    existing: dict[str, Any] | None = None,
+    allow_default: bool = False,
+):
+    """Compatibility wrapper around the separated gallery/cover validators."""
+    normalized_photos, normalized_video = _validated_general_product_media(
+        seller_id,
+        photos,
+        video_url,
+        existing=existing,
+    )
+    cover = _validated_product_cover(
+        seller_id,
+        photo,
+        normalized_photos,
+        color_media or {},
+        existing=existing,
+        allow_default=allow_default,
+    )
+    return cover, normalized_photos, normalized_video
 
 
 def _rpc_json_payload(response):

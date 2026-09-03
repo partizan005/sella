@@ -127,6 +127,7 @@ def base_create_payload():
         "photo": IMAGE_S1,
         "photos": [IMAGE_S1],
         "video_url": VIDEO_S1,
+        "color_media": {"Black": [IMAGE_S1]},
     }
 
 
@@ -234,6 +235,7 @@ def test_update_metadata_only_never_replaces_inventory_but_full_edit_does(monkey
         "id": "p1", "price": 2000, "previous_price": None, "price_drop_sent": False,
         "extra_fields": {"is_published": True}, "photo": IMAGE_S1, "photos": [IMAGE_S1],
         "video_url": None, "stock": 0, "size_stock": {"M": 2}, "sizes": "M", "colors": "Black",
+        "color_media": {"Black": [IMAGE_S1]},
     }
     patch_authority(monkeypatch, seller())
     patch_audit(monkeypatch)
@@ -260,6 +262,7 @@ def test_update_maps_reserved_variant_conflict(monkeypatch):
         "id": "p1", "price": 2000, "previous_price": None, "price_drop_sent": False,
         "extra_fields": {}, "photo": IMAGE_S1, "photos": [IMAGE_S1], "video_url": None,
         "stock": 0, "size_stock": {"M": 2}, "sizes": "M", "colors": "Black",
+        "color_media": {"Black": [IMAGE_S1]},
     }
     client.rpc_failures["dz_replace_product_variants"] = "DZ_ERROR:RESERVED_VARIANT_CANNOT_BE_REMOVED"
     patch_authority(monkeypatch, seller())
@@ -360,7 +363,13 @@ def test_add_product_persists_canonical_color_media_and_defaults_omission(monkey
     client = FakeClient()
     patch_authority(monkeypatch, seller())
     patch_audit(monkeypatch)
-    service.add_product_sync(client, "111", "s1", base_create_payload(), "", "ip")
+    legacy_payload = base_create_payload()
+    legacy_payload.pop("color_media", None)
+    legacy_payload["variants"] = [
+        {"size": "M", "color": "Black", "stock": 0},
+        {"size": "L", "color": "Black", "stock": 0},
+    ]
+    service.add_product_sync(client, "111", "s1", legacy_payload, "", "ip")
     assert last_product_write(client, "insert")["color_media"] == {}
 
 
