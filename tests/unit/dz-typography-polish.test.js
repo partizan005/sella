@@ -10,26 +10,30 @@ const sellerProductsJsPath = path.join(root, 'webapp/js/seller-workspace-product
 const buyerProductPath = path.join(root, 'webapp/css/dz-buyer-product.css');
 const compositionPath = path.join(root, 'webapp/js/frontend-composition.js');
 
-function ruleBody(css, selector) {
+function matchingRuleBodies(css, selector) {
   const normalizedCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  let found = null;
+  const bodies = [];
   for (const match of normalizedCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selectors = match[1]
       .split(',')
       .map(value => value.trim())
       .filter(Boolean);
-    if (selectors.includes(selector)) found = match[2];
+    if (selectors.includes(selector)) bodies.push(match[2]);
   }
-  if (found !== null) return found;
-  assert.fail(`missing typography rule for ${selector}`);
+  assert.ok(bodies.length, `missing typography rule for ${selector}`);
+  return bodies;
 }
 
 function propertyFor(css, selector, property) {
-  const body = ruleBody(css, selector);
   const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = body.match(new RegExp(`${escaped}:\\s*([^;!]+)`, 'm'));
-  assert.ok(match, `missing ${property} for ${selector}`);
-  return match[1].trim();
+  const pattern = new RegExp(`${escaped}:\\s*([^;!]+)`, 'm');
+  let value = null;
+  for (const body of matchingRuleBodies(css, selector)) {
+    const match = body.match(pattern);
+    if (match) value = match[1].trim();
+  }
+  assert.ok(value !== null, `missing ${property} for ${selector}`);
+  return value;
 }
 
 function weightFor(css, selector) {
@@ -84,6 +88,31 @@ test('profile orders and seller shell preserve Telegram-native emphasis instead 
   assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-seller-metrics strong'), 700);
   assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-seller-card strong'), 550);
   assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-seller-card small'), 400);
+});
+
+test('dynamic order cards keep titles readable, statuses controlled, and totals strongest', () => {
+  const css = fs.readFileSync(typographyPath, 'utf8');
+
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-card-head strong'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-suborder-head strong'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .order-history-status'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > strong'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > span'), 400);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-contact'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-repeat'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-review-action'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total strong'), 700);
+});
+
+test('reviews and returns use section emphasis without turning every line bold', () => {
+  const css = fs.readFileSync(typographyPath, 'utf8');
+
+  assert.equal(weightFor(css, 'body.nevo-native-app .nv-reviews-title'), 650);
+  assert.equal(weightFor(css, 'body.nevo-native-app .order-history-title'), 650);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nv-returns-heading'), 600);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nv-returns-copy'), 400);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nv-returns-emphasis'), 650);
+  assert.equal(weightFor(css, 'body.nevo-native-app .nv-returns-contact-button'), 600);
 });
 
 test('seller product editor owns its final typography directly', () => {
