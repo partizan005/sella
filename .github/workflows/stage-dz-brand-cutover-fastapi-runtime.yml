@@ -1,0 +1,46 @@
+name: DZ Brand Cutover FastAPI Runtime
+
+on:
+  push:
+    branches:
+      - stage/dz-brand-cutover-fastapi-runtime
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fastapi-brand-cutover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install locked dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Syntax
+        run: |
+          python -m py_compile \
+            bot/fastapi_http_policy.py \
+            bot/fastapi_observability.py \
+            tests/backend/test_fastapi_http_policy_brand.py \
+            tests/backend/test_fastapi_observability.py
+
+      - name: Canonical FastAPI identity tests
+        run: |
+          pytest -q \
+            tests/backend/test_fastapi_http_policy_brand.py \
+            tests/backend/test_fastapi_observability.py
+
+      - name: DZ brand cutover regression
+        run: python scripts/dz_brand_cutover_regression_check.py
