@@ -10,8 +10,9 @@ const buyerProductPath = path.join(root, 'webapp/css/dz-buyer-product.css');
 const compositionPath = path.join(root, 'webapp/js/frontend-composition.js');
 
 function ruleBody(css, selector) {
+  const normalizedCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
   let found = null;
-  for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const match of normalizedCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selectors = match[1]
       .split(',')
       .map(value => value.trim())
