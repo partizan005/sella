@@ -10,13 +10,14 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.4';
+    const BUILD = '17.7.5';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
-    const DZ_TYPOGRAPHY_BUILD = 'TP.1';
+    const DZ_SELLER_PRODUCTS_BUILD = '16.2I.7';
+    const DZ_TYPOGRAPHY_BUILD = 'TP.2';
     const DZ_BUYER_PRODUCT_BUILD = '1.3.0';
     const DZ_BUYER_SIZE_FIT_BUILD = '1.1.0';
     const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0';
@@ -91,9 +92,9 @@
         function loadSellerProducts() {
             addScript(
                 'script[data-nevo-seller-products-runtime]',
-                './js/seller-workspace-products.js?v=16.2I.4',
+                './js/seller-workspace-products.js?v=' + encodeURIComponent(DZ_SELLER_PRODUCTS_BUILD),
                 'nevoSellerProductsRuntime',
-                '16.2I.4',
+                DZ_SELLER_PRODUCTS_BUILD,
                 { async: true }
             );
         }

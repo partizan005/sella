@@ -1,7 +1,14 @@
 /*
- * DZ Typography Polish — final commercial hierarchy layer.
- * Purpose: reduce visual shouting while preserving purchase anchors.
- * Scope: shared typography only. Product detail typography belongs to dz-buyer-product.css.
+ * DZ Typography Hierarchy TP.2 — shared marketplace text hierarchy.
+ *
+ * This layer owns shared buyer home/catalog/cart/checkout/profile/orders and
+ * seller-shell typography only. Buyer PDP typography belongs to
+ * dz-buyer-product.css. Seller product-editor typography belongs to
+ * seller-workspace-products.css.
+ *
+ * Principle: ordinary/supporting copy stays calm (400–500), controls and
+ * labels sit around 500–600, section titles around 600–650, while product
+ * names, prices and primary commercial anchors keep the strongest emphasis.
  */
 
 /* ===== BUYER — BRAND / HOME ===== */
@@ -19,19 +26,25 @@ body.nevo-native-app .hero-slide-title {
     font-weight: 700 !important;
     letter-spacing: -0.025em !important;
 }
+body.nevo-native-app .hero-slide-sub {
+    font-weight: 450 !important;
+}
 body.nevo-native-app .hero-slide-chip {
     font-weight: 600 !important;
 }
 body.nevo-native-app .home-section-title {
+    font-size: 18px !important;
     font-weight: 600 !important;
     letter-spacing: -0.015em !important;
 }
 body.nevo-native-app .home-categories-title {
+    font-size: 18px !important;
     font-weight: 600 !important;
     letter-spacing: -0.015em !important;
 }
 body.nevo-native-app .home-categories-all,
-body.nevo-native-app .home-section-action {
+body.nevo-native-app .home-section-action,
+body.nevo-native-app .home-category-open-all {
     font-weight: 600 !important;
 }
 body.nevo-native-app .home-category-copy strong {
@@ -42,10 +55,31 @@ body.nevo-native-app .home-categories-subtitle,
 body.nevo-native-app .home-section-subtitle {
     font-weight: 450 !important;
 }
+body.nevo-native-app .home-category-count {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .home-subcategory-name {
+    font-weight: 600 !important;
+}
 body.nevo-native-app .inline-search-result-name {
     font-weight: 600 !important;
 }
 body.nevo-native-app .inline-search-result-meta {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .home-pick-brand {
+    font-weight: 550 !important;
+}
+body.nevo-native-app .home-pick-name {
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+}
+body.nevo-native-app .home-pick-price {
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+}
+body.nevo-native-app .home-pick-old-price {
     font-weight: 450 !important;
 }
 
@@ -59,6 +93,9 @@ body.nevo-native-app .native-catalog-heading h1 {
 }
 body.nevo-native-app .native-catalog-heading p {
     font-weight: 450 !important;
+}
+body.nevo-native-app .native-catalog-search-hint {
+    font-weight: 600 !important;
 }
 body.nevo-native-app .native-catalog-page .filter-chip,
 body.nevo-native-app .native-catalog-page .filter-toggle,
@@ -75,6 +112,7 @@ body.nevo-native-app .nv-catalog-card .product-brand {
     font-weight: 600 !important;
 }
 body.nevo-native-app .nv-catalog-card .product-name {
+    font-size: 15px !important;
     font-weight: 600 !important;
     letter-spacing: -0.01em !important;
 }
@@ -82,6 +120,7 @@ body.nevo-native-app .nv-catalog-card .nv-catalog-rating {
     font-weight: 500 !important;
 }
 body.nevo-native-app .nv-catalog-card .product-price {
+    font-size: 17px !important;
     font-weight: 700 !important;
     letter-spacing: -0.02em !important;
 }
@@ -93,12 +132,189 @@ body.nevo-native-app .nv-catalog-card .out-of-stock-label {
     font-weight: 600 !important;
 }
 
-/* ===== PROFILE / ORDERS — preserve the approved iOS-like calm scale ===== */
+/* ===== BUYER — CART / CHECKOUT / SUCCESS ===== */
+body.nevo-native-app .nv-flow-kicker {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nv-flow-header h1 {
+    font-weight: 650 !important;
+    letter-spacing: -0.025em !important;
+}
+body.nevo-native-app .nv-checkout-page .order-title {
+    font-weight: 650 !important;
+    letter-spacing: -0.025em !important;
+}
+body.nevo-native-app .nv-flow-subtitle {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .nv-flow-header p {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .nv-flow-counter {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-empty-title {
+    font-weight: 650 !important;
+}
+body.nevo-native-app .nv-primary-action {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .checkout-btn,
+body.nevo-native-app .cart-empty-btn,
+body.nevo-native-app .os-btn-primary {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-shop-name {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-shop-rating {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .cart-shop-total {
+    font-weight: 700 !important;
+}
+body.nevo-native-app .cart-brand {
+    font-weight: 550 !important;
+}
+body.nevo-native-app .cart-item-name {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-item-price {
+    font-weight: 700 !important;
+}
+body.nevo-native-app .cart-variant-static {
+    font-weight: 500 !important;
+}
+body.nevo-native-app .cart-variant-static b {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-stock-left {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-item-qty span {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-shop-saving {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .cart-shop-saving strong {
+    font-weight: 700 !important;
+}
+body.nevo-native-app .nv-cart-summary-row {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .nv-cart-summary-row strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-total-label {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .cart-total-price {
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+}
+body.nevo-native-app .nv-action-hint {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nv-delivery-copy strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nv-delivery-copy small {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .pickup-shop-name {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .pickup-shop-state {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .order-label {
+    font-weight: 500 !important;
+    letter-spacing: 0.025em !important;
+}
+body.nevo-native-app .order-input {
+    font-weight: 500 !important;
+}
+body.nevo-native-app .field-error {
+    font-weight: 500 !important;
+}
+body.nevo-native-app .delivery-note {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .checkout-summary-shop {
+    font-weight: 550 !important;
+}
+body.nevo-native-app .checkout-summary-name {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .checkout-summary-variant {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .checkout-summary-price-row strong {
+    font-weight: 700 !important;
+}
+body.nevo-native-app .checkout-summary-meta {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .order-summary-total {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .order-summary-total strong {
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+}
+body.nevo-native-app .nv-checkout-legal {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .os-title {
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+}
+body.nevo-native-app .os-subtitle {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .os-label,
+body.nevo-native-app .os-shops-label {
+    font-weight: 500 !important;
+}
+body.nevo-native-app .os-value,
+body.nevo-native-app .os-shop-name {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .os-shop-total {
+    font-weight: 700 !important;
+}
+body.nevo-native-app .os-contact-btn {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .os-total-label {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .os-total-value {
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+}
+body.nevo-native-app .os-note {
+    font-weight: 400 !important;
+}
+
+/* ===== PROFILE / ORDERS / SELLER SHELL ===== */
+body.nevo-native-app .nevo-ref-identity-copy > strong {
+    font-weight: 650 !important;
+}
+body.nevo-native-app .nevo-ref-identity-copy > span:not(.nevo-ref-telegram-id) {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nevo-ref-orders-overview-head strong {
+    font-weight: 600 !important;
+}
 body.nevo-native-app .nevo-ref-orders-header h1 {
     font-weight: 650 !important;
 }
 body.nevo-native-app .nevo-ref-orders-header p {
+    font-size: 12.5px !important;
     font-weight: 400 !important;
+    line-height: 1.35 !important;
 }
 body.nevo-native-app .nevo-ref-order-tabs button {
     font-weight: 550 !important;
@@ -106,57 +322,75 @@ body.nevo-native-app .nevo-ref-order-tabs button {
 body.nevo-native-app .nevo-ref-list-row > span:nth-child(2) {
     font-weight: 500 !important;
 }
+body.nevo-native-app .nevo-ref-seller-copy h2 {
+    font-weight: 650 !important;
+}
+body.nevo-native-app .nevo-ref-seller-metrics span {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .nevo-ref-seller-metrics strong {
+    font-weight: 700 !important;
+}
+body.nevo-native-app .nevo-ref-section-title {
+    font-weight: 600 !important;
+}
 body.nevo-native-app .nevo-ref-seller-card strong {
     font-weight: 550 !important;
 }
-
-/* ===== SELLER PRODUCT EDITOR ===== */
-.swp-editor-sheet .swp-editor-header span {
+body.nevo-native-app .nevo-ref-seller-card small {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nevo-ref-seller-entry-copy strong {
     font-weight: 600 !important;
 }
-.swp-editor-sheet .swp-editor-header h2 {
-    font-weight: 650 !important;
-}
-.swp-editor-sheet .swp-section-title {
-    font-weight: 600 !important;
-}
-.swp-editor-sheet .swp-field > span {
-    font-weight: 500 !important;
-}
-.swp-editor-sheet .swp-switch-row strong {
-    font-weight: 550 !important;
-}
-.swp-editor-sheet .swp-upload-button,
-.swp-editor-sheet .swp-ai-button,
-.swp-editor-sheet .swp-secondary-button {
-    font-weight: 600 !important;
-}
-.swp-editor-sheet .swp-editor-footer button {
-    font-weight: 600 !important;
+body.nevo-native-app .nevo-ref-seller-entry-copy small {
+    font-weight: 400 !important;
 }
 
-/* ===== SELLER IMAGE PIPELINE ===== */
-.swp-photo-guide-link {
-    font-weight: 550 !important;
-}
-.swp-cover-preview-kicker {
-    font-weight: 500 !important;
-}
-.swp-cover-preview-title {
+/* ===== DYNAMIC ORDERS / REVIEWS / RETURNS ===== */
+body.nevo-native-app .nevo-ref-orders-page .nv-order-card-head strong {
     font-weight: 600 !important;
 }
-.swp-cover-preview-price {
+body.nevo-native-app .nevo-ref-orders-page .nv-suborder-head strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .order-history-status {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > strong {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-item-copy > span {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-contact,
+body.nevo-native-app .nevo-ref-orders-page .nv-order-repeat,
+body.nevo-native-app .nevo-ref-orders-page .nv-order-review-action {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total span {
+    font-weight: 450 !important;
+}
+body.nevo-native-app .nevo-ref-orders-page .nv-order-card-total strong {
     font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
 }
-.swp-cover-badge,
-.swp-media-item[data-preparing="true"]::after {
-    font-weight: 600 !important;
-}
-.swp-photo-guide-head h3,
-.swp-crop-head h3 {
+body.nevo-native-app .nv-reviews-title {
     font-weight: 650 !important;
 }
-.swp-crop-mode-row button,
-.swp-crop-actions button {
+body.nevo-native-app .order-history-title {
+    font-weight: 650 !important;
+    letter-spacing: -0.02em !important;
+}
+body.nevo-native-app .nv-returns-heading {
+    font-weight: 600 !important;
+}
+body.nevo-native-app .nv-returns-copy {
+    font-weight: 400 !important;
+}
+body.nevo-native-app .nv-returns-emphasis {
+    font-weight: 650 !important;
+}
+body.nevo-native-app .nv-returns-contact-button {
     font-weight: 600 !important;
 }

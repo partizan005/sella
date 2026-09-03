@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.6';
+    const BUILD = '16.2I.7';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const SUBCATEGORIES = {
