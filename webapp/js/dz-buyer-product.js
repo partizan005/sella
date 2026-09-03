@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.4.1';
+    const BUILD = '1.5.1';
     const INFO_ICONS = Object.freeze({
         details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
@@ -64,6 +64,11 @@
 
     function sellerRecord(product) {
         return product?.sellers && typeof product.sellers === 'object' ? product.sellers : null;
+    }
+
+    function sellerField(product, field) {
+        const seller = sellerRecord(product);
+        return String(seller?.[field] ?? product?.[field] ?? '').trim();
     }
 
     function shopName(product) {
@@ -206,6 +211,14 @@
         rating.classList.toggle('dz-no-social-proof', !text || text.includes('нет отзывов') || text.includes('пока нет отзывов'));
     }
 
+    function syncSelectedColorTitle(color = '') {
+        const title = document.getElementById('colorsTitle');
+        if (!title) return;
+        const active = document.querySelector('#productColors [data-variant-color].active');
+        const selected = String(color || active?.dataset.variantColor || '').trim();
+        title.textContent = selected ? `Цвет · ${selected}` : 'Цвет';
+    }
+
     function decorateVariants() {
         document.querySelectorAll('#productSizes .dz-product-size-option[data-variant-size]').forEach(button => {
             const size = String(button.dataset.variantSize || '').trim();
@@ -220,6 +233,17 @@
             if (color) button.setAttribute('aria-label', color);
         });
         colors.classList.toggle('dz-has-many-colors', buttons.length > 4);
+        syncSelectedColorTitle();
+
+        if (colors.dataset.dzColorTitleBound !== 'true') {
+            colors.dataset.dzColorTitleBound = 'true';
+            colors.addEventListener('click', event => {
+                const button = event.target.closest('[data-variant-color]');
+                if (!button || button.disabled) return;
+                const color = String(button.dataset.variantColor || '').trim();
+                window.queueMicrotask(() => syncSelectedColorTitle(color));
+            });
+        }
     }
 
     function currentMediaIndex(frame) {
@@ -320,6 +344,95 @@
         });
     }
 
+    function activateTrustTarget(target) {
+        const tab = document.getElementById(target === 'returns' ? 'productInfoTabReturns' : 'productInfoTabDelivery');
+        if (!tab) return;
+        tab.click();
+        document.getElementById('productInfoTabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function createTrustRow(target, label, value) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dz-product-trust-row';
+        button.dataset.dzTrustTarget = target;
+        button.setAttribute('aria-label', `${label}: ${value}`);
+
+        const copy = document.createElement('span');
+        copy.className = 'dz-product-trust-copy';
+        const strong = document.createElement('strong');
+        strong.textContent = label;
+        const small = document.createElement('small');
+        small.textContent = value;
+        copy.append(strong, small);
+
+        const arrow = document.createElement('span');
+        arrow.className = 'dz-product-trust-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '›';
+
+        button.append(copy, arrow);
+        button.addEventListener('click', () => activateTrustTarget(target));
+        return button;
+    }
+
+    function decorateTrustPreview(product) {
+        const options = document.getElementById('productOptions');
+        const description = document.getElementById('productDescription');
+        if (!options || !description) return;
+
+        const pickupCity = sellerField(product, 'pickup_city');
+        const pickupAddress = sellerField(product, 'pickup_address');
+        const deliveryInfo = sellerField(product, 'delivery_info');
+        const returnPolicy = sellerField(product, 'return_policy');
+        const pickupValue = [pickupCity, pickupAddress].filter(Boolean).join(' · ');
+        const rows = [];
+        if (pickupValue) {
+            rows.push(['delivery', 'Получение', `Самовывоз · ${pickupValue}`]);
+        } else if (deliveryInfo) {
+            rows.push(['delivery', 'Получение', `Доставка · ${deliveryInfo}`]);
+        }
+        if (returnPolicy) rows.push(['returns', 'Возврат и обмен', returnPolicy]);
+
+        let preview = document.getElementById('productTrustPreview');
+        if (!rows.length) {
+            preview?.remove();
+            return;
+        }
+        if (!preview) {
+            preview = document.createElement('section');
+            preview.id = 'productTrustPreview';
+            preview.className = 'dz-product-trust-preview';
+            preview.setAttribute('aria-label', 'Получение и условия продавца');
+        }
+        preview.replaceChildren(...rows.map(row => createTrustRow(...row)));
+        description.parentNode?.insertBefore(preview, description);
+    }
+
+    function ensureCheckoutTrust() {
+        const payment = document.getElementById('orderPayment');
+        const row = payment?.closest('.nv-form-row');
+        if (!payment || !row) return;
+
+        let hint = document.getElementById('checkoutPaymentHint');
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.id = 'checkoutPaymentHint';
+            hint.className = 'dz-checkout-payment-hint';
+        }
+        hint.textContent = 'Способ оплаты продавец сообщит после оформления заказа.';
+        if (row.nextElementSibling !== hint) row.after(hint);
+
+        const sync = () => {
+            hint.hidden = payment.value !== 'ask_seller';
+        };
+        if (payment.dataset.dzPaymentTrustBound !== 'true') {
+            payment.dataset.dzPaymentTrustBound = 'true';
+            payment.addEventListener('change', sync);
+        }
+        sync();
+    }
+
     function decorate(product) {
         const page = document.getElementById('productPage');
         if (!page) return;
@@ -331,6 +444,8 @@
         decorateVariants();
         bindHeroMedia();
         decorateInfoRows();
+        decorateTrustPreview(product || window._openProduct || null);
+        ensureCheckoutTrust();
         page.dataset.dzProductOwner = 'dz-buyer-product';
         delete page.dataset.dzTelegramProductPage;
     }
@@ -344,6 +459,7 @@
     });
 
     function decorateAlreadyOpenProduct() {
+        ensureCheckoutTrust();
         const page = document.getElementById('productPage');
         if (!window._openProduct || !page || page.style.display === 'none') return;
         decorate(window._openProduct);
@@ -356,5 +472,12 @@
     }
 
     document.documentElement.dataset.dzBuyerProduct = BUILD;
-    window.DZ_BUYER_PRODUCT = Object.freeze({ BUILD, decorate, syncAccent, syncHeroAspect });
+    window.DZ_BUYER_PRODUCT = Object.freeze({
+        BUILD,
+        decorate,
+        syncAccent,
+        syncHeroAspect,
+        syncSelectedColorTitle,
+        ensureCheckoutTrust
+    });
 })();
