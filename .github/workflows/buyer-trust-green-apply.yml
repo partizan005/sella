@@ -1,3 +1,4 @@
+# Trigger after workflow exists on branch.
 name: DZ Buyer Trust Green Apply
 
 on:
