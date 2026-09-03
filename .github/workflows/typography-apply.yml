@@ -21,9 +21,10 @@ jobs:
           fetch-depth: 0
 
       - name: Apply guarded typography implementation
-        shell: python
+        shell: python {0}
         run: |
           from pathlib import Path
+          from textwrap import dedent
 
           composition_path = Path('webapp/js/frontend-composition.js')
           composition = composition_path.read_text(encoding='utf-8')
@@ -61,10 +62,8 @@ jobs:
 
           seller_js_path = Path('webapp/js/seller-workspace-products.js')
           seller_js = seller_js_path.read_text(encoding='utf-8')
-          if "const BUILD = '16.2I.6';" not in seller_js:
+          if "const BUILD = '16.2I.6';" not in seller_js or "const BUILD = '16.2I.7';" in seller_js:
               raise SystemExit('seller JS build guard failed')
-          if "const BUILD = '16.2I.7';" in seller_js:
-              raise SystemExit('seller JS already patched')
           seller_js = seller_js.replace("const BUILD = '16.2I.6';", "const BUILD = '16.2I.7';", 1)
           seller_js_path.write_text(seller_js, encoding='utf-8')
 
@@ -76,84 +75,83 @@ jobs:
           if '.swp-color-media-prune-submit { border: 0; background: #3390ec; color: #fff; }' not in seller_css:
               raise SystemExit('seller CSS tail guard failed')
 
-          block = r'''
-
-/* DZ Typography Hierarchy TP.2 — canonical seller product editor. */
-.swp-editor-sheet .swp-editor-header span {
-    font-weight: 600;
-}
-.swp-editor-sheet .swp-editor-header h2 {
-    font-weight: 650;
-}
-.swp-editor-sheet .swp-section-title {
-    font-size: 15px;
-    font-weight: 600;
-}
-.swp-editor-sheet .swp-field > span {
-    font-size: 12px;
-    font-weight: 500;
-}
-.swp-editor-sheet .swp-input,
-.swp-editor-sheet .swp-select,
-.swp-editor-sheet .swp-textarea {
-    font-size: 14px;
-    font-weight: 500;
-}
-.swp-editor-sheet .swp-switch-row strong {
-    font-size: 14px;
-    font-weight: 550;
-}
-.swp-editor-sheet .swp-switch-row small {
-    font-size: 11.5px;
-    font-weight: 400;
-}
-.swp-editor-sheet .swp-upload-button,
-.swp-editor-sheet .swp-ai-button,
-.swp-editor-sheet .swp-secondary-button {
-    font-size: 13px;
-    font-weight: 600;
-}
-.swp-editor-sheet .swp-media-hint {
-    font-size: 11.5px;
-    font-weight: 400;
-}
-.swp-editor-sheet .swp-variant-row span {
-    font-size: 12px;
-    font-weight: 450;
-}
-.swp-editor-sheet .swp-variant-summary {
-    font-size: 11.5px;
-    font-weight: 400;
-}
-.swp-editor-sheet .swp-editor-footer button {
-    font-size: 15px;
-    font-weight: 600;
-}
-.swp-editor-sheet .swp-editor-status {
-    font-size: 12px;
-    font-weight: 450;
-}
-.swp-editor-sheet .swp-media-scope {
-    font-size: 12px;
-    font-weight: 600;
-}
-.swp-editor-sheet .swp-media-scope small {
-    font-size: 10.5px;
-    font-weight: 500;
-}
-.swp-color-media-prune-sheet h3 {
-    font-weight: 650;
-}
-.swp-color-media-prune-sheet p {
-    font-size: 13px;
-    font-weight: 400;
-}
-.swp-color-media-prune-actions button {
-    font-size: 14px;
-    font-weight: 600;
-}
-'''
-          seller_css_path.write_text(seller_css.rstrip() + block + '\n', encoding='utf-8')
+          block = dedent(r'''
+          /* DZ Typography Hierarchy TP.2 — canonical seller product editor. */
+          .swp-editor-sheet .swp-editor-header span {
+              font-weight: 600;
+          }
+          .swp-editor-sheet .swp-editor-header h2 {
+              font-weight: 650;
+          }
+          .swp-editor-sheet .swp-section-title {
+              font-size: 15px;
+              font-weight: 600;
+          }
+          .swp-editor-sheet .swp-field > span {
+              font-size: 12px;
+              font-weight: 500;
+          }
+          .swp-editor-sheet .swp-input,
+          .swp-editor-sheet .swp-select,
+          .swp-editor-sheet .swp-textarea {
+              font-size: 14px;
+              font-weight: 500;
+          }
+          .swp-editor-sheet .swp-switch-row strong {
+              font-size: 14px;
+              font-weight: 550;
+          }
+          .swp-editor-sheet .swp-switch-row small {
+              font-size: 11.5px;
+              font-weight: 400;
+          }
+          .swp-editor-sheet .swp-upload-button,
+          .swp-editor-sheet .swp-ai-button,
+          .swp-editor-sheet .swp-secondary-button {
+              font-size: 13px;
+              font-weight: 600;
+          }
+          .swp-editor-sheet .swp-media-hint {
+              font-size: 11.5px;
+              font-weight: 400;
+          }
+          .swp-editor-sheet .swp-variant-row span {
+              font-size: 12px;
+              font-weight: 450;
+          }
+          .swp-editor-sheet .swp-variant-summary {
+              font-size: 11.5px;
+              font-weight: 400;
+          }
+          .swp-editor-sheet .swp-editor-footer button {
+              font-size: 15px;
+              font-weight: 600;
+          }
+          .swp-editor-sheet .swp-editor-status {
+              font-size: 12px;
+              font-weight: 450;
+          }
+          .swp-editor-sheet .swp-media-scope {
+              font-size: 12px;
+              font-weight: 600;
+          }
+          .swp-editor-sheet .swp-media-scope small {
+              font-size: 10.5px;
+              font-weight: 500;
+          }
+          .swp-color-media-prune-sheet h3 {
+              font-weight: 650;
+          }
+          .swp-color-media-prune-sheet p {
+              font-size: 13px;
+              font-weight: 400;
+          }
+          .swp-color-media-prune-actions button {
+              font-size: 14px;
+              font-weight: 600;
+          }
+          ''')
+          seller_css_path.write_text(seller_css.rstrip() + '\n\n' + block.strip() + '\n', encoding='utf-8')
 
       - name: Verify patch shape
         run: |
