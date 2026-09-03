@@ -24,7 +24,7 @@ const sellerProducts = read('webapp/js/seller-workspace-products.js');
 requireTrue(composition.includes("const DZ_STAGE16_5_BUILD = '16.5.5'"), 'seller Stage 16.5 compatibility build must stay pinned');
 requireTrue(composition.includes("const DZ_BUYER_SIZE_FIT_BUILD = '1.1.0'"), 'canonical buyer size-fit build must stay pinned');
 requireTrue(composition.includes("const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0'"), 'canonical buyer stock-pool build must stay pinned');
-requireTrue(composition.includes("const DZ_BUYER_PRODUCT_BUILD = '1.3.0'"), 'canonical buyer PDP build must stay pinned');
+requireTrue(composition.includes("const DZ_BUYER_PRODUCT_BUILD = '1.5.1'"), 'canonical buyer PDP build must stay pinned');
 requireTrue(composition.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must remain composed');
 requireTrue(composition.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must remain composed');
 for (const asset of ['dz-seller-size-fit.css', 'dz-buyer-size-fit.css', 'dz-buyer-stock-pools.css', 'dz-buyer-product.css', 'dz-buyer-size-fit.js', 'dz-buyer-stock-pools.js', 'dz-buyer-product.js']) {
