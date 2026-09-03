@@ -127,6 +127,7 @@ def base_create_payload():
         "photo": IMAGE_S1,
         "photos": [IMAGE_S1],
         "video_url": VIDEO_S1,
+        "color_media": {"Black": [IMAGE_S1]},
     }
 
 
@@ -360,7 +361,13 @@ def test_add_product_persists_canonical_color_media_and_defaults_omission(monkey
     client = FakeClient()
     patch_authority(monkeypatch, seller())
     patch_audit(monkeypatch)
-    service.add_product_sync(client, "111", "s1", base_create_payload(), "", "ip")
+    legacy_payload = base_create_payload()
+    legacy_payload.pop("color_media", None)
+    legacy_payload["variants"] = [
+        {"size": "M", "color": "Black", "stock": 0},
+        {"size": "L", "color": "Black", "stock": 0},
+    ]
+    service.add_product_sync(client, "111", "s1", legacy_payload, "", "ip")
     assert last_product_write(client, "insert")["color_media"] == {}
 
 
