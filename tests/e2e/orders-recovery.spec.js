@@ -99,6 +99,8 @@ test.describe('DZ orders recovery UX', () => {
     await expect(cancelledStatus).toHaveText('Отменён');
     await expect(completedStatus.locator('svg')).toHaveCount(1);
     await expect(cancelledStatus.locator('svg')).toHaveCount(1);
+    await expect(completedStatus.locator('svg')).toHaveAttribute('data-lucide', 'badge-check');
+    await expect(cancelledStatus.locator('svg')).toHaveAttribute('data-lucide', 'circle-x');
   });
 
   test('uses safe cancellation context and never exposes technical inventory reason', async ({ page }) => {
