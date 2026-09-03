@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.5';
+    const BUILD = '16.2I.6';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const SUBCATEGORIES = {
@@ -567,10 +567,15 @@ function ensureCoverSelection(colors) {
     if (!editorState) return null;
     const items = currentPhotoItems(colors);
     let cover = items.find(item => item && item.key === editorState.coverKey) || null;
-    if (!cover) {
-        cover = items[0] || null;
-        editorState.coverKey = cover ? cover.key : '';
+    if (cover) return cover;
+    if (editorState.coverKey) {
+        editorState.coverKey = '';
+        editorState.coverNeedsExplicitSelection = true;
+        return null;
     }
+    if (editorState.coverNeedsExplicitSelection) return null;
+    cover = items[0] || null;
+    editorState.coverKey = cover ? cover.key : '';
     return cover;
 }
 
@@ -652,7 +657,7 @@ function removedMappedColors(colors) {
         const host = editorFields && editorFields.coverPreview;
         if (!host || !editorState) return;
         host.replaceChildren();
-        const item = ensureCoverSelection(currentEditorColors());
+        const item = coverPhotoItem(currentEditorColors());
         const source = photoViewUrl(item);
         if (!item || !source) {
             host.hidden = true;
@@ -676,6 +681,7 @@ function removedMappedColors(colors) {
     const item = currentPhotoItems(currentEditorColors()).find(photo => photo && photo.key === key);
     if (!item || editorState.coverKey === item.key) return;
     editorState.coverKey = item.key;
+    editorState.coverNeedsExplicitSelection = false;
     renderMedia();
     haptic();
 }
@@ -809,7 +815,10 @@ function removePhoto(key) {
     const index = photos.findIndex(item => item.key === key);
     if (index < 0) return;
     const [item] = photos.splice(index, 1);
-    if (editorState && editorState.coverKey === key) editorState.coverKey = '';
+    if (editorState && editorState.coverKey === key) {
+        editorState.coverKey = '';
+        editorState.coverNeedsExplicitSelection = true;
+    }
     releaseLocalPhotoUrls(item);
     ensureCoverSelection(currentEditorColors());
     renderMedia();
@@ -1313,9 +1322,9 @@ function addPhotoFiles(files) {
 
     async function aiDescription() {
         clearSectionNotice(editorFields.mediaSection);
-        const coverItem = ensureCoverSelection(currentEditorColors());
+        const coverItem = coverPhotoItem(currentEditorColors());
         if (!coverItem) {
-            sectionTone(editorFields.mediaSection, 'Добавьте фото и выберите обложку.', 'error');
+            sectionTone(editorFields.mediaSection, 'Выберите обложку товара.', 'error');
             return;
         }
         const button = editorFields.aiButton;
@@ -1509,9 +1518,13 @@ function addPhotoFiles(files) {
             throw validationError('Укажите, для кого товар', editorFields.audience.closest('.swp-field'), editorFields.audience);
         }
         const colors = currentEditorColors();
-        const cover = ensureCoverSelection(colors);
-        if (!cover) {
+        const mediaItems = currentPhotoItems(colors);
+        if (!mediaItems.length) {
             throw validationError('Добавьте хотя бы одно фото товара', editorFields.mediaSection, editorFields.photoButton);
+        }
+        const cover = coverPhotoItem(colors);
+        if (!cover) {
+            throw validationError('Выберите обложку товара', editorFields.mediaSection, editorFields.photoButton);
         }
         const rows = currentVariantRows();
         if (!rows.length || rows.length > 200) {
@@ -1584,7 +1597,7 @@ function addPhotoFiles(files) {
         const inventory = legacyInventory(variants, sizes);
         const photos = editorState.photos.map(item => item.url).filter(Boolean);
         const colorMedia = serializedColorMedia(colors);
-        const coverItem = ensureCoverSelection(colors);
+        const coverItem = coverPhotoItem(colors);
         const coverUrl = safeImage(coverItem && coverItem.url);
         const previous = Number(editorFields.previousPrice.value);
         const payload = {
@@ -2056,6 +2069,7 @@ function normalizeProductColorMedia(product, colors) {
         photos: generalPhotos,
         colorPhotos,
         coverKey: coverItem ? coverItem.key : '',
+        coverNeedsExplicitSelection: false,
         activeMediaScope: '',
         originalMedia: Array.from(new Set([...generalMediaUrls, ...colorMediaUrls, ...(videoUrl ? [videoUrl] : [])])),
         videoUrl
