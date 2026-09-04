@@ -42,6 +42,7 @@ def main() -> None:
     selector = py("bot/dz_seller_payment_selector.py")
     platega_checkout = py("bot/dz_seller_payment_checkout.py")
     platega_service = py("bot/dz_subscription_checkout.py")
+    webhook_core = py("bot/dz_seller_webhook_core.py")
     webhook = py("bot/dz_seller_webhook.py")
     readiness = py("bot/readiness.py")
     api_server = py("bot/api_server.py")
@@ -112,19 +113,20 @@ def main() -> None:
     require(platega_service, '"dz_finalize_platega_transaction"', "atomic Platega finalizer")
     require(platega_service, "blind retry is blocked", "ambiguous create no-retry contract")
 
-    # Platega must run before selector/Stars so current provider callbacks are
-    # consumed before Stars' compatibility fallback for old Telegram messages.
-    require(webhook, "install_payment_checkout", "Platega installation")
-    require(webhook, "install_payment_selector", "provider selector installation")
-    require(webhook, "install_stars_checkout", "Stars installation")
+    # Shared webhook core owns payment middleware registration for both aiohttp
+    # and FastAPI transports. Platega must run before selector/Stars so current
+    # provider callbacks are consumed before Stars' compatibility fallback.
+    require(webhook_core, "install_payment_checkout", "Platega installation")
+    require(webhook_core, "install_payment_selector", "provider selector installation")
+    require(webhook_core, "install_stars_checkout", "Stars installation")
     require_order(
-        webhook,
+        webhook_core,
         (
             "install_payment_checkout(seller_runtime=seller_runtime)",
             "install_payment_selector(",
             "install_stars_checkout(seller_runtime=seller_runtime)",
         ),
-        "seller payment middleware registration",
+        "shared seller payment middleware registration",
     )
     require(webhook, 'external_payment_provider="platega"', "dual-provider runtime telemetry")
 
@@ -192,6 +194,7 @@ def main() -> None:
             selector,
             platega_checkout,
             platega_service,
+            webhook_core,
             webhook,
             readiness,
             api_server,
