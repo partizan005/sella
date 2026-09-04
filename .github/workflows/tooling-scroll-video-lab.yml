@@ -26,12 +26,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-      - name: Syntax
-        run: node --check tests/e2e/scroll-video-lab.spec.js
+      - name: Syntax and diff integrity
+        run: |
+          node --check tests/e2e/scroll-video-lab.spec.js
+          node --check webapp/lab/scroll-video/scroll-video.js
+          git diff --check HEAD^ HEAD
       - name: Install frontend tooling
         run: npm ci
       - name: Install Chromium
