@@ -1,0 +1,59 @@
+name: DZ UI-2 Order Presentation Integrity
+
+on:
+  push:
+    branches:
+      - 'stage/ui2-order-presentation-integrity'
+    paths:
+      - 'webapp/js/seller-workspace-telegram.js'
+      - 'tests/e2e/order-presentation-integrity.spec.js'
+      - 'tests/e2e/seller-fixture.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui2-order-presentation.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/js/seller-workspace-telegram.js'
+      - 'tests/e2e/order-presentation-integrity.spec.js'
+      - 'tests/e2e/seller-fixture.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui2-order-presentation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui2-orders-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  order-presentation:
+    name: Seller order presentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax and diff integrity
+        run: |
+          node --check tests/e2e/order-presentation-integrity.spec.js
+          node --check webapp/js/seller-workspace-telegram.js
+          git diff --check HEAD^ HEAD
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Seller order presentation contract
+        run: npx playwright test tests/e2e/order-presentation-integrity.spec.js --project=chromium-mobile
