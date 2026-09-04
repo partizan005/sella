@@ -1,0 +1,4 @@
+interface:
+  display_name: "DZ Product Video AI"
+  short_description: "Design provider-neutral AI product-video generation"
+  default_prompt: "$product-video-ai audit the current DZ media architecture and prepare the safest next Product Video AI stage without enabling paid provider calls unless explicitly approved"
