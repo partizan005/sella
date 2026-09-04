@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "status": "design-only",
+  "purpose": "Provider-neutral contract for a future DZ Product Video AI backend adapter. This file does not enable production generation.",
+  "provider_agnostic": true,
+  "source_types": [
+    "image_set",
+    "source_video"
+  ],
+  "job_states": [
+    "queued",
+    "running",
+    "succeeded",
+    "failed",
+    "canceled"
+  ],
+  "request": {
+    "required": [
+      "seller_id",
+      "product_id",
+      "source_type",
+      "source_asset_ids",
+      "style_id",
+      "aspect_ratio",
+      "duration_tier",
+      "audio_mode",
+      "locale",
+      "idempotency_key"
+    ],
+    "fields": {
+      "seller_id": "string",
+      "product_id": "string",
+      "source_type": "image_set|source_video",
+      "source_asset_ids": "array<string>",
+      "style_id": "string",
+      "aspect_ratio": "string",
+      "duration_tier": "string",
+      "audio_mode": "off|on",
+      "locale": "string",
+      "idempotency_key": "string"
+    }
+  },
+  "provider_submission": {
+    "required": [
+      "provider",
+      "provider_task_id",
+      "state"
+    ],
+    "fields": {
+      "provider": "string",
+      "provider_task_id": "string",
+      "state": "queued|running|succeeded|failed|canceled",
+      "estimated_cost_units": "number|null",
+      "provider_metadata": "object"
+    }
+  },
+  "provider_status": {
+    "required": [
+      "state"
+    ],
+    "fields": {
+      "state": "queued|running|succeeded|failed|canceled",
+      "progress": "number|null",
+      "provider_error_code": "string|null",
+      "provider_error_message": "string|null"
+    }
+  },
+  "provider_result": {
+    "required": [
+      "state"
+    ],
+    "fields": {
+      "state": "succeeded|failed|canceled",
+      "output_uri": "string|null",
+      "mime_type": "string|null",
+      "duration_seconds": "number|null",
+      "width": "integer|null",
+      "height": "integer|null",
+      "actual_cost_units": "number|null",
+      "provider_metadata": "object"
+    }
+  },
+  "provider_estimate": {
+    "required": [
+      "supported"
+    ],
+    "fields": {
+      "supported": "boolean",
+      "estimated_cost_units": "number|null",
+      "estimated_duration_seconds": "number|null",
+      "reason": "string|null"
+    }
+  },
+  "capabilities": [
+    "image_to_video",
+    "multi_image_product_ad",
+    "reference_video_product_swap",
+    "source_video_transform",
+    "supported_aspect_ratios",
+    "min_duration",
+    "max_duration",
+    "supports_audio"
+  ],
+  "adapter_methods": [
+    "estimate",
+    "submit",
+    "get_status",
+    "get_result",
+    "cancel"
+  ],
+  "dz_post_provider_states": [
+    "ingesting",
+    "ready_for_review",
+    "approved",
+    "rejected"
+  ],
+  "security_invariants": [
+    "provider credentials are backend-only",
+    "source assets must be registered and seller-owned",
+    "client-supplied arbitrary external URLs are not trusted provider inputs",
+    "provider outputs are untrusted until inspected and ingested into DZ-owned storage",
+    "paid submission requires entitlement, quota, spend guard, and idempotency checks",
+    "provider failure must not block normal photo-based product editing"
+  ],
+  "rollout_guards": [
+    "global kill switch",
+    "provider availability gate",
+    "per-seller quota",
+    "project daily spend ceiling",
+    "seller preview and explicit approval",
+    "generated media inspection before registration"
+  ],
+  "reference_provider": {
+    "name": "runway",
+    "role": "first candidate only; not an architectural dependency",
+    "verified_on": "2026-09-04",
+    "notes": [
+      "Current public API exposes Product Ad and Product Swap recipes.",
+      "Current public API uses asynchronous tasks.",
+      "Current public API credentials are organization-scoped and must remain backend-only.",
+      "Pricing/model availability must not be hard-coded into seller-facing business logic."
+    ]
+  }
+}
