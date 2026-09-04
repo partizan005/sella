@@ -29,7 +29,10 @@ function requireMatch(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const buyerRoot = cssBlock(core, 'body.nevo-native-app');
+const buyerRoot = cssBlock(
+  core,
+  'body.nevo-native-app,\nbody.nevo-native-admin,\nbody.nevo-native-superadmin',
+);
 requireMatch(
   /-webkit-tap-highlight-color\s*:\s*transparent\s*;/.test(buyerRoot),
   'Buyer root must suppress the WebKit tap highlight',
