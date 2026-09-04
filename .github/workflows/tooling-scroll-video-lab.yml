@@ -1,0 +1,57 @@
+name: DZ Scroll Video Lab
+
+on:
+  push:
+    branches:
+      - 'tooling/scroll-video-website-skill'
+    paths:
+      - 'webapp/lab/scroll-video/**'
+      - 'tests/e2e/scroll-video-lab.spec.js'
+      - '.github/workflows/tooling-scroll-video-lab.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-scroll-video-lab-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-mobile:
+    name: Scroll video lab Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax
+        run: node --check tests/e2e/scroll-video-lab.spec.js
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run scroll-video lab
+        run: npx playwright test tests/e2e/scroll-video-lab.spec.js --project=chromium-mobile
+
+  webkit-iphone:
+    name: Scroll video lab iPhone WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Run scroll-video lab on iPhone WebKit
+        run: npx playwright test tests/e2e/scroll-video-lab.spec.js --project=webkit-iphone
