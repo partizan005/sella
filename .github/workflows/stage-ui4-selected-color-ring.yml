@@ -50,6 +50,18 @@ jobs:
         run: |
           node --check tests/e2e/product-page-post-merge-polish.spec.js
           git diff --check HEAD^ HEAD
+      - name: Thin ring source contract
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const css = fs.readFileSync('webapp/css/dz-buyer-product.css', 'utf8');
+          const expected = 'box-shadow:0 0 0 2px var(--dz-telegram-blue);';
+          if (!css.includes(expected)) {
+            console.error('UI4_COLOR_RING_CONTRACT_FAIL: expected selected swatch ring width 2px');
+            process.exit(1);
+          }
+          console.log('UI4_COLOR_RING_CONTRACT_OK');
+          NODE
       - name: Install frontend tooling
         run: npm ci
       - name: Install Chromium
