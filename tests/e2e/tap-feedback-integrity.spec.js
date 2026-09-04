@@ -22,6 +22,11 @@ async function mountTapFixture(page) {
             <span class="inline-search-result-ph"></span>
             <span class="inline-search-result-info"><span class="inline-search-result-name">DZ search</span></span>
           </button>
+          <button class="home-category-row" data-ui7="home-category" type="button">Категория</button>
+          <button class="search-result-card" data-ui7="full-search-result" type="button">
+            <span class="search-result-img"></span>
+            <span class="search-result-body"><span class="search-result-name">DZ full search</span></span>
+          </button>
         </section>
 
         <section class="native-catalog-page" style="padding:0;min-height:auto">
@@ -78,21 +83,31 @@ test.describe('DZ UI-7 tap feedback integrity', () => {
   test('suppresses WebKit tap highlight across canonical buyer surfaces', async ({ page }) => {
     await mountTapFixture(page);
 
-    for (const id of ['home-action', 'search-result', 'catalog-card', 'pdp-row', 'cart-action']) {
+    for (const id of [
+      'home-action',
+      'search-result',
+      'home-category',
+      'full-search-result',
+      'catalog-card',
+      'pdp-row',
+      'cart-action',
+    ]) {
       const style = await styleSnapshot(page.locator(`[data-ui7="${id}"]`));
       expect(transparentTapColor(style.tapHighlight), `${id} tap highlight: ${style.tapHighlight}`).toBe(true);
     }
   });
 
-  test('home and search do not flash grey while lightweight feedback remains elsewhere', async ({ page }) => {
+  test('navigation rows do not flash grey while lightweight feedback remains elsewhere', async ({ page }) => {
     await mountTapFixture(page);
 
     const home = await pressedSnapshot(page, page.locator('[data-ui7="home-action"]'));
     expect(home.pressed.backgroundColor).toBe(home.before.backgroundColor);
     expect(home.pressed.transform).not.toBe(home.before.transform);
 
-    const search = await pressedSnapshot(page, page.locator('[data-ui7="search-result"]'));
-    expect(search.pressed.backgroundColor).toBe(search.before.backgroundColor);
+    for (const id of ['search-result', 'home-category', 'full-search-result']) {
+      const state = await pressedSnapshot(page, page.locator(`[data-ui7="${id}"]`));
+      expect(state.pressed.backgroundColor, `${id} must keep its idle background while pressed`).toBe(state.before.backgroundColor);
+    }
 
     const catalog = await pressedSnapshot(page, page.locator('[data-ui7="catalog-card"]'));
     expect(catalog.pressed.backgroundColor).toBe(catalog.before.backgroundColor);
