@@ -312,10 +312,8 @@
     if (!root) return false;
     document.body.classList.add('nevo-seller-polish-ready');
     loadCss();
-    document.addEventListener('nevo:seller-product-editor-open', () => window.requestAnimationFrame(() => {
-      mountEditor();
-      settleKeyboardSafety();
-    }));
+    document.addEventListener('nevo:seller-product-editor-open', () => window.requestAnimationFrame(mountEditor));
+    document.addEventListener('nevo:seller-product-editor-open', settleKeyboardSafety);
     installKeyboardSafety();
     mountEditor();
     return true;
