@@ -1,0 +1,79 @@
+name: DZ UI-3 PDP Trust Data Integrity
+
+on:
+  push:
+    branches:
+      - 'stage/ui3-pdp-trust-data-integrity'
+    paths:
+      - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/dz-buyer-product.js'
+      - 'tests/e2e/pdp-trust-panel-integrity.spec.js'
+      - 'tests/e2e/buyer-trust-conversion.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui3-pdp-trust-data.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/dz-buyer-product.js'
+      - 'tests/e2e/pdp-trust-panel-integrity.spec.js'
+      - 'tests/e2e/buyer-trust-conversion.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui3-pdp-trust-data.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui3-pdp-trust-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-mobile:
+    name: PDP trust data Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax and diff integrity
+        run: |
+          node --check tests/e2e/pdp-trust-panel-integrity.spec.js
+          node --check webapp/js/marketplace-app.js
+          node --check webapp/js/dz-buyer-product.js
+          git diff --check HEAD^ HEAD
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: PDP trust data contract
+        run: npx playwright test tests/e2e/pdp-trust-panel-integrity.spec.js tests/e2e/buyer-trust-conversion.spec.js --project=chromium-mobile
+
+  webkit-iphone:
+    name: PDP trust data iPhone WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: PDP trust data contract on iPhone WebKit
+        run: npx playwright test tests/e2e/pdp-trust-panel-integrity.spec.js tests/e2e/buyer-trust-conversion.spec.js --project=webkit-iphone
