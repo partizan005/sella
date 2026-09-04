@@ -25,13 +25,23 @@ function cssBlock(source, selector) {
   throw new Error(`Unclosed CSS selector: ${selector}`);
 }
 
+function optionalCssBlock(source, selector) {
+  const start = source.indexOf(`${selector} {`);
+  if (start < 0) return null;
+  return cssBlock(source, selector);
+}
+
 function requireMatch(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-function requireNoPressBackground(selector, message) {
-  const block = cssBlock(home, selector);
-  requireMatch(!/(^|;)\s*background(?:-color)?\s*:/.test(block), message);
+function requireNoPressBackground(selector, idleSelector, message) {
+  cssBlock(home, idleSelector);
+  const block = optionalCssBlock(home, selector);
+  requireMatch(
+    block === null || !/(^|;)\s*background(?:-color)?\s*:/.test(block),
+    message,
+  );
   return block;
 }
 
@@ -46,24 +56,32 @@ requireMatch(
 
 const topActionActive = requireNoPressBackground(
   'body.nevo-native-app .buyer-icon-btn:active',
+  'body.nevo-native-app .buyer-icon-btn',
   'Top buyer actions must not add a grey active background',
 );
 requireMatch(
-  /transform\s*:\s*scale\(/.test(topActionActive),
+  topActionActive && /transform\s*:\s*scale\(/.test(topActionActive),
   'Top buyer actions must retain lightweight press feedback',
 );
 
 requireNoPressBackground(
   'body.nevo-native-app .inline-search-result-item:active',
+  'body.nevo-native-app .inline-search-result-item',
   'Inline search results must not add a grey active background',
 );
 requireNoPressBackground(
   'body.nevo-native-app .home-category-row:active',
+  'body.nevo-native-app .home-category-row',
   'Home category rows must not add a grey active background',
 );
-requireNoPressBackground(
+const fullSearchActive = requireNoPressBackground(
   'body.nevo-native-app .search-result-card:active',
+  'body.nevo-native-app .search-result-card',
   'Full search result cards must not add a grey active background',
+);
+requireMatch(
+  fullSearchActive && /transform\s*:\s*none\s*;/.test(fullSearchActive),
+  'Full search result cards must keep their stable transform contract',
 );
 
 const catalogActive = cssBlock(catalog, 'body.nevo-native-app .nv-catalog-card:active');
