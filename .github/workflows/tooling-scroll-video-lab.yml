@@ -20,8 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  chromium-mobile:
-    name: Scroll video lab Chromium
+  browser-gate:
+    name: Scroll video lab Chromium + iPhone WebKit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,24 +39,7 @@ jobs:
           git diff --check HEAD^ HEAD
       - name: Install frontend tooling
         run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run scroll-video lab
-        run: npx playwright test tests/e2e/scroll-video-lab.spec.js --project=chromium-mobile
-
-  webkit-iphone:
-    name: Scroll video lab iPhone WebKit
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Install frontend tooling
-        run: npm ci
-      - name: Install WebKit
-        run: npx playwright install --with-deps webkit
-      - name: Run scroll-video lab on iPhone WebKit
-        run: npx playwright test tests/e2e/scroll-video-lab.spec.js --project=webkit-iphone
+      - name: Install browser engines
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run scroll-video lab on Chromium and iPhone WebKit
+        run: npx playwright test tests/e2e/scroll-video-lab.spec.js --project=chromium-mobile --project=webkit-iphone
