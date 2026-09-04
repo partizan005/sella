@@ -54,7 +54,7 @@ jobs:
 
   cross-browser:
     name: Seller keyboard safety cross-browser
-    if: github.ref == 'refs/heads/stage/ui6-seller-keyboard-safety' || github.ref == 'refs/heads/work/ui6-seller-keyboard-safety'
+    if: github.event_name == 'pull_request'
     needs: source-contract
     runs-on: ubuntu-latest
     timeout-minutes: 25
