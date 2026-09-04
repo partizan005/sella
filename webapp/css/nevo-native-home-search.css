@@ -106,7 +106,6 @@ body.nevo-native-app .buyer-icon-btn {
 
 body.nevo-native-app .buyer-icon-btn:active {
     transform: scale(0.93);
-    background: var(--nv-surface-strong);
 }
 
 /* ===== NATIVE SEARCH ENTRY ===== */
@@ -239,10 +238,6 @@ body.nevo-native-app .inline-search-result-item + .inline-search-result-item::be
     right: 13px;
     height: 1px;
     background: var(--nv-separator);
-}
-
-body.nevo-native-app .inline-search-result-item:active {
-    background: var(--nv-surface-soft);
 }
 
 body.nevo-native-app .inline-search-result-item > img,
@@ -506,10 +501,6 @@ body.nevo-native-app .home-category-row {
     background: transparent;
     text-align: left;
     transition: background-color 130ms ease;
-}
-
-body.nevo-native-app .home-category-row:active {
-    background: var(--nv-surface-soft);
 }
 
 body.nevo-native-app .home-category-image {
@@ -1026,7 +1017,6 @@ body.nevo-native-app .search-result-card + .search-result-card::before {
 
 body.nevo-native-app .search-result-card:active {
     transform: none;
-    background: var(--nv-surface-soft);
 }
 
 body.nevo-native-app .search-result-img {
