@@ -1,8 +1,13 @@
-/* Stage 16.2I.1 — editor presentation helpers owned by explicit product-editor events. */
+/* Stage 16.2I.1 — editor presentation helpers owned by explicit product-editor events.
+ * UI-6 adds keyboard-safe viewport handling without taking product/save authority.
+ */
 (function () {
   'use strict';
 
   const BUILD = '16.2I.1';
+  const KEYBOARD_BUILD = 'UI6.0';
+  let keyboardFrame = 0;
+  let keyboardTimer = 0;
 
   function qs(sel, host) { return (host || document).querySelector(sel); }
   function qsa(sel, host) { return Array.from((host || document).querySelectorAll(sel)); }
@@ -210,6 +215,90 @@
     sheet.dataset.sweMounted = BUILD;
     refreshEditor(sheet);
   }
+
+  function activeEditorShell() {
+    const overlay = qs('.swp-editor-overlay');
+    if (!overlay || overlay.hidden || overlay.getAttribute('aria-hidden') === 'true') return null;
+    const sheet = qs('.swp-editor-sheet', overlay);
+    return sheet ? { overlay, sheet } : null;
+  }
+
+  function keyboardOffset() {
+    const viewport = window.visualViewport;
+    if (!viewport) return 0;
+    const rootHeight = document.documentElement ? Number(document.documentElement.clientHeight || 0) : 0;
+    const layoutHeight = Math.max(rootHeight, Number(window.innerHeight || 0));
+    const visibleBottom = Number(viewport.height || 0) + Number(viewport.offsetTop || 0);
+    const offset = Math.max(0, layoutHeight - visibleBottom);
+    return offset >= 80 ? Math.round(offset) : 0;
+  }
+
+  function ensureFocusedControlVisible(sheet) {
+    const active = document.activeElement;
+    if (!active || !sheet.contains(active) || !active.matches('input, textarea, select, [contenteditable="true"]')) return;
+    const viewport = window.visualViewport;
+    const footer = qs('.swp-editor-footer', sheet);
+    const rect = active.getBoundingClientRect();
+    const viewportTop = Number(viewport && viewport.offsetTop || 0) + 12;
+    const viewportHeight = Number(viewport && viewport.height || window.innerHeight || 0);
+    const footerHeight = footer ? footer.getBoundingClientRect().height : 0;
+    const viewportBottom = viewportTop + viewportHeight - footerHeight - 12;
+    if (rect.top < viewportTop || rect.bottom > viewportBottom) {
+      active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function syncKeyboardSafety() {
+    keyboardFrame = 0;
+    const current = activeEditorShell();
+    if (!current) return;
+    const offset = keyboardOffset();
+    current.overlay.style.setProperty('--dz-seller-keyboard-offset', `${offset}px`);
+    current.overlay.dataset.dzKeyboardOpen = offset > 0 ? 'true' : 'false';
+    if (offset > 0) ensureFocusedControlVisible(current.sheet);
+  }
+
+  function scheduleKeyboardSafety() {
+    if (keyboardFrame) return;
+    keyboardFrame = window.requestAnimationFrame(syncKeyboardSafety);
+  }
+
+  function settleKeyboardSafety() {
+    scheduleKeyboardSafety();
+    window.clearTimeout(keyboardTimer);
+    keyboardTimer = window.setTimeout(syncKeyboardSafety, 90);
+  }
+
+  function releaseFocusedControlBeforeSave(event) {
+    const target = event.target && event.target.closest ? event.target.closest('.swp-save-button') : null;
+    if (!target) return;
+    const current = activeEditorShell();
+    if (!current || !current.sheet.contains(target)) return;
+    const active = document.activeElement;
+    if (!active || !current.sheet.contains(active)) return;
+    if (active.matches('input, textarea, select, [contenteditable="true"]') && typeof active.blur === 'function') {
+      active.blur();
+      scheduleKeyboardSafety();
+    }
+  }
+
+  function installKeyboardSafety() {
+    document.documentElement.dataset.dzSellerKeyboardSafety = KEYBOARD_BUILD;
+    const viewport = window.visualViewport;
+    if (viewport && typeof viewport.addEventListener === 'function') {
+      viewport.addEventListener('resize', settleKeyboardSafety, { passive: true });
+      viewport.addEventListener('scroll', settleKeyboardSafety, { passive: true });
+    }
+    document.addEventListener('focusin', event => {
+      if (event.target && event.target.closest && event.target.closest('.swp-editor-sheet')) settleKeyboardSafety();
+    });
+    document.addEventListener('focusout', event => {
+      if (event.target && event.target.closest && event.target.closest('.swp-editor-sheet')) settleKeyboardSafety();
+    });
+    document.addEventListener('pointerdown', releaseFocusedControlBeforeSave, true);
+    scheduleKeyboardSafety();
+  }
+
   function loadCss() {
     if (qs('link[data-nevo-seller-polish]')) return;
     const link = document.createElement('link');
@@ -223,7 +312,11 @@
     if (!root) return false;
     document.body.classList.add('nevo-seller-polish-ready');
     loadCss();
-    document.addEventListener('nevo:seller-product-editor-open', () => window.requestAnimationFrame(mountEditor));
+    document.addEventListener('nevo:seller-product-editor-open', () => window.requestAnimationFrame(() => {
+      mountEditor();
+      settleKeyboardSafety();
+    }));
+    installKeyboardSafety();
     mountEditor();
     return true;
   }
