@@ -1,0 +1,97 @@
+name: DZ UI-5 Checkout Payment Clarity
+
+on:
+  push:
+    branches:
+      - 'stage/ui5-checkout-payment-clarity'
+    paths:
+      - 'webapp/index.html'
+      - 'webapp/js/dz-buyer-product.js'
+      - 'tests/e2e/buyer-trust-conversion.spec.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui5-checkout-payment-clarity.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/index.html'
+      - 'webapp/js/dz-buyer-product.js'
+      - 'tests/e2e/buyer-trust-conversion.spec.js'
+      - 'tests/e2e/buyer-journey.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui5-checkout-payment-clarity.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui5-checkout-payment-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checkout-payment-clarity:
+    name: Checkout payment clarity cross-browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax and diff integrity
+        run: |
+          node --check webapp/js/dz-buyer-product.js
+          node --check tests/e2e/buyer-trust-conversion.spec.js
+          node --check tests/e2e/buyer-journey.spec.js
+          git diff --check HEAD^ HEAD
+      - name: Checkout clarity source contract
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('webapp/index.html', 'utf8');
+          const js = fs.readFileSync('webapp/js/dz-buyer-product.js', 'utf8');
+          const requiredHtml = [
+            '<label class="order-label" for="orderPayment">Предпочтительный способ</label>',
+            '<option value="online">Онлайн после подтверждения</option>',
+            '<option value="on_delivery">При получении — если доступно</option>'
+          ];
+          const requiredJs = [
+            'на этом экране списания нет',
+            'если продавец подтвердит'
+          ];
+          const missing = [
+            ...requiredHtml.filter((value) => !html.includes(value)),
+            ...requiredJs.filter((value) => !js.includes(value))
+          ];
+          if (missing.length) {
+            console.error('UI5_CHECKOUT_CLARITY_CONTRACT_FAIL:', missing.join(' | '));
+            process.exit(1);
+          }
+          console.log('UI5_CHECKOUT_CLARITY_CONTRACT_OK');
+          NODE
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Checkout clarity on Chromium
+        run: >-
+          npx playwright test
+          tests/e2e/buyer-trust-conversion.spec.js
+          tests/e2e/buyer-journey.spec.js
+          --project=chromium-mobile
+      - name: Checkout clarity on iPhone WebKit
+        run: >-
+          npx playwright test
+          tests/e2e/buyer-trust-conversion.spec.js
+          tests/e2e/buyer-journey.spec.js
+          --project=webkit-iphone
