@@ -58,21 +58,15 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require('fs');
-          const html = fs.readFileSync('webapp/index.html', 'utf8');
           const js = fs.readFileSync('webapp/js/dz-buyer-product.js', 'utf8');
-          const requiredHtml = [
-            '<label class="order-label" for="orderPayment">Предпочтительный способ</label>',
-            '<option value="online">Онлайн после подтверждения</option>',
-            '<option value="on_delivery">При получении — если доступно</option>'
-          ];
-          const requiredJs = [
+          const required = [
+            "label.textContent = 'Предпочтительный способ'",
+            "online: 'Онлайн после подтверждения'",
+            "on_delivery: 'При получении — если доступно'",
             'на этом экране списания нет',
             'если продавец подтвердит'
           ];
-          const missing = [
-            ...requiredHtml.filter((value) => !html.includes(value)),
-            ...requiredJs.filter((value) => !js.includes(value))
-          ];
+          const missing = required.filter((value) => !js.includes(value));
           if (missing.length) {
             console.error('UI5_CHECKOUT_CLARITY_CONTRACT_FAIL:', missing.join(' | '));
             process.exit(1);
