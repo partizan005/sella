@@ -34,8 +34,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  order-presentation:
-    name: Seller order presentation
+  chromium-mobile:
+    name: Seller orders and interaction regression
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,11 +49,29 @@ jobs:
       - name: Syntax and diff integrity
         run: |
           node --check tests/e2e/order-presentation-integrity.spec.js
+          node --check tests/e2e/interaction-dimming-integrity.spec.js
           node --check webapp/js/seller-workspace-telegram.js
           git diff --check HEAD^ HEAD
       - name: Install frontend tooling
         run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Seller order presentation contract
-        run: npx playwright test tests/e2e/order-presentation-integrity.spec.js --project=chromium-mobile
+      - name: Seller orders and interaction contract
+        run: npx playwright test tests/e2e/order-presentation-integrity.spec.js tests/e2e/interaction-dimming-integrity.spec.js tests/e2e/seller-journey.spec.js --project=chromium-mobile
+
+  webkit-iphone:
+    name: Seller orders and interaction iPhone WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Seller orders and interaction on iPhone WebKit
+        run: npx playwright test tests/e2e/order-presentation-integrity.spec.js tests/e2e/interaction-dimming-integrity.spec.js --project=webkit-iphone
