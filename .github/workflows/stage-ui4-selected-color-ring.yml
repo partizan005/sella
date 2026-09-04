@@ -34,10 +34,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  chromium-mobile:
-    name: Selected color ring Chromium
+  cross-browser:
+    name: Selected color ring cross-browser
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,29 +64,14 @@ jobs:
           NODE
       - name: Install frontend tooling
         run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Selected color ring and canonical PDP contract
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Selected color ring on Chromium
         run: >-
           npx playwright test
           tests/e2e/product-page-post-merge-polish.spec.js
           tests/e2e/product-page-telegram-native.spec.js
           --project=chromium-mobile
-
-  webkit-iphone:
-    name: Selected color ring iPhone WebKit
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Install frontend tooling
-        run: npm ci
-      - name: Install WebKit
-        run: npx playwright install --with-deps webkit
       - name: Selected color ring on iPhone WebKit
         run: >-
           npx playwright test
