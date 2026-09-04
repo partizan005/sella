@@ -119,11 +119,11 @@ test('PDP semantic low-stock styling stays separate from primary Telegram blue',
   expect(css).not.toMatch(/\.product-stock\.low-stock[\s\S]{0,220}background:\s*var\(--dz-telegram-blue/);
 });
 
-test('selected color uses one clean Telegram-blue ring on the swatch', () => {
+test('selected color uses one clean thin Telegram-blue ring on the swatch', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../../webapp/css/dz-buyer-product.css'), 'utf8');
 
   expect(css).toMatch(/\.dz-product-color-option\.active\s*\{[\s\S]{0,180}box-shadow:\s*none/);
-  expect(css).toMatch(/\.dz-product-color-option\.active\s+\.dz-product-color-swatch\s*\{[\s\S]{0,180}box-shadow:\s*0 0 0 3px var\(--dz-telegram-blue\)/);
+  expect(css).toMatch(/\.dz-product-color-option\.active\s+\.dz-product-color-swatch\s*\{[\s\S]{0,180}box-shadow:\s*0 0 0 2px var\(--dz-telegram-blue\)/);
 });
 
 test('PDP info rows suppress the native iOS tap highlight', () => {
