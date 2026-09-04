@@ -1,0 +1,83 @@
+name: DZ UI-4 Selected Color Ring
+
+on:
+  push:
+    branches:
+      - 'stage/ui4-selected-color-ring'
+    paths:
+      - 'webapp/css/dz-buyer-product.css'
+      - 'tests/e2e/product-page-post-merge-polish.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui4-selected-color-ring.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/css/dz-buyer-product.css'
+      - 'tests/e2e/product-page-post-merge-polish.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui4-selected-color-ring.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui4-color-ring-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-mobile:
+    name: Selected color ring Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax and diff integrity
+        run: |
+          node --check tests/e2e/product-page-post-merge-polish.spec.js
+          git diff --check HEAD^ HEAD
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Selected color ring and canonical PDP contract
+        run: >-
+          npx playwright test
+          tests/e2e/product-page-post-merge-polish.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          --project=chromium-mobile
+
+  webkit-iphone:
+    name: Selected color ring iPhone WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Selected color ring on iPhone WebKit
+        run: >-
+          npx playwright test
+          tests/e2e/product-page-post-merge-polish.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          --project=webkit-iphone
