@@ -29,6 +29,12 @@ function requireMatch(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function requireNoPressBackground(selector, message) {
+  const block = cssBlock(home, selector);
+  requireMatch(!/(^|;)\s*background(?:-color)?\s*:/.test(block), message);
+  return block;
+}
+
 const buyerRoot = cssBlock(
   core,
   'body.nevo-native-app,\nbody.nevo-native-admin,\nbody.nevo-native-superadmin',
@@ -38,9 +44,8 @@ requireMatch(
   'Buyer root must suppress the WebKit tap highlight',
 );
 
-const topActionActive = cssBlock(home, 'body.nevo-native-app .buyer-icon-btn:active');
-requireMatch(
-  !/(^|;)\s*background(?:-color)?\s*:/.test(topActionActive),
+const topActionActive = requireNoPressBackground(
+  'body.nevo-native-app .buyer-icon-btn:active',
   'Top buyer actions must not add a grey active background',
 );
 requireMatch(
@@ -48,10 +53,17 @@ requireMatch(
   'Top buyer actions must retain lightweight press feedback',
 );
 
-const searchResultActive = cssBlock(home, 'body.nevo-native-app .inline-search-result-item:active');
-requireMatch(
-  !/(^|;)\s*background(?:-color)?\s*:/.test(searchResultActive),
+requireNoPressBackground(
+  'body.nevo-native-app .inline-search-result-item:active',
   'Inline search results must not add a grey active background',
+);
+requireNoPressBackground(
+  'body.nevo-native-app .home-category-row:active',
+  'Home category rows must not add a grey active background',
+);
+requireNoPressBackground(
+  'body.nevo-native-app .search-result-card:active',
+  'Full search result cards must not add a grey active background',
 );
 
 const catalogActive = cssBlock(catalog, 'body.nevo-native-app .nv-catalog-card:active');
