@@ -1,0 +1,22 @@
+name: DZ UI-8 Buyer Notification Preference
+
+on:
+  push:
+    branches:
+      - wip/ui8-notification-preference-tdd
+      - stage/ui8-buyer-notification-preference
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: UI-8 buyer notification preference contract
+        run: python scripts/stage_ui8_buyer_notification_preference_regression_check.py
