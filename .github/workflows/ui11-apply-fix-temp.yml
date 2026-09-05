@@ -1,0 +1,67 @@
+name: UI-11 Apply Fix Temp
+
+on:
+  push:
+    branches:
+      - stage/ui11-seller-identity-fallback-integrity
+    paths:
+      - .github/workflows/ui11-apply-fix-temp.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stage/ui11-seller-identity-fallback-integrity
+
+      - name: Apply exact UI-11 replacements
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          replacements = {
+              Path('webapp/index.html'): [
+                  (
+                      '<div class="nevo-ref-seller-logo" id="profileSellerLogo" aria-hidden="true">N</div>',
+                      '<div class="nevo-ref-seller-logo" id="profileSellerLogo" aria-hidden="true">D</div>',
+                  ),
+              ],
+              Path('webapp/js/marketplace-app.js'): [
+                  (
+                      "const shopName = String(seller?.shop_name || 'N').trim();",
+                      "const shopName = String(seller?.shop_name || 'D').trim();",
+                  ),
+                  (
+                      "const fallback = (shopName.slice(0, 1) || 'N').toUpperCase();",
+                      "const fallback = (shopName.slice(0, 1) || 'D').toUpperCase();",
+                  ),
+              ],
+          }
+
+          for path, pairs in replacements.items():
+              text = path.read_text(encoding='utf-8')
+              for old, new in pairs:
+                  count = text.count(old)
+                  if count != 1:
+                      raise SystemExit(f'{path}: expected exactly one match for {old!r}, found {count}')
+                  text = text.replace(old, new, 1)
+              path.write_text(text, encoding='utf-8')
+          PY
+
+          git diff --check
+          git diff -- webapp/index.html webapp/js/marketplace-app.js
+
+      - name: Commit exact production fix
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add webapp/index.html webapp/js/marketplace-app.js
+          git diff --cached --quiet && exit 1
+          git commit -m "Fix UI-11 seller identity fallback"
+          git push origin HEAD:stage/ui11-seller-identity-fallback-integrity
