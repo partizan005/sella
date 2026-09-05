@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BOT_DIR = ROOT / "bot"
 OBS_PATH = BOT_DIR / "observability.py"
 READINESS_PATH = BOT_DIR / "readiness.py"
+DB_CONTRACT_PATH = BOT_DIR / "dz_db_contract.py"
 API_PATH = BOT_DIR / "api.py"
 API_SERVER_PATH = BOT_DIR / "api_server.py"
 SERVICE_PATH = BOT_DIR / "bot_service.py"
@@ -22,12 +23,14 @@ ENTRYPOINT_PATH = BOT_DIR / "dz_bot_entrypoint.py"
 MARKETPLACE_PATH = BOT_DIR / "bot.py"
 SELLER_PATH = BOT_DIR / "dz_seller_bot.py"
 WEBHOOK_PATH = BOT_DIR / "dz_seller_webhook.py"
+WEBHOOK_CORE_PATH = BOT_DIR / "dz_seller_webhook_core.py"
 SMOKE_PATH = ROOT / "scripts/live_release_smoke_check.py"
 WORKFLOW_PATH = ROOT / ".github/workflows/dz-regression.yml"
 
 paths = (
     OBS_PATH,
     READINESS_PATH,
+    DB_CONTRACT_PATH,
     API_PATH,
     API_SERVER_PATH,
     SERVICE_PATH,
@@ -35,6 +38,7 @@ paths = (
     MARKETPLACE_PATH,
     SELLER_PATH,
     WEBHOOK_PATH,
+    WEBHOOK_CORE_PATH,
     SMOKE_PATH,
     WORKFLOW_PATH,
 )
@@ -57,6 +61,7 @@ if violations:
 
 obs = OBS_PATH.read_text(encoding="utf-8")
 readiness = READINESS_PATH.read_text(encoding="utf-8")
+db_contract = DB_CONTRACT_PATH.read_text(encoding="utf-8")
 api = API_PATH.read_text(encoding="utf-8")
 api_server = API_SERVER_PATH.read_text(encoding="utf-8")
 service = SERVICE_PATH.read_text(encoding="utf-8")
@@ -64,12 +69,14 @@ entrypoint = ENTRYPOINT_PATH.read_text(encoding="utf-8")
 marketplace = MARKETPLACE_PATH.read_text(encoding="utf-8")
 seller = SELLER_PATH.read_text(encoding="utf-8")
 webhook = WEBHOOK_PATH.read_text(encoding="utf-8")
+webhook_core = WEBHOOK_CORE_PATH.read_text(encoding="utf-8")
 smoke = SMOKE_PATH.read_text(encoding="utf-8")
 workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
 
 for source, path in (
     (obs, OBS_PATH),
     (readiness, READINESS_PATH),
+    (db_contract, DB_CONTRACT_PATH),
     (api, API_PATH),
     (api_server, API_SERVER_PATH),
     (service, SERVICE_PATH),
@@ -77,6 +84,7 @@ for source, path in (
     (marketplace, MARKETPLACE_PATH),
     (seller, SELLER_PATH),
     (webhook, WEBHOOK_PATH),
+    (webhook_core, WEBHOOK_CORE_PATH),
     (smoke, SMOKE_PATH),
 ):
     try:
@@ -138,8 +146,14 @@ need(
     "request correlation middleware ordering regressed",
 )
 
+# Readiness uses the canonical DZ database namespace rather than a retired
+# brand-specific table literal.
+need(
+    'RUNTIME_LEASES_TABLE = "dz_runtime_leases"' in db_contract,
+    "canonical DZ runtime lease table contract missing",
+)
 for required in (
-    'DATABASE_CHECK_TABLE = "nevo_runtime_leases"',
+    "DATABASE_CHECK_TABLE = RUNTIME_LEASES_TABLE",
     "asyncio.to_thread(self._database_query)",
     "asyncio.wait_for(",
     '"READINESS_CACHE_TTL_SECONDS"',
@@ -200,15 +214,18 @@ need(
     "start_polling" not in seller,
     "seller runtime must remain webhook-only; standalone polling would duplicate the Telegram runtime",
 )
+need(
+    'event="seller_webhook.registration_retry"' in webhook,
+    "seller webhook registration retry observability capture missing",
+)
 for required in (
-    'event="seller_webhook.registration_retry"',
     'event="dz_seller.stars.checkout_install_failed"',
     'event="dz_seller.platega.checkout_install_failed"',
     'event="dz_seller.payment.selector_install_failed"',
 ):
     need(
-        required in webhook,
-        f"seller webhook observability capture missing: {required!r}",
+        required in webhook_core,
+        f"shared seller payment observability capture missing: {required!r}",
     )
 
 requirements_in = (ROOT / "requirements.in").read_text(encoding="utf-8")

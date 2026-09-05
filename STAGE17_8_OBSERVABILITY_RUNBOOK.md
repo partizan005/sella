@@ -40,7 +40,7 @@ operational events.
 ## Safe activation
 
 1. Create one Sentry Python project for the backend. Use service tags to split
-   `nevo-api`, `dz-marketplace-bot`, `dz-seller-bot`, and the bot supervisor.
+   `dz-api`, `dz-marketplace-bot`, `dz-seller-bot`, and the bot supervisor.
 2. Add `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`,
    `SENTRY_TRACES_SAMPLE_RATE=0.05`, and temporarily
    `SENTRY_STARTUP_CHECK=true` to the API and bot Timeweb apps.

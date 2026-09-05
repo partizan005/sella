@@ -1,0 +1,74 @@
+name: DZ UI-6 Seller Keyboard Safety
+
+on:
+  push:
+    branches:
+      - 'work/ui6-seller-keyboard-safety'
+      - 'stage/ui6-seller-keyboard-safety'
+    paths:
+      - 'webapp/js/seller-workspace-polish.js'
+      - 'webapp/css/seller-workspace-polish.css'
+      - 'scripts/ui6_seller_keyboard_safety_contract.js'
+      - 'tests/e2e/seller-keyboard-safety.spec.js'
+      - 'tests/e2e/seller-fixture.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui6-seller-keyboard-safety.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/js/seller-workspace-polish.js'
+      - 'webapp/css/seller-workspace-polish.css'
+      - 'scripts/ui6_seller_keyboard_safety_contract.js'
+      - 'tests/e2e/seller-keyboard-safety.spec.js'
+      - 'tests/e2e/seller-fixture.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - '.github/workflows/stage-ui6-seller-keyboard-safety.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui6-keyboard-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-contract:
+    name: Seller keyboard safety source contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and source contract
+        run: |
+          node --check webapp/js/seller-workspace-polish.js
+          node --check scripts/ui6_seller_keyboard_safety_contract.js
+          node --check tests/e2e/seller-keyboard-safety.spec.js
+          node scripts/ui6_seller_keyboard_safety_contract.js
+
+  cross-browser:
+    name: Seller keyboard safety cross-browser
+    if: github.event_name == 'pull_request'
+    needs: source-contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Keyboard safety on Chromium
+        run: npx playwright test tests/e2e/seller-keyboard-safety.spec.js --project=chromium-mobile
+      - name: Keyboard safety on iPhone WebKit
+        run: npx playwright test tests/e2e/seller-keyboard-safety.spec.js --project=webkit-iphone

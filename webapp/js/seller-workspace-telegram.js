@@ -41,6 +41,12 @@
             .slice(0, max || 500);
     }
 
+    function formatOrderNumber(value) {
+        const raw = clean(value, 60);
+        if (!raw) return '';
+        return '#' + raw.replace(/^NV-/i, '');
+    }
+
     function safeImage(value) {
         if (typeof window.safeHttpsUrl === 'function') return window.safeHttpsUrl(value);
         try {
@@ -371,7 +377,7 @@
         const card = el('article', 'sn-order-card');
         const head = el('header', 'sn-order-card-head');
         const copy = el('div');
-        copy.append(el('strong', '', '#' + clean(order.id, 60)), el('span', '', dateLabel(order.created_at)));
+        copy.append(el('strong', '', formatOrderNumber(order.id)), el('span', '', dateLabel(order.created_at)));
         head.append(copy, el('span', `sn-status-badge is-${statusTone(order.status)}`, statusLabel(order.status)));
         card.appendChild(head);
 
@@ -443,7 +449,7 @@
         sheet.setAttribute('aria-modal', 'true');
         sheet.appendChild(el('div', 'sn-action-handle'));
         const title = el('div', 'sn-action-title');
-        title.append(el('strong', '', 'Статус заказа'), el('span', '', '#' + clean(order.id, 60)));
+        title.append(el('strong', '', 'Статус заказа'), el('span', '', formatOrderNumber(order.id)));
         sheet.appendChild(title);
         const group = el('div', 'sn-action-group');
         STATUS_OPTIONS.forEach(option => {

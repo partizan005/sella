@@ -10,7 +10,8 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.8';
+    const BUILD = '17.7.9';
+    const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
@@ -22,6 +23,7 @@
     const DZ_BUYER_SIZE_FIT_BUILD = '1.1.0';
     const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0';
     const DZ_SELLER_SIZE_FIT_BUILD = '1.0.0';
+    const DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD = 'UI8.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -165,6 +167,27 @@
         }
     }
 
+    function loadDzInteractionLifecycle() {
+        if (!isMarketplace) return;
+        const selector = 'script[data-dz-interaction-lifecycle]';
+        const existing = document.querySelector(selector);
+        if (existing) {
+            if (window.DZ_INTERACTION_LIFECYCLE) loadSellerWorkspace();
+            else {
+                existing.addEventListener('load', loadSellerWorkspace, { once: true });
+                existing.addEventListener('error', loadSellerWorkspace, { once: true });
+            }
+            return;
+        }
+        addScript(
+            selector,
+            './js/dz-interaction-lifecycle.js?v=' + encodeURIComponent(DZ_INTERACTION_LIFECYCLE_BUILD),
+            'dzInteractionLifecycle',
+            DZ_INTERACTION_LIFECYCLE_BUILD,
+            { async: false, load: loadSellerWorkspace, error: loadSellerWorkspace }
+        );
+    }
+
     function loadDzBrandRuntime() {
         addScript(
             'script[data-dz-brand-runtime-loader]',
@@ -248,6 +271,23 @@
         );
     }
 
+    function loadDzBuyerNotificationPreference() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-buyer-notification-preference]',
+            './css/dz-buyer-notification-preference.css?v=' + encodeURIComponent(DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD),
+            'dzBuyerNotificationPreference',
+            DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD
+        );
+        addScript(
+            'script[data-dz-buyer-notification-preference]',
+            './js/dz-buyer-notification-preference.js?v=' + encodeURIComponent(DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD),
+            'dzBuyerNotificationPreference',
+            DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzBuyerProduct() {
         if (!isMarketplace) return;
         addStyle(
@@ -293,12 +333,13 @@
 
     loadStage16_2g();
     loadControlPlane();
-    loadSellerWorkspace();
+    loadDzInteractionLifecycle();
     loadDzBrandRuntime();
     loadDzEarlyLaunchTariffs();
     loadDzPaymentKillSwitch();
     loadDzSellerEditingCompatibility();
     loadDzTypographyPolish();
+    loadDzBuyerNotificationPreference();
     loadDzBuyerProduct();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();

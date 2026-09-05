@@ -19,7 +19,7 @@ const products = read('webapp/js/seller-workspace-products.js');
 const migration = read('sql/20260810_stage16_2f_telegram_only_catalog_access.sql');
 
 assert(
-  apiClient.includes("new Set(['/public-catalog', '/public/home'])") &&
+  apiClient.includes("new Set(['/public-catalog', '/public/home', '/public/product-media'])") &&
   apiClient.includes("headers.set('X-Telegram-Init-Data', initData)") &&
   apiClient.includes("code: 'TELEGRAM_ONLY_REQUIRED'") &&
   apiClient.includes('nevo-telegram-only-pending') &&

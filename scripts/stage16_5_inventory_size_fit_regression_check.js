@@ -24,7 +24,7 @@ const sellerProducts = read('webapp/js/seller-workspace-products.js');
 requireTrue(composition.includes("const DZ_STAGE16_5_BUILD = '16.5.5'"), 'seller Stage 16.5 compatibility build must stay pinned');
 requireTrue(composition.includes("const DZ_BUYER_SIZE_FIT_BUILD = '1.1.0'"), 'canonical buyer size-fit build must stay pinned');
 requireTrue(composition.includes("const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0'"), 'canonical buyer stock-pool build must stay pinned');
-requireTrue(composition.includes("const DZ_BUYER_PRODUCT_BUILD = '1.3.0'"), 'canonical buyer PDP build must stay pinned');
+requireTrue(composition.includes("const DZ_BUYER_PRODUCT_BUILD = '1.5.1'"), 'canonical buyer PDP build must stay pinned');
 requireTrue(composition.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must remain composed');
 requireTrue(composition.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must remain composed');
 for (const asset of ['dz-seller-size-fit.css', 'dz-buyer-size-fit.css', 'dz-buyer-stock-pools.css', 'dz-buyer-product.css', 'dz-buyer-size-fit.js', 'dz-buyer-stock-pools.js', 'dz-buyer-product.js']) {
@@ -68,6 +68,11 @@ requireTrue(dirtyGuard.includes('stageFingerprint'), 'seller dirty guard must tr
 requireTrue(dirtyGuard.includes('coreFingerprint'), 'seller dirty guard must defer to the canonical editor when core fields are dirty');
 requireTrue(dirtyGuard.includes('Есть несохранённые изменения размера и посадки'), 'size-fit-only edits must warn before accidental close');
 requireTrue(dirtyGuard.includes('event.stopImmediatePropagation()'), 'cancelled close must stop the canonical close handler');
+requireTrue((dirtyGuard.match(/new MutationObserver/g) || []).length === 1, 'dirty guard may use exactly one bounded initialization observer');
+requireTrue(dirtyGuard.includes('new MutationObserver(captureStageBaselineWhenReady)'), 'dirty guard observer must only capture the initialized size-fit baseline');
+requireTrue(dirtyGuard.includes('stageBaselineObserver.disconnect()'), 'dirty guard initialization observer must disconnect explicitly');
+requireTrue(dirtyGuard.includes('stageBaselineObserver = null'), 'dirty guard initialization observer must release its reference after disconnect');
+requireTrue(dirtyGuard.includes("attributeFilter: ['aria-hidden']"), 'dirty guard observer must release itself when the editor closes before size-fit initialization');
 
 requireTrue(buyerStockPools.includes('variant.stock_pool_id'), 'buyer cart must identify shared physical stock pools');
 requireTrue(buyerStockPools.includes('product:${productKey}:pool:'), 'shared pool must have one physical inventory scope');
@@ -99,8 +104,10 @@ requireTrue(stockCss.includes('[data-shared-stock-pool="1"]'), 'shared-pool cart
 requireTrue(productCss.includes('.dz-product-size-option'), 'canonical PDP must own buyer size controls');
 requireTrue(productCss.includes('.dz-product-color-option'), 'canonical PDP must own buyer color controls');
 
+for (const source of [seller, buyerSizeFit, buyerStockPools]) {
+    requireTrue(!source.includes('new MutationObserver'), 'size/stock compatibility owners must not add MutationObserver polling');
+}
 for (const source of [seller, dirtyGuard, buyerSizeFit, buyerStockPools]) {
-    requireTrue(!source.includes('new MutationObserver'), 'size/stock compatibility must not add MutationObserver polling');
     requireTrue(!source.includes('setInterval('), 'size/stock compatibility must not add recurring timers');
     requireTrue(!source.includes('service_role'), 'frontend compatibility must not contain privileged credentials');
 }

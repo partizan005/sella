@@ -6,6 +6,7 @@
     let overlay = null;
     let stageBaseline = '';
     let coreBaseline = '';
+    let stageBaselineObserver = null;
 
     function editor() {
         const target = document.querySelector('.swp-editor-overlay');
@@ -39,12 +40,38 @@
         })));
     }
 
+    function stopStageBaselineObserver() {
+        if (!stageBaselineObserver) return;
+        stageBaselineObserver.disconnect();
+        stageBaselineObserver = null;
+    }
+
+    function captureStageBaselineWhenReady() {
+        if (!overlay || editor() !== overlay) {
+            stopStageBaselineObserver();
+            return;
+        }
+        if (!overlay.querySelector('[data-dz-size-fit-editor]')) return;
+        stageBaseline = stageFingerprint(overlay);
+        stopStageBaselineObserver();
+    }
+
     function captureBaseline() {
+        stopStageBaselineObserver();
         overlay = editor();
         if (!overlay) return;
-        stageBaseline = stageFingerprint(overlay);
         coreBaseline = coreFingerprint(overlay);
+        stageBaseline = stageFingerprint(overlay);
         overlay.dataset.dzSizeFitDirtyGuard = BUILD;
+        if (overlay.querySelector('[data-dz-size-fit-editor]')) return;
+
+        stageBaselineObserver = new MutationObserver(captureStageBaselineWhenReady);
+        stageBaselineObserver.observe(overlay, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['aria-hidden']
+        });
     }
 
     function stageDirty() {

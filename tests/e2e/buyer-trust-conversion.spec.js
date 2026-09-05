@@ -106,19 +106,33 @@ test.describe('DZ buyer trust and conversion', () => {
     await expect(page.locator('#cartTotalSaving')).toContainText('2 000');
   });
 
-  test('explains ask-seller payment next to the selector and gives checkout fields a visible focus state', async ({ page }) => {
+  test('makes checkout payment preference explicit without implying an immediate charge', async ({ page }) => {
     await openCheckout(page);
 
-    const paymentRow = page.locator('#orderPayment').locator('..');
+    const payment = page.locator('#orderPayment');
+    const paymentRow = payment.locator('..');
     const hint = page.locator('#checkoutPaymentHint');
+
+    await expect(page.locator('label[for="orderPayment"]')).toHaveText('Предпочтительный способ');
+    await expect(payment.locator('option[value="ask_seller"]')).toHaveText('Уточнить у продавца');
+    await expect(payment.locator('option[value="online"]')).toHaveText('Онлайн после подтверждения');
+    await expect(payment.locator('option[value="on_delivery"]')).toHaveText('При получении — если доступно');
+
     await expect(hint).toBeVisible();
     await expect(hint).toContainText('продавец сообщит после оформления');
     await expect(paymentRow.locator('xpath=following-sibling::*[1]')).toHaveAttribute('id', 'checkoutPaymentHint');
 
-    await page.locator('#orderPayment').selectOption('on_delivery');
-    await expect(hint).toBeHidden();
-    await page.locator('#orderPayment').selectOption('ask_seller');
+    await payment.selectOption('online');
     await expect(hint).toBeVisible();
+    await expect(hint).toContainText('на этом экране списания нет');
+
+    await payment.selectOption('on_delivery');
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('если продавец подтвердит');
+
+    await payment.selectOption('ask_seller');
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('продавец сообщит после оформления');
 
     const row = page.locator('#orderName').locator('..');
     const before = await row.evaluate((node) => getComputedStyle(node).boxShadow);

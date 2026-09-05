@@ -87,10 +87,13 @@ assert(
     profile.includes("post('/update-shop'") &&
     profile.includes("post('/update-logo'") &&
     profile.includes("'/media/upload'") &&
-    profile.includes("post('/subscription-status'") &&
-    profile.includes("post('/subscription-invoice'") &&
-    profile.includes("post('/subscription-renewal'"),
-    'shop settings and subscription must stay inside trusted Seller Workspace APIs'
+    profile.includes('function openCanonicalTariffs()') &&
+    profile.includes('window.DZ_EARLY_LAUNCH_TARIFFS') &&
+    profile.includes('tariffs.open()') &&
+    !profile.includes("post('/subscription-status'") &&
+    !profile.includes("post('/subscription-invoice'") &&
+    !profile.includes("post('/subscription-renewal'"),
+    'shop settings must stay trusted and subscription entry must delegate to canonical DZ tariffs'
 );
 assert(
     profile.includes("'X-Media-Kind': 'shop_logo'") &&
@@ -112,9 +115,9 @@ assert(
     'legacy admin links must redirect into the canonical in-app Seller Workspace'
 );
 assert(
-    composition.includes('seller-workspace-runtime.js?v=16.2.0') &&
-    composition.includes('seller-workspace-products.js?v=16.2I.1') &&
-    composition.includes('seller-workspace-profile.js?v=16.2I.1'),
+    composition.includes('./js/seller-workspace-runtime.js?v=') &&
+    composition.includes('./js/seller-workspace-products.js?v=') &&
+    composition.includes('./js/seller-workspace-profile.js?v='),
     'marketplace composition must load all unified Seller Workspace modules'
 );
 assert(

@@ -414,17 +414,36 @@
         const row = payment?.closest('.nv-form-row');
         if (!payment || !row) return;
 
+        const label = document.querySelector('label[for="orderPayment"]');
+        if (label) label.textContent = 'Предпочтительный способ';
+
+        const optionLabels = {
+            ask_seller: 'Уточнить у продавца',
+            online: 'Онлайн после подтверждения',
+            on_delivery: 'При получении — если доступно'
+        };
+        Array.from(payment.options).forEach(option => {
+            const text = optionLabels[option.value];
+            if (text) option.textContent = text;
+        });
+
+        const hintText = {
+            ask_seller: 'Способ оплаты продавец сообщит после оформления заказа.',
+            online: 'Онлайн-оплату продавец подтвердит после оформления заказа; на этом экране списания нет.',
+            on_delivery: 'Оплата при получении будет доступна, если продавец подтвердит этот способ.'
+        };
+
         let hint = document.getElementById('checkoutPaymentHint');
         if (!hint) {
             hint = document.createElement('div');
             hint.id = 'checkoutPaymentHint';
             hint.className = 'dz-checkout-payment-hint';
         }
-        hint.textContent = 'Способ оплаты продавец сообщит после оформления заказа.';
         if (row.nextElementSibling !== hint) row.after(hint);
 
         const sync = () => {
-            hint.hidden = payment.value !== 'ask_seller';
+            hint.hidden = false;
+            hint.textContent = hintText[payment.value] || hintText.ask_seller;
         };
         if (payment.dataset.dzPaymentTrustBound !== 'true') {
             payment.dataset.dzPaymentTrustBound = 'true';

@@ -80,6 +80,7 @@ async function installTelegramMock(page, options = {}) {
     ({ initData, user, scheme }) => {
       const calls = [];
       const listeners = new Map();
+      let backButtonHandler = null;
       const record = (name, value) => {
         calls.push(value === undefined ? name : `${name}:${String(value)}`);
       };
@@ -140,8 +141,14 @@ async function installTelegramMock(page, options = {}) {
         BackButton: {
           show() { record('BackButton.show'); },
           hide() { record('BackButton.hide'); },
-          onClick() { record('BackButton.onClick'); },
-          offClick() { record('BackButton.offClick'); },
+          onClick(handler) {
+            record('BackButton.onClick');
+            backButtonHandler = typeof handler === 'function' ? handler : null;
+          },
+          offClick(handler) {
+            record('BackButton.offClick');
+            if (!handler || backButtonHandler === handler) backButtonHandler = null;
+          },
         },
         MainButton: {
           show() { record('MainButton.show'); },
@@ -164,6 +171,10 @@ async function installTelegramMock(page, options = {}) {
         user,
         emit(name, payload) {
           for (const handler of listeners.get(name) || []) handler(payload);
+        },
+        pressBack() {
+          record('BackButton.press');
+          if (typeof backButtonHandler === 'function') backButtonHandler();
         },
       };
     },

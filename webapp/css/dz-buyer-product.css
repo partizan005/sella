@@ -324,7 +324,7 @@ body.nevo-native-app #productPage .dz-product-color-swatch {
     box-shadow:none;
 }
 body.nevo-native-app #productPage #productColors .dz-product-color-option.active .dz-product-color-swatch {
-    box-shadow:0 0 0 3px var(--dz-telegram-blue);
+    box-shadow:0 0 0 2px var(--dz-telegram-blue);
 }
 body.nevo-native-app #productPage .dz-product-color-label {
     position:absolute;

@@ -119,11 +119,21 @@ test('PDP semantic low-stock styling stays separate from primary Telegram blue',
   expect(css).not.toMatch(/\.product-stock\.low-stock[\s\S]{0,220}background:\s*var\(--dz-telegram-blue/);
 });
 
-test('selected color uses one clean Telegram-blue ring on the swatch', () => {
+test('selected color uses one clean thin Telegram-blue ring on the swatch', async ({ page }) => {
   const css = fs.readFileSync(path.resolve(__dirname, '../../webapp/css/dz-buyer-product.css'), 'utf8');
 
   expect(css).toMatch(/\.dz-product-color-option\.active\s*\{[\s\S]{0,180}box-shadow:\s*none/);
-  expect(css).toMatch(/\.dz-product-color-option\.active\s+\.dz-product-color-swatch\s*\{[\s\S]{0,180}box-shadow:\s*0 0 0 3px var\(--dz-telegram-blue\)/);
+  expect(css).toMatch(/\.dz-product-color-option\.active\s+\.dz-product-color-swatch\s*\{[\s\S]{0,180}box-shadow:\s*0 0 0 2px var\(--dz-telegram-blue\)/);
+
+  await openProduct(page);
+  await page.locator('#productSizes [data-variant-size="M"]').click();
+  const color = page.locator('#productColors [data-variant-color="Чёрный"]');
+  await color.click();
+  await expect(color).toHaveClass(/active/);
+  await expect(color.locator('.dz-product-color-swatch')).toHaveCSS(
+    'box-shadow',
+    'rgb(0, 122, 255) 0px 0px 0px 2px'
+  );
 });
 
 test('PDP info rows suppress the native iOS tap highlight', () => {

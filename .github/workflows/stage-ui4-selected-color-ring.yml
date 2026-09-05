@@ -1,0 +1,80 @@
+name: DZ UI-4 Selected Color Ring
+
+on:
+  push:
+    branches:
+      - 'stage/ui4-selected-color-ring'
+    paths:
+      - 'webapp/css/dz-buyer-product.css'
+      - 'tests/e2e/product-page-post-merge-polish.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui4-selected-color-ring.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/css/dz-buyer-product.css'
+      - 'tests/e2e/product-page-post-merge-polish.spec.js'
+      - 'tests/e2e/product-page-telegram-native.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui4-selected-color-ring.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui4-color-ring-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cross-browser:
+    name: Selected color ring cross-browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax and diff integrity
+        run: |
+          node --check tests/e2e/product-page-post-merge-polish.spec.js
+          git diff --check HEAD^ HEAD
+      - name: Thin ring source contract
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const css = fs.readFileSync('webapp/css/dz-buyer-product.css', 'utf8');
+          const expected = 'box-shadow:0 0 0 2px var(--dz-telegram-blue);';
+          if (!css.includes(expected)) {
+            console.error('UI4_COLOR_RING_CONTRACT_FAIL: expected selected swatch ring width 2px');
+            process.exit(1);
+          }
+          console.log('UI4_COLOR_RING_CONTRACT_OK');
+          NODE
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Selected color ring on Chromium
+        run: >-
+          npx playwright test
+          tests/e2e/product-page-post-merge-polish.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          --project=chromium-mobile
+      - name: Selected color ring on iPhone WebKit
+        run: >-
+          npx playwright test
+          tests/e2e/product-page-post-merge-polish.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          --project=webkit-iphone

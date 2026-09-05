@@ -1,0 +1,76 @@
+name: DZ UI-7 Tap Feedback Integrity
+
+on:
+  push:
+    branches:
+      - 'stage/ui7-tap-feedback-integrity'
+    paths:
+      - 'webapp/css/nevo-native-core.css'
+      - 'webapp/css/nevo-native-home-search.css'
+      - 'webapp/css/nevo-native-catalog-product.css'
+      - 'webapp/css/dz-buyer-product.css'
+      - 'webapp/css/nevo-native-cart-checkout.css'
+      - 'scripts/ui7_tap_feedback_integrity_contract.js'
+      - 'tests/e2e/tap-feedback-integrity.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui7-tap-feedback-integrity.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/css/nevo-native-core.css'
+      - 'webapp/css/nevo-native-home-search.css'
+      - 'webapp/css/nevo-native-catalog-product.css'
+      - 'webapp/css/dz-buyer-product.css'
+      - 'webapp/css/nevo-native-cart-checkout.css'
+      - 'scripts/ui7_tap_feedback_integrity_contract.js'
+      - 'tests/e2e/tap-feedback-integrity.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - '.github/workflows/stage-ui7-tap-feedback-integrity.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui7-tap-feedback-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-contract:
+    name: Tap feedback source contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and source contract
+        run: |
+          node --check scripts/ui7_tap_feedback_integrity_contract.js
+          node --check tests/e2e/tap-feedback-integrity.spec.js
+          node scripts/ui7_tap_feedback_integrity_contract.js
+
+  cross-browser:
+    name: Tap feedback Chromium and iPhone WebKit
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/stage/ui7-tap-feedback-integrity'
+    needs: source-contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Tap feedback on Chromium
+        run: npx playwright test tests/e2e/tap-feedback-integrity.spec.js --project=chromium-mobile
+      - name: Tap feedback on iPhone WebKit
+        run: npx playwright test tests/e2e/tap-feedback-integrity.spec.js --project=webkit-iphone

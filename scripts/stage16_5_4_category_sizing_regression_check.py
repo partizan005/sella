@@ -8,7 +8,7 @@ def need(condition, message):
 
 editor = read('webapp/js/stage16-5-2-editor-canonical.js')
 seller = read('webapp/js/stage16-5-seller-size-fit.js')
-buyer = read('webapp/js/stage16-5-buyer-size-fit.js')
+buyer = read('webapp/js/dz-buyer-size-fit.js')
 products = read('webapp/js/seller-workspace-products.js')
 composition = read('webapp/js/frontend-composition.js')
 css = read('webapp/css/stage16-5-4-category-sizing.css')
@@ -24,7 +24,7 @@ need('sizingValidation' in editor and 'event.stopImmediatePropagation()' in edit
 need('dz:size-scheme-change' in editor, 'size scheme event')
 need("const BUILD = '16.5.4'" in seller and 'CLOTHES_RU_WOMEN' in seller and 'CLOTHES_RU_MEN' in seller, 'expanded charts')
 need('size_scheme' in seller and "automaticSizeChart(category, sizeValues, scheme, audience)" in seller, 'scheme persistence/chart routing')
-need("const BUILD = '16.5.5'" in buyer, 'buyer build')
+need("const BUILD = '1.1.0'" in buyer, 'canonical buyer build')
 need("document.getElementById('dzProductSizeBehavior')?.remove()" in buyer, 'large buyer fit card not retired')
 need("config ? config.title : 'Таблица размеров'" in buyer and "chevron-right" in buyer, 'compact fit guide')
 need('window.confirm(' not in products, 'browser confirm still used')

@@ -6,6 +6,7 @@ import sentry_sdk
 
 from bot import observability as core
 from bot import fastapi_observability as adapter
+from bot.fastapi_runtime_config import API_VERSION
 
 
 def _reset_observability_state():
@@ -24,11 +25,13 @@ def _reset_observability_state():
 def test_fastapi_observability_without_dsn_is_fail_open(monkeypatch):
     _reset_observability_state()
     monkeypatch.delenv("SENTRY_DSN", raising=False)
+    monkeypatch.delenv("SENTRY_RELEASE", raising=False)
 
     assert adapter.init_fastapi_observability(install_redaction=False) is False
     assert core._STATE["initialized"] is True
-    assert core._STATE["service"] == "nevo-api"
+    assert core._STATE["service"] == "dz-api"
     assert core._STATE["runtime_role"] == "api"
+    assert core._STATE["release"] == f"dz-api@{API_VERSION}"
     assert core._STATE["sentry_enabled"] is False
 
 
@@ -62,6 +65,16 @@ def test_fastapi_observability_uses_starlette_fastapi_privacy_config(monkeypatch
     assert captured["traces_sample_rate"] == 0.07
     assert captured["before_send"] is core._before_send
     assert captured["before_send_transaction"] is core._before_send_transaction
+
+
+def test_fastapi_observability_preserves_explicit_release_override(monkeypatch):
+    _reset_observability_state()
+    monkeypatch.delenv("SENTRY_DSN", raising=False)
+    monkeypatch.setenv("SENTRY_RELEASE", "git-sha-test-release")
+
+    assert adapter.init_fastapi_observability(install_redaction=False) is False
+    assert core._STATE["service"] == "dz-api"
+    assert core._STATE["release"] == "git-sha-test-release"
 
 
 def test_fastapi_request_context_is_bound_and_reset(monkeypatch):
