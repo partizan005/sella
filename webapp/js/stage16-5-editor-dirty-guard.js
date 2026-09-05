@@ -66,7 +66,12 @@
         if (overlay.querySelector('[data-dz-size-fit-editor]')) return;
 
         stageBaselineObserver = new MutationObserver(captureStageBaselineWhenReady);
-        stageBaselineObserver.observe(overlay, { childList: true, subtree: true });
+        stageBaselineObserver.observe(overlay, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['aria-hidden']
+        });
     }
 
     function stageDirty() {
