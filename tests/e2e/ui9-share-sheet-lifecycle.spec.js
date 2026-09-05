@@ -1,12 +1,24 @@
 const { test, expect } = require('@playwright/test');
-const { prepareDzPage } = require('./telegram-fixture');
+const {
+  BUYER_PRODUCT,
+  BUYER_VARIANTS,
+  prepareDzPage,
+} = require('./telegram-fixture');
 
 async function openBuyerProductWithShare(page) {
-  await prepareDzPage(page, { colorScheme: 'dark' });
+  await prepareDzPage(page, {
+    colorScheme: 'dark',
+    catalog: [BUYER_PRODUCT],
+    variants: BUYER_VARIANTS,
+  });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
   await page.locator('#homePicks .home-pick-card').first().click();
   await expect(page.locator('#productPage')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(
+    window.DZ_INTERACTION_LIFECYCLE
+    && typeof window.DZ_INTERACTION_LIFECYCLE.dismissTopForBack === 'function'
+  ))).toBe(true);
 
   await page.evaluate(() => window.shareProduct());
   await expect(page.locator('#shareSheet')).toHaveClass(/visible/);
