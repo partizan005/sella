@@ -1,0 +1,122 @@
+name: DZ UI-12 Haptic Interaction Contract
+
+on:
+  push:
+    branches:
+      - 'stage/ui12-haptic-interaction-contract'
+    paths:
+      - 'webapp/js/telegram-auth.js'
+      - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/seller-workspace-profile.js'
+      - 'webapp/js/seller-workspace-telegram.js'
+      - 'webapp/js/seller-workspace-products.js'
+      - 'webapp/js/seller-workspace-polish.js'
+      - 'webapp/js/stage16-2g-telegram-ui.js'
+      - 'webapp/js/stage16-2h-seller-ux.js'
+      - 'webapp/js/dz-early-launch-tariffs.js'
+      - 'tests/e2e/ui12-haptic-interaction-contract.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui12-haptic-interaction-contract.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'webapp/js/telegram-auth.js'
+      - 'webapp/js/marketplace-app.js'
+      - 'webapp/js/seller-workspace-profile.js'
+      - 'webapp/js/seller-workspace-telegram.js'
+      - 'webapp/js/seller-workspace-products.js'
+      - 'webapp/js/seller-workspace-polish.js'
+      - 'webapp/js/stage16-2g-telegram-ui.js'
+      - 'webapp/js/stage16-2h-seller-ux.js'
+      - 'webapp/js/dz-early-launch-tariffs.js'
+      - 'tests/e2e/ui12-haptic-interaction-contract.spec.js'
+      - 'tests/e2e/telegram-fixture.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/stage-ui12-haptic-interaction-contract.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dz-ui12-haptic-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-contract:
+    name: Haptic source contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Syntax and diff integrity
+        run: |
+          node --check tests/e2e/ui12-haptic-interaction-contract.spec.js
+          node --check webapp/js/telegram-auth.js
+          node --check webapp/js/marketplace-app.js
+          node --check webapp/js/seller-workspace-profile.js
+          node --check webapp/js/seller-workspace-telegram.js
+          node --check webapp/js/seller-workspace-products.js
+          node --check webapp/js/seller-workspace-polish.js
+          node --check webapp/js/stage16-2g-telegram-ui.js
+          node --check webapp/js/stage16-2h-seller-ux.js
+          node --check webapp/js/dz-early-launch-tariffs.js
+          git diff --check HEAD^ HEAD
+
+  chromium-mobile:
+    name: Haptic contract Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Haptic interaction contract on Chromium
+        run: npx playwright test tests/e2e/ui12-haptic-interaction-contract.spec.js --project=chromium-mobile
+
+  webkit-iphone:
+    name: Haptic contract iPhone WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend tooling
+        run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Haptic interaction contract on iPhone WebKit
+        run: |
+          set -o pipefail
+          npx playwright test tests/e2e/ui12-haptic-interaction-contract.spec.js --project=webkit-iphone 2>&1 | tee webkit-test-output.log
+      - name: Upload WebKit diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui12-webkit-diagnostics-${{ github.run_attempt }}
+          path: |
+            webkit-test-output.log
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
