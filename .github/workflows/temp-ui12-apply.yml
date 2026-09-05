@@ -23,6 +23,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Align helper with the no-argument Stage 16.2G wrapper
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('scripts/ui12_apply_patch.py')
+          text = path.read_text(encoding='utf-8')
+          old = "replace_wrapper('webapp/js/stage16-2g-telegram-ui.js', typed=True, indent='  ')"
+          new = "replace_wrapper('webapp/js/stage16-2g-telegram-ui.js', typed=False, indent='  ')"
+          if text.count(old) != 1:
+              raise SystemExit('Stage 16.2G wrapper helper contract changed')
+          text = text.replace(old, new, 1)
+          old = '''    """    app.openTelegramLink(telegramShareUrl(telegramMiniAppUrl(slug), title));\\n    haptic('impact');\\n""",'''
+          new = '''    """    app.openTelegramLink(telegramShareUrl(telegramMiniAppUrl(slug), title));\\n    if (typeof window.hapticImpact === 'function') window.hapticImpact('light');\\n""",'''
+          if text.count(old) != 1:
+              raise SystemExit('Stage 16.2G share helper contract changed')
+          path.write_text(text.replace(old, new, 1), encoding='utf-8')
+          PY
       - name: Apply bounded UI-12 patch
         run: python scripts/ui12_apply_patch.py
       - name: Verify syntax and diff integrity
@@ -38,6 +55,7 @@ jobs:
           git diff --check
       - name: Commit and push production patch
         run: |
+          git checkout -- scripts/ui12_apply_patch.py
           if git diff --quiet; then
             echo 'No production changes produced' >&2
             exit 1
