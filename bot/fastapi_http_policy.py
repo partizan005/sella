@@ -346,7 +346,7 @@ class DZFastAPIHTTPPolicyMiddleware(BaseHTTPMiddleware):
                                 request_id=request_id,
                                 allowed_origin=allowed_origin,
                             )
-                        request.state.nevo_telegram_id = str(telegram_id)
+                        request.state.dz_telegram_id = str(telegram_id)
 
                     if (
                         request.method in {"POST", "PUT", "PATCH", "DELETE"}
