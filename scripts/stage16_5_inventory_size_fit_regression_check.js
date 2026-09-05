@@ -68,6 +68,10 @@ requireTrue(dirtyGuard.includes('stageFingerprint'), 'seller dirty guard must tr
 requireTrue(dirtyGuard.includes('coreFingerprint'), 'seller dirty guard must defer to the canonical editor when core fields are dirty');
 requireTrue(dirtyGuard.includes('Есть несохранённые изменения размера и посадки'), 'size-fit-only edits must warn before accidental close');
 requireTrue(dirtyGuard.includes('event.stopImmediatePropagation()'), 'cancelled close must stop the canonical close handler');
+requireTrue((dirtyGuard.match(/new MutationObserver/g) || []).length === 1, 'dirty guard may use exactly one bounded initialization observer');
+requireTrue(dirtyGuard.includes('new MutationObserver(captureStageBaselineWhenReady)'), 'dirty guard observer must only capture the initialized size-fit baseline');
+requireTrue(dirtyGuard.includes('stageBaselineObserver.disconnect()'), 'dirty guard initialization observer must disconnect explicitly');
+requireTrue(dirtyGuard.includes('stageBaselineObserver = null'), 'dirty guard initialization observer must release its reference after disconnect');
 
 requireTrue(buyerStockPools.includes('variant.stock_pool_id'), 'buyer cart must identify shared physical stock pools');
 requireTrue(buyerStockPools.includes('product:${productKey}:pool:'), 'shared pool must have one physical inventory scope');
@@ -99,8 +103,10 @@ requireTrue(stockCss.includes('[data-shared-stock-pool="1"]'), 'shared-pool cart
 requireTrue(productCss.includes('.dz-product-size-option'), 'canonical PDP must own buyer size controls');
 requireTrue(productCss.includes('.dz-product-color-option'), 'canonical PDP must own buyer color controls');
 
+for (const source of [seller, buyerSizeFit, buyerStockPools]) {
+    requireTrue(!source.includes('new MutationObserver'), 'size/stock compatibility owners must not add MutationObserver polling');
+}
 for (const source of [seller, dirtyGuard, buyerSizeFit, buyerStockPools]) {
-    requireTrue(!source.includes('new MutationObserver'), 'size/stock compatibility must not add MutationObserver polling');
     requireTrue(!source.includes('setInterval('), 'size/stock compatibility must not add recurring timers');
     requireTrue(!source.includes('service_role'), 'frontend compatibility must not contain privileged credentials');
 }
