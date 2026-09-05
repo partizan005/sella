@@ -223,13 +223,8 @@
 
         const identity = el('div', 'sn-seller-identity');
         const avatar = el('div', 'sn-seller-avatar');
-        const logoUrl = safeImage(value && value.logo);
-        if (logoUrl) {
-            const img = el('img');
-            img.src = logoUrl;
-            img.alt = '';
-            avatar.appendChild(img);
-        } else avatar.textContent = (clean(value && value.shop_name, 1) || 'D').toUpperCase();
+        const sellerIdentity = window.DZ_SELLER_IDENTITY;
+        if (sellerIdentity && typeof sellerIdentity.render === 'function') sellerIdentity.render(avatar, value);
         identity.append(avatar, el('h1', '', clean(value && value.shop_name, 100) || 'Мой магазин'));
         identity.appendChild(el('p', '', `${planLabel(value && value.plan)} · ${sellerStatusLabel(value && value.status)}`));
         host.appendChild(identity);

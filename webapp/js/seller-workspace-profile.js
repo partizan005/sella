@@ -297,15 +297,8 @@
         if (!card) return;
         card.replaceChildren();
         const avatar = node('div', 'swprofile-avatar');
-        const logo = safeImage(sellerState.logo);
-        if (logo) {
-            const image = node('img');
-            image.src = logo;
-            image.alt = '';
-            avatar.appendChild(image);
-        } else {
-            avatar.textContent = (clean(sellerState.shop_name, 1) || 'D').toUpperCase();
-        }
+        const identity = window.DZ_SELLER_IDENTITY;
+        if (identity && typeof identity.render === 'function') identity.render(avatar, sellerState);
         const copy = node('div', 'swprofile-identity-copy');
         copy.appendChild(node('strong', '', clean(sellerState.shop_name, 100) || 'Мой магазин'));
         copy.appendChild(node('span', '', `${planLabel(sellerState.plan)} · ${clean(sellerState.status, 40) || 'active'}`));
