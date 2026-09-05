@@ -123,7 +123,7 @@
             backdrop: true
         },
         {
-            selector: '#shareSheet.active, #shareSheet.open',
+            selector: '#shareSheet.visible, #shareSheet.active, #shareSheet.open',
             owners: ['closeShareSheet'],
             controls: ['.share-cancel'],
             backdrop: true
