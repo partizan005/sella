@@ -23,6 +23,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
 
       - name: Final cutover syntax
         run: |
@@ -43,7 +48,7 @@ jobs:
 
       - name: Final authority, parity and runtime tests
         run: |
-          pytest -q \
+          python -m pytest -q \
             tests/backend/test_fastapi_final_cutover_authority.py \
             tests/backend/test_fastapi_foundation.py \
             tests/backend/test_fastapi_f62d.py \
