@@ -107,7 +107,7 @@
     const BUYER_TRANSIENT_LAYERS = Object.freeze([
         {
             selector: '#rateModal.is-open',
-            owners: ['closeRateModal'],
+            owners: ['closeReviewModal'],
             backdrop: true
         },
         {
