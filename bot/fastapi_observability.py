@@ -21,7 +21,7 @@ _FASTAPI_CONFIGURED = False
 
 
 def _release() -> str:
-    return os.getenv("SENTRY_RELEASE", "").strip() or f"nevo-api@{API_VERSION}"
+    return os.getenv("SENTRY_RELEASE", "").strip() or f"dz-api@{API_VERSION}"
 
 
 def init_fastapi_observability(*, install_redaction: bool = True) -> bool:
@@ -53,7 +53,7 @@ def init_fastapi_observability(*, install_redaction: bool = True) -> bool:
 
     _core._STATE.update({
         "initialized": True,
-        "service": "nevo-api",
+        "service": "dz-api",
         "runtime_role": "api",
         "release": _core.redact_text(_release())[:160] or "unknown",
         "environment": _core.redact_text(
