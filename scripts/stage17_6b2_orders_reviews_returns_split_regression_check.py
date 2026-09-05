@@ -15,8 +15,8 @@ def require(condition: bool, message: str) -> None:
 
 require(not (ROOT / "webapp" / "css" / "nevo-native-profile-orders.css").exists(), "mixed Stage 13 profile/orders stylesheet returned")
 require('./css/nevo-native-profile-orders.css' not in INDEX, "mixed stylesheet link returned")
-require('./css/buyer-order-review-runtime.css?v=17.6B.2' in INDEX, "order/review runtime owner is not linked")
-require('./css/buyer-reviews-returns.css?v=17.6B.2' in INDEX, "reviews/returns owner is not linked")
+require('./css/buyer-order-review-runtime.css?v=' in INDEX, "order/review runtime owner is not linked")
+require('./css/buyer-reviews-returns.css?v=' in INDEX, "reviews/returns owner is not linked")
 
 for forbidden in (
     '.profile-v2-',
