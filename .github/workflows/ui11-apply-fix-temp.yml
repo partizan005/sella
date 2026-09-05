@@ -33,8 +33,8 @@ jobs:
               ],
               Path('webapp/js/marketplace-app.js'): [
                   (
-                      "const shopName = String(seller?.shop_name || 'N').trim();",
-                      "const shopName = String(seller?.shop_name || 'D').trim();",
+                      "const shopName = String((seller === null || seller === void 0 ? void 0 : seller.shop_name) || 'N').trim();",
+                      "const shopName = String((seller === null || seller === void 0 ? void 0 : seller.shop_name) || 'D').trim();",
                   ),
                   (
                       "const fallback = (shopName.slice(0, 1) || 'N').toUpperCase();",
