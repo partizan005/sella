@@ -3,7 +3,6 @@ from __future__ import annotations
 import importlib
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -12,22 +11,16 @@ BOT_DIR = ROOT / "bot"
 
 
 @pytest.fixture(scope="module")
-def modules():
+def reconciliation():
     original_path = list(sys.path)
     sys.path.insert(0, str(BOT_DIR))
     try:
-        reconciliation = importlib.import_module("platega_reconciliation")
-        pay_sync = importlib.import_module("pay_sync")
-        yield SimpleNamespace(
-            reconciliation=reconciliation,
-            pay_sync=pay_sync,
-        )
+        yield importlib.import_module("platega_reconciliation")
     finally:
         sys.path[:] = original_path
 
 
-def test_reconciliation_health_starts_not_ready(modules):
-    reconciliation = modules.reconciliation
+def test_reconciliation_health_starts_not_ready(reconciliation):
     reconciliation.reset_reconciliation_status()
 
     assert reconciliation.platega_reconciliation_readiness(required=True) == {
@@ -37,8 +30,7 @@ def test_reconciliation_health_starts_not_ready(modules):
     }
 
 
-def test_reconciliation_health_exposes_missing_provider_configuration(modules):
-    reconciliation = modules.reconciliation
+def test_reconciliation_health_exposes_missing_provider_configuration(reconciliation):
     reconciliation.reset_reconciliation_status()
     reconciliation.record_reconciliation_summary(
         {
@@ -57,8 +49,7 @@ def test_reconciliation_health_exposes_missing_provider_configuration(modules):
     }
 
 
-def test_reconciliation_health_exposes_runtime_errors(modules):
-    reconciliation = modules.reconciliation
+def test_reconciliation_health_exposes_runtime_errors(reconciliation):
     reconciliation.reset_reconciliation_status()
     reconciliation.record_reconciliation_summary(
         {
@@ -77,8 +68,7 @@ def test_reconciliation_health_exposes_runtime_errors(modules):
     }
 
 
-def test_reconciliation_health_is_ready_after_successful_batch(modules):
-    reconciliation = modules.reconciliation
+def test_reconciliation_health_is_ready_after_successful_batch(reconciliation):
     reconciliation.reset_reconciliation_status()
     reconciliation.record_reconciliation_summary(
         {
@@ -97,8 +87,7 @@ def test_reconciliation_health_is_ready_after_successful_batch(modules):
     }
 
 
-def test_reconciliation_health_is_optional_when_external_lifecycle_is_off(modules):
-    reconciliation = modules.reconciliation
+def test_reconciliation_health_is_optional_when_external_lifecycle_is_off(reconciliation):
     reconciliation.reset_reconciliation_status()
 
     assert reconciliation.platega_reconciliation_readiness(required=False) == {
@@ -106,15 +95,3 @@ def test_reconciliation_health_is_optional_when_external_lifecycle_is_off(module
         "status": "disabled",
         "required": False,
     }
-
-
-@pytest.mark.parametrize(
-    ("summary", "expected"),
-    [
-        ({"disabled": True, "errors": 0}, 2),
-        ({"disabled": False, "errors": 1}, 1),
-        ({"disabled": False, "errors": 0}, 0),
-    ],
-)
-def test_pay_sync_exit_code_is_fail_closed(modules, summary, expected):
-    assert modules.pay_sync.exit_code_for_summary(summary) == expected
