@@ -1,6 +1,7 @@
 name: DZ UI-12 Haptic Interaction Contract
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - 'stage/ui12-haptic-interaction-contract'
