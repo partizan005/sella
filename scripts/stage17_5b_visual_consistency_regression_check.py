@@ -30,7 +30,8 @@ for source, label in (
     ("suspended: 'Приостановлен'", "suspended status"),
 ):
     require(source in SELLER, f"localized {label} must remain")
-require("|| 'D').toUpperCase()" in SELLER, "seller avatar fallback must use DZ-era D fallback")
+require("DZ_SELLER_IDENTITY" in SELLER, "seller avatar fallback must delegate to the canonical DZ identity owner")
+require("|| 'D').toUpperCase()" not in SELLER, "local D avatar fallback must stay retired")
 require("|| 'N').toUpperCase()" not in SELLER, "legacy N avatar fallback must stay removed")
 require(
     "${planLabel(value && value.plan)} · ${sellerStatusLabel(value && value.status)}" in SELLER,

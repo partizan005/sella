@@ -1795,23 +1795,12 @@ function renderSellerProfileLogo(seller) {
     const target = document.getElementById('profileSellerLogo');
     if (!target)
         return;
-    target.replaceChildren();
-    const shopName = String((seller === null || seller === void 0 ? void 0 : seller.shop_name) || 'N').trim();
-    const fallback = (shopName.slice(0, 1) || 'N').toUpperCase();
-    const logoUrl = safeHttpsUrl(String((seller === null || seller === void 0 ? void 0 : seller.logo) || ''));
-    if (logoUrl) {
-        const image = document.createElement('img');
-        image.src = logoUrl;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.addEventListener('error', () => {
-            target.replaceChildren();
-            target.textContent = fallback;
-        }, { once: true });
-        target.appendChild(image);
+    const identity = window.DZ_SELLER_IDENTITY;
+    if (!identity || typeof identity.render !== 'function') {
+        target.replaceChildren();
         return;
     }
-    target.textContent = fallback;
+    identity.render(target, seller);
 }
 function renderSellerWorkspace(seller) {
     if (!seller)
