@@ -1,12 +1,6 @@
 name: DZ Brand Cutover FastAPI Runtime
 
 on:
-  push:
-    branches:
-      - stage/dz-brand-cutover-fastapi-runtime
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

@@ -1,44 +1,7 @@
 name: DZ Buyer Trust Conversion
 
 on:
-  push:
-    branches:
-      - 'stage/buyer-trust-conversion'
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/css/dz-buyer-product.css'
-      - 'webapp/css/nevo-native-cart-checkout.css'
-      - 'tests/e2e/buyer-trust-conversion.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/product-page-post-merge-polish.spec.js'
-      - 'tests/e2e/product-color-media.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-buyer-trust-conversion.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/css/dz-buyer-product.css'
-      - 'webapp/css/nevo-native-cart-checkout.css'
-      - 'tests/e2e/buyer-trust-conversion.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/product-page-post-merge-polish.spec.js'
-      - 'tests/e2e/product-color-media.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-buyer-trust-conversion.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

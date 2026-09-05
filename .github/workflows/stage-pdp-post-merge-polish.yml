@@ -1,28 +1,7 @@
 name: DZ Buyer PDP Post-Merge Polish
 
 on:
-  push:
-    branches:
-      - 'stage/pdp-post-merge-polish'
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/css/dz-buyer-product.css'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/frontend-composition.js'
-      - 'tests/e2e/product-page-post-merge-polish.spec.js'
-      - 'tests/e2e/product-page-telegram-native.spec.js'
-      - '.github/workflows/stage-pdp-post-merge-polish.yml'
-  pull_request:
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/css/dz-buyer-product.css'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/frontend-composition.js'
-      - 'tests/e2e/product-page-post-merge-polish.spec.js'
-      - 'tests/e2e/product-page-telegram-native.spec.js'
-      - '.github/workflows/stage-pdp-post-merge-polish.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

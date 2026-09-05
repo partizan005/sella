@@ -1,36 +1,7 @@
 name: DZ UI-11 Seller Identity Fallback Integrity
 
 on:
-  push:
-    branches:
-      - 'stage/ui11-seller-identity-fallback-integrity'
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/js/dz-seller-identity.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/seller-workspace-profile.js'
-      - 'webapp/js/seller-workspace-telegram.js'
-      - 'tests/e2e/ui11-seller-identity-fallback.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui11-seller-identity-fallback.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/js/dz-seller-identity.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/seller-workspace-profile.js'
-      - 'webapp/js/seller-workspace-telegram.js'
-      - 'tests/e2e/ui11-seller-identity-fallback.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui11-seller-identity-fallback.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

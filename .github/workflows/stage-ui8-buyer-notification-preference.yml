@@ -1,39 +1,6 @@
 name: DZ UI-8 Buyer Notification Preference
 
 on:
-  push:
-    branches:
-      - wip/ui8-notification-preference-tdd
-      - stage/ui8-buyer-notification-preference
-    paths:
-      - 'webapp/js/dz-buyer-notification-preference.js'
-      - 'webapp/css/dz-buyer-notification-preference.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/index.html'
-      - 'tests/e2e/buyer-notification-preference.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'scripts/stage_ui8_buyer_notification_preference_regression_check.py'
-      - '.github/workflows/stage-ui8-buyer-notification-preference.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/dz-buyer-notification-preference.js'
-      - 'webapp/css/dz-buyer-notification-preference.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/index.html'
-      - 'tests/e2e/buyer-notification-preference.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'scripts/stage_ui8_buyer_notification_preference_regression_check.py'
-      - '.github/workflows/stage-ui8-buyer-notification-preference.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
   workflow_dispatch:
 
 permissions:
@@ -57,7 +24,6 @@ jobs:
           node --check tests/e2e/buyer-notification-preference.spec.js
 
   chromium-mobile:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/stage/ui8-buyer-notification-preference'
     needs: source-contract
     name: Buyer notifications Chromium
     runs-on: ubuntu-latest
@@ -76,7 +42,6 @@ jobs:
         run: npx playwright test tests/e2e/buyer-notification-preference.spec.js --project=chromium-mobile
 
   webkit-iphone:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/stage/ui8-buyer-notification-preference'
     needs: source-contract
     name: Buyer notifications iPhone WebKit
     runs-on: ubuntu-latest

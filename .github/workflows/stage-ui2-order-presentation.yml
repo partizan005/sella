@@ -1,30 +1,7 @@
 name: DZ UI-2 Order Presentation Integrity
 
 on:
-  push:
-    branches:
-      - 'stage/ui2-order-presentation-integrity'
-    paths:
-      - 'webapp/js/seller-workspace-telegram.js'
-      - 'tests/e2e/order-presentation-integrity.spec.js'
-      - 'tests/e2e/seller-fixture.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui2-order-presentation.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/seller-workspace-telegram.js'
-      - 'tests/e2e/order-presentation-integrity.spec.js'
-      - 'tests/e2e/seller-fixture.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui2-order-presentation.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

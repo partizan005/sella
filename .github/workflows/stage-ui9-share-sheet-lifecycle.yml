@@ -1,23 +1,7 @@
 name: DZ UI-9 Share Sheet Lifecycle Integrity
 
 on:
-  push:
-    branches:
-      - 'ui9-share-sheet-lifecycle-red'
-      - 'stage/ui9-share-sheet-lifecycle'
-    paths:
-      - 'webapp/js/dz-interaction-lifecycle.js'
-      - 'tests/ui9-share-sheet-lifecycle.contract.cjs'
-      - 'tests/e2e/ui9-share-sheet-lifecycle.spec.js'
-      - '.github/workflows/stage-ui9-share-sheet-lifecycle.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/dz-interaction-lifecycle.js'
-      - 'tests/ui9-share-sheet-lifecycle.contract.cjs'
-      - 'tests/e2e/ui9-share-sheet-lifecycle.spec.js'
-      - '.github/workflows/stage-ui9-share-sheet-lifecycle.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,7 +33,6 @@ jobs:
 
   chromium-mobile:
     name: Share lifecycle Chromium
-    if: contains(github.event.head_commit.message, '[ui9-browser]')
     needs: source-contract
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -68,7 +51,6 @@ jobs:
 
   webkit-iphone:
     name: Share lifecycle iPhone WebKit
-    if: contains(github.event.head_commit.message, '[ui9-browser]')
     needs: source-contract
     runs-on: ubuntu-latest
     timeout-minutes: 15

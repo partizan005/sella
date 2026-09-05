@@ -1,49 +1,7 @@
 name: DZ UI-1 Interaction Dimming Integrity
 
 on:
-  push:
-    branches:
-      - 'stage/ui1-interaction-dimming-integrity'
-      - 'stage/ui1-integrated-regression-green'
-    paths:
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/dz-interaction-lifecycle.js'
-      - 'webapp/js/seller-workspace-telegram.js'
-      - 'webapp/js/seller-workspace-products.js'
-      - 'webapp/js/seller-navigation-stability.js'
-      - 'webapp/js/dz-early-launch-tariffs.js'
-      - 'webapp/css/seller-workspace-telegram.css'
-      - 'webapp/css/seller-workspace-products.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/index.html'
-      - 'tests/e2e/interaction-dimming-integrity.spec.js'
-      - 'tests/e2e/seller-fixture.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui1-interaction-dimming.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/dz-interaction-lifecycle.js'
-      - 'webapp/js/seller-workspace-telegram.js'
-      - 'webapp/js/seller-workspace-products.js'
-      - 'webapp/js/seller-navigation-stability.js'
-      - 'webapp/js/dz-early-launch-tariffs.js'
-      - 'webapp/css/seller-workspace-telegram.css'
-      - 'webapp/css/seller-workspace-products.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/index.html'
-      - 'tests/e2e/interaction-dimming-integrity.spec.js'
-      - 'tests/e2e/seller-fixture.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui1-interaction-dimming.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

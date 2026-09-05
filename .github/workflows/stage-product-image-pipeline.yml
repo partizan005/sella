@@ -1,12 +1,7 @@
 name: DZ Product Image Pipeline
 
 on:
-  push:
-    branches:
-      - stage-product-image-pipeline
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

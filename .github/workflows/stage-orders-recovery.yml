@@ -1,42 +1,7 @@
 name: DZ Orders Recovery
 
 on:
-  push:
-    branches:
-      - 'stage/orders-recovery-ux'
-    paths:
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/storage-migrations.js'
-      - 'webapp/css/buyer-order-review-runtime.css'
-      - 'webapp/css/stage16-2g-telegram-ui.css'
-      - 'webapp/css/nevo-reference-final.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/index.html'
-      - 'tests/e2e/orders-recovery.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-orders-recovery.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/storage-migrations.js'
-      - 'webapp/css/buyer-order-review-runtime.css'
-      - 'webapp/css/stage16-2g-telegram-ui.css'
-      - 'webapp/css/nevo-reference-final.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/index.html'
-      - 'tests/e2e/orders-recovery.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-orders-recovery.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

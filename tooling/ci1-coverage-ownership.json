@@ -1,0 +1,28 @@
+{
+  "canonical_workflow": ".github/workflows/dz-regression.yml",
+  "historical_workflows": {
+    ".github/workflows/fastapi-production-cutover-verification.yml": "backend",
+    ".github/workflows/stage-buyer-trust-conversion.yml": "frontend",
+    ".github/workflows/stage-catalog-card-geometry.yml": "frontend",
+    ".github/workflows/stage-dz-brand-cutover-fastapi-runtime.yml": "backend",
+    ".github/workflows/stage-orders-recovery.yml": "frontend",
+    ".github/workflows/stage-p2-5a-bank-review-native-support.yml": "backend",
+    ".github/workflows/stage-p3-1-platega-provider-core.yml": "backend",
+    ".github/workflows/stage-pdp-post-merge-polish.yml": "frontend",
+    ".github/workflows/stage-product-color-media.yml": "backend+frontend",
+    ".github/workflows/stage-product-image-pipeline.yml": "frontend",
+    ".github/workflows/stage-typography-hierarchy.yml": "frontend",
+    ".github/workflows/stage-ui1-interaction-dimming.yml": "frontend",
+    ".github/workflows/stage-ui10-buyer-modal-lifecycle.yml": "frontend",
+    ".github/workflows/stage-ui11-seller-identity-fallback.yml": "frontend",
+    ".github/workflows/stage-ui2-order-presentation.yml": "frontend",
+    ".github/workflows/stage-ui3-pdp-trust-data.yml": "frontend",
+    ".github/workflows/stage-ui4-selected-color-ring.yml": "frontend",
+    ".github/workflows/stage-ui5-checkout-payment-clarity.yml": "frontend",
+    ".github/workflows/stage-ui6-seller-keyboard-safety.yml": "frontend",
+    ".github/workflows/stage-ui7-tap-feedback-integrity.yml": "frontend",
+    ".github/workflows/stage-ui8-buyer-notification-preference.yml": "frontend",
+    ".github/workflows/stage-ui9-share-sheet-lifecycle.yml": "frontend",
+    ".github/workflows/stage17-7-supabase-hardening.yml": "backend"
+  }
+}

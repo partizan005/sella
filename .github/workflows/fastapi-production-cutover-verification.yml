@@ -1,12 +1,7 @@
 name: FastAPI Final Production Cutover Gate
 
 on:
-  push:
-    branches:
-      - stage-fastapi-backend-foundation-v2
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

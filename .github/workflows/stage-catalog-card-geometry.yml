@@ -1,30 +1,7 @@
 name: DZ Catalog Card Geometry
 
 on:
-  push:
-    branches:
-      - 'stage/catalog-card-geometry'
-    paths:
-      - 'webapp/css/nevo-native-catalog-product.css'
-      - 'webapp/index.html'
-      - 'tests/e2e/catalog-card-geometry.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-catalog-card-geometry.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/css/nevo-native-catalog-product.css'
-      - 'webapp/index.html'
-      - 'tests/e2e/catalog-card-geometry.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-catalog-card-geometry.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

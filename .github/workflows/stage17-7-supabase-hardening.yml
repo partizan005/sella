@@ -1,13 +1,7 @@
 name: Stage 17.7 Supabase Hardening Gate
 
 on:
-  push:
-    branches:
-      - main
-      - 'stage**'
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -1,34 +1,59 @@
-name: DZ Regression Gate
+name: DZ CI Required
 
 on:
-  push:
-    branches:
-      - main
-      - 'stage**'
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: dz-ci-required-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  regression:
+  required:
+    name: DZ CI Required
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
+      - name: Classify CI scope
+        id: scope
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE_SHA="$(git rev-parse HEAD^)"
+          fi
+          git diff --name-only "$BASE_SHA" HEAD > /tmp/ci1-changed-files.txt
+          cat /tmp/ci1-changed-files.txt
+          python scripts/ci1_scope.py /tmp/ci1-changed-files.txt >> "$GITHUB_OUTPUT"
+          git diff --check "$BASE_SHA" HEAD
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
+      - name: CI-1 topology contracts
+        run: |
+          python tests/unit/test_ci1_scope.py
+          python tests/unit/test_ci1_workflow_contract.py
+          python scripts/ci1_workflow_contract.py
 
       - name: Python syntax
         run: |
@@ -234,3 +259,113 @@ jobs:
 
       - name: Stage 17.8 observability and Sentry readiness regression
         run: python scripts/stage17_8_observability_regression_check.py
+
+      - name: Bank review native support authority
+        run: python scripts/stage_p2_5a_bank_review_native_support_regression_check.py
+
+      - name: Stage 17.7 Supabase hardening authority
+        run: python scripts/stage17_7_supabase_hardening_regression_check.py
+
+      - name: Install backend contract dependencies
+        if: steps.scope.outputs.backend == 'true'
+        run: python -m pip install -r requirements-contract.txt
+
+      - name: Backend focused pytest regression
+        if: steps.scope.outputs.backend == 'true'
+        run: >-
+          python -m pytest -q
+          tests/backend/test_fastapi_final_cutover_authority.py
+          tests/backend/test_fastapi_foundation.py
+          tests/backend/test_fastapi_f62d.py
+          tests/backend/test_fastapi_cutover_runtime.py
+          tests/backend/test_fastapi_production_cutover_preflight.py
+          tests/backend/test_fastapi_production_cutover_cli.py
+          tests/backend/test_fastapi_cutover_readiness.py
+          tests/backend/test_platega_reconciliation_health.py
+          tests/backend/test_fastapi_http_policy_brand.py
+          tests/backend/test_fastapi_observability.py
+          tests/backend/test_product_media_policy.py
+          tests/backend/test_product_media_final_polish.py
+          tests/backend/test_product_color_media.py
+          tests/backend/test_product_color_media_delete_safety.py
+          tests/backend/test_fastapi_product_mutation_service.py
+          tests/backend/test_fastapi_media_service.py
+          tests/backend/test_fastapi_media_mutations.py
+          tests/backend/test_fastapi_media_inspection.py
+          tests/backend/test_fastapi_safe_reads.py
+          tests/backend/test_fastapi_order_mutation_service.py
+          tests/backend/test_openapi_contract.py
+          tests/backend/test_schemathesis_contract.py
+
+      - name: Frontend source and unit contracts
+        if: steps.scope.outputs.frontend == 'true'
+        run: |
+          node --test tests/unit/dz-typography-polish.test.js tests/unit/seller-image-pipeline.test.js
+          node scripts/ui6_seller_keyboard_safety_contract.js
+          node scripts/ui7_tap_feedback_integrity_contract.js
+          node tests/ui9-share-sheet-lifecycle.contract.cjs
+          python scripts/stage_ui8_buyer_notification_preference_regression_check.py
+
+      - name: Install frontend tooling
+        if: steps.scope.outputs.frontend == 'true'
+        run: npm ci
+
+      - name: Install canonical mobile browsers
+        if: steps.scope.outputs.frontend == 'true'
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Canonical Chromium regression
+        if: steps.scope.outputs.frontend == 'true'
+        run: >-
+          npx playwright test
+          tests/e2e/buyer-journey.spec.js
+          tests/e2e/seller-journey.spec.js
+          tests/e2e/buyer-trust-conversion.spec.js
+          tests/e2e/pdp-trust-panel-integrity.spec.js
+          tests/e2e/product-page-post-merge-polish.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          tests/e2e/product-color-media.spec.js
+          tests/e2e/product-media-final-polish.spec.js
+          tests/e2e/seller-image-pipeline.spec.js
+          tests/e2e/catalog-card-geometry.spec.js
+          tests/e2e/interaction-dimming-integrity.spec.js
+          tests/e2e/order-presentation-integrity.spec.js
+          tests/e2e/orders-recovery.spec.js
+          tests/e2e/seller-keyboard-safety.spec.js
+          tests/e2e/tap-feedback-integrity.spec.js
+          tests/e2e/buyer-notification-preference.spec.js
+          tests/e2e/ui9-share-sheet-lifecycle.spec.js
+          tests/e2e/ui10-buyer-modal-lifecycle.spec.js
+          tests/e2e/ui11-seller-identity-fallback.spec.js
+          --project=chromium-mobile
+
+      - name: Canonical iPhone WebKit regression
+        if: steps.scope.outputs.frontend == 'true'
+        run: >-
+          npx playwright test
+          tests/e2e/buyer-trust-conversion.spec.js
+          tests/e2e/pdp-trust-panel-integrity.spec.js
+          tests/e2e/product-page-post-merge-polish.spec.js
+          tests/e2e/product-page-telegram-native.spec.js
+          tests/e2e/catalog-card-geometry.spec.js
+          tests/e2e/interaction-dimming-integrity.spec.js
+          tests/e2e/order-presentation-integrity.spec.js
+          tests/e2e/orders-recovery.spec.js
+          tests/e2e/seller-keyboard-safety.spec.js
+          tests/e2e/tap-feedback-integrity.spec.js
+          tests/e2e/buyer-notification-preference.spec.js
+          tests/e2e/ui9-share-sheet-lifecycle.spec.js
+          tests/e2e/ui10-buyer-modal-lifecycle.spec.js
+          tests/e2e/ui11-seller-identity-fallback.spec.js
+          --project=webkit-iphone
+
+      - name: Upload frontend diagnostics
+        if: failure() && steps.scope.outputs.frontend == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci1-frontend-diagnostics-${{ github.run_attempt }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 7

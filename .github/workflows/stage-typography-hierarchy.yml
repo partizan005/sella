@@ -1,44 +1,7 @@
 name: DZ Typography Hierarchy
 
 on:
-  push:
-    branches:
-      - 'stage/typography-hierarchy-final'
-    paths:
-      - 'webapp/css/dz-typography-polish.css'
-      - 'webapp/css/dz-buyer-product.css'
-      - 'webapp/css/seller-workspace-products.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/js/seller-workspace-products.js'
-      - 'tests/unit/dz-typography-polish.test.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/seller-journey.spec.js'
-      - 'tests/e2e/product-page-telegram-native.spec.js'
-      - 'tests/e2e/product-media-final-polish.spec.js'
-      - 'tests/e2e/seller-image-pipeline.spec.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-typography-hierarchy.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/css/dz-typography-polish.css'
-      - 'webapp/css/dz-buyer-product.css'
-      - 'webapp/css/seller-workspace-products.css'
-      - 'webapp/js/frontend-composition.js'
-      - 'webapp/js/seller-workspace-products.js'
-      - 'tests/unit/dz-typography-polish.test.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/seller-journey.spec.js'
-      - 'tests/e2e/product-page-telegram-native.spec.js'
-      - 'tests/e2e/product-media-final-polish.spec.js'
-      - 'tests/e2e/seller-image-pipeline.spec.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-typography-hierarchy.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

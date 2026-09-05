@@ -1,32 +1,7 @@
 name: DZ UI-5 Checkout Payment Clarity
 
 on:
-  push:
-    branches:
-      - 'stage/ui5-checkout-payment-clarity'
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'tests/e2e/buyer-trust-conversion.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui5-checkout-payment-clarity.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/index.html'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'tests/e2e/buyer-trust-conversion.spec.js'
-      - 'tests/e2e/buyer-journey.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui5-checkout-payment-clarity.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

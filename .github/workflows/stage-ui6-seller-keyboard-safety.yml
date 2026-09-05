@@ -1,32 +1,7 @@
 name: DZ UI-6 Seller Keyboard Safety
 
 on:
-  push:
-    branches:
-      - 'work/ui6-seller-keyboard-safety'
-      - 'stage/ui6-seller-keyboard-safety'
-    paths:
-      - 'webapp/js/seller-workspace-polish.js'
-      - 'webapp/css/seller-workspace-polish.css'
-      - 'scripts/ui6_seller_keyboard_safety_contract.js'
-      - 'tests/e2e/seller-keyboard-safety.spec.js'
-      - 'tests/e2e/seller-fixture.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui6-seller-keyboard-safety.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/seller-workspace-polish.js'
-      - 'webapp/css/seller-workspace-polish.css'
-      - 'scripts/ui6_seller_keyboard_safety_contract.js'
-      - 'tests/e2e/seller-keyboard-safety.spec.js'
-      - 'tests/e2e/seller-fixture.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - '.github/workflows/stage-ui6-seller-keyboard-safety.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -54,7 +29,6 @@ jobs:
 
   cross-browser:
     name: Seller keyboard safety cross-browser
-    if: github.event_name == 'pull_request'
     needs: source-contract
     runs-on: ubuntu-latest
     timeout-minutes: 25

@@ -1,13 +1,7 @@
 name: Stage P2.5A Bank Review Native Support
 
 on:
-  push:
-    branches:
-      - main
-      - stage-p2-5a-bank-review-native-support
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

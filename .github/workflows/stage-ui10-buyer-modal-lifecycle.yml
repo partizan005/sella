@@ -1,28 +1,7 @@
 name: DZ UI-10 Buyer Modal Lifecycle Authority
 
 on:
-  push:
-    branches:
-      - 'stage/ui10-buyer-modal-lifecycle-authority'
-    paths:
-      - 'webapp/js/dz-interaction-lifecycle.js'
-      - 'tests/e2e/ui10-buyer-modal-lifecycle.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui10-buyer-modal-lifecycle.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/dz-interaction-lifecycle.js'
-      - 'tests/e2e/ui10-buyer-modal-lifecycle.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui10-buyer-modal-lifecycle.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

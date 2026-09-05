@@ -1,30 +1,7 @@
 name: DZ UI-4 Selected Color Ring
 
 on:
-  push:
-    branches:
-      - 'stage/ui4-selected-color-ring'
-    paths:
-      - 'webapp/css/dz-buyer-product.css'
-      - 'tests/e2e/product-page-post-merge-polish.spec.js'
-      - 'tests/e2e/product-page-telegram-native.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui4-selected-color-ring.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/css/dz-buyer-product.css'
-      - 'tests/e2e/product-page-post-merge-polish.spec.js'
-      - 'tests/e2e/product-page-telegram-native.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui4-selected-color-ring.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

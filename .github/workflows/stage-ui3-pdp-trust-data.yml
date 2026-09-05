@@ -1,32 +1,7 @@
 name: DZ UI-3 PDP Trust Data Integrity
 
 on:
-  push:
-    branches:
-      - 'stage/ui3-pdp-trust-data-integrity'
-    paths:
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'tests/e2e/pdp-trust-panel-integrity.spec.js'
-      - 'tests/e2e/buyer-trust-conversion.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui3-pdp-trust-data.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'webapp/js/marketplace-app.js'
-      - 'webapp/js/dz-buyer-product.js'
-      - 'tests/e2e/pdp-trust-panel-integrity.spec.js'
-      - 'tests/e2e/buyer-trust-conversion.spec.js'
-      - 'tests/e2e/telegram-fixture.js'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'playwright.config.js'
-      - '.github/workflows/stage-ui3-pdp-trust-data.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
