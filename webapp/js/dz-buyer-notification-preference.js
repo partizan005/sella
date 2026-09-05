@@ -1,7 +1,7 @@
 /* DZ UI-8 — Buyer notification preference presentation layer.
  *
  * State, Telegram write-access checks, persistence and rollback remain owned by
- * marketplace-app.js + the authenticated FastAPI /notification-preferences route.
+ * marketplace-app.js + the authenticated FastAPI buyer preference authority.
  * This module only exposes the existing control inside the canonical profile UI.
  */
 (function () {
