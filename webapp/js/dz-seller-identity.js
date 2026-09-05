@@ -67,13 +67,16 @@
         if (!target) return null;
         const resolved = resolve(seller);
         target.replaceChildren();
-        target.removeAttribute('data-dz-seller-identity-kind');
         target.setAttribute('data-dz-seller-identity-kind', resolved.kind);
 
         if (resolved.kind === 'image') {
             const image = document.createElement('img');
             image.src = resolved.url;
             image.alt = '';
+            image.loading = 'lazy';
+            image.addEventListener('error', () => {
+                render(target, Object.assign({}, seller || {}, { logo: '' }));
+            }, { once: true });
             target.appendChild(image);
         } else if (resolved.kind === 'initial') {
             target.textContent = resolved.text;
