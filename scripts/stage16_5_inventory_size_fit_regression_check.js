@@ -72,6 +72,7 @@ requireTrue((dirtyGuard.match(/new MutationObserver/g) || []).length === 1, 'dir
 requireTrue(dirtyGuard.includes('new MutationObserver(captureStageBaselineWhenReady)'), 'dirty guard observer must only capture the initialized size-fit baseline');
 requireTrue(dirtyGuard.includes('stageBaselineObserver.disconnect()'), 'dirty guard initialization observer must disconnect explicitly');
 requireTrue(dirtyGuard.includes('stageBaselineObserver = null'), 'dirty guard initialization observer must release its reference after disconnect');
+requireTrue(dirtyGuard.includes("attributeFilter: ['aria-hidden']"), 'dirty guard observer must release itself when the editor closes before size-fit initialization');
 
 requireTrue(buyerStockPools.includes('variant.stock_pool_id'), 'buyer cart must identify shared physical stock pools');
 requireTrue(buyerStockPools.includes('product:${productKey}:pool:'), 'shared pool must have one physical inventory scope');
