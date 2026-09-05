@@ -54,12 +54,15 @@
     }
 
     function haptic(type) {
-        try {
-            const feedback = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-            if (!feedback) return;
-            if (type === 'success' || type === 'error') feedback.notificationOccurred(type);
-            else feedback.selectionChanged();
-        } catch (_) {}
+        if (type === 'success' || type === 'error' || type === 'warning') {
+            if (typeof window.hapticNotification === 'function') window.hapticNotification(type);
+            return;
+        }
+        if (type === 'impact') {
+            if (typeof window.hapticImpact === 'function') window.hapticImpact('light');
+            return;
+        }
+        if (typeof window.hapticSelection === 'function') window.hapticSelection();
     }
 
     function addStylesheet() {
@@ -405,7 +408,6 @@
         tariffs.addEventListener('click', event => {
             event.preventDefault();
             openCanonicalTariffs();
-            haptic();
         });
         card.appendChild(tariffs);
         return card;

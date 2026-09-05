@@ -99,12 +99,15 @@
         else console.info('[seller-products]', message);
     }
     function haptic(type) {
-        try {
-            const feedback = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-            if (!feedback) return;
-            if (type === 'success' || type === 'error') feedback.notificationOccurred(type);
-            else feedback.selectionChanged();
-        } catch (_) {}
+        if (type === 'success' || type === 'error' || type === 'warning') {
+            if (typeof window.hapticNotification === 'function') window.hapticNotification(type);
+            return;
+        }
+        if (type === 'impact') {
+            if (typeof window.hapticImpact === 'function') window.hapticImpact('light');
+            return;
+        }
+        if (typeof window.hapticSelection === 'function') window.hapticSelection();
     }
     function imagePipeline() {
         return window.DZ_SELLER_IMAGE_PIPELINE || null;
@@ -918,7 +921,6 @@ function addPhotoFiles(files) {
         }
         overlay.hidden = false;
         window.requestAnimationFrame(() => overlay.classList.add('is-open'));
-        haptic();
     }
 
     function cropDisplayMetrics() {
@@ -1170,7 +1172,6 @@ function addPhotoFiles(files) {
             overlay.classList.add('is-open');
             updateCropVisual();
         });
-        haptic();
     }
 
     function loadImage(file) {
@@ -1484,7 +1485,6 @@ function addPhotoFiles(files) {
         const overlay = ensureDiscardOverlay();
         overlay.hidden = false;
         window.requestAnimationFrame(() => overlay.classList.add('is-open'));
-        haptic();
     }
 
     function hideDiscardOverlay() {
@@ -1710,7 +1710,6 @@ function requestColorMediaPruneConfirmation(colors) {
     }
     overlay.hidden = false;
     window.requestAnimationFrame(() => overlay.classList.add('is-open'));
-    haptic();
     return new Promise(resolve => { colorMediaPruneResolve = resolve; });
 }
 
@@ -1746,7 +1745,6 @@ function requestColorMediaPruneConfirmation(colors) {
         if (message) message.textContent = `«${name}» исчезнет из магазина. Это действие нельзя отменить.`;
         overlay.hidden = false;
         window.requestAnimationFrame(() => overlay.classList.add('is-open'));
-        haptic();
         return new Promise(resolve => { deleteConfirmResolve = resolve; });
     }
 
@@ -2100,7 +2098,6 @@ function normalizeProductColorMedia(product, colors) {
     editor.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => editor.classList.add('is-open'));
     document.dispatchEvent(new CustomEvent('nevo:seller-product-editor-open'));
-    haptic();
 }
 
     async function cleanupUnsavedUploads() {
