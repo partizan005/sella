@@ -16,7 +16,10 @@ const navigation = read('webapp/js/seller-navigation-stability.js');
 const native = read('webapp/js/seller-workspace-telegram.js');
 
 assert(
-  apiClient.includes("new Set(['/public-catalog', '/public/home'])") &&
+  apiClient.includes('TELEGRAM_ONLY_API_PATHS = new Set([') &&
+  apiClient.includes("'/public-catalog'") &&
+  apiClient.includes("'/public/home'") &&
+  apiClient.includes("'/public/product-media'") &&
   apiClient.includes("headers.set('X-Telegram-Init-Data', initData)") &&
   apiClient.includes("code: 'TELEGRAM_ONLY_REQUIRED'") &&
   apiClient.includes('nevo-telegram-only-pending') &&
