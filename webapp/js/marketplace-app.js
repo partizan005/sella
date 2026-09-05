@@ -1796,8 +1796,8 @@ function renderSellerProfileLogo(seller) {
     if (!target)
         return;
     target.replaceChildren();
-    const shopName = String((seller === null || seller === void 0 ? void 0 : seller.shop_name) || 'N').trim();
-    const fallback = (shopName.slice(0, 1) || 'N').toUpperCase();
+    const shopName = String((seller === null || seller === void 0 ? void 0 : seller.shop_name) || 'D').trim();
+    const fallback = (shopName.slice(0, 1) || 'D').toUpperCase();
     const logoUrl = safeHttpsUrl(String((seller === null || seller === void 0 ? void 0 : seller.logo) || ''));
     if (logoUrl) {
         const image = document.createElement('img');
