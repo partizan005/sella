@@ -8,10 +8,42 @@
 (function () {
     'use strict';
 
-    const BUILD = 'UI16B.3';
+    const BUILD = 'UI16B.4';
+    const SELLER_HUB_BUILD = 'UI16B.4';
+    const SELLER_HUB_STYLE = './css/dz-profile-seller-hub.css?v=UI16B.4';
+    const SELLER_HUB_SCRIPT = './js/dz-profile-seller-hub.js?v=UI16B.4';
     const DEFAULT_COPY = 'Статусы и изменения заказов';
     const LOADING_COPY = 'Проверяем настройку…';
     const UNSUPPORTED_COPY = 'Обновите Telegram, чтобы управлять уведомлениями';
+
+    function ensureSellerHubAssets() {
+        let style = document.querySelector('link[data-dz-profile-seller-hub]');
+        const styleHref = SELLER_HUB_STYLE;
+        if (!style) {
+            style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.dataset.dzProfileSellerHub = SELLER_HUB_BUILD;
+            document.head.appendChild(style);
+        }
+        if (!String(style.getAttribute('href') || '').includes(SELLER_HUB_BUILD)) {
+            style.href = styleHref;
+            style.dataset.dzProfileSellerHub = SELLER_HUB_BUILD;
+        }
+
+        let script = document.querySelector('script[data-dz-profile-seller-hub-runtime]');
+        if (!script) {
+            script = document.createElement('script');
+            script.src = SELLER_HUB_SCRIPT;
+            script.async = false;
+            script.dataset.dzProfileSellerHubRuntime = SELLER_HUB_BUILD;
+            script.addEventListener('load', () => {
+                if (window.DZ_PROFILE_SELLER_HUB) window.DZ_PROFILE_SELLER_HUB.mount();
+            }, { once: true });
+            document.head.appendChild(script);
+        } else if (window.DZ_PROFILE_SELLER_HUB) {
+            window.DZ_PROFILE_SELLER_HUB.mount();
+        }
+    }
 
     function syncMeta(row, meta) {
         if (!row || !meta) return;
@@ -80,6 +112,7 @@
 
     function mount() {
         ensureProfilePriorityLinks();
+        ensureSellerHubAssets();
 
         const row = document.getElementById('profileWriteAccessCard');
         const title = document.getElementById('profileNotificationTitle');
@@ -140,5 +173,6 @@
         build: BUILD,
         mount,
         ensureProfilePriorityLinks,
+        ensureSellerHubAssets,
     });
 })();
