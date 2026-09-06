@@ -1,0 +1,131 @@
+/* DZ UI-16 — Telegram-native empty / recoverable error / offline presentation. */
+.dz-state-surface,
+.home-load-retry,
+.nv-catalog-empty,
+.cart-empty.nv-empty-state,
+.nv-orders-empty,
+.search-result-empty,
+.notification-empty,
+.home-empty-state,
+.order-history-error,
+.nv-inline-error {
+  width: 100%;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 18px;
+  text-align: center;
+  color: var(--text-secondary);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+
+.dz-state-icon,
+.nv-catalog-empty-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+  border-radius: 15px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+
+.dz-state-icon svg,
+.nv-catalog-empty-icon svg { width: 21px; height: 21px; }
+
+.dz-state-title,
+.home-load-retry strong,
+.nv-catalog-empty strong,
+.cart-empty.nv-empty-state strong,
+.nv-orders-empty strong,
+.search-result-empty strong,
+.notification-empty strong,
+.home-empty-state strong,
+.order-history-error strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+
+.dz-state-body,
+.home-load-retry span,
+.nv-catalog-empty > span:not(.nv-catalog-empty-icon),
+.cart-empty.nv-empty-state p,
+.nv-orders-empty p,
+.search-result-empty p,
+.notification-empty p,
+.home-empty-state p,
+.order-history-error p,
+.nv-inline-error {
+  max-width: 320px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.dz-state-action,
+.home-load-retry button,
+.nv-catalog-empty button,
+.cart-empty.nv-empty-state button,
+.nv-orders-empty button,
+.search-result-empty button,
+.order-history-error button {
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dz-state-offline .dz-state-icon {
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-secondary) 10%, transparent);
+}
+
+.inline-search-empty {
+  padding: 20px 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+@media (max-width: 520px) {
+  .dz-state-surface,
+  .home-load-retry,
+  .nv-catalog-empty,
+  .cart-empty.nv-empty-state,
+  .nv-orders-empty,
+  .search-result-empty,
+  .notification-empty,
+  .home-empty-state,
+  .order-history-error,
+  .nv-inline-error {
+    min-height: 148px;
+    padding: 22px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-state-action,
+  .home-load-retry button,
+  .nv-catalog-empty button,
+  .cart-empty.nv-empty-state button,
+  .nv-orders-empty button,
+  .search-result-empty button,
+  .order-history-error button { transition: none; }
+}
