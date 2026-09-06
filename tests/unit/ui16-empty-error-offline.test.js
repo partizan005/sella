@@ -1,0 +1,72 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const modulePath = path.join(__dirname, '../../webapp/js/dz-empty-error-offline.js');
+const ui16 = require(modulePath);
+
+test('renders a canonical recoverable error with one primary retry action', () => {
+  const html = ui16.renderStateHtml({
+    kind: 'error',
+    title: 'Не удалось загрузить товары',
+    body: 'Попробуйте ещё раз.',
+    actionLabel: 'Повторить',
+  });
+  assert.match(html, /dz-state-surface/);
+  assert.match(html, /data-dz-state="error"/);
+  assert.match(html, />Повторить</);
+  assert.equal((html.match(/<button/g) || []).length, 1);
+});
+
+test('offline state uses explicit connection copy and never claims data is empty', () => {
+  const html = ui16.renderStateHtml({ kind: 'offline' });
+  assert.match(html, /Нет соединения/);
+  assert.match(html, /Проверьте интернет/);
+  assert.doesNotMatch(html, /ничего не найдено|пока пуст/i);
+});
+
+test('catalog retry state delegates recovery to the existing retry owner', () => {
+  let retries = 0;
+  const root = ui16.createCatalogStateController({
+    isOnline: () => true,
+    retry: () => { retries += 1; },
+  });
+  const state = root.describeCatalogFailure();
+  assert.equal(state.kind, 'error');
+  state.onAction();
+  assert.equal(retries, 1);
+});
+
+test('offline catalog failure recovers through the same existing retry owner on reconnect', () => {
+  let online = false;
+  let retries = 0;
+  const root = ui16.createCatalogStateController({
+    isOnline: () => online,
+    retry: () => { retries += 1; },
+  });
+  assert.equal(root.describeCatalogFailure().kind, 'offline');
+  online = true;
+  root.onReconnect({ stateKind: 'offline' });
+  assert.equal(retries, 1);
+});
+
+test('normal domain empty states stay owned by their existing renderers', () => {
+  const source = fs.readFileSync(modulePath, 'utf8');
+  assert.doesNotMatch(source, /renderFavoritesPage\s*=|renderCartPage\s*=|renderOrders\s*=/);
+});
+
+test('UI-16 does not modify the accepted launch owner', () => {
+  const source = fs.readFileSync(modulePath, 'utf8');
+  assert.doesNotMatch(source, /NEVO_MARKETPLACE_BOOT|dz-launch|nevo-runtime-booting|HapticFeedback|hapticImpact/);
+});
+
+test('frontend composition loads UI-16 only for marketplace surfaces', () => {
+  const compositionPath = path.join(__dirname, '../../webapp/js/frontend-composition.js');
+  const source = fs.readFileSync(compositionPath, 'utf8');
+  assert.match(source, /DZ_EMPTY_ERROR_OFFLINE_BUILD\s*=\s*'UI16\.0'/);
+  assert.match(source, /function loadDzEmptyErrorOffline\(\)\s*\{[\s\S]*?if \(!isMarketplace\) return;/);
+  assert.match(source, /\.\/css\/dz-empty-error-offline\.css\?v=/);
+  assert.match(source, /\.\/js\/dz-empty-error-offline\.js\?v=/);
+  assert.match(source, /loadDzEmptyErrorOffline\(\);/);
+});
