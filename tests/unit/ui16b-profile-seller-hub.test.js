@@ -11,7 +11,8 @@ const brandRuntime = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-brand-runtime
 test('seller entry, tariffs and documents are moved into one neutral seller hub card', () => {
   assert.match(brandRuntime, /function ensureProfileSellerHub\(/);
   assert.match(brandRuntime, /className = 'dz-profile-seller-hub'/);
-  assert.match(brandRuntime, /insertBefore\(hub, buyerLinks\)/);
+  assert.match(brandRuntime, /buyerLinks\.parentNode\.insertBefore\(hub, buyerLinks\)/);
+  assert.doesNotMatch(brandRuntime, /profilePage\.insertBefore\(hub, buyerLinks\)/);
   assert.match(brandRuntime, /hub\.appendChild\(entry\)/);
   assert.match(brandRuntime, /hub\.appendChild\(tariffs\)/);
   assert.match(brandRuntime, /hub\.appendChild\(documents\)/);
