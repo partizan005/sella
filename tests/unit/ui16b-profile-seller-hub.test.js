@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..', '..');
 const hubCssPath = path.join(ROOT, 'webapp/css/dz-profile-seller-hub.css');
 const hubCss = fs.existsSync(hubCssPath) ? fs.readFileSync(hubCssPath, 'utf8') : '';
+const readinessCss = fs.readFileSync(path.join(ROOT, 'webapp/css/payment-readiness.css'), 'utf8');
 const brandRuntime = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-brand-runtime.js'), 'utf8');
 
 test('seller entry, tariffs and documents are moved into one neutral seller hub card', () => {
@@ -43,4 +44,9 @@ test('orders overview uses a blue receipt icon instead of the beige package cube
 test('brand runtime loads the dedicated profile seller hub stylesheet after readiness styles', () => {
   assert.match(brandRuntime, /data-dz-profile-seller-hub/);
   assert.match(brandRuntime, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B\.1/);
+});
+
+test('payment readiness remains limited to payment and compliance styling', () => {
+  assert.doesNotMatch(readinessCss, /DZ UI-16B/);
+  assert.doesNotMatch(readinessCss, /#profilePage \.nevo-ref-seller-entry/);
 });
