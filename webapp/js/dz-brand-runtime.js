@@ -298,14 +298,14 @@
     const entry = document.getElementById('profileSellerEntry');
     const tariffs = profilePage && profilePage.querySelector('[data-dz-compliance-link="tariffs"]');
     const documents = profilePage && profilePage.querySelector('[data-dz-compliance-link="documents"]');
-    if (!profilePage || !entry || !tariffs || !documents) return;
+    if (!profilePage || !entry || !tariffs || !documents || !buyerLinks.parentNode) return;
 
     let hub = profilePage.querySelector('.dz-profile-seller-hub');
     if (!hub) {
       hub = document.createElement('section');
       hub.className = 'dz-profile-seller-hub';
       hub.setAttribute('aria-label', 'Продавцу');
-      profilePage.insertBefore(hub, buyerLinks);
+      buyerLinks.parentNode.insertBefore(hub, buyerLinks);
     }
 
     if (entry.parentNode !== hub) hub.appendChild(entry);
