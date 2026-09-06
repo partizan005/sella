@@ -79,11 +79,12 @@ test('orders overview uses a blue receipt icon instead of the beige package cube
   assert.match(hubCss, /-webkit-mask-image:\s*url\("data:image\/svg\+xml/);
 });
 
-test('brand runtime loads the dedicated seller hub stylesheet and runtime', () => {
-  assert.match(brandRuntime, /data-dz-profile-seller-hub/);
-  assert.match(brandRuntime, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B\.4/);
-  assert.match(brandRuntime, /data-dz-profile-seller-hub-runtime/);
-  assert.match(brandRuntime, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B\.4/);
+test('profile presentation loads the dedicated seller hub stylesheet revision and runtime', () => {
+  assert.match(notificationProfile, /function ensureSellerHubAssets\(/);
+  assert.match(notificationProfile, /data-dz-profile-seller-hub/);
+  assert.match(notificationProfile, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B\.4/);
+  assert.match(notificationProfile, /data-dz-profile-seller-hub-runtime/);
+  assert.match(notificationProfile, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B\.4/);
 });
 
 test('payment readiness remains limited to payment and compliance styling', () => {
