@@ -91,6 +91,15 @@ test('UI-16 compact stylesheet overrides legacy tall empty-state owners', () => 
   assert.match(source, /native-products-grid\s*>\s*\.dz-state-surface[\s\S]*?grid-column:\s*1\s*\/\s*-1/);
 });
 
+test('category search icon stays in the category search grid instead of using the global absolute search icon position', () => {
+  const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
+  const source = fs.readFileSync(cssPath, 'utf8');
+  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?position:\s*static/);
+  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?transform:\s*none/);
+  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?left:\s*auto/);
+  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?top:\s*auto/);
+});
+
 test('frontend composition loads UI-16 only for marketplace surfaces', () => {
   const compositionPath = path.join(__dirname, '../../webapp/js/frontend-composition.js');
   const source = fs.readFileSync(compositionPath, 'utf8');
