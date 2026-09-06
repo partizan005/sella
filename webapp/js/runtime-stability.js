@@ -8,13 +8,15 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
+    const DZ_LAUNCH_RAMP_DURATION_MS = 1220;
     const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
         { delay: 0, style: 'soft' },
-        { delay: 110, style: 'light' },
-        { delay: 340, style: 'soft' },
-        { delay: 470, style: 'light' },
-        { delay: 720, style: 'soft' },
-        { delay: 880, style: 'light' }
+        { delay: 300, style: 'soft' },
+        { delay: 540, style: 'soft' },
+        { delay: 730, style: 'light' },
+        { delay: 880, style: 'light' },
+        { delay: 1000, style: 'light' },
+        { delay: 1100, style: 'medium' }
     ]);
     let splashClosed = false;
     let launchPulsePlayed = false;
