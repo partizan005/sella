@@ -8,17 +8,18 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
-    const DZ_LAUNCH_RAMP_DURATION_MS = 1220;
+    const DZ_LAUNCH_RAMP_DURATION_MS = 1700;
+    const DZ_LAUNCH_FINALIZE_MS = 1220;
     const DZ_MARKETPLACE_BOOT_WAIT_MS = 7000;
     const DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS = 8500;
     const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
         { delay: 0, style: 'soft' },
-        { delay: 300, style: 'soft' },
-        { delay: 540, style: 'soft' },
-        { delay: 730, style: 'light' },
-        { delay: 880, style: 'light' },
-        { delay: 1000, style: 'light' },
-        { delay: 1100, style: 'medium' }
+        { delay: 420, style: 'soft' },
+        { delay: 760, style: 'light' },
+        { delay: 1040, style: 'light' },
+        { delay: 1270, style: 'medium' },
+        { delay: 1460, style: 'medium' },
+        { delay: 1620, style: 'heavy' }
     ]);
     let splashClosed = false;
     let launchPulsePlayed = false;
@@ -68,9 +69,9 @@
     function playLaunchPulse() {
         if (launchPulsePlayed || !isMarketplaceSurface() || document.visibilityState === 'hidden')
             return false;
-        launchPulsePlayed = true;
         if (typeof window.hapticImpact !== 'function')
             return false;
+        launchPulsePlayed = true;
         DZ_LAUNCH_PULSE_STEPS.forEach(step => {
             const emit = () => {
                 if (document.visibilityState !== 'hidden' && typeof window.hapticImpact === 'function')
@@ -156,8 +157,7 @@
             setStatus('ГОТОВО');
             if (splash)
                 splash.classList.add('dz-launch-finalizing');
-            playLaunchPulse();
-            window.setTimeout(() => revealApplication(splash), DZ_LAUNCH_RAMP_DURATION_MS);
+            window.setTimeout(() => revealApplication(splash), DZ_LAUNCH_FINALIZE_MS);
         }, delay);
     }
     function applySuperadminTheme() {
@@ -197,6 +197,7 @@
                 hideBackButton: Boolean(options.hideBackButton)
             });
             (_b = telegram === null || telegram === void 0 ? void 0 : telegram.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(telegram);
+            playLaunchPulse();
             setStatus('ПРОВЕРЯЕМ СЕССИЮ');
             const initData = await (((_c = telegram === null || telegram === void 0 ? void 0 : telegram.waitForSession) === null || _c === void 0 ? void 0 : _c.call(telegram, {
                 timeoutMs: Number(options.sessionTimeoutMs || 5000),
