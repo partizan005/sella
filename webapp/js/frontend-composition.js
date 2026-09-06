@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.9';
+    const BUILD = '17.7.10';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -24,6 +24,7 @@
     const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0';
     const DZ_SELLER_SIZE_FIT_BUILD = '1.0.0';
     const DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD = 'UI8.0';
+    const DZ_FAVORITE_FEEDBACK_BUILD = 'UI13.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -288,6 +289,17 @@
         );
     }
 
+    function loadDzFavoriteFeedback() {
+        if (!isMarketplace) return;
+        addScript(
+            'script[data-dz-favorite-feedback]',
+            './js/dz-favorite-feedback.js?v=' + encodeURIComponent(DZ_FAVORITE_FEEDBACK_BUILD),
+            'dzFavoriteFeedback',
+            DZ_FAVORITE_FEEDBACK_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzBuyerProduct() {
         if (!isMarketplace) return;
         addStyle(
@@ -340,6 +352,7 @@
     loadDzSellerEditingCompatibility();
     loadDzTypographyPolish();
     loadDzBuyerNotificationPreference();
+    loadDzFavoriteFeedback();
     loadDzBuyerProduct();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
