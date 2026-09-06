@@ -8,7 +8,9 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
+    const DZ_LAUNCH_PULSE_DELAY_MS = 105;
     let splashClosed = false;
+    let launchPulsePlayed = false;
     let bootPromise = null;
     let hardBootTimer = null;
 
@@ -35,6 +37,26 @@
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
     }
+
+    function isMarketplaceSurface() {
+        const pathname = String(window.location && window.location.pathname || '').toLowerCase();
+        return pathname === '/' || pathname.endsWith('/index.html');
+    }
+
+    function playLaunchPulse() {
+        if (launchPulsePlayed || !isMarketplaceSurface() || document.visibilityState === 'hidden')
+            return false;
+        launchPulsePlayed = true;
+        if (typeof window.hapticImpact !== 'function')
+            return false;
+        window.hapticImpact('soft');
+        window.setTimeout(() => {
+            if (document.visibilityState !== 'hidden' && typeof window.hapticImpact === 'function')
+                window.hapticImpact('light');
+        }, DZ_LAUNCH_PULSE_DELAY_MS);
+        return true;
+    }
+
     root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
 
@@ -87,6 +109,7 @@
             const splash = document.getElementById('nevoBootSplash');
             root.classList.remove('nevo-runtime-booting');
             root.classList.add('nevo-runtime-ready');
+            playLaunchPulse();
             if (!splash)
                 return;
             splash.classList.add('nevo-splash-hide');
