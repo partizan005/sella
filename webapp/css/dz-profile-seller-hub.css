@@ -1,4 +1,4 @@
-/* DZ UI-16B.3 — Telegram-native profile grouping + seller center. */
+/* DZ UI-16B.4 — Telegram-native profile grouping + useful seller center. */
 
 #profilePage .dz-profile-priority-links {
     box-sizing: border-box;
@@ -80,6 +80,7 @@
     border: .5px solid var(--nevo-ref-line);
     border-radius: var(--nevo-ref-radius);
     background: var(--nevo-ref-card);
+    background: color-mix(in srgb, var(--nevo-ref-card) 96%, var(--nevo-ref-blue) 4%);
     box-shadow: none;
 }
 
@@ -103,11 +104,11 @@
     display: grid;
     box-sizing: border-box;
     width: 100%;
-    min-height: 64px;
-    grid-template-columns: 38px minmax(0, 1fr) 18px;
-    gap: 10px;
+    min-height: 68px;
+    grid-template-columns: 40px minmax(0, 1fr) 18px;
+    gap: 11px;
     align-items: center;
-    padding: 10px 11px;
+    padding: 11px 12px;
     border: 0 !important;
     border-radius: var(--nevo-ref-radius) var(--nevo-ref-radius) 0 0 !important;
     background: transparent !important;
@@ -116,15 +117,161 @@
     box-shadow: none !important;
 }
 
-#profilePage .dz-profile-seller-hub > [data-dz-compliance-link] {
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy strong {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--nevo-ref-text);
+    font-size: 16px;
+    line-height: 21px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy small {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    margin-top: 2px;
+    color: var(--nevo-ref-muted);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 11px;
+    background: rgba(10, 132, 255, .10);
+    color: var(--nevo-ref-blue);
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue svg {
+    width: 22px;
+    height: 22px;
+}
+
+#profilePage .dz-profile-seller-summary {
     display: grid;
     box-sizing: border-box;
-    width: 100%;
-    min-height: 58px;
-    grid-template-columns: 34px minmax(0, 1fr) 18px;
-    gap: 9px;
+    grid-template-columns: minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.35fr);
+    margin: 0 10px 10px;
+    overflow: hidden;
+    border: .5px solid var(--nevo-ref-line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--nevo-ref-card) 84%, var(--nevo-ref-bg) 16%);
+}
+
+#profilePage .dz-profile-seller-summary[hidden] {
+    display: none !important;
+}
+
+#profilePage .dz-profile-seller-summary-item {
+    display: flex;
+    min-width: 0;
+    min-height: 66px;
     align-items: center;
-    padding: 9px 11px;
+    gap: 8px;
+    padding: 10px 9px;
+}
+
+#profilePage .dz-profile-seller-summary-item + .dz-profile-seller-summary-item {
+    border-left: .5px solid var(--nevo-ref-line);
+}
+
+#profilePage .dz-profile-seller-summary-icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    place-items: center;
+    color: color-mix(in srgb, var(--nevo-ref-blue) 70%, var(--nevo-ref-text) 30%);
+}
+
+#profilePage .dz-profile-seller-summary-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+}
+
+#profilePage .dz-profile-seller-summary-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+#profilePage .dz-profile-seller-summary-copy strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--nevo-ref-text);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#profilePage .dz-profile-seller-summary-copy small {
+    min-width: 0;
+    overflow: hidden;
+    margin-top: 1px;
+    color: var(--nevo-ref-muted);
+    font-size: 10.5px;
+    line-height: 14px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#profilePage .dz-profile-seller-summary-status {
+    gap: 8px;
+}
+
+#profilePage .dz-profile-seller-summary-status .dz-profile-seller-summary-copy strong {
+    font-size: 12.5px;
+}
+
+#profilePage .dz-profile-seller-status-dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #30d158;
+}
+
+#profilePage .dz-profile-seller-status-dot.is-inactive {
+    background: var(--nevo-ref-muted);
+}
+
+#profilePage .dz-profile-seller-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: .5px solid var(--nevo-ref-line);
+}
+
+#profilePage .dz-profile-seller-actions > [data-dz-compliance-link] {
+    display: grid;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 62px;
+    grid-template-columns: 34px minmax(0, 1fr) 16px;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 10px;
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -133,74 +280,46 @@
     box-shadow: none !important;
 }
 
-#profilePage .dz-profile-seller-hub #profileSellerEntry:not([hidden]) + [data-dz-compliance-link="tariffs"],
-#profilePage .dz-profile-seller-hub > [data-dz-compliance-link="documents"] {
-    border-top: .5px solid var(--nevo-ref-line) !important;
+#profilePage .dz-profile-seller-actions > [data-dz-compliance-link] + [data-dz-compliance-link] {
+    border-left: .5px solid var(--nevo-ref-line) !important;
 }
 
-#profilePage .dz-profile-seller-hub strong {
+#profilePage .dz-profile-seller-actions .nevo-ref-line-icon.is-blue {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 9px;
+    background: rgba(10, 132, 255, .10);
+    color: var(--nevo-ref-blue);
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 500;
+}
+
+#profilePage .dz-profile-seller-actions strong {
     display: block;
     min-width: 0;
     overflow: hidden;
     color: var(--nevo-ref-text);
-    font-size: 15px;
-    line-height: 20px;
+    font-size: 14px;
+    line-height: 18px;
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy strong {
-    font-size: 16px;
-    line-height: 21px;
-    font-weight: 600;
-}
-
-#profilePage .dz-profile-seller-hub small {
+#profilePage .dz-profile-seller-actions small {
     display: block;
     min-width: 0;
     overflow: hidden;
     margin-top: 1px;
     color: var(--nevo-ref-muted);
-    font-size: 11.5px;
-    line-height: 15px;
+    font-size: 10.5px;
+    line-height: 14px;
     font-weight: 400;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-}
-
-#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue,
-#profilePage .dz-profile-seller-hub .nevo-ref-line-icon.is-blue {
-    display: grid;
-    place-items: center;
-    background: rgba(10, 132, 255, .10);
-    color: var(--nevo-ref-blue);
-}
-
-#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-}
-
-#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue svg {
-    width: 21px;
-    height: 21px;
-}
-
-#profilePage .dz-profile-seller-hub .nevo-ref-line-icon.is-blue {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    font-size: 17px;
-    line-height: 1;
-    font-weight: 500;
 }
 
 #profilePage .dz-profile-seller-hub .nevo-ref-chevron,
