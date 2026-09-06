@@ -172,6 +172,20 @@ body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-text {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Native catalog/favorites had a more-specific legacy soft CTA rule.
+   Keep UI-16 primary action treatment authoritative so empty states speak one language. */
+body.nevo-native-app .nv-catalog-empty button {
+  min-height: 48px;
+  margin-top: 5px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-btn {
   min-height: 48px;
 }

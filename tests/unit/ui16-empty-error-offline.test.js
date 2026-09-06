@@ -117,6 +117,21 @@ test('favorites empty state removes its redundant second heart', () => {
   assert.match(source, /\.native-favorites-page\s+\.nv-catalog-empty-icon\s*\{[\s\S]*?display:\s*none/);
 });
 
+test('native catalog empty CTA uses the same primary treatment as the cart CTA', () => {
+  const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
+  const source = fs.readFileSync(cssPath, 'utf8');
+  const ctaRule = source.match(/body\.nevo-native-app \.nv-catalog-empty button\s*\{([\s\S]*?)\}/);
+  assert.ok(ctaRule, 'native catalog CTA override is present');
+  assert.match(ctaRule[1], /min-height:\s*48px/);
+  assert.match(ctaRule[1], /margin-top:\s*5px/);
+  assert.match(ctaRule[1], /padding:\s*0\s+17px/);
+  assert.match(ctaRule[1], /border-radius:\s*13px/);
+  assert.match(ctaRule[1], /color:\s*#fff/);
+  assert.match(ctaRule[1], /background:\s*var\(--accent\)/);
+  assert.match(ctaRule[1], /font-size:\s*12px/);
+  assert.match(ctaRule[1], /font-weight:\s*800/);
+});
+
 test('cart, orders, search and notifications share the same clean icon language', () => {
   const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
   const source = fs.readFileSync(cssPath, 'utf8');
