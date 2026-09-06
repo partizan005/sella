@@ -51,6 +51,28 @@ test('offline catalog failure recovers through the same existing retry owner on 
   assert.equal(retries, 1);
 });
 
+test('legacy text-only category empty is normalized, while existing canonical states are left alone', () => {
+  assert.equal(ui16.shouldNormalizeCategoryEmpty({
+    text: 'Товары не найдены',
+    childCount: 1,
+    hasCanonical: false,
+    hasCards: false,
+  }), true);
+  assert.equal(ui16.shouldNormalizeCategoryEmpty({
+    text: 'Ничего не найдено',
+    childCount: 1,
+    hasCanonical: true,
+    hasCards: false,
+  }), false);
+
+  const html = ui16.renderCategoryEmptyHtml();
+  assert.match(html, /data-dz-state="empty"/);
+  assert.match(html, /package-search/);
+  assert.match(html, /Товаров пока нет/);
+  assert.match(html, /Перейти в каталог/);
+  assert.equal((html.match(/<button/g) || []).length, 1);
+});
+
 test('normal domain empty states stay owned by their existing renderers', () => {
   const source = fs.readFileSync(modulePath, 'utf8');
   assert.doesNotMatch(source, /renderFavoritesPage\s*=|renderCartPage\s*=|renderOrders\s*=/);
@@ -59,6 +81,14 @@ test('normal domain empty states stay owned by their existing renderers', () => 
 test('UI-16 does not modify the accepted launch owner', () => {
   const source = fs.readFileSync(modulePath, 'utf8');
   assert.doesNotMatch(source, /NEVO_MARKETPLACE_BOOT|dz-launch|nevo-runtime-booting|HapticFeedback|hapticImpact/);
+});
+
+test('UI-16 compact stylesheet overrides legacy tall empty-state owners', () => {
+  const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
+  const source = fs.readFileSync(cssPath, 'utf8');
+  assert.match(source, /body\.nevo-native-app \.nv-catalog-empty[\s\S]*?min-height:\s*220px/);
+  assert.match(source, /body\.nevo-native-app \.cart-empty\.nv-empty-state[\s\S]*?min-height:\s*240px/);
+  assert.match(source, /native-products-grid\s*>\s*\.dz-state-surface[\s\S]*?grid-column:\s*1\s*\/\s*-1/);
 });
 
 test('frontend composition loads UI-16 only for marketplace surfaces', () => {
