@@ -8,7 +8,12 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
-    const DZ_LAUNCH_PULSE_DELAY_MS = 105;
+    const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
+        { delay: 0, style: 'soft' },
+        { delay: 90, style: 'soft' },
+        { delay: 220, style: 'light' },
+        { delay: 390, style: 'light' }
+    ]);
     let splashClosed = false;
     let launchPulsePlayed = false;
     let bootPromise = null;
@@ -49,11 +54,16 @@
         launchPulsePlayed = true;
         if (typeof window.hapticImpact !== 'function')
             return false;
-        window.hapticImpact('soft');
-        window.setTimeout(() => {
-            if (document.visibilityState !== 'hidden' && typeof window.hapticImpact === 'function')
-                window.hapticImpact('light');
-        }, DZ_LAUNCH_PULSE_DELAY_MS);
+        DZ_LAUNCH_PULSE_STEPS.forEach(step => {
+            const emit = () => {
+                if (document.visibilityState !== 'hidden' && typeof window.hapticImpact === 'function')
+                    window.hapticImpact(step.style);
+            };
+            if (step.delay === 0)
+                emit();
+            else
+                window.setTimeout(emit, step.delay);
+        });
         return true;
     }
 
