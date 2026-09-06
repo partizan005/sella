@@ -22,9 +22,17 @@ test('seller entry, tariffs and documents are moved into one neutral seller hub 
 });
 
 test('seller hub rows share calm ordinary profile typography and no full-row blue fill', () => {
-  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub \.nevo-ref-seller-entry > button[\s\S]*?background:\s*transparent\s*!important/);
-  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub strong[\s\S]*?font-weight:\s*500/);
+  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub \.nevo-ref-seller-entry > button[\s\S]*?background:/);
   assert.match(hubCss, /#profilePage \.dz-profile-seller-hub small[\s\S]*?font-weight:\s*400/);
+  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub > \[data-dz-compliance-link\][\s\S]*?background:\s*transparent\s*!important/);
+});
+
+test('seller center entry is visually prioritized without turning secondary actions into promos', () => {
+  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub \.nevo-ref-seller-entry > button\s*\{[\s\S]*?min-height:\s*82px/);
+  assert.match(hubCss, /background:\s*linear-gradient\(/);
+  assert.match(hubCss, /\.nevo-ref-seller-entry-copy strong::before[\s\S]*?content:\s*'ПРОДАВЕЦ'/);
+  assert.match(hubCss, /\.nevo-ref-seller-entry-copy strong\s*\{[\s\S]*?font-weight:\s*600/);
+  assert.match(hubCss, /\.nevo-ref-seller-entry > button \.nevo-ref-chevron[\s\S]*?border-radius:\s*50%/);
 });
 
 test('support and settings keep their own separate profile card with breathing room', () => {
