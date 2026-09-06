@@ -10,9 +10,11 @@
     const startedAt = Date.now();
     const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
         { delay: 0, style: 'soft' },
-        { delay: 90, style: 'soft' },
-        { delay: 220, style: 'light' },
-        { delay: 390, style: 'light' }
+        { delay: 110, style: 'light' },
+        { delay: 340, style: 'soft' },
+        { delay: 470, style: 'light' },
+        { delay: 720, style: 'soft' },
+        { delay: 880, style: 'light' }
     ]);
     let splashClosed = false;
     let launchPulsePlayed = false;
