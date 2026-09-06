@@ -1,21 +1,37 @@
-/* DZ UI-16B.1 — calm seller hub + profile order icon polish. */
+/* DZ UI-16B.2 — priority seller center + profile order icon polish. */
 
 #profilePage .dz-profile-seller-hub {
     box-sizing: border-box;
     width: 100%;
     margin-top: 10px;
     overflow: hidden;
-    border: .5px solid var(--nevo-ref-line);
+    border: .5px solid rgba(10, 132, 255, .34);
     border-radius: var(--nevo-ref-radius);
     background: var(--nevo-ref-card);
-    box-shadow: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .06), inset 0 1px 0 rgba(255, 255, 255, .03);
 }
 
 #profilePage .dz-profile-seller-hub .nevo-ref-seller-entry {
     margin: 0 !important;
 }
 
-#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry > button,
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry > button {
+    display: grid;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 82px;
+    grid-template-columns: 46px minmax(0, 1fr) 32px;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 12px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: linear-gradient(135deg, rgba(10, 132, 255, .18) 0%, rgba(10, 132, 255, .075) 58%, rgba(10, 132, 255, .025) 100%) !important;
+    color: var(--nevo-ref-text);
+    text-align: left;
+    box-shadow: inset 0 -1px 0 rgba(10, 132, 255, .14) !important;
+}
+
 #profilePage .dz-profile-seller-hub > [data-dz-compliance-link] {
     display: grid;
     box-sizing: border-box;
@@ -50,6 +66,28 @@
     white-space: nowrap;
 }
 
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy strong {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry-copy strong::before {
+    content: 'ПРОДАВЕЦ';
+    display: block;
+    width: max-content;
+    margin-bottom: 3px;
+    padding: 2px 7px;
+    border: 1px solid rgba(10, 132, 255, .24);
+    border-radius: 999px;
+    background: rgba(10, 132, 255, .10);
+    color: var(--nevo-ref-blue);
+    font-size: 9px;
+    line-height: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
 #profilePage .dz-profile-seller-hub small {
     display: block;
     min-width: 0;
@@ -69,7 +107,22 @@
     flex-direction: column;
 }
 
-#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue,
+#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 13px;
+    background: rgba(10, 132, 255, .16);
+    color: var(--nevo-ref-blue);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue svg {
+    width: 24px;
+    height: 24px;
+}
+
 #profilePage .dz-profile-seller-hub .nevo-ref-line-icon.is-blue {
     display: grid;
     width: 34px;
@@ -78,12 +131,21 @@
     border-radius: 9px;
     background: rgba(10, 132, 255, .10);
     color: var(--nevo-ref-blue);
-}
-
-#profilePage .dz-profile-seller-hub .nevo-ref-line-icon.is-blue {
     font-size: 17px;
     line-height: 1;
     font-weight: 500;
+}
+
+#profilePage .dz-profile-seller-hub .nevo-ref-seller-entry > button .nevo-ref-chevron {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(10, 132, 255, .14);
+    color: var(--nevo-ref-blue);
+    font-size: 23px;
+    line-height: 1;
 }
 
 #profilePage .nevo-ref-bottom-links {
