@@ -46,6 +46,15 @@ body.nevo-native-app .search-result-empty {
   padding: 24px 18px;
 }
 
+/* Category search is a grid-owned control. The global home-search icon rule is absolute,
+   so reset it here to keep the magnifier inside the category search row. */
+body.nevo-native-app .native-catalog-search .ts-icon {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+}
+
 .dz-state-icon,
 .nv-catalog-empty-icon,
 .search-result-empty-icon {
