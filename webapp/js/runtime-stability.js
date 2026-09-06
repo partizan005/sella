@@ -9,6 +9,8 @@
     const root = document.documentElement;
     const startedAt = Date.now();
     const DZ_LAUNCH_RAMP_DURATION_MS = 1220;
+    const DZ_MARKETPLACE_BOOT_WAIT_MS = 7000;
+    const DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS = 8500;
     const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
         { delay: 0, style: 'soft' },
         { delay: 300, style: 'soft' },
@@ -20,6 +22,7 @@
     ]);
     let splashClosed = false;
     let launchPulsePlayed = false;
+    let marketplaceLaunchWaitConsumed = false;
     let bootPromise = null;
     let hardBootTimer = null;
 
@@ -52,6 +55,16 @@
         return pathname === '/' || pathname.endsWith('/index.html');
     }
 
+    function ensureLaunchLoadingStyle() {
+        if (!isMarketplaceSurface() || document.querySelector('link[data-dz-launch-loading]'))
+            return;
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = './css/dz-launch-loading.css?v=UI15.0';
+        style.dataset.dzLaunchLoading = 'UI15.0';
+        document.head.appendChild(style);
+    }
+
     function playLaunchPulse() {
         if (launchPulsePlayed || !isMarketplaceSurface() || document.visibilityState === 'hidden')
             return false;
@@ -73,6 +86,7 @@
 
     root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
+    ensureLaunchLoadingStyle();
 
     function waitForDom() {
         if (document.readyState !== 'loading')
@@ -106,9 +120,22 @@
     }
     function setStatus(text) {
         const status = document.getElementById('nevoBootStatus');
-        if (status && text)
-            status.textContent = String(text);
+        if (!status || !text)
+            return;
+        const value = String(text);
+        status.textContent = value === 'ЗАГРУЖАЕМ КАТАЛОГ' || value === 'ЗАГРУЖАЕМ ДАННЫЕ'
+            ? 'ЗАГРУЖАЕМ ТОВАРЫ'
+            : value;
     }
+    function revealApplication(splash) {
+        root.classList.remove('nevo-runtime-booting');
+        root.classList.add('nevo-runtime-ready');
+        if (!splash)
+            return;
+        splash.classList.add('nevo-splash-hide');
+        window.setTimeout(() => splash.remove(), 420);
+    }
+
     function closeSplash(options = {}) {
         if (splashClosed)
             return;
@@ -119,15 +146,18 @@
         splashClosed = true;
         const minVisibleMs = Number(options.minVisibleMs || 650);
         const delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
+        const launchSignature = Boolean(options.launchSignature && isMarketplaceSurface());
         window.setTimeout(() => {
             const splash = document.getElementById('nevoBootSplash');
-            root.classList.remove('nevo-runtime-booting');
-            root.classList.add('nevo-runtime-ready');
-            playLaunchPulse();
-            if (!splash)
+            if (!launchSignature) {
+                revealApplication(splash);
                 return;
-            splash.classList.add('nevo-splash-hide');
-            window.setTimeout(() => splash.remove(), 360);
+            }
+            setStatus('ГОТОВО');
+            if (splash)
+                splash.classList.add('dz-launch-finalizing');
+            playLaunchPulse();
+            window.setTimeout(() => revealApplication(splash), DZ_LAUNCH_RAMP_DURATION_MS);
         }, delay);
     }
     function applySuperadminTheme() {
@@ -156,6 +186,7 @@
             var _a, _b, _c;
             await waitForDom();
             ensureSplash();
+            ensureLaunchLoadingStyle();
             applyDzBootstrapBrand();
             applySuperadminTheme();
             const telegram = window.NEVO_TELEGRAM;
@@ -171,14 +202,36 @@
                 timeoutMs: Number(options.sessionTimeoutMs || 5000),
                 intervalMs: 60
             })) || Promise.resolve(''));
-            setStatus(initData ? 'ЗАГРУЖАЕМ ДАННЫЕ' : 'ОТКРЫВАЕМ ПРИЛОЖЕНИЕ');
+            if (isMarketplaceSurface())
+                setStatus('ЗАГРУЖАЕМ ТОВАРЫ');
+            else
+                setStatus(initData ? 'ЗАГРУЖАЕМ ДАННЫЕ' : 'ОТКРЫВАЕМ ПРИЛОЖЕНИЕ');
             return { initData, hasSession: Boolean(initData) };
         })();
         return bootPromise;
     }
     async function finishAfter(task, options = {}) {
-        const maxTaskWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
-        const hardBootTimeoutMs = Math.max(maxTaskWaitMs + 1000, Number(options.hardBootTimeoutMs || 12000));
+        const marketplaceBoot = !marketplaceLaunchWaitConsumed
+            && isMarketplaceSurface()
+            && window.NEVO_MARKETPLACE_BOOT
+            && typeof window.NEVO_MARKETPLACE_BOOT.then === 'function'
+            ? window.NEVO_MARKETPLACE_BOOT
+            : null;
+        const waitingForInitialMarketplace = Boolean(marketplaceBoot);
+        if (waitingForInitialMarketplace)
+            marketplaceLaunchWaitConsumed = true;
+
+        const effectiveTask = marketplaceBoot || task;
+        const requestedWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
+        const maxTaskWaitMs = waitingForInitialMarketplace
+            ? Math.max(DZ_MARKETPLACE_BOOT_WAIT_MS, requestedWaitMs)
+            : requestedWaitMs;
+        const requestedHardTimeoutMs = Math.max(maxTaskWaitMs + 1000, Number(options.hardBootTimeoutMs || 12000));
+        const hardBootTimeoutMs = waitingForInitialMarketplace
+            ? Math.max(DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS, requestedHardTimeoutMs)
+            : requestedHardTimeoutMs;
+        let taskState = effectiveTask ? 'pending' : 'ready';
+
         if (hardBootTimer === null) {
             hardBootTimer = window.setTimeout(() => {
                 console.error('[runtime] hard boot timeout; revealing application');
@@ -187,15 +240,19 @@
         }
         try {
             await begin(options);
-            if (task) {
-                await Promise.race([
-                    Promise.resolve(task),
-                    sleep(maxTaskWaitMs)
+            if (effectiveTask) {
+                taskState = await Promise.race([
+                    Promise.resolve(effectiveTask).then(() => 'ready', () => 'failed'),
+                    sleep(maxTaskWaitMs).then(() => 'timeout')
                 ]);
             }
         }
         finally {
-            closeSplash(options);
+            const catalogReady = waitingForInitialMarketplace
+                && taskState === 'ready'
+                && Array.isArray(window._catalog)
+                && !document.querySelector('.home-load-retry');
+            closeSplash(Object.assign({}, options, { launchSignature: catalogReady }));
         }
     }
     document.addEventListener('visibilitychange', () => {
