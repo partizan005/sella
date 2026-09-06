@@ -8,18 +8,37 @@
     'use strict';
     const root = document.documentElement;
     const startedAt = Date.now();
-    const DZ_LAUNCH_RAMP_DURATION_MS = 1700;
+    const DZ_LAUNCH_RAMP_DURATION_MS = 1800;
     const DZ_LAUNCH_FINALIZE_MS = 1220;
     const DZ_MARKETPLACE_BOOT_WAIT_MS = 7000;
     const DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS = 8500;
     const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
         { delay: 0, style: 'soft' },
-        { delay: 420, style: 'soft' },
-        { delay: 760, style: 'light' },
-        { delay: 1040, style: 'light' },
-        { delay: 1270, style: 'medium' },
-        { delay: 1460, style: 'medium' },
-        { delay: 1620, style: 'heavy' }
+        { delay: 95, style: 'soft' },
+        { delay: 185, style: 'soft' },
+        { delay: 270, style: 'soft' },
+        { delay: 350, style: 'soft' },
+        { delay: 425, style: 'soft' },
+        { delay: 495, style: 'soft' },
+        { delay: 565, style: 'soft' },
+        { delay: 635, style: 'soft' },
+        { delay: 705, style: 'soft' },
+        { delay: 775, style: 'light' },
+        { delay: 845, style: 'light' },
+        { delay: 915, style: 'light' },
+        { delay: 985, style: 'light' },
+        { delay: 1055, style: 'light' },
+        { delay: 1125, style: 'light' },
+        { delay: 1195, style: 'light' },
+        { delay: 1265, style: 'light' },
+        { delay: 1335, style: 'medium' },
+        { delay: 1405, style: 'medium' },
+        { delay: 1475, style: 'medium' },
+        { delay: 1545, style: 'medium' },
+        { delay: 1615, style: 'medium' },
+        { delay: 1675, style: 'heavy' },
+        { delay: 1735, style: 'heavy' },
+        { delay: 1780, style: 'heavy' }
     ]);
     let splashClosed = false;
     let launchPulsePlayed = false;
@@ -74,7 +93,9 @@
         launchPulsePlayed = true;
         DZ_LAUNCH_PULSE_STEPS.forEach(step => {
             const emit = () => {
-                if (document.visibilityState !== 'hidden' && typeof window.hapticImpact === 'function')
+                if (document.visibilityState !== 'hidden'
+                    && root.classList.contains('nevo-runtime-booting')
+                    && typeof window.hapticImpact === 'function')
                     window.hapticImpact(step.style);
             };
             if (step.delay === 0)
