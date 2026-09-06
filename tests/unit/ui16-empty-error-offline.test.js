@@ -14,7 +14,7 @@ test('renders a canonical recoverable error with one primary retry action', () =
     actionLabel: 'Повторить',
   });
   assert.match(html, /dz-state-surface/);
-  assert.match(html, /data-dz-state="error"/);
+  assert.match(html, /data-dz-state=\"error\"/);
   assert.match(html, />Повторить</);
   assert.equal((html.match(/<button/g) || []).length, 1);
 });
@@ -66,7 +66,7 @@ test('legacy text-only category empty is normalized, while existing canonical st
   }), false);
 
   const html = ui16.renderCategoryEmptyHtml();
-  assert.match(html, /data-dz-state="empty"/);
+  assert.match(html, /data-dz-state=\"empty\"/);
   assert.match(html, /package-search/);
   assert.match(html, /Товаров пока нет/);
   assert.match(html, /Перейти в каталог/);
@@ -91,13 +91,30 @@ test('UI-16 compact stylesheet overrides legacy tall empty-state owners', () => 
   assert.match(source, /native-products-grid\s*>\s*\.dz-state-surface[\s\S]*?grid-column:\s*1\s*\/\s*-1/);
 });
 
-test('category search icon stays in the category search grid instead of using the global absolute search icon position', () => {
+test('UI-16 state icons are clean glyphs without tile backgrounds or borders', () => {
   const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
   const source = fs.readFileSync(cssPath, 'utf8');
-  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?position:\s*static/);
-  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?transform:\s*none/);
-  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?left:\s*auto/);
-  assert.match(source, /native-catalog-search \.ts-icon[\s\S]*?top:\s*auto/);
+  const iconRule = source.match(/\.dz-state-icon,[\s\S]*?body\.nevo-native-app \.order-history-error__icon\s*\{([\s\S]*?)\}/);
+  assert.ok(iconRule, 'canonical state icon rule is present');
+  assert.match(iconRule[1], /background:\s*transparent/);
+  assert.match(iconRule[1], /border:\s*0/);
+  assert.match(iconRule[1], /border-radius:\s*0/);
+  assert.match(source, /\.dz-state-icon svg,[\s\S]*?width:\s*34px;\s*height:\s*34px/);
+});
+
+test('favorites empty state removes its redundant second heart', () => {
+  const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
+  const source = fs.readFileSync(cssPath, 'utf8');
+  assert.match(source, /\.native-favorites-page\s+\.nv-catalog-empty-icon\s*\{[\s\S]*?display:\s*none/);
+});
+
+test('cart, orders, search and notifications share the same clean icon language', () => {
+  const cssPath = path.join(__dirname, '../../webapp/css/dz-empty-error-offline.css');
+  const source = fs.readFileSync(cssPath, 'utf8');
+  assert.match(source, /\.cart-empty\.nv-empty-state\s+\.cart-empty-icon/);
+  assert.match(source, /\.nv-orders-empty-icon/);
+  assert.match(source, /\.search-result-empty-icon/);
+  assert.match(source, /\.notification-empty\s*>\s*(?:svg|\[data-lucide\])/);
 });
 
 test('frontend composition loads UI-16 only for marketplace surfaces', () => {
