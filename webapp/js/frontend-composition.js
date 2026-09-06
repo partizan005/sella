@@ -26,6 +26,7 @@
     const DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD = 'UI8.0';
     const DZ_FAVORITE_FEEDBACK_BUILD = 'UI13.0';
     const DZ_EMPTY_ERROR_OFFLINE_BUILD = 'UI16.0';
+    const DZ_PRODUCT_DISCOVERY_DENSITY_BUILD = 'UI16A.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -318,6 +319,16 @@
         );
     }
 
+    function loadDzProductDiscoveryDensity() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-product-discovery-density]',
+            './css/dz-product-discovery-density.css?v=' + encodeURIComponent(DZ_PRODUCT_DISCOVERY_DENSITY_BUILD),
+            'dzProductDiscoveryDensity',
+            DZ_PRODUCT_DISCOVERY_DENSITY_BUILD
+        );
+    }
+
     function loadDzBuyerProduct() {
         if (!isMarketplace) return;
         addStyle(
@@ -372,6 +383,7 @@
     loadDzBuyerNotificationPreference();
     loadDzFavoriteFeedback();
     loadDzEmptyErrorOffline();
+    loadDzProductDiscoveryDensity();
     loadDzBuyerProduct();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
