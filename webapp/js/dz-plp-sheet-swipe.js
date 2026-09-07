@@ -7,7 +7,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'UI16D.0';
+    const BUILD = 'UI16D.1';
     const START_THRESHOLD = 8;
     const FAST_MIN_DISTANCE = 56;
     const FAST_VELOCITY = 0.6;
@@ -15,6 +15,81 @@
     const DISTANCE_RATIO = 0.24;
     const RETURN_MS = 180;
     const CLOSE_MS = 180;
+
+    const SHEET_CONFIGS = Object.freeze([
+        Object.freeze({
+            key: 'plpFilter',
+            overlaySelector: '#dzPlpFilterOverlay',
+            sheetSelector: '.dz-plp-sheet',
+            handleSelector: '.dz-plp-sheet-handle, .dz-plp-sheet-header',
+            scrollSelector: '.dz-plp-sheet-body',
+            closeName: 'closePlpFilterSheet'
+        }),
+        Object.freeze({
+            key: 'plpSort',
+            overlaySelector: '#dzPlpSortOverlay',
+            sheetSelector: '.dz-plp-sheet',
+            handleSelector: '.dz-plp-sheet-handle, .dz-plp-sheet-header',
+            scrollSelector: '.dz-plp-sheet-body',
+            closeName: 'closePlpSortSheet'
+        }),
+        Object.freeze({
+            key: 'notifications',
+            overlaySelector: '#notificationOverlay',
+            sheetSelector: '.notification-panel',
+            handleSelector: '.notification-handle, .notification-header',
+            scrollSelector: '.notification-list',
+            closeName: 'closeNotifications'
+        }),
+        Object.freeze({
+            key: 'appearance',
+            overlaySelector: '#themeAppearanceOverlay',
+            sheetSelector: '.theme-appearance-sheet',
+            handleSelector: '.theme-appearance-handle, .theme-appearance-header',
+            scrollSelector: '.theme-appearance-options',
+            closeName: 'closeThemeAppearanceSheet'
+        }),
+        Object.freeze({
+            key: 'categories',
+            overlaySelector: '#allCategoriesOverlay',
+            sheetSelector: '.all-categories-sheet',
+            handleSelector: '.all-categories-handle, .all-categories-header',
+            scrollSelector: '.all-categories-list',
+            closeName: 'closeAllCategoriesSheet'
+        }),
+        Object.freeze({
+            key: 'actionMenu',
+            overlaySelector: '#nevoActionMenuOverlay',
+            sheetSelector: '.nevo-action-menu-sheet',
+            handleSelector: '.nevo-action-menu-handle, .nevo-action-menu-header',
+            scrollSelector: '.nevo-action-menu-group',
+            closeName: 'closeNevoActionMenu'
+        }),
+        Object.freeze({
+            key: 'orderFilter',
+            overlaySelector: '#orderFilterOverlay',
+            sheetSelector: '.nevo-ref-order-filter-sheet',
+            handleSelector: '.nevo-ref-sheet-handle, header',
+            scrollSelector: '.nevo-ref-filter-options',
+            closeName: 'closeOrderFilterSheet'
+        }),
+        Object.freeze({
+            key: 'share',
+            overlaySelector: '#shareSheet',
+            sheetSelector: '.share-sheet',
+            handleSelector: '.share-sheet-handle',
+            scrollSelector: '.share-sheet',
+            closeName: 'closeShareSheet'
+        }),
+        Object.freeze({
+            key: 'sizeGuide',
+            overlaySelector: '#sizeGuideModal',
+            sheetSelector: '.size-guide-sheet',
+            handleSelector: '.share-sheet-handle, .size-guide-head',
+            scrollSelector: '.nv-size-guide-scroll',
+            closeName: 'closeSizeGuide'
+        })
+    ]);
 
     function finiteNumber(value, fallback) {
         const number = Number(value);
@@ -69,41 +144,55 @@
         return Date.now();
     }
 
-    function findOverlay(sheet) {
-        if (!sheet || typeof sheet.closest !== 'function')
-            return null;
-        return sheet.closest('#dzPlpFilterOverlay, #dzPlpSortOverlay');
-    }
-
-    function closeCanonicalSheet(overlay) {
-        if (typeof window === 'undefined' || !overlay)
+    function closeCanonicalSheet(config) {
+        if (typeof window === 'undefined' || !config)
             return false;
-        if (overlay.id === 'dzPlpFilterOverlay' && typeof window.closePlpFilterSheet === 'function') {
-            window.closePlpFilterSheet();
-            return true;
-        }
-        if (overlay.id === 'dzPlpSortOverlay' && typeof window.closePlpSortSheet === 'function') {
-            window.closePlpSortSheet();
-            return true;
-        }
-        return false;
+        const close = window[config.closeName];
+        if (typeof close !== 'function')
+            return false;
+        close();
+        return true;
     }
 
     function resetVisualState(sheet) {
         if (!sheet)
             return;
-        sheet.classList.remove('is-dragging', 'is-swipe-returning', 'is-swipe-closing');
+        sheet.classList.remove(
+            'is-dz-sheet-dragging',
+            'is-dz-sheet-swipe-returning',
+            'is-dz-sheet-swipe-closing'
+        );
         sheet.style.removeProperty('transform');
         sheet.style.removeProperty('--dz-sheet-drag-distance');
     }
 
-    function bindSheet(sheet) {
-        if (!sheet || sheet.dataset.dzSwipeBound === BUILD)
+    function findScrollOwner(sheet, config) {
+        if (!sheet || !config || !config.scrollSelector)
+            return null;
+        if (typeof sheet.matches === 'function' && sheet.matches(config.scrollSelector))
             return sheet;
-        const overlay = findOverlay(sheet);
-        if (!overlay)
+        if (typeof sheet.querySelector !== 'function')
+            return null;
+        return sheet.querySelector(config.scrollSelector);
+    }
+
+    function bindSheet(sheet, overlay, config) {
+        if (!sheet || !overlay || !config)
             return sheet;
-        sheet.dataset.dzSwipeBound = BUILD;
+        const boundKey = `${BUILD}:${config.key}`;
+        if (sheet.dataset.dzSwipeBound === boundKey)
+            return sheet;
+
+        sheet.dataset.dzSwipeBound = boundKey;
+        sheet.dataset.dzSwipeKey = config.key;
+
+        const handles = sheet.querySelectorAll(config.handleSelector || '');
+        handles.forEach(function (handle) {
+            handle.dataset.dzSheetSwipeHandle = BUILD;
+        });
+        const initialScrollOwner = findScrollOwner(sheet, config);
+        if (initialScrollOwner)
+            initialScrollOwner.dataset.dzSheetSwipeScroll = BUILD;
 
         let gesture = null;
         let cleanupTimer = null;
@@ -117,8 +206,8 @@
 
         function finishReturn() {
             clearCleanupTimer();
-            sheet.classList.remove('is-dragging');
-            sheet.classList.add('is-swipe-returning');
+            sheet.classList.remove('is-dz-sheet-dragging');
+            sheet.classList.add('is-dz-sheet-swipe-returning');
             sheet.style.transform = 'translate3d(0, 0, 0)';
             cleanupTimer = window.setTimeout(function () {
                 resetVisualState(sheet);
@@ -128,30 +217,31 @@
 
         function finishClose(distance) {
             clearCleanupTimer();
-            sheet.classList.remove('is-dragging', 'is-swipe-returning');
-            sheet.classList.add('is-swipe-closing');
+            sheet.classList.remove('is-dz-sheet-dragging', 'is-dz-sheet-swipe-returning');
+            sheet.classList.add('is-dz-sheet-swipe-closing');
             const finalDistance = Math.max(
                 Math.max(0, finiteNumber(distance, 0)),
                 Math.max(1, finiteNumber(sheet.offsetHeight, 1)) + 24
             );
             sheet.style.transform = `translate3d(0, ${finalDistance}px, 0)`;
             cleanupTimer = window.setTimeout(function () {
-                closeCanonicalSheet(overlay);
+                closeCanonicalSheet(config);
                 resetVisualState(sheet);
                 cleanupTimer = null;
             }, CLOSE_MS);
         }
 
         function onTouchStart(event) {
-            if (!event.touches || event.touches.length !== 1 || sheet.classList.contains('is-swipe-closing'))
+            if (!event.touches || event.touches.length !== 1 ||
+                sheet.classList.contains('is-dz-sheet-swipe-closing'))
                 return;
             const touch = event.touches[0];
-            const body = sheet.querySelector('.dz-plp-sheet-body');
             const target = event.target;
-            const fromGrabber = Boolean(
-                target && typeof target.closest === 'function' &&
-                target.closest('.dz-plp-sheet-handle, .dz-plp-sheet-header')
-            );
+            const closestHandle = target && typeof target.closest === 'function'
+                ? target.closest(config.handleSelector)
+                : null;
+            const fromGrabber = Boolean(closestHandle && sheet.contains(closestHandle));
+            const body = findScrollOwner(sheet, config);
             gesture = {
                 startY: finiteNumber(touch.clientY, 0),
                 lastY: finiteNumber(touch.clientY, 0),
@@ -196,8 +286,8 @@
                     return;
                 }
                 gesture.dragging = true;
-                sheet.classList.remove('is-swipe-returning');
-                sheet.classList.add('is-dragging');
+                sheet.classList.remove('is-dz-sheet-swipe-returning');
+                sheet.classList.add('is-dz-sheet-dragging');
             }
 
             const distance = Math.max(0, deltaY);
@@ -216,9 +306,8 @@
                 return;
 
             let endY = activeGesture.lastY;
-            if (event && event.changedTouches && event.changedTouches.length) {
+            if (event && event.changedTouches && event.changedTouches.length)
                 endY = finiteNumber(event.changedTouches[0].clientY, endY);
-            }
             const distance = Math.max(0, endY - activeGesture.startY);
             const elapsedMs = Math.max(1, now() - activeGesture.startAt);
             const dismiss = !cancelled && shouldDismiss({
@@ -242,16 +331,32 @@
     function mount(rootNode) {
         if (typeof document === 'undefined')
             return 0;
-        const root = rootNode || document;
-        const sheets = [];
-        if (root.matches && root.matches('.dz-plp-sheet'))
-            sheets.push(root);
-        if (root.querySelectorAll)
-            root.querySelectorAll('#dzPlpFilterOverlay .dz-plp-sheet, #dzPlpSortOverlay .dz-plp-sheet').forEach(function (sheet) {
-                if (!sheets.includes(sheet)) sheets.push(sheet);
+        const root = rootNode && typeof rootNode.querySelectorAll === 'function'
+            ? rootNode
+            : document;
+        let mounted = 0;
+
+        SHEET_CONFIGS.forEach(function (config) {
+            const overlays = [];
+            if (root.matches && root.matches(config.overlaySelector))
+                overlays.push(root);
+            root.querySelectorAll(config.overlaySelector).forEach(function (overlay) {
+                if (!overlays.includes(overlay))
+                    overlays.push(overlay);
             });
-        sheets.forEach(bindSheet);
-        return sheets.length;
+
+            overlays.forEach(function (overlay) {
+                const sheet = overlay.matches && overlay.matches(config.sheetSelector)
+                    ? overlay
+                    : overlay.querySelector(config.sheetSelector);
+                if (!sheet)
+                    return;
+                bindSheet(sheet, overlay, config);
+                mounted += 1;
+            });
+        });
+
+        return mounted;
     }
 
     function startBrowserRuntime() {
@@ -262,12 +367,13 @@
                 return;
             mount(document);
             const observer = new MutationObserver(function (records) {
-                records.forEach(function (record) {
-                    record.addedNodes.forEach(function (node) {
-                        if (node && node.nodeType === 1)
-                            mount(node);
+                const hasAddedElement = records.some(function (record) {
+                    return Array.from(record.addedNodes || []).some(function (node) {
+                        return node && node.nodeType === 1;
                     });
                 });
+                if (hasAddedElement)
+                    mount(document);
             });
             observer.observe(document.body, { childList: true, subtree: true });
             document.documentElement.dataset.dzPlpSheetSwipe = BUILD;
@@ -282,10 +388,12 @@
 
     return {
         BUILD: BUILD,
+        SHEET_CONFIGS: SHEET_CONFIGS,
         shouldStartDrag: shouldStartDrag,
         shouldDismiss: shouldDismiss,
         isInteractiveTarget: isInteractiveTarget,
         isKeyboardActive: isKeyboardActive,
+        findScrollOwner: findScrollOwner,
         bindSheet: bindSheet,
         mount: mount
     };
