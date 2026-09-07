@@ -110,12 +110,16 @@ jobs:
           node --check webapp/js/stage16-5-2-editor-canonical.js
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
+          node --check webapp/js/dz-plp-filter-architecture.js
           node --check scripts/release_security_gate_frontend_check.js
           node --check scripts/stage16_2i_seller_ux_regression_check.js
           node --check scripts/stage16_5_inventory_size_fit_regression_check.js
 
       - name: UI16B profile clean-icon contract
         run: node --test tests/unit/ui16b-profile-seller-hub.test.js
+
+      - name: UI16C PLP filter architecture contract
+        run: node --test tests/unit/ui16c-plp-filter-architecture-v2.test.js
 
       - name: Seller admin inline JavaScript syntax
         run: |
