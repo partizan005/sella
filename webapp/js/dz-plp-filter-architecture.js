@@ -34,6 +34,23 @@
             searchFields: Object.freeze(['name', 'brand', 'article', 'description'])
         })
     });
+
+    const CATEGORY_PRESENTATION = Object.freeze({
+        clothes: Object.freeze({ subcategoryTitle: 'Категория', allLabel: 'Все' }),
+        shoes: Object.freeze({ subcategoryTitle: 'Категория', allLabel: 'Все' }),
+        beauty: Object.freeze({ subcategoryTitle: 'Категория', allLabel: 'Все' }),
+        accessories: Object.freeze({ subcategoryTitle: 'Категория', allLabel: 'Все' }),
+        perfume: Object.freeze({ subcategoryTitle: 'Для кого', allLabel: 'Все' })
+    });
+
+    const FILTER_SHEET_SUBTITLES = Object.freeze({
+        clothes: 'Фильтры для одежды',
+        shoes: 'Фильтры для обуви',
+        beauty: 'Фильтры для косметики',
+        accessories: 'Фильтры для аксессуаров',
+        perfume: 'Фильтры для парфюма'
+    });
+
     const SORT_VALUES = new Set(['newest', 'price_asc', 'price_desc', 'discount']);
 
     function getCategorySchema(category) {
@@ -43,6 +60,15 @@
             fields: Object.freeze(['subcategory', 'onlyDiscount', 'inStock', 'pickupCity']),
             searchFields: Object.freeze(['name', 'brand', 'article', 'description'])
         });
+    }
+
+    function getCategoryPresentation(category) {
+        const key = String(category || '').trim();
+        const presentation = CATEGORY_PRESENTATION[key] || CATEGORY_PRESENTATION.clothes;
+        return {
+            subcategoryTitle: presentation.subcategoryTitle,
+            allLabel: presentation.allLabel
+        };
     }
 
     function createDefaultFilters(category) {
@@ -308,15 +334,107 @@
         };
     }
 
+    function inferFilterSheetCategory() {
+        if (typeof document === 'undefined')
+            return '';
+        const subtitle = String((document.getElementById('dzPlpFilterSubtitle') || {}).textContent || '').toLocaleLowerCase('ru-RU');
+        if (subtitle.includes('парфюм')) return 'perfume';
+        if (subtitle.includes('аксессуар')) return 'accessories';
+        if (subtitle.includes('космет')) return 'beauty';
+        if (subtitle.includes('обув')) return 'shoes';
+        if (subtitle.includes('одежд')) return 'clothes';
+
+        const pages = [
+            ['clothes', 'clothesPage'],
+            ['shoes', 'shoesPage'],
+            ['beauty', 'beautyPage'],
+            ['accessories', 'accessoriesPage'],
+            ['perfume', 'perfumePage']
+        ];
+        const active = pages.find(function (pair) {
+            const page = document.getElementById(pair[1]);
+            return page && !page.hidden && page.style.display !== 'none';
+        });
+        return active ? active[0] : '';
+    }
+
+    function polishFilterSheetPresentation() {
+        if (typeof document === 'undefined')
+            return '';
+        const body = document.getElementById('dzPlpFilterBody');
+        const subtitle = document.getElementById('dzPlpFilterSubtitle');
+        if (!body)
+            return '';
+
+        const category = inferFilterSheetCategory();
+        if (!category)
+            return '';
+        const presentation = getCategoryPresentation(category);
+        const groups = Array.from(body.querySelectorAll('.dz-plp-sheet-group'));
+        const subcategoryGroup = groups.find(function (group) {
+            if (group.dataset.dzPlpRole === 'subcategory')
+                return true;
+            const heading = group.querySelector('h3');
+            return Boolean(heading && String(heading.textContent || '').trim() === 'Категория');
+        });
+
+        if (subcategoryGroup) {
+            subcategoryGroup.dataset.dzPlpRole = 'subcategory';
+            const heading = subcategoryGroup.querySelector('h3');
+            if (heading && heading.textContent !== presentation.subcategoryTitle)
+                heading.textContent = presentation.subcategoryTitle;
+            const firstLabel = subcategoryGroup.querySelector('.dz-plp-sheet-option > span:first-child');
+            if (firstLabel && firstLabel.textContent !== presentation.allLabel)
+                firstLabel.textContent = presentation.allLabel;
+        }
+
+        const correctSubtitle = FILTER_SHEET_SUBTITLES[category];
+        if (subtitle && correctSubtitle && subtitle.textContent !== correctSubtitle)
+            subtitle.textContent = correctSubtitle;
+
+        document.documentElement.dataset.dzPlpSheetPolish = 'UI16C.1';
+        return category;
+    }
+
+    function mountFilterSheetPresentation() {
+        if (typeof document === 'undefined' || typeof MutationObserver === 'undefined')
+            return;
+        const start = function () {
+            if (!document.body)
+                return;
+            let scheduled = false;
+            const schedulePolish = function () {
+                if (scheduled)
+                    return;
+                scheduled = true;
+                requestAnimationFrame(function () {
+                    scheduled = false;
+                    polishFilterSheetPresentation();
+                });
+            };
+            const observer = new MutationObserver(schedulePolish);
+            observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+            schedulePolish();
+        };
+        if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', start, { once: true });
+        else
+            start();
+    }
+
+    mountFilterSheetPresentation();
+
     return {
         CATEGORY_SCHEMAS: CATEGORY_SCHEMAS,
         getCategorySchema: getCategorySchema,
+        getCategoryPresentation: getCategoryPresentation,
         createDefaultFilters: createDefaultFilters,
         createDefaultState: createDefaultState,
         normalizeState: normalizeState,
         countActiveFilters: countActiveFilters,
         getActiveFilterEntries: getActiveFilterEntries,
         applyCatalogState: applyCatalogState,
-        createStore: createStore
+        createStore: createStore,
+        polishFilterSheetPresentation: polishFilterSheetPresentation
     };
 });
