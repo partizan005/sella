@@ -82,9 +82,18 @@ test('orders overview uses a blue receipt icon instead of the beige package cube
 test('profile presentation loads the dedicated seller hub stylesheet revision and runtime', () => {
   assert.match(notificationProfile, /function ensureSellerHubAssets\(/);
   assert.match(notificationProfile, /data-dz-profile-seller-hub/);
-  assert.match(notificationProfile, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B\.4/);
+  assert.match(notificationProfile, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B.5/);
   assert.match(notificationProfile, /data-dz-profile-seller-hub-runtime/);
-  assert.match(notificationProfile, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B\.4/);
+  assert.match(notificationProfile, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B.5/);
+});
+
+test('profile uses clean semantic line-icons with no background tiles', () => {
+  assert.match(hubCss, /#profilePage \.dz-profile-priority-links \.nevo-ref-line-icon\.is-blue\s*\{[\s\S]*?background:\s*transparent/);
+  assert.match(hubCss, /#profilePage \.dz-profile-priority-links \.nevo-ref-line-icon\.is-red\s*\{[\s\S]*?background:\s*transparent/);
+  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub \.nevo-ref-icon-tile\.is-blue\s*\{[\s\S]*?background:\s*transparent/);
+  assert.match(hubCss, /#profilePage \.dz-profile-seller-actions \.nevo-ref-line-icon\.is-blue\s*\{[\s\S]*?background:\s*transparent/);
+  assert.match(hubCss, /#profilePage \.nevo-ref-bottom-links \.nevo-ref-line-icon\s*\{[\s\S]*?background:\s*transparent/);
+  assert.match(hubCss, /#profilePage \.nevo-ref-orders-overview-head \.nevo-ref-inline-icon\.is-brown\s*\{[\s\S]*?background:\s*transparent/);
 });
 
 test('payment readiness remains limited to payment and compliance styling', () => {
