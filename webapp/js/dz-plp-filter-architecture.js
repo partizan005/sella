@@ -54,8 +54,7 @@
             halalOnly: false,
             pickupCity: '',
             onlyDiscount: false,
-            inStock: false,
-            _schema: schema.category
+            inStock: false
         };
     }
 
