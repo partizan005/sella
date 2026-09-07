@@ -1447,6 +1447,7 @@ if (document.readyState === 'loading')
 else
     bindBottomNavAnimations();
 let searchQuery = '';
+let categorySearchContext = null;
 let searchListeningBound = false;
 let searchTimer = null;
 function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, items) {
@@ -1545,41 +1546,70 @@ function openCatalog() {
     if (window.renderLucide)
         window.renderLucide();
 }
-function openSearch() {
-    currentCategory = null;
-    currentProduct = null;
-    const input = document.getElementById('searchInput');
-    // Фокус ДО смены страницы — на мобильных focus работает только синхронно в обработчике тапа
-    if (input) {
-        input.value = searchQuery;
-        try {
-            input.focus({ preventScroll: true });
-        }
-        catch (e) {
-            try {
-                input.focus();
-            }
-            catch (_) { }
-        }
+function focusNativeSearchInput(input) {
+    if (!input)
+        return;
+    try {
+        input.focus({ preventScroll: true });
     }
+    catch (_) {
+        try { input.focus(); }
+        catch (_a) { }
+    }
+}
+function showSearchPage() {
+    const input = document.getElementById('searchInput');
+    focusNativeSearchInput(input);
     document.body.classList.add('search-mode');
     updatePage('searchPage');
-    // Повторный фокус после рендера страницы (подстраховка)
-    if (input) {
-        requestAnimationFrame(() => { try {
-            input.focus({ preventScroll: true });
-        }
-        catch (e) { } });
-    }
+    requestAnimationFrame(() => focusNativeSearchInput(input));
     renderSearchResults(getSearchMatches(searchQuery), searchQuery);
     syncFullSearchClearButton();
     hapticSelection();
+}
+function openSearch() {
+    categorySearchContext = null;
+    currentCategory = null;
+    currentProduct = null;
+    const input = document.getElementById('searchInput');
+    if (input) {
+        input.placeholder = 'Товары, бренды и категории';
+        input.setAttribute('aria-label', 'Поиск по каталогу');
+        input.value = searchQuery;
+    }
+    showSearchPage();
+}
+function openCategorySearch(category) {
+    if (!plpFilterStore || !isPlpCategory(category)) {
+        openSearch();
+        return;
+    }
+    categorySearchContext = category;
+    currentCategory = category;
+    currentProduct = null;
+    const state = getPlpState(category);
+    searchQuery = state.query;
+    const input = document.getElementById('searchInput');
+    if (input) {
+        input.placeholder = 'Искать в ' + getPlpCategoryLabel(category);
+        input.setAttribute('aria-label', 'Поиск в ' + getPlpCategoryLabel(category));
+        input.value = searchQuery;
+    }
+    showSearchPage();
 }
 function closeSearch() {
     const input = document.getElementById('searchInput');
     if (input)
         input.blur();
     document.body.classList.remove('search-mode');
+    const category = categorySearchContext;
+    categorySearchContext = null;
+    if (category && isPlpCategory(category)) {
+        currentCategory = category;
+        updatePage(category + 'Page');
+        loadProducts(category);
+        return;
+    }
     goHome();
 }
 function openCart() {
@@ -2330,10 +2360,14 @@ function normalizeSearchQuery(value) {
     return String(value || '').trim().toLowerCase();
 }
 function getSearchMatches(query) {
+    if (categorySearchContext && plpFilterStore && isPlpCategory(categorySearchContext)) {
+        const scopedState = getPlpState(categorySearchContext);
+        scopedState.query = String(query || '').trim();
+        return applyCategoryFilters(window._catalog || [], categorySearchContext, scopedState);
+    }
     const normalizedQuery = normalizeSearchQuery(query);
     if (!normalizedQuery)
         return [];
-    // Категория срабатывает только для общих запросов: "обувь", "одежда", "косметика", "аксессуары", "парфюм"
     const categoryNames = {
         'обувь': 'shoes', 'обув': 'shoes',
         'одежда': 'clothes', 'одежд': 'clothes',
@@ -2348,19 +2382,18 @@ function getSearchMatches(query) {
         const category = String(item.category || '').toLowerCase();
         const description = String(item.description || '').toLowerCase();
         const article = String(item.article || '').toLowerCase();
-        const textMatch = (name.includes(normalizedQuery) ||
+        const textMatch = name.includes(normalizedQuery) ||
             brand.includes(normalizedQuery) ||
-            article.includes(normalizedQuery));
-        if (textMatch)
-            return true;
-        if (matchedCat)
-            return category === matchedCat;
-        return false;
+            article.includes(normalizedQuery) ||
+            description.includes(normalizedQuery);
+        return textMatch || (matchedCat && category === matchedCat);
     });
 }
 function runSearch(query) {
-    searchQuery = query;
-    renderSearchResults(getSearchMatches(query), query);
+    searchQuery = String(query || '');
+    if (categorySearchContext && plpFilterStore)
+        plpFilterStore.setQuery(categorySearchContext, searchQuery);
+    renderSearchResults(getSearchMatches(searchQuery), searchQuery);
     syncFullSearchClearButton();
 }
 function syncFullSearchClearButton() {
@@ -2372,9 +2405,11 @@ function syncFullSearchClearButton() {
 function clearFullSearch() {
     const input = document.getElementById('searchInput');
     searchQuery = '';
+    if (categorySearchContext && plpFilterStore)
+        plpFilterStore.setQuery(categorySearchContext, '');
     if (input) {
         input.value = '';
-        input.focus();
+        focusNativeSearchInput(input);
     }
     renderSearchResults([], '');
     syncFullSearchClearButton();
