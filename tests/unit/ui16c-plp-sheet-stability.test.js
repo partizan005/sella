@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const source = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-plp-filter-architecture.js'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'webapp/css/dz-plp-filter-architecture.css'), 'utf8');
 let plp;
 try {
     plp = require('../../webapp/js/dz-plp-filter-architecture.js');
@@ -41,4 +42,11 @@ test('UI16C.3 stability preserves sheet scroll across core draft rerenders', () 
 test('UI16C.3 stability does not reorder already ordered facet nodes on every observer pass', () => {
     assert.match(source, /function sameNodeOrder\(/);
     assert.match(source, /if \(!sameNodeOrder\(currentOrder, desiredOrder\)\)/);
+});
+
+test('UI16C.3.2 keeps the focused price editor above the keyboard footer', () => {
+    assert.match(css, /\.dz-plp-price-group:focus-within\s*\{/);
+    assert.match(css, /position:\s*sticky/);
+    assert.match(css, /bottom:\s*8px/);
+    assert.match(css, /z-index:\s*4/);
 });
