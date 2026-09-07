@@ -1,4 +1,4 @@
-/* DZ UI-16B.4 — Telegram-native profile grouping + useful seller center. */
+/* DZ UI-16B.5 — Telegram-native profile grouping + useful seller center. */
 
 #profilePage .dz-profile-priority-links {
     box-sizing: border-box;
@@ -48,16 +48,17 @@
     width: 34px;
     height: 34px;
     place-items: center;
-    border-radius: 9px;
+    border-radius: 0;
+    background: transparent;
 }
 
 #profilePage .dz-profile-priority-links .nevo-ref-line-icon.is-blue {
-    background: rgba(10, 132, 255, .10);
+    background: transparent;
     color: var(--nevo-ref-blue);
 }
 
 #profilePage .dz-profile-priority-links .nevo-ref-line-icon.is-red {
-    background: rgba(255, 69, 58, .10);
+    background: transparent;
     color: #ff453a;
 }
 
@@ -153,8 +154,8 @@
     width: 40px;
     height: 40px;
     place-items: center;
-    border-radius: 11px;
-    background: rgba(10, 132, 255, .10);
+    border-radius: 0;
+    background: transparent;
     color: var(--nevo-ref-blue);
 }
 
@@ -289,8 +290,8 @@
     width: 34px;
     height: 34px;
     place-items: center;
-    border-radius: 9px;
-    background: rgba(10, 132, 255, .10);
+    border-radius: 0;
+    background: transparent;
     color: var(--nevo-ref-blue);
     font-size: 17px;
     line-height: 1;
@@ -347,8 +348,12 @@
     border-top: .5px solid var(--nevo-ref-line) !important;
 }
 
+#profilePage .nevo-ref-bottom-links .nevo-ref-line-icon {
+    background: transparent;
+}
+
 #profilePage .nevo-ref-orders-overview-head .nevo-ref-inline-icon.is-brown {
-    background: rgba(10, 132, 255, .10);
+    background: transparent;
     color: var(--nevo-ref-blue);
 }
 
