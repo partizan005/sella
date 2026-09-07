@@ -1,0 +1,36 @@
+/* DZ UI16D — Native Swipe-down Bottom Sheets */
+.dz-plp-sheet {
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+}
+
+.dz-plp-sheet-handle,
+.dz-plp-sheet-header {
+    touch-action: none;
+}
+
+.dz-plp-sheet.is-dragging {
+    transition: none !important;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.dz-plp-sheet.is-swipe-returning {
+    transition: transform 180ms cubic-bezier(.22, .8, .3, 1) !important;
+}
+
+.dz-plp-sheet.is-swipe-closing {
+    pointer-events: none;
+    transition: transform 180ms cubic-bezier(.4, 0, 1, 1) !important;
+}
+
+.dz-plp-sheet.is-dragging .dz-plp-sheet-body {
+    overscroll-behavior: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dz-plp-sheet.is-swipe-returning,
+    .dz-plp-sheet.is-swipe-closing {
+        transition-duration: 1ms !important;
+    }
+}
