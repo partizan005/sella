@@ -2541,8 +2541,14 @@ function openSearchResult(index) {
     const searchPage = document.getElementById('searchPage');
     if (searchPage)
         searchPage.style.display = 'none';
-    currentCategory = 'search';
-    captureProductReturnState('searchPage', 'search');
+    if (categorySearchContext && isPlpCategory(categorySearchContext)) {
+        currentCategory = categorySearchContext;
+        captureProductReturnState(categorySearchContext + 'Page', categorySearchContext);
+    }
+    else {
+        currentCategory = 'search';
+        captureProductReturnState('searchPage', 'search');
+    }
     openProductDetail(item);
 }
 function bindSearchInput() {
