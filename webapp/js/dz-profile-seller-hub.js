@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'UI16B.4';
+    const BUILD = 'UI16B.5';
     let observer = null;
 
     function metricLabel(rawValue, singular, paucal, plural) {
