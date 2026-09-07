@@ -25,7 +25,7 @@ function getCssRule(css, selector) {
 
 test('notifications and favorites share one Telegram-style grouped profile card', () => {
   assert.match(notificationProfile, /function ensureProfilePriorityLinks\(/);
-  assert.match(notificationProfile, /className = 'dz-profile-priority-links'/);
+  assert.match(notificationProfile, /className = '[^']*dz-profile-priority-links'/);
   assert.match(notificationProfile, /notificationRow\.addEventListener\('click', \(\) => window\.openNotifications\(\)\)/);
   assert.match(notificationProfile, /priority\.appendChild\(notificationRow\)/);
   assert.match(notificationProfile, /priority\.appendChild\(favoriteButton\)/);
@@ -82,10 +82,10 @@ test('support and settings keep their own separate profile card with breathing r
   assert.match(hubCss, /border-radius:\s*var\(--nevo-ref-radius\)/);
 });
 
-test('orders overview uses a blue receipt icon instead of the beige package cube', () => {
-  assert.match(hubCss, /\.nevo-ref-orders-overview-head \.nevo-ref-inline-icon\.is-brown/);
-  assert.match(hubCss, /background:\s*rgba\(10,\s*132,\s*255,\s*\.10\)/);
-  assert.match(hubCss, /color:\s*var\(--nevo-ref-blue\)/);
+test('orders overview keeps its blue receipt line-icon without a background tile', () => {
+  const rule = getCssRule(hubCss, '#profilePage .nevo-ref-orders-overview-head .nevo-ref-inline-icon.is-brown');
+  assert.match(rule, /background:\s*transparent/);
+  assert.match(rule, /color:\s*var\(--nevo-ref-blue\)/);
   assert.match(hubCss, /\.nevo-ref-orders-overview-head \.nevo-ref-inline-icon\.is-brown > svg[\s\S]*?display:\s*none/);
   assert.match(hubCss, /-webkit-mask-image:\s*url\("data:image\/svg\+xml/);
 });
