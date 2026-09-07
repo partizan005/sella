@@ -12,6 +12,17 @@ const readinessCss = fs.readFileSync(path.join(ROOT, 'webapp/css/payment-readine
 const brandRuntime = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-brand-runtime.js'), 'utf8');
 const notificationProfile = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-buyer-notification-preference.js'), 'utf8');
 
+function getCssRule(css, selector) {
+  const start = css.indexOf(selector);
+  assert.notEqual(start, -1, `Missing CSS rule: ${selector}`);
+  const open = css.indexOf('{', start);
+  const close = css.indexOf('}', open);
+  assert.notEqual(open, -1, `Missing rule body: ${selector}`);
+  assert.notEqual(close, -1, `Unclosed rule body: ${selector}`);
+  return css.slice(start, close + 1);
+}
+
+
 test('notifications and favorites share one Telegram-style grouped profile card', () => {
   assert.match(notificationProfile, /function ensureProfilePriorityLinks\(/);
   assert.match(notificationProfile, /className = 'dz-profile-priority-links'/);
@@ -88,12 +99,16 @@ test('profile presentation loads the dedicated seller hub stylesheet revision an
 });
 
 test('profile uses clean semantic line-icons with no background tiles', () => {
-  assert.match(hubCss, /#profilePage \.dz-profile-priority-links \.nevo-ref-line-icon\.is-blue\s*\{[\s\S]*?background:\s*transparent/);
-  assert.match(hubCss, /#profilePage \.dz-profile-priority-links \.nevo-ref-line-icon\.is-red\s*\{[\s\S]*?background:\s*transparent/);
-  assert.match(hubCss, /#profilePage \.dz-profile-seller-hub \.nevo-ref-icon-tile\.is-blue\s*\{[\s\S]*?background:\s*transparent/);
-  assert.match(hubCss, /#profilePage \.dz-profile-seller-actions \.nevo-ref-line-icon\.is-blue\s*\{[\s\S]*?background:\s*transparent/);
-  assert.match(hubCss, /#profilePage \.nevo-ref-bottom-links \.nevo-ref-line-icon\s*\{[\s\S]*?background:\s*transparent/);
-  assert.match(hubCss, /#profilePage \.nevo-ref-orders-overview-head \.nevo-ref-inline-icon\.is-brown\s*\{[\s\S]*?background:\s*transparent/);
+  [
+    '#profilePage .dz-profile-priority-links .nevo-ref-line-icon.is-blue',
+    '#profilePage .dz-profile-priority-links .nevo-ref-line-icon.is-red',
+    '#profilePage .dz-profile-seller-hub .nevo-ref-icon-tile.is-blue',
+    '#profilePage .dz-profile-seller-actions .nevo-ref-line-icon.is-blue',
+    '#profilePage .nevo-ref-bottom-links .nevo-ref-line-icon',
+    '#profilePage .nevo-ref-orders-overview-head .nevo-ref-inline-icon.is-brown',
+  ].forEach(selector => {
+    assert.match(getCssRule(hubCss, selector), /background:\s*transparent/);
+  });
 });
 
 test('payment readiness remains limited to payment and compliance styling', () => {
