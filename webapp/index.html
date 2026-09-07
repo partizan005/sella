@@ -323,6 +323,7 @@
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=15.9E4">
+<link rel="stylesheet" href="./css/dz-plp-filter-architecture.css?v=UI16C.0">
     <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/theme-appearance.css?v=17.6B.1">
     <link rel="stylesheet" href="./css/buyer-order-review-runtime.css?v=17.6B.3">
@@ -689,7 +690,7 @@
                     <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="">
                 </span>
             </header>
-            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в одежде">
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openCategorySearch('clothes')" aria-label="Искать в одежде">
                 <span class="ts-icon"><i data-lucide="search"></i></span>
                 <span class="ts-placeholder">Искать в одежде</span>
                 <span class="native-catalog-search-hint">Поиск</span>
@@ -710,7 +711,7 @@
                     <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="">
                 </span>
             </header>
-            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в косметике">
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openCategorySearch('beauty')" aria-label="Искать в косметике">
                 <span class="ts-icon"><i data-lucide="search"></i></span>
                 <span class="ts-placeholder">Искать в косметике</span>
                 <span class="native-catalog-search-hint">Поиск</span>
@@ -731,7 +732,7 @@
                     <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="">
                 </span>
             </header>
-            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в обуви">
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openCategorySearch('shoes')" aria-label="Искать в обуви">
                 <span class="ts-icon"><i data-lucide="search"></i></span>
                 <span class="ts-placeholder">Искать в обуви</span>
                 <span class="native-catalog-search-hint">Поиск</span>
@@ -752,7 +753,7 @@
                     <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2" alt="">
                 </span>
             </header>
-            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в аксессуарах">
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openCategorySearch('accessories')" aria-label="Искать в аксессуарах">
                 <span class="ts-icon"><i data-lucide="search"></i></span>
                 <span class="ts-placeholder">Искать в аксессуарах</span>
                 <span class="native-catalog-search-hint">Поиск</span>
@@ -773,7 +774,7 @@
                     <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2" alt="">
                 </span>
             </header>
-            <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в парфюме">
+            <button class="top-search-bar native-catalog-search" type="button" onclick="openCategorySearch('perfume')" aria-label="Искать в парфюме">
                 <span class="ts-icon"><i data-lucide="search"></i></span>
                 <span class="ts-placeholder">Искать в парфюме</span>
                 <span class="native-catalog-search-hint">Поиск</span>
@@ -1592,7 +1593,8 @@
 <script src="./js/frontend-composition.js?v=17.7.8"></script>
 <script src="./js/nevo-icons.js?v=3C.34.0"></script>
 <script src="./js/storage-migrations.js?v=3C.34.1-orders"></script>
-<script src="./js/marketplace-app.js?v=3C.34.1-orders-pdp-owner-1.2.0"></script>
+<script src="./js/dz-plp-filter-architecture.js?v=UI16C.0"></script>
+<script src="./js/marketplace-app.js?v=UI16C.0"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
