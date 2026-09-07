@@ -16,7 +16,8 @@ body.nevo-native-app .native-catalog-page .dz-plp-action,
 body.nevo-native-app .dz-plp-chip,
 body.nevo-native-app .dz-plp-sheet-option,
 body.nevo-native-app .dz-plp-sheet-footer button,
-body.nevo-native-app .dz-plp-sheet-close {
+body.nevo-native-app .dz-plp-sheet-close,
+body.nevo-native-app .dz-plp-facet-chip {
     font: inherit;
     -webkit-tap-highlight-color: transparent;
 }
@@ -260,6 +261,42 @@ body.nevo-native-app .native-catalog-page .dz-plp-chip strong {
     background: var(--nv-accent);
 }
 
+.dz-plp-facet-chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.dz-plp-facet-chip {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--nv-border);
+    border-radius: 12px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    font-size: 13px;
+    font-weight: 560;
+}
+
+.dz-plp-facet-chip[aria-pressed="true"] {
+    border-color: var(--nv-accent);
+    color: var(--nv-accent);
+    background: color-mix(in srgb, var(--nv-surface) 90%, var(--nv-accent) 10%);
+}
+
+.dz-plp-color-swatch {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    border: 1px solid color-mix(in srgb, var(--nv-border) 82%, #000 18%);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.45);
+}
+
 .dz-plp-sheet-footer {
     position: sticky;
     bottom: 0;
@@ -311,5 +348,11 @@ body.nevo-native-app .native-catalog-page .dz-plp-chip strong {
     .dz-plp-sheet-body,
     .dz-plp-sheet-footer {
         padding-inline: 12px;
+    }
+
+    .dz-plp-facet-chip {
+        min-height: 36px;
+        padding-inline: 10px;
+        font-size: 12px;
     }
 }
