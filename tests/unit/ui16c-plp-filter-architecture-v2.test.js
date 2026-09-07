@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -8,6 +10,9 @@ try {
 catch (_) {
     plp = null;
 }
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const plpCss = fs.readFileSync(path.join(ROOT, 'webapp/css/dz-plp-filter-architecture.css'), 'utf8');
 
 const products = [
     {
@@ -123,4 +128,29 @@ test('PLP schema enables each filter through one reusable category definition', 
     assert.ok(plp.getCategorySchema('beauty').fields.includes('halalOnly'));
     assert.ok(plp.getCategorySchema('perfume').fields.includes('halalOnly'));
     assert.equal(plp.getCategorySchema('shoes').fields.includes('halalOnly'), false);
+});
+
+test('PLP presentation copy is category-aware without branching the renderer', () => {
+    assert.ok(plp, 'UI16C reusable PLP filter module must exist');
+    assert.deepEqual(plp.getCategoryPresentation('perfume'), {
+        subcategoryTitle: 'Для кого',
+        allLabel: 'Все'
+    });
+    assert.deepEqual(plp.getCategoryPresentation('shoes'), {
+        subcategoryTitle: 'Категория',
+        allLabel: 'Все'
+    });
+    assert.deepEqual(plp.getCategoryPresentation('accessories'), {
+        subcategoryTitle: 'Категория',
+        allLabel: 'Все'
+    });
+});
+
+test('PLP action icons are semantic and filter options render as one Telegram grouped list', () => {
+    assert.match(plpCss, /\.dz-plp-action:first-child::before/);
+    assert.match(plpCss, /\.dz-plp-action:nth-child\(2\)::before/);
+    assert.match(plpCss, /\.dz-plp-action > svg[\s\S]*?display:\s*none/);
+    assert.match(plpCss, /\.dz-plp-sheet-options\s*\{[\s\S]*?gap:\s*0/);
+    assert.match(plpCss, /\.dz-plp-sheet-options\s*\{[\s\S]*?overflow:\s*hidden/);
+    assert.match(plpCss, /\.dz-plp-sheet-option \+ \.dz-plp-sheet-option[\s\S]*?border-top:/);
 });
