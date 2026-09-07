@@ -4165,7 +4165,7 @@ function syncCategorySearchPresentation(category) {
     const hint = button && button.querySelector('.native-catalog-search-hint');
     if (!button || !placeholder || !hint)
         return;
-    button.setAttribute('aria-label', ${state.query ? 'Изменить поиск в ' + getPlpCategoryLabel(category) : 'Искать в ' + getPlpCategoryLabel(category)});
+    button.setAttribute('aria-label', state.query ? 'Изменить поиск в ' + getPlpCategoryLabel(category) : 'Искать в ' + getPlpCategoryLabel(category));
     placeholder.textContent = state.query ? 'Поиск: ' + state.query : 'Искать в ' + getPlpCategoryLabel(category);
     hint.textContent = state.query ? 'Изменить' : 'Поиск';
 }
@@ -4185,16 +4185,16 @@ function renderCategoryFilters(category, allItems, filteredCount) {
     const activeCount = plpFilterApi.countActiveFilters(state);
     const activeEntries = plpFilterApi.getActiveFilterEntries(state);
     const activeChips = activeEntries.length
-        ? \`<div class="dz-plp-active-chips" aria-label="Активные фильтры">
-            ${activeEntries.map(entry => \`<button class="dz-plp-chip" type="button" onclick="removePlpFilter(${inlineJsArg(category)}, ${inlineJsArg(entry.key)})" aria-label="Убрать фильтр ${escHtml(entry.label)}"><span>${escHtml(entry.label)}</span><strong aria-hidden="true">×</strong></button>\`).join('')}
-        </div>\`
+        ? `<div class="dz-plp-active-chips" aria-label="Активные фильтры">
+            ${activeEntries.map(entry => `<button class="dz-plp-chip" type="button" onclick="removePlpFilter(${inlineJsArg(category)}, ${inlineJsArg(entry.key)})" aria-label="Убрать фильтр ${escHtml(entry.label)}"><span>${escHtml(entry.label)}</span><strong aria-hidden="true">×</strong></button>`).join('')}
+        </div>`
         : '';
-    bar.innerHTML = \`
+    bar.innerHTML = `
         <div class="dz-plp-actions">
             <button class="dz-plp-action" type="button" onclick="openPlpFilterSheet(${inlineJsArg(category)})" aria-label="Открыть фильтры">
                 <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
                 <span>Фильтры</span>
-                ${activeCount ? \`<span class="dz-plp-action-count" aria-label="${activeCount} активных">${activeCount}</span>\` : ''}
+                ${activeCount ? `<span class="dz-plp-action-count" aria-label="${activeCount} активных">${activeCount}</span>` : ''}
             </button>
             <button class="dz-plp-action" type="button" onclick="openPlpSortSheet(${inlineJsArg(category)})" aria-label="Открыть сортировку">
                 <i data-lucide="arrow-down-up" aria-hidden="true"></i>
@@ -4202,7 +4202,7 @@ function renderCategoryFilters(category, allItems, filteredCount) {
             </button>
         </div>
         ${activeChips}
-    \`;
+    `;
     syncCategorySearchPresentation(category);
     if (window.renderLucide)
         window.renderLucide();
@@ -4210,7 +4210,7 @@ function renderCategoryFilters(category, allItems, filteredCount) {
 function ensurePlpSheets() {
     if (document.getElementById('dzPlpFilterOverlay'))
         return;
-    document.body.insertAdjacentHTML('beforeend', \`
+    document.body.insertAdjacentHTML('beforeend', `
         <div class="dz-plp-sheet-overlay" id="dzPlpFilterOverlay" aria-hidden="true" onclick="handlePlpFilterBackdrop(event)">
             <section class="dz-plp-sheet" role="dialog" aria-modal="true" aria-labelledby="dzPlpFilterTitle">
                 <div>
@@ -4239,7 +4239,7 @@ function ensurePlpSheets() {
                 <div class="dz-plp-sheet-body" id="dzPlpSortBody"></div>
             </section>
         </div>
-    \`);
+    `);
 }
 function getPlpDraftResultCount(category, draft) {
     const catalog = window._catalog || [];
@@ -4248,10 +4248,10 @@ function getPlpDraftResultCount(category, draft) {
     return applyCategoryFilters(catalog, category, state).length;
 }
 function renderPlpDraftOption(category, key, value, label, selected) {
-    return \`<button class="dz-plp-sheet-option" type="button" aria-pressed="${selected ? 'true' : 'false'}" onclick="setPlpDraftFilter(${inlineJsArg(category)}, ${inlineJsArg(key)}, ${inlineJsArg(value)})"><span>${escHtml(label)}</span><span class="dz-plp-sheet-check" aria-hidden="true">✓</span></button>\`;
+    return `<button class="dz-plp-sheet-option" type="button" aria-pressed="${selected ? 'true' : 'false'}" onclick="setPlpDraftFilter(${inlineJsArg(category)}, ${inlineJsArg(key)}, ${inlineJsArg(value)})"><span>${escHtml(label)}</span><span class="dz-plp-sheet-check" aria-hidden="true">✓</span></button>`;
 }
 function renderPlpDraftToggle(category, key, label, selected) {
-    return \`<button class="dz-plp-sheet-option" type="button" aria-pressed="${selected ? 'true' : 'false'}" onclick="togglePlpDraftFilter(${inlineJsArg(category)}, ${inlineJsArg(key)})"><span>${escHtml(label)}</span><span class="dz-plp-sheet-check" aria-hidden="true">✓</span></button>\`;
+    return `<button class="dz-plp-sheet-option" type="button" aria-pressed="${selected ? 'true' : 'false'}" onclick="togglePlpDraftFilter(${inlineJsArg(category)}, ${inlineJsArg(key)})"><span>${escHtml(label)}</span><span class="dz-plp-sheet-check" aria-hidden="true">✓</span></button>`;
 }
 function renderPlpFilterSheet(category) {
     const body = document.getElementById('dzPlpFilterBody');
@@ -4265,31 +4265,31 @@ function renderPlpFilterSheet(category) {
     const options = getCategoryFilterOptions(category, allItems);
     const groups = [];
     if (options.schema.fields.includes('subcategory') && options.subcategories.length) {
-        groups.push(\`<section class="dz-plp-sheet-group"><h3>Категория</h3><div class="dz-plp-sheet-options">
+        groups.push(`<section class="dz-plp-sheet-group"><h3>Категория</h3><div class="dz-plp-sheet-options">
             ${renderPlpDraftOption(category, 'subcategory', '', 'Все товары', !draft.subcategory && !draft.presetKey)}
             ${options.subcategories.map(value => renderPlpDraftOption(category, 'subcategory', value, value, draft.subcategory === value)).join('')}
-        </div></section>\`);
+        </div></section>`);
     }
     if (options.schema.fields.includes('onlyDiscount')) {
-        groups.push(\`<section class="dz-plp-sheet-group"><h3>Предложения</h3><div class="dz-plp-sheet-options">
+        groups.push(`<section class="dz-plp-sheet-group"><h3>Предложения</h3><div class="dz-plp-sheet-options">
             ${renderPlpDraftToggle(category, 'onlyDiscount', 'Только со скидкой', draft.onlyDiscount)}
-        </div></section>\`);
+        </div></section>`);
     }
     if (options.schema.fields.includes('inStock')) {
-        groups.push(\`<section class="dz-plp-sheet-group"><h3>Наличие</h3><div class="dz-plp-sheet-options">
+        groups.push(`<section class="dz-plp-sheet-group"><h3>Наличие</h3><div class="dz-plp-sheet-options">
             ${renderPlpDraftToggle(category, 'inStock', 'В наличии', draft.inStock)}
-        </div></section>\`);
+        </div></section>`);
     }
     if (options.schema.fields.includes('halalOnly')) {
-        groups.push(\`<section class="dz-plp-sheet-group"><h3>Особенности</h3><div class="dz-plp-sheet-options">
+        groups.push(`<section class="dz-plp-sheet-group"><h3>Особенности</h3><div class="dz-plp-sheet-options">
             ${renderPlpDraftToggle(category, 'halalOnly', 'Халяль', draft.halalOnly)}
-        </div></section>\`);
+        </div></section>`);
     }
     if (options.schema.fields.includes('pickupCity') && options.cities.length) {
-        groups.push(\`<section class="dz-plp-sheet-group"><h3>Город самовывоза</h3><div class="dz-plp-sheet-options">
+        groups.push(`<section class="dz-plp-sheet-group"><h3>Город самовывоза</h3><div class="dz-plp-sheet-options">
             ${renderPlpDraftOption(category, 'pickupCity', '', 'Любой город', !draft.pickupCity)}
             ${options.cities.map(value => renderPlpDraftOption(category, 'pickupCity', value, value, draft.pickupCity === value)).join('')}
-        </div></section>\`);
+        </div></section>`);
     }
     body.innerHTML = groups.join('') || '<section class="dz-plp-sheet-group"><p>Для этой категории пока нет дополнительных фильтров.</p></section>';
     const defaults = plpFilterApi.createDefaultFilters(category);
@@ -4380,9 +4380,9 @@ function openPlpSortSheet(category) {
         ['price_desc', 'Сначала дороже'],
         ['discount', 'По размеру скидки']
     ];
-    body.innerHTML = \`<div class="dz-plp-sheet-group"><div class="dz-plp-sheet-options">
-        ${options.map(option => \`<button class="dz-plp-sheet-option" type="button" role="radio" aria-checked="${state.sortBy === option[0] ? 'true' : 'false'}" onclick="setPlpSort(${inlineJsArg(category)}, ${inlineJsArg(option[0])})"><span>${option[1]}</span><span class="dz-plp-sheet-check" aria-hidden="true">✓</span></button>\`).join('')}
-    </div></div>\`;
+    body.innerHTML = `<div class="dz-plp-sheet-group"><div class="dz-plp-sheet-options">
+        ${options.map(option => `<button class="dz-plp-sheet-option" type="button" role="radio" aria-checked="${state.sortBy === option[0] ? 'true' : 'false'}" onclick="setPlpSort(${inlineJsArg(category)}, ${inlineJsArg(option[0])})"><span>${option[1]}</span><span class="dz-plp-sheet-check" aria-hidden="true">✓</span></button>`).join('')}
+    </div></div>`;
     const overlay = document.getElementById('dzPlpSortOverlay');
     overlay.dataset.category = category;
     overlay.classList.add('is-open');
