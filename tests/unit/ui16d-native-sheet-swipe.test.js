@@ -74,7 +74,7 @@ test('UI16D reuses canonical close functions and does not re-enable Telegram ver
 });
 
 test('UI16D is wired by frontend composition and owns isolated drag animation CSS', () => {
-    assert.match(compositionSource, /const BUILD = '17\.7\.13'/);
+    assert.match(compositionSource, /const BUILD = '17\.7\.14'/);
     assert.match(compositionSource, /DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D\.1'/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.css/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.js/);
@@ -85,7 +85,7 @@ test('UI16D is wired by frontend composition and owns isolated drag animation CS
 
 test('UI16D keeps the PDP share trigger visible with an iPhone-sized tap target', () => {
     assert.ok(shareCssSource, 'dz-pdp-share-accessibility.css must exist');
-    assert.match(compositionSource, /DZ_PDP_SHARE_BUILD/);
+    assert.match(compositionSource, /DZ_PDP_SHARE_BUILD = 'UI16D\.1'/);
     assert.match(compositionSource, /dz-pdp-share-accessibility\.css/);
     assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?display:grid\s*!important;/);
     assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?width:44px;/);
