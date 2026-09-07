@@ -6,11 +6,13 @@ const assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..', '..');
 const modulePath = path.join(ROOT, 'webapp/js/dz-plp-sheet-swipe.js');
 const compositionPath = path.join(ROOT, 'webapp/js/frontend-composition.js');
+const indexPath = path.join(ROOT, 'webapp/index.html');
 const cssPath = path.join(ROOT, 'webapp/css/dz-plp-sheet-swipe.css');
 let swipe = null;
 try { swipe = require(modulePath); } catch (_) { swipe = null; }
 const source = fs.existsSync(modulePath) ? fs.readFileSync(modulePath, 'utf8') : '';
 const compositionSource = fs.readFileSync(compositionPath, 'utf8');
+const indexSource = fs.readFileSync(indexPath, 'utf8');
 const cssSource = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
 
 test('UI16D exposes reusable native sheet gesture policy', () => {
@@ -49,4 +51,9 @@ test('UI16D is wired by frontend composition and owns isolated drag animation CS
     assert.match(cssSource, /\.dz-plp-sheet\.is-dragging/);
     assert.match(cssSource, /\.dz-plp-sheet\.is-swipe-closing/);
     assert.match(cssSource, /\.dz-plp-sheet\.is-swipe-returning/);
+});
+
+test('UI16D cache-busts the composition owner that loads swipe assets', () => {
+    assert.match(compositionSource, /const BUILD = '17\.7\.11'/);
+    assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.11/);
 });
