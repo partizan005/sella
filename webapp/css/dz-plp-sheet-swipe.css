@@ -1,36 +1,34 @@
 /* DZ UI16D — Native Swipe-down Bottom Sheets */
-.dz-plp-sheet {
-    transform: translate3d(0, 0, 0);
+[data-dz-swipe-bound] {
     will-change: transform;
 }
 
-.dz-plp-sheet-handle,
-.dz-plp-sheet-header {
+[data-dz-sheet-swipe-handle] {
     touch-action: none;
 }
 
-.dz-plp-sheet.is-dragging {
+[data-dz-swipe-bound].is-dz-sheet-dragging {
     transition: none !important;
     user-select: none;
     -webkit-user-select: none;
 }
 
-.dz-plp-sheet.is-swipe-returning {
+[data-dz-swipe-bound].is-dz-sheet-swipe-returning {
     transition: transform 180ms cubic-bezier(.22, .8, .3, 1) !important;
 }
 
-.dz-plp-sheet.is-swipe-closing {
+[data-dz-swipe-bound].is-dz-sheet-swipe-closing {
     pointer-events: none;
     transition: transform 180ms cubic-bezier(.4, 0, 1, 1) !important;
 }
 
-.dz-plp-sheet.is-dragging .dz-plp-sheet-body {
+[data-dz-swipe-bound].is-dz-sheet-dragging [data-dz-sheet-swipe-scroll] {
     overscroll-behavior: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dz-plp-sheet.is-swipe-returning,
-    .dz-plp-sheet.is-swipe-closing {
+    [data-dz-swipe-bound].is-dz-sheet-swipe-returning,
+    [data-dz-swipe-bound].is-dz-sheet-swipe-closing {
         transition-duration: 1ms !important;
     }
 }
