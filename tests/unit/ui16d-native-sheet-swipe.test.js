@@ -54,6 +54,6 @@ test('UI16D is wired by frontend composition and owns isolated drag animation CS
 });
 
 test('UI16D cache-busts the composition owner that loads swipe assets', () => {
-    assert.match(compositionSource, /const BUILD = '17\.7\.11'/);
-    assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.11/);
+    assert.match(compositionSource, /const BUILD = '17\.7\.12'/);
+    assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.12/);
 });
