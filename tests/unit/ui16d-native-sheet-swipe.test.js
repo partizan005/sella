@@ -38,9 +38,38 @@ test('UI16D dismisses by distance or deliberate downward velocity', () => {
     assert.equal(swipe.shouldDismiss({ distance: -20, elapsedMs: 80, sheetHeight: 700 }), false);
 });
 
+test('UI16D registry covers every DZ bottom sheet with canonical close owners', () => {
+    assert.ok(Array.isArray(swipe.SHEET_CONFIGS), 'SHEET_CONFIGS must be exported');
+    const byKey = Object.fromEntries(swipe.SHEET_CONFIGS.map(config => [config.key, config]));
+    const expected = {
+        plpFilter: 'closePlpFilterSheet',
+        plpSort: 'closePlpSortSheet',
+        notifications: 'closeNotifications',
+        appearance: 'closeThemeAppearanceSheet',
+        categories: 'closeAllCategoriesSheet',
+        actionMenu: 'closeNevoActionMenu',
+        orderFilter: 'closeOrderFilterSheet',
+        share: 'closeShareSheet',
+        sizeGuide: 'closeSizeGuide'
+    };
+    for (const [key, closeName] of Object.entries(expected)) {
+        assert.ok(byKey[key], `${key} sheet must be registered`);
+        assert.equal(byKey[key].closeName, closeName, `${key} must use its canonical close owner`);
+        assert.ok(byKey[key].overlaySelector, `${key} must declare an overlay selector`);
+        assert.ok(byKey[key].sheetSelector, `${key} must declare a sheet selector`);
+    }
+});
+
 test('UI16D reuses canonical close functions and does not re-enable Telegram vertical swipes', () => {
     assert.match(source, /closePlpFilterSheet/);
     assert.match(source, /closePlpSortSheet/);
+    assert.match(source, /closeNotifications/);
+    assert.match(source, /closeThemeAppearanceSheet/);
+    assert.match(source, /closeAllCategoriesSheet/);
+    assert.match(source, /closeNevoActionMenu/);
+    assert.match(source, /closeOrderFilterSheet/);
+    assert.match(source, /closeShareSheet/);
+    assert.match(source, /closeSizeGuide/);
     assert.doesNotMatch(source, /enableVerticalSwipes/);
 });
 
@@ -48,9 +77,9 @@ test('UI16D is wired by frontend composition and owns isolated drag animation CS
     assert.match(compositionSource, /DZ_PLP_SHEET_SWIPE_BUILD/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.css/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.js/);
-    assert.match(cssSource, /\.dz-plp-sheet\.is-dragging/);
-    assert.match(cssSource, /\.dz-plp-sheet\.is-swipe-closing/);
-    assert.match(cssSource, /\.dz-plp-sheet\.is-swipe-returning/);
+    assert.match(cssSource, /\.is-dz-sheet-dragging/);
+    assert.match(cssSource, /\.is-dz-sheet-swipe-closing/);
+    assert.match(cssSource, /\.is-dz-sheet-swipe-returning/);
 });
 
 test('UI16D cache-busts the composition owner that loads swipe assets', () => {
