@@ -2863,16 +2863,23 @@ function openFavProduct(productId) {
 function navigateToCategory(type, options = {}) {
     currentCategory = type;
     currentProduct = null;
-    if (typeof activeFilters !== 'undefined') {
-        activeFilters.subcategory = options.subcategory || '';
-        activeFilters.presetKey = options.presetKey || '';
-        activeFilters.presetLabel = options.presetLabel || '';
-        activeFilters.sortBy = options.sortBy || activeFilters.sortBy || 'newest';
-        activeFilters.halalOnly = Boolean(options.halalOnly);
-        activeFilters.pickupOnly = Boolean(options.pickupOnly);
-        activeFilters.pickupCity = options.pickupCity || '';
-        activeFilters.onlyDiscount = Boolean(options.onlyDiscount);
-        activeFilters.inStock = Boolean(options.inStock);
+    if (plpFilterStore && isPlpCategory(type)) {
+        const has = Object.prototype.hasOwnProperty;
+        const patch = {};
+        ['subcategory', 'presetKey', 'presetLabel', 'halalOnly', 'pickupCity', 'onlyDiscount', 'inStock'].forEach(key => {
+            if (has.call(options, key))
+                patch[key] = options[key];
+        });
+        if (has.call(options, 'subcategory') && !has.call(options, 'presetKey')) {
+            patch.presetKey = '';
+            patch.presetLabel = '';
+        }
+        if (has.call(options, 'presetKey') && !has.call(options, 'subcategory'))
+            patch.subcategory = '';
+        if (Object.keys(patch).length)
+            plpFilterStore.applyFilters(type, patch);
+        if (has.call(options, 'sortBy'))
+            plpFilterStore.setSort(type, options.sortBy);
     }
     const pageMap = {
         clothes: 'clothesPage',
@@ -4542,7 +4549,7 @@ async function loadProducts(category) {
             bar.innerHTML = '';
         return;
     }
-    const filtered = applyCategoryFilters(allInCat);
+    const filtered = applyCategoryFilters(allInCat, category);
     window._products = window._products || {};
     window._products[category] = filtered;
     renderCategoryFilters(category, allInCat, filtered.length);
