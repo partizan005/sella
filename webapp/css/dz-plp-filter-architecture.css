@@ -1,0 +1,286 @@
+/* DZ UI16C — PLP Filter Architecture V2 */
+body.nevo-native-app .native-catalog-page .dz-plp-controls {
+    display: grid;
+    gap: 9px;
+    margin: 0 0 12px;
+    min-width: 0;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-action,
+body.nevo-native-app .dz-plp-chip,
+body.nevo-native-app .dz-plp-sheet-option,
+body.nevo-native-app .dz-plp-sheet-footer button,
+body.nevo-native-app .dz-plp-sheet-close {
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-action {
+    min-width: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid var(--nv-border);
+    border-radius: 13px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    font-size: 13px;
+    font-weight: 720;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-action svg {
+    width: 18px;
+    height: 18px;
+    color: var(--nv-accent);
+    stroke-width: 2;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-action-count {
+    min-width: 18px;
+    height: 18px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 4px;
+    border-radius: 999px;
+    color: var(--nv-accent);
+    background: var(--nv-surface-strong);
+    font-size: 10px;
+    font-weight: 780;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-active-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 0;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-chip {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--nv-border);
+    border-radius: 999px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface);
+    font-size: 12px;
+    font-weight: 620;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .native-catalog-page .dz-plp-chip strong {
+    color: var(--nv-accent);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.dz-plp-sheet-overlay {
+    position: fixed;
+    z-index: 10020;
+    inset: 0;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, .32);
+}
+
+.dz-plp-sheet-overlay.is-open {
+    display: flex;
+}
+
+.dz-plp-sheet {
+    box-sizing: border-box;
+    width: min(100%, 580px);
+    max-height: min(80dvh, 720px);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+    border-radius: 22px 22px 0 0;
+    color: var(--nv-text, #11131a);
+    background: var(--nv-bg, #fff);
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, .12);
+}
+
+.dz-plp-sheet-handle {
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 2px;
+    border-radius: 999px;
+    background: var(--nv-border, rgba(120, 120, 128, .35));
+}
+
+.dz-plp-sheet-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px 12px;
+    border-bottom: 1px solid var(--nv-border);
+}
+
+.dz-plp-sheet-header h2 {
+    margin: 0;
+    color: var(--nv-text);
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 760;
+}
+
+.dz-plp-sheet-header p {
+    margin: 2px 0 0;
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    line-height: 17px;
+}
+
+.dz-plp-sheet-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-strong);
+    font-size: 22px;
+}
+
+.dz-plp-sheet-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 16px 18px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dz-plp-sheet-group {
+    margin: 17px 0 0;
+}
+
+.dz-plp-sheet-group h3 {
+    margin: 0 0 8px;
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.dz-plp-sheet-options {
+    display: grid;
+    gap: 7px;
+}
+
+.dz-plp-sheet-option {
+    width: 100%;
+    min-height: 46px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 0 13px;
+    border: 1px solid var(--nv-border);
+    border-radius: 13px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    text-align: left;
+    font-size: 14px;
+    font-weight: 620;
+}
+
+.dz-plp-sheet-option[aria-pressed="true"],
+.dz-plp-sheet-option[aria-checked="true"] {
+    border-color: var(--nv-accent);
+    color: var(--nv-accent);
+    background: var(--nv-surface-strong);
+}
+
+.dz-plp-sheet-option .dz-plp-sheet-check {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--nv-border);
+    border-radius: 50%;
+    color: transparent;
+    font-size: 13px;
+}
+
+.dz-plp-sheet-option[aria-pressed="true"] .dz-plp-sheet-check,
+.dz-plp-sheet-option[aria-checked="true"] .dz-plp-sheet-check {
+    border-color: var(--nv-accent);
+    color: var(--nv-bg);
+    background: var(--nv-accent);
+}
+
+.dz-plp-sheet-footer {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 9px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--nv-border);
+    background: var(--nv-bg, #fff);
+}
+
+.dz-plp-sheet-footer button {
+    min-height: 46px;
+    padding: 0 15px;
+    border-radius: 13px;
+    font-size: 14px;
+    font-weight: 730;
+}
+
+.dz-plp-sheet-reset {
+    border: 0;
+    color: var(--nv-accent);
+    background: transparent;
+}
+
+.dz-plp-sheet-reset:disabled {
+    color: var(--nv-text-secondary);
+    opacity: .55;
+}
+
+.dz-plp-sheet-apply {
+    min-width: 0;
+    border: 0;
+    color: #fff;
+    background: var(--nv-accent);
+}
+
+.dz-plp-sort-sheet .dz-plp-sheet-body {
+    padding-bottom: 20px;
+}
+
+@media (max-width: 360px) {
+    body.nevo-native-app .native-catalog-page .dz-plp-action {
+        padding-inline: 9px;
+        font-size: 12px;
+    }
+
+    .dz-plp-sheet-header,
+    .dz-plp-sheet-body,
+    .dz-plp-sheet-footer {
+        padding-inline: 12px;
+    }
+}
