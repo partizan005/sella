@@ -7,11 +7,13 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const modulePath = path.join(ROOT, 'webapp/js/dz-plp-sheet-swipe.js');
 const compositionPath = path.join(ROOT, 'webapp/js/frontend-composition.js');
 const cssPath = path.join(ROOT, 'webapp/css/dz-plp-sheet-swipe.css');
+const shareCssPath = path.join(ROOT, 'webapp/css/dz-pdp-share-accessibility.css');
 let swipe = null;
 try { swipe = require(modulePath); } catch (_) { swipe = null; }
 const source = fs.existsSync(modulePath) ? fs.readFileSync(modulePath, 'utf8') : '';
 const compositionSource = fs.readFileSync(compositionPath, 'utf8');
 const cssSource = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
+const shareCssSource = fs.existsSync(shareCssPath) ? fs.readFileSync(shareCssPath, 'utf8') : '';
 
 test('UI16D exposes reusable native sheet gesture policy', () => {
     assert.ok(swipe, 'dz-plp-sheet-swipe.js must exist');
@@ -79,4 +81,13 @@ test('UI16D is wired by frontend composition and owns isolated drag animation CS
     assert.match(cssSource, /\.is-dz-sheet-dragging/);
     assert.match(cssSource, /\.is-dz-sheet-swipe-closing/);
     assert.match(cssSource, /\.is-dz-sheet-swipe-returning/);
+});
+
+test('UI16D keeps the PDP share trigger visible with an iPhone-sized tap target', () => {
+    assert.ok(shareCssSource, 'dz-pdp-share-accessibility.css must exist');
+    assert.match(compositionSource, /DZ_PDP_SHARE_BUILD/);
+    assert.match(compositionSource, /dz-pdp-share-accessibility\.css/);
+    assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?display:grid\s*!important;/);
+    assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?width:44px;/);
+    assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?height:44px;/);
 });
