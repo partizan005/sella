@@ -93,9 +93,9 @@ test('orders overview keeps its blue receipt line-icon without a background tile
 test('profile presentation loads the dedicated seller hub stylesheet revision and runtime', () => {
   assert.match(notificationProfile, /function ensureSellerHubAssets\(/);
   assert.match(notificationProfile, /data-dz-profile-seller-hub/);
-  assert.match(notificationProfile, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B.5/);
+  assert.match(notificationProfile, /\.\/css\/dz-profile-seller-hub\.css\?v=UI16B.6/);
   assert.match(notificationProfile, /data-dz-profile-seller-hub-runtime/);
-  assert.match(notificationProfile, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B.5/);
+  assert.match(notificationProfile, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B.6/);
 });
 
 test('profile clean icon overrides are cascade-safe against theme tile rules', () => {
