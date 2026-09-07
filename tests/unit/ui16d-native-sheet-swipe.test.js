@@ -1,0 +1,52 @@
+const fs = require('fs');
+const path = require('path');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const modulePath = path.join(ROOT, 'webapp/js/dz-plp-sheet-swipe.js');
+const indexPath = path.join(ROOT, 'webapp/index.html');
+const cssPath = path.join(ROOT, 'webapp/css/dz-plp-filter-architecture.css');
+let swipe = null;
+try { swipe = require(modulePath); } catch (_) { swipe = null; }
+const source = fs.existsSync(modulePath) ? fs.readFileSync(modulePath, 'utf8') : '';
+const indexSource = fs.readFileSync(indexPath, 'utf8');
+const cssSource = fs.readFileSync(cssPath, 'utf8');
+
+test('UI16D exposes reusable native sheet gesture policy', () => {
+    assert.ok(swipe, 'dz-plp-sheet-swipe.js must exist');
+    assert.equal(swipe.BUILD, 'UI16D.0');
+    assert.equal(typeof swipe.shouldStartDrag, 'function');
+    assert.equal(typeof swipe.shouldDismiss, 'function');
+});
+
+test('UI16D starts downward drag only from a safe grab context', () => {
+    assert.equal(swipe.shouldStartDrag({ deltaY: 18, scrollTop: 0, fromGrabber: true, interactive: false, keyboardActive: false }), true);
+    assert.equal(swipe.shouldStartDrag({ deltaY: 18, scrollTop: 0, fromGrabber: false, interactive: false, keyboardActive: false }), true);
+    assert.equal(swipe.shouldStartDrag({ deltaY: 18, scrollTop: 24, fromGrabber: false, interactive: false, keyboardActive: false }), false);
+    assert.equal(swipe.shouldStartDrag({ deltaY: -18, scrollTop: 0, fromGrabber: true, interactive: false, keyboardActive: false }), false);
+    assert.equal(swipe.shouldStartDrag({ deltaY: 18, scrollTop: 0, fromGrabber: false, interactive: true, keyboardActive: false }), false);
+    assert.equal(swipe.shouldStartDrag({ deltaY: 18, scrollTop: 0, fromGrabber: true, interactive: false, keyboardActive: true }), false);
+});
+
+test('UI16D dismisses by distance or deliberate downward velocity', () => {
+    assert.equal(swipe.shouldDismiss({ distance: 170, elapsedMs: 500, sheetHeight: 700 }), true);
+    assert.equal(swipe.shouldDismiss({ distance: 65, elapsedMs: 90, sheetHeight: 700 }), true);
+    assert.equal(swipe.shouldDismiss({ distance: 45, elapsedMs: 300, sheetHeight: 700 }), false);
+    assert.equal(swipe.shouldDismiss({ distance: -20, elapsedMs: 80, sheetHeight: 700 }), false);
+});
+
+test('UI16D reuses canonical close functions and does not re-enable Telegram vertical swipes', () => {
+    assert.match(source, /closePlpFilterSheet/);
+    assert.match(source, /closePlpSortSheet/);
+    assert.doesNotMatch(source, /enableVerticalSwipes/);
+});
+
+test('UI16D mounts after marketplace sheet owners and has drag animation classes', () => {
+    const marketplaceIndex = indexSource.indexOf('marketplace-app.js');
+    const swipeIndex = indexSource.indexOf('dz-plp-sheet-swipe.js');
+    assert.ok(marketplaceIndex >= 0);
+    assert.ok(swipeIndex > marketplaceIndex, 'swipe runtime must load after marketplace-app.js');
+    assert.match(cssSource, /\.dz-plp-sheet\.is-dragging/);
+    assert.match(cssSource, /\.dz-plp-sheet\.is-swipe-closing/);
+});
