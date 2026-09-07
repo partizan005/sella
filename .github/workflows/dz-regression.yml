@@ -114,6 +114,9 @@ jobs:
           node --check scripts/stage16_2i_seller_ux_regression_check.js
           node --check scripts/stage16_5_inventory_size_fit_regression_check.js
 
+      - name: UI16B profile clean-icon contract
+        run: node --test tests/unit/ui16b-profile-seller-hub.test.js
+
       - name: Seller admin inline JavaScript syntax
         run: |
           python - <<'PY'
