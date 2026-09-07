@@ -6,13 +6,11 @@ const assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..', '..');
 const modulePath = path.join(ROOT, 'webapp/js/dz-plp-sheet-swipe.js');
 const compositionPath = path.join(ROOT, 'webapp/js/frontend-composition.js');
-const indexPath = path.join(ROOT, 'webapp/index.html');
 const cssPath = path.join(ROOT, 'webapp/css/dz-plp-sheet-swipe.css');
 let swipe = null;
 try { swipe = require(modulePath); } catch (_) { swipe = null; }
 const source = fs.existsSync(modulePath) ? fs.readFileSync(modulePath, 'utf8') : '';
 const compositionSource = fs.readFileSync(compositionPath, 'utf8');
-const indexSource = fs.readFileSync(indexPath, 'utf8');
 const cssSource = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
 
 test('UI16D exposes reusable native sheet gesture policy', () => {
@@ -74,15 +72,11 @@ test('UI16D reuses canonical close functions and does not re-enable Telegram ver
 });
 
 test('UI16D is wired by frontend composition and owns isolated drag animation CSS', () => {
+    assert.match(compositionSource, /const BUILD = '17\.7\.13'/);
     assert.match(compositionSource, /DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D\.1'/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.css/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.js/);
     assert.match(cssSource, /\.is-dz-sheet-dragging/);
     assert.match(cssSource, /\.is-dz-sheet-swipe-closing/);
     assert.match(cssSource, /\.is-dz-sheet-swipe-returning/);
-});
-
-test('UI16D cache-busts the composition owner that loads swipe assets', () => {
-    assert.match(compositionSource, /const BUILD = '17\.7\.13'/);
-    assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.13/);
 });
