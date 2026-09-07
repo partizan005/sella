@@ -1,11 +1,11 @@
-/* DZ UI-16B.4 — Telegram-native seller center summary.
+/* DZ UI-16B.6 — Telegram-native seller center summary.
  * Reuses seller identity and metrics already loaded by marketplace-app.js.
  * No network requests and no authorization decisions live here.
  */
 (function () {
     'use strict';
 
-    const BUILD = 'UI16B.5';
+    const BUILD = 'UI16B.6';
     let observer = null;
 
     function metricLabel(rawValue, singular, paucal, plural) {
