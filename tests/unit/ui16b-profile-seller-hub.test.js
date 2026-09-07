@@ -84,7 +84,7 @@ test('support and settings keep their own separate profile card with breathing r
 
 test('orders overview keeps its blue receipt line-icon without a background tile', () => {
   const rule = getCssRule(hubCss, '#profilePage .nevo-ref-orders-overview-head .nevo-ref-inline-icon.is-brown');
-  assert.match(rule, /background:\s*transparent/);
+  assert.match(rule, /background:\s*transparent\s*!important/);
   assert.match(rule, /color:\s*var\(--nevo-ref-blue\)/);
   assert.match(hubCss, /\.nevo-ref-orders-overview-head \.nevo-ref-inline-icon\.is-brown > svg[\s\S]*?display:\s*none/);
   assert.match(hubCss, /-webkit-mask-image:\s*url\("data:image\/svg\+xml/);
@@ -98,7 +98,7 @@ test('profile presentation loads the dedicated seller hub stylesheet revision an
   assert.match(notificationProfile, /\.\/js\/dz-profile-seller-hub\.js\?v=UI16B.5/);
 });
 
-test('profile uses clean semantic line-icons with no background tiles', () => {
+test('profile clean icon overrides are cascade-safe against theme tile rules', () => {
   [
     '#profilePage .dz-profile-priority-links .nevo-ref-line-icon.is-blue',
     '#profilePage .dz-profile-priority-links .nevo-ref-line-icon.is-red',
@@ -107,7 +107,9 @@ test('profile uses clean semantic line-icons with no background tiles', () => {
     '#profilePage .nevo-ref-bottom-links .nevo-ref-line-icon',
     '#profilePage .nevo-ref-orders-overview-head .nevo-ref-inline-icon.is-brown',
   ].forEach(selector => {
-    assert.match(getCssRule(hubCss, selector), /background:\s*transparent/);
+    const rule = getCssRule(hubCss, selector);
+    assert.match(rule, /background:\s*transparent\s*!important/);
+    assert.match(rule, /box-shadow:\s*none\s*!important/);
   });
 });
 
