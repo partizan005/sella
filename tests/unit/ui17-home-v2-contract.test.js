@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const runtimePath = path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js');
+const stylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
 const compositionPath = path.join(ROOT, 'webapp', 'js', 'frontend-composition.js');
 
 assert.equal(fs.existsSync(runtimePath), true, 'UI17 must have a dedicated dz-home-v2.js runtime');
@@ -93,6 +94,15 @@ const noRatingStore = home.deriveStoreModel([
     }
 ], 'men')[0];
 assert.equal(noRatingStore.showRating, false, 'zero/no-review rating must not be presented as social proof');
+
+assert.equal(fs.existsSync(stylePath), true, 'UI17 must have a dedicated dz-home-v2.css owner');
+const style = fs.readFileSync(stylePath, 'utf8');
+assert.match(style, /\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)/, 'legacy Home hiding must be scoped away from dedicated shop storefront mode');
+assert.match(style, /body\.theme-dark-premium/, 'Home V2 must have a canonical dark-theme owner');
+assert.match(style, /\.dz-home-promo-cta/, 'approved promo CTA must have an explicit style owner');
+
+const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
+assert.match(runtimeSource, /dz-home-v2-shop-mode/, 'runtime must explicitly toggle dedicated shop storefront mode');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
 assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"][^'"]+['"]/);
