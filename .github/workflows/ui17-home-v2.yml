@@ -1,0 +1,30 @@
+name: DZ UI17 Home V2
+
+on:
+  push:
+    branches:
+      - 'ui/ui17-home-v2'
+
+permissions:
+  contents: read
+
+jobs:
+  ui17-home-v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: JavaScript syntax
+        run: |
+          node --check webapp/js/dz-home-v2.js
+          node --check webapp/js/frontend-composition.js
+
+      - name: UI17 Home V2 contract
+        run: node tests/unit/ui17-home-v2-contract.test.js
