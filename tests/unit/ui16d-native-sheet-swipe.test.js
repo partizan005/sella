@@ -8,12 +8,14 @@ const modulePath = path.join(ROOT, 'webapp/js/dz-plp-sheet-swipe.js');
 const compositionPath = path.join(ROOT, 'webapp/js/frontend-composition.js');
 const cssPath = path.join(ROOT, 'webapp/css/dz-plp-sheet-swipe.css');
 const shareCssPath = path.join(ROOT, 'webapp/css/dz-pdp-share-accessibility.css');
+const shareRuntimePath = path.join(ROOT, 'webapp/js/dz-pdp-share-accessibility.js');
 let swipe = null;
 try { swipe = require(modulePath); } catch (_) { swipe = null; }
 const source = fs.existsSync(modulePath) ? fs.readFileSync(modulePath, 'utf8') : '';
 const compositionSource = fs.readFileSync(compositionPath, 'utf8');
 const cssSource = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
 const shareCssSource = fs.existsSync(shareCssPath) ? fs.readFileSync(shareCssPath, 'utf8') : '';
+const shareRuntimeSource = fs.existsSync(shareRuntimePath) ? fs.readFileSync(shareRuntimePath, 'utf8') : '';
 
 test('UI16D exposes reusable native sheet gesture policy', () => {
     assert.ok(swipe, 'dz-plp-sheet-swipe.js must exist');
@@ -74,7 +76,7 @@ test('UI16D reuses canonical close functions and does not re-enable Telegram ver
 });
 
 test('UI16D is wired by frontend composition and owns isolated drag animation CSS', () => {
-    assert.match(compositionSource, /const BUILD = '17\.7\.14'/);
+    assert.match(compositionSource, /const BUILD = '17\.7\.15'/);
     assert.match(compositionSource, /DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D\.1'/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.css/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.js/);
@@ -83,10 +85,17 @@ test('UI16D is wired by frontend composition and owns isolated drag animation CS
     assert.match(cssSource, /\.is-dz-sheet-swipe-returning/);
 });
 
-test('UI16D keeps the PDP share trigger visible with an iPhone-sized tap target', () => {
+test('UI16D restores the PDP share trigger after product decoration', () => {
     assert.ok(shareCssSource, 'dz-pdp-share-accessibility.css must exist');
-    assert.match(compositionSource, /DZ_PDP_SHARE_BUILD = 'UI16D\.1'/);
+    assert.ok(shareRuntimeSource, 'dz-pdp-share-accessibility.js must exist');
+    assert.match(compositionSource, /DZ_PDP_SHARE_BUILD = 'UI16D\.2'/);
     assert.match(compositionSource, /dz-pdp-share-accessibility\.css/);
+    assert.match(compositionSource, /dz-pdp-share-accessibility\.js/);
+    assert.match(compositionSource, /load: loadDzPdpShareAccessibility/);
+    assert.match(shareRuntimeSource, /dz:buyer-product-opened/);
+    assert.match(shareRuntimeSource, /ensureShareTrigger/);
+    assert.match(shareRuntimeSource, /productShareBtn/);
+    assert.doesNotMatch(shareRuntimeSource, /MutationObserver/);
     assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?display:grid\s*!important;/);
     assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?width:44px;/);
     assert.match(shareCssSource, /#productPage\s+#productShareBtn\s*\{[\s\S]*?height:44px;/);
