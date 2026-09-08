@@ -269,6 +269,12 @@
         } catch (_) {}
     }
 
+    function setShopMode(enabled) {
+        if (!root || !root.document) return;
+        const page = root.document.getElementById('homePage');
+        if (page) page.classList.toggle('dz-home-v2-shop-mode', Boolean(enabled));
+    }
+
     function openProduct(product) {
         const id = product && product.id;
         if (id == null) return;
@@ -282,6 +288,7 @@
     function openStore(store) {
         if (!store || !store.slug) return;
         root._shopSlug = store.slug;
+        setShopMode(true);
         const homeRoot = root.document.getElementById('dzHomeV2');
         if (homeRoot) homeRoot.hidden = true;
         if (typeof root.loadCatalog === 'function') {
@@ -289,6 +296,7 @@
                 if (typeof root.updatePage === 'function') root.updatePage('homePage');
             }).catch(function () {
                 root._shopSlug = '';
+                setShopMode(false);
                 if (homeRoot) homeRoot.hidden = false;
             });
         }
@@ -492,7 +500,8 @@
             button.addEventListener('click', function () { openCategory(category.key); });
             rail.appendChild(button);
         });
-        block.querySelector('.dz-home-section-more').addEventListener('click', function () {
+        const more = block.querySelector('.dz-home-section-more');
+        if (more) more.addEventListener('click', function () {
             if (typeof root.openAllCategoriesSheet === 'function') root.openAllCategoriesSheet();
         });
         block.appendChild(rail); home.appendChild(block);
@@ -591,10 +600,12 @@
     function render(options) {
         if (!root || !root.document) return null;
         if (root._shopSlug) {
+            setShopMode(true);
             const existing = root.document.getElementById('dzHomeV2');
             if (existing) existing.hidden = true;
             return null;
         }
+        setShopMode(false);
         const incoming = options && Array.isArray(options.products) ? options.products : state.products;
         state.products = incoming || [];
         if (!state.products.length && Array.isArray(root._catalog)) state.products = root._catalog;
@@ -629,6 +640,7 @@
                 try { render({ products: Array.isArray(items) ? items : [] }); }
                 catch (error) { console.warn('[home-v2] render fallback active', error); }
             } else {
+                setShopMode(true);
                 const current = root.document && root.document.getElementById('dzHomeV2');
                 if (current) current.hidden = true;
             }
@@ -636,6 +648,7 @@
         };
         state.wrappedHomePicks = true;
         if (!root._shopSlug && Array.isArray(root._catalog) && root._catalog.length) render({ products: root._catalog });
+        else if (root._shopSlug) setShopMode(true);
         return true;
     }
 
