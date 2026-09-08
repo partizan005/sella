@@ -95,14 +95,35 @@ const noRatingStore = home.deriveStoreModel([
 ], 'men')[0];
 assert.equal(noRatingStore.showRating, false, 'zero/no-review rating must not be presented as social proof');
 
+assert.equal(typeof home.chooseHero, 'function', 'hero selection must be testable as a pure policy');
+const sampleHeroPayload = {
+    banners: [{ id: 'hero-1', target_type: 'category', target_value: 'clothes', title: 'Generic clothes hero' }]
+};
+assert.equal(
+    home.chooseHero(sampleHeroPayload, { audience: 'men', categories: [{ key: 'clothes' }] }),
+    null,
+    'legacy Control Plane hero without audience metadata must not be reused inside a segmented storefront'
+);
+assert.equal(
+    home.chooseHero(sampleHeroPayload, { audience: 'all', categories: [{ key: 'clothes' }] }).id,
+    'hero-1',
+    'legacy Control Plane hero remains valid in the unsegmented All storefront'
+);
+
 assert.equal(fs.existsSync(stylePath), true, 'UI17 must have a dedicated dz-home-v2.css owner');
 const style = fs.readFileSync(stylePath, 'utf8');
 assert.match(style, /\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)/, 'legacy Home hiding must be scoped away from dedicated shop storefront mode');
 assert.match(style, /body\.theme-dark-premium/, 'Home V2 must have a canonical dark-theme owner');
 assert.match(style, /\.dz-home-promo-cta/, 'approved promo CTA must have an explicit style owner');
+assert.match(style, /\.dz-home-product-favorite(?:\.is-active|\.active)|\.dz-home-product-favorite\.active/, 'favorite state must have an explicit visible style');
+assert.match(style, /\.dz-home-search-filter/, 'approved search filter action must have a dedicated style owner');
 
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 assert.match(runtimeSource, /dz-home-v2-shop-mode/, 'runtime must explicitly toggle dedicated shop storefront mode');
+assert.match(runtimeSource, /Больше, чем покупки в Telegram/, 'approved Home V2 value caption must be preserved');
+assert.match(runtimeSource, /data-dz-home-filter|dzHomeFilter/, 'global search must expose a filter trigger');
+assert.match(runtimeSource, /openPlpFilterSheet/, 'Home filter action must reuse the canonical PLP filter sheet instead of duplicating filter business logic');
+assert.match(runtimeSource, /home-favorite-btn/, 'Home product favorite buttons must participate in the canonical favorite refresh contract');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
 assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"][^'"]+['"]/);
