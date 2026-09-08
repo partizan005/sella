@@ -7,6 +7,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const runtimePath = path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js');
 const stylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
+const interactionStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions.css');
 const compositionPath = path.join(ROOT, 'webapp', 'js', 'frontend-composition.js');
 
 assert.equal(fs.existsSync(runtimePath), true, 'UI17 must have a dedicated dz-home-v2.js runtime');
@@ -28,7 +29,6 @@ const perfumeWomen = { id: 5, category: 'perfume', subcategory: 'Женский'
 assert.equal(home.getProductAudience(men), 'men');
 assert.equal(home.getProductAudience(perfumeWomen), 'women', 'legacy perfume audience may use a known safe subcategory');
 assert.equal(home.getProductAudience(unknown), '');
-
 assert.equal(home.matchesAudience(men, 'men'), true);
 assert.equal(home.matchesAudience(unisex, 'men'), true, 'unisex belongs in the men storefront');
 assert.equal(home.matchesAudience(women, 'men'), false);
@@ -111,12 +111,16 @@ assert.equal(
 );
 
 assert.equal(fs.existsSync(stylePath), true, 'UI17 must have a dedicated dz-home-v2.css owner');
+assert.equal(fs.existsSync(interactionStylePath), true, 'UI17 filter interactions must have a bounded CSS owner');
 const style = fs.readFileSync(stylePath, 'utf8');
+const interactionStyle = fs.readFileSync(interactionStylePath, 'utf8');
+const allHomeStyles = style + '\n' + interactionStyle;
 assert.match(style, /\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)/, 'legacy Home hiding must be scoped away from dedicated shop storefront mode');
 assert.match(style, /body\.theme-dark-premium/, 'Home V2 must have a canonical dark-theme owner');
 assert.match(style, /\.dz-home-promo-cta/, 'approved promo CTA must have an explicit style owner');
-assert.match(style, /\.dz-home-product-favorite(?:\.is-active|\.active)|\.dz-home-product-favorite\.active/, 'favorite state must have an explicit visible style');
-assert.match(style, /\.dz-home-search-filter/, 'approved search filter action must have a dedicated style owner');
+assert.match(allHomeStyles, /\.dz-home-product-favorite\.active/, 'canonical favorite refresh state must have a visible style');
+assert.match(interactionStyle, /\.dz-home-search-filter/, 'approved search filter action must have a dedicated style owner');
+assert.match(interactionStyle, /\.dz-home-filter-sheet/, 'Home filter category chooser must have a native sheet style');
 
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 assert.match(runtimeSource, /dz-home-v2-shop-mode/, 'runtime must explicitly toggle dedicated shop storefront mode');
@@ -124,10 +128,12 @@ assert.match(runtimeSource, /Больше, чем покупки в Telegram/, '
 assert.match(runtimeSource, /data-dz-home-filter|dzHomeFilter/, 'global search must expose a filter trigger');
 assert.match(runtimeSource, /openPlpFilterSheet/, 'Home filter action must reuse the canonical PLP filter sheet instead of duplicating filter business logic');
 assert.match(runtimeSource, /home-favorite-btn/, 'Home product favorite buttons must participate in the canonical favorite refresh contract');
+assert.match(runtimeSource, /DZ_PLP_SHEET_SWIPE\.bindSheet/, 'new Home filter sheet must reuse the canonical swipe-down gesture engine');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"][^'"]+['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.1['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
+assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
 
 console.log('UI17 Home V2 contract: PASS');
