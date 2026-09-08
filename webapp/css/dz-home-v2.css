@@ -1,0 +1,857 @@
+/* DZ UI17 — Home V2
+ * Approved Telegram-native marketplace storefront.
+ * This owner progressively enhances #homePage and stays out of dedicated shop mode.
+ */
+
+:root {
+    --dz-home-inline: var(--nv-page-inline, 16px);
+    --dz-home-gap: 18px;
+    --dz-home-radius-xl: 22px;
+    --dz-home-radius-lg: 18px;
+    --dz-home-radius-md: 14px;
+    --dz-home-surface: var(--nv-surface, #fff);
+    --dz-home-surface-strong: var(--nv-surface-strong, #f1f3f7);
+    --dz-home-border: var(--nv-border, rgba(20, 24, 35, .08));
+    --dz-home-text: var(--nv-text, #111318);
+    --dz-home-muted: var(--nv-text-secondary, #737a88);
+    --dz-home-blue: var(--nv-accent, #1685f8);
+    --dz-home-blue-soft: color-mix(in srgb, var(--dz-home-blue) 11%, transparent);
+    --dz-home-red: #ff3156;
+    --dz-home-red-deep: #e92047;
+    --dz-home-red-soft: #fff0f3;
+    --dz-home-shadow: 0 10px 28px rgba(20, 27, 46, .08);
+    --dz-home-card-width: clamp(132px, 38vw, 168px);
+}
+
+body.theme-dark-premium {
+    --dz-home-surface: #171a20;
+    --dz-home-surface-strong: #20242c;
+    --dz-home-border: rgba(255, 255, 255, .07);
+    --dz-home-text: #f7f8fa;
+    --dz-home-muted: #969daa;
+    --dz-home-blue-soft: rgba(36, 145, 255, .14);
+    --dz-home-red-soft: rgba(255, 49, 86, .13);
+    --dz-home-shadow: 0 12px 30px rgba(0, 0, 0, .24);
+}
+
+/* The legacy Home stays available as a resilience fallback and as the dedicated
+   seller storefront. It is hidden only when the marketplace Home V2 is active. */
+body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) > #heroSlider,
+body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) > #homeCategories,
+body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) > .home-section {
+    display: none !important;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) #shopBanner {
+    display: none !important;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-shop-mode > #dzHomeV2 {
+    display: none !important;
+}
+
+/* ===== TOP BAR + SEARCH ===== */
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar {
+    min-height: 56px;
+    padding-top: 5px;
+    padding-bottom: 7px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-wordmark {
+    font-size: 28px;
+    letter-spacing: -.065em;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-block {
+    align-items: center;
+    gap: 12px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-caption.dz-home-brand-caption-v2 {
+    top: 0;
+    max-width: 122px;
+    color: var(--dz-home-muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-top-actions {
+    gap: 3px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--dz-home-text);
+    background: transparent;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn:active {
+    background: var(--dz-home-surface-strong);
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
+    min-height: 46px;
+    margin-bottom: 9px;
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--dz-home-surface-strong) 88%, transparent);
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .ts-input {
+    height: 46px;
+    font-size: 13px;
+}
+
+/* ===== HOME ROOT ===== */
+body.nevo-native-app .dz-home-v2 {
+    width: 100%;
+    overflow: clip;
+    color: var(--dz-home-text);
+}
+
+body.nevo-native-app .dz-home-v2[hidden] {
+    display: none !important;
+}
+
+/* ===== AUDIENCE SWITCHER ===== */
+body.nevo-native-app .dz-home-audience {
+    min-height: 38px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin: 0 var(--dz-home-inline) 10px;
+    padding: 3px;
+    border: 1px solid var(--dz-home-border);
+    border-radius: 13px;
+    background: var(--dz-home-surface-strong);
+}
+
+body.nevo-native-app .dz-home-audience-option {
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 10px;
+    color: var(--dz-home-muted);
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+
+body.nevo-native-app .dz-home-audience-option.is-active {
+    color: #fff;
+    background: var(--dz-home-blue);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--dz-home-blue) 27%, transparent);
+}
+
+body.nevo-native-app .dz-home-audience-option:active {
+    transform: scale(.97);
+}
+
+/* ===== HERO ===== */
+body.nevo-native-app .dz-home-hero {
+    position: relative;
+    min-height: clamp(176px, 47vw, 218px);
+    display: flex;
+    align-items: flex-end;
+    margin: 0 var(--dz-home-inline) 13px;
+    overflow: hidden;
+    border-radius: var(--dz-home-radius-xl);
+    background:
+        radial-gradient(circle at 82% 30%, rgba(52, 130, 255, .32), transparent 34%),
+        linear-gradient(135deg, #151a22 0%, #272d36 100%);
+    background-position: center;
+    background-size: cover;
+    box-shadow: var(--dz-home-shadow);
+    isolation: isolate;
+}
+
+body.nevo-native-app .dz-home-hero-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(90deg, rgba(10, 12, 17, .86) 0%, rgba(10, 12, 17, .56) 52%, rgba(10, 12, 17, .09) 100%),
+        linear-gradient(180deg, rgba(10, 12, 17, .02), rgba(10, 12, 17, .28));
+}
+
+body.nevo-native-app .dz-home-hero-copy {
+    width: min(74%, 310px);
+    padding: 18px;
+    color: #fff;
+}
+
+body.nevo-native-app .dz-home-hero-kicker {
+    display: block;
+    margin-bottom: 7px;
+    color: rgba(255,255,255,.7);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+body.nevo-native-app .dz-home-hero h1 {
+    max-width: 290px;
+    margin: 0;
+    color: #fff;
+    font-family: var(--nv-font);
+    font-size: clamp(23px, 6.4vw, 31px);
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -.045em;
+}
+
+body.nevo-native-app .dz-home-hero p {
+    margin: 7px 0 0;
+    color: rgba(255,255,255,.79);
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.35;
+}
+
+body.nevo-native-app .dz-home-hero-cta {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    color: #111318;
+    background: #fff;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 850;
+    box-shadow: 0 7px 18px rgba(0,0,0,.16);
+}
+
+body.nevo-native-app .dz-home-hero-cta svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* ===== TRUST STRIP ===== */
+body.nevo-native-app .dz-home-trust {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    margin: 0 var(--dz-home-inline) 18px;
+}
+
+body.nevo-native-app .dz-home-trust-item {
+    min-width: 0;
+    min-height: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 3px;
+    border-radius: 15px;
+    color: var(--dz-home-text);
+    background: var(--dz-home-surface-strong);
+    text-align: center;
+}
+
+body.nevo-native-app .dz-home-trust-icon {
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    color: var(--dz-home-blue);
+    background: var(--dz-home-blue-soft);
+}
+
+body.nevo-native-app .dz-home-trust-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.nevo-native-app .dz-home-trust-item > span:last-child {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.08;
+}
+
+body.nevo-native-app .dz-home-trust-item strong {
+    overflow: hidden;
+    font-size: 9px;
+    font-weight: 800;
+    text-overflow: ellipsis;
+}
+
+body.nevo-native-app .dz-home-trust-item small {
+    margin-top: 2px;
+    color: var(--dz-home-muted);
+    font-size: 8px;
+    font-weight: 550;
+}
+
+/* ===== SECTION HEAD ===== */
+body.nevo-native-app .dz-home-section {
+    margin: 0 0 20px;
+}
+
+body.nevo-native-app .dz-home-section-head {
+    min-height: 29px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 var(--dz-home-inline) 9px;
+}
+
+body.nevo-native-app .dz-home-section-head > div {
+    min-width: 0;
+}
+
+body.nevo-native-app .dz-home-section-head h2 {
+    margin: 0;
+    color: var(--dz-home-text);
+    font-family: var(--nv-font);
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+}
+
+body.nevo-native-app .dz-home-section-head p {
+    margin: 3px 0 0;
+    color: var(--dz-home-muted);
+    font-size: 10px;
+    font-weight: 540;
+    line-height: 1.25;
+}
+
+body.nevo-native-app .dz-home-section-more {
+    flex: none;
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--dz-home-blue);
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* ===== CATEGORY RAIL ===== */
+body.nevo-native-app .dz-home-category-rail,
+body.nevo-native-app .dz-home-product-rail,
+body.nevo-native-app .dz-home-store-rail {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 var(--dz-home-inline) 3px;
+    scroll-padding-inline: var(--dz-home-inline);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+}
+
+body.nevo-native-app .dz-home-category-rail::-webkit-scrollbar,
+body.nevo-native-app .dz-home-product-rail::-webkit-scrollbar,
+body.nevo-native-app .dz-home-store-rail::-webkit-scrollbar {
+    display: none;
+}
+
+body.nevo-native-app .dz-home-category-card {
+    flex: 0 0 clamp(82px, 22.8vw, 104px);
+    min-width: 0;
+    scroll-snap-align: start;
+    padding: 0;
+    border: 0;
+    color: var(--dz-home-text);
+    background: transparent;
+    text-align: left;
+}
+
+body.nevo-native-app .dz-home-category-media {
+    aspect-ratio: 1 / .88;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--dz-home-border);
+    border-radius: 15px;
+    background: var(--dz-home-surface-strong);
+}
+
+body.nevo-native-app .dz-home-category-media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+body.nevo-native-app .dz-home-category-media svg {
+    width: 28px;
+    height: 28px;
+    color: var(--dz-home-muted);
+}
+
+body.nevo-native-app .dz-home-category-card strong {
+    display: block;
+    margin-top: 6px;
+    overflow: hidden;
+    font-size: 10px;
+    font-weight: 780;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ===== PRODUCT RAIL ===== */
+body.nevo-native-app .dz-home-product-card {
+    position: relative;
+    flex: 0 0 var(--dz-home-card-width);
+    min-width: 0;
+    scroll-snap-align: start;
+    padding: 0 0 9px;
+    border: 1px solid var(--dz-home-border);
+    border-radius: 16px;
+    outline: 0;
+    color: var(--dz-home-text);
+    background: var(--dz-home-surface);
+    box-shadow: 0 5px 16px rgba(20, 27, 46, .045);
+}
+
+body.theme-dark-premium .dz-home-product-card {
+    box-shadow: 0 5px 18px rgba(0,0,0,.14);
+}
+
+body.nevo-native-app .dz-home-product-media {
+    position: relative;
+    aspect-ratio: .91 / 1;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 15px 15px 11px 11px;
+    background: var(--dz-home-surface-strong);
+}
+
+body.nevo-native-app .dz-home-product-media > img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+body.nevo-native-app .dz-home-product-media > svg {
+    width: 32px;
+    height: 32px;
+    color: var(--dz-home-muted);
+}
+
+body.nevo-native-app .dz-home-product-favorite {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    color: #15171c;
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+}
+
+body.nevo-native-app .dz-home-product-favorite svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.9;
+}
+
+body.nevo-native-app .dz-home-product-favorite.is-active {
+    color: #fff;
+    background: var(--dz-home-red);
+}
+
+body.nevo-native-app .dz-home-product-favorite.is-active svg {
+    fill: currentColor;
+}
+
+body.nevo-native-app .dz-home-product-discount {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
+    min-height: 22px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 7px;
+    border-radius: 8px;
+    color: #fff;
+    background: var(--dz-home-red);
+    font-size: 9px;
+    font-weight: 900;
+}
+
+body.nevo-native-app .dz-home-product-brand,
+body.nevo-native-app .dz-home-product-name,
+body.nevo-native-app .dz-home-product-price-row,
+body.nevo-native-app .dz-home-product-seller {
+    margin-inline: 9px;
+}
+
+body.nevo-native-app .dz-home-product-brand {
+    display: block;
+    margin-top: 8px;
+    overflow: hidden;
+    color: var(--dz-home-muted);
+    font-size: 8.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    text-transform: uppercase;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-home-product-name {
+    display: block;
+    min-height: 29px;
+    margin-top: 3px;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 740;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+body.nevo-native-app .dz-home-product-price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 5px;
+    margin-top: 6px;
+}
+
+body.nevo-native-app .dz-home-product-price {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: -.025em;
+}
+
+body.nevo-native-app .dz-home-product-old-price {
+    color: var(--dz-home-muted);
+    font-size: 9px;
+    font-weight: 600;
+    text-decoration: line-through;
+}
+
+body.nevo-native-app .dz-home-product-seller {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    margin-top: 6px;
+    color: var(--dz-home-muted);
+    font-size: 8.5px;
+}
+
+body.nevo-native-app .dz-home-product-seller > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-home-product-seller small {
+    flex: none;
+    color: #e89d15;
+    font-size: 8px;
+    font-weight: 800;
+}
+
+/* ===== PROMO ===== */
+body.nevo-native-app .dz-home-promo {
+    width: calc(100% - (var(--dz-home-inline) * 2));
+    min-height: 86px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    margin: 0 var(--dz-home-inline) 21px;
+    padding: 12px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--dz-home-red) 17%, transparent);
+    border-radius: 17px;
+    color: var(--dz-home-text);
+    background:
+        radial-gradient(circle at 97% 12%, color-mix(in srgb, var(--dz-home-red) 23%, transparent), transparent 34%),
+        var(--dz-home-red-soft);
+    text-align: left;
+}
+
+body.nevo-native-app .dz-home-promo-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    color: var(--dz-home-red);
+    background: color-mix(in srgb, var(--dz-home-red) 10%, transparent);
+}
+
+body.nevo-native-app .dz-home-promo-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+body.nevo-native-app .dz-home-promo-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.nevo-native-app .dz-home-promo-copy small {
+    color: var(--dz-home-red-deep);
+    font-size: 9px;
+    font-weight: 850;
+}
+
+body.nevo-native-app .dz-home-promo-copy strong {
+    margin-top: 2px;
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -.03em;
+}
+
+body.nevo-native-app .dz-home-promo-copy > span {
+    margin-top: 2px;
+    color: var(--dz-home-muted);
+    font-size: 9px;
+    font-weight: 550;
+}
+
+body.nevo-native-app .dz-home-promo-cta {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 11px;
+    border-radius: 12px;
+    color: #fff;
+    background: var(--dz-home-red);
+    font-size: 9px;
+    font-weight: 850;
+    box-shadow: 0 7px 16px color-mix(in srgb, var(--dz-home-red) 23%, transparent);
+}
+
+body.nevo-native-app .dz-home-promo-cta svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* ===== STORES ===== */
+body.nevo-native-app .dz-home-store-card {
+    flex: 0 0 clamp(176px, 50vw, 220px);
+    min-height: 64px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    scroll-snap-align: start;
+    padding: 9px;
+    border: 1px solid var(--dz-home-border);
+    border-radius: 15px;
+    color: var(--dz-home-text);
+    background: var(--dz-home-surface);
+    text-align: left;
+}
+
+body.nevo-native-app .dz-home-store-avatar {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 999px;
+    color: #fff;
+    background: #17191e;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+body.nevo-native-app .dz-home-store-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+body.nevo-native-app .dz-home-store-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.nevo-native-app .dz-home-store-copy strong {
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 820;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-home-store-copy small {
+    margin-top: 3px;
+    overflow: hidden;
+    color: var(--dz-home-muted);
+    font-size: 8.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ===== SELLER ACQUISITION ===== */
+body.nevo-native-app .dz-home-seller-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 13px;
+    margin: 2px var(--dz-home-inline) 8px;
+    padding: 14px;
+    border: 1px solid var(--dz-home-border);
+    border-radius: 17px;
+    background: var(--dz-home-surface-strong);
+}
+
+body.nevo-native-app .dz-home-seller-cta > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.nevo-native-app .dz-home-seller-cta strong {
+    font-size: 12px;
+    font-weight: 850;
+}
+
+body.nevo-native-app .dz-home-seller-cta span {
+    margin-top: 3px;
+    color: var(--dz-home-muted);
+    font-size: 9px;
+    line-height: 1.3;
+}
+
+body.nevo-native-app .dz-home-seller-cta button {
+    flex: none;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 11px;
+    color: var(--dz-home-blue);
+    background: var(--dz-home-blue-soft);
+    font: inherit;
+    font-size: 9px;
+    font-weight: 850;
+}
+
+body.nevo-native-app .dz-home-seller-cta button svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* ===== DARK THEME FINE TUNING ===== */
+body.theme-dark-premium .dz-home-audience {
+    background: #20242b;
+}
+
+body.theme-dark-premium .dz-home-product-favorite {
+    color: #f7f8fa;
+    background: rgba(25, 28, 34, .88);
+}
+
+body.theme-dark-premium .dz-home-product-favorite.is-active {
+    color: #fff;
+    background: var(--dz-home-red);
+}
+
+body.theme-dark-premium .dz-home-promo-copy small {
+    color: #ff6f89;
+}
+
+/* ===== SMALL IPHONES ===== */
+@media (max-width: 360px) {
+    :root {
+        --dz-home-inline: 13px;
+        --dz-home-card-width: 130px;
+    }
+
+    body.nevo-native-app .dz-home-audience-option {
+        padding-inline: 3px;
+        font-size: 9.5px;
+    }
+
+    body.nevo-native-app .dz-home-trust {
+        gap: 5px;
+    }
+
+    body.nevo-native-app .dz-home-trust-item {
+        min-height: 66px;
+    }
+
+    body.nevo-native-app .dz-home-trust-item strong {
+        font-size: 8px;
+    }
+
+    body.nevo-native-app .dz-home-trust-item small {
+        font-size: 7.5px;
+    }
+
+    body.nevo-native-app .dz-home-promo {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 10px;
+    }
+
+    body.nevo-native-app .dz-home-promo-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    body.nevo-native-app .dz-home-promo-copy strong {
+        font-size: 15px;
+    }
+
+    body.nevo-native-app .dz-home-promo-cta {
+        padding-inline: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.nevo-native-app .dz-home-audience-option,
+    body.nevo-native-app .dz-home-product-card,
+    body.nevo-native-app .dz-home-hero-cta {
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
