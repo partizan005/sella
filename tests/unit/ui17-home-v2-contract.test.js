@@ -9,10 +9,15 @@ const runtimePath = path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js');
 const stylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
 const interactionStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions.css');
 const compositionPath = path.join(ROOT, 'webapp', 'js', 'frontend-composition.js');
+const marketplacePath = path.join(ROOT, 'webapp', 'js', 'marketplace-app.js');
+const iconsPath = path.join(ROOT, 'webapp', 'js', 'nevo-icons.js');
+const indexPath = path.join(ROOT, 'webapp', 'index.html');
 
 assert.equal(fs.existsSync(runtimePath), true, 'UI17 must have a dedicated dz-home-v2.js runtime');
 
 const home = require(runtimePath);
+
+assert.equal(home.BUILD, 'UI17.2', 'Home V2 runtime must expose the UI17.2 build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
@@ -122,6 +127,22 @@ assert.match(allHomeStyles, /\.dz-home-product-favorite\.active/, 'canonical fav
 assert.match(interactionStyle, /\.dz-home-search-filter/, 'approved search filter action must have a dedicated style owner');
 assert.match(interactionStyle, /\.dz-home-filter-sheet/, 'Home filter category chooser must have a native sheet style');
 
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app[\s\S]*?\.home-page\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)[\s\S]*?background:\s*var\(--dz-home-page\)/,
+    'dark Home V2 must own a darker page background without changing other pages'
+);
+const audienceActiveRule = style.match(/\.dz-home-audience-option\.is-active\s*\{([^}]*)\}/);
+assert.ok(audienceActiveRule, 'audience segmented control must style its selected segment');
+assert.match(audienceActiveRule[1], /background:\s*var\(--dz-home-surface\)/, 'selected audience uses a neutral native surface');
+assert.doesNotMatch(audienceActiveRule[1], /dz-home-blue/, 'selected audience must not use a blue active pill');
+const topIconRule = style.match(/\.buyer-icon-btn svg\s*\{([^}]*)\}/);
+assert.ok(topIconRule, 'Home V2 must own top action icon geometry');
+assert.match(topIconRule[1], /width:\s*24px/);
+assert.match(topIconRule[1], /height:\s*24px/, 'notification and favorite icons must share the same 24px geometry');
+assert.match(style, /\.buyer-icon-btn\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'top actions must not have visible background tiles');
+assert.match(style, /\.buyer-icon-btn:active\s*\{[^}]*background:\s*transparent;/, 'pressed top actions must stay tile-free');
+
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 assert.match(runtimeSource, /dz-home-v2-shop-mode/, 'runtime must explicitly toggle dedicated shop storefront mode');
 assert.match(runtimeSource, /Больше, чем покупки в Telegram/, 'approved Home V2 value caption must be preserved');
@@ -131,9 +152,22 @@ assert.match(runtimeSource, /home-favorite-btn/, 'Home product favorite buttons 
 assert.match(runtimeSource, /DZ_PLP_SHEET_SWIPE\.bindSheet/, 'new Home filter sheet must reuse the canonical swipe-down gesture engine');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.1['"]/);
+const marketplaceSource = fs.readFileSync(marketplacePath, 'utf8');
+const iconsSource = fs.readFileSync(iconsPath, 'utf8');
+const indexSource = fs.readFileSync(indexPath, 'utf8');
+
+assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.18['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.2['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
+assert.match(indexSource, /id="topSearchInput"[^>]*placeholder="Поиск товаров, брендов и магазинов…"/, 'global Home search has one stable approved placeholder');
+assert.doesNotMatch(marketplaceSource, /const hints\s*=\s*\['Искать платье…'/, 'legacy rotating Home placeholders must be removed');
+assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, 'marketplace runtime must not rotate the global Home placeholder');
+assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
+assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
+assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.18/);
+assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.2/);
+assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.2/);
 
 console.log('UI17 Home V2 contract: PASS');

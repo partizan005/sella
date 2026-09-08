@@ -76,7 +76,13 @@ test('UI16D reuses canonical close functions and does not re-enable Telegram ver
 });
 
 test('UI16D is wired by frontend composition and owns isolated drag animation CSS', () => {
-    assert.match(compositionSource, /const BUILD = '17\.7\.15'/);
+    const buildMatch = compositionSource.match(/const BUILD = '(\d+)\.(\d+)\.(\d+)'/);
+    assert.ok(buildMatch, 'frontend composition must expose a numeric build revision');
+    const build = buildMatch.slice(1).map(Number);
+    assert.ok(
+        build[0] > 17 || (build[0] === 17 && (build[1] > 7 || (build[1] === 7 && build[2] >= 15))),
+        'frontend composition must retain the UI16D wiring revision or a newer build'
+    );
     assert.match(compositionSource, /DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D\.1'/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.css/);
     assert.match(compositionSource, /dz-plp-sheet-swipe\.js/);

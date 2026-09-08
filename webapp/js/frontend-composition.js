@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.17';
+    const BUILD = '17.7.18';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -29,7 +29,7 @@
     const DZ_EMPTY_ERROR_OFFLINE_BUILD = 'UI16.0';
     const DZ_PRODUCT_DISCOVERY_DENSITY_BUILD = 'UI16A.0';
     const DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D.1';
-    const DZ_HOME_V2_BUILD = 'UI17.1';
+    const DZ_HOME_V2_BUILD = 'UI17.2';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');

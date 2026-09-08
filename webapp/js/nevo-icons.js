@@ -14,6 +14,7 @@
         bell: '<path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5 2 5.2 2 6.5h-15c0-1.3 2-1.5 2-6.5Z"/><path d="M10 19h4"/>',
         'bell-ring': '<path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 5 2 5.2 2 6.5h-15c0-1.3 2-1.5 2-6.5Z"/><path d="M10 19h4"/><path d="M3.5 7 2 5.5M20.5 7 22 5.5"/>',
         search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+        'sliders-horizontal': '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
         x: '<path d="m5 5 14 14M19 5 5 19"/>',
         check: '<path d="m4.5 12.5 4.5 4.5L19.5 6.5"/>',
         'circle-check': '<circle cx="12" cy="12" r="9"/><path d="m7.5 12.5 3 3 6-7"/>',

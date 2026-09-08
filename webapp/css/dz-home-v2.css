@@ -9,6 +9,7 @@
     --dz-home-radius-xl: 22px;
     --dz-home-radius-lg: 18px;
     --dz-home-radius-md: 14px;
+    --dz-home-page: var(--nv-bg, #f5f6f8);
     --dz-home-surface: var(--nv-surface, #fff);
     --dz-home-surface-strong: var(--nv-surface-strong, #f1f3f7);
     --dz-home-border: var(--nv-border, rgba(20, 24, 35, .08));
@@ -23,15 +24,17 @@
     --dz-home-card-width: clamp(132px, 38vw, 168px);
 }
 
-body.theme-dark-premium {
-    --dz-home-surface: #171a20;
-    --dz-home-surface-strong: #20242c;
+body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
+    --dz-home-page: color-mix(in srgb, var(--nv-bg, #0f1115) 88%, #000 12%);
+    --dz-home-surface: color-mix(in srgb, var(--nv-surface, #171a20) 94%, #fff 6%);
+    --dz-home-surface-strong: color-mix(in srgb, var(--nv-surface-strong, #20242c) 94%, #fff 6%);
     --dz-home-border: rgba(255, 255, 255, .07);
     --dz-home-text: #f7f8fa;
     --dz-home-muted: #969daa;
     --dz-home-blue-soft: rgba(36, 145, 255, .14);
     --dz-home-red-soft: rgba(255, 49, 86, .13);
     --dz-home-shadow: 0 12px 30px rgba(0, 0, 0, .24);
+    background: var(--dz-home-page);
 }
 
 /* The legacy Home stays available as a resilience fallback and as the dedicated
@@ -89,16 +92,19 @@ body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn {
     border-radius: 999px;
     color: var(--dz-home-text);
     background: transparent;
+    box-shadow: none;
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn:active {
-    background: var(--dz-home-surface-strong);
+    background: transparent;
+    opacity: .68;
+    transform: scale(.96);
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn svg {
-    width: 22px;
-    height: 22px;
-    stroke-width: 1.9;
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.8;
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
@@ -153,9 +159,9 @@ body.nevo-native-app .dz-home-audience-option {
 }
 
 body.nevo-native-app .dz-home-audience-option.is-active {
-    color: #fff;
-    background: var(--dz-home-blue);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--dz-home-blue) 27%, transparent);
+    color: var(--dz-home-text);
+    background: var(--dz-home-surface);
+    box-shadow: 0 1px 3px rgba(20, 27, 46, .14);
 }
 
 body.nevo-native-app .dz-home-audience-option:active {

@@ -3093,25 +3093,6 @@ if (window.matchMedia) {
 installCatalogHorizontalGuard();
 resetBuyerHorizontalViewport();
 updatePage('homePage');
-// Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
-(function () {
-    const hints = ['Искать платье…', 'Искать кроссовки…', 'Искать парфюм…', 'Искать сумку…', 'Искать косметику…', 'Искать товары и магазины…'];
-    let hi = 0;
-    const input = document.getElementById('topSearchInput');
-    if (!input)
-        return;
-    setInterval(() => {
-        if (document.activeElement === input)
-            return; // печатает — не трогаем
-        if (input.value)
-            return; // есть текст — не трогаем
-        const tsb = document.getElementById('topSearchBar');
-        if (tsb && tsb.style.display === 'none')
-            return;
-        hi = (hi + 1) % hints.length;
-        input.placeholder = hints[hi];
-    }, 3000);
-})();
 // Скрытие строки поиска при скролле вниз, показ при скролле вверх (как Ozon)
 (function () {
     const bar = document.getElementById('topSearchBar');
