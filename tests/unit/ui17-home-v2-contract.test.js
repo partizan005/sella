@@ -1,0 +1,102 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const runtimePath = path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js');
+const compositionPath = path.join(ROOT, 'webapp', 'js', 'frontend-composition.js');
+
+assert.equal(fs.existsSync(runtimePath), true, 'UI17 must have a dedicated dz-home-v2.js runtime');
+
+const home = require(runtimePath);
+
+assert.equal(home.normalizeAudience('men'), 'men');
+assert.equal(home.normalizeAudience('women'), 'women');
+assert.equal(home.normalizeAudience('unisex'), 'unisex');
+assert.equal(home.normalizeAudience('all'), 'all');
+assert.equal(home.normalizeAudience('unexpected'), 'all');
+
+const men = { id: 1, category: 'clothes', extra_fields: { audience: 'men' }, price: 4000 };
+const women = { id: 2, category: 'clothes', extra_fields: { audience: 'women' }, price: 5000 };
+const unisex = { id: 3, category: 'clothes', extra_fields: { audience: 'unisex' }, price: 6000 };
+const unknown = { id: 4, category: 'clothes', extra_fields: {}, price: 7000 };
+const perfumeWomen = { id: 5, category: 'perfume', subcategory: 'Женский', extra_fields: {}, price: 8000 };
+
+assert.equal(home.getProductAudience(men), 'men');
+assert.equal(home.getProductAudience(perfumeWomen), 'women', 'legacy perfume audience may use a known safe subcategory');
+assert.equal(home.getProductAudience(unknown), '');
+
+assert.equal(home.matchesAudience(men, 'men'), true);
+assert.equal(home.matchesAudience(unisex, 'men'), true, 'unisex belongs in the men storefront');
+assert.equal(home.matchesAudience(women, 'men'), false);
+assert.equal(home.matchesAudience(unknown, 'men'), false, 'unknown audience must not be guessed into men');
+assert.equal(home.matchesAudience(unknown, 'all'), true, 'unknown audience remains discoverable in all');
+assert.equal(home.matchesAudience(unisex, 'women'), true, 'unisex belongs in the women storefront');
+assert.equal(home.matchesAudience(men, 'unisex'), false);
+assert.equal(home.matchesAudience(unisex, 'unisex'), true);
+
+const categoryModel = home.deriveCategoryModel([
+    men,
+    { id: 6, category: 'shoes', extra_fields: { audience: 'men' }, price: 9000 },
+    { id: 7, category: 'accessories', extra_fields: {}, price: 3000 }
+], 'men');
+assert.deepEqual(categoryModel.map(item => item.key), ['clothes', 'shoes'], 'empty/ineligible categories must collapse');
+
+assert.equal(home.discountPercent({ price: 5000, previous_price: 10000 }), 50);
+assert.equal(home.discountPercent({ price: 6000, previous_price: 5000 }), 0, 'invalid previous price must never render a discount');
+assert.equal(home.discountPercent({ price: 4000, previous_price: 10000 }), 60, 'discount is derived from real prices');
+
+const promo = home.derivePromoModel([
+    { id: 10, category: 'clothes', extra_fields: { audience: 'men' }, price: 4000, previous_price: 10000 },
+    { id: 11, category: 'clothes', extra_fields: { audience: 'men' }, price: 8000, previous_price: 10000 },
+    { id: 12, category: 'shoes', extra_fields: { audience: 'men' }, price: 9000, previous_price: 12000 }
+], 'men');
+assert.equal(promo.visible, true);
+assert.equal(promo.maxDiscount, 60);
+assert.match(promo.title, /60%/, 'promo copy must reflect the real maximum discount, not a hard-coded 50%');
+
+const thinPromo = home.derivePromoModel([
+    { id: 13, category: 'clothes', extra_fields: { audience: 'men' }, price: 4000, previous_price: 5000 }
+], 'men');
+assert.equal(thinPromo.visible, false, 'a one-product discount rail must not create noisy promo merchandising');
+
+const productsWithSellers = [
+    {
+        id: 20,
+        category: 'clothes',
+        extra_fields: { audience: 'men' },
+        seller_id: 1,
+        sellers: { id: 1, shop_name: 'Live Shop', slug: 'live-shop', rating_avg: 4.8, reviews_count: 12 }
+    },
+    {
+        id: 21,
+        category: 'clothes',
+        extra_fields: { audience: 'women' },
+        seller_id: 2,
+        sellers: { id: 2, shop_name: 'Other Shop', slug: 'other-shop', rating_avg: 5, reviews_count: 2 }
+    }
+];
+const stores = home.deriveStoreModel(productsWithSellers, 'men');
+assert.equal(stores.length, 1, 'stores without eligible products for the active storefront must collapse');
+assert.equal(stores[0].slug, 'live-shop');
+assert.equal(stores[0].showRating, true);
+
+const noRatingStore = home.deriveStoreModel([
+    {
+        id: 22,
+        category: 'clothes',
+        extra_fields: { audience: 'men' },
+        seller_id: 3,
+        sellers: { id: 3, shop_name: 'New Shop', slug: 'new-shop', rating_avg: 0, reviews_count: 0 }
+    }
+], 'men')[0];
+assert.equal(noRatingStore.showRating, false, 'zero/no-review rating must not be presented as social proof');
+
+const composition = fs.readFileSync(compositionPath, 'utf8');
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"][^'"]+['"]/);
+assert.match(composition, /dz-home-v2\.css\?v=/);
+assert.match(composition, /dz-home-v2\.js\?v=/);
+
+console.log('UI17 Home V2 contract: PASS');
