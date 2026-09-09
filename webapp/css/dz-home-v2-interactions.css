@@ -179,6 +179,20 @@ body.theme-dark-premium.nevo-native-app .dz-home-trust .dz-home-trust-item .dz-h
     background: #252D36;
 }
 
+/* UI17.5G — keep neutral tiles, restore lightweight semantic glyph accents. */
+body.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
+body.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon {
+    color: var(--dz-home-blue);
+}
+
+body.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon {
+    color: var(--dz-home-trust-green);
+}
+
+body.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon {
+    color: var(--dz-home-audience-women);
+}
+
 /* Bottom navigation correction is intentionally Home-only. UI16 Profile,
    Seller and Orders keep their frozen canonical navigation geometry. */
 body.nevo-native-app:has(#homePage.dz-home-v2-ready:not(.dz-home-v2-shop-mode):not([hidden])) #bottomNav.nevo-ref-tabbar {
