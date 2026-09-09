@@ -47,7 +47,7 @@ const homeNavSelector = /body\.nevo-native-app:has\(#homePage\.dz-home-v2-ready:
 assert.match(style, homeNavSelector, 'bottom navigation correction must be scoped to the active marketplace Home only');
 assert.match(
     style,
-    /#bottomNav\.nevo-ref-tabbar\s+\.nevo-ref-tabbar-item\s*\{[^}]*min-height:\s*48px;/,
+    /#bottomNav\.nevo-ref-tabbar\s+\.nevo-ref-tabbar-item\s*\{[^}]*min-height:\s*48px\s*!important;/,
     'Home bottom navigation item height must be slightly reduced'
 );
 assert.match(
