@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI17.4';
+    const BUILD = 'UI17.4.2';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'all']);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);
@@ -22,6 +22,12 @@
     const AUDIENCE_LABELS = Object.freeze({
         men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
     });
+    const TRUST_ITEMS = Object.freeze([
+        Object.freeze({ key: 'delivery', icon: 'truck', title: 'Быстрая', subtitle: 'доставка' }),
+        Object.freeze({ key: 'verified', icon: 'shield-check', title: 'Проверенные', subtitle: 'магазины' }),
+        Object.freeze({ key: 'offers', icon: 'gift', title: 'Выгодные', subtitle: 'предложения' }),
+        Object.freeze({ key: 'support', icon: 'message-circle', title: 'Поддержка', subtitle: 'в Telegram' })
+    ]);
     const LEGACY_PERFUME_AUDIENCE = Object.freeze({
         'мужской': 'men', 'мужские': 'men', 'men': 'men',
         'женский': 'women', 'женские': 'women', 'women': 'women',
@@ -580,18 +586,14 @@
 
     function renderTrust(home) {
         const trust = node('section', 'dz-home-trust');
-        [
-            ['badge-check', 'Проверенные', 'магазины'],
-            ['package-check', 'Актуальное', 'наличие'],
-            ['badge-percent', 'Выгодные', 'предложения'],
-            ['message-circle', 'Поддержка', 'в Telegram']
-        ].forEach(function (entry) {
+        TRUST_ITEMS.forEach(function (entry) {
             const item = node('div', 'dz-home-trust-item');
+            item.dataset.trust = entry.key;
             const badge = node('span', 'dz-home-trust-icon');
-            badge.appendChild(icon(entry[0]));
+            badge.appendChild(icon(entry.icon));
             const copy = node('span');
-            copy.appendChild(node('strong', '', entry[1]));
-            copy.appendChild(node('small', '', entry[2]));
+            copy.appendChild(node('strong', '', entry.title));
+            copy.appendChild(node('small', '', entry.subtitle));
             item.append(badge, copy);
             trust.appendChild(item);
         });
@@ -833,6 +835,9 @@
     return Object.freeze({
         BUILD,
         AUDIENCE_STORAGE_KEY,
+        AUDIENCES,
+        AUDIENCE_LABELS,
+        TRUST_ITEMS,
         normalizeAudience,
         getProductAudience,
         matchesAudience,

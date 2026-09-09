@@ -17,7 +17,17 @@ assert.equal(fs.existsSync(runtimePath), true, 'UI17 must have a dedicated dz-ho
 
 const home = require(runtimePath);
 
-assert.equal(home.BUILD, 'UI17.4', 'Home V2 runtime must expose the UI17.4 build');
+assert.deepEqual(home.TRUST_ITEMS, [
+    { key: 'delivery', icon: 'truck', title: 'Быстрая', subtitle: 'доставка' },
+    { key: 'verified', icon: 'shield-check', title: 'Проверенные', subtitle: 'магазины' },
+    { key: 'offers', icon: 'gift', title: 'Выгодные', subtitle: 'предложения' },
+    { key: 'support', icon: 'message-circle', title: 'Поддержка', subtitle: 'в Telegram' }
+], 'Home trust renderer must consume the four approved labels and local glyphs');
+assert.deepEqual(home.AUDIENCES, ['men', 'women', 'unisex', 'all'], 'all four approved audience segments remain present');
+assert.deepEqual(home.AUDIENCE_LABELS, {
+    men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
+}, 'audience segment labels remain unchanged');
+assert.equal(home.BUILD, 'UI17.4.2', 'Home V2 runtime must expose the UI17.4.2 build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
@@ -170,8 +180,33 @@ assert.match(
 );
 const audienceActiveRule = style.match(/\.dz-home-audience-option\.is-active\s*\{([^}]*)\}/);
 assert.ok(audienceActiveRule, 'audience segmented control must style its selected segment');
-assert.match(audienceActiveRule[1], /background:\s*var\(--dz-home-blue\)/, 'selected audience uses canonical DZ blue');
 assert.match(audienceActiveRule[1], /color:\s*#fff/, 'selected audience text remains legible in both themes');
+assert.match(audienceActiveRule[1], /box-shadow:\s*none/, 'selected audience keeps the flat native reference treatment');
+assert.match(style, /--dz-home-audience-women:\s*#e56b82/, 'women uses the approved calm pink/coral token');
+assert.match(style, /--dz-home-audience-unisex:\s*#7566b3/, 'unisex uses the approved calm plum/indigo token');
+[
+    ['men', 'blue'],
+    ['women', 'audience-women'],
+    ['unisex', 'audience-unisex'],
+    ['all', 'blue']
+].forEach(([audience, token]) => {
+    assert.match(
+        style,
+        new RegExp(`\\.dz-home-audience-option\\[data-audience="${audience}"\\]\\.is-active\\s*\\{[^}]*background:\\s*var\\(--dz-home-${token}\\)`),
+        `${audience} active state must use its explicit scoped Home token`
+    );
+});
+
+const trustItemRule = style.match(/\.dz-home-trust-item\s*\{([^}]*)\}/);
+assert.ok(trustItemRule, 'Home must own trust item geometry');
+assert.match(trustItemRule[1], /min-height:\s*60px/, 'trust items use the compact approved reference height');
+const trustIconRule = style.match(/\.dz-home-trust-icon\s*\{([^}]*)\}/);
+assert.ok(trustIconRule, 'Home must own compact trust icon surfaces');
+assert.match(trustIconRule[1], /width:\s*28px/);
+assert.match(trustIconRule[1], /height:\s*28px/);
+['delivery', 'verified', 'offers', 'support'].forEach((key) => {
+    assert.match(style, new RegExp(`\\.dz-home-trust-item\\[data-trust="${key}"\\] \\.dz-home-trust-icon`), `${key} trust accent must be explicitly scoped`);
+});
 const topIconRule = style.match(/\.buyer-icon-btn svg\s*\{([^}]*)\}/);
 assert.ok(topIconRule, 'Home V2 must own top action icon geometry');
 assert.match(topIconRule[1], /width:\s*24px/);
@@ -182,6 +217,7 @@ assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*26px;[^}]*heig
 assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.7;/, 'heart grows slightly while its lighter stroke balances the bell');
 
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
+assert.doesNotMatch(runtimeSource, /['"](?:badge-check|package-check|badge-percent)['"]/, 'Home trust renderer must not request retired ambiguous glyphs');
 assert.match(runtimeSource, /dz-home-v2-shop-mode/, 'runtime must explicitly toggle dedicated shop storefront mode');
 assert.match(runtimeSource, /Больше, чем покупки в Telegram/, 'approved Home V2 value caption must be preserved');
 assert.match(runtimeSource, /data-dz-home-filter|dzHomeFilter/, 'global search must expose a filter trigger');
@@ -203,8 +239,8 @@ const marketplaceSource = fs.readFileSync(marketplacePath, 'utf8');
 const iconsSource = fs.readFileSync(iconsPath, 'utf8');
 const indexSource = fs.readFileSync(indexPath, 'utf8');
 
-assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.20['"]/);
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.4['"]/);
+assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.21['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.4\.2['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
@@ -213,7 +249,7 @@ assert.doesNotMatch(marketplaceSource, /const hints\s*=\s*\['Искать пла
 assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, 'marketplace runtime must not rotate the global Home placeholder');
 assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
 assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
-assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.20/);
+assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.21/);
 assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.4\.1/);
 assert.match(indexSource, /dz-plp-filter-architecture\.js\?v=UI16C\.0-UI17\.3/, 'narrow UI16C sheet extension must invalidate Telegram WebView cache');
 assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.4/);
