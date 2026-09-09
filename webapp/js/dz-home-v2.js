@@ -8,9 +8,10 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI17.5C';
+    const BUILD = 'UI18B.0';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
-    const AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'all']);
+    const AUDIENCES = Object.freeze(['men', 'women', 'all']);
+    const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);
     const CATEGORY_META = Object.freeze({
         clothes: Object.freeze({ label: 'Одежда', filterLabel: 'Фильтры одежды' }),
@@ -20,7 +21,7 @@
         beauty: Object.freeze({ label: 'Косметика', filterLabel: 'Фильтры косметики' })
     });
     const AUDIENCE_LABELS = Object.freeze({
-        men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
+        men: 'Мужчинам', women: 'Женщинам', all: 'Все'
     });
     const TRUST_ITEMS = Object.freeze([
         Object.freeze({ key: 'delivery', icon: 'truck', title: 'Быстрая', subtitle: 'доставка' }),
@@ -59,7 +60,7 @@
         const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
             ? product.extra_fields : {};
         const direct = String(extra.audience || '').trim().toLowerCase();
-        if (['men', 'women', 'unisex', 'kids'].includes(direct)) return direct;
+        if (PRODUCT_AUDIENCES.includes(direct)) return direct;
         if (String(product && product.category || '') === 'perfume') {
             const legacy = String(product && product.subcategory || '').trim().toLowerCase();
             return LEGACY_PERFUME_AUDIENCE[legacy] || '';
@@ -71,7 +72,6 @@
         const active = normalizeAudience(audience);
         if (active === 'all') return true;
         const value = getProductAudience(product);
-        if (active === 'unisex') return value === 'unisex';
         if (active === 'men') return value === 'men' || value === 'unisex';
         if (active === 'women') return value === 'women' || value === 'unisex';
         return false;
@@ -289,8 +289,12 @@
     }
 
     function readAudiencePreference() {
-        try { return normalizeAudience(root.localStorage.getItem(AUDIENCE_STORAGE_KEY)); }
-        catch (_) { return 'all'; }
+        try {
+            const raw = root.localStorage.getItem(AUDIENCE_STORAGE_KEY);
+            const normalized = normalizeAudience(raw);
+            if (raw !== normalized) root.localStorage.setItem(AUDIENCE_STORAGE_KEY, normalized);
+            return normalized;
+        } catch (_) { return 'all'; }
     }
 
     function writeAudiencePreference(value) {
@@ -553,7 +557,6 @@
         const copy = {
             men: ['DZ · Мужчинам', 'Новый сезон уже здесь', 'Одежда, обувь и аксессуары для нового образа'],
             women: ['DZ · Женщинам', 'Новая коллекция', 'Свежие образы от магазинов DZ'],
-            unisex: ['DZ · Унисекс', 'Стиль без рамок', 'Универсальные вещи и аксессуары'],
             all: ['DZ · Marketplace', 'Новое в DZ', 'Свежие поступления от магазинов']
         }[normalizeAudience(audience)];
         const visualProduct = model && Array.isArray(model.primary)
@@ -574,12 +577,14 @@
     function bannerAudienceMatches(banner, audience) {
         const active = normalizeAudience(audience);
         if (active === 'all') return true;
-        const direct = normalizeAudience(banner && banner.audience);
-        if (banner && banner.audience && direct !== 'all') {
+        const direct = String(banner && banner.audience || '').trim().toLowerCase();
+        if (banner && banner.audience && PRODUCT_AUDIENCES.includes(direct)) {
             return direct === active || (direct === 'unisex' && (active === 'men' || active === 'women'));
         }
         const raw = Array.isArray(banner && banner.audiences) ? banner.audiences : [];
-        const allowed = raw.map(normalizeAudience).filter(function (value) { return value !== 'all'; });
+        const allowed = raw
+            .map(function (value) { return String(value || '').trim().toLowerCase(); })
+            .filter(function (value) { return PRODUCT_AUDIENCES.includes(value); });
         if (!allowed.length) return false;
         return allowed.includes(active) || (allowed.includes('unisex') && (active === 'men' || active === 'women'));
     }
@@ -892,6 +897,7 @@
         BUILD,
         AUDIENCE_STORAGE_KEY,
         AUDIENCES,
+        PRODUCT_AUDIENCES,
         AUDIENCE_LABELS,
         TRUST_ITEMS,
         MERCHANDISING_COPY,
