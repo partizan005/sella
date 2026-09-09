@@ -29,7 +29,7 @@
     const DZ_EMPTY_ERROR_OFFLINE_BUILD = 'UI16.0';
     const DZ_PRODUCT_DISCOVERY_DENSITY_BUILD = 'UI16A.0';
     const DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D.1';
-    const DZ_HOME_V2_BUILD = 'UI17.5C';
+    const DZ_HOME_V2_BUILD = 'UI18B.0';
     const DZ_CATALOG_HUB_V2_BUILD = 'UI18B.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
