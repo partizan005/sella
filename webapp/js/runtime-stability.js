@@ -45,6 +45,7 @@
     let marketplaceLaunchWaitConsumed = false;
     let bootPromise = null;
     let hardBootTimer = null;
+    let buyerThemeObserver = null;
 
     function dzMarkSvg() {
         return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><text x="32" y="40" text-anchor="middle" fill="currentColor" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="27" font-weight="850" letter-spacing="-1">DZ</text></svg>';
@@ -73,6 +74,72 @@
     function isMarketplaceSurface() {
         const pathname = String(window.location && window.location.pathname || '').toLowerCase();
         return pathname === '/' || pathname.endsWith('/index.html');
+    }
+
+    function readBuyerThemeToken(name, fallback) {
+        const body = document.body;
+        if (!body || typeof window.getComputedStyle !== 'function')
+            return fallback;
+        const value = window.getComputedStyle(body).getPropertyValue(name).trim();
+        return value || fallback;
+    }
+
+    function getBuyerThemeChromePalette() {
+        const dark = root.getAttribute('data-nevo-theme') === 'dark';
+        const pageFallback = dark ? '#11161c' : '#f4f6f8';
+        const surfaceFallback = dark ? '#1b222a' : '#ffffff';
+        return {
+            page: readBuyerThemeToken('--nv-bg', pageFallback),
+            bottom: readBuyerThemeToken('--nv-surface', surfaceFallback)
+        };
+    }
+
+    function syncBuyerThemeChrome() {
+        if (!isMarketplaceSurface())
+            return;
+        const body = document.body;
+        if (body && !body.classList.contains('nevo-native-app'))
+            return;
+        const palette = getBuyerThemeChromePalette();
+        const metaThemeColor = document.getElementById('nevoThemeColorMeta');
+        if (metaThemeColor)
+            metaThemeColor.setAttribute('content', palette.page);
+        const telegram = window.Telegram && window.Telegram.WebApp;
+        if (!telegram)
+            return;
+        try {
+            if (typeof telegram.setHeaderColor === 'function')
+                telegram.setHeaderColor(palette.page);
+            if (typeof telegram.setBackgroundColor === 'function')
+                telegram.setBackgroundColor(palette.page);
+            if (typeof telegram.setBottomBarColor === 'function')
+                telegram.setBottomBarColor(palette.bottom);
+        }
+        catch (error) {
+            console.warn('[runtime] buyer theme chrome sync unavailable:', error);
+        }
+    }
+
+    function installBuyerThemeChromeSync() {
+        if (!isMarketplaceSurface())
+            return;
+        const sync = () => {
+            if (typeof window.requestAnimationFrame === 'function')
+                window.requestAnimationFrame(syncBuyerThemeChrome);
+            else
+                window.setTimeout(syncBuyerThemeChrome, 0);
+        };
+        if (typeof MutationObserver === 'function' && !buyerThemeObserver) {
+            buyerThemeObserver = new MutationObserver(sync);
+            buyerThemeObserver.observe(root, {
+                attributes: true,
+                attributeFilter: ['data-nevo-theme']
+            });
+        }
+        if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', sync, { once: true });
+        else
+            sync();
     }
 
     function ensureLaunchLoadingStyle() {
@@ -109,6 +176,7 @@
     root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
     ensureLaunchLoadingStyle();
+    installBuyerThemeChromeSync();
 
     function waitForDom() {
         if (document.readyState !== 'loading')
@@ -210,6 +278,7 @@
             ensureLaunchLoadingStyle();
             applyDzBootstrapBrand();
             applySuperadminTheme();
+            syncBuyerThemeChrome();
             const telegram = window.NEVO_TELEGRAM;
             (_a = telegram === null || telegram === void 0 ? void 0 : telegram.init) === null || _a === void 0 ? void 0 : _a.call(telegram, {
                 ready: true,
@@ -283,6 +352,7 @@
             (_b = (_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(_a);
             applyDzBootstrapBrand();
             applySuperadminTheme();
+            syncBuyerThemeChrome();
         }
     });
     window.addEventListener('focus', () => {
@@ -290,12 +360,14 @@
         (_b = (_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(_a);
         applyDzBootstrapBrand();
         applySuperadminTheme();
+        syncBuyerThemeChrome();
     });
     window.NEVO_RUNTIME = Object.freeze({
         begin,
         finishAfter,
         closeSplash,
         setStatus,
-        applySuperadminTheme
+        applySuperadminTheme,
+        syncBuyerThemeChrome
     });
 })();

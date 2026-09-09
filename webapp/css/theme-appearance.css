@@ -1,7 +1,123 @@
-/* Stage 17.6B.1 — canonical buyer appearance sheet.
- * Extracted from the retired Stage 13 profile-v2 layer.
- * This file owns only the live theme appearance sheet.
+/* DZ UI18A — canonical buyer surface foundation + appearance sheet.
+ * The resolved Light/Dark palette is deterministic and scoped to the DZ Mini App.
+ * Admin and Superadmin keep their own theme owners.
  */
+
+html[data-nevo-theme="light"] body.nevo-native-app,
+body.nevo-native-app.theme-neutral {
+    --nv-bg: #f4f6f8;
+    --nv-surface: #ffffff;
+    --nv-surface-soft: #f8f9fa;
+    --nv-surface-strong: #eef1f4;
+    --nv-text: #111318;
+    --nv-text-secondary: #737a88;
+    --nv-border: rgba(20, 24, 35, 0.07);
+    --nv-separator: rgba(20, 24, 35, 0.08);
+    --nv-accent: #007aff;
+    --nv-accent-text: #ffffff;
+    --nv-accent-soft: rgba(0, 122, 255, 0.10);
+    --nv-positive: #34c759;
+    --nv-positive-soft: rgba(52, 199, 89, 0.12);
+    --nv-danger: #ff3b30;
+    --nv-favorite: #ff2d55;
+    --nv-favorite-soft: rgba(255, 45, 85, 0.12);
+    --nv-warning: #ff9500;
+    --nv-shadow-card: none;
+    --nv-shadow-floating: 0 12px 34px rgba(17, 19, 24, 0.14);
+    --bg: var(--nv-bg);
+    --bg-secondary: var(--nv-surface-strong);
+    --surface: var(--nv-surface);
+    --surface-2: var(--nv-surface-soft);
+    --text: var(--nv-text);
+    --text-secondary: var(--nv-text-secondary);
+    --border: var(--nv-border);
+    --accent: var(--nv-accent);
+    --accent-soft: var(--nv-accent-soft);
+    --button: var(--nv-accent);
+    --card-bg: var(--nv-surface);
+    --card-border: var(--nv-border);
+    --nevo-ref-bg: var(--nv-bg);
+    --nevo-ref-card: var(--nv-surface);
+    --nevo-ref-text: var(--nv-text);
+    --nevo-ref-muted: var(--nv-text-secondary);
+    --nevo-ref-line: var(--nv-border);
+    --nevo-ref-blue: var(--nv-accent);
+    --nevo-ref-red: var(--nv-danger);
+    --nevo-ref-green: var(--nv-positive);
+    --nevo-ref-orange: var(--nv-warning);
+    --nevo-ref-purple: #af52de;
+}
+
+html[data-nevo-theme="dark"] body.nevo-native-app,
+body.nevo-native-app.theme-dark-premium {
+    --nv-bg: #11161c;
+    --nv-surface: #1b222a;
+    --nv-surface-soft: #202832;
+    --nv-surface-strong: #242c35;
+    --nv-text: #f7f8fa;
+    --nv-text-secondary: #969daa;
+    --nv-border: rgba(255, 255, 255, 0.07);
+    --nv-separator: rgba(255, 255, 255, 0.09);
+    --nv-accent: #0a84ff;
+    --nv-accent-text: #ffffff;
+    --nv-accent-soft: rgba(10, 132, 255, 0.16);
+    --nv-positive: #30d158;
+    --nv-positive-soft: rgba(48, 209, 88, 0.16);
+    --nv-danger: #ff453a;
+    --nv-favorite: #ff375f;
+    --nv-favorite-soft: rgba(255, 55, 95, 0.16);
+    --nv-warning: #ff9f0a;
+    --nv-shadow-card: none;
+    --nv-shadow-floating: 0 14px 38px rgba(0, 0, 0, 0.34);
+    --bg: var(--nv-bg);
+    --bg-secondary: var(--nv-surface-strong);
+    --surface: var(--nv-surface);
+    --surface-2: var(--nv-surface-soft);
+    --text: var(--nv-text);
+    --text-secondary: var(--nv-text-secondary);
+    --border: var(--nv-border);
+    --accent: var(--nv-accent);
+    --accent-soft: var(--nv-accent-soft);
+    --button: var(--nv-accent);
+    --card-bg: var(--nv-surface);
+    --card-border: var(--nv-border);
+    --nevo-ref-bg: var(--nv-bg);
+    --nevo-ref-card: var(--nv-surface);
+    --nevo-ref-text: var(--nv-text);
+    --nevo-ref-muted: var(--nv-text-secondary);
+    --nevo-ref-line: var(--nv-border);
+    --nevo-ref-blue: var(--nv-accent);
+    --nevo-ref-red: var(--nv-danger);
+    --nevo-ref-green: var(--nv-positive);
+    --nevo-ref-orange: var(--nv-warning);
+    --nevo-ref-purple: #bf5af2;
+}
+
+html[data-nevo-theme="light"] {
+    background: #f4f6f8;
+}
+
+html[data-nevo-theme="dark"] {
+    background: #11161c;
+}
+
+body.nevo-native-app,
+body.nevo-native-app #app,
+body.nevo-native-app .page-content {
+    color: var(--nv-text);
+    background-color: var(--nv-bg);
+}
+
+/* Keep the canonical reference/profile/seller family on the same page surface. */
+html[data-nevo-theme] body.nevo-native-app #bottomNav.nevo-ref-tabbar {
+    border-top-color: var(--nv-border) !important;
+    background: var(--nv-surface) !important;
+}
+
+/* Prevent the Mini App boot layer from flashing an older iOS/NEVO palette. */
+html[data-nevo-theme] body.nevo-native-app #nevoBootSplash {
+    background: var(--nv-bg) !important;
+}
 
 .theme-appearance-overlay button {
     font-family: var(--nv-font);

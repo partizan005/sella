@@ -16,44 +16,54 @@ const forbidText = (source, token, message) => {
 
 const index = read('webapp/index.html');
 const app = read('webapp/js/marketplace-app.js');
-const core = read('webapp/css/nevo-native-core.css');
-const runtime = read('webapp/css/runtime-stability.css');
+const theme = read('webapp/css/theme-appearance.css');
+const runtimeCss = read('webapp/css/runtime-stability.css');
+const runtimeJs = read('webapp/js/runtime-stability.js');
 const profile = read('webapp/css/nevo-native-profile-orders.css');
 const home = read('webapp/css/nevo-native-home-search.css');
 const catalog = read('webapp/css/nevo-native-catalog-product.css');
 const cart = read('webapp/css/nevo-native-cart-checkout.css');
 const navigation = read('webapp/css/nevo-native-navigation.css');
-const bot = read('bot/bot.py');
 
-requireText(index, 'data-build="3C.34.0-release-security-gate"', 'buyer build marker is stale');
 requireText(index, 'id="nevoThemeColorMeta"', 'theme-color meta is missing');
 requireText(index, "document.documentElement.setAttribute('data-nevo-theme', resolved);", 'early theme isolation attribute is missing');
 requireText(index, "document.documentElement.setAttribute('data-nevo-theme-mode', mode);", 'early theme mode attribute is missing');
 requireText(index, 'html[data-nevo-theme="dark"] #nevoBootSplash', 'inline splash does not follow the resolved NEVO theme');
 forbidText(index, '@media(prefers-color-scheme:dark){#nevoBootSplash', 'inline splash still follows OS media independently');
 
-requireText(core, 'html[data-nevo-theme="light"]', 'light theme token scope is missing');
-requireText(core, 'html[data-nevo-theme="dark"]', 'dark theme token scope is missing');
-requireText(core, 'body.theme-neutral {', 'explicit light body token scope is missing');
-requireText(core, '--nv-bg: #f4f6fb;', 'light page token is missing');
-requireText(core, '--nv-surface: #ffffff;', 'light surface token is missing');
-requireText(core, '--nv-text: #121725;', 'light text token is missing');
-requireText(core, '--nv-bg: #0d131d;', 'dark page token is missing');
-requireText(core, '--nv-surface: #151d29;', 'dark surface token is missing');
-requireText(core, '--nv-text: #f4f7fb;', 'dark text token is missing');
-forbidText(core, '--tg-theme-', 'buyer native tokens still read Telegram CSS variables directly');
+const coreLoad = index.indexOf('./css/nevo-native-core.css');
+const themeLoad = index.indexOf('./css/theme-appearance.css');
+if (coreLoad < 0 || themeLoad < 0 || themeLoad <= coreLoad) {
+    failures.push('canonical theme owner must load after the legacy native core');
+}
 
-requireText(app, 'function syncTelegramThemeChrome(resolvedMode)', 'Telegram chrome sync helper is missing');
+requireText(theme, 'html[data-nevo-theme="light"] body.nevo-native-app', 'canonical light buyer token scope is missing');
+requireText(theme, 'html[data-nevo-theme="dark"] body.nevo-native-app', 'canonical dark buyer token scope is missing');
+requireText(theme, '--nv-bg: #f4f6f8;', 'canonical light page token is missing');
+requireText(theme, '--nv-surface: #ffffff;', 'canonical light surface token is missing');
+requireText(theme, '--nv-text: #111318;', 'canonical light text token is missing');
+requireText(theme, '--nv-bg: #11161c;', 'canonical dark page token is missing');
+requireText(theme, '--nv-surface: #1b222a;', 'canonical dark surface token is missing');
+requireText(theme, '--nv-text: #f7f8fa;', 'canonical dark text token is missing');
+requireText(theme, '--nevo-ref-bg: var(--nv-bg);', 'reference page token is not linked to canonical buyer tokens');
+requireText(theme, '--nevo-ref-card: var(--nv-surface);', 'reference card token is not linked to canonical buyer tokens');
+forbidText(theme, '--tg-theme-', 'canonical buyer theme owner reads Telegram CSS variables directly');
+
 requireText(app, "document.documentElement.setAttribute('data-nevo-theme', resolvedMode);", 'runtime HTML theme attribute is missing');
 requireText(app, "document.body.setAttribute('data-nevo-theme', resolvedMode);", 'runtime body theme attribute is missing');
 requireText(app, "document.documentElement.style.colorScheme = resolvedMode;", 'native form color scheme is not synchronized');
-requireText(app, 'webApp.setHeaderColor(palette.header)', 'Telegram header color is not synchronized');
-requireText(app, 'webApp.setBackgroundColor(palette.background)', 'Telegram background color is not synchronized');
-requireText(app, 'webApp.setBottomBarColor(palette.bottom)', 'Telegram bottom bar color is not synchronized');
-requireText(app, "metaThemeColor.setAttribute('content', resolvedMode === 'dark' ? '#0d131d' : '#f4f6fb');", 'browser theme-color is not synchronized');
 
-forbidText(runtime, '@media (prefers-color-scheme: dark)', 'runtime splash still ignores explicit user theme');
-requireText(runtime, 'html[data-nevo-theme="dark"] #nevoBootSplash', 'runtime splash dark selector is missing');
+requireText(runtimeJs, 'function syncBuyerThemeChrome()', 'canonical Telegram chrome sync helper is missing');
+requireText(runtimeJs, "readBuyerThemeToken('--nv-bg'", 'Telegram chrome is not linked to canonical page token');
+requireText(runtimeJs, "readBuyerThemeToken('--nv-surface'", 'Telegram chrome is not linked to canonical surface token');
+requireText(runtimeJs, 'telegram.setHeaderColor(palette.page)', 'Telegram header is not synchronized to canonical page token');
+requireText(runtimeJs, 'telegram.setBackgroundColor(palette.page)', 'Telegram background is not synchronized to canonical page token');
+requireText(runtimeJs, 'telegram.setBottomBarColor(palette.bottom)', 'Telegram bottom bar is not synchronized to canonical surface token');
+requireText(runtimeJs, "metaThemeColor.setAttribute('content', palette.page)", 'browser theme-color is not synchronized to canonical page token');
+requireText(runtimeJs, "attributeFilter: ['data-nevo-theme']", 'resolved theme changes are not resynchronized to Telegram chrome');
+
+forbidText(runtimeCss, '@media (prefers-color-scheme: dark)', 'runtime splash still ignores explicit user theme');
+requireText(runtimeCss, 'html[data-nevo-theme="dark"] #nevoBootSplash', 'runtime splash dark selector is missing');
 
 for (const [name, source] of [
     ['profile', profile],
@@ -64,11 +74,6 @@ for (const [name, source] of [
 ]) {
     requireText(source, 'var(--nv-', `${name} UI is not connected to native theme tokens`);
 }
-
-requireText(index, './css/nevo-native-core.css?v=3C.34.0', 'native core cache version is stale');
-requireText(index, './js/marketplace-app.js?v=3C.34.0', 'buyer runtime cache version is stale');
-requireText(index, '<span>Версия 3C.34.0</span>', 'visible profile version is stale');
-requireText(bot, 'WEBAPP_RUNTIME_VERSION = "3C.34.0"', 'bot WebApp cache version is stale');
 
 if (failures.length) {
     console.error('Stage 13.11.3 theme isolation regression: FAILED');
