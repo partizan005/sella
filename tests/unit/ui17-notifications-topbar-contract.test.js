@@ -137,7 +137,7 @@ test('marketplace uses the canonical presentation mapping without changing notif
 test('top action icons stay tile-free while receiving the approved optical sizes', () => {
     const style = fs.readFileSync(homeStylePath, 'utf8');
     assert.match(style, /\.buyer-icon-btn\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'tap targets stay 40px without visible tiles');
-    assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.55;[^}]*transform:\s*scale\(1\.16\);[^}]*transform-origin:\s*center;/, 'bell path must receive its measured viewBox and post-transform stroke compensation');
+    assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.55;[^}]*transform:\s*scale\(1\.33,\s*1\.11\);[^}]*transform-origin:\s*center;/, 'bell path must receive its measured two-axis bounds and post-transform stroke compensation');
     assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.8;/, 'heart and bell must share the same nominal box and line weight');
 });
 

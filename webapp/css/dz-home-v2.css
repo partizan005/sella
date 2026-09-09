@@ -19,6 +19,7 @@
     --dz-home-blue-soft: color-mix(in srgb, var(--dz-home-blue) 11%, transparent);
     --dz-home-audience-women: #e56b82;
     --dz-home-audience-unisex: #7566b3;
+    --dz-home-audience-all: #17191e;
     --dz-home-trust-green: #2ea76a;
     --dz-home-trust-green-soft: color-mix(in srgb, var(--dz-home-trust-green) 12%, transparent);
     --dz-home-trust-coral-soft: color-mix(in srgb, var(--dz-home-audience-women) 12%, transparent);
@@ -29,17 +30,26 @@
     --dz-home-card-width: clamp(102px, 30vw, 122px);
 }
 
+
+body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
+    --dz-home-page: #f4f6f8;
+    --dz-home-surface: #fff;
+    --dz-home-surface-strong: #eef1f4;
+    --dz-home-border: rgba(20, 24, 35, .07);
+    background: var(--dz-home-page) !important;
+}
+
 body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
-    --dz-home-page: color-mix(in srgb, var(--nv-bg, #0f1115) 88%, #000 12%);
-    --dz-home-surface: color-mix(in srgb, var(--nv-surface, #171a20) 94%, #fff 6%);
-    --dz-home-surface-strong: color-mix(in srgb, var(--nv-surface-strong, #20242c) 94%, #fff 6%);
+    --dz-home-page: #11161c;
+    --dz-home-surface: #1b222a;
+    --dz-home-surface-strong: #242c35;
     --dz-home-border: rgba(255, 255, 255, .07);
     --dz-home-text: #f7f8fa;
     --dz-home-muted: #969daa;
     --dz-home-blue-soft: rgba(36, 145, 255, .14);
     --dz-home-red-soft: rgba(255, 49, 86, .13);
     --dz-home-shadow: 0 12px 30px rgba(0, 0, 0, .24);
-    background: var(--dz-home-page);
+    background: var(--dz-home-page) !important;
 }
 
 /* The legacy Home stays available as a resilience fallback and as the dedicated
@@ -116,7 +126,7 @@ body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger svg {
     width: 24px;
     height: 24px;
     stroke-width: 1.55;
-    transform: scale(1.16);
+    transform: scale(1.33, 1.11);
     transform-origin: center;
 }
 
@@ -151,27 +161,27 @@ body.nevo-native-app .dz-home-v2[hidden] {
 
 /* ===== AUDIENCE SWITCHER ===== */
 body.nevo-native-app .dz-home-audience {
-    min-height: 38px;
+    min-height: 46px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3px;
+    gap: 4px;
     margin: 0 var(--dz-home-inline) 10px;
-    padding: 3px;
+    padding: 4px;
     border: 1px solid var(--dz-home-border);
-    border-radius: 13px;
+    border-radius: 18px;
     background: var(--dz-home-surface-strong);
 }
 
 body.nevo-native-app .dz-home-audience-option {
     min-width: 0;
-    min-height: 32px;
+    min-height: 38px;
     padding: 0 6px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 15px;
     color: var(--dz-home-muted);
     background: transparent;
     font: inherit;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
     white-space: nowrap;
     transition: color 150ms ease, background-color 150ms ease, transform 120ms ease;
@@ -195,7 +205,7 @@ body.nevo-native-app .dz-home-audience-option[data-audience="unisex"].is-active 
 }
 
 body.nevo-native-app .dz-home-audience-option[data-audience="all"].is-active {
-    background: var(--dz-home-blue);
+    background: var(--dz-home-audience-all);
 }
 
 body.nevo-native-app .dz-home-audience-option:active {
@@ -290,29 +300,30 @@ body.nevo-native-app .dz-home-hero-cta svg {
 body.nevo-native-app .dz-home-trust {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
     margin: 0 var(--dz-home-inline) 14px;
 }
 
 body.nevo-native-app .dz-home-trust-item {
     min-width: 0;
-    min-height: 60px;
+    min-height: 76px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 5px 2px;
-    border: 1px solid color-mix(in srgb, var(--dz-home-border) 58%, transparent);
-    border-radius: 13px;
+    gap: 6px;
+    padding: 8px 3px 7px;
+    border: 0;
+    border-radius: 16px;
     color: var(--dz-home-text);
-    background: color-mix(in srgb, var(--dz-home-surface) 52%, transparent);
+    background: var(--dz-home-surface-strong);
+    box-shadow: none;
     text-align: center;
 }
 
 body.nevo-native-app .dz-home-trust-icon {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
     border-radius: 0;
@@ -321,8 +332,8 @@ body.nevo-native-app .dz-home-trust-icon {
 }
 
 body.nevo-native-app .dz-home-trust-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
 }
 
 body.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
@@ -342,12 +353,12 @@ body.nevo-native-app .dz-home-trust-item > span:last-child {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    line-height: 1.08;
+    line-height: 1.14;
 }
 
 body.nevo-native-app .dz-home-trust-item strong {
     overflow: hidden;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 800;
     text-overflow: ellipsis;
 }
@@ -355,7 +366,7 @@ body.nevo-native-app .dz-home-trust-item strong {
 body.nevo-native-app .dz-home-trust-item small {
     margin-top: 2px;
     color: var(--dz-home-muted);
-    font-size: 8px;
+    font-size: 9px;
     font-weight: 550;
 }
 
@@ -872,7 +883,7 @@ body.nevo-native-app .dz-home-seller-cta button svg {
 
 /* ===== DARK THEME FINE TUNING ===== */
 body.theme-dark-premium .dz-home-audience {
-    background: #20242b;
+    background: var(--dz-home-surface-strong);
 }
 
 body.theme-dark-premium .dz-home-product-favorite {
@@ -911,23 +922,23 @@ body.theme-dark-premium .dz-home-promo-percent {
 
     body.nevo-native-app .dz-home-audience-option {
         padding-inline: 3px;
-        font-size: 9.5px;
+        font-size: 10.5px;
     }
 
     body.nevo-native-app .dz-home-trust {
-        gap: 5px;
+        gap: 6px;
     }
 
     body.nevo-native-app .dz-home-trust-item {
-        min-height: 58px;
+        min-height: 72px;
     }
 
     body.nevo-native-app .dz-home-trust-item strong {
-        font-size: 8px;
+        font-size: 9.5px;
     }
 
     body.nevo-native-app .dz-home-trust-item small {
-        font-size: 7.5px;
+        font-size: 8.5px;
     }
 
     body.nevo-native-app .dz-home-promo {
@@ -949,6 +960,7 @@ body.theme-dark-premium .dz-home-promo-percent {
         padding-inline: 9px;
     }
 }
+
 
 @media (prefers-reduced-motion: reduce) {
     body.nevo-native-app .dz-home-audience-option,

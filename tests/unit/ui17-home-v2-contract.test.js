@@ -27,7 +27,7 @@ assert.deepEqual(home.AUDIENCES, ['men', 'women', 'unisex', 'all'], 'all four ap
 assert.deepEqual(home.AUDIENCE_LABELS, {
     men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
 }, 'audience segment labels remain unchanged');
-assert.equal(home.BUILD, 'UI17.5B', 'Home V2 runtime must expose the UI17.5B build');
+assert.equal(home.BUILD, 'UI17.5C', 'Home V2 runtime must expose the UI17.5C build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
@@ -175,9 +175,17 @@ assert.doesNotMatch(interactionStyle, /\.dz-home-filter-(?:overlay|sheet|option)
 
 assert.match(
     style,
-    /body\.theme-dark-premium\.nevo-native-app[\s\S]*?\.home-page\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)[\s\S]*?background:\s*var\(--dz-home-page\)/,
-    'dark Home V2 must own a darker page background without changing other pages'
+    /body\.nevo-native-app \.home-page\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)\s*\{[^}]*--dz-home-page:\s*#f4f6f8;[^}]*--dz-home-surface:\s*#fff;[^}]*--dz-home-surface-strong:\s*#eef1f4;[^}]*background:\s*var\(--dz-home-page\)\s*!important;/,
+    'light Home V2 must own the cohesive reference surface without changing other pages'
 );
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app \.home-page\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\)\s*\{[^}]*--dz-home-page:\s*#11161c;[^}]*--dz-home-surface:\s*#1b222a;[^}]*--dz-home-surface-strong:\s*#242c35;[^}]*background:\s*var\(--dz-home-page\)\s*!important;/,
+    'dark Home V2 must own the cohesive reference surface without changing other pages'
+);
+assert.match(style, /--dz-home-audience-all:\s*#17191e/, 'All uses the approved dark active surface');
+assert.match(style, /\.dz-home-audience\s*\{[^}]*min-height:\s*46px;[^}]*gap:\s*4px;[^}]*padding:\s*4px;[^}]*border-radius:\s*18px;/, 'audience rail uses the spacious rounded reference geometry');
+assert.match(style, /\.dz-home-audience-option\s*\{[^}]*min-height:\s*38px;[^}]*border-radius:\s*15px;/, 'audience pill uses the spacious rounded reference geometry');
 const audienceActiveRule = style.match(/\.dz-home-audience-option\.is-active\s*\{([^}]*)\}/);
 assert.ok(audienceActiveRule, 'audience segmented control must style its selected segment');
 assert.match(audienceActiveRule[1], /color:\s*#fff/, 'selected audience text remains legible in both themes');
@@ -188,7 +196,7 @@ assert.match(style, /--dz-home-audience-unisex:\s*#7566b3/, 'unisex uses the app
     ['men', 'blue'],
     ['women', 'audience-women'],
     ['unisex', 'audience-unisex'],
-    ['all', 'blue']
+    ['all', 'audience-all']
 ].forEach(([audience, token]) => {
     assert.match(
         style,
@@ -199,12 +207,16 @@ assert.match(style, /--dz-home-audience-unisex:\s*#7566b3/, 'unisex uses the app
 
 const trustItemRule = style.match(/\.dz-home-trust-item\s*\{([^}]*)\}/);
 assert.ok(trustItemRule, 'Home must own trust item geometry');
-assert.match(trustItemRule[1], /min-height:\s*60px/, 'trust items use the compact approved reference height');
+assert.match(trustItemRule[1], /min-height:\s*76px/, 'trust items give the reference icon-over-copy composition enough air');
+assert.match(trustItemRule[1], /border:\s*0/, 'trust shortcuts use a light surface without a heavy outline');
+assert.match(trustItemRule[1], /border-radius:\s*16px/, 'trust shortcuts use the reference rounded tile geometry');
+assert.match(trustItemRule[1], /background:\s*var\(--dz-home-surface-strong\)/, 'trust shortcuts use the scoped Home surface');
 const trustIconRule = style.match(/\.dz-home-trust-icon\s*\{([^}]*)\}/);
 assert.ok(trustIconRule, 'Home must own compact trust icon geometry');
-assert.match(trustIconRule[1], /width:\s*28px/);
-assert.match(trustIconRule[1], /height:\s*28px/);
+assert.match(trustIconRule[1], /width:\s*32px/);
+assert.match(trustIconRule[1], /height:\s*32px/);
 assert.match(trustIconRule[1], /background:\s*transparent/, 'trust glyphs must not sit on colored inner tiles');
+assert.match(style, /\.dz-home-trust-icon svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;/, 'trust glyphs use the larger reference scale');
 ['delivery', 'verified', 'offers', 'support'].forEach((key) => {
     assert.match(style, new RegExp(`\\.dz-home-trust-item\\[data-trust="${key}"\\] \\.dz-home-trust-icon`), `${key} trust accent must be explicitly scoped`);
 });
@@ -214,7 +226,7 @@ assert.match(topIconRule[1], /width:\s*24px/);
 assert.match(topIconRule[1], /height:\s*24px/, 'the shared icon baseline must remain compact');
 assert.match(style, /\.buyer-icon-btn\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'top actions must not have visible background tiles');
 assert.match(style, /\.buyer-icon-btn:active\s*\{[^}]*background:\s*transparent;/, 'pressed top actions must stay tile-free');
-assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.55;[^}]*transform:\s*scale\(1\.16\);[^}]*transform-origin:\s*center;/, 'bell receives measured path-bound and stroke compensation inside the common 24px box');
+assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.55;[^}]*transform:\s*scale\(1\.33,\s*1\.11\);[^}]*transform-origin:\s*center;/, 'bell receives measured two-axis path-bound and stroke compensation inside the common 24px box');
 assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.8;/, 'heart and bell share nominal size and line weight');
 
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
@@ -240,8 +252,8 @@ const marketplaceSource = fs.readFileSync(marketplacePath, 'utf8');
 const iconsSource = fs.readFileSync(iconsPath, 'utf8');
 const indexSource = fs.readFileSync(indexPath, 'utf8');
 
-assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.23['"]/);
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.5B['"]/);
+assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.24['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.5C['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
@@ -250,7 +262,7 @@ assert.doesNotMatch(marketplaceSource, /const hints\s*=\s*\['Искать пла
 assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, 'marketplace runtime must not rotate the global Home placeholder');
 assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
 assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
-assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.23/);
+assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.24/);
 assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.4\.1/);
 assert.match(indexSource, /dz-plp-filter-architecture\.js\?v=UI16C\.0-UI17\.3/, 'narrow UI16C sheet extension must invalidate Telegram WebView cache');
 assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.4/);
