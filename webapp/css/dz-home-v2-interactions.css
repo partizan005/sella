@@ -181,15 +181,19 @@ body.theme-dark-premium.nevo-native-app .dz-home-trust .dz-home-trust-item .dz-h
 
 /* UI17.5G — keep neutral tiles, restore lightweight semantic glyph accents. */
 body.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
-body.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon {
+body.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon {
     color: var(--dz-home-blue);
 }
 
-body.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon {
+body.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon {
     color: var(--dz-home-trust-green);
 }
 
-body.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon {
+body.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon {
     color: var(--dz-home-audience-women);
 }
 
