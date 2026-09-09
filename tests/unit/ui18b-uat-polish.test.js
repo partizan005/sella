@@ -28,7 +28,7 @@ assert.match(
 assert.match(catalogJs, /categoryOrigin/, 'Catalog navigation provenance state is missing');
 assert.match(catalogJs, /wrappedGoBack/, 'Catalog-aware Back bridge is missing');
 assert.match(catalogJs, /getVisibleCatalogCategoryPage/, 'Catalog-aware Back must inspect the visible PLP before intercepting');
-assert.match(catalogJs, /rootRef\.openCatalog\(\)/, 'Catalog-aware Back must return to Catalog Hub');
+assert.match(catalogJs, /root\.openCatalog\(\)/, 'Catalog-aware Back must return to Catalog Hub');
 
 assert.match(
     densityCss,
