@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI17.4.2';
+    const BUILD = 'UI17.5';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'all']);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);
@@ -28,6 +28,13 @@
         Object.freeze({ key: 'offers', icon: 'gift', title: 'Выгодные', subtitle: 'предложения' }),
         Object.freeze({ key: 'support', icon: 'message-circle', title: 'Поддержка', subtitle: 'в Telegram' })
     ]);
+    const MERCHANDISING_COPY = Object.freeze({
+        recommendationTitle: 'Рекомендуем для тебя',
+        recommendationSubtitle: 'На основе твоих интересов',
+        storesTitle: 'Лучшие магазины',
+        promoEyebrow: 'Выгодно сейчас',
+        promoSubtitle: 'На товары со сниженной ценой'
+    });
     const LEGACY_PERFUME_AUDIENCE = Object.freeze({
         'мужской': 'men', 'мужские': 'men', 'men': 'men',
         'женский': 'women', 'женские': 'women', 'women': 'women',
@@ -345,7 +352,47 @@
         return Math.round(amount).toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + ' ₽';
     }
 
+    function formatRussianCount(value, forms) {
+        const count = Math.max(0, Math.trunc(Number(value) || 0));
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        const form = mod10 === 1 && mod100 !== 11
+            ? forms[0]
+            : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? forms[1] : forms[2]);
+        return count + ' ' + form;
+    }
+
+    function formatProductCount(value) {
+        return formatRussianCount(value, ['товар', 'товара', 'товаров']);
+    }
+
+    function formatReviewCount(value) {
+        return formatRussianCount(value, ['отзыв', 'отзыва', 'отзывов']);
+    }
+
+    function getProductCardModel(product) {
+        const source = product && typeof product === 'object' ? product : {};
+        const extra = source.extra_fields && typeof source.extra_fields === 'object' ? source.extra_fields : {};
+        const seller = sellerFromProduct(source);
+        const price = Number(source.price);
+        const discount = discountPercent(source);
+        const rating = Number(source._avgStars || 0);
+        const reviewsCount = Math.max(0, Math.trunc(Number(source._reviewCount) || 0));
+        return {
+            brand: cleanText(source.brand || extra.brand, 50),
+            title: cleanText(source.name, 100) || 'Товар',
+            price: Number.isFinite(price) ? price : 0,
+            previousPrice: discount ? Number(source.previous_price) : null,
+            discount: discount,
+            storeName: seller ? cleanText(seller.shop_name, 70) : '',
+            rating: Number.isFinite(rating) ? rating : 0,
+            reviewsCount: reviewsCount,
+            showRating: Number.isFinite(rating) && rating > 0 && reviewsCount > 0
+        };
+    }
+
     function productCard(product) {
+        const model = getProductCardModel(product);
         const card = node('article', 'dz-home-product-card');
         card.tabIndex = 0;
         card.setAttribute('role', 'button');
@@ -378,25 +425,22 @@
         });
         media.appendChild(fav);
 
-        const discount = discountPercent(product);
-        if (discount) media.appendChild(node('span', 'dz-home-product-discount', '−' + discount + '%'));
+        if (model.discount) media.appendChild(node('span', 'dz-home-product-discount', '−' + model.discount + '%'));
         card.appendChild(media);
 
-        const seller = sellerFromProduct(product);
-        const brand = cleanText(product.brand, 50);
-        if (brand) card.appendChild(node('span', 'dz-home-product-brand', brand));
-        card.appendChild(node('strong', 'dz-home-product-name', cleanText(product.name, 100) || 'Товар'));
+        if (model.brand) card.appendChild(node('span', 'dz-home-product-brand', model.brand));
+        card.appendChild(node('strong', 'dz-home-product-name', model.title));
         const priceRow = node('div', 'dz-home-product-price-row');
-        priceRow.appendChild(node('strong', 'dz-home-product-price', formatMoney(product.price)));
-        if (discount) priceRow.appendChild(node('span', 'dz-home-product-old-price', formatMoney(product.previous_price)));
+        priceRow.appendChild(node('strong', 'dz-home-product-price', formatMoney(model.price)));
+        if (model.discount) priceRow.appendChild(node('span', 'dz-home-product-old-price', formatMoney(model.previousPrice)));
         card.appendChild(priceRow);
-        if (seller) {
-            const sellerLine = node('div', 'dz-home-product-seller');
-            sellerLine.appendChild(node('span', '', cleanText(seller.shop_name, 70) || 'Магазин DZ'));
-            const rating = Number(seller.rating_avg || seller.rating || 0);
-            const reviews = Math.max(0, Number(seller.reviews_count) || 0);
-            if (rating > 0 && reviews > 0) sellerLine.appendChild(node('small', '', '★ ' + rating.toFixed(1)));
-            card.appendChild(sellerLine);
+        if (model.storeName) card.appendChild(node('span', 'dz-home-product-store', model.storeName));
+        if (model.showRating) {
+            const rating = node('span', 'dz-home-product-rating');
+            rating.appendChild(icon('star'));
+            rating.appendChild(node('strong', '', model.rating.toFixed(1)));
+            rating.appendChild(node('small', '', formatReviewCount(model.reviewsCount)));
+            card.appendChild(rating);
         }
         card.addEventListener('click', function () { openProduct(product); });
         card.addEventListener('keydown', function (event) {
@@ -618,7 +662,11 @@
             } else {
                 media.appendChild(icon('shopping-bag'));
             }
-            button.append(media, node('strong', '', category.label));
+            button.append(
+                media,
+                node('strong', '', category.label),
+                node('small', 'dz-home-category-count', formatProductCount(category.count))
+            );
             button.addEventListener('click', function () { openCategory(category.key); });
             rail.appendChild(button);
         });
@@ -652,12 +700,14 @@
         const gift = node('span', 'dz-home-promo-icon');
         gift.appendChild(icon('gift'));
         const copy = node('span', 'dz-home-promo-copy');
-        copy.appendChild(node('small', '', 'Выгодно сейчас'));
+        copy.appendChild(node('small', '', MERCHANDISING_COPY.promoEyebrow));
         copy.appendChild(node('strong', '', model.promo.title));
-        copy.appendChild(node('span', '', 'На товары со сниженной ценой'));
+        copy.appendChild(node('span', '', MERCHANDISING_COPY.promoSubtitle));
         const cta = node('span', 'dz-home-promo-cta', 'Смотреть');
         cta.appendChild(icon('arrow-right'));
-        promo.append(gift, copy, cta);
+        const percent = node('span', 'dz-home-promo-percent', '%');
+        percent.setAttribute('aria-hidden', 'true');
+        promo.append(gift, copy, cta, percent);
         promo.addEventListener('click', function () {
             const target = root.document.querySelector('#dzHomeV2 .dz-home-primary');
             const rail = target && target.querySelector('.dz-home-product-rail');
@@ -676,7 +726,7 @@
 
     function renderStores(home, model) {
         if (!model.stores.length) return;
-        const block = section('Магазины DZ', '', 'Все ›');
+        const block = section(MERCHANDISING_COPY.storesTitle, '', 'Все ›');
         const rail = node('div', 'dz-home-store-rail');
         model.stores.forEach(function (store) {
             const button = node('button', 'dz-home-store-card');
@@ -694,13 +744,10 @@
             }
             const copy = node('span', 'dz-home-store-copy');
             copy.appendChild(node('strong', '', store.name));
-            copy.appendChild(node(
-                'small',
-                '',
-                store.showRating
-                    ? ('★ ' + store.rating.toFixed(1) + ' · ' + store.reviewsCount + ' отзыв.')
-                    : (store.productCount + ' товаров')
-            ));
+            if (store.showRating) {
+                copy.appendChild(node('small', 'dz-home-store-rating', '★ ' + store.rating.toFixed(1) + ' · ' + formatReviewCount(store.reviewsCount)));
+            }
+            copy.appendChild(node('small', 'dz-home-store-count', formatProductCount(store.productCount)));
             button.append(avatar, copy);
             button.addEventListener('click', function () { openStore(store); });
             rail.appendChild(button);
@@ -781,7 +828,13 @@
         renderHero(home, model);
         renderTrust(home);
         renderCategories(home, model);
-        renderProductRail(home, 'Стоит посмотреть', 'Подборка из актуального ассортимента', model.primary, 'dz-home-primary');
+        renderProductRail(
+            home,
+            MERCHANDISING_COPY.recommendationTitle,
+            MERCHANDISING_COPY.recommendationSubtitle,
+            model.primary,
+            'dz-home-primary'
+        );
         renderPromo(home, model);
         renderStores(home, model);
         renderProductRail(home, 'Новинки', 'Свежие поступления от магазинов DZ', model.newest, 'dz-home-newest');
@@ -838,6 +891,7 @@
         AUDIENCES,
         AUDIENCE_LABELS,
         TRUST_ITEMS,
+        MERCHANDISING_COPY,
         normalizeAudience,
         getProductAudience,
         matchesAudience,
@@ -845,6 +899,8 @@
         eligibleForHome,
         deriveCategoryModel,
         discountPercent,
+        formatProductCount,
+        getProductCardModel,
         derivePromoModel,
         deriveStoreModel,
         newestProducts,

@@ -63,7 +63,7 @@ function loadIconRegistry() {
 
 test('local icon registry renders every current UI17 glyph without the plus fallback', () => {
     const registry = loadIconRegistry();
-    const required = ['circle-x', 'badge-check', 'badge-percent', 'gift'];
+    const required = ['circle-x', 'badge-check', 'badge-percent', 'gift', 'truck', 'shield-check', 'message-circle', 'star'];
     const missing = required.filter(name => !registry.names.includes(name));
     assert.deepEqual(missing, [], 'all required UI17 glyph names must be locally owned');
 

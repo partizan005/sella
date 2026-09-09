@@ -27,7 +27,7 @@ assert.deepEqual(home.AUDIENCES, ['men', 'women', 'unisex', 'all'], 'all four ap
 assert.deepEqual(home.AUDIENCE_LABELS, {
     men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
 }, 'audience segment labels remain unchanged');
-assert.equal(home.BUILD, 'UI17.4.2', 'Home V2 runtime must expose the UI17.4.2 build');
+assert.equal(home.BUILD, 'UI17.5', 'Home V2 runtime must expose the UI17.5 build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
@@ -239,8 +239,8 @@ const marketplaceSource = fs.readFileSync(marketplacePath, 'utf8');
 const iconsSource = fs.readFileSync(iconsPath, 'utf8');
 const indexSource = fs.readFileSync(indexPath, 'utf8');
 
-assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.21['"]/);
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.4\.2['"]/);
+assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.22['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.5['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
@@ -249,7 +249,7 @@ assert.doesNotMatch(marketplaceSource, /const hints\s*=\s*\['Искать пла
 assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, 'marketplace runtime must not rotate the global Home placeholder');
 assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
 assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
-assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.21/);
+assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.22/);
 assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.4\.1/);
 assert.match(indexSource, /dz-plp-filter-architecture\.js\?v=UI16C\.0-UI17\.3/, 'narrow UI16C sheet extension must invalidate Telegram WebView cache');
 assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.4/);

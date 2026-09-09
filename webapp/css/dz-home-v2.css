@@ -475,6 +475,18 @@ body.nevo-native-app .dz-home-category-card strong {
     white-space: nowrap;
 }
 
+body.nevo-native-app .dz-home-category-count {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--dz-home-muted);
+    font-size: 8px;
+    font-weight: 560;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* ===== PRODUCT RAIL ===== */
 body.nevo-native-app .dz-home-product-card {
     position: relative;
@@ -567,7 +579,8 @@ body.nevo-native-app .dz-home-product-discount {
 body.nevo-native-app .dz-home-product-brand,
 body.nevo-native-app .dz-home-product-name,
 body.nevo-native-app .dz-home-product-price-row,
-body.nevo-native-app .dz-home-product-seller {
+body.nevo-native-app .dz-home-product-store,
+body.nevo-native-app .dz-home-product-rating {
     margin-inline: 9px;
 }
 
@@ -618,34 +631,46 @@ body.nevo-native-app .dz-home-product-old-price {
     text-decoration: line-through;
 }
 
-body.nevo-native-app .dz-home-product-seller {
+body.nevo-native-app .dz-home-product-store {
     min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
+    display: block;
     margin-top: 6px;
+    overflow: hidden;
     color: var(--dz-home-muted);
     font-size: 8.5px;
-}
-
-body.nevo-native-app .dz-home-product-seller > span {
-    overflow: hidden;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-body.nevo-native-app .dz-home-product-seller small {
-    flex: none;
+body.nevo-native-app .dz-home-product-rating {
+    min-height: 14px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 3px;
     color: #e89d15;
     font-size: 8px;
     font-weight: 800;
 }
 
+body.nevo-native-app .dz-home-product-rating svg {
+    width: 10px;
+    height: 10px;
+    fill: currentColor;
+}
+
+body.nevo-native-app .dz-home-product-rating small {
+    color: var(--dz-home-muted);
+    font-size: 8px;
+    font-weight: 560;
+}
+
 /* ===== PROMO ===== */
 body.nevo-native-app .dz-home-promo {
+    position: relative;
     width: calc(100% - (var(--dz-home-inline) * 2));
-    min-height: 86px;
+    min-height: 82px;
     display: grid;
     grid-template-columns: 42px minmax(0, 1fr) auto;
     align-items: center;
@@ -656,10 +681,15 @@ body.nevo-native-app .dz-home-promo {
     border: 1px solid color-mix(in srgb, var(--dz-home-red) 17%, transparent);
     border-radius: 17px;
     color: var(--dz-home-text);
-    background:
-        radial-gradient(circle at 97% 12%, color-mix(in srgb, var(--dz-home-red) 23%, transparent), transparent 34%),
-        var(--dz-home-red-soft);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--dz-home-red-soft) 90%, #fff 10%), var(--dz-home-red-soft));
     text-align: left;
+}
+
+body.nevo-native-app .dz-home-promo-icon,
+body.nevo-native-app .dz-home-promo-copy,
+body.nevo-native-app .dz-home-promo-cta {
+    position: relative;
+    z-index: 1;
 }
 
 body.nevo-native-app .dz-home-promo-icon {
@@ -715,12 +745,25 @@ body.nevo-native-app .dz-home-promo-cta {
     background: var(--dz-home-red);
     font-size: 9px;
     font-weight: 850;
-    box-shadow: 0 7px 16px color-mix(in srgb, var(--dz-home-red) 23%, transparent);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--dz-home-red) 18%, transparent);
 }
 
 body.nevo-native-app .dz-home-promo-cta svg {
     width: 12px;
     height: 12px;
+}
+
+body.nevo-native-app .dz-home-promo-percent {
+    position: absolute;
+    top: 50%;
+    right: 68px;
+    z-index: 0;
+    color: color-mix(in srgb, var(--dz-home-red) 8%, transparent);
+    font-size: 76px;
+    font-weight: 950;
+    line-height: 1;
+    pointer-events: none;
+    transform: translateY(-50%);
 }
 
 /* ===== STORES ===== */
@@ -781,6 +824,10 @@ body.nevo-native-app .dz-home-store-copy small {
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+body.nevo-native-app .dz-home-store-copy small + small {
+    margin-top: 1px;
 }
 
 /* ===== SELLER ACQUISITION ===== */
@@ -852,6 +899,20 @@ body.theme-dark-premium .dz-home-product-favorite.is-active {
 
 body.theme-dark-premium .dz-home-promo-copy small {
     color: #ff6f89;
+}
+
+body.theme-dark-premium .dz-home-promo {
+    border-color: rgba(255, 93, 122, .18);
+    color: #fff;
+    background: linear-gradient(135deg, #351820 0%, #2a141a 100%);
+}
+
+body.theme-dark-premium .dz-home-promo-copy > span {
+    color: rgba(255, 255, 255, .62);
+}
+
+body.theme-dark-premium .dz-home-promo-percent {
+    color: rgba(255, 255, 255, .045);
 }
 
 /* ===== SMALL IPHONES ===== */
