@@ -1,0 +1,339 @@
+(function (root, factory) {
+    const api = factory(root || null);
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    if (root && root.document) {
+        root.DZ_CATALOG_HUB_V2 = api;
+        api.install();
+    }
+})(typeof window !== 'undefined' ? window : null, function (root) {
+    'use strict';
+
+    const BUILD = 'UI18B.0';
+    const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
+    const CATEGORY_META = Object.freeze({
+        clothes: Object.freeze({
+            label: 'Одежда',
+            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2'
+        }),
+        shoes: Object.freeze({
+            label: 'Обувь',
+            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2'
+        }),
+        beauty: Object.freeze({
+            label: 'Косметика',
+            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2'
+        }),
+        accessories: Object.freeze({
+            label: 'Аксессуары',
+            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2'
+        }),
+        perfume: Object.freeze({
+            label: 'Парфюмерия',
+            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2'
+        })
+    });
+    const OUT_OF_STOCK = new Set(['out_of_stock', 'out_stock', 'sold_out', 'none']);
+    const MAX_DIRECT_SUBCATEGORIES = 4;
+
+    const state = {
+        installed: false,
+        wrappedCategoryCounts: false,
+        wrappedOpenCatalog: false
+    };
+
+    function normalizeCategory(value) {
+        const key = String(value || '').trim().toLowerCase();
+        return Object.prototype.hasOwnProperty.call(CATEGORY_META, key) ? key : '';
+    }
+
+    function cleanSubcategory(value) {
+        return String(value == null ? '' : value)
+            .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function hasPositiveStock(product) {
+        const variants = Array.isArray(product && product.variants) ? product.variants : [];
+        if (variants.length) {
+            return variants.some(function (variant) {
+                return Number(variant && variant.stock) > 0;
+            });
+        }
+        const status = String(product && product.stock_status || '').trim().toLowerCase();
+        if (OUT_OF_STOCK.has(status)) return false;
+        if (product && product.stock != null) {
+            return Number(product.stock) > 0 || status === 'in_stock';
+        }
+        return true;
+    }
+
+    function isEligibleProduct(product) {
+        if (!product || !normalizeCategory(product.category)) return false;
+        const extra = product.extra_fields && typeof product.extra_fields === 'object'
+            ? product.extra_fields
+            : {};
+        if (extra.is_published === false) return false;
+        return hasPositiveStock(product);
+    }
+
+    function deriveCatalogModel(products) {
+        const source = Array.isArray(products) ? products : [];
+        return CATEGORY_ORDER.map(function (key) {
+            const items = source.filter(function (product) {
+                return normalizeCategory(product && product.category) === key && isEligibleProduct(product);
+            });
+            if (!items.length) return null;
+
+            const seen = new Set();
+            const allSubcategories = [];
+            items.forEach(function (product) {
+                const value = cleanSubcategory(product && product.subcategory);
+                if (!value) return;
+                const dedupeKey = value.toLocaleLowerCase('ru-RU');
+                if (seen.has(dedupeKey)) return;
+                seen.add(dedupeKey);
+                allSubcategories.push(value);
+            });
+
+            const subcategories = allSubcategories.slice(0, MAX_DIRECT_SUBCATEGORIES);
+            return {
+                key: key,
+                label: CATEGORY_META[key].label,
+                image: CATEGORY_META[key].image,
+                count: items.length,
+                subcategories: subcategories,
+                moreCount: Math.max(0, allSubcategories.length - subcategories.length)
+            };
+        }).filter(Boolean);
+    }
+
+    function formatRussianCount(value, forms) {
+        const count = Math.max(0, Math.trunc(Number(value) || 0));
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        const form = mod10 === 1 && mod100 !== 11
+            ? forms[0]
+            : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? forms[1] : forms[2]);
+        return count + ' ' + form;
+    }
+
+    function formatProductCount(value) {
+        return formatRussianCount(value, ['товар', 'товара', 'товаров']);
+    }
+
+    function node(documentRef, tag, className, text) {
+        const element = documentRef.createElement(tag);
+        if (className) element.className = className;
+        if (text != null) element.textContent = String(text);
+        return element;
+    }
+
+    function renderIcons(rootRef) {
+        try {
+            if (typeof rootRef.renderLucide === 'function') rootRef.renderLucide();
+            else if (rootRef.lucide && typeof rootRef.lucide.createIcons === 'function') {
+                rootRef.lucide.createIcons();
+            }
+        } catch (_) {}
+    }
+
+    function openCatalogCategory(rootRef, category) {
+        const key = normalizeCategory(category);
+        if (!key || !rootRef) return false;
+        if (typeof rootRef.openCategory === 'function') {
+            rootRef.openCategory(key);
+            return true;
+        }
+        if (typeof rootRef.navigateToCategory === 'function') {
+            rootRef.navigateToCategory(key);
+            return true;
+        }
+        return false;
+    }
+
+    function openCatalogSubcategory(rootRef, category, subcategory) {
+        const key = normalizeCategory(category);
+        const value = cleanSubcategory(subcategory);
+        if (!rootRef || !key || !value || typeof rootRef.navigateToCategory !== 'function') return false;
+        rootRef.navigateToCategory(key, { subcategory: value });
+        return true;
+    }
+
+    function removeLegacySections(hub) {
+        Array.from(hub.children || []).forEach(function (child) {
+            if (!child || !child.classList) return;
+            if (child.classList.contains('nv-catalog-hub-section') || child.classList.contains('dz-catalog-v2-section')) {
+                child.remove();
+            }
+        });
+    }
+
+    function createCard(rootRef, category) {
+        const documentRef = rootRef.document;
+        const card = node(documentRef, 'article', 'dz-catalog-v2-card');
+        card.dataset.category = category.key;
+
+        const main = node(documentRef, 'button', 'dz-catalog-v2-main');
+        main.type = 'button';
+        main.setAttribute('aria-label', category.label + ', ' + formatProductCount(category.count));
+
+        const media = node(documentRef, 'span', 'dz-catalog-v2-media');
+        const image = node(documentRef, 'img');
+        image.src = category.image;
+        image.alt = '';
+        image.loading = 'lazy';
+        media.appendChild(image);
+
+        const heading = node(documentRef, 'span', 'dz-catalog-v2-heading');
+        heading.appendChild(node(documentRef, 'strong', '', category.label));
+        heading.appendChild(node(documentRef, 'small', '', formatProductCount(category.count)));
+
+        const chevron = node(documentRef, 'span', 'dz-catalog-v2-chevron', '›');
+        chevron.setAttribute('aria-hidden', 'true');
+        main.append(media, heading, chevron);
+        main.addEventListener('click', function () {
+            openCatalogCategory(rootRef, category.key);
+        });
+        card.appendChild(main);
+
+        if (category.subcategories.length || category.moreCount > 0) {
+            const chips = node(documentRef, 'div', 'dz-catalog-v2-chips');
+            category.subcategories.forEach(function (subcategory) {
+                const chip = node(documentRef, 'button', 'dz-catalog-v2-chip', subcategory);
+                chip.type = 'button';
+                chip.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    openCatalogSubcategory(rootRef, category.key, subcategory);
+                });
+                chips.appendChild(chip);
+            });
+            if (category.moreCount > 0) {
+                const more = node(documentRef, 'button', 'dz-catalog-v2-more', 'Ещё ' + category.moreCount);
+                more.type = 'button';
+                more.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    openCatalogCategory(rootRef, category.key);
+                });
+                chips.appendChild(more);
+            }
+            card.appendChild(chips);
+        }
+
+        return card;
+    }
+
+    function renderCatalog(rootRef, products) {
+        if (!rootRef || !rootRef.document) return null;
+        const hub = rootRef.document.getElementById('catalogHubPage');
+        if (!hub) return null;
+
+        const model = deriveCatalogModel(products);
+        removeLegacySections(hub);
+
+        const section = node(rootRef.document, 'section', 'nv-catalog-hub-section dz-catalog-v2-section');
+        section.setAttribute('aria-labelledby', 'dzCatalogV2Title');
+        const head = node(rootRef.document, 'div', 'nv-catalog-hub-section-head dz-catalog-v2-head');
+        const title = node(rootRef.document, 'h2', '', 'Категории');
+        title.id = 'dzCatalogV2Title';
+        head.appendChild(title);
+        section.appendChild(head);
+
+        const list = node(rootRef.document, 'div', 'dz-catalog-v2-list');
+        if (model.length) {
+            model.forEach(function (category) {
+                list.appendChild(createCard(rootRef, category));
+            });
+        } else {
+            const empty = node(rootRef.document, 'div', 'dz-catalog-v2-empty');
+            empty.appendChild(node(rootRef.document, 'strong', '', 'Пока нет доступных товаров'));
+            empty.appendChild(node(rootRef.document, 'span', '', 'Категории появятся здесь вместе с товарами.'));
+            list.appendChild(empty);
+        }
+        section.appendChild(list);
+        hub.appendChild(section);
+        hub.dataset.catalogV2 = BUILD;
+        rootRef.document.documentElement.dataset.dzCatalogHubV2 = BUILD;
+        renderIcons(rootRef);
+        return model;
+    }
+
+    function render(options) {
+        if (!root) return null;
+        const products = options && Array.isArray(options.products)
+            ? options.products
+            : (Array.isArray(root._catalog) ? root._catalog : []);
+        return renderCatalog(root, products);
+    }
+
+    function wrapCategoryCounts() {
+        if (!root || state.wrappedCategoryCounts || typeof root.renderCategoryCounts !== 'function') return false;
+        const original = root.renderCategoryCounts;
+        root.renderCategoryCounts = function () {
+            const result = original.apply(this, arguments);
+            try { render({ products: Array.isArray(root._catalog) ? root._catalog : [] }); }
+            catch (error) { console.warn('[catalog-v2] render after catalog update failed', error); }
+            return result;
+        };
+        state.wrappedCategoryCounts = true;
+        return true;
+    }
+
+    function wrapOpenCatalog() {
+        if (!root || state.wrappedOpenCatalog || typeof root.openCatalog !== 'function') return false;
+        const original = root.openCatalog;
+        root.openCatalog = function () {
+            try {
+                if (Array.isArray(root._catalog)) render({ products: root._catalog });
+            } catch (error) {
+                console.warn('[catalog-v2] pre-open render failed', error);
+            }
+            return original.apply(this, arguments);
+        };
+        state.wrappedOpenCatalog = true;
+        return true;
+    }
+
+    function attachHooks() {
+        const counts = wrapCategoryCounts();
+        const open = wrapOpenCatalog();
+        if (Array.isArray(root && root._catalog) && root._catalog.length) {
+            try { render({ products: root._catalog }); }
+            catch (error) { console.warn('[catalog-v2] initial render failed', error); }
+        }
+        return counts || open;
+    }
+
+    function install() {
+        if (!root || !root.document || state.installed) return;
+        state.installed = true;
+        const attempt = function () { attachHooks(); };
+        attempt();
+        root.setTimeout(attempt, 0);
+        root.setTimeout(attempt, 100);
+        root.setTimeout(attempt, 600);
+        if (root.document.readyState === 'loading') {
+            root.document.addEventListener('DOMContentLoaded', attempt, { once: true });
+        } else {
+            attempt();
+        }
+    }
+
+    return Object.freeze({
+        BUILD,
+        CATEGORY_ORDER,
+        CATEGORY_META,
+        MAX_DIRECT_SUBCATEGORIES,
+        normalizeCategory,
+        cleanSubcategory,
+        hasPositiveStock,
+        isEligibleProduct,
+        deriveCatalogModel,
+        formatProductCount,
+        openCatalogCategory,
+        openCatalogSubcategory,
+        renderCatalog,
+        render,
+        install
+    });
+});
