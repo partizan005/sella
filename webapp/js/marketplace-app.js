@@ -4059,6 +4059,7 @@ const PLP_CATEGORY_KEYS = ['clothes', 'beauty', 'shoes', 'accessories', 'perfume
 const plpFilterApi = window.DZ_PLP_FILTERS;
 const plpFilterStore = plpFilterApi ? plpFilterApi.createStore() : null;
 let plpSheetCategory = null;
+let plpSheetContext = null;
 
 function isPlpCategory(category) {
     return PLP_CATEGORY_KEYS.includes(String(category || ''));
@@ -4076,6 +4077,15 @@ function getPlpCategoryLabel(category) {
         accessories: 'аксессуарах',
         perfume: 'парфюме'
     }[category] || 'каталоге';
+}
+function getPlpCategoryTitle(category) {
+    return {
+        clothes: 'Одежда',
+        beauty: 'Косметика',
+        shoes: 'Обувь',
+        accessories: 'Аксессуары',
+        perfume: 'Парфюм'
+    }[category] || 'Каталог';
 }
 function getPlpSortLabel(sortBy) {
     return {
@@ -4245,6 +4255,11 @@ function renderPlpFilterSheet(category) {
     const allItems = (window._catalog || []).filter(item => item.category === category);
     const options = getCategoryFilterOptions(category, allItems);
     const groups = [];
+    const categorySelector = plpSheetContext && plpSheetContext.source === 'home' && plpSheetContext.categories.length > 1
+        ? `<nav class="dz-plp-home-category-selector" aria-label="Раздел"><span>Раздел</span><div>
+            ${plpSheetContext.categories.map(key => `<button type="button" aria-pressed="${key === category ? 'true' : 'false'}" onclick="switchPlpFilterSheetCategory(${inlineJsArg(key)})">${escHtml(getPlpCategoryTitle(key))}</button>`).join('')}
+        </div></nav>`
+        : '';
     if (options.schema.fields.includes('subcategory') && options.subcategories.length) {
         groups.push(`<section class="dz-plp-sheet-group"><h3>Категория</h3><div class="dz-plp-sheet-options">
             ${renderPlpDraftOption(category, 'subcategory', '', 'Все товары', !draft.subcategory && !draft.presetKey)}
@@ -4272,7 +4287,7 @@ function renderPlpFilterSheet(category) {
             ${options.cities.map(value => renderPlpDraftOption(category, 'pickupCity', value, value, draft.pickupCity === value)).join('')}
         </div></section>`);
     }
-    body.innerHTML = groups.join('') || '<section class="dz-plp-sheet-group"><p>Для этой категории пока нет дополнительных фильтров.</p></section>';
+    body.innerHTML = categorySelector + (groups.join('') || '<section class="dz-plp-sheet-group"><p>Для этой категории пока нет дополнительных фильтров.</p></section>');
     const defaults = plpFilterApi.createDefaultFilters(category);
     const canReset = JSON.stringify(draft) !== JSON.stringify(defaults);
     const count = getPlpDraftResultCount(category, draft);
@@ -4280,14 +4295,20 @@ function renderPlpFilterSheet(category) {
     apply.textContent = count === 1 ? 'Показать 1 товар' : 'Показать ' + count + ' товаров';
     reset.disabled = !canReset;
 }
-function openPlpFilterSheet(category) {
-    if (!plpFilterStore || !isPlpCategory(category))
+function openPlpFilterSheet(category, options) {
+    if (!plpFilterStore || !plpFilterApi || typeof plpFilterApi.createFilterSheetContext !== 'function')
         return;
+    const context = plpFilterApi.createFilterSheetContext(category, options);
+    if (!isPlpCategory(context.category)) return;
     ensurePlpSheets();
-    plpSheetCategory = category;
-    plpFilterStore.openDraft(category);
-    renderPlpFilterSheet(category);
+    if (plpSheetCategory && plpSheetCategory !== context.category) plpFilterStore.discardDraft(plpSheetCategory);
+    plpSheetContext = context;
+    plpSheetCategory = context.category;
+    plpFilterStore.openDraft(context.category);
+    renderPlpFilterSheet(context.category);
     const overlay = document.getElementById('dzPlpFilterOverlay');
+    overlay.dataset.category = context.category;
+    overlay.dataset.source = context.source;
     overlay.classList.add('is-open');
     overlay.setAttribute('aria-hidden', 'false');
     hapticSelection();
@@ -4299,8 +4320,11 @@ function closePlpFilterSheet() {
     if (overlay) {
         overlay.classList.remove('is-open');
         overlay.setAttribute('aria-hidden', 'true');
+        delete overlay.dataset.category;
+        delete overlay.dataset.source;
     }
     plpSheetCategory = null;
+    plpSheetContext = null;
 }
 function handlePlpFilterBackdrop(event) {
     if (event.target === event.currentTarget)
@@ -4326,6 +4350,13 @@ function togglePlpDraftFilter(category, key) {
     renderPlpFilterSheet(category);
     hapticSelection();
 }
+function switchPlpFilterSheetCategory(category) {
+    if (!plpFilterStore || !plpSheetContext || !plpSheetContext.categories.includes(category) || plpSheetCategory === category)
+        return;
+    window.openPlpFilterSheet(category, plpSheetContext);
+    const body = document.getElementById('dzPlpFilterBody');
+    if (body) body.scrollTop = 0;
+}
 function resetPlpDraft() {
     if (!plpFilterStore || !plpSheetCategory)
         return;
@@ -4337,9 +4368,11 @@ function applyPlpDraft() {
     if (!plpFilterStore || !plpSheetCategory)
         return;
     const category = plpSheetCategory;
+    const navigateOnApply = Boolean(plpSheetContext && plpSheetContext.navigateOnApply);
     plpFilterStore.applyDraft(category);
     closePlpFilterSheet();
-    loadProducts(category);
+    if (navigateOnApply) openCategory(category);
+    else loadProducts(category);
     hapticSelection();
 }
 function removePlpFilter(category, key) {

@@ -17,7 +17,7 @@ assert.equal(fs.existsSync(runtimePath), true, 'UI17 must have a dedicated dz-ho
 
 const home = require(runtimePath);
 
-assert.equal(home.BUILD, 'UI17.2', 'Home V2 runtime must expose the UI17.2 build');
+assert.equal(home.BUILD, 'UI17.3', 'Home V2 runtime must expose the UI17.3 build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
@@ -85,9 +85,45 @@ const productsWithSellers = [
     }
 ];
 const stores = home.deriveStoreModel(productsWithSellers, 'men');
-assert.equal(stores.length, 1, 'stores without eligible products for the active storefront must collapse');
-assert.equal(stores[0].slug, 'live-shop');
+assert.equal(stores.length, 2, 'audience must prioritize stores instead of hiding otherwise eligible stores');
+assert.equal(stores[0].slug, 'live-shop', 'a store matching the active audience must rank first');
 assert.equal(stores[0].showRating, true);
+
+const audienceRankedStores = home.deriveStoreModel([
+    {
+        id: 30, category: 'clothes', extra_fields: { audience: 'men' }, stock: 2, seller_id: 4,
+        sellers: { id: 4, shop_name: 'Men Only', slug: 'men-only', rating_avg: 5, reviews_count: 80 }
+    },
+    {
+        id: 31, category: 'accessories', extra_fields: { audience: 'unisex' }, stock: 1, seller_id: 5,
+        sellers: { id: 5, shop_name: 'Unisex First', slug: 'unisex-first', rating_avg: 4.1, reviews_count: 2 }
+    },
+    {
+        id: 32, category: 'shoes', extra_fields: { audience: 'women', is_published: false }, stock: 3, seller_id: 6,
+        sellers: { id: 6, shop_name: 'Unpublished', slug: 'unpublished', rating_avg: 5, reviews_count: 10 }
+    },
+    {
+        id: 33, category: 'perfume', extra_fields: { audience: 'unisex' }, stock_status: 'out_stock', stock: 0, seller_id: 7,
+        sellers: { id: 7, shop_name: 'Sold Out', slug: 'sold-out', rating_avg: 5, reviews_count: 10 }
+    }
+], 'unisex');
+assert.deepEqual(
+    audienceRankedStores.map(store => store.slug),
+    ['unisex-first', 'men-only'],
+    'unisex selection keeps unrelated eligible stores, prioritizes a unisex match, and hides zero-eligible stores'
+);
+
+const deterministicAllStores = home.deriveStoreModel([
+    { id: 40, category: 'clothes', stock: 1, seller_id: 8, sellers: { id: 8, shop_name: 'Beta', slug: 'beta', rating_avg: 4.8, reviews_count: 2 } },
+    { id: 41, category: 'shoes', stock: 1, seller_id: 8, sellers: { id: 8, shop_name: 'Beta', slug: 'beta', rating_avg: 4.8, reviews_count: 2 } },
+    { id: 42, category: 'beauty', stock: 1, seller_id: 9, sellers: { id: 9, shop_name: 'Alpha', slug: 'alpha', rating_avg: 4.8, reviews_count: 2 } },
+    { id: 43, category: 'accessories', stock: 1, seller_id: 10, sellers: { id: 10, shop_name: 'Gamma', slug: 'gamma', rating_avg: 0, reviews_count: 0 } }
+], 'all');
+assert.deepEqual(
+    deterministicAllStores.map(store => store.slug),
+    ['beta', 'alpha', 'gamma'],
+    'All keeps deterministic rating, eligible-product-count, then stable-name ordering'
+);
 
 const noRatingStore = home.deriveStoreModel([
     {
@@ -125,7 +161,7 @@ assert.match(style, /body\.theme-dark-premium/, 'Home V2 must have a canonical d
 assert.match(style, /\.dz-home-promo-cta/, 'approved promo CTA must have an explicit style owner');
 assert.match(allHomeStyles, /\.dz-home-product-favorite\.active/, 'canonical favorite refresh state must have a visible style');
 assert.match(interactionStyle, /\.dz-home-search-filter/, 'approved search filter action must have a dedicated style owner');
-assert.match(interactionStyle, /\.dz-home-filter-sheet/, 'Home filter category chooser must have a native sheet style');
+assert.doesNotMatch(interactionStyle, /\.dz-home-filter-(?:overlay|sheet|option)/, 'retired Home intermediate sheet CSS must not remain');
 
 assert.match(
     style,
@@ -134,30 +170,40 @@ assert.match(
 );
 const audienceActiveRule = style.match(/\.dz-home-audience-option\.is-active\s*\{([^}]*)\}/);
 assert.ok(audienceActiveRule, 'audience segmented control must style its selected segment');
-assert.match(audienceActiveRule[1], /background:\s*var\(--dz-home-surface\)/, 'selected audience uses a neutral native surface');
-assert.doesNotMatch(audienceActiveRule[1], /dz-home-blue/, 'selected audience must not use a blue active pill');
+assert.match(audienceActiveRule[1], /background:\s*var\(--dz-home-blue\)/, 'selected audience uses canonical DZ blue');
+assert.match(audienceActiveRule[1], /color:\s*#fff/, 'selected audience text remains legible in both themes');
 const topIconRule = style.match(/\.buyer-icon-btn svg\s*\{([^}]*)\}/);
 assert.ok(topIconRule, 'Home V2 must own top action icon geometry');
 assert.match(topIconRule[1], /width:\s*24px/);
 assert.match(topIconRule[1], /height:\s*24px/, 'notification and favorite icons must share the same 24px geometry');
 assert.match(style, /\.buyer-icon-btn\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'top actions must not have visible background tiles');
 assert.match(style, /\.buyer-icon-btn:active\s*\{[^}]*background:\s*transparent;/, 'pressed top actions must stay tile-free');
+assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*22px;[^}]*height:\s*22px;/, 'heart receives only a tiny optical correction while tap targets stay unchanged');
 
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 assert.match(runtimeSource, /dz-home-v2-shop-mode/, 'runtime must explicitly toggle dedicated shop storefront mode');
 assert.match(runtimeSource, /Больше, чем покупки в Telegram/, 'approved Home V2 value caption must be preserved');
 assert.match(runtimeSource, /data-dz-home-filter|dzHomeFilter/, 'global search must expose a filter trigger');
 assert.match(runtimeSource, /openPlpFilterSheet/, 'Home filter action must reuse the canonical PLP filter sheet instead of duplicating filter business logic');
+assert.doesNotMatch(runtimeSource, /ensureFilterOverlay|openCategoryFilter|dzHomeFilterOverlay/, 'Home must not keep a second intermediate filter sheet runtime');
+assert.equal(typeof home.createHomeFilterLaunch, 'function', 'Home filter launch policy must be independently testable');
+assert.deepEqual(home.createHomeFilterLaunch([
+    { id: 50, category: 'clothes', stock: 1, extra_fields: { audience: 'men' } },
+    { id: 51, category: 'shoes', stock: 1, extra_fields: { audience: 'men' } }
+], 'men'), {
+    category: 'clothes',
+    options: { source: 'home', categories: ['clothes', 'shoes'], navigateOnApply: true }
+}, 'multiple eligible categories are selected inside one canonical sheet');
 assert.match(runtimeSource, /home-favorite-btn/, 'Home product favorite buttons must participate in the canonical favorite refresh contract');
-assert.match(runtimeSource, /DZ_PLP_SHEET_SWIPE\.bindSheet/, 'new Home filter sheet must reuse the canonical swipe-down gesture engine');
+assert.doesNotMatch(runtimeSource, /DZ_PLP_SHEET_SWIPE\.bindSheet/, 'Home must not register a second swipe owner for the canonical PLP sheet');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
 const marketplaceSource = fs.readFileSync(marketplacePath, 'utf8');
 const iconsSource = fs.readFileSync(iconsPath, 'utf8');
 const indexSource = fs.readFileSync(indexPath, 'utf8');
 
-assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.18['"]/);
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.2['"]/);
+assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.19['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.3['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
@@ -166,8 +212,9 @@ assert.doesNotMatch(marketplaceSource, /const hints\s*=\s*\['Искать пла
 assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, 'marketplace runtime must not rotate the global Home placeholder');
 assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
 assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
-assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.18/);
+assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.19/);
 assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.2/);
-assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.2/);
+assert.match(indexSource, /dz-plp-filter-architecture\.js\?v=UI16C\.0-UI17\.3/, 'narrow UI16C sheet extension must invalidate Telegram WebView cache');
+assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.3/);
 
 console.log('UI17 Home V2 contract: PASS');

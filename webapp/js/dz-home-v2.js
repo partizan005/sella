@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI17.2';
+    const BUILD = 'UI17.3';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'all']);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);
@@ -34,8 +34,7 @@
         products: [],
         audience: 'all',
         hero: null,
-        heroLoaded: false,
-        filterOverlay: null
+        heroLoaded: false
     };
 
     function normalizeAudience(value) {
@@ -69,7 +68,7 @@
         const variants = Array.isArray(product && product.variants) ? product.variants : [];
         if (variants.length) return variants.some(function (row) { return Number(row && row.stock) > 0; });
         const status = String(product && product.stock_status || '').trim().toLowerCase();
-        if (['out_of_stock', 'sold_out', 'none'].includes(status)) return false;
+        if (['out_of_stock', 'out_stock', 'sold_out', 'none'].includes(status)) return false;
         if (product && product.stock != null) return Number(product.stock) > 0 || status === 'in_stock';
         return true;
     }
@@ -143,8 +142,9 @@
     }
 
     function deriveStoreModel(products, audience) {
+        const activeAudience = normalizeAudience(audience);
         const byKey = new Map();
-        filteredProducts(products, audience).forEach(function (product) {
+        filteredProducts(products, 'all').forEach(function (product) {
             const seller = sellerFromProduct(product);
             if (!seller) return;
             const slug = String(seller.slug || '').trim();
@@ -162,12 +162,16 @@
                     rating: Number.isFinite(rating) ? rating : 0,
                     reviewsCount: reviews,
                     showRating: Number.isFinite(rating) && rating > 0 && reviews > 0,
+                    audienceMatch: false,
                     productCount: 0
                 });
             }
-            byKey.get(key).productCount += 1;
+            const store = byKey.get(key);
+            store.productCount += 1;
+            if (activeAudience !== 'all' && matchesAudience(product, activeAudience)) store.audienceMatch = true;
         });
         return Array.from(byKey.values()).sort(function (a, b) {
+            if (activeAudience !== 'all' && a.audienceMatch !== b.audienceMatch) return a.audienceMatch ? -1 : 1;
             if (a.showRating !== b.showRating) return a.showRating ? -1 : 1;
             if (a.showRating && b.showRating && b.rating !== a.rating) return b.rating - a.rating;
             return b.productCount - a.productCount || a.name.localeCompare(b.name, 'ru');
@@ -223,6 +227,15 @@
             promo: derivePromoModel(products, activeAudience),
             stores: deriveStoreModel(products, activeAudience).slice(0, 8),
             newest: newestProducts(products, activeAudience, 8)
+        };
+    }
+
+    function createHomeFilterLaunch(products, audience) {
+        const categories = deriveCategoryModel(products, audience).map(function (category) { return category.key; });
+        if (!categories.length) return null;
+        return {
+            category: categories[0],
+            options: { source: 'home', categories: categories, navigateOnApply: true }
         };
     }
 
@@ -720,107 +733,10 @@
         home.appendChild(block);
     }
 
-    function closeDzHomeFilterSheet() {
-        const overlay = state.filterOverlay || (root && root.document && root.document.getElementById('dzHomeFilterOverlay'));
-        if (!overlay) return;
-        overlay.classList.remove('is-open');
-        overlay.setAttribute('aria-hidden', 'true');
-        if (root.document.body) root.document.body.classList.remove('dz-home-filter-open');
-    }
-
-    function openCategoryFilter(category) {
-        const key = String(category || '').trim();
-        if (!CATEGORY_META[key]) return;
-        closeDzHomeFilterSheet();
-        if (typeof root.openCategory === 'function') root.openCategory(key);
-        root.setTimeout(function () {
-            if (typeof root.openPlpFilterSheet === 'function') root.openPlpFilterSheet(key);
-        }, 80);
-    }
-
-    function ensureFilterOverlay() {
-        if (!root || !root.document || !root.document.body) return null;
-        let overlay = root.document.getElementById('dzHomeFilterOverlay');
-        if (overlay) {
-            state.filterOverlay = overlay;
-            return overlay;
-        }
-        overlay = node('div', 'dz-home-filter-overlay');
-        overlay.id = 'dzHomeFilterOverlay';
-        overlay.setAttribute('aria-hidden', 'true');
-        overlay.addEventListener('click', function (event) {
-            if (event.target === overlay) closeDzHomeFilterSheet();
-        });
-
-        const sheet = node('section', 'dz-home-filter-sheet');
-        sheet.setAttribute('role', 'dialog');
-        sheet.setAttribute('aria-modal', 'true');
-        sheet.setAttribute('aria-labelledby', 'dzHomeFilterTitle');
-        sheet.appendChild(node('div', 'dz-home-filter-handle'));
-        const header = node('header', 'dz-home-filter-header');
-        const headerCopy = node('div');
-        headerCopy.appendChild(node('small', '', 'Каталог DZ'));
-        const title = node('h2', '', 'Фильтры');
-        title.id = 'dzHomeFilterTitle';
-        headerCopy.appendChild(title);
-        headerCopy.appendChild(node('p', '', 'Сначала выберите раздел — дальше откроются его точные фильтры.'));
-        const close = node('button', 'dz-home-filter-close');
-        close.type = 'button';
-        close.setAttribute('aria-label', 'Закрыть фильтры');
-        close.appendChild(icon('x'));
-        close.addEventListener('click', closeDzHomeFilterSheet);
-        header.append(headerCopy, close);
-        sheet.appendChild(header);
-        const options = node('div', 'dz-home-filter-options');
-        options.dataset.dzHomeFilterOptions = '1';
-        sheet.appendChild(options);
-        overlay.appendChild(sheet);
-        root.document.body.appendChild(overlay);
-        state.filterOverlay = overlay;
-        root.closeDzHomeFilterSheet = closeDzHomeFilterSheet;
-
-        if (root.DZ_PLP_SHEET_SWIPE && typeof root.DZ_PLP_SHEET_SWIPE.bindSheet === 'function') {
-            root.DZ_PLP_SHEET_SWIPE.bindSheet(sheet, overlay, {
-                key: 'homeFilter',
-                handleSelector: '.dz-home-filter-handle, .dz-home-filter-header',
-                scrollSelector: '.dz-home-filter-options',
-                closeName: 'closeDzHomeFilterSheet'
-            });
-        }
-        renderIcons();
-        return overlay;
-    }
-
     function openDzHomeFilterSheet() {
-        const overlay = ensureFilterOverlay();
-        if (!overlay) return;
-        const options = overlay.querySelector('[data-dz-home-filter-options]');
-        if (!options) return;
-        const categories = deriveCategoryModel(state.products, state.audience);
-        options.replaceChildren();
-        if (!categories.length) {
-            options.appendChild(node('div', 'dz-home-filter-empty', 'Пока нет доступных категорий для этой витрины.'));
-        } else {
-            categories.forEach(function (category) {
-                const button = node('button', 'dz-home-filter-option');
-                button.type = 'button';
-                const iconBox = node('span', 'dz-home-filter-option-icon');
-                iconBox.appendChild(icon('sliders-horizontal'));
-                const copy = node('span', 'dz-home-filter-option-copy');
-                copy.appendChild(node('strong', '', category.label));
-                copy.appendChild(node('small', '', category.filterLabel));
-                const arrow = node('span', 'dz-home-filter-option-arrow');
-                arrow.appendChild(icon('chevron-right'));
-                button.append(iconBox, copy, arrow);
-                button.addEventListener('click', function () { openCategoryFilter(category.key); });
-                options.appendChild(button);
-            });
-        }
-        overlay.classList.add('is-open');
-        overlay.setAttribute('aria-hidden', 'false');
-        if (root.document.body) root.document.body.classList.add('dz-home-filter-open');
-        renderIcons();
-        haptic();
+        const launch = createHomeFilterLaunch(state.products, state.audience);
+        if (!launch || typeof root.openPlpFilterSheet !== 'function') return;
+        root.openPlpFilterSheet(launch.category, launch.options);
     }
 
     async function loadHero(model) {
@@ -902,7 +818,6 @@
         if (!root || !root.document || state.installed) return;
         state.installed = true;
         state.audience = readAudiencePreference();
-        root.closeDzHomeFilterSheet = closeDzHomeFilterSheet;
         const attempt = function () { attachCatalogHook(); };
         attempt();
         root.setTimeout(attempt, 0);
@@ -930,10 +845,10 @@
         newestProducts,
         primaryProducts,
         buildHomeModel,
+        createHomeFilterLaunch,
         chooseHero,
         render,
         openDzHomeFilterSheet,
-        closeDzHomeFilterSheet,
         install
     });
 });

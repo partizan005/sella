@@ -107,6 +107,11 @@ body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn svg {
     stroke-width: 1.8;
 }
 
+body.nevo-native-app .home-page.dz-home-v2-ready .dz-home-top-favorite svg {
+    width: 22px;
+    height: 22px;
+}
+
 body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
     min-height: 46px;
     margin-bottom: 9px;
@@ -159,9 +164,9 @@ body.nevo-native-app .dz-home-audience-option {
 }
 
 body.nevo-native-app .dz-home-audience-option.is-active {
-    color: var(--dz-home-text);
-    background: var(--dz-home-surface);
-    box-shadow: 0 1px 3px rgba(20, 27, 46, .14);
+    color: #fff;
+    background: var(--dz-home-blue);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--dz-home-blue) 24%, transparent);
 }
 
 body.nevo-native-app .dz-home-audience-option:active {

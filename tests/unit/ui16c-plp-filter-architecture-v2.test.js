@@ -14,6 +14,7 @@ catch (_) {
 const ROOT = path.resolve(__dirname, '..', '..');
 const plpCss = fs.readFileSync(path.join(ROOT, 'webapp/css/dz-plp-filter-architecture.css'), 'utf8');
 const plpSource = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-plp-filter-architecture.js'), 'utf8');
+const marketplaceSource = fs.readFileSync(path.join(ROOT, 'webapp/js/marketplace-app.js'), 'utf8');
 
 const products = [
     {
@@ -98,6 +99,31 @@ test('PLP draft filters apply once, discard safely, and reset without changing s
     store.resetDraft('beauty');
     assert.equal(store.getDraft('beauty').halalOnly, false);
     assert.equal(store.get('beauty').sortBy, 'discount');
+});
+
+test('UI17.3 Home sheet context reuses category-scoped UI16C state without changing normal PLP launches', () => {
+    assert.equal(typeof plp.createFilterSheetContext, 'function');
+    assert.deepEqual(
+        plp.createFilterSheetContext('clothes', {
+            source: 'home',
+            categories: ['clothes', 'invalid', 'shoes', 'clothes'],
+            navigateOnApply: true
+        }),
+        { category: 'clothes', source: 'home', categories: ['clothes', 'shoes'], navigateOnApply: true }
+    );
+    assert.deepEqual(
+        plp.createFilterSheetContext('perfume'),
+        { category: 'perfume', source: 'plp', categories: ['perfume'], navigateOnApply: false },
+        'existing PLP entry points remain category-bound'
+    );
+});
+
+test('UI17.3 switches Home categories inside the canonical sheet and preserves the legacy PLP apply path', () => {
+    assert.match(marketplaceSource, /function openPlpFilterSheet\(category, options\)/);
+    assert.match(marketplaceSource, /class="dz-plp-home-category-selector"/);
+    assert.match(marketplaceSource, /function switchPlpFilterSheetCategory\(category\)/);
+    assert.match(marketplaceSource, /window\.openPlpFilterSheet\(category, plpSheetContext\)/, 'switching must re-enter the wrapped canonical opener so abandoned presentation drafts cannot leak back');
+    assert.match(marketplaceSource, /if \(navigateOnApply\) openCategory\(category\);\s*else loadProducts\(category\);/, 'Home Apply navigates while ordinary PLP Apply retains its existing reload behavior');
 });
 
 test('PLP schema enables category-specific faceted coverage through one reusable definition', () => {

@@ -7,7 +7,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'UI16C.3.1';
+    const BUILD = 'UI16C.3.1-UI17.3';
 
     const CATEGORY_SCHEMAS = Object.freeze({
         clothes: Object.freeze({
@@ -111,6 +111,26 @@
         const key = String(category || '').trim();
         const presentation = CATEGORY_PRESENTATION[key] || CATEGORY_PRESENTATION.clothes;
         return { subcategoryTitle: presentation.subcategoryTitle, allLabel: presentation.allLabel };
+    }
+
+    function createFilterSheetContext(category, options) {
+        const requested = String(category || '').trim();
+        const source = options && options.source === 'home' ? 'home' : 'plp';
+        const candidates = source === 'home' && Array.isArray(options && options.categories)
+            ? options.categories : [requested];
+        const categories = [];
+        candidates.forEach(function (value) {
+            const key = String(value || '').trim();
+            if (CATEGORY_SCHEMAS[key] && !categories.includes(key)) categories.push(key);
+        });
+        if (CATEGORY_SCHEMAS[requested] && !categories.includes(requested)) categories.unshift(requested);
+        const active = categories.includes(requested) ? requested : categories[0] || '';
+        return {
+            category: active,
+            source: source,
+            categories: categories,
+            navigateOnApply: source === 'home' && Boolean(options && options.navigateOnApply)
+        };
     }
 
     function getFacetOrder(category) {
@@ -1382,6 +1402,7 @@
         PRICE_BANDS: PRICE_BANDS,
         getCategorySchema: getCategorySchema,
         getCategoryPresentation: getCategoryPresentation,
+        createFilterSheetContext: createFilterSheetContext,
         getFacetOrder: getFacetOrder,
         createDefaultFilters: createDefaultFilters,
         createDefaultState: createDefaultState,

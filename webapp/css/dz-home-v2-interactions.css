@@ -1,5 +1,5 @@
-/* DZ UI17.1 — Home V2 interaction polish.
- * Narrow owner for search-filter controls and the category-to-PLP filter chooser.
+/* DZ UI17.3 — Home V2 interaction polish.
+ * Narrow owner for the search-filter trigger and its canonical PLP-sheet category selector.
  */
 
 body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
@@ -67,202 +67,46 @@ body.theme-dark-premium .dz-home-product-favorite.is-active {
     background: var(--dz-home-red);
 }
 
-body.dz-home-filter-open {
-    overflow: hidden;
-}
-
-.dz-home-filter-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2147481500;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 0;
-    background: rgba(8, 10, 14, .38);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 180ms ease, visibility 180ms ease;
-}
-
-.dz-home-filter-overlay.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.dz-home-filter-sheet {
-    width: min(100%, 620px);
-    max-height: min(78dvh, 660px);
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    overflow: hidden;
-    border-radius: 24px 24px 0 0;
-    color: var(--dz-home-text, #111318);
-    background: var(--dz-home-surface, #fff);
-    box-shadow: 0 -18px 50px rgba(10, 13, 20, .18);
-    transform: translate3d(0, 18px, 0);
-    transition: transform 190ms cubic-bezier(.22,.75,.25,1);
+    gap: 7px;
+    margin: 10px 0 2px;
 }
 
-.dz-home-filter-overlay.is-open .dz-home-filter-sheet {
-    transform: translate3d(0, 0, 0);
-}
-
-.dz-home-filter-handle {
-    width: 38px;
-    height: 5px;
-    margin: 8px auto 2px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--dz-home-muted, #737a88) 32%, transparent);
-}
-
-.dz-home-filter-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 40px;
-    gap: 12px;
-    align-items: start;
-    padding: 10px 16px 12px;
-    border-bottom: 1px solid var(--dz-home-border, rgba(20, 24, 35, .08));
-}
-
-.dz-home-filter-header > div {
-    min-width: 0;
-}
-
-.dz-home-filter-header small {
-    display: block;
-    color: var(--dz-home-blue, #1685f8);
-    font-size: 9px;
-    font-weight: 850;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
-.dz-home-filter-header h2 {
-    margin: 3px 0 0;
-    font-family: var(--nv-font, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
-    font-size: 21px;
-    font-weight: 900;
-    line-height: 1.1;
-    letter-spacing: -.035em;
-}
-
-.dz-home-filter-header p {
-    margin: 5px 0 0;
-    color: var(--dz-home-muted, #737a88);
-    font-size: 11px;
-    line-height: 1.35;
-}
-
-.dz-home-filter-close {
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    color: var(--dz-home-text, #111318);
-    background: var(--dz-home-surface-strong, #f1f3f7);
-}
-
-.dz-home-filter-close svg {
-    width: 18px;
-    height: 18px;
-}
-
-.dz-home-filter-options {
-    min-height: 0;
-    overflow-y: auto;
-    padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px));
-    -webkit-overflow-scrolling: touch;
-}
-
-.dz-home-filter-option {
-    position: relative;
-    width: 100%;
-    min-height: 64px;
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 20px;
-    align-items: center;
-    gap: 11px;
-    padding: 8px 2px;
-    border: 0;
-    color: var(--dz-home-text, #111318);
-    background: transparent;
-    text-align: left;
-}
-
-.dz-home-filter-option + .dz-home-filter-option::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 51px;
-    right: 0;
-    height: 1px;
-    background: var(--dz-home-border, rgba(20, 24, 35, .08));
-}
-
-.dz-home-filter-option-icon {
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    color: var(--dz-home-blue, #1685f8);
-    background: var(--dz-home-blue-soft, rgba(22,133,248,.11));
-}
-
-.dz-home-filter-option-icon svg,
-.dz-home-filter-option-arrow svg {
-    width: 18px;
-    height: 18px;
-}
-
-.dz-home-filter-option-copy {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.dz-home-filter-option-copy strong {
-    font-size: 13px;
-    font-weight: 820;
-}
-
-.dz-home-filter-option-copy small {
-    margin-top: 3px;
-    color: var(--dz-home-muted, #737a88);
-    font-size: 10px;
-}
-
-.dz-home-filter-option-arrow {
-    display: grid;
-    place-items: center;
-    color: var(--dz-home-muted, #737a88);
-}
-
-.dz-home-filter-empty {
-    padding: 24px 8px 30px;
-    color: var(--dz-home-muted, #737a88);
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector > span {
+    color: var(--nv-text-secondary);
     font-size: 12px;
-    text-align: center;
+    font-weight: 700;
 }
 
-body.theme-dark-premium .dz-home-filter-overlay {
-    background: rgba(0, 0, 0, .52);
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    max-width: 100%;
+    padding-bottom: 2px;
 }
 
-body.theme-dark-premium .dz-home-filter-sheet {
-    color: #f7f8fa;
-    background: #171a20;
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector button {
+    min-height: 40px;
+    flex: 0 0 auto;
+    padding: 0 12px;
+    border: 1px solid var(--nv-border);
+    border-radius: 12px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector button[aria-pressed="true"] {
+    border-color: var(--nv-accent);
+    color: #fff;
+    background: var(--nv-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dz-home-filter-overlay,
-    .dz-home-filter-sheet,
     body.nevo-native-app .dz-home-search-filter {
         transition: none !important;
     }
