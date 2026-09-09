@@ -8,8 +8,11 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI18B.0';
+    const BUILD = 'UI18B.1';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
+    const CATEGORY_PAGE_IDS = Object.freeze([
+        'clothesPage', 'shoesPage', 'beautyPage', 'accessoriesPage', 'perfumePage'
+    ]);
     const CATEGORY_META = Object.freeze({
         clothes: Object.freeze({
             label: 'Одежда',
@@ -38,7 +41,12 @@
     const state = {
         installed: false,
         wrappedCategoryCounts: false,
-        wrappedOpenCatalog: false
+        wrappedOpenCatalog: false,
+        wrappedOpenCategory: false,
+        wrappedNavigateToCategory: false,
+        wrappedGoBack: false,
+        catalogNavigationActive: false,
+        categoryOrigin: null
     };
 
     function normalizeCategory(value) {
@@ -138,15 +146,41 @@
         } catch (_) {}
     }
 
+    function getVisibleCatalogCategoryPage(rootRef) {
+        if (!rootRef || !rootRef.document) return '';
+        for (const pageId of CATEGORY_PAGE_IDS) {
+            const page = rootRef.document.getElementById(pageId);
+            if (!page || page.hidden === true) continue;
+            if (page.style && page.style.display === 'none') continue;
+            if (typeof page.getAttribute === 'function' && page.getAttribute('aria-hidden') === 'true') continue;
+            return pageId;
+        }
+        return '';
+    }
+
+    function withCatalogNavigation(callback) {
+        state.categoryOrigin = 'catalog';
+        state.catalogNavigationActive = true;
+        try {
+            return callback();
+        } finally {
+            state.catalogNavigationActive = false;
+        }
+    }
+
     function openCatalogCategory(rootRef, category) {
         const key = normalizeCategory(category);
         if (!key || !rootRef) return false;
-        if (typeof rootRef.openCategory === 'function') {
-            rootRef.openCategory(key);
+        if (typeof rootRef.navigateToCategory === 'function') {
+            withCatalogNavigation(function () {
+                rootRef.navigateToCategory(key);
+            });
             return true;
         }
-        if (typeof rootRef.navigateToCategory === 'function') {
-            rootRef.navigateToCategory(key);
+        if (typeof rootRef.openCategory === 'function') {
+            withCatalogNavigation(function () {
+                rootRef.openCategory(key);
+            });
             return true;
         }
         return false;
@@ -156,7 +190,9 @@
         const key = normalizeCategory(category);
         const value = cleanSubcategory(subcategory);
         if (!rootRef || !key || !value || typeof rootRef.navigateToCategory !== 'function') return false;
-        rootRef.navigateToCategory(key, { subcategory: value });
+        withCatalogNavigation(function () {
+            rootRef.navigateToCategory(key, { subcategory: value });
+        });
         return true;
     }
 
@@ -283,6 +319,7 @@
         if (!root || state.wrappedOpenCatalog || typeof root.openCatalog !== 'function') return false;
         const original = root.openCatalog;
         root.openCatalog = function () {
+            state.categoryOrigin = null;
             try {
                 if (Array.isArray(root._catalog)) render({ products: root._catalog });
             } catch (error) {
@@ -294,14 +331,55 @@
         return true;
     }
 
+    function wrapOpenCategory() {
+        if (!root || state.wrappedOpenCategory || typeof root.openCategory !== 'function') return false;
+        const original = root.openCategory;
+        root.openCategory = function () {
+            if (!state.catalogNavigationActive) state.categoryOrigin = null;
+            return original.apply(this, arguments);
+        };
+        state.wrappedOpenCategory = true;
+        return true;
+    }
+
+    function wrapNavigateToCategory() {
+        if (!root || state.wrappedNavigateToCategory || typeof root.navigateToCategory !== 'function') return false;
+        const original = root.navigateToCategory;
+        root.navigateToCategory = function () {
+            if (!state.catalogNavigationActive) state.categoryOrigin = null;
+            return original.apply(this, arguments);
+        };
+        state.wrappedNavigateToCategory = true;
+        return true;
+    }
+
+    function wrapGoBack() {
+        if (!root || state.wrappedGoBack || typeof root.goBack !== 'function') return false;
+        const original = root.goBack;
+        root.goBack = function () {
+            const visibleCategoryPage = getVisibleCatalogCategoryPage(root);
+            if (state.categoryOrigin === 'catalog' && visibleCategoryPage && typeof root.openCatalog === 'function') {
+                state.categoryOrigin = null;
+                root.openCatalog();
+                return;
+            }
+            return original.apply(this, arguments);
+        };
+        state.wrappedGoBack = true;
+        return true;
+    }
+
     function attachHooks() {
         const counts = wrapCategoryCounts();
         const open = wrapOpenCatalog();
+        const openCategory = wrapOpenCategory();
+        const navigate = wrapNavigateToCategory();
+        const back = wrapGoBack();
         if (Array.isArray(root && root._catalog) && root._catalog.length) {
             try { render({ products: root._catalog }); }
             catch (error) { console.warn('[catalog-v2] initial render failed', error); }
         }
-        return counts || open;
+        return counts || open || openCategory || navigate || back;
     }
 
     function install() {
@@ -323,6 +401,7 @@
         BUILD,
         CATEGORY_ORDER,
         CATEGORY_META,
+        CATEGORY_PAGE_IDS,
         MAX_DIRECT_SUBCATEGORIES,
         normalizeCategory,
         cleanSubcategory,
@@ -330,6 +409,7 @@
         isEligibleProduct,
         deriveCatalogModel,
         formatProductCount,
+        getVisibleCatalogCategoryPage,
         openCatalogCategory,
         openCatalogSubcategory,
         renderCatalog,
