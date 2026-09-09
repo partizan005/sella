@@ -107,9 +107,16 @@ body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn svg {
     stroke-width: 1.8;
 }
 
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.2;
+}
+
 body.nevo-native-app .home-page.dz-home-v2-ready .dz-home-top-favorite svg {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.7;
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {

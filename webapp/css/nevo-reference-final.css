@@ -698,15 +698,13 @@ html[data-nevo-theme="dark"] body.nevo-native-app .nv-returns-content {
 .theme-appearance-overlay,
 .nevo-ref-order-filter-overlay,
 .share-sheet-overlay,
-.all-categories-overlay,
-.notification-overlay {
+.all-categories-overlay {
     background: rgba(0,0,0,.34) !important;
 }
 .theme-appearance-sheet,
 .nevo-ref-order-filter-sheet,
 .share-sheet,
-.all-categories-sheet,
-.notification-panel {
+.all-categories-sheet {
     background: var(--nevo-system-surface) !important;
     color: var(--nevo-system-text) !important;
     border-color: var(--nevo-system-line) !important;
@@ -716,8 +714,7 @@ html[data-nevo-theme="dark"] body.nevo-native-app .nv-returns-content {
 .theme-appearance-handle,
 .nevo-ref-sheet-handle,
 .share-sheet-handle,
-.all-categories-handle,
-.notification-handle {
+.all-categories-handle {
     background: rgba(142,142,147,.42) !important;
 }
 .theme-appearance-option {

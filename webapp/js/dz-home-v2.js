@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI17.3';
+    const BUILD = 'UI17.4';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'all']);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);

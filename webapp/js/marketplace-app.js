@@ -1255,16 +1255,18 @@ function createNotificationElement(order) {
         : '';
     const rawStatus = String(singleSubStatus || order.status || (order.allDone ? 'done' : 'pending'));
     const status = rawStatus === 'mixed' ? 'Статусы обновлены' : normalizeOrderHistoryStatus(rawStatus);
-    const statusLower = status.toLowerCase();
-    const completed = Boolean(order.allDone) || statusLower.includes('выполн') || statusLower.includes('достав') || statusLower.includes('заверш');
-    iconNode.setAttribute('data-lucide', completed ? 'package-check' : 'package');
+    const notificationPresentation = window.DZ_BUYER_NOTIFICATIONS.getOrderNotificationPresentation(
+        getStatusClass(status),
+        Boolean(order.allDone)
+    );
+    iconNode.setAttribute('data-lucide', notificationPresentation.icon);
     icon.appendChild(iconNode);
     const body = document.createElement('div');
     body.className = 'notification-item-body';
     const top = document.createElement('div');
     top.className = 'notification-item-top';
     const title = document.createElement('strong');
-    title.textContent = completed ? 'Заказ завершён' : 'Статус заказа';
+    title.textContent = notificationPresentation.title;
     const time = document.createElement('time');
     time.textContent = formatOrderHistoryDate(order.createdAt || order.created_at);
     top.append(title, time);
