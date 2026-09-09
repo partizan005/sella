@@ -23,15 +23,15 @@ assert.deepEqual(home.TRUST_ITEMS, [
     { key: 'offers', icon: 'gift', title: 'Выгодные', subtitle: 'предложения' },
     { key: 'support', icon: 'message-circle', title: 'Поддержка', subtitle: 'в Telegram' }
 ], 'Home trust renderer must consume the four approved labels and local glyphs');
-assert.deepEqual(home.AUDIENCES, ['men', 'women', 'unisex', 'all'], 'all four approved audience segments remain present');
+assert.deepEqual(home.AUDIENCES, ['men', 'women', 'all'], 'Home buyer rail exposes only the approved three audience segments');
 assert.deepEqual(home.AUDIENCE_LABELS, {
-    men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
-}, 'audience segment labels remain unchanged');
-assert.equal(home.BUILD, 'UI17.5C', 'Home V2 runtime must expose the UI17.5C build');
+    men: 'Мужчинам', women: 'Женщинам', all: 'Все'
+}, 'Home buyer rail labels match the approved UI18B audience contract');
+assert.equal(home.BUILD, 'UI18B.0', 'Home V2 runtime must expose the UI18B build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
-assert.equal(home.normalizeAudience('unisex'), 'unisex');
+assert.equal(home.normalizeAudience('unisex'), 'all', 'legacy visible unisex preference migrates to All');
 assert.equal(home.normalizeAudience('all'), 'all');
 assert.equal(home.normalizeAudience('unexpected'), 'all');
 
@@ -45,13 +45,11 @@ assert.equal(home.getProductAudience(men), 'men');
 assert.equal(home.getProductAudience(perfumeWomen), 'women', 'legacy perfume audience may use a known safe subcategory');
 assert.equal(home.getProductAudience(unknown), '');
 assert.equal(home.matchesAudience(men, 'men'), true);
-assert.equal(home.matchesAudience(unisex, 'men'), true, 'unisex belongs in the men storefront');
+assert.equal(home.matchesAudience(unisex, 'men'), true, 'unisex products remain eligible for men');
 assert.equal(home.matchesAudience(women, 'men'), false);
 assert.equal(home.matchesAudience(unknown, 'men'), false, 'unknown audience must not be guessed into men');
 assert.equal(home.matchesAudience(unknown, 'all'), true, 'unknown audience remains discoverable in all');
-assert.equal(home.matchesAudience(unisex, 'women'), true, 'unisex belongs in the women storefront');
-assert.equal(home.matchesAudience(men, 'unisex'), false);
-assert.equal(home.matchesAudience(unisex, 'unisex'), true);
+assert.equal(home.matchesAudience(unisex, 'women'), true, 'unisex products remain eligible for women');
 
 const categoryModel = home.deriveCategoryModel([
     men,
@@ -116,11 +114,11 @@ const audienceRankedStores = home.deriveStoreModel([
         id: 33, category: 'perfume', extra_fields: { audience: 'unisex' }, stock_status: 'out_stock', stock: 0, seller_id: 7,
         sellers: { id: 7, shop_name: 'Sold Out', slug: 'sold-out', rating_avg: 5, reviews_count: 10 }
     }
-], 'unisex');
+], 'women');
 assert.deepEqual(
     audienceRankedStores.map(store => store.slug),
     ['unisex-first', 'men-only'],
-    'unisex selection keeps unrelated eligible stores, prioritizes a unisex match, and hides zero-eligible stores'
+    'women storefront prioritizes a matching unisex store while keeping other eligible stores discoverable'
 );
 
 const deterministicAllStores = home.deriveStoreModel([
@@ -191,11 +189,9 @@ assert.ok(audienceActiveRule, 'audience segmented control must style its selecte
 assert.match(audienceActiveRule[1], /color:\s*#fff/, 'selected audience text remains legible in both themes');
 assert.match(audienceActiveRule[1], /box-shadow:\s*none/, 'selected audience keeps the flat native reference treatment');
 assert.match(style, /--dz-home-audience-women:\s*#e56b82/, 'women uses the approved calm pink/coral token');
-assert.match(style, /--dz-home-audience-unisex:\s*#7566b3/, 'unisex uses the approved calm plum/indigo token');
 [
     ['men', 'blue'],
     ['women', 'audience-women'],
-    ['unisex', 'audience-unisex'],
     ['all', 'audience-all']
 ].forEach(([audience, token]) => {
     assert.match(
@@ -253,7 +249,7 @@ const iconsSource = fs.readFileSync(iconsPath, 'utf8');
 const indexSource = fs.readFileSync(indexPath, 'utf8');
 
 assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.24['"]/);
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.5C['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI18B\.0['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
