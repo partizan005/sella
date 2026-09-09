@@ -8,19 +8,22 @@ const test = require('node:test');
 const ROOT = path.resolve(__dirname, '..', '..');
 const runtimePath = path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js');
 const stylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
+const interactionStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions.css');
 const home = require(runtimePath);
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 const style = fs.readFileSync(stylePath, 'utf8');
+const interactionStyle = fs.readFileSync(interactionStylePath, 'utf8');
 
 test('recommendation and store headings expose the approved merchandising copy', () => {
     assert.deepEqual(home.MERCHANDISING_COPY, {
         recommendationTitle: 'Рекомендуем для тебя',
-        recommendationSubtitle: 'На основе твоих интересов',
+        recommendationSubtitle: 'Подборка из актуального ассортимента',
         storesTitle: 'Лучшие магазины',
         promoEyebrow: 'Выгодно сейчас',
         promoSubtitle: 'На товары со сниженной ценой'
     });
     assert.doesNotMatch(runtimeSource, /Стоит посмотреть/, 'legacy Home recommendation heading must not render');
+    assert.doesNotMatch(runtimeSource, /На основе твоих интересов/, 'Home must not imply personalization its ranking does not provide');
 });
 
 test('eligible category counts use correct Russian product pluralization', () => {
@@ -71,7 +74,7 @@ test('product card model uses only real brand, store and product review fields',
         price: 2700,
         extra_fields: { brand: 'Atelier' },
         sellers: { shop_name: 'Atelier Shop' }
-    }).brand, 'Atelier', 'an existing extra-field brand may be presented');
+    }).brand, 'Atelier', 'a real brand may remain available in the model without becoming a Home card row');
 
     const missing = home.getProductCardModel({
         id: 12,
@@ -138,16 +141,52 @@ test('promo remains data-derived and owns the reference gift and percent treatme
     assert.match(style, /body\.theme-dark-premium \.dz-home-promo\s*\{/, 'promo must provide an explicit restrained dark treatment');
 });
 
-test('product cards expose every reference merchandising slot', () => {
+test('product cards expose the compact second-reference hierarchy without a brand row', () => {
     [
-        'dz-home-product-brand',
         'dz-home-product-name',
         'dz-home-product-price',
         'dz-home-product-old-price',
+        'dz-home-product-price-discount',
         'dz-home-product-store',
         'dz-home-product-rating'
     ].forEach(className => {
         assert.match(runtimeSource, new RegExp(className), `${className} must be rendered by the Home card`);
         assert.match(style, new RegExp(`\\.${className}(?:[,\\s\\{])`), `${className} must have a scoped visual owner`);
+    });
+
+    const productCardSource = runtimeSource.match(/function productCard\(product\)\s*\{[\s\S]*?\n    \}/);
+    assert.ok(productCardSource, 'Home product card renderer must remain locally inspectable');
+    assert.doesNotMatch(productCardSource[0], /node\('span', 'dz-home-product-brand'/, 'Home must not render a dedicated brand row');
+    assert.doesNotMatch(style, /\.dz-home-product-brand/, 'removed Home brand row must not retain a dead visual owner');
+    assert.doesNotMatch(productCardSource[0], /media\.appendChild\([^\n]*dz-home-product-(?:price-)?discount/, 'discount must not float over the product image');
+    assert.match(productCardSource[0], /dz-home-product-price-meta[\s\S]*dz-home-product-old-price[\s\S]*dz-home-product-price-discount/, 'old price and discount must share the pricing area');
+    assert.match(productCardSource[0], /if \(model\.showRating\)/, 'real product rating and reviews remain conditional');
+});
+
+test('product card density, image and favorite treatment match the second reference', () => {
+    assert.match(style, /--dz-home-card-width:\s*clamp\(102px,\s*30vw,\s*122px\)/, 'responsive width must target roughly three cards across iPhone viewports');
+    assert.match(style, /\.dz-home-product-rail\s*\{[^}]*gap:\s*7px;/, 'compact cards need the reference rail density');
+    assert.match(style, /\.dz-home-product-media\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1;/, 'Home product image must be square');
+    assert.match(style, /\.dz-home-product-favorite\s*\{[^}]*width:\s*34px;[^}]*height:\s*34px;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'favorite keeps its tap target without a white disc');
+    assert.match(interactionStyle, /\.dz-home-product-favorite\.active,[\s\S]*?\.dz-home-product-favorite\.is-active\s*\{[^}]*background:\s*transparent;/, 'later interaction styling must not restore an active favorite disc');
+    assert.doesNotMatch(interactionStyle, /\.dz-home-product-favorite(?:\.active|\.is-active)[\s\S]*?\{[^}]*background:\s*var\(--dz-home-red\)/, 'active favorite state may color the glyph but not its tap target');
+    const discountRule = style.match(/\.dz-home-product-price-discount\s*\{([^}]*)\}/);
+    assert.ok(discountRule, 'pricing area must own a compact discount treatment');
+    assert.doesNotMatch(discountRule[1], /position:\s*absolute/, 'pricing discount must not be image-positioned');
+});
+
+test('trust icons retain their semantics without colored background tiles', () => {
+    assert.deepEqual(home.TRUST_ITEMS.map(({ icon }) => icon), [
+        'truck',
+        'shield-check',
+        'gift',
+        'message-circle'
+    ]);
+    const trustIconRule = style.match(/\.dz-home-trust-icon\s*\{([^}]*)\}/);
+    assert.ok(trustIconRule, 'Home trust icon owner must remain scoped');
+    assert.match(trustIconRule[1], /background:\s*transparent/, 'trust icon background must be explicitly tile-free');
+    ['delivery', 'verified', 'offers', 'support'].forEach((key) => {
+        const rule = style.match(new RegExp(`\\.dz-home-trust-item\\[data-trust="${key}"\\] \\.dz-home-trust-icon\\s*\\{([^}]*)\\}`));
+        if (rule) assert.doesNotMatch(rule[1], /background:/, `${key} may color the glyph but not restore an icon tile`);
     });
 });

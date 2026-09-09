@@ -26,7 +26,7 @@
     --dz-home-red-deep: #e92047;
     --dz-home-red-soft: #fff0f3;
     --dz-home-shadow: 0 10px 28px rgba(20, 27, 46, .08);
-    --dz-home-card-width: clamp(132px, 38vw, 168px);
+    --dz-home-card-width: clamp(102px, 30vw, 122px);
 }
 
 body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
@@ -113,15 +113,17 @@ body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn svg {
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger svg {
-    width: 26px;
-    height: 26px;
-    stroke-width: 2.2;
+    width: 24px;
+    height: 24px;
+    stroke-width: 1.55;
+    transform: scale(1.16);
+    transform-origin: center;
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .dz-home-top-favorite svg {
     width: 24px;
     height: 24px;
-    stroke-width: 1.7;
+    stroke-width: 1.8;
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
@@ -301,10 +303,10 @@ body.nevo-native-app .dz-home-trust-item {
     justify-content: center;
     gap: 4px;
     padding: 5px 2px;
-    border: 1px solid var(--dz-home-border);
+    border: 1px solid color-mix(in srgb, var(--dz-home-border) 58%, transparent);
     border-radius: 13px;
     color: var(--dz-home-text);
-    background: color-mix(in srgb, var(--dz-home-surface) 88%, transparent);
+    background: color-mix(in srgb, var(--dz-home-surface) 52%, transparent);
     text-align: center;
 }
 
@@ -313,30 +315,27 @@ body.nevo-native-app .dz-home-trust-icon {
     height: 28px;
     display: grid;
     place-items: center;
-    border-radius: 9px;
+    border-radius: 0;
     color: var(--dz-home-blue);
-    background: var(--dz-home-blue-soft);
+    background: transparent;
 }
 
 body.nevo-native-app .dz-home-trust-icon svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
 body.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
 body.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon {
     color: var(--dz-home-blue);
-    background: var(--dz-home-blue-soft);
 }
 
 body.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon {
     color: var(--dz-home-trust-green);
-    background: var(--dz-home-trust-green-soft);
 }
 
 body.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon {
     color: var(--dz-home-audience-women);
-    background: var(--dz-home-trust-coral-soft);
 }
 
 body.nevo-native-app .dz-home-trust-item > span:last-child {
@@ -430,6 +429,10 @@ body.nevo-native-app .dz-home-store-rail::-webkit-scrollbar {
     display: none;
 }
 
+body.nevo-native-app .dz-home-product-rail {
+    gap: 7px;
+}
+
 body.nevo-native-app .dz-home-category-card {
     flex: 0 0 clamp(82px, 22.8vw, 104px);
     min-width: 0;
@@ -493,26 +496,26 @@ body.nevo-native-app .dz-home-product-card {
     flex: 0 0 var(--dz-home-card-width);
     min-width: 0;
     scroll-snap-align: start;
-    padding: 0 0 9px;
+    padding: 0 0 7px;
     border: 1px solid var(--dz-home-border);
-    border-radius: 16px;
+    border-radius: 13px;
     outline: 0;
     color: var(--dz-home-text);
     background: var(--dz-home-surface);
-    box-shadow: 0 5px 16px rgba(20, 27, 46, .045);
+    box-shadow: 0 3px 10px rgba(20, 27, 46, .04);
 }
 
 body.theme-dark-premium .dz-home-product-card {
-    box-shadow: 0 5px 18px rgba(0,0,0,.14);
+    box-shadow: 0 3px 12px rgba(0,0,0,.12);
 }
 
 body.nevo-native-app .dz-home-product-media {
     position: relative;
-    aspect-ratio: .91 / 1;
+    aspect-ratio: 1 / 1;
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 15px 15px 11px 11px;
+    border-radius: 12px 12px 9px 9px;
     background: var(--dz-home-surface-strong);
 }
 
@@ -531,8 +534,8 @@ body.nevo-native-app .dz-home-product-media > svg {
 
 body.nevo-native-app .dz-home-product-favorite {
     position: absolute;
-    top: 7px;
-    right: 7px;
+    top: 4px;
+    right: 4px;
     z-index: 3;
     width: 34px;
     height: 34px;
@@ -541,70 +544,43 @@ body.nevo-native-app .dz-home-product-favorite {
     padding: 0;
     border: 0;
     border-radius: 999px;
-    color: #15171c;
-    background: rgba(255,255,255,.9);
-    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    color: rgba(255,255,255,.98);
+    background: transparent;
+    box-shadow: none;
 }
 
 body.nevo-native-app .dz-home-product-favorite svg {
-    width: 18px;
-    height: 18px;
-    stroke-width: 1.9;
+    width: 17px;
+    height: 17px;
+    stroke-width: 2;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,.5));
 }
 
 body.nevo-native-app .dz-home-product-favorite.is-active {
-    color: #fff;
-    background: var(--dz-home-red);
+    color: var(--dz-home-red);
+    background: transparent;
 }
 
 body.nevo-native-app .dz-home-product-favorite.is-active svg {
     fill: currentColor;
 }
 
-body.nevo-native-app .dz-home-product-discount {
-    position: absolute;
-    right: 7px;
-    bottom: 7px;
-    min-height: 22px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 7px;
-    border-radius: 8px;
-    color: #fff;
-    background: var(--dz-home-red);
-    font-size: 9px;
-    font-weight: 900;
-}
-
-body.nevo-native-app .dz-home-product-brand,
 body.nevo-native-app .dz-home-product-name,
 body.nevo-native-app .dz-home-product-price-row,
+body.nevo-native-app .dz-home-product-price-meta,
 body.nevo-native-app .dz-home-product-store,
 body.nevo-native-app .dz-home-product-rating {
-    margin-inline: 9px;
-}
-
-body.nevo-native-app .dz-home-product-brand {
-    display: block;
-    margin-top: 8px;
-    overflow: hidden;
-    color: var(--dz-home-muted);
-    font-size: 8.5px;
-    font-weight: 800;
-    line-height: 1.15;
-    text-transform: uppercase;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    margin-inline: 7px;
 }
 
 body.nevo-native-app .dz-home-product-name {
     display: block;
-    min-height: 29px;
-    margin-top: 3px;
+    min-height: 26px;
+    margin-top: 7px;
     overflow: hidden;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 740;
-    line-height: 1.25;
+    line-height: 1.22;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -612,57 +588,69 @@ body.nevo-native-app .dz-home-product-name {
 
 body.nevo-native-app .dz-home-product-price-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 5px;
-    margin-top: 6px;
+    margin-top: 4px;
 }
 
 body.nevo-native-app .dz-home-product-price {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 900;
     letter-spacing: -.025em;
 }
 
+body.nevo-native-app .dz-home-product-price-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-height: 11px;
+    margin-top: 1px;
+}
+
 body.nevo-native-app .dz-home-product-old-price {
     color: var(--dz-home-muted);
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 600;
     text-decoration: line-through;
+}
+
+body.nevo-native-app .dz-home-product-price-discount {
+    color: var(--dz-home-red-deep);
+    font-size: 8.5px;
+    font-weight: 850;
 }
 
 body.nevo-native-app .dz-home-product-store {
     min-width: 0;
     display: block;
-    margin-top: 6px;
+    margin-top: 4px;
     overflow: hidden;
     color: var(--dz-home-muted);
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 body.nevo-native-app .dz-home-product-rating {
-    min-height: 14px;
+    min-height: 12px;
     display: flex;
     align-items: center;
-    gap: 3px;
-    margin-top: 3px;
+    gap: 2px;
+    margin-top: 2px;
     color: #e89d15;
-    font-size: 8px;
+    font-size: 7.5px;
     font-weight: 800;
 }
 
 body.nevo-native-app .dz-home-product-rating svg {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     fill: currentColor;
 }
 
 body.nevo-native-app .dz-home-product-rating small {
     color: var(--dz-home-muted);
-    font-size: 8px;
+    font-size: 7.5px;
     font-weight: 560;
 }
 
@@ -888,13 +876,13 @@ body.theme-dark-premium .dz-home-audience {
 }
 
 body.theme-dark-premium .dz-home-product-favorite {
-    color: #f7f8fa;
-    background: rgba(25, 28, 34, .88);
+    color: rgba(255,255,255,.98);
+    background: transparent;
 }
 
 body.theme-dark-premium .dz-home-product-favorite.is-active {
-    color: #fff;
-    background: var(--dz-home-red);
+    color: var(--dz-home-red);
+    background: transparent;
 }
 
 body.theme-dark-premium .dz-home-promo-copy small {
@@ -919,7 +907,6 @@ body.theme-dark-premium .dz-home-promo-percent {
 @media (max-width: 360px) {
     :root {
         --dz-home-inline: 13px;
-        --dz-home-card-width: 130px;
     }
 
     body.nevo-native-app .dz-home-audience-option {

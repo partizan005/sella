@@ -52,8 +52,8 @@ body.nevo-native-app .dz-home-section-more {
 
 body.nevo-native-app .dz-home-product-favorite.active,
 body.nevo-native-app .dz-home-product-favorite.is-active {
-    color: #fff;
-    background: var(--dz-home-red);
+    color: var(--dz-home-red);
+    background: transparent;
 }
 
 body.nevo-native-app .dz-home-product-favorite.active svg,
@@ -63,8 +63,8 @@ body.nevo-native-app .dz-home-product-favorite.is-active svg {
 
 body.theme-dark-premium .dz-home-product-favorite.active,
 body.theme-dark-premium .dz-home-product-favorite.is-active {
-    color: #fff;
-    background: var(--dz-home-red);
+    color: var(--dz-home-red);
+    background: transparent;
 }
 
 body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector {

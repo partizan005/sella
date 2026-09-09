@@ -27,7 +27,7 @@ assert.deepEqual(home.AUDIENCES, ['men', 'women', 'unisex', 'all'], 'all four ap
 assert.deepEqual(home.AUDIENCE_LABELS, {
     men: 'Мужчинам', women: 'Женщинам', unisex: 'Унисекс', all: 'Все'
 }, 'audience segment labels remain unchanged');
-assert.equal(home.BUILD, 'UI17.5', 'Home V2 runtime must expose the UI17.5 build');
+assert.equal(home.BUILD, 'UI17.5B', 'Home V2 runtime must expose the UI17.5B build');
 
 assert.equal(home.normalizeAudience('men'), 'men');
 assert.equal(home.normalizeAudience('women'), 'women');
@@ -201,9 +201,10 @@ const trustItemRule = style.match(/\.dz-home-trust-item\s*\{([^}]*)\}/);
 assert.ok(trustItemRule, 'Home must own trust item geometry');
 assert.match(trustItemRule[1], /min-height:\s*60px/, 'trust items use the compact approved reference height');
 const trustIconRule = style.match(/\.dz-home-trust-icon\s*\{([^}]*)\}/);
-assert.ok(trustIconRule, 'Home must own compact trust icon surfaces');
+assert.ok(trustIconRule, 'Home must own compact trust icon geometry');
 assert.match(trustIconRule[1], /width:\s*28px/);
 assert.match(trustIconRule[1], /height:\s*28px/);
+assert.match(trustIconRule[1], /background:\s*transparent/, 'trust glyphs must not sit on colored inner tiles');
 ['delivery', 'verified', 'offers', 'support'].forEach((key) => {
     assert.match(style, new RegExp(`\\.dz-home-trust-item\\[data-trust="${key}"\\] \\.dz-home-trust-icon`), `${key} trust accent must be explicitly scoped`);
 });
@@ -213,8 +214,8 @@ assert.match(topIconRule[1], /width:\s*24px/);
 assert.match(topIconRule[1], /height:\s*24px/, 'the shared icon baseline must remain compact');
 assert.match(style, /\.buyer-icon-btn\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'top actions must not have visible background tiles');
 assert.match(style, /\.buyer-icon-btn:active\s*\{[^}]*background:\s*transparent;/, 'pressed top actions must stay tile-free');
-assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*26px;[^}]*height:\s*26px;[^}]*stroke-width:\s*2\.2;/, 'bell receives the larger optical correction required by iPhone UAT');
-assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.7;/, 'heart grows slightly while its lighter stroke balances the bell');
+assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.55;[^}]*transform:\s*scale\(1\.16\);[^}]*transform-origin:\s*center;/, 'bell receives measured path-bound and stroke compensation inside the common 24px box');
+assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.8;/, 'heart and bell share nominal size and line weight');
 
 const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 assert.doesNotMatch(runtimeSource, /['"](?:badge-check|package-check|badge-percent)['"]/, 'Home trust renderer must not request retired ambiguous glyphs');
@@ -239,8 +240,8 @@ const marketplaceSource = fs.readFileSync(marketplacePath, 'utf8');
 const iconsSource = fs.readFileSync(iconsPath, 'utf8');
 const indexSource = fs.readFileSync(indexPath, 'utf8');
 
-assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.22['"]/);
-assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.5['"]/);
+assert.match(composition, /const BUILD\s*=\s*['"]17\.7\.23['"]/);
+assert.match(composition, /DZ_HOME_V2_BUILD\s*=\s*['"]UI17\.5B['"]/);
 assert.match(composition, /dz-home-v2\.css\?v=/);
 assert.match(composition, /dz-home-v2-interactions\.css\?v=/);
 assert.match(composition, /dz-home-v2\.js\?v=/);
@@ -249,7 +250,7 @@ assert.doesNotMatch(marketplaceSource, /const hints\s*=\s*\['Искать пла
 assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, 'marketplace runtime must not rotate the global Home placeholder');
 assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
 assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
-assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.22/);
+assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.23/);
 assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.4\.1/);
 assert.match(indexSource, /dz-plp-filter-architecture\.js\?v=UI16C\.0-UI17\.3/, 'narrow UI16C sheet extension must invalidate Telegram WebView cache');
 assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.4/);

@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI17.5';
+    const BUILD = 'UI17.5B';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'all']);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);
@@ -30,7 +30,7 @@
     ]);
     const MERCHANDISING_COPY = Object.freeze({
         recommendationTitle: 'Рекомендуем для тебя',
-        recommendationSubtitle: 'На основе твоих интересов',
+        recommendationSubtitle: 'Подборка из актуального ассортимента',
         storesTitle: 'Лучшие магазины',
         promoEyebrow: 'Выгодно сейчас',
         promoSubtitle: 'На товары со сниженной ценой'
@@ -425,15 +425,18 @@
         });
         media.appendChild(fav);
 
-        if (model.discount) media.appendChild(node('span', 'dz-home-product-discount', '−' + model.discount + '%'));
         card.appendChild(media);
 
-        if (model.brand) card.appendChild(node('span', 'dz-home-product-brand', model.brand));
         card.appendChild(node('strong', 'dz-home-product-name', model.title));
         const priceRow = node('div', 'dz-home-product-price-row');
         priceRow.appendChild(node('strong', 'dz-home-product-price', formatMoney(model.price)));
-        if (model.discount) priceRow.appendChild(node('span', 'dz-home-product-old-price', formatMoney(model.previousPrice)));
         card.appendChild(priceRow);
+        if (model.discount) {
+            const priceMeta = node('div', 'dz-home-product-price-meta');
+            priceMeta.appendChild(node('span', 'dz-home-product-old-price', formatMoney(model.previousPrice)));
+            priceMeta.appendChild(node('span', 'dz-home-product-price-discount', '−' + model.discount + '%'));
+            card.appendChild(priceMeta);
+        }
         if (model.storeName) card.appendChild(node('span', 'dz-home-product-store', model.storeName));
         if (model.showRating) {
             const rating = node('span', 'dz-home-product-rating');
