@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const notificationStylePath = path.join(ROOT, 'webapp', 'css', 'dz-buyer-notifications.css');
@@ -12,6 +13,7 @@ const referenceStylePath = path.join(ROOT, 'webapp', 'css', 'nevo-reference-fina
 const presentationPath = path.join(ROOT, 'webapp', 'js', 'dz-buyer-notifications.js');
 const marketplacePath = path.join(ROOT, 'webapp', 'js', 'marketplace-app.js');
 const homeStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
+const iconsPath = path.join(ROOT, 'webapp', 'js', 'nevo-icons.js');
 const indexPath = path.join(ROOT, 'webapp', 'index.html');
 
 function loadPresentation() {
@@ -21,6 +23,57 @@ function loadPresentation() {
         return null;
     }
 }
+
+function loadIconRegistry() {
+    const source = fs.readFileSync(iconsPath, 'utf8');
+    let currentNodes = [];
+    const document = {
+        readyState: 'loading',
+        documentElement: {},
+        addEventListener() {},
+        querySelectorAll() { return currentNodes; }
+    };
+    const window = {
+        document,
+        setTimeout,
+        requestAnimationFrame(callback) { callback(); }
+    };
+    class MutationObserver {
+        observe() {}
+    }
+    vm.runInNewContext(source, { window, document, MutationObserver, setTimeout });
+
+    function render(name) {
+        const attributes = new Map([['data-lucide', name]]);
+        const node = {
+            nodeType: 1,
+            tagName: 'svg',
+            innerHTML: '',
+            getAttribute(key) { return attributes.get(key) || null; },
+            setAttribute(key, value) { attributes.set(key, String(value)); },
+            removeAttribute(key) { attributes.delete(key); }
+        };
+        currentNodes = [node];
+        window.lucide.createIcons();
+        return node.innerHTML;
+    }
+
+    return { names: window.NEVO_ICONS.names, render };
+}
+
+test('local icon registry renders every current UI17 glyph without the plus fallback', () => {
+    const registry = loadIconRegistry();
+    const required = ['circle-x', 'badge-check', 'badge-percent', 'gift'];
+    const missing = required.filter(name => !registry.names.includes(name));
+    assert.deepEqual(missing, [], 'all required UI17 glyph names must be locally owned');
+
+    const fallback = '<circle cx="12" cy="12" r="8"/><path d="M8 12h8M12 8v8"/>';
+    required.forEach(name => assert.notEqual(registry.render(name), fallback, `${name} must not render the plus fallback`));
+    assert.match(registry.render('circle-x'), /<circle[\s\S]*m9 9 6 6M15 9l-6 6/, 'circle-x must contain a visible diagonal X');
+    assert.match(registry.render('badge-check'), /m9 12 2 2 4-4/, 'badge-check must contain a verification check');
+    assert.match(registry.render('badge-percent'), /m15 9-6 6[\s\S]*cx="9\.5"[\s\S]*cx="14\.5"/, 'badge-percent must contain a clear percent mark');
+    assert.match(registry.render('gift'), /<rect[\s\S]*M5 12v9h14v-9/, 'gift must contain a box and lid');
+});
 
 test('UI17.4 provides one canonical notification presentation owner', () => {
     const presentation = loadPresentation();

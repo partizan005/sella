@@ -214,7 +214,7 @@ assert.doesNotMatch(marketplaceSource, /input\.placeholder\s*=\s*hints\[hi\]/, '
 assert.match(marketplaceSource, /'Искать в '\s*\+\s*getPlpCategoryLabel\(category\)/, 'UI16C category-scoped search copy must remain');
 assert.match(iconsSource, /['"]sliders-horizontal['"]\s*:/, 'local icon registry must own sliders-horizontal instead of falling back');
 assert.match(indexSource, /frontend-composition\.js\?v=17\.7\.20/);
-assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.2/);
+assert.match(indexSource, /nevo-icons\.js\?v=3C\.34\.1-UI17\.4\.1/);
 assert.match(indexSource, /dz-plp-filter-architecture\.js\?v=UI16C\.0-UI17\.3/, 'narrow UI16C sheet extension must invalidate Telegram WebView cache');
 assert.match(indexSource, /marketplace-app\.js\?v=UI16C\.0-UI17\.4/);
 assert.match(indexSource, /dz-buyer-notifications\.css\?v=UI17\.4/, 'notification styling must have one dedicated cache-busted owner');
