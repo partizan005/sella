@@ -78,7 +78,11 @@ const root = {
     document: documentRef,
     renderLucide() {},
     openCategory(category) { navigation.push({ type: 'category', category }); },
-    navigateToCategory(category, options) { navigation.push({ type: 'subcategory', category, options }); }
+    navigateToCategory(category, options) {
+        navigation.push(options && options.subcategory
+            ? { type: 'subcategory', category, options }
+            : { type: 'category', category });
+    }
 };
 
 const model = catalog.renderCatalog(root, [
