@@ -7,7 +7,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const interactionStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions.css');
 
-assert.equal(fs.existsSync(interactionStylePath), true, 'UI17.5E must keep the bounded Home polish owner');
+assert.equal(fs.existsSync(interactionStylePath), true, 'UI17.5F must keep the bounded Home polish owner');
 const style = fs.readFileSync(interactionStylePath, 'utf8');
 
 assert.match(
@@ -34,13 +34,18 @@ assert.match(
 
 assert.match(
     style,
-    /\.dz-home-trust-icon\s*\{[^}]*width:\s*38px;[^}]*height:\s*38px;[^}]*border-radius:\s*12px;/,
-    'trust shortcuts must use the compact reference color-backed icon tile'
+    /\.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;[^}]*border-radius:\s*13px;[^}]*color:\s*#4B5563;[^}]*background:\s*#E9EDF1;/,
+    'light trust shortcuts must use one neutral 40px icon tile'
 );
 assert.match(
     style,
-    /\.dz-home-trust-icon svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;/,
-    'trust glyphs must share the 24px icon baseline'
+    /\.dz-home-trust-icon svg\s*\{[^}]*width:\s*26px;[^}]*height:\s*26px;[^}]*stroke-width:\s*1\.8;/,
+    'trust glyphs must share one 26px size and stroke weight'
+);
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app \.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*color:\s*#D2D8E0;[^}]*background:\s*#252D36;/,
+    'dark trust shortcuts must use one neutral graphite treatment'
 );
 
 const homeNavSelector = /body\.nevo-native-app:has\(#homePage\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\):not\(\[hidden\]\)\) #bottomNav\.nevo-ref-tabbar/;
@@ -56,4 +61,4 @@ assert.match(
     'Home bottom navigation glyphs must share the same 24px baseline as Home actions'
 );
 
-console.log('UI17.5E Home reference fidelity contract: PASS');
+console.log('UI17.5F neutral trust strip contract: PASS');

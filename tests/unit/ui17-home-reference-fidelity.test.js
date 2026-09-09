@@ -7,7 +7,9 @@ const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const stylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
+const interactionStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions.css');
 const style = fs.readFileSync(stylePath, 'utf8');
+const interactionStyle = fs.readFileSync(interactionStylePath, 'utf8');
 
 function rule(selector) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -33,7 +35,7 @@ test('top bell and heart use the approved optical balance without tiles', () => 
     assert.match(button, /background:\s*transparent/);
 });
 
-test('trust shortcuts keep text outside the icon tile like reference 4', () => {
+test('trust shortcuts keep text outside one unified neutral icon system', () => {
     const item = rule('body.nevo-native-app .dz-home-trust-item');
     const icon = rule('body.nevo-native-app .dz-home-trust-icon');
     const iconSvg = rule('body.nevo-native-app .dz-home-trust-icon svg');
@@ -48,10 +50,16 @@ test('trust shortcuts keep text outside the icon tile like reference 4', () => {
     assert.match(iconSvg, /width:\s*26px/);
     assert.match(iconSvg, /height:\s*26px/);
 
-    assert.match(style, /data-trust="delivery"[^}]*\.dz-home-trust-icon[\s\S]*?background:\s*var\(--dz-home-blue-soft\)/);
-    assert.match(style, /data-trust="verified"[^}]*\.dz-home-trust-icon[\s\S]*?background:\s*var\(--dz-home-trust-green-soft\)/);
-    assert.match(style, /data-trust="offers"[^}]*\.dz-home-trust-icon[\s\S]*?background:\s*var\(--dz-home-trust-coral-soft\)/);
-    assert.match(style, /data-trust="support"[^}]*\.dz-home-trust-icon[\s\S]*?background:\s*var\(--dz-home-blue-soft\)/);
+    assert.match(
+        interactionStyle,
+        /body\.nevo-native-app \.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;[^}]*color:\s*#4B5563;[^}]*background:\s*#E9EDF1;/,
+        'light trust icons must use one neutral treatment'
+    );
+    assert.match(
+        interactionStyle,
+        /body\.theme-dark-premium\.nevo-native-app \.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*color:\s*#D2D8E0;[^}]*background:\s*#252D36;/,
+        'dark trust icons must use one neutral treatment'
+    );
 });
 
 test('audience rail uses the rounder reference geometry and keeps All dark', () => {
