@@ -21,7 +21,7 @@ test('all commerce category pages use the compact PLP header and search density'
   assert.match(densityCss, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*58px/);
   assert.match(densityCss, /\.native-catalog-page:not\(\.native-favorites-page\) \.native-catalog-search\.top-search-bar/);
   assert.match(densityCss, /min-height:\s*44px/);
-  assert.match(densityCss, /-webkit-line-clamp:\s*1/);
+  assert.match(densityCss, /-webkit-line-clamp:\s*2/);
 });
 
 test('favorites keeps one strong empty-state surface by flattening its page header', () => {
