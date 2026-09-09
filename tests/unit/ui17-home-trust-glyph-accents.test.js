@@ -31,6 +31,27 @@ assert.match(
     'support glyph uses the Home blue accent'
 );
 
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app\s+\.dz-home-trust-item\[data-trust="delivery"\]\s+\.dz-home-trust-icon/,
+    'dark theme delivery accent must match the neutral dark rule specificity'
+);
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app\s+\.dz-home-trust-item\[data-trust="verified"\]\s+\.dz-home-trust-icon/,
+    'dark theme verified accent must match the neutral dark rule specificity'
+);
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app\s+\.dz-home-trust-item\[data-trust="offers"\]\s+\.dz-home-trust-icon/,
+    'dark theme offers accent must match the neutral dark rule specificity'
+);
+assert.match(
+    style,
+    /body\.theme-dark-premium\.nevo-native-app\s+\.dz-home-trust-item\[data-trust="support"\]\s+\.dz-home-trust-icon/,
+    'dark theme support accent must match the neutral dark rule specificity'
+);
+
 assert.doesNotMatch(
     style,
     /data-trust="(?:delivery|verified|offers|support)"[^}]*\.dz-home-trust-icon[^}]*\{[^}]*background:/s,
