@@ -63,9 +63,9 @@ assert.deepEqual(navigation, { category: 'shoes', options: { subcategory: 'Кр�
 assert.equal(fs.existsSync(stylePath), true, 'UI18B must have a dedicated Catalog CSS owner');
 const style = fs.readFileSync(stylePath, 'utf8');
 assert.match(style, /\.dz-catalog-v2-list\s*\{[^}]*display:\s*grid;/s);
-assert.match(style, /\.dz-catalog-v2-card\s*\{[^}]*min-height:\s*128px;/s);
-assert.match(style, /\.dz-catalog-v2-media\s*\{[^}]*width:\s*88px;[^}]*height:\s*88px;/s);
-assert.match(style, /\.dz-catalog-v2-chip\s*\{[^}]*min-height:\s*30px;/s);
+assert.match(style, /\.dz-catalog-v2-card\s*\{[^}]*min-height:\s*116px;/s);
+assert.match(style, /\.dz-catalog-v2-media\s*\{[^}]*width:\s*82px;[^}]*height:\s*82px;/s);
+assert.match(style, /\.dz-catalog-v2-chip,[\s\S]*?\.dz-catalog-v2-more\s*\{[^}]*min-height:\s*28px;/s);
 assert.doesNotMatch(style, /linear-gradient/i, 'Catalog must not introduce editorial gradients');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
