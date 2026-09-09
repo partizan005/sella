@@ -106,6 +106,101 @@ body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-catego
     background: var(--nv-accent);
 }
 
+/* ============================================================
+   DZ UI17.5E — Home Reference Fidelity Correction
+   Bounded visual owner: Home only, no catalog/seller/backend changes.
+   ============================================================ */
+
+/* Bell: replace the narrow legacy Lucide visual bounds instead of enlarging
+   the same path. The replacement fills the same 24px optical box as Heart. */
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger {
+    position: relative;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > svg,
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > i[data-lucide="bell"] {
+    opacity: 0;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger::before {
+    --dz-home-bell-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 6.5-4 7.2-4 9h20c0-1.8-4-2.5-4-9'/%3E%3Cpath d='M9.8 21a2.4 2.4 0 0 0 4.4 0'/%3E%3C/svg%3E");
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+    background: currentColor;
+    -webkit-mask: var(--dz-home-bell-mask) center / 24px 24px no-repeat;
+    mask: var(--dz-home-bell-mask) center / 24px 24px no-repeat;
+    transform: translate(-50%, -50%);
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger .notification-badge {
+    z-index: 2;
+}
+
+/* Audience rail: compact search-adjacent height and fully pill-rounded track. */
+body.nevo-native-app .dz-home-audience {
+    min-height: 44px;
+    padding: 4px;
+    border-radius: 999px;
+}
+
+body.nevo-native-app .dz-home-audience-option {
+    min-height: 36px;
+    border-radius: 999px;
+}
+
+/* Trust strip: reference treatment is a small soft color-backed icon tile,
+   not a large card around the whole shortcut. */
+body.nevo-native-app .dz-home-trust-item {
+    min-height: 72px;
+    gap: 6px;
+}
+
+body.nevo-native-app .dz-home-trust-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+}
+
+body.nevo-native-app .dz-home-trust-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+/* Bottom navigation correction is intentionally Home-only. UI16 Profile,
+   Seller and Orders keep their frozen canonical navigation geometry. */
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not(.dz-home-v2-shop-mode):not([hidden])) #bottomNav.nevo-ref-tabbar {
+    --nevo-ref-tabbar-h: 54px;
+    min-height: calc(54px + env(safe-area-inset-bottom)) !important;
+    padding: 2px 3px calc(3px + env(safe-area-inset-bottom)) !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not(.dz-home-v2-shop-mode):not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item {
+    min-height: 48px !important;
+    gap: 1px !important;
+    padding-top: 0 !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not(.dz-home-v2-shop-mode):not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon {
+    width: 26px !important;
+    height: 25px !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not(.dz-home-v2-shop-mode):not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon > svg {
+    width: 24px !important;
+    height: 24px !important;
+    stroke-width: 1.8 !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not(.dz-home-v2-shop-mode):not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item > span:last-child {
+    font-size: 10.5px !important;
+    line-height: 12px !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
     body.nevo-native-app .dz-home-search-filter {
         transition: none !important;
