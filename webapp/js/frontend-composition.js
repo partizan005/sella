@@ -30,6 +30,7 @@
     const DZ_PRODUCT_DISCOVERY_DENSITY_BUILD = 'UI16A.0';
     const DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D.1';
     const DZ_HOME_V2_BUILD = 'UI17.5C';
+    const DZ_CATALOG_HUB_V2_BUILD = 'UI18B.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -381,6 +382,23 @@
         }
     }
 
+    function loadDzCatalogHubV2() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-catalog-hub-v2]',
+            './css/dz-catalog-hub-v2.css?v=' + encodeURIComponent(DZ_CATALOG_HUB_V2_BUILD),
+            'dzCatalogHubV2',
+            DZ_CATALOG_HUB_V2_BUILD
+        );
+        addScript(
+            'script[data-dz-catalog-hub-v2]',
+            './js/dz-catalog-hub-v2.js?v=' + encodeURIComponent(DZ_CATALOG_HUB_V2_BUILD),
+            'dzCatalogHubV2',
+            DZ_CATALOG_HUB_V2_BUILD,
+            { async: false }
+        );
+    }
+
     function loadDzPdpShareAccessibility() {
         if (!isMarketplace) return;
         addScript(
@@ -455,6 +473,7 @@
     loadDzProductDiscoveryDensity();
     loadDzPlpSheetSwipe();
     loadDzHomeV2();
+    loadDzCatalogHubV2();
     loadDzBuyerProduct();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
