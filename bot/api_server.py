@@ -2,7 +2,9 @@ import asyncio
 import json
 import os
 import re
+import sys
 import urllib.parse
+from pathlib import Path
 
 from observability import (
     capture_exception,
@@ -22,6 +24,10 @@ init_observability(
 
 import aiohttp
 from aiohttp import web
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from dz_brand import DZ_BOT_USERNAME, dz_mini_app_url
 from legacy_brand_bridge import install_aiohttp_telegram_branding
