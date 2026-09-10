@@ -39,5 +39,6 @@ assert.equal(source.includes('supabase.table'), false);
 assert.equal(source.includes('SUPABASE_KEY'), false);
 assert.ok(source.includes('VERSION_CONFLICT'));
 assert.ok(source.includes('Магазины'));
+assert.ok(source.includes('DOMContentLoaded'), 'control extension waits for the superadmin body shell');
 
 console.log('UI18C Store Control Plane contract: PASS');
