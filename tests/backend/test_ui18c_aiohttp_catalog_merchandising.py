@@ -107,3 +107,14 @@ def test_legacy_api_server_wires_public_catalog_merchandising_after_auth():
     assert "enrich_public_catalog_payload_sync" in source
     assert "public_catalog_merchandising_middleware" in source
     assert "app.middlewares.append(public_catalog_merchandising_middleware)" in source
+
+
+def test_legacy_api_server_makes_root_package_importable_before_control_plane():
+    source = (ROOT / "bot" / "api_server.py").read_text(encoding="utf-8")
+    root_marker = "ROOT_DIR = Path(__file__).resolve().parent.parent"
+    path_marker = "sys.path.insert(0, str(ROOT_DIR))"
+    control_marker = "from control_plane import register_control_plane"
+    assert root_marker in source
+    assert path_marker in source
+    assert source.index(root_marker) < source.index(control_marker)
+    assert source.index(path_marker) < source.index(control_marker)
