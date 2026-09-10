@@ -25,11 +25,15 @@ from bot.fastapi_read_service import ADMIN_CHAT_ID, CONTROL_PLANE_VERSION, run_w
 from bot.fastapi_runtime_config import API_VERSION
 from bot.fastapi_safe_reads import _invalid_json_response, _limited, _read_json_object, _response
 from bot.fastapi_security import parse_and_verify_init_data
+from bot.store_merchandising_service import (
+    StoreMerchandisingError,
+    save_store_merchandising_sync,
+)
 
 CONTROL_MEDIA_REQUEST_OVERHEAD_BYTES = 512 * 1024
 
 
-def _control_error(error: ControlMutationError | MultipartUploadError):
+def _control_error(error: ControlMutationError | MultipartUploadError | StoreMerchandisingError):
     payload: dict[str, Any] = {
         "ok": False,
         "error": error.message,
@@ -99,6 +103,41 @@ def register_fastapi_control_mutations(
             return _response({
                 "ok": False,
                 "error": "Banner was not saved",
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            }, status=500)
+
+    @app.post("/control/stores/save", include_in_schema=False)
+    async def control_stores_save(request: Request):
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
+        telegram_id, denied = await authorize(
+            data.get("init_data", ""),
+            scope="control-stores-write",
+        )
+        if denied:
+            return denied
+        try:
+            payload = await run_sync(
+                save_store_merchandising_sync,
+                telegram_id,
+                data,
+                client_ip(request),
+            )
+            return _response({
+                "ok": True,
+                **payload,
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            })
+        except StoreMerchandisingError as error:
+            return _control_error(error)
+        except Exception as error:
+            print(f"[fastapi_control_stores_save] error: {type(error).__name__}", flush=True)
+            return _response({
+                "ok": False,
+                "error": "Store settings were not saved",
                 "api_version": API_VERSION,
                 "control_plane_version": CONTROL_PLANE_VERSION,
             }, status=500)
