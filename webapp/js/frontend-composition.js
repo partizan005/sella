@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.25';
+    const BUILD = '17.7.26';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -31,6 +31,8 @@
     const DZ_PLP_SHEET_SWIPE_BUILD = 'UI16D.1';
     const DZ_HOME_V2_BUILD = 'UI18B.2';
     const DZ_CATALOG_HUB_V2_BUILD = 'UI18B.2';
+    const DZ_STORES_INDEX_BUILD = 'UI18C.0';
+    const DZ_STORE_CONTROL_PLANE_BUILD = 'UI18C.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -399,6 +401,73 @@
         );
     }
 
+    function loadDzStoresIndex() {
+        if (!isMarketplace) return;
+        addStyle(
+            'link[data-dz-stores-index]',
+            './css/dz-stores-index.css?v=' + encodeURIComponent(DZ_STORES_INDEX_BUILD),
+            'dzStoresIndex',
+            DZ_STORES_INDEX_BUILD
+        );
+
+        const loadRouting = function () {
+            addScript(
+                'script[data-dz-stores-routing]',
+                './js/dz-stores-routing.js?v=' + encodeURIComponent(DZ_STORES_INDEX_BUILD),
+                'dzStoresRouting',
+                DZ_STORES_INDEX_BUILD,
+                { async: false }
+            );
+        };
+
+        const loadStoresRuntime = function () {
+            const existing = document.querySelector('script[data-dz-stores-index]');
+            if (!existing) {
+                addScript(
+                    'script[data-dz-stores-index]',
+                    './js/dz-stores-index.js?v=' + encodeURIComponent(DZ_STORES_INDEX_BUILD),
+                    'dzStoresIndex',
+                    DZ_STORES_INDEX_BUILD,
+                    { async: false, load: loadRouting }
+                );
+            } else if (window.DZ_STORES_INDEX_MODEL) {
+                loadRouting();
+            } else {
+                existing.addEventListener('load', loadRouting, { once: true });
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadStoresRuntime, { once: true });
+        } else {
+            loadStoresRuntime();
+        }
+    }
+
+    function loadDzStoreControlPlane() {
+        if (!isSuperadmin) return;
+        addStyle(
+            'link[data-dz-store-control-plane]',
+            './css/dz-store-control-plane.css?v=' + encodeURIComponent(DZ_STORE_CONTROL_PLANE_BUILD),
+            'dzStoreControlPlane',
+            DZ_STORE_CONTROL_PLANE_BUILD
+        );
+        const loadRuntime = function () {
+            addScript(
+                'script[data-dz-store-control-plane]',
+                './js/dz-store-control-plane.js?v=' + encodeURIComponent(DZ_STORE_CONTROL_PLANE_BUILD),
+                'dzStoreControlPlane',
+                DZ_STORE_CONTROL_PLANE_BUILD,
+                { async: true }
+            );
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', loadRuntime, { once: true });
+        } else {
+            loadRuntime();
+        }
+    }
+
     function loadDzPdpShareAccessibility() {
         if (!isMarketplace) return;
         addScript(
@@ -474,6 +543,8 @@
     loadDzPlpSheetSwipe();
     loadDzHomeV2();
     loadDzCatalogHubV2();
+    loadDzStoresIndex();
+    loadDzStoreControlPlane();
     loadDzBuyerProduct();
     document.documentElement.dataset.dzFrontendComposition = BUILD;
 })();
