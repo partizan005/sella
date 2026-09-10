@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI18B.1';
+    const BUILD = 'UI18B.2';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_PAGE_IDS = Object.freeze([
         'clothesPage', 'shoesPage', 'beautyPage', 'accessoriesPage', 'perfumePage'
@@ -173,7 +173,11 @@
         if (!key || !rootRef) return false;
         if (typeof rootRef.navigateToCategory === 'function') {
             withCatalogNavigation(function () {
-                rootRef.navigateToCategory(key);
+                rootRef.navigateToCategory(key, {
+                    subcategory: '',
+                    presetKey: '',
+                    presetLabel: ''
+                });
             });
             return true;
         }
