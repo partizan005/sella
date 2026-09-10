@@ -1,0 +1,139 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const ROOT = path.resolve(__dirname, '..', '..');
+const routing = require(path.join(ROOT, 'webapp', 'js', 'dz-stores-routing.js'));
+const model = require(path.join(ROOT, 'webapp', 'js', 'dz-stores-index.js'));
+
+class ClassList {
+  constructor(){ this.items = new Set(); }
+  add(v){ this.items.add(v); }
+  remove(v){ this.items.delete(v); }
+  contains(v){ return this.items.has(v); }
+}
+class El {
+  constructor(tag){
+    this.tagName = String(tag || '').toUpperCase();
+    this.children = [];
+    this.attributes = {};
+    this.className = '';
+    this.classList = new ClassList();
+    this.style = {};
+    this.hidden = false;
+    this.dataset = {};
+    this.listeners = {};
+    this.parentNode = null;
+    this.id = '';
+    this.textContent = '';
+    this.type = '';
+  }
+  appendChild(x){ x.parentNode = this; this.children.push(x); return x; }
+  append(...xs){ xs.forEach(x => this.appendChild(x)); }
+  replaceChildren(...xs){ this.children=[]; this.append(...xs); }
+  setAttribute(k,v){ this.attributes[k] = String(v); }
+  addEventListener(k,fn){ this.listeners[k] = fn; }
+}
+class Doc {
+  constructor(){
+    this.body = new El('body');
+    this.body.classList = new ClassList();
+    this.documentElement = new El('html');
+    this.documentElement.dataset = {};
+    this.ids = new Map();
+    const home = this.register('homePage', new El('section'));
+    this.body.appendChild(home);
+  }
+  createElement(tag){ return new El(tag); }
+  register(id, el){ el.id=id; this.ids.set(id, el); return el; }
+  getElementById(id){ return this.ids.get(id) || null; }
+  querySelector(){ return null; }
+  addEventListener(){}
+}
+function makeRoot(){
+  const document = new Doc();
+  const backHandlers = [];
+  const backButton = {
+    showCount: 0,
+    onClick(fn){ backHandlers.push(fn); },
+    offClick(fn){ const i=backHandlers.indexOf(fn); if(i>=0) backHandlers.splice(i,1); },
+    show(){ this.showCount += 1; },
+    hide(){}
+  };
+  const calls = [];
+  const root = {
+    document,
+    _shopSlug: '',
+    _currentShop: null,
+    _catalog: [
+      {id:1, category:'clothes', seller_id:1, sellers:{id:1, slug:'alpha', shop_name:'Альфа', merchandising:{visible:true, featured:false, position:20}}},
+      {id:2, category:'shoes', seller_id:2, sellers:{id:2, slug:'beta', shop_name:'Бета', merchandising:{visible:true, featured:true, position:1}}}
+    ],
+    NEVO_TELEGRAM: { webApp: { BackButton: backButton } },
+    updatePage(id){ calls.push(['page',id]); this.document.getElementById('homePage').style.display='block'; },
+    openHomePage(){ calls.push(['home']); this.document.getElementById('homePage').style.display='block'; },
+    async loadCatalog(opts){
+      calls.push(['load', this._shopSlug || 'broad', Boolean(opts && opts.throwOnError)]);
+      if (!this._shopSlug) this._catalog = this._catalog.map(x => ({...x}));
+      return this._catalog;
+    },
+    renderLucide(){},
+    safeHttpsUrl(v){ return String(v||'').startsWith('https://') ? String(v) : ''; },
+    setTimeout(fn){ fn(); },
+    localStorage: { getItem(){ return 'all'; } },
+    DZ_HOME_V2: {
+      AUDIENCE_STORAGE_KEY: 'dz_home_audience',
+      deriveStoreModel(products){
+        return model.deriveStores(products).map(s => ({
+          id:s.sellerId, slug:s.slug, name:s.name, logo:s.logo,
+          rating:s.rating, reviewsCount:s.reviewsCount, showRating:s.showRating,
+          productCount:s.productCount
+        }));
+      }
+    }
+  };
+  return {root,calls,backButton,backHandlers};
+}
+
+(async () => {
+  const {root,calls} = makeRoot();
+  const controller = routing.createController(root, model);
+  controller.install();
+  assert.equal(typeof root.openAllShops, 'function');
+  assert.equal(controller.state().storefrontOrigin, '');
+
+  await root.openAllShops();
+  const page = root.document.getElementById('storesPage');
+  assert.ok(page, 'storesPage is created exactly once by the runtime');
+  assert.equal(page.hidden, false);
+  assert.equal(root.document.getElementById('homePage').style.display, 'none');
+  assert.equal(controller.getStores().map(s => s.slug).join(','), 'beta,alpha');
+
+  await controller.openStorefront({slug:'beta'}, {origin:'stores'});
+  assert.equal(root._shopSlug, 'beta');
+  assert.equal(controller.state().storefrontOrigin, 'stores');
+  assert.ok(calls.some(x => x[0]==='load' && x[1]==='beta'));
+
+  await controller.returnFromStorefront();
+  assert.equal(root._shopSlug, '');
+  assert.equal(controller.state().storefrontOrigin, '');
+  assert.equal(root.document.getElementById('storesPage').hidden, false);
+  assert.ok(calls.some(x => x[0]==='load' && x[1]==='broad' && x[2]===true));
+
+  await controller.openStorefront({slug:'alpha'}, {origin:'home'});
+  await controller.returnFromStorefront();
+  assert.equal(root.document.getElementById('homePage').style.display, 'block');
+  assert.equal(root.document.getElementById('storesPage').hidden, true);
+
+  const deep = makeRoot();
+  deep.root._shopSlug = 'deep-link-shop';
+  const deepController = routing.createController(deep.root, model);
+  deepController.install();
+  assert.equal(deepController.state().storefrontOrigin, '');
+  assert.equal(deep.root._shopSlug, 'deep-link-shop', 'install does not fabricate Stores origin for deep links');
+
+  const homeStores = controller.deriveHomeStores();
+  assert.equal(homeStores[0].slug, 'beta', 'featured store wins Home merchandising order');
+
+  console.log('UI18C Stores routing contract: PASS');
+})().catch(error => { console.error(error); process.exit(1); });
