@@ -23,8 +23,10 @@
             installed: false,
             storefrontOrigin: '',
             stores: [],
+            storesVisible: false,
             telegramBackHandler: null,
-            wrappedHomePicks: false
+            wrappedHomePicks: false,
+            originalUpdatePage: null
         };
 
         function node(tag, className, text) {
@@ -117,6 +119,7 @@
         }
 
         function hideStoresPage() {
+            state.storesVisible = false;
             const page = rootRef.document.getElementById('storesPage');
             if (page) {
                 page.hidden = true;
@@ -128,14 +131,23 @@
             }
         }
 
+        function callBaseUpdatePage(pageId) {
+            if (typeof state.originalUpdatePage === 'function') {
+                return state.originalUpdatePage.call(rootRef, pageId);
+            }
+            if (typeof rootRef.updatePage === 'function') return rootRef.updatePage(pageId);
+            return undefined;
+        }
+
         function showStoresPage() {
             const page = ensureShell();
-            if (typeof rootRef.updatePage === 'function') rootRef.updatePage('homePage');
+            callBaseUpdatePage('homePage');
             const home = rootRef.document.getElementById('homePage');
             if (home) home.style.display = 'none';
             page.hidden = false;
             page.style.display = 'block';
             page.setAttribute('aria-hidden', 'false');
+            state.storesVisible = true;
             if (rootRef.document.body && rootRef.document.body.classList) {
                 rootRef.document.body.classList.add('dz-stores-open');
             }
@@ -208,7 +220,7 @@
             rootRef._currentShop = null;
             try {
                 await Promise.resolve(rootRef.loadCatalog({ throwOnError: true }));
-                if (typeof rootRef.updatePage === 'function') rootRef.updatePage('homePage');
+                callBaseUpdatePage('homePage');
                 bindBackButton(function () {
                     returnFromStorefront().catch(function () {});
                 });
@@ -243,7 +255,7 @@
                 } else {
                     hideStoresPage();
                     if (typeof rootRef.openHomePage === 'function') rootRef.openHomePage();
-                    else if (typeof rootRef.updatePage === 'function') rootRef.updatePage('homePage');
+                    else callBaseUpdatePage('homePage');
                 }
                 return true;
             } catch (_) {
@@ -260,7 +272,7 @@
             hideStoresPage();
             releaseBackButton();
             if (typeof rootRef.openHomePage === 'function') rootRef.openHomePage();
-            else if (typeof rootRef.updatePage === 'function') rootRef.updatePage('homePage');
+            else callBaseUpdatePage('homePage');
         }
 
         function deriveHomeStores() {
@@ -350,6 +362,18 @@
             ensureShell();
             rootRef.openAllShops = function () { return open(); };
 
+            if (typeof rootRef.updatePage === 'function') {
+                state.originalUpdatePage = rootRef.updatePage;
+                rootRef.updatePage = function () {
+                    if (state.storesVisible) {
+                        hideStoresPage();
+                        releaseBackButton();
+                        state.storefrontOrigin = '';
+                    }
+                    return state.originalUpdatePage.apply(this, arguments);
+                };
+            }
+
             if (typeof rootRef.renderHomePicks === 'function' && !state.wrappedHomePicks) {
                 const previous = rootRef.renderHomePicks;
                 rootRef.renderHomePicks = function () {
@@ -398,7 +422,12 @@
             deriveHomeStores,
             patchHomeStores,
             getStores: function () { return state.stores.slice(); },
-            state: function () { return { storefrontOrigin: state.storefrontOrigin }; }
+            state: function () {
+                return {
+                    storefrontOrigin: state.storefrontOrigin,
+                    storesVisible: state.storesVisible
+                };
+            }
         });
     }
 
