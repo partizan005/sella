@@ -250,8 +250,8 @@
         addScript(
             'script[data-dz-stage16-5-seller-loader]',
             './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5SellerLoader',
-            DZ_STAGE16_5_BUILD,
+            'dzSellerSizeFit',
+            DZ_SELLER_SIZE_FIT_BUILD,
             { async: false }
         );
         addScript(
@@ -437,6 +437,9 @@
             }
         };
 
+        // marketplace-app.js is declared after frontend-composition.js in index.html.
+        // Delay Stores ownership until DOM ready so the legacy openAllShops()
+        // declaration cannot overwrite the internal UI18C route.
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', loadStoresRuntime, { once: true });
         } else {
