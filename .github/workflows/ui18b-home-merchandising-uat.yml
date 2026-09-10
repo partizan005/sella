@@ -1,0 +1,21 @@
+name: UI18B Home Merchandising UAT
+
+on:
+  push:
+    branches:
+      - ui/ui17-home-v2
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Run focused UI18B UAT contract
+        run: node tests/unit/ui18b-home-merchandising-uat.test.js
