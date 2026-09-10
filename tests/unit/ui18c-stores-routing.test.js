@@ -109,6 +109,12 @@ function makeRoot(){
   assert.equal(root.document.getElementById('homePage').style.display, 'none');
   assert.equal(controller.getStores().map(s => s.slug).join(','), 'beta,alpha');
 
+  root.updatePage('catalogHubPage');
+  assert.equal(page.hidden, true, 'bottom/global navigation closes Stores before delegating');
+  assert.ok(calls.some(x => x[0] === 'page' && x[1] === 'catalogHubPage'));
+
+  await root.openAllShops();
+  assert.equal(page.hidden, false);
   await controller.openStorefront({slug:'beta'}, {origin:'stores'});
   assert.equal(root._shopSlug, 'beta');
   assert.equal(controller.state().storefrontOrigin, 'stores');
