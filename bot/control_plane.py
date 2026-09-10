@@ -17,6 +17,11 @@ from datetime import datetime, timezone
 from aiohttp import web
 
 import api
+from store_merchandising_service import (
+    StoreMerchandisingError,
+    list_store_controls_sync,
+    save_store_merchandising_sync,
+)
 
 
 CONTROL_PLANE_VERSION = "16.1.0"
@@ -209,6 +214,52 @@ async def control_home_list(request: web.Request) -> web.Response:
     except Exception as error:
         print(f"[control_home_list] error: {type(error).__name__}", flush=True)
         return _response({"ok": False, "error": "Control data unavailable"}, status=500)
+
+
+async def control_stores_list(request: web.Request) -> web.Response:
+    try:
+        data = await request.json()
+        if not isinstance(data, dict):
+            return _response({"ok": False, "error": "Invalid JSON", "code": "INVALID_JSON"}, status=400)
+        telegram_id, error_response = _verify_superadmin(
+            data.get("init_data", ""),
+            rate_scope="control-stores-read",
+        )
+        if error_response:
+            return error_response
+        payload = list_store_controls_sync(api.supabase)
+        return _response({"ok": True, **payload, "telegram_id": telegram_id})
+    except Exception as error:
+        print(f"[control_stores_list] error: {type(error).__name__}", flush=True)
+        return _response({"ok": False, "error": "Store control data unavailable"}, status=500)
+
+
+async def control_stores_save(request: web.Request) -> web.Response:
+    try:
+        data = await request.json()
+        if not isinstance(data, dict):
+            return _response({"ok": False, "error": "Invalid JSON", "code": "INVALID_JSON"}, status=400)
+        telegram_id, error_response = _verify_superadmin(
+            data.get("init_data", ""),
+            rate_scope="control-stores-write",
+        )
+        if error_response:
+            return error_response
+        payload = save_store_merchandising_sync(
+            api.supabase,
+            telegram_id,
+            data,
+            api.client_ip(request),
+        )
+        return _response({"ok": True, **payload})
+    except StoreMerchandisingError as error:
+        payload = {"ok": False, "error": error.message}
+        if error.code:
+            payload["code"] = error.code
+        return _response(payload, status=error.status)
+    except Exception as error:
+        print(f"[control_stores_save] error: {type(error).__name__}", flush=True)
+        return _response({"ok": False, "error": "Store settings were not saved"}, status=500)
 
 
 def _validate_target(target_type, target_value) -> tuple[str, str | None]:
@@ -617,7 +668,7 @@ async def control_media_upload(request: web.Request) -> web.Response:
 
 
 def register_control_plane(app: web.Application) -> None:
-    """Register Stage 16.1 routes before aiohttp freezes the router."""
+    """Register Control Plane routes before aiohttp freezes the router."""
     app.router.add_get("/public/home", public_home)
     app.router.add_route("OPTIONS", "/public/home", lambda r: web.Response())
 
@@ -625,5 +676,9 @@ def register_control_plane(app: web.Application) -> None:
     app.router.add_route("OPTIONS", "/control/home/banners/list", lambda r: web.Response())
     app.router.add_post("/control/home/banners/save", control_home_save)
     app.router.add_route("OPTIONS", "/control/home/banners/save", lambda r: web.Response())
+    app.router.add_post("/control/stores/list", control_stores_list)
+    app.router.add_route("OPTIONS", "/control/stores/list", lambda r: web.Response())
+    app.router.add_post("/control/stores/save", control_stores_save)
+    app.router.add_route("OPTIONS", "/control/stores/save", lambda r: web.Response())
     app.router.add_post("/control/media/upload", control_media_upload)
     app.router.add_route("OPTIONS", "/control/media/upload", lambda r: web.Response())
