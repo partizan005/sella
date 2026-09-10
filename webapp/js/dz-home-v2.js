@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI18B.0';
+    const BUILD = 'UI18B.2';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
@@ -235,8 +235,8 @@
         const activeAudience = normalizeAudience(audience);
         return {
             audience: activeAudience,
-            categories: deriveCategoryModel(products, activeAudience),
-            primary: primaryProducts(products, activeAudience, 8),
+            categories: deriveCategoryModel(products, activeAudience).slice(0, 4),
+            primary: primaryProducts(products, activeAudience, 3),
             promo: derivePromoModel(products, activeAudience),
             stores: deriveStoreModel(products, activeAudience).slice(0, 8),
             newest: newestProducts(products, activeAudience, 8)
@@ -325,6 +325,10 @@
     }
 
     function openCategory(key) {
+        if (typeof root.navigateToCategory === 'function') {
+            root.navigateToCategory(key, { subcategory: '', presetKey: '', presetLabel: '' });
+            return;
+        }
         if (typeof root.openCategory === 'function') root.openCategory(key);
     }
 
