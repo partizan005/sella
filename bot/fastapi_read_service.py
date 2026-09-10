@@ -11,6 +11,11 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from bot.product_color_media import sanitize_stored_color_media
+from bot.store_merchandising_service import (
+    DEFAULT_STORE_MERCHANDISING,
+    public_product_is_published,
+    public_store_merchandising_map_sync,
+)
 
 
 ADMIN_CHAT_ID = "8730894327"
@@ -35,6 +40,11 @@ PUBLIC_SELLER_KEYS = frozenset({
     "pickup_city", "pickup_address", "rating", "rating_avg", "reviews_count",
 })
 VARIANT_FIELDS = "id,product_id,size,color,stock,is_unassigned,stock_pool_id"
+
+
+# Keep the historical private name for existing callers/tests while the actual
+# publication rule now has one owner shared with store Control Plane counts.
+_public_product_is_published = public_product_is_published
 
 
 def run_with_client_sync(
@@ -128,15 +138,6 @@ def _public_seller_is_available(row) -> bool:
     )
 
 
-def _public_product_is_published(row) -> bool:
-    if not isinstance(row, dict):
-        return False
-    extra = row.get("extra_fields")
-    if not isinstance(extra, dict):
-        extra = {}
-    return extra.get("is_published") is not False
-
-
 def _product_color_options(row) -> list[str]:
     return [
         value.strip()
@@ -208,6 +209,36 @@ def _public_banner_payload(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _attach_public_merchandising_sync(client, sellers_by_id, selected_shop, selected_seller_id):
+    merchandising_ids = set(sellers_by_id)
+    if selected_seller_id:
+        merchandising_ids.add(str(selected_seller_id))
+    merchandising = {
+        seller_id: dict(DEFAULT_STORE_MERCHANDISING)
+        for seller_id in merchandising_ids
+    }
+    if merchandising_ids:
+        try:
+            merchandising.update(
+                public_store_merchandising_map_sync(client, sorted(merchandising_ids))
+            )
+        except Exception as error:
+            # Merchandising is promotional configuration, not product/business
+            # availability authority. Catalog remains available on config faults.
+            print(
+                f"[public_catalog] merchandising unavailable: {type(error).__name__}",
+                flush=True,
+            )
+    for seller_id, seller in sellers_by_id.items():
+        seller["merchandising"] = dict(
+            merchandising.get(seller_id, DEFAULT_STORE_MERCHANDISING)
+        )
+    if selected_shop is not None and selected_seller_id:
+        selected_shop["merchandising"] = dict(
+            merchandising.get(str(selected_seller_id), DEFAULT_STORE_MERCHANDISING)
+        )
+
+
 def public_catalog_sync(client, shop_slug: str):
     selected_shop = None
     selected_seller_id = None
@@ -256,6 +287,12 @@ def public_catalog_sync(client, shop_slug: str):
             if _public_seller_is_available(row) and row.get("id") is not None
         }
 
+    _attach_public_merchandising_sync(
+        client,
+        sellers_by_id,
+        selected_shop,
+        selected_seller_id,
+    )
     products = [p for p in products if str(p.get("seller_id")) in sellers_by_id]
     for product in products:
         product["sellers"] = sellers_by_id.get(str(product.get("seller_id")))

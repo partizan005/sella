@@ -1,7 +1,10 @@
 import asyncio
+import json
 import os
 import re
+import sys
 import urllib.parse
+from pathlib import Path
 
 from observability import (
     capture_exception,
@@ -22,6 +25,10 @@ init_observability(
 import aiohttp
 from aiohttp import web
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from dz_brand import DZ_BOT_USERNAME, dz_mini_app_url
 from legacy_brand_bridge import install_aiohttp_telegram_branding
 
@@ -30,6 +37,7 @@ from legacy_brand_bridge import install_aiohttp_telegram_branding
 install_aiohttp_telegram_branding()
 
 from api import API_VERSION, app, parse_and_verify_init_data, supabase
+from aiohttp_catalog_merchandising import enrich_public_catalog_payload_sync
 from control_plane import register_control_plane
 from dz_seller_webhook import register_dz_seller_webhook
 from platega_reconciliation import run_platega_reconciliation_loop
@@ -146,11 +154,40 @@ async def telegram_only_public_middleware(request, handler):
     return await handler(request)
 
 
+@web.middleware
+async def public_catalog_merchandising_middleware(request, handler):
+    """Keep the legacy rollback catalog aligned with the FastAPI safe payload."""
+    response = await handler(request)
+    if request.path != "/public-catalog" or response.status != 200:
+        return response
+    body = getattr(response, "body", None)
+    if not body:
+        return response
+    try:
+        payload = json.loads(body.decode(response.charset or "utf-8"))
+        if not isinstance(payload, dict):
+            return response
+        enrich_public_catalog_payload_sync(supabase, payload)
+    except Exception as error:
+        log_event(
+            "public_catalog.merchandising_fallback",
+            level="warning",
+            error_type=type(error).__name__,
+        )
+        return response
+
+    headers = dict(response.headers)
+    headers.pop("Content-Length", None)
+    headers.pop("Content-Type", None)
+    return web.json_response(payload, status=response.status, headers=headers)
+
+
 # Keep the existing CORS middleware outermost. Observability runs immediately
 # inside it so correlated error responses still receive the established CORS
-# policy, while auth and validation remain inner fail-closed gates.
+# policy. Telegram auth runs before the rollback-only merchandising adapter.
 app.middlewares.insert(1, web.middleware(request_observability_middleware))
 app.middlewares.append(telegram_only_public_middleware)
+app.middlewares.append(public_catalog_merchandising_middleware)
 app.middlewares.append(product_size_validation_middleware)
 
 

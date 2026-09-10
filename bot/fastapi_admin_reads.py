@@ -20,6 +20,7 @@ from bot.fastapi_safe_reads import (
     _response,
 )
 from bot.fastapi_security import parse_and_verify_init_data
+from bot.store_merchandising_service import list_store_controls_sync
 
 
 SUPERADMIN_SECTIONS = frozenset({
@@ -86,6 +87,48 @@ def register_fastapi_admin_reads(
             return _response({
                 "ok": False,
                 "error": "Control data unavailable",
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            }, status=500)
+
+    @app.post("/control/stores/list", include_in_schema=False)
+    async def control_stores_list(request: Request):
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error or str(telegram_id) != str(ADMIN_CHAT_ID):
+            return _response(
+                {
+                    "ok": False,
+                    "error": "Forbidden",
+                    "api_version": API_VERSION,
+                    "control_plane_version": CONTROL_PLANE_VERSION,
+                },
+                status=403,
+            )
+        limited = await _limited(
+            limiter,
+            f"control-stores-read:{telegram_id}",
+            max_calls=30,
+            window=60,
+        )
+        if limited:
+            return limited
+        try:
+            payload = await run_sync(list_store_controls_sync)
+            return _response({
+                "ok": True,
+                **payload,
+                "telegram_id": str(telegram_id),
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            })
+        except Exception as error:
+            print(f"[fastapi_control_stores_list] error: {type(error).__name__}", flush=True)
+            return _response({
+                "ok": False,
+                "error": "Store control data unavailable",
                 "api_version": API_VERSION,
                 "control_plane_version": CONTROL_PLANE_VERSION,
             }, status=500)
