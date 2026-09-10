@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
+
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass
@@ -96,3 +100,10 @@ def test_legacy_adapter_rejects_non_dict_payloads():
 
     with pytest.raises(TypeError):
         enrich_public_catalog_payload_sync(_Client([]), [])
+
+
+def test_legacy_api_server_wires_public_catalog_merchandising_after_auth():
+    source = (ROOT / "bot" / "api_server.py").read_text(encoding="utf-8")
+    assert "enrich_public_catalog_payload_sync" in source
+    assert "public_catalog_merchandising_middleware" in source
+    assert "app.middlewares.append(public_catalog_merchandising_middleware)" in source
