@@ -75,7 +75,11 @@
 
     function install() {
         if (!root || !root.document || root.DZ_STORE_CONTROL_PLANE) return;
-        if (!root.document.body || !root.document.body.classList.contains('superadmin-app')) return;
+        if (!root.document.body) {
+            root.document.addEventListener('DOMContentLoaded', install, { once: true });
+            return;
+        }
+        if (!root.document.body.classList.contains('superadmin-app')) return;
 
         const attempt = function (count) {
             const dock = root.document.getElementById('superadminControlDock');
