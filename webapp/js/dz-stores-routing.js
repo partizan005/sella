@@ -211,6 +211,72 @@
             return refreshBroadCatalogAndOpen();
         }
 
+        function loadedShopForSlug(slug) {
+            const target = modelApi.cleanText(slug, 120).toLowerCase();
+            if (!target) return null;
+            const current = rootRef._currentShop && typeof rootRef._currentShop === 'object'
+                ? rootRef._currentShop
+                : null;
+            if (current && modelApi.cleanText(current.slug, 120).toLowerCase() === target) return current;
+            const products = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
+            for (const product of products) {
+                const seller = product && product.sellers && typeof product.sellers === 'object'
+                    ? product.sellers
+                    : null;
+                if (seller && modelApi.cleanText(seller.slug, 120).toLowerCase() === target) return seller;
+            }
+            return null;
+        }
+
+        function hasHigherPriorityEntry() {
+            try {
+                const location = rootRef.location || {};
+                const search = new URLSearchParams(String(location.search || ''));
+                if (search.get('product')) return true;
+                if (search.get('page')) return true;
+                if (/^#product_/i.test(String(location.hash || ''))) return true;
+            } catch (_) {}
+            const app = (rootRef.NEVO_TELEGRAM && rootRef.NEVO_TELEGRAM.webApp)
+                || (rootRef.Telegram && rootRef.Telegram.WebApp)
+                || null;
+            const startParam = String(app && app.initDataUnsafe && app.initDataUnsafe.start_param || '');
+            return startParam.startsWith('product_');
+        }
+
+        function activateDeepLinkedStorefront() {
+            const slug = modelApi.cleanText(rootRef._shopSlug, 120).toLowerCase();
+            if (!slug || hasHigherPriorityEntry()) return false;
+            const storefront = rootRef.DZ_STOREFRONT_V2_CONTROLLER;
+            if (!storefront || typeof storefront.open !== 'function') return false;
+            const products = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
+            const shop = loadedShopForSlug(slug);
+            if (!shop) return false;
+            state.storefrontOrigin = 'home';
+            hideStoresPage();
+            releaseBackButton();
+            storefront.open(
+                shop,
+                products,
+                { category: 'all', query: '', sortBy: 'newest', filters: {} }
+            );
+            bindBackButton(function () {
+                returnFromStorefront().catch(function () {});
+            });
+            return true;
+        }
+
+        function armDeepLinkActivation() {
+            if (!rootRef._shopSlug || hasHigherPriorityEntry()) return;
+            const boot = rootRef.NEVO_MARKETPLACE_BOOT;
+            if (boot && typeof boot.then === 'function') {
+                Promise.resolve(boot)
+                    .then(function () { activateDeepLinkedStorefront(); })
+                    .catch(function () {});
+                return;
+            }
+            if (Array.isArray(rootRef._catalog)) activateDeepLinkedStorefront();
+        }
+
         async function openStorefront(store, options) {
             const slug = modelApi.cleanText(store && store.slug, 120).toLowerCase();
             if (!slug || typeof rootRef.loadCatalog !== 'function') return false;
@@ -422,6 +488,7 @@
             if (typeof rootRef.setTimeout === 'function') {
                 rootRef.setTimeout(function () { patchHomeStores(); }, 0);
             }
+            armDeepLinkActivation();
             rootRef.document.documentElement.dataset.dzStoresRouting = BUILD;
         }
 
@@ -430,6 +497,7 @@
             install,
             open,
             openStorefront,
+            activateDeepLinkedStorefront,
             returnFromStorefront,
             backToHome,
             deriveHomeStores,
