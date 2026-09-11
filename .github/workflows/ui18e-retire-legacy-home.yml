@@ -1,0 +1,109 @@
+name: UI18E Retire Legacy Home
+
+on:
+  push:
+    branches:
+      - ui/ui18e-storefront-v2
+
+permissions:
+  contents: write
+
+jobs:
+  retire-legacy-home:
+    if: ${{ !contains(github.event.head_commit.message, '[ui18e-retire-home]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          ref: ui/ui18e-storefront-v2
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Confirm RED retirement contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          if node --test tests/unit/ui18e-legacy-home-retirement.test.js; then
+            echo 'Expected legacy Home retirement contract to be RED before patch.' >&2
+            exit 1
+          fi
+          echo 'RED confirmed: legacy Home is still present before patch.'
+
+      - name: Apply surgical retirement patch
+        run: python scripts/ui18e_retire_legacy_home_patch.py
+
+      - name: JavaScript syntax gate
+        run: |
+          node --check webapp/js/marketplace-app.js
+          node --check webapp/js/dz-home-v2.js
+          node --check webapp/js/dz-stores-routing.js
+          node --check webapp/js/dz-storefront-v2.js
+          node --check webapp/js/dz-storefront-pdp-return.js
+          node --check webapp/js/frontend-composition.js
+
+      - name: Targeted Home Stores Storefront regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/unit/ui18e-legacy-home-retirement.test.js
+          node --test tests/unit/ui17-home-v2-contract.test.js
+          node --test tests/unit/ui18c-stores-routing.test.js
+          for f in tests/unit/ui18e*.test.js; do
+            [ -f "$f" ] || continue
+            [ "$f" = "tests/unit/ui18e-legacy-home-retirement.test.js" ] && continue
+            echo "Running $f"
+            node --test "$f"
+          done
+
+      - name: Existing architecture retirement gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/stage17_6_frontend_composition_regression_check.py
+          python scripts/stage17_6b_css_layer_retirement_regression_check.py
+          python scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py
+          python scripts/stage17_6b5_v15_buyer_detach_regression_check.py
+          python scripts/stage17_6b6_v15_final_retirement_regression_check.py
+
+      - name: Legacy Home residue gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RInE 'id=["'"'](shopBanner|heroSlider|homeCategories|homePicks|allShopsBtn)["'"']|dz-home-v2-shop-mode|function[[:space:]]+renderHomePicks[[:space:]]*\(|function[[:space:]]+renderShopStats[[:space:]]*\(' webapp; then
+            echo 'Renderable legacy Home residue remains.' >&2
+            exit 1
+          fi
+          echo 'No renderable legacy Home source remains.'
+          echo 'CSS residue report (non-blocking; reviewed after source gate):'
+          grep -RInE 'shop-banner|hero-slider|home-picks|home-categories' webapp/css || true
+
+      - name: Diff integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git status --short
+          git diff --stat
+
+      - name: Commit verified retirement
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add webapp tests/unit
+          git diff --cached --check
+          git diff --cached --stat
+          git commit -m '[ui18e-retire-home] fix(ui18e): retire legacy buyer Home'
+          git push origin HEAD:ui/ui18e-storefront-v2
