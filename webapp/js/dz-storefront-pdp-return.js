@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18E.PDP.5';
+    const BUILD = 'UI18E.PDP.6';
     const VALID_CATEGORIES = new Set(['clothes', 'beauty', 'shoes', 'accessories', 'perfume']);
 
     function install(rootRef, baseController) {
@@ -242,8 +242,8 @@
             if (!button) return;
             if (String(button.getAttribute && button.getAttribute('aria-pressed') || '') === 'true') {
                 if (button.textContent !== 'Подписаны') button.textContent = 'Подписаны';
-            } else if (button.textContent !== 'Подписаться') {
-                button.textContent = 'Подписаться';
+            } else if (button.textContent !== '+ Подписаться') {
+                button.textContent = '+ Подписаться';
             }
         }
 
