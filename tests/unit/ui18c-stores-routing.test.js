@@ -120,10 +120,39 @@ function makeRoot(){
   assert.equal(controller.state().storefrontOrigin, 'stores');
   assert.ok(calls.some(x => x[0]==='load' && x[1]==='beta'));
 
-  await controller.returnFromStorefront();
+  // Regression: returning from a storefront opened from Stores must be atomic.
+  // Hold the broad catalog refresh open and assert that Stores is already visible
+  // while Home remains hidden for the entire asynchronous refresh window.
+  const originalLoadCatalog = root.loadCatalog;
+  let resolveBroadCatalog = null;
+  root.loadCatalog = function(opts){
+    calls.push(['load', this._shopSlug || 'broad', Boolean(opts && opts.throwOnError)]);
+    if (this._shopSlug) return originalLoadCatalog.call(this, opts);
+    return new Promise(resolve => {
+      resolveBroadCatalog = () => {
+        this._catalog = this._catalog.map(x => ({...x}));
+        resolve(this._catalog);
+      };
+    });
+  };
+  const homePageCallsBeforeBack = calls.filter(x => x[0] === 'page' && x[1] === 'homePage').length;
+  const returnPending = controller.returnFromStorefront();
+  await Promise.resolve();
   assert.equal(root._shopSlug, '');
   assert.equal(controller.state().storefrontOrigin, '');
-  assert.equal(root.document.getElementById('storesPage').hidden, false);
+  assert.equal(page.hidden, false, 'Stores Index is restored before broad catalog refresh resolves');
+  assert.equal(root.document.getElementById('homePage').style.display, 'none', 'Home never flashes while returning to Stores');
+  assert.equal(controller.state().storesVisible, true);
+  assert.equal(typeof resolveBroadCatalog, 'function', 'broad catalog refresh is running in the background');
+  assert.equal(
+    calls.filter(x => x[0] === 'page' && x[1] === 'homePage').length,
+    homePageCallsBeforeBack,
+    'return to Stores does not reactivate Home'
+  );
+  resolveBroadCatalog();
+  await returnPending;
+  root.loadCatalog = originalLoadCatalog;
+  assert.equal(page.hidden, false);
   assert.ok(calls.some(x => x[0]==='load' && x[1]==='broad' && x[2]===true));
 
   await controller.openStorefront({slug:'alpha'}, {origin:'home'});
