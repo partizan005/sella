@@ -6,6 +6,7 @@ python3 scripts/ui18e_contract_expectation_fix.py || exit 1
 python3 scripts/ui18e_test_harness_fix.py || exit 1
 python3 scripts/ui18e_pdp_return_fix.py || exit 1
 python3 scripts/ui18e_storefront_promo_fix.py || exit 1
+python3 scripts/ui18e_architecture_contract_fix.py || exit 1
 if python3 scripts/ui18e_vercel_patch_gate.py; then
   exit 0
 fi
