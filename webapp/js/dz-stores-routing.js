@@ -139,9 +139,10 @@
             return undefined;
         }
 
-        function showStoresPage() {
+        function showStoresPage(options) {
             const page = ensureShell();
-            callBaseUpdatePage('homePage');
+            const skipPageReset = options && options.skipPageReset === true;
+            if (!skipPageReset) callBaseUpdatePage('homePage');
             const home = rootRef.document.getElementById('homePage');
             if (home) home.style.display = 'none';
             page.hidden = false;
@@ -246,12 +247,14 @@
             releaseBackButton();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
+            if (origin === 'stores') {
+                showStoresPage({ skipPageReset: true });
+            }
             try {
                 if (typeof rootRef.loadCatalog !== 'function') throw new Error('Catalog loader unavailable');
                 await Promise.resolve(rootRef.loadCatalog({ throwOnError: true }));
                 if (origin === 'stores') {
                     renderList(Array.isArray(rootRef._catalog) ? rootRef._catalog : []);
-                    showStoresPage();
                 } else {
                     hideStoresPage();
                     if (typeof rootRef.openHomePage === 'function') rootRef.openHomePage();
@@ -261,7 +264,6 @@
             } catch (_) {
                 if (origin === 'stores') {
                     renderError();
-                    showStoresPage();
                 }
                 return false;
             }
