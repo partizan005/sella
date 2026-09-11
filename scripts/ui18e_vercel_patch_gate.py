@@ -29,7 +29,6 @@ def run(label, command, expect_success=True):
     return result
 
 
-# RED must be real before the source patch is applied.
 run(
     'red-retirement-contract',
     ['node', '--test', 'tests/unit/ui18e-legacy-home-retirement.test.js'],
@@ -37,9 +36,6 @@ run(
 )
 print('UI18E_RED_CONFIRMED')
 
-# The staged patch had one selector-specific bug: the light-theme prefix was
-# embedded in the replacement, so the dark-theme selector kept the retired
-# shop-mode suffix. Correct the patch itself in this isolated checkout first.
 patch_path = ROOT / 'scripts/ui18e_retire_legacy_home_patch.py'
 patch_source = patch_path.read_text(encoding='utf-8')
 old_selector_patch = """text = text.replace(
@@ -53,13 +49,26 @@ new_selector_patch = """text = text.replace(
 if patch_source.count(old_selector_patch) != 1:
     print('UI18E_FAIL::patch-script-selector-fix::unexpected-source')
     raise SystemExit(1)
-patch_path.write_text(patch_source.replace(old_selector_patch, new_selector_patch, 1), encoding='utf-8')
-print('UI18E_PASS::patch-script-selector-fix')
+patch_source = patch_source.replace(old_selector_patch, new_selector_patch, 1)
 
-# Apply the reviewed surgical patch after repairing its selector authority.
+retry_patch = """text = replace_function(text, 'renderCatalogRetry', r'''function renderCatalogRetry(error) {
+    clearCatalogSkeleton();
+    console.error('[marketplace] catalog unavailable after retries:', error);
+    if (window.NEVO_RUNTIME && typeof window.NEVO_RUNTIME.setStatus === 'function') {
+        window.NEVO_RUNTIME.setStatus('Не удалось загрузить каталог');
+    }
+}''')
+"""
+marker = '# Strong root-removal guards.\n'
+if patch_source.count(marker) != 1:
+    print('UI18E_FAIL::patch-script-retry-fix::marker')
+    raise SystemExit(1)
+patch_source = patch_source.replace(marker, retry_patch + marker, 1)
+patch_path.write_text(patch_source, encoding='utf-8')
+print('UI18E_PASS::patch-script-repairs')
+
 run('apply-surgical-patch', [sys.executable, 'scripts/ui18e_retire_legacy_home_patch.py'])
 
-# JavaScript syntax gate.
 for rel in [
     'webapp/js/marketplace-app.js',
     'webapp/js/dz-home-v2.js',
@@ -70,7 +79,6 @@ for rel in [
 ]:
     run(f'node-check:{rel}', ['node', '--check', rel])
 
-# Targeted Home / Stores / Storefront regression.
 ordered_tests = [
     'tests/unit/ui18e-legacy-home-retirement.test.js',
     'tests/unit/ui17-home-v2-contract.test.js',
@@ -83,7 +91,6 @@ for rel in sorted(glob.glob(str(ROOT / 'tests/unit/ui18e*.test.js'))):
 for rel in ordered_tests:
     run(f'node-test:{rel}', ['node', '--test', rel])
 
-# Existing architecture retirement gates.
 for rel in [
     'scripts/stage17_6_frontend_composition_regression_check.py',
     'scripts/stage17_6b_css_layer_retirement_regression_check.py',
@@ -93,7 +100,6 @@ for rel in [
 ]:
     run(f'architecture:{rel}', [sys.executable, rel])
 
-# Renderable legacy Home source residue gate.
 residue = re.compile(
     r'id=[\"\'](?:shopBanner|heroSlider|homeCategories|homePicks|allShopsBtn)[\"\']'
     r'|dz-home-v2-shop-mode'
@@ -116,10 +122,8 @@ if violations:
     print('\n'.join(violations[:50]))
     raise SystemExit(1)
 print('UI18E_PASS::legacy-residue')
-
 run('git-diff-check', ['git', 'diff', '--check'])
 
-# Emit only the product/test patch plus the repaired deterministic patch script.
 paths = [
     'scripts/ui18e_retire_legacy_home_patch.py',
     'webapp/index.html',
