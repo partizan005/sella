@@ -4,7 +4,20 @@ ROOT = Path(__file__).resolve().parents[1]
 path = ROOT / 'scripts/ui18e_retire_legacy_home_patch.py'
 text = path.read_text(encoding='utf-8')
 end_marker = "print('UI18E legacy Home source patch completed')"
-addition = r"""# UI18E updates the historical Stage 17.6B.4 architecture contract to current
+addition = r"""# The Stage 13.8 embedded shop-banner stylesheet is dead once its markup/runtime
+# is retired. Remove it up to (but not including) the still-live Catalog Hub owner.
+rel = 'webapp/css/nevo-native-home-search.css'
+text = read(rel)
+text = remove_between(
+    text,
+    '/* Stage 13.8 — shop banner ownership moved from inline declarations. */',
+    '/* ==========================================================================\n   DZ Stage 17.6B.5 — Catalog Hub ownership extracted from v15.',
+    'legacy shop banner post-sheet CSS',
+    keep_end=True
+)
+write(rel, text)
+
+# UI18E updates the historical Stage 17.6B.4 architecture contract to current
 # ownership: buyer notifications live in dz-buyer-notifications.css and the
 # embedded shopBanner fallback is intentionally retired with Legacy Home.
 rel = 'scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py'
