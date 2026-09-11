@@ -4,3 +4,6 @@
 [submodule ".agents/vendor/ux-ui-agent-skills"]
 	path = .agents/vendor/ux-ui-agent-skills
 	url = https://github.com/plugin87/ux-ui-agent-skills.git
+[submodule ".agents/vendor/apple-design-skill"]
+	path = .agents/vendor/apple-design-skill
+	url = https://github.com/dickwu/apple-design-skill.git
