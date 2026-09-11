@@ -221,7 +221,16 @@
             rootRef._currentShop = null;
             try {
                 await Promise.resolve(rootRef.loadCatalog({ throwOnError: true }));
-                callBaseUpdatePage('homePage');
+                const storefront = rootRef.DZ_STOREFRONT_V2_CONTROLLER;
+                if (storefront && typeof storefront.open === 'function') {
+                    storefront.open(
+                        rootRef._currentShop || store,
+                        Array.isArray(rootRef._catalog) ? rootRef._catalog : [],
+                        { category: 'all', query: '', sortBy: 'newest', filters: {} }
+                    );
+                } else {
+                    callBaseUpdatePage('homePage');
+                }
                 bindBackButton(function () {
                     returnFromStorefront().catch(function () {});
                 });
@@ -245,6 +254,8 @@
             const origin = state.storefrontOrigin;
             state.storefrontOrigin = '';
             releaseBackButton();
+            const storefront = rootRef.DZ_STOREFRONT_V2_CONTROLLER;
+            if (storefront && typeof storefront.hide === 'function') storefront.hide();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
             if (origin === 'stores') {
