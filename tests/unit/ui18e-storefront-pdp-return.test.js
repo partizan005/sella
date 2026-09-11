@@ -78,11 +78,11 @@ test('PDP bridge captures exact storefront state and restores it without catalog
   assert.equal(catalogReloads,0);
 });
 
-test('Stores routing owns deterministic UI18E runtime readiness',()=>{
+test('Stores routing only consumes composition readiness and owns PDP Back lifecycle',()=>{
   const routing=fs.readFileSync(path.join(__dirname,'../../webapp/js/dz-stores-routing.js'),'utf8');
-  assert.match(routing,/dz-storefront-v2\.js/);
-  assert.match(routing,/dz-storefront-v2\.css/);
-  assert.match(routing,/dz-storefront-pdp-return\.js/);
+  assert.doesNotMatch(routing,/\.\/js\/dz-storefront-v2\.js\?v=/);
+  assert.doesNotMatch(routing,/\.\/css\/dz-storefront-v2\.css\?v=/);
+  assert.doesNotMatch(routing,/\.\/js\/dz-storefront-pdp-return\.js\?v=/);
   assert.match(routing,/DZ_STOREFRONT_V2_READY/);
   assert.match(routing,/suspendForProduct/);
   assert.match(routing,/resumeAfterProductReturn/);
