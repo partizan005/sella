@@ -1,0 +1,126 @@
+from pathlib import Path
+import base64
+import glob
+import hashlib
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(label, command, expect_success=True):
+    result = subprocess.run(
+        command,
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if expect_success and result.returncode != 0:
+        print(f'UI18E_FAIL::{label}::exit={result.returncode}')
+        print((result.stdout or '')[-12000:])
+        raise SystemExit(result.returncode or 1)
+    if not expect_success and result.returncode == 0:
+        print(f'UI18E_FAIL::{label}::unexpected-green')
+        print((result.stdout or '')[-12000:])
+        raise SystemExit(1)
+    print(f'UI18E_PASS::{label}::exit={result.returncode}')
+    return result
+
+
+# RED must be real before the source patch is applied.
+run(
+    'red-retirement-contract',
+    ['node', '--test', 'tests/unit/ui18e-legacy-home-retirement.test.js'],
+    expect_success=False,
+)
+print('UI18E_RED_CONFIRMED')
+
+# Apply the already-reviewed surgical patch from the Stage branch.
+run('apply-surgical-patch', [sys.executable, 'scripts/ui18e_retire_legacy_home_patch.py'])
+
+# JavaScript syntax gate.
+for rel in [
+    'webapp/js/marketplace-app.js',
+    'webapp/js/dz-home-v2.js',
+    'webapp/js/dz-stores-routing.js',
+    'webapp/js/dz-storefront-v2.js',
+    'webapp/js/dz-storefront-pdp-return.js',
+    'webapp/js/frontend-composition.js',
+]:
+    run(f'node-check:{rel}', ['node', '--check', rel])
+
+# Targeted Home / Stores / Storefront regression.
+ordered_tests = [
+    'tests/unit/ui18e-legacy-home-retirement.test.js',
+    'tests/unit/ui17-home-v2-contract.test.js',
+    'tests/unit/ui18c-stores-routing.test.js',
+]
+for rel in sorted(glob.glob(str(ROOT / 'tests/unit/ui18e*.test.js'))):
+    rel = str(Path(rel).relative_to(ROOT))
+    if rel not in ordered_tests:
+        ordered_tests.append(rel)
+for rel in ordered_tests:
+    run(f'node-test:{rel}', ['node', '--test', rel])
+
+# Existing architecture retirement gates.
+for rel in [
+    'scripts/stage17_6_frontend_composition_regression_check.py',
+    'scripts/stage17_6b_css_layer_retirement_regression_check.py',
+    'scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py',
+    'scripts/stage17_6b5_v15_buyer_detach_regression_check.py',
+    'scripts/stage17_6b6_v15_final_retirement_regression_check.py',
+]:
+    run(f'architecture:{rel}', [sys.executable, rel])
+
+# Renderable legacy Home source residue gate.
+residue = re.compile(
+    r'id=[\"\'](?:shopBanner|heroSlider|homeCategories|homePicks|allShopsBtn)[\"\']'
+    r'|dz-home-v2-shop-mode'
+    r'|function\s+renderHomePicks\s*\('
+    r'|function\s+renderShopStats\s*\('
+)
+violations = []
+for path in (ROOT / 'webapp').rglob('*'):
+    if not path.is_file():
+        continue
+    try:
+        source = path.read_text(encoding='utf-8')
+    except (UnicodeDecodeError, OSError):
+        continue
+    match = residue.search(source)
+    if match:
+        violations.append(f'{path.relative_to(ROOT)}::{match.group(0)}')
+if violations:
+    print('UI18E_FAIL::legacy-residue')
+    print('\n'.join(violations[:50]))
+    raise SystemExit(1)
+print('UI18E_PASS::legacy-residue')
+
+run('git-diff-check', ['git', 'diff', '--check'])
+
+# Emit only the eight source/test files changed by the reviewed patch.  These
+# are assembled into an unreferenced Git tree before the real Stage ref moves.
+paths = [
+    'webapp/index.html',
+    'webapp/css/dz-home-v2.css',
+    'webapp/css/nevo-native-home-search.css',
+    'webapp/js/dz-home-v2.js',
+    'webapp/js/dz-stores-routing.js',
+    'webapp/js/marketplace-app.js',
+    'tests/unit/ui17-home-v2-contract.test.js',
+    'tests/unit/ui18c-stores-routing.test.js',
+]
+chunk_size = 18000
+for rel in paths:
+    data = (ROOT / rel).read_bytes()
+    encoded = base64.b64encode(data).decode('ascii')
+    chunks = [encoded[i:i + chunk_size] for i in range(0, len(encoded), chunk_size)] or ['']
+    digest = hashlib.sha256(data).hexdigest()
+    print(f'UI18E_META::{rel}::{len(data)}::{digest}::{len(chunks)}')
+    total = len(chunks)
+    for index, chunk in enumerate(chunks, 1):
+        print(f'UI18E_BLOB::{rel}::{index:03d}/{total:03d}::{chunk}')
+
+print('UI18E_GATE_OK')

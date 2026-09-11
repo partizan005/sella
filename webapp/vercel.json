@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python3 ../scripts/ui18e_vercel_patch_gate.py",
+  "outputDirectory": "."
+}
