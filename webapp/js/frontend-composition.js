@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.26';
+    const BUILD = '17.7.27';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -32,6 +32,7 @@
     const DZ_HOME_V2_BUILD = 'UI18B.2';
     const DZ_CATALOG_HUB_V2_BUILD = 'UI18B.2';
     const DZ_STORES_INDEX_BUILD = 'UI18C.0';
+    const DZ_STOREFRONT_V2_BUILD = 'UI18E.0';
     const DZ_STORE_CONTROL_PLANE_BUILD = 'UI18C.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
@@ -401,6 +402,91 @@
         );
     }
 
+    function loadDzStorefrontV2(onReady) {
+        if (!isMarketplace) {
+            if (typeof onReady === 'function') onReady();
+            return;
+        }
+        addStyle(
+            'link[data-dz-storefront-v2]',
+            './css/dz-storefront-v2.css?v=' + encodeURIComponent(DZ_STOREFRONT_V2_BUILD),
+            'dzStorefrontV2',
+            DZ_STOREFRONT_V2_BUILD
+        );
+
+        const existingReady = window.DZ_STOREFRONT_V2_READY;
+        if (existingReady && typeof existingReady.then === 'function') {
+            existingReady.then(function () {
+                if (typeof onReady === 'function') onReady();
+            });
+            return;
+        }
+
+        let resolveReady;
+        window.DZ_STOREFRONT_V2_READY = new Promise(function (resolve) {
+            resolveReady = resolve;
+        });
+        let completed = false;
+        const finish = function (controller) {
+            if (completed) return;
+            completed = true;
+            const current = controller || window.DZ_STOREFRONT_V2_CONTROLLER || null;
+            if (current && typeof current.install === 'function') {
+                try { current.install(); } catch (_) {}
+            }
+            resolveReady(current);
+            if (typeof onReady === 'function') onReady();
+        };
+        const fail = function () {
+            finish(null);
+        };
+        const loadBridge = function () {
+            if (window.DZ_STOREFRONT_PDP_RETURN && window.DZ_STOREFRONT_V2_CONTROLLER) {
+                finish(window.DZ_STOREFRONT_V2_CONTROLLER);
+                return;
+            }
+            const existingBridge = document.querySelector('script[data-dz-storefront-pdp-return]');
+            if (!existingBridge) {
+                addScript(
+                    'script[data-dz-storefront-pdp-return]',
+                    './js/dz-storefront-pdp-return.js?v=' + encodeURIComponent(DZ_STOREFRONT_V2_BUILD),
+                    'dzStorefrontPdpReturn',
+                    DZ_STOREFRONT_V2_BUILD,
+                    {
+                        async: false,
+                        load: function () { finish(window.DZ_STOREFRONT_V2_CONTROLLER); },
+                        error: fail
+                    }
+                );
+            } else if (window.DZ_STOREFRONT_PDP_RETURN) {
+                finish(window.DZ_STOREFRONT_V2_CONTROLLER);
+            } else {
+                existingBridge.addEventListener(
+                    'load',
+                    function () { finish(window.DZ_STOREFRONT_V2_CONTROLLER); },
+                    { once: true }
+                );
+                existingBridge.addEventListener('error', fail, { once: true });
+            }
+        };
+
+        const existingRuntime = document.querySelector('script[data-dz-storefront-v2]');
+        if (!existingRuntime) {
+            addScript(
+                'script[data-dz-storefront-v2]',
+                './js/dz-storefront-v2.js?v=' + encodeURIComponent(DZ_STOREFRONT_V2_BUILD),
+                'dzStorefrontV2',
+                DZ_STOREFRONT_V2_BUILD,
+                { async: false, load: loadBridge, error: fail }
+            );
+        } else if (window.DZ_STOREFRONT_V2_CONTROLLER) {
+            loadBridge();
+        } else {
+            existingRuntime.addEventListener('load', loadBridge, { once: true });
+            existingRuntime.addEventListener('error', fail, { once: true });
+        }
+    }
+
     function loadDzStoresIndex() {
         if (!isMarketplace) return;
         addStyle(
@@ -420,6 +506,10 @@
             );
         };
 
+        const loadStorefrontThenRouting = function () {
+            loadDzStorefrontV2(loadRouting);
+        };
+
         const loadStoresRuntime = function () {
             const existing = document.querySelector('script[data-dz-stores-index]');
             if (!existing) {
@@ -428,12 +518,12 @@
                     './js/dz-stores-index.js?v=' + encodeURIComponent(DZ_STORES_INDEX_BUILD),
                     'dzStoresIndex',
                     DZ_STORES_INDEX_BUILD,
-                    { async: false, load: loadRouting }
+                    { async: false, load: loadStorefrontThenRouting }
                 );
             } else if (window.DZ_STORES_INDEX_MODEL) {
-                loadRouting();
+                loadStorefrontThenRouting();
             } else {
-                existing.addEventListener('load', loadRouting, { once: true });
+                existing.addEventListener('load', loadStorefrontThenRouting, { once: true });
             }
         };
 
