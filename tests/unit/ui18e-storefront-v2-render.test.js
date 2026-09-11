@@ -34,6 +34,7 @@ class El {
   append(...xs){ xs.forEach(x=>this.appendChild(x)); }
   replaceChildren(...xs){ this.children.forEach(x=>{x.parentNode=null}); this.children=[]; this.append(...xs); }
   insertBefore(x, before){ x.parentNode=this; const i=this.children.indexOf(before); if(i<0)this.children.push(x); else this.children.splice(i,0,x); return x; }
+  remove(){ if(!this.parentNode)return; const i=this.parentNode.children.indexOf(this); if(i>=0)this.parentNode.children.splice(i,1); this.parentNode=null; }
   setAttribute(k,v){ this.attributes[k]=String(v); if(k==='id') this.id=String(v); }
   getAttribute(k){ return this.attributes[k] ?? null; }
   addEventListener(k,fn){ this.listeners[k]=fn; }
@@ -62,6 +63,8 @@ function createRoot() {
   const nav = new El('nav'); nav.className='bottom-nav'; body.appendChild(nav);
   const document = {
     body,
+    activeElement:null,
+    documentElement:{dataset:{}},
     createElement(tag){
       const el = new El(tag);
       Object.defineProperty(el, 'id', {
@@ -91,7 +94,8 @@ function createRoot() {
     },
     isFavorite(){ return false; },
     renderLucide(){},
-    openProductDirect(){}
+    openProductDirect(){},
+    updatePage(){}
   };
 }
 function product(i, overrides={}) {
@@ -159,4 +163,99 @@ test('render distinguishes zero assortment from filtered no-results state', () =
   assert.match(text(page),/Пока нет товаров/);
   page=controller.render({shop_name:'Search'},[product(1)],{category:'all',query:'несуществующее'});
   assert.match(text(page),/Ничего не найдено/);
+});
+
+test('category, search, sort and promo controls update storefront without replacing search input', () => {
+  const root=createRoot();
+  root.DZ_PLP_FILTERS={
+    createDefaultFilters(){ return {onlyDiscount:false,inStock:false,brands:[],priceBand:''}; },
+    countActiveFilters(state){ return state.filters.onlyDiscount?1:0; },
+    applyCatalogState(items,state,category){
+      let list=items.filter(item=>item.category===category);
+      if(state.query) list=list.filter(item=>String(item.name).toLowerCase().includes(String(state.query).toLowerCase()));
+      if(state.filters&&state.filters.onlyDiscount) list=list.filter(item=>Number(item.previous_price)>Number(item.price));
+      if(state.sortBy==='price_asc') list=list.slice().sort((a,b)=>a.price-b.price);
+      if(state.sortBy==='price_desc') list=list.slice().sort((a,b)=>b.price-a.price);
+      return list;
+    },
+    getCategorySchema(category){ return {category,fields:['priceBand','onlyDiscount','inStock']}; },
+    getFacetOptions(){ return {priceBands:[],brands:[],sizes:[],colors:[],audience:[],seasons:[],fits:[],concentrations:[]}; },
+    PRICE_BANDS:[]
+  };
+  const controller=api.createController(root);
+  const products=[
+    product(1,{category:'clothes',name:'Белая рубашка',price:3000,previous_price:5000}),
+    product(2,{category:'clothes',name:'Чёрная рубашка',price:2000}),
+    product(3,{category:'shoes',name:'Белые кеды',price:4500,previous_price:6000}),
+    product(4,{category:'shoes',name:'Чёрные ботинки',price:7000})
+  ];
+  const page=controller.render({id:1,slug:'shop',shop_name:'Shop'},products,{category:'all',query:'',sortBy:'newest',filters:{}});
+  const search=findOne(page,'.dz-storefront-v2-search-input');
+  const shoes=findAll(page,'.dz-storefront-v2-category-chip').find(button=>button.dataset.category==='shoes');
+  assert.equal(typeof shoes.listeners.click,'function','category chips are interactive');
+  shoes.listeners.click({currentTarget:shoes});
+  assert.equal(controller.getState().view.category,'shoes');
+
+  assert.equal(typeof search.listeners.input,'function','shop search is interactive');
+  search.value='бел';
+  root.document.activeElement=search;
+  search.listeners.input({target:search,currentTarget:search});
+  assert.equal(controller.getState().view.query,'бел');
+  assert.strictEqual(findOne(page,'.dz-storefront-v2-search-input'),search,'typing does not replace the focused search input');
+  assert.equal(controller.getState().model.productCount,1);
+
+  const sort=findOne(page,'.dz-storefront-v2-sort');
+  assert.equal(typeof sort.listeners.click,'function','sort action opens storefront sort sheet');
+  sort.listeners.click({currentTarget:sort});
+  assert.ok(findOne(root.document.body,'.dz-storefront-v2-sheet'),'sort sheet is rendered in storefront-owned UI');
+  const priceAsc=findAll(root.document.body,'.dz-storefront-v2-sheet-option').find(button=>button.dataset.sort==='price_asc');
+  assert.ok(priceAsc);
+  priceAsc.listeners.click({currentTarget:priceAsc});
+  assert.equal(controller.getState().view.sortBy,'price_asc');
+
+  controller.setCategory('all');
+  controller.setQuery('');
+  const refreshedPromo=findOne(page,'.dz-storefront-v2-promo');
+  assert.ok(refreshedPromo);
+  assert.equal(typeof refreshedPromo.listeners.click,'function','promo is a real discount-filter action');
+  refreshedPromo.listeners.click({currentTarget:refreshedPromo});
+  assert.equal(controller.getState().view.filters.onlyDiscount,true);
+  assert.equal(controller.getActiveFilterCount(),1);
+  assert.ok(findOne(page,'.dz-storefront-v2-filter-badge'),'active filter count is visible');
+});
+
+test('filter button opens a storefront-owned filter sheet backed by PLP category authority', () => {
+  const root=createRoot();
+  root.DZ_PLP_FILTERS={
+    createDefaultFilters(){ return {priceBand:'',onlyDiscount:false,inStock:false,brands:[]}; },
+    countActiveFilters(state){ return (state.filters.priceBand?1:0)+(state.filters.onlyDiscount?1:0); },
+    applyCatalogState(items,state,category){
+      let list=items.filter(item=>item.category===category);
+      if(state.filters&&state.filters.onlyDiscount) list=list.filter(item=>Number(item.previous_price)>Number(item.price));
+      return list;
+    },
+    getCategorySchema(category){ return {category,fields:['priceBand','onlyDiscount','inStock']}; },
+    getFacetOptions(){ return {priceBands:[{value:'3000_5000',label:'3 000–5 000 ₽'}],brands:[],sizes:[],colors:[],audience:[],seasons:[],fits:[],concentrations:[]}; },
+    PRICE_BANDS:[{key:'3000_5000',label:'3 000–5 000 ₽'}]
+  };
+  const controller=api.createController(root);
+  const page=controller.render({id:1,slug:'shop',shop_name:'Shop'},[
+    product(1,{category:'clothes',price:3000,previous_price:5000}),
+    product(2,{category:'clothes',price:3500})
+  ],{category:'clothes',query:'',sortBy:'newest',filters:root.DZ_PLP_FILTERS.createDefaultFilters('clothes')});
+  const filter=findOne(page,'.dz-storefront-v2-filter');
+  assert.equal(typeof filter.listeners.click,'function');
+  filter.listeners.click({currentTarget:filter});
+  const sheet=findOne(root.document.body,'.dz-storefront-v2-sheet');
+  assert.ok(sheet);
+  assert.match(text(sheet),/Фильтры/);
+  assert.match(text(sheet),/3 000–5 000 ₽/,'filter UI consumes PLP-provided facet labels');
+  const discount=findAll(sheet,'.dz-storefront-v2-sheet-option').find(button=>button.dataset.filterKey==='onlyDiscount');
+  assert.ok(discount);
+  discount.listeners.click({currentTarget:discount});
+  const apply=findOne(sheet,'.dz-storefront-v2-sheet-apply');
+  assert.match(text(apply),/Показать 1 товар/);
+  apply.listeners.click({currentTarget:apply});
+  assert.equal(controller.getState().view.filters.onlyDiscount,true);
+  assert.equal(controller.getState().model.productCount,1);
 });
