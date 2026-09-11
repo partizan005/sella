@@ -12,7 +12,6 @@
     'use strict';
 
     const BUILD = 'UI18C.0';
-    const STOREFRONT_BUILD = 'UI18E.0';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -64,85 +63,19 @@
             return controller;
         }
 
-        function ensureStorefrontStyle() {
-            if (!rootRef.document.querySelector || !rootRef.document.head) return;
-            if (rootRef.document.querySelector('link[data-dz-storefront-v2]')) return;
-            const style = rootRef.document.createElement('link');
-            style.rel = 'stylesheet';
-            style.href = './css/dz-storefront-v2.css?v=' + encodeURIComponent(STOREFRONT_BUILD);
-            style.dataset.dzStorefrontV2 = STOREFRONT_BUILD;
-            rootRef.document.head.appendChild(style);
-        }
-
-        function loadStorefrontScript(selector, src, dataName, dataValue) {
-            return new Promise(function (resolve, reject) {
-                const existing = rootRef.document.querySelector
-                    ? rootRef.document.querySelector(selector)
-                    : null;
-                if (existing) {
-                    if (
-                        selector.indexOf('pdp-return') >= 0
-                            ? rootRef.DZ_STOREFRONT_PDP_RETURN
-                            : storefrontController()
-                    ) {
-                        resolve(existing);
-                        return;
-                    }
-                    if (typeof existing.addEventListener === 'function') {
-                        existing.addEventListener('load', function () { resolve(existing); }, { once: true });
-                        existing.addEventListener('error', function () {
-                            reject(new Error('Storefront asset failed: ' + src));
-                        }, { once: true });
-                        return;
-                    }
-                }
-                if (!rootRef.document.head) {
-                    reject(new Error('Document head unavailable for Storefront V2'));
-                    return;
-                }
-                const script = rootRef.document.createElement('script');
-                script.src = src;
-                script.async = false;
-                script.dataset[dataName] = dataValue;
-                script.addEventListener('load', function () { resolve(script); }, { once: true });
-                script.addEventListener('error', function () {
-                    reject(new Error('Storefront asset failed: ' + src));
-                }, { once: true });
-                rootRef.document.head.appendChild(script);
-            });
-        }
-
         function ensureStorefrontRuntime() {
             const existing = storefrontController();
             if (existing) return Promise.resolve(installStorefrontController(existing));
             if (state.storefrontReady) return state.storefrontReady;
-            if (rootRef.DZ_STOREFRONT_V2_READY && typeof rootRef.DZ_STOREFRONT_V2_READY.then === 'function') {
-                state.storefrontReady = Promise.resolve(rootRef.DZ_STOREFRONT_V2_READY)
-                    .then(function () {
-                        return installStorefrontController(storefrontController());
-                    });
-                return state.storefrontReady;
+            const readiness = rootRef.DZ_STOREFRONT_V2_READY;
+            if (!readiness || typeof readiness.then !== 'function') {
+                return Promise.reject(new Error('Storefront V2 readiness unavailable'));
             }
-
-            ensureStorefrontStyle();
-            state.storefrontReady = loadStorefrontScript(
-                'script[data-dz-storefront-v2]',
-                './js/dz-storefront-v2.js?v=' + encodeURIComponent(STOREFRONT_BUILD),
-                'dzStorefrontV2',
-                STOREFRONT_BUILD
-            ).then(function () {
-                return loadStorefrontScript(
-                    'script[data-dz-storefront-pdp-return]',
-                    './js/dz-storefront-pdp-return.js?v=' + encodeURIComponent(STOREFRONT_BUILD),
-                    'dzStorefrontPdpReturn',
-                    STOREFRONT_BUILD
-                );
-            }).then(function () {
-                const controller = installStorefrontController(storefrontController());
-                if (!controller) throw new Error('Storefront V2 controller unavailable after load');
-                return controller;
+            state.storefrontReady = Promise.resolve(readiness).then(function (controller) {
+                const current = installStorefrontController(controller || storefrontController());
+                if (!current) throw new Error('Storefront V2 controller unavailable after composition');
+                return current;
             });
-            rootRef.DZ_STOREFRONT_V2_READY = state.storefrontReady;
             return state.storefrontReady;
         }
 
