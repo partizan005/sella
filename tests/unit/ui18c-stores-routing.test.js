@@ -61,6 +61,23 @@ function makeRoot(){
     hide(){}
   };
   const calls = [];
+  const storefrontPage = document.register('storefrontPage', new El('section'));
+  storefrontPage.hidden = true;
+  storefrontPage.style.display = 'none';
+  document.body.appendChild(storefrontPage);
+  const storefront = {
+    install(){ calls.push(['storefront-install']); },
+    open(){
+      calls.push(['storefront-open']);
+      storefrontPage.hidden = false;
+      storefrontPage.style.display = 'block';
+    },
+    hide(){
+      calls.push(['storefront-hide']);
+      storefrontPage.hidden = true;
+      storefrontPage.style.display = 'none';
+    }
+  };
   const root = {
     document,
     _shopSlug: '',
@@ -69,9 +86,16 @@ function makeRoot(){
       {id:1, category:'clothes', seller_id:1, sellers:{id:1, slug:'alpha', shop_name:'Альфа', merchandising:{visible:true, featured:false, position:20}}},
       {id:2, category:'shoes', seller_id:2, sellers:{id:2, slug:'beta', shop_name:'Бета', merchandising:{visible:true, featured:true, position:1}}}
     ],
+    DZ_STOREFRONT_V2_CONTROLLER: storefront,
+    DZ_STOREFRONT_V2_READY: Promise.resolve(storefront),
     NEVO_TELEGRAM: { webApp: { BackButton: backButton } },
     updatePage(id){ calls.push(['page',id]); this.document.getElementById('homePage').style.display='block'; },
     openHomePage(){ calls.push(['home']); this.document.getElementById('homePage').style.display='block'; },
+    openProfile(){ calls.push(['profile']); },
+    openCatalog(){ calls.push(['catalog']); },
+    openCart(){ calls.push(['cart']); },
+    openOrders(){ calls.push(['orders']); },
+    goHome(){ calls.push(['go-home']); this.document.getElementById('homePage').style.display='block'; },
     async loadCatalog(opts){
       calls.push(['load', this._shopSlug || 'broad', Boolean(opts && opts.throwOnError)]);
       if (!this._shopSlug) this._catalog = this._catalog.map(x => ({...x}));
@@ -92,7 +116,7 @@ function makeRoot(){
       }
     }
   };
-  return {root,calls,backButton,backHandlers};
+  return {root,calls,backButton,backHandlers,storefrontPage};
 }
 
 (async () => {
@@ -159,6 +183,22 @@ function makeRoot(){
   await controller.returnFromStorefront();
   assert.equal(root.document.getElementById('homePage').style.display, 'block');
   assert.equal(root.document.getElementById('storesPage').hidden, true);
+
+  // UI18E: bottom navigation must leave shop mode completely, not merely hide
+  // the Storefront DOM while retaining a shop-scoped catalog.
+  const nav = makeRoot();
+  const navController = routing.createController(nav.root, model);
+  navController.install();
+  await navController.openStorefront({slug:'alpha'}, {origin:'home'});
+  assert.equal(nav.root._shopSlug, 'alpha');
+  assert.equal(typeof navController.exitStorefrontToNav, 'function');
+  await navController.exitStorefrontToNav('profile');
+  assert.equal(nav.root._shopSlug, '');
+  assert.equal(nav.root._currentShop, null);
+  assert.equal(nav.storefrontPage.hidden, true);
+  assert.ok(nav.calls.some(x => x[0]==='load' && x[1]==='broad' && x[2]===true));
+  assert.ok(nav.calls.some(x => x[0]==='profile'));
+  assert.equal(navController.state().storefrontOrigin, '');
 
   const deep = makeRoot();
   deep.root._shopSlug = 'deep-link-shop';
