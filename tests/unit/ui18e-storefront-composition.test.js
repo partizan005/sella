@@ -37,3 +37,13 @@ test('composition remains the only Storefront V2 asset owner', () => {
   assert.doesNotMatch(routingSource, /\.\/js\/dz-storefront-pdp-return\.js\?v=/);
   assert.match(routingSource, /DZ_STOREFRONT_V2_READY/);
 });
+
+test('asset failure never promotes a partial storefront controller to ready', () => {
+  const failStart = source.indexOf('const fail = function ()');
+  assert.notEqual(failStart, -1, 'composition defines explicit Storefront failure handling');
+  const loadBridgeStart = source.indexOf('const loadBridge = function ()', failStart);
+  assert.ok(loadBridgeStart > failStart, 'failure handler is bounded before bridge loader');
+  const failBody = source.slice(failStart, loadBridgeStart);
+  assert.match(failBody, /resolveReady\(null\)/, 'readiness resolves null on any asset failure');
+  assert.doesNotMatch(failBody, /finish\(null\)/, 'failure must not reuse a partially created global controller');
+});
