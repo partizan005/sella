@@ -14,6 +14,16 @@ function makeRoot() {
   const body = { children: [], appendChild(x){ this.children.push(x); x.parentNode=this; return x; }, insertBefore(x){ return this.appendChild(x); } };
   const nav = { parentNode: body };
   const calls = [];
+  let backHandler = null;
+  const BackButton = {
+    show(){ calls.push(['back-show']); },
+    hide(){ calls.push(['back-hide']); },
+    onClick(fn){ calls.push(['back-on']); backHandler = fn; },
+    offClick(fn){
+      calls.push(['back-off']);
+      if (!fn || backHandler === fn) backHandler = null;
+    }
+  };
   const document = {
     body,
     documentElement:{dataset:{}},
@@ -31,14 +41,23 @@ function makeRoot() {
   const root = {
     document,
     scrollY: 428,
+    Telegram:{WebApp:{BackButton}},
     updatePage(pageId){ calls.push(['page',pageId]); },
     scrollTo(arg){ calls.push(['scroll',arg]); },
     requestAnimationFrame(fn){ fn(); },
-    openProductDirect(id){ calls.push(['product',String(id)]); },
+    openProductDirect(id){
+      calls.push(['product',String(id)]);
+      // Mirrors legacy updateTelegramBackButton('productPage'): it binds the
+      // original lexical goBack after Storefront has suspended its own handler.
+      BackButton.onClick(root.__legacyGoBack);
+      BackButton.show();
+    },
     goBack(){ calls.push(['legacy-back']); },
     renderLucide(){}, safeHttpsUrl(){return '';},
-    _calls:calls
+    _calls:calls,
+    pressTelegramBack(){ if (typeof backHandler === 'function') return backHandler(); }
   };
+  root.__legacyGoBack = root.goBack;
   return root;
 }
 
@@ -46,7 +65,7 @@ const products=[
   {id:'p1',category:'clothes',name:'Рубашка',price:2000,previous_price:2500,stock:1,stock_status:'in_stock',created_at:'2026-09-10T00:00:00Z',extra_fields:{is_published:true}}
 ];
 
-test('PDP bridge captures exact storefront state and restores it without catalog reload',()=>{
+test('Telegram PDP Back restores exact storefront state without catalog reload',()=>{
   assert.ok(bridgeApi, 'PDP return bridge must exist');
   assert.equal(typeof bridgeApi.install, 'function');
   const root=makeRoot();
@@ -65,7 +84,7 @@ test('PDP bridge captures exact storefront state and restores it without catalog
   assert.deepEqual(root._calls.find(x=>x[0]==='product'),['product','p1']);
 
   root.scrollY=0;
-  root.goBack();
+  root.pressTelegramBack();
   const state=c.getState();
   assert.equal(state.view.category,'clothes');
   assert.equal(state.view.query,'руб');
