@@ -438,7 +438,10 @@
             if (typeof onReady === 'function') onReady();
         };
         const fail = function () {
-            finish(null);
+            if (completed) return;
+            completed = true;
+            resolveReady(null);
+            if (typeof onReady === 'function') onReady();
         };
         const loadBridge = function () {
             if (window.DZ_STOREFRONT_PDP_RETURN && window.DZ_STOREFRONT_V2_CONTROLLER) {
