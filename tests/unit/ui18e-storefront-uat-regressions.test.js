@@ -25,8 +25,9 @@ test('UI18E subscription is secondary and cannot steal title width', () => {
   assert.match(bridge, /placeSubscriptionUnderIdentity/);
   assert.match(bridge, /font-size:\s*13px\s*!important/);
   assert.match(bridge, /font-weight:\s*600\s*!important/);
+  assert.match(bridge, /\+ Подписаться/);
+  assert.match(bridge, /Подписаны/);
   assert.doesNotMatch(bridge, /\.dz-storefront-v2-subscribe::before/);
-  assert.doesNotMatch(bridge, /content:\s*['"]\+['"]/);
   assert.doesNotMatch(bridge, /content:\s*['"]✓['"]/);
 });
 
