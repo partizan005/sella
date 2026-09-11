@@ -100,7 +100,7 @@ test.describe('UI18E Storefront V2', () => {
   test('Stores-origin Back is atomic and never exposes Home between frames', async ({ page }) => {
     await openHome(page, 'dark');
 
-    const storesSection = page.locator('#dzHomeV2 .dz-home-store-rail').locator('..');
+    const storesSection = page.locator('#dzHomeV2 .dz-home-store-rail').locator('xpath=..');
     await storesSection.locator('.dz-home-section-more').click();
     await expect(page.locator('#storesPage')).toBeVisible();
     await expect(page.locator('#dzStoresList .dz-store-card')).toHaveCount(1);
