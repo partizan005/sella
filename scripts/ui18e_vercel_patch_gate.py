@@ -13,11 +13,11 @@ def run(label, command, expect_success=True):
     result = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if expect_success and result.returncode != 0:
         print(f'UI18E_FAIL::{label}::exit={result.returncode}')
-        print((result.stdout or '')[-16000:])
+        print((result.stdout or '')[-18000:])
         raise SystemExit(result.returncode or 1)
     if not expect_success and result.returncode == 0:
         print(f'UI18E_FAIL::{label}::unexpected-green')
-        print((result.stdout or '')[-16000:])
+        print((result.stdout or '')[-18000:])
         raise SystemExit(1)
     print(f'UI18E_PASS::{label}::exit={result.returncode}')
     return result
@@ -28,6 +28,7 @@ print('UI18E_RED_CONFIRMED')
 patch_path = ROOT / 'scripts/ui18e_retire_legacy_home_patch.py'
 patch_source = patch_path.read_text(encoding='utf-8')
 
+# 1) Generic selector suffix so light + dark Home V2 selectors both retire shop mode.
 old_selector_patch = """text = text.replace(
     'body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode)',
     'body.nevo-native-app .home-page.dz-home-v2-ready'
@@ -40,6 +41,24 @@ if patch_source.count(old_selector_patch) != 1:
     raise SystemExit('UI18E_FAIL::selector-source')
 patch_source = patch_source.replace(old_selector_patch, new_selector_patch, 1)
 
+# 2) remove_function must consume the async keyword as part of an async function.
+old_remove_function = """def remove_function(text, name):
+    start, end = function_span(text, name)
+    return text[:start] + text[end:]
+"""
+new_remove_function = """def remove_function(text, name):
+    start, end = function_span(text, name)
+    async_prefix = 'async '
+    async_start = start - len(async_prefix)
+    if async_start >= 0 and text[async_start:start] == async_prefix:
+        start = async_start
+    return text[:start] + text[end:]
+"""
+if patch_source.count(old_remove_function) != 1:
+    raise SystemExit('UI18E_FAIL::remove-function-source')
+patch_source = patch_source.replace(old_remove_function, new_remove_function, 1)
+
+# 3) Legacy catalog retry can no longer render into deleted #homePicks.
 retry_patch = """text = replace_function(text, 'renderCatalogRetry', r'''function renderCatalogRetry(error) {
     clearCatalogSkeleton();
     console.error('[marketplace] catalog unavailable after retries:', error);
@@ -53,6 +72,7 @@ if patch_source.count(strong_guard_marker) != 1:
     raise SystemExit('UI18E_FAIL::retry-marker')
 patch_source = patch_source.replace(strong_guard_marker, retry_patch + strong_guard_marker, 1)
 
+# 4) Remove the second embedded legacy shop renderer, while preserving verified data below it.
 legacy_shop_retirement = """# Remove the second embedded legacy shop banner renderer. Storefront V2 owns
 # shop presentation; verified seller/review data below remains intact.
 legacy_shop_start = '''    if (window._currentShop) {
@@ -71,7 +91,7 @@ if patch_source.count(review_marker) != 1:
     raise SystemExit('UI18E_FAIL::legacy-shop-marker')
 patch_source = patch_source.replace(review_marker, legacy_shop_retirement + review_marker, 1)
 
-# TEMP diagnostics only while the isolated gate is RED. Restored before blob emission.
+# TEMP-only richer guard; restored before final patch helper is emitted.
 guard_old = """    if retired in text:
         raise RuntimeError(f'marketplace-app still contains retired Home symbol: {retired}')"""
 guard_debug = """    if retired in text:
@@ -86,13 +106,14 @@ print('UI18E_PASS::patch-script-repairs+debug')
 
 run('apply-surgical-patch', [sys.executable, 'scripts/ui18e_retire_legacy_home_patch.py'])
 
-# Remove TEMP diagnostic enrichment from the patch helper before it is emitted.
+# Remove TEMP diagnostics from the deterministic patch helper before export.
 final_patch_source = patch_path.read_text(encoding='utf-8')
 if final_patch_source.count(guard_debug) != 1:
     raise SystemExit('UI18E_FAIL::guard-restore')
 patch_path.write_text(final_patch_source.replace(guard_debug, guard_old, 1), encoding='utf-8')
 print('UI18E_PASS::patch-script-finalized')
 
+# VERIFY: syntax gate.
 for rel in [
     'webapp/js/marketplace-app.js',
     'webapp/js/dz-home-v2.js',
@@ -103,6 +124,7 @@ for rel in [
 ]:
     run(f'node-check:{rel}', ['node', '--check', rel])
 
+# Targeted + full UI18E regression.
 ordered_tests = [
     'tests/unit/ui18e-legacy-home-retirement.test.js',
     'tests/unit/ui17-home-v2-contract.test.js',
@@ -115,6 +137,7 @@ for rel in sorted(glob.glob(str(ROOT / 'tests/unit/ui18e*.test.js'))):
 for rel in ordered_tests:
     run(f'node-test:{rel}', ['node', '--test', rel])
 
+# Existing architecture retirement regressions.
 for rel in [
     'scripts/stage17_6_frontend_composition_regression_check.py',
     'scripts/stage17_6b_css_layer_retirement_regression_check.py',
@@ -124,6 +147,7 @@ for rel in [
 ]:
     run(f'architecture:{rel}', [sys.executable, rel])
 
+# Renderable Legacy Home residue gate.
 residue = re.compile(
     r'id=[\"\'](?:shopBanner|heroSlider|homeCategories|homePicks|allShopsBtn)[\"\']'
     r'|dz-home-v2-shop-mode'
@@ -148,6 +172,7 @@ if violations:
 print('UI18E_PASS::legacy-residue')
 run('git-diff-check', ['git', 'diff', '--check'])
 
+# Export only real Stage files, never temp gate/Vercel config.
 paths = [
     'scripts/ui18e_retire_legacy_home_patch.py',
     'webapp/index.html',
