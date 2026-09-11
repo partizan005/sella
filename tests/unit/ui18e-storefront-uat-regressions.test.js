@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
 const bridge = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-storefront-pdp-return.js'), 'utf8');
+const storefront = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-storefront-v2.js'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'webapp/css/dz-storefront-v2.css'), 'utf8');
 
 test('UI18E direct product open uses the canonical PDP renderer instead of the stale legacy alias', () => {
@@ -14,31 +15,39 @@ test('UI18E direct product open uses the canonical PDP renderer instead of the s
   assert.match(bridge, /_catalog/);
 });
 
-test('UI18E replaces overflow with a direct share action', () => {
+test('UI18E keeps share direct and compact', () => {
   assert.match(bridge, /shareStoreDirect/);
-  assert.match(bridge, /data-role|dataset\.role/);
   assert.match(bridge, /share-2/);
   assert.doesNotMatch(bridge, /dzStorefrontActionsOverlay/);
 });
 
-test('UI18E localizes audience filter labels without changing canonical filter values', () => {
-  assert.match(bridge, /men:\s*'Мужчинам'/);
-  assert.match(bridge, /women:\s*'Женщинам'/);
-  assert.match(bridge, /unisex:\s*'Унисекс'/);
+test('UI18E subscription is secondary and cannot steal title width', () => {
+  assert.match(bridge, /placeSubscriptionUnderIdentity/);
+  assert.match(bridge, /font-size:\s*13px\s*!important/);
+  assert.match(bridge, /font-weight:\s*600\s*!important/);
+  assert.doesNotMatch(bridge, /\.dz-storefront-v2-subscribe::before/);
+  assert.doesNotMatch(bridge, /content:\s*['"]\+['"]/);
+  assert.doesNotMatch(bridge, /content:\s*['"]✓['"]/);
 });
 
-test('UI18E uses one canonical DZ PLP sheet for sort and filters', () => {
-  assert.match(bridge, /dz-plp-sheet-overlay/);
-  assert.match(bridge, /dz-plp-sheet-footer/);
-  assert.match(bridge, /openSortSheet:\s*openUnifiedFilterSheet/);
-  assert.match(bridge, /openFilterSheet:\s*openUnifiedFilterSheet/);
+test('UI18E reuses the real canonical PLP filter sheet instead of cloning its markup', () => {
+  assert.match(bridge, /rootRef\.openPlpFilterSheet/);
+  assert.match(bridge, /dzPlpFilterOverlay/);
+  assert.doesNotMatch(bridge, /const overlay = node\(['"]div['"], ['"]dz-plp-sheet-overlay is-open['"]\)/);
+  assert.doesNotMatch(bridge, /dzStorefrontFilterOverlay/);
+});
+
+test('UI18E keeps sorting inside the canonical filter body without a competing sheet header', () => {
+  assert.match(bridge, /injectStorefrontSortGroup/);
+  assert.match(bridge, /data-storefront-sort/);
   assert.doesNotMatch(bridge, /dzStorefrontSortOverlay/);
 });
 
-test('UI18E subscription is a lightweight Telegram-blue text action', () => {
-  assert.match(bridge, /\.dz-storefront-v2-subscribe[\s\S]*background:\s*transparent\s*!important/);
-  assert.match(bridge, /font-size:\s*16px\s*!important/);
-  assert.match(bridge, /content:\s*'\+'/);
+test('UI18E removes pickup from storefront discovery filters and keeps boolean defaults off', () => {
+  assert.match(bridge, /removePickupFacet/);
+  assert.doesNotMatch(storefront, /SHARED_FILTER_FIELDS[^\n]*pickupCity/);
+  assert.match(storefront, /onlyDiscount:\s*false/);
+  assert.match(storefront, /inStock:\s*false/);
 });
 
 test('UI18E preserves the canonical DZ buyer blue', () => {
