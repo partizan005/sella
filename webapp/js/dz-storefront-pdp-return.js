@@ -13,13 +13,15 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18E.PDP.3';
+    const BUILD = 'UI18E.PDP.4';
     const AUDIENCE_LABELS = Object.freeze({
         men: 'Мужчинам',
         women: 'Женщинам',
         unisex: 'Унисекс',
         kids: 'Детям'
     });
+    const MULTI_FILTERS = new Set(['sizes', 'colors', 'brands']);
+    const BOOLEAN_FILTERS = new Set(['halalOnly', 'onlyDiscount', 'inStock']);
 
     function install(rootRef, baseController) {
         if (!rootRef || !rootRef.document) throw new Error('Storefront PDP bridge requires document');
@@ -35,6 +37,7 @@
         let snapshot = null;
         let restoring = false;
         let productBackHandler = null;
+        let unifiedOverlay = null;
         const originalOpenProductDirect = typeof rootRef.openProductDirect === 'function'
             ? rootRef.openProductDirect
             : null;
@@ -52,6 +55,81 @@
 
         function clone(value) {
             return JSON.parse(JSON.stringify(value == null ? null : value));
+        }
+
+        function node(tag, className, text) {
+            const el = rootRef.document.createElement(tag);
+            if (className) el.className = className;
+            if (text != null) el.textContent = String(text);
+            return el;
+        }
+
+        function icon(name) {
+            const el = node('i');
+            if (el.dataset) el.dataset.lucide = name;
+            else el.setAttribute('data-lucide', name);
+            return el;
+        }
+
+        function renderIcons() {
+            try {
+                if (typeof rootRef.renderLucide === 'function') rootRef.renderLucide();
+                else if (rootRef.lucide && typeof rootRef.lucide.createIcons === 'function') {
+                    rootRef.lucide.createIcons();
+                }
+            } catch (_) {}
+        }
+
+        function ensurePolishStyles() {
+            const documentRef = rootRef.document;
+            if (!documentRef || !documentRef.head || typeof documentRef.createElement !== 'function') return;
+            if (documentRef.getElementById('dzStorefrontV2PolishStyles')) return;
+            const style = documentRef.createElement('style');
+            style.id = 'dzStorefrontV2PolishStyles';
+            style.textContent = `
+                .dz-storefront-v2-subscribe {
+                    min-height: 40px !important;
+                    padding: 0 2px !important;
+                    border-radius: 0 !important;
+                    background: transparent !important;
+                    color: var(--dz-accent, #0A84FF) !important;
+                    font-size: 16px !important;
+                    font-weight: 700 !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 5px !important;
+                }
+                .dz-storefront-v2-subscribe::before {
+                    content: '+';
+                    display: inline-block;
+                    color: var(--dz-accent, #0A84FF);
+                    font-size: 20px;
+                    line-height: 1;
+                    font-weight: 500;
+                    transform: translateY(-1px);
+                }
+                .dz-storefront-v2-subscribe[aria-pressed="true"]::before {
+                    content: '✓';
+                    font-size: 16px;
+                    font-weight: 700;
+                    transform: none;
+                }
+                .dz-storefront-v2-share {
+                    width: 40px;
+                    min-height: 40px;
+                    border: 0;
+                    border-radius: 12px;
+                    display: grid;
+                    place-items: center;
+                    background: var(--tg-theme-secondary-bg-color, #f1f3f5);
+                    color: var(--dz-accent, #0A84FF);
+                    -webkit-tap-highlight-color: transparent;
+                }
+                .dz-storefront-v2-share svg { width: 19px; height: 19px; }
+                .dz-storefront-v2-sort { display: none !important; }
+                .dz-storefront-v2-results-toolbar { margin-bottom: 4px !important; }
+            `;
+            documentRef.head.appendChild(style);
         }
 
         function captureReturnState() {
@@ -128,42 +206,308 @@
             }
         }
 
+        function replaceNode(oldNode, nextNode) {
+            if (!oldNode || !nextNode) return false;
+            if (typeof oldNode.replaceWith === 'function') {
+                oldNode.replaceWith(nextNode);
+                return true;
+            }
+            if (oldNode.parentNode && typeof oldNode.parentNode.replaceChild === 'function') {
+                oldNode.parentNode.replaceChild(nextNode, oldNode);
+                return true;
+            }
+            return false;
+        }
+
+        function shareStoreDirect() {
+            try {
+                if (typeof rootRef.shareShop === 'function') {
+                    rootRef.shareShop();
+                    return true;
+                }
+                const current = baseController.getState();
+                const slug = String(current && current.shop && current.shop.slug || '').trim();
+                if (slug && typeof rootRef.shareShopBySlug === 'function') {
+                    rootRef.shareShopBySlug(slug);
+                    return true;
+                }
+            } catch (_) {}
+            if (typeof rootRef.showToast === 'function') rootRef.showToast('Не удалось поделиться магазином');
+            return false;
+        }
+
+        function closeUnifiedSheet() {
+            if (!unifiedOverlay) return;
+            const overlay = unifiedOverlay;
+            unifiedOverlay = null;
+            if (typeof overlay.remove === 'function') overlay.remove();
+            else if (overlay.parentNode && Array.isArray(overlay.parentNode.children)) {
+                overlay.parentNode.children = overlay.parentNode.children.filter(function (item) {
+                    return item !== overlay;
+                });
+            }
+        }
+
+        function defaultFilters(category) {
+            const plp = rootRef.DZ_PLP_FILTERS || null;
+            if (plp && typeof plp.createDefaultFilters === 'function' && category !== 'all') {
+                return clone(plp.createDefaultFilters(category));
+            }
+            return {
+                audience: '',
+                brands: [],
+                priceBand: '',
+                onlyDiscount: false,
+                inStock: false,
+                pickupCity: ''
+            };
+        }
+
+        function selectedFilter(draft, key, value) {
+            if (BOOLEAN_FILTERS.has(key)) return Boolean(draft[key]);
+            if (MULTI_FILTERS.has(key)) {
+                return Array.isArray(draft[key]) && draft[key].map(String).includes(String(value));
+            }
+            return String(draft[key] || '') === String(value || '');
+        }
+
+        function toggleDraftFilter(draft, key, value) {
+            if (BOOLEAN_FILTERS.has(key)) {
+                draft[key] = !Boolean(draft[key]);
+                return;
+            }
+            if (MULTI_FILTERS.has(key)) {
+                const list = Array.isArray(draft[key]) ? draft[key].map(String) : [];
+                const wanted = String(value || '');
+                const index = list.indexOf(wanted);
+                if (index >= 0) list.splice(index, 1);
+                else list.push(wanted);
+                draft[key] = list;
+                return;
+            }
+            draft[key] = String(draft[key] || '') === String(value || '') ? '' : String(value || '');
+        }
+
+        function optionLabel(groupKey, option) {
+            const value = String(option && option.value || '').trim();
+            if (groupKey === 'audience' && AUDIENCE_LABELS[value.toLowerCase()]) {
+                return AUDIENCE_LABELS[value.toLowerCase()];
+            }
+            return String(option && option.label || value);
+        }
+
+        function draftProductCount(draftFilters, draftSort) {
+            const current = baseController.getState();
+            const api = rootRef.DZ_STOREFRONT_V2 || null;
+            if (api && typeof api.buildStorefrontModel === 'function') {
+                const view = Object.assign({}, current.view || {}, {
+                    filters: clone(draftFilters),
+                    sortBy: draftSort
+                });
+                return api.buildStorefrontModel(
+                    current.shop,
+                    current.products,
+                    view,
+                    rootRef.DZ_PLP_FILTERS || null
+                ).productCount;
+            }
+            return Number(current && current.model && current.model.productCount || 0);
+        }
+
+        function showProductsLabel(count) {
+            const plp = rootRef.DZ_PLP_FILTERS || null;
+            if (plp && typeof plp.formatShowProductsLabel === 'function') {
+                return plp.formatShowProductsLabel(count);
+            }
+            const n = Math.max(0, Number(count) || 0);
+            return 'Показать ' + n + (n === 1 ? ' товар' : ' товаров');
+        }
+
+        function openUnifiedFilterSheet() {
+            closeUnifiedSheet();
+            if (typeof baseController.closeSheet === 'function') baseController.closeSheet();
+
+            const current = baseController.getState();
+            const category = String(current && current.view && current.view.category || 'all');
+            let draftFilters = clone(current && current.view && current.view.filters || defaultFilters(category));
+            let draftSort = String(current && current.view && current.view.sortBy || 'newest');
+            const descriptor = typeof baseController.getFilterDescriptor === 'function'
+                ? baseController.getFilterDescriptor()
+                : { groups: [] };
+            const sortOptions = typeof baseController.getSortOptions === 'function'
+                ? baseController.getSortOptions()
+                : [];
+
+            const overlay = node('div', 'dz-plp-sheet-overlay is-open');
+            overlay.id = 'dzStorefrontFilterOverlay';
+            overlay.setAttribute('aria-hidden', 'false');
+            const sheet = node('section', 'dz-plp-sheet');
+            sheet.setAttribute('role', 'dialog');
+            sheet.setAttribute('aria-modal', 'true');
+            sheet.setAttribute('aria-labelledby', 'dzStorefrontFilterTitle');
+            const handle = node('span', 'dz-plp-sheet-handle');
+            handle.setAttribute('aria-hidden', 'true');
+            const header = node('header', 'dz-plp-sheet-header');
+            const title = node('h2', 'dz-plp-sheet-title', 'Фильтры');
+            title.id = 'dzStorefrontFilterTitle';
+            const close = node('button', 'dz-plp-sheet-close');
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Закрыть');
+            close.appendChild(icon('x'));
+            close.addEventListener('click', closeUnifiedSheet);
+            header.append(title, close);
+            const body = node('div', 'dz-plp-sheet-body');
+            const footer = node('footer', 'dz-plp-sheet-footer');
+            const reset = node('button', 'dz-plp-sheet-reset', 'Сбросить');
+            reset.type = 'button';
+            reset.dataset.action = 'reset-filters';
+            const apply = node('button', 'dz-plp-sheet-apply');
+            apply.type = 'button';
+            apply.dataset.action = 'apply-filters';
+            footer.append(reset, apply);
+
+            const sortButtons = [];
+            const filterButtons = [];
+            const sortGroup = node('section', 'dz-plp-sheet-group');
+            sortGroup.appendChild(node('div', 'dz-plp-sheet-group-label', 'Сортировка'));
+            const sortList = node('div', 'dz-plp-sheet-options');
+            sortOptions.forEach(function (option) {
+                const button = node('button', 'dz-plp-sheet-option');
+                button.type = 'button';
+                button.dataset.sort = String(option.value || '');
+                button.setAttribute('role', 'radio');
+                const label = node('span', '', String(option.label || ''));
+                const check = node('span', 'dz-plp-sheet-check', '✓');
+                check.setAttribute('aria-hidden', 'true');
+                button.append(label, check);
+                button.addEventListener('click', function () {
+                    draftSort = String(option.value || 'newest');
+                    syncDraft();
+                });
+                sortButtons.push(button);
+                sortList.appendChild(button);
+            });
+            sortGroup.appendChild(sortList);
+            body.appendChild(sortGroup);
+
+            (descriptor.groups || []).forEach(function (group) {
+                const key = String(group && group.key || '');
+                if (!key) return;
+                const section = node('section', 'dz-plp-sheet-group');
+                section.appendChild(node('div', 'dz-plp-sheet-group-label', String(group.label || key)));
+                if (BOOLEAN_FILTERS.has(key)) {
+                    const toggle = node('button', 'dz-plp-sheet-toggle');
+                    toggle.type = 'button';
+                    toggle.dataset.filterKey = key;
+                    toggle.dataset.filterValue = '1';
+                    toggle.appendChild(node('span', '', String(group.label || key)));
+                    const check = node('span', 'dz-plp-sheet-check', '✓');
+                    check.setAttribute('aria-hidden', 'true');
+                    toggle.appendChild(check);
+                    toggle.addEventListener('click', function () {
+                        toggleDraftFilter(draftFilters, key, '1');
+                        syncDraft();
+                    });
+                    filterButtons.push(toggle);
+                    section.appendChild(toggle);
+                    body.appendChild(section);
+                    return;
+                }
+                const options = Array.isArray(group.options) ? group.options : [];
+                if (!options.length) return;
+                const choices = node('div', 'dz-plp-facet-chip-grid');
+                options.forEach(function (option) {
+                    const button = node('button', 'dz-plp-facet-chip');
+                    button.type = 'button';
+                    button.dataset.filterKey = key;
+                    button.dataset.filterValue = String(option.value || '');
+                    button.textContent = optionLabel(key, option);
+                    button.addEventListener('click', function () {
+                        toggleDraftFilter(draftFilters, key, option.value);
+                        syncDraft();
+                    });
+                    filterButtons.push(button);
+                    choices.appendChild(button);
+                });
+                section.appendChild(choices);
+                body.appendChild(section);
+            });
+
+            function syncDraft() {
+                sortButtons.forEach(function (button) {
+                    const active = String(button.dataset.sort || '') === draftSort;
+                    button.className = 'dz-plp-sheet-option' + (active ? ' is-active' : '');
+                    button.setAttribute('aria-checked', String(active));
+                });
+                filterButtons.forEach(function (button) {
+                    const key = String(button.dataset.filterKey || '');
+                    const value = String(button.dataset.filterValue || '');
+                    const active = selectedFilter(draftFilters, key, value);
+                    const baseClass = BOOLEAN_FILTERS.has(key) ? 'dz-plp-sheet-toggle' : 'dz-plp-facet-chip';
+                    button.className = baseClass + (active ? ' is-active' : '');
+                    button.setAttribute('aria-pressed', String(active));
+                });
+                apply.textContent = showProductsLabel(draftProductCount(draftFilters, draftSort));
+            }
+
+            reset.addEventListener('click', function () {
+                draftFilters = defaultFilters(category);
+                draftSort = 'newest';
+                syncDraft();
+            });
+            apply.addEventListener('click', function () {
+                if (typeof baseController.setSort === 'function') baseController.setSort(draftSort);
+                if (typeof baseController.applyFilters === 'function') baseController.applyFilters(clone(draftFilters));
+                closeUnifiedSheet();
+                polishStorefrontChrome();
+            });
+            overlay.addEventListener('click', function (event) {
+                if (event && event.target === overlay) closeUnifiedSheet();
+            });
+            sheet.append(handle, header, body, footer);
+            overlay.appendChild(sheet);
+            if (rootRef.document.body) rootRef.document.body.appendChild(overlay);
+            unifiedOverlay = overlay;
+            syncDraft();
+            renderIcons();
+            return true;
+        }
+
         function polishStorefrontChrome() {
+            ensurePolishStyles();
             const page = rootRef.document.getElementById('storefrontPage');
             if (!page || typeof page.querySelector !== 'function') return;
+
             const more = page.querySelector('.dz-storefront-v2-more');
-            if (!more) return;
-            if (typeof more.replaceChildren === 'function') more.replaceChildren();
-            else while (more.firstChild) more.removeChild(more.firstChild);
-            more.textContent = '•••';
-            more.setAttribute('aria-label', 'Ещё действия');
-            more.setAttribute('title', 'Ещё действия');
-        }
+            if (more) {
+                const share = node('button', 'dz-storefront-v2-share');
+                share.type = 'button';
+                share.dataset.role = 'share';
+                share.setAttribute('aria-label', 'Поделиться магазином');
+                share.setAttribute('title', 'Поделиться магазином');
+                share.appendChild(icon('share-2'));
+                share.addEventListener('click', shareStoreDirect);
+                replaceNode(more, share);
+            }
 
-        function localizeAudienceOptions() {
-            const overlay = rootRef.document.getElementById('dzStorefrontFilterOverlay');
-            if (!overlay || typeof overlay.querySelectorAll !== 'function') return;
-            Array.from(overlay.querySelectorAll('[data-filter-key="audience"]') || [])
-                .forEach(function (button) {
-                    const value = String(button && button.dataset && button.dataset.filterValue || '')
-                        .trim().toLowerCase();
-                    const label = AUDIENCE_LABELS[value];
-                    if (label) button.textContent = label;
-                });
-        }
+            const filter = page.querySelector('.dz-storefront-v2-filter');
+            if (filter && String(filter.dataset && filter.dataset.unifiedFilter || '') !== 'true') {
+                const next = node('button', 'dz-storefront-v2-filter');
+                next.type = 'button';
+                next.dataset.unifiedFilter = 'true';
+                next.setAttribute('aria-label', filter.getAttribute ? (filter.getAttribute('aria-label') || 'Открыть фильтры') : 'Открыть фильтры');
+                next.appendChild(icon('sliders-horizontal'));
+                const count = typeof baseController.getActiveFilterCount === 'function'
+                    ? Number(baseController.getActiveFilterCount() || 0)
+                    : 0;
+                if (count > 0) next.appendChild(node('span', 'dz-storefront-v2-filter-badge', String(count)));
+                next.addEventListener('click', openUnifiedFilterSheet);
+                replaceNode(filter, next);
+            }
 
-        function installPresentationPolish() {
-            if (rootRef.__DZ_STOREFRONT_PRESENTATION_POLISH__) return;
-            rootRef.__DZ_STOREFRONT_PRESENTATION_POLISH__ = true;
-            const documentRef = rootRef.document;
-            if (!documentRef || typeof documentRef.addEventListener !== 'function') return;
-            documentRef.addEventListener('click', function (event) {
-                const target = event && event.target;
-                const filterButton = target && typeof target.closest === 'function'
-                    ? target.closest('.dz-storefront-v2-filter')
-                    : null;
-                if (filterButton) localizeAudienceOptions();
-            });
+            const sort = page.querySelector('.dz-storefront-v2-sort');
+            if (sort && typeof sort.remove === 'function') sort.remove();
+            renderIcons();
         }
 
         function restoreFromProduct() {
@@ -218,7 +562,13 @@
             const id = String(productId == null ? '' : productId).trim();
             if (!id) return null;
             const catalog = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
-            return catalog.find(function (product) {
+            const fromCatalog = catalog.find(function (product) {
+                return String(product && product.id) === id;
+            });
+            if (fromCatalog) return fromCatalog;
+            const current = baseController.getState();
+            const products = Array.isArray(current && current.products) ? current.products : [];
+            return products.find(function (product) {
                 return String(product && product.id) === id;
             }) || null;
         }
@@ -285,19 +635,17 @@
             return result;
         }
 
-        function openFilterSheetWithPolish() {
-            const result = baseController.openFilterSheet.apply(baseController, arguments);
-            localizeAudienceOptions();
-            return result;
-        }
-
-        installPresentationPolish();
+        ensurePolishStyles();
 
         const controller = Object.freeze(Object.assign({}, baseController, {
             BUILD_PDP_RETURN: BUILD,
             render: renderWithPolish,
             open: openWithPolish,
-            openFilterSheet: openFilterSheetWithPolish,
+            openFilterSheet: openUnifiedFilterSheet,
+            openSortSheet: openUnifiedFilterSheet,
+            openStoreActionsSheet: shareStoreDirect,
+            shareStore: shareStoreDirect,
+            closeSheet: closeUnifiedSheet,
             captureProductReturnState: captureReturnState,
             openProductFromStorefront,
             hasPendingProductReturn,
