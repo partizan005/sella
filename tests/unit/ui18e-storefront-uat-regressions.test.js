@@ -14,9 +14,11 @@ test('UI18E direct product open uses the canonical PDP renderer instead of the s
   assert.match(bridge, /_catalog/);
 });
 
-test('UI18E replaces the unsupported overflow glyph with stable Telegram-native dots', () => {
-  assert.match(bridge, /polishStorefrontChrome/);
-  assert.match(bridge, /•••/);
+test('UI18E replaces overflow with a direct share action', () => {
+  assert.match(bridge, /shareStoreDirect/);
+  assert.match(bridge, /data-role|dataset\.role/);
+  assert.match(bridge, /share-2/);
+  assert.doesNotMatch(bridge, /dzStorefrontActionsOverlay/);
 });
 
 test('UI18E localizes audience filter labels without changing canonical filter values', () => {
@@ -25,13 +27,21 @@ test('UI18E localizes audience filter labels without changing canonical filter v
   assert.match(bridge, /unisex:\s*'Унисекс'/);
 });
 
-test('UI18E share action is a compact row and never lets its SVG expand to sheet size', () => {
-  assert.match(css, /\.dz-storefront-v2-sheet-option\[data-action="share-store"\][\s\S]*display:\s*flex/);
-  assert.match(css, /\.dz-storefront-v2-sheet-option\[data-action="share-store"\]\s+svg[\s\S]*width:\s*18px[\s\S]*height:\s*18px/);
+test('UI18E uses one canonical DZ PLP sheet for sort and filters', () => {
+  assert.match(bridge, /dz-plp-sheet-overlay/);
+  assert.match(bridge, /dz-plp-sheet-footer/);
+  assert.match(bridge, /openSortSheet:\s*openUnifiedFilterSheet/);
+  assert.match(bridge, /openFilterSheet:\s*openUnifiedFilterSheet/);
+  assert.doesNotMatch(bridge, /dzStorefrontSortOverlay/);
 });
 
-test('UI18E uses the canonical DZ buyer blue rather than Telegram theme button tint', () => {
+test('UI18E subscription is a lightweight Telegram-blue text action', () => {
+  assert.match(bridge, /\.dz-storefront-v2-subscribe[\s\S]*background:\s*transparent\s*!important/);
+  assert.match(bridge, /font-size:\s*16px\s*!important/);
+  assert.match(bridge, /content:\s*'\+'/);
+});
+
+test('UI18E preserves the canonical DZ buyer blue', () => {
   assert.match(css, /--dz-storefront-accent:\s*var\(--nv-accent,\s*#1685f8\)/i);
   assert.match(css, /\.dz-storefront-v2-category-chip\.is-active\s*\{[\s\S]*background:\s*var\(--dz-storefront-accent\)/);
-  assert.match(css, /\.dz-storefront-v2-sheet-apply\s*\{[\s\S]*background:\s*var\(--dz-storefront-accent\)/);
 });
