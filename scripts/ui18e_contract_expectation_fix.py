@@ -73,5 +73,40 @@ text = replace_once(
 """
 if text.count(marker) != 1:
     raise SystemExit('UI18E contract fixer: expected test marker once')
-path.write_text(text.replace(marker, addition, 1), encoding='utf-8')
-print('UI18E_PASS::stale-ui17-contract-aligned')
+text = text.replace(marker, addition, 1)
+
+end_marker = "print('UI18E legacy Home source patch completed')"
+composition_fix = r'''# Proven baseline regression: composition ordering test must assert the callback chain,
+# not lexical order of nested function definitions.
+rel = 'tests/unit/ui18e-storefront-composition.test.js'
+text = read(rel)
+old = """test('Storefront V2 is ready before Stores routing can open a shop', () => {
+  const storefront = source.indexOf("'./js/dz-storefront-v2.js?v='");
+  const bridge = source.indexOf("'./js/dz-storefront-pdp-return.js?v='");
+  const routing = source.indexOf("'./js/dz-stores-routing.js?v='");
+  assert.ok(storefront >= 0, 'storefront runtime is composed');
+  assert.ok(bridge > storefront, 'PDP return bridge loads after storefront runtime');
+  assert.ok(routing > bridge, 'Stores routing loads only after UI18E runtime + bridge');
+});"""
+new = """test('Storefront V2 is ready before Stores routing can open a shop', () => {
+  const runtimeStart = source.indexOf("const existingRuntime = document.querySelector('script[data-dz-storefront-v2]')");
+  const bridgeStart = source.indexOf('const loadBridge = function ()');
+  const storesStart = source.indexOf('function loadDzStoresIndex()');
+  assert.ok(runtimeStart >= 0, 'storefront runtime loader is composed');
+  assert.ok(bridgeStart >= 0 && bridgeStart < runtimeStart, 'PDP bridge loader is declared for the storefront runtime callback');
+  const runtimeBody = source.slice(runtimeStart, storesStart);
+  assert.match(runtimeBody, /\.\/js\/dz-storefront-v2\.js\?v=/, 'storefront runtime asset is composed');
+  assert.match(runtimeBody, /\{ async: false, load: loadBridge, error: fail \}/, 'storefront runtime must load the PDP bridge before readiness');
+  const bridgeBody = source.slice(bridgeStart, runtimeStart);
+  assert.match(bridgeBody, /\.\/js\/dz-storefront-pdp-return\.js\?v=/, 'PDP return bridge is composed by the bridge loader');
+  assert.match(bridgeBody, /load: function \(\) \{ finish\(window\.DZ_STOREFRONT_V2_CONTROLLER\); \}/, 'bridge load completes Storefront readiness');
+  assert.match(source, /const loadStorefrontThenRouting = function \(\) \{\s*loadDzStorefrontV2\(loadRouting\);\s*\};/, 'Stores routing is passed as the Storefront readiness callback');
+});"""
+text = replace_once(text, old, new, 'Storefront composition callback-order contract')
+write(rel, text)
+
+'''
+if text.count(end_marker) != 1:
+    raise SystemExit('UI18E contract fixer: patch completion marker missing')
+path.write_text(text.replace(end_marker, composition_fix + end_marker, 1), encoding='utf-8')
+print('UI18E_PASS::stale-ui17-and-composition-contracts-aligned')
