@@ -546,6 +546,97 @@
             return trust;
         }
 
+        function defaultFiltersForCategory(category) {
+            const key = category === 'all' ? 'all' : normalizeCategory(category);
+            const plpApi = rootRef.DZ_PLP_FILTERS || null;
+            if (key !== 'all' && plpApi && typeof plpApi.createDefaultFilters === 'function') {
+                return plpApi.createDefaultFilters(key);
+            }
+            return {};
+        }
+
+        function recalculateModel() {
+            state.lastModel = buildStorefrontModel(
+                state.shop,
+                state.products,
+                state.view,
+                rootRef.DZ_PLP_FILTERS || null
+            );
+            return state.lastModel;
+        }
+
+        function genericActiveFilterCount(filters) {
+            const source = filters && typeof filters === 'object' ? filters : {};
+            let count = 0;
+            Object.keys(source).forEach(function (key) {
+                if (key === 'presetLabel') return;
+                const value = source[key];
+                if (Array.isArray(value)) {
+                    if (value.length) count += 1;
+                    return;
+                }
+                if (typeof value === 'boolean') {
+                    if (value) count += 1;
+                    return;
+                }
+                if (value != null && String(value).trim()) count += 1;
+            });
+            return count;
+        }
+
+        function getActiveFilterCount() {
+            const plpApi = rootRef.DZ_PLP_FILTERS || null;
+            if (state.view.category !== 'all' && plpApi && typeof plpApi.countActiveFilters === 'function') {
+                return plpApi.countActiveFilters({
+                    category: state.view.category,
+                    filters: state.view.filters || {}
+                });
+            }
+            return genericActiveFilterCount(state.view.filters);
+        }
+
+        function setCategory(value) {
+            const requested = String(value || '').trim().toLowerCase();
+            const category = requested === 'all' ? 'all' : normalizeCategory(requested);
+            if (!category) return getState();
+            if (state.view.category !== category) {
+                state.view.category = category;
+                state.view.filters = defaultFiltersForCategory(category);
+            }
+            recalculateModel();
+            return getState();
+        }
+
+        function setQuery(value) {
+            state.view.query = cleanText(value, 200);
+            recalculateModel();
+            return getState();
+        }
+
+        function setSort(value) {
+            const sortBy = SORT_VALUES.has(String(value || '')) ? String(value) : 'newest';
+            state.view.sortBy = sortBy;
+            recalculateModel();
+            return getState();
+        }
+
+        function applyFilters(patch) {
+            const next = patch && typeof patch === 'object' ? patch : {};
+            state.view.filters = Object.assign({}, state.view.filters || {}, next);
+            recalculateModel();
+            return getState();
+        }
+
+        function resetFilters() {
+            state.view.filters = defaultFiltersForCategory(state.view.category);
+            recalculateModel();
+            return getState();
+        }
+
+        function applyDiscountPromo() {
+            return applyFilters({ onlyDiscount: true });
+        }
+
         function render(shop, products, viewState) {
             state.shop = shop && typeof shop === 'object' ? shop : {};
             state.products = Array.isArray(products) ? products.slice() : [];
@@ -629,6 +720,13 @@
             render: render,
             open: open,
             hide: hide,
+            setCategory: setCategory,
+            setQuery: setQuery,
+            setSort: setSort,
+            applyFilters: applyFilters,
+            resetFilters: resetFilters,
+            applyDiscountPromo: applyDiscountPromo,
+            getActiveFilterCount: getActiveFilterCount,
             getState: getState
         });
     }
