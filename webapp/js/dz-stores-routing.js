@@ -27,7 +27,8 @@
             telegramBackHandler: null,
             wrappedHomePicks: false,
             originalUpdatePage: null,
-            storefrontReady: null
+            storefrontReady: null,
+            broadCatalogRestore: null
         };
 
         function node(tag, className, text) {
@@ -155,6 +156,75 @@
             bindBackButton(function () {
                 returnFromStorefront().catch(function () {});
             });
+            return true;
+        }
+
+        function isStorefrontVisible() {
+            const page = rootRef.document.getElementById('storefrontPage');
+            if (!page) return false;
+            return !page.hidden && (!page.style || page.style.display !== 'none');
+        }
+
+        function invokeBottomNavAction(navKey) {
+            const key = String(navKey || '').trim().toLowerCase();
+            const actions = {
+                home: ['goHome', 'openHomePage', 'homePage'],
+                catalog: ['openCatalog', '', 'catalogHubPage'],
+                cart: ['openCart', '', 'cartPage'],
+                orders: ['openOrders', '', 'ordersPage'],
+                profile: ['openProfile', '', 'profilePage']
+            };
+            const action = actions[key];
+            if (!action) return false;
+            if (action[0] && typeof rootRef[action[0]] === 'function') {
+                rootRef[action[0]]();
+                return true;
+            }
+            if (action[1] && typeof rootRef[action[1]] === 'function') {
+                rootRef[action[1]]();
+                return true;
+            }
+            callBaseUpdatePage(action[2]);
+            return true;
+        }
+
+        function restoreBroadCatalog() {
+            rootRef._shopSlug = '';
+            rootRef._currentShop = null;
+            if (state.broadCatalogRestore) return state.broadCatalogRestore;
+            if (typeof rootRef.loadCatalog !== 'function') return Promise.resolve(false);
+            state.broadCatalogRestore = Promise.resolve(
+                rootRef.loadCatalog({ throwOnError: true })
+            ).then(function () {
+                return true;
+            }).catch(function () {
+                return false;
+            }).finally(function () {
+                state.broadCatalogRestore = null;
+            });
+            return state.broadCatalogRestore;
+        }
+
+        async function exitStorefrontToNav(navKey) {
+            const key = String(navKey || '').trim().toLowerCase();
+            if (!['home', 'catalog', 'cart', 'orders', 'profile'].includes(key)) return false;
+            state.storefrontOrigin = '';
+            releaseBackButton();
+            const storefront = storefrontController();
+            if (storefront && typeof storefront.hide === 'function') storefront.hide();
+            hideStoresPage();
+            rootRef._shopSlug = '';
+            rootRef._currentShop = null;
+
+            const refresh = restoreBroadCatalog();
+            if (key === 'home' || key === 'catalog') {
+                await refresh;
+                invokeBottomNavAction(key);
+                return true;
+            }
+
+            invokeBottomNavAction(key);
+            await refresh;
             return true;
         }
 
@@ -504,6 +574,19 @@
 
             if (rootRef.document.addEventListener) {
                 rootRef.document.addEventListener('click', function (event) {
+                    const navTarget = event && event.target && typeof event.target.closest === 'function'
+                        ? event.target.closest('.nevo-ref-tabbar-item[data-nav]')
+                        : null;
+                    if (navTarget && isStorefrontVisible()) {
+                        const navKey = String(navTarget.dataset && navTarget.dataset.nav || '');
+                        if (['home', 'catalog', 'cart', 'orders', 'profile'].includes(navKey)) {
+                            if (typeof event.preventDefault === 'function') event.preventDefault();
+                            if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+                            exitStorefrontToNav(navKey).catch(function () {});
+                            return;
+                        }
+                    }
+
                     const target = event && event.target && typeof event.target.closest === 'function'
                         ? event.target.closest('.dz-home-section-more, .dz-home-audience-option')
                         : null;
@@ -541,6 +624,7 @@
             backToHome,
             suspendForProduct,
             resumeAfterProductReturn,
+            exitStorefrontToNav,
             ensureStorefrontRuntime,
             deriveHomeStores,
             patchHomeStores,
