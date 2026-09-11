@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18E.PDP.1';
+    const BUILD = 'UI18E.PDP.2';
 
     function install(rootRef, baseController) {
         if (!rootRef || !rootRef.document) throw new Error('Storefront PDP bridge requires document');
@@ -28,6 +28,7 @@
 
         let snapshot = null;
         let restoring = false;
+        let productBackHandler = null;
         const originalOpenProductDirect = typeof rootRef.openProductDirect === 'function'
             ? rootRef.openProductDirect
             : null;
@@ -83,9 +84,20 @@
             return app && app.BackButton ? app.BackButton : null;
         }
 
+        function releaseProductBackHandler() {
+            const button = telegramBackButton();
+            if (!button || !productBackHandler) return;
+            try {
+                if (typeof button.offClick === 'function') button.offClick(productBackHandler);
+            } catch (_) {}
+            productBackHandler = null;
+        }
+
         function cleanLegacyBackBinding() {
             const button = telegramBackButton();
-            if (!button || typeof button.offClick !== 'function') return;
+            if (!button) return;
+            releaseProductBackHandler();
+            if (typeof button.offClick !== 'function') return;
             try { if (originalGoBack) button.offClick(originalGoBack); } catch (_) {}
             try { if (rootRef.goBack) button.offClick(rootRef.goBack); } catch (_) {}
         }
@@ -123,6 +135,33 @@
             }
         }
 
+        function runProductBack(thisArg, args) {
+            if (!snapshot || restoring) {
+                return originalGoBack ? originalGoBack.apply(thisArg || rootRef, args || []) : undefined;
+            }
+            const result = originalGoBack
+                ? originalGoBack.apply(thisArg || rootRef, args || [])
+                : undefined;
+            restoreFromProduct();
+            return result;
+        }
+
+        function bindProductBack() {
+            const button = telegramBackButton();
+            if (!button || !originalGoBack) return false;
+            releaseProductBackHandler();
+            if (typeof button.offClick === 'function') {
+                try { button.offClick(originalGoBack); } catch (_) {}
+                try { if (rootRef.goBack) button.offClick(rootRef.goBack); } catch (_) {}
+            }
+            productBackHandler = function () {
+                return runProductBack(rootRef, []);
+            };
+            if (typeof button.onClick === 'function') button.onClick(productBackHandler);
+            if (typeof button.show === 'function') button.show();
+            return true;
+        }
+
         function hasPendingProductReturn() {
             return Boolean(snapshot);
         }
@@ -134,27 +173,26 @@
             captureReturnState();
             suspendRoutingBack();
             originalOpenProductDirect.call(rootRef, id);
+            bindProductBack();
             return true;
         }
 
         if (originalOpenProductDirect) {
             rootRef.openProductDirect = function (productId) {
-                if (visibleStorefront() && !restoring) {
+                const shouldCapture = visibleStorefront() && !restoring;
+                if (shouldCapture) {
                     captureReturnState();
                     suspendRoutingBack();
                 }
-                return originalOpenProductDirect.apply(this, arguments);
+                const result = originalOpenProductDirect.apply(this, arguments);
+                if (shouldCapture && snapshot) bindProductBack();
+                return result;
             };
         }
 
         if (originalGoBack) {
             rootRef.goBack = function () {
-                if (!snapshot || restoring) {
-                    return originalGoBack.apply(this, arguments);
-                }
-                const result = originalGoBack.apply(this, arguments);
-                restoreFromProduct();
-                return result;
+                return runProductBack(this, Array.from(arguments));
             };
         }
 
