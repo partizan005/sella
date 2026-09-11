@@ -36,6 +36,9 @@ if python3 scripts/ui18e_vercel_patch_gate.py; then
     git hash-object "$f"
   done
   echo 'UI18E_FINAL_HASHES_END'
+  echo 'UI18E_GITHUB_ENV_NAMES_BEGIN'
+  env | cut -d= -f1 | grep -Ei '(^|_)(GITHUB|GH)(_|$)' | sort -u || true
+  echo 'UI18E_GITHUB_ENV_NAMES_END'
   exit 0
 fi
 echo '--- UI18E PATCHED SOURCE DIAGNOSTIC 3330-3440 ---'
