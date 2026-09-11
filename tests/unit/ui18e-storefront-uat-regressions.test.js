@@ -32,7 +32,8 @@ test('UI18E subscription is secondary and cannot steal title width', () => {
 
 test('UI18E reuses the real canonical PLP filter sheet instead of cloning its markup', () => {
   assert.match(bridge, /rootRef\.openPlpFilterSheet/);
-  assert.match(bridge, /dzPlpFilterOverlay/);
+  assert.match(bridge, /dzPlpFilterBody/);
+  assert.match(bridge, /dzPlpFilterApply/);
   assert.doesNotMatch(bridge, /const overlay = node\(['"]div['"], ['"]dz-plp-sheet-overlay is-open['"]\)/);
   assert.doesNotMatch(bridge, /dzStorefrontFilterOverlay/);
 });
@@ -43,9 +44,10 @@ test('UI18E keeps sorting inside the canonical filter body without a competing s
   assert.doesNotMatch(bridge, /dzStorefrontSortOverlay/);
 });
 
-test('UI18E removes pickup from storefront discovery filters and keeps boolean defaults off', () => {
+test('UI18E removes pickup only from storefront discovery and keeps boolean defaults off', () => {
   assert.match(bridge, /removePickupFacet/);
-  assert.doesNotMatch(storefront, /SHARED_FILTER_FIELDS[^\n]*pickupCity/);
+  assert.match(bridge, /delete next\.pickupCity/);
+  assert.doesNotMatch(bridge, /dz-plp-sheet-toggle/);
   assert.match(storefront, /onlyDiscount:\s*false/);
   assert.match(storefront, /inStock:\s*false/);
 });
