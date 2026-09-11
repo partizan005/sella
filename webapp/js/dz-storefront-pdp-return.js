@@ -13,15 +13,8 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18E.PDP.4';
-    const AUDIENCE_LABELS = Object.freeze({
-        men: 'Мужчинам',
-        women: 'Женщинам',
-        unisex: 'Унисекс',
-        kids: 'Детям'
-    });
-    const MULTI_FILTERS = new Set(['sizes', 'colors', 'brands']);
-    const BOOLEAN_FILTERS = new Set(['halalOnly', 'onlyDiscount', 'inStock']);
+    const BUILD = 'UI18E.PDP.5';
+    const VALID_CATEGORIES = new Set(['clothes', 'beauty', 'shoes', 'accessories', 'perfume']);
 
     function install(rootRef, baseController) {
         if (!rootRef || !rootRef.document) throw new Error('Storefront PDP bridge requires document');
@@ -37,7 +30,9 @@
         let snapshot = null;
         let restoring = false;
         let productBackHandler = null;
-        let unifiedOverlay = null;
+        let storefrontFilterSession = null;
+        let syncingCanonicalDraft = false;
+
         const originalOpenProductDirect = typeof rootRef.openProductDirect === 'function'
             ? rootRef.openProductDirect
             : null;
@@ -46,6 +41,25 @@
             : null;
         const originalGoBack = typeof rootRef.goBack === 'function'
             ? rootRef.goBack
+            : null;
+
+        const canonicalOpenPlpFilterSheet = typeof rootRef.openPlpFilterSheet === 'function'
+            ? rootRef.openPlpFilterSheet
+            : null;
+        const canonicalClosePlpFilterSheet = typeof rootRef.closePlpFilterSheet === 'function'
+            ? rootRef.closePlpFilterSheet
+            : null;
+        const canonicalSetPlpDraftFilter = typeof rootRef.setPlpDraftFilter === 'function'
+            ? rootRef.setPlpDraftFilter
+            : null;
+        const canonicalTogglePlpDraftFilter = typeof rootRef.togglePlpDraftFilter === 'function'
+            ? rootRef.togglePlpDraftFilter
+            : null;
+        const canonicalResetPlpDraft = typeof rootRef.resetPlpDraft === 'function'
+            ? rootRef.resetPlpDraft
+            : null;
+        const canonicalSwitchPlpFilterSheetCategory = typeof rootRef.switchPlpFilterSheetCategory === 'function'
+            ? rootRef.switchPlpFilterSheetCategory
             : null;
 
         function visibleStorefront() {
@@ -83,36 +97,33 @@
         function ensurePolishStyles() {
             const documentRef = rootRef.document;
             if (!documentRef || !documentRef.head || typeof documentRef.createElement !== 'function') return;
-            if (documentRef.getElementById('dzStorefrontV2PolishStyles')) return;
+            const existingStyle = documentRef.getElementById('dzStorefrontV2PolishStyles');
+            if (existingStyle && typeof existingStyle.remove === 'function') existingStyle.remove();
             const style = documentRef.createElement('style');
             style.id = 'dzStorefrontV2PolishStyles';
             style.textContent = `
+                .dz-storefront-v2-identity {
+                    grid-template-columns: 54px minmax(0, 1fr) auto !important;
+                    align-items: start !important;
+                }
+                .dz-storefront-v2-identity-copy { min-width: 0 !important; }
                 .dz-storefront-v2-subscribe {
-                    min-height: 40px !important;
-                    padding: 0 2px !important;
+                    width: fit-content !important;
+                    min-height: 28px !important;
+                    margin: 4px 0 0 !important;
+                    padding: 0 !important;
                     border-radius: 0 !important;
                     background: transparent !important;
                     color: var(--dz-accent, #0A84FF) !important;
-                    font-size: 16px !important;
-                    font-weight: 700 !important;
+                    font-size: 13px !important;
+                    line-height: 1.2 !important;
+                    font-weight: 600 !important;
                     display: inline-flex !important;
                     align-items: center !important;
-                    gap: 5px !important;
                 }
-                .dz-storefront-v2-subscribe::before {
-                    content: '+';
-                    display: inline-block;
-                    color: var(--dz-accent, #0A84FF);
-                    font-size: 20px;
-                    line-height: 1;
-                    font-weight: 500;
-                    transform: translateY(-1px);
-                }
-                .dz-storefront-v2-subscribe[aria-pressed="true"]::before {
-                    content: '✓';
-                    font-size: 16px;
-                    font-weight: 700;
-                    transform: none;
+                .dz-storefront-v2-actions {
+                    align-self: start !important;
+                    flex: 0 0 auto !important;
                 }
                 .dz-storefront-v2-share {
                     width: 40px;
@@ -128,6 +139,9 @@
                 .dz-storefront-v2-share svg { width: 19px; height: 19px; }
                 .dz-storefront-v2-sort { display: none !important; }
                 .dz-storefront-v2-results-toolbar { margin-bottom: 4px !important; }
+                #dzPlpFilterBody > .dz-plp-sheet-group[data-storefront-sort="true"] {
+                    order: -100;
+                }
             `;
             documentRef.head.appendChild(style);
         }
@@ -152,16 +166,12 @@
 
         function suspendRoutingBack() {
             const routing = routingController();
-            if (routing && typeof routing.suspendForProduct === 'function') {
-                routing.suspendForProduct();
-            }
+            if (routing && typeof routing.suspendForProduct === 'function') routing.suspendForProduct();
         }
 
         function resumeRoutingBack() {
             const routing = routingController();
-            if (routing && typeof routing.resumeAfterProductReturn === 'function') {
-                routing.resumeAfterProductReturn();
-            }
+            if (routing && typeof routing.resumeAfterProductReturn === 'function') routing.resumeAfterProductReturn();
         }
 
         function telegramBackButton() {
@@ -174,9 +184,7 @@
         function releaseProductBackHandler() {
             const button = telegramBackButton();
             if (!button || !productBackHandler) return;
-            try {
-                if (typeof button.offClick === 'function') button.offClick(productBackHandler);
-            } catch (_) {}
+            try { if (typeof button.offClick === 'function') button.offClick(productBackHandler); } catch (_) {}
             productBackHandler = null;
         }
 
@@ -193,17 +201,11 @@
             const run = function () {
                 const page = rootRef.document.getElementById('storefrontPage');
                 if (page && saved.pageScrollTop > 0) page.scrollTop = saved.pageScrollTop;
-                if (typeof rootRef.scrollTo === 'function') {
-                    rootRef.scrollTo({ top: saved.scrollY, behavior: 'auto' });
-                }
+                if (typeof rootRef.scrollTo === 'function') rootRef.scrollTo({ top: saved.scrollY, behavior: 'auto' });
             };
-            if (typeof rootRef.requestAnimationFrame === 'function') {
-                rootRef.requestAnimationFrame(run);
-            } else if (typeof rootRef.setTimeout === 'function') {
-                rootRef.setTimeout(run, 0);
-            } else {
-                run();
-            }
+            if (typeof rootRef.requestAnimationFrame === 'function') rootRef.requestAnimationFrame(run);
+            else if (typeof rootRef.setTimeout === 'function') rootRef.setTimeout(run, 0);
+            else run();
         }
 
         function replaceNode(oldNode, nextNode) {
@@ -236,73 +238,77 @@
             return false;
         }
 
-        function closeUnifiedSheet() {
-            if (!unifiedOverlay) return;
-            const overlay = unifiedOverlay;
-            unifiedOverlay = null;
-            if (typeof overlay.remove === 'function') overlay.remove();
-            else if (overlay.parentNode && Array.isArray(overlay.parentNode.children)) {
-                overlay.parentNode.children = overlay.parentNode.children.filter(function (item) {
-                    return item !== overlay;
-                });
+        function normalizeSubscriptionText(button) {
+            if (!button) return;
+            if (String(button.getAttribute && button.getAttribute('aria-pressed') || '') === 'true') {
+                if (button.textContent !== 'Подписаны') button.textContent = 'Подписаны';
+            } else if (button.textContent !== 'Подписаться') {
+                button.textContent = 'Подписаться';
             }
+        }
+
+        function placeSubscriptionUnderIdentity() {
+            const page = rootRef.document.getElementById('storefrontPage');
+            if (!page || typeof page.querySelector !== 'function') return;
+            const subscribe = page.querySelector('.dz-storefront-v2-subscribe');
+            const copy = page.querySelector('.dz-storefront-v2-identity-copy');
+            if (!subscribe || !copy) return;
+            if (subscribe.parentNode !== copy && typeof copy.appendChild === 'function') copy.appendChild(subscribe);
+            normalizeSubscriptionText(subscribe);
+            if (!subscribe.__dzSubscriptionObserver && typeof rootRef.MutationObserver === 'function') {
+                const observer = new rootRef.MutationObserver(function () { normalizeSubscriptionText(subscribe); });
+                observer.observe(subscribe, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+                subscribe.__dzSubscriptionObserver = observer;
+            }
+        }
+
+        function stripPickupFilter(filters) {
+            const next = clone(filters || {}) || {};
+            delete next.pickupCity;
+            return next;
         }
 
         function defaultFilters(category) {
             const plp = rootRef.DZ_PLP_FILTERS || null;
+            let filters = null;
             if (plp && typeof plp.createDefaultFilters === 'function' && category !== 'all') {
-                return clone(plp.createDefaultFilters(category));
+                filters = clone(plp.createDefaultFilters(category));
             }
-            return {
-                audience: '',
-                brands: [],
-                priceBand: '',
-                onlyDiscount: false,
-                inStock: false,
-                pickupCity: ''
-            };
+            if (!filters) {
+                filters = {
+                    audience: '', brands: [], priceBand: '', onlyDiscount: false, inStock: false
+                };
+            }
+            return stripPickupFilter(filters);
         }
 
-        function selectedFilter(draft, key, value) {
-            if (BOOLEAN_FILTERS.has(key)) return Boolean(draft[key]);
-            if (MULTI_FILTERS.has(key)) {
-                return Array.isArray(draft[key]) && draft[key].map(String).includes(String(value));
-            }
-            return String(draft[key] || '') === String(value || '');
+        function storeCategories(current) {
+            const seen = new Set();
+            const list = [];
+            (Array.isArray(current && current.products) ? current.products : []).forEach(function (product) {
+                const category = String(product && product.category || '').trim();
+                if (!VALID_CATEGORIES.has(category) || seen.has(category)) return;
+                seen.add(category);
+                list.push(category);
+            });
+            return list;
         }
 
-        function toggleDraftFilter(draft, key, value) {
-            if (BOOLEAN_FILTERS.has(key)) {
-                draft[key] = !Boolean(draft[key]);
-                return;
-            }
-            if (MULTI_FILTERS.has(key)) {
-                const list = Array.isArray(draft[key]) ? draft[key].map(String) : [];
-                const wanted = String(value || '');
-                const index = list.indexOf(wanted);
-                if (index >= 0) list.splice(index, 1);
-                else list.push(wanted);
-                draft[key] = list;
-                return;
-            }
-            draft[key] = String(draft[key] || '') === String(value || '') ? '' : String(value || '');
+        function activeFilterCategory(current) {
+            const selected = String(current && current.view && current.view.category || 'all');
+            if (VALID_CATEGORIES.has(selected)) return selected;
+            return storeCategories(current)[0] || '';
         }
 
-        function optionLabel(groupKey, option) {
-            const value = String(option && option.value || '').trim();
-            if (groupKey === 'audience' && AUDIENCE_LABELS[value.toLowerCase()]) {
-                return AUDIENCE_LABELS[value.toLowerCase()];
-            }
-            return String(option && option.label || value);
-        }
-
-        function draftProductCount(draftFilters, draftSort) {
+        function draftProductCount(session) {
             const current = baseController.getState();
             const api = rootRef.DZ_STOREFRONT_V2 || null;
+            if (!session || !current) return 0;
             if (api && typeof api.buildStorefrontModel === 'function') {
                 const view = Object.assign({}, current.view || {}, {
-                    filters: clone(draftFilters),
-                    sortBy: draftSort
+                    category: session.activeCategory || current.view.category,
+                    filters: stripPickupFilter(session.filters),
+                    sortBy: session.sortBy
                 });
                 return api.buildStorefrontModel(
                     current.shop,
@@ -316,167 +322,251 @@
 
         function showProductsLabel(count) {
             const plp = rootRef.DZ_PLP_FILTERS || null;
-            if (plp && typeof plp.formatShowProductsLabel === 'function') {
-                return plp.formatShowProductsLabel(count);
-            }
+            if (plp && typeof plp.formatShowProductsLabel === 'function') return plp.formatShowProductsLabel(count);
             const n = Math.max(0, Number(count) || 0);
             return 'Показать ' + n + (n === 1 ? ' товар' : ' товаров');
         }
 
-        function openUnifiedFilterSheet() {
-            closeUnifiedSheet();
-            if (typeof baseController.closeSheet === 'function') baseController.closeSheet();
+        function removePickupFacet() {
+            const body = rootRef.document.getElementById('dzPlpFilterBody');
+            if (!body || typeof body.querySelectorAll !== 'function') return;
+            Array.from(body.querySelectorAll('.dz-plp-sheet-group') || []).forEach(function (group) {
+                const key = String(group && group.dataset && (group.dataset.dzFilterKey || group.dataset.dzFacetGroup) || '');
+                const heading = group && typeof group.querySelector === 'function' ? group.querySelector('h3') : null;
+                const title = String(heading && heading.textContent || '').trim().toLowerCase();
+                if (key === 'pickupCity' || title.includes('самовывоз')) {
+                    if (typeof group.remove === 'function') group.remove();
+                }
+            });
+        }
 
-            const current = baseController.getState();
-            const category = String(current && current.view && current.view.category || 'all');
-            let draftFilters = clone(current && current.view && current.view.filters || defaultFilters(category));
-            let draftSort = String(current && current.view && current.view.sortBy || 'newest');
-            const descriptor = typeof baseController.getFilterDescriptor === 'function'
-                ? baseController.getFilterDescriptor()
-                : { groups: [] };
-            const sortOptions = typeof baseController.getSortOptions === 'function'
+        function syncSortButtons() {
+            const body = rootRef.document.getElementById('dzPlpFilterBody');
+            if (!body || !storefrontFilterSession || typeof body.querySelectorAll !== 'function') return;
+            Array.from(body.querySelectorAll('[data-storefront-sort-option]') || []).forEach(function (button) {
+                const active = String(button.dataset && button.dataset.storefrontSortOption || '') === storefrontFilterSession.sortBy;
+                button.setAttribute('aria-checked', String(active));
+                button.setAttribute('aria-pressed', String(active));
+            });
+        }
+
+        function injectStorefrontSortGroup() {
+            const body = rootRef.document.getElementById('dzPlpFilterBody');
+            if (!body || !storefrontFilterSession || typeof body.querySelector !== 'function') return;
+            if (body.querySelector('[data-storefront-sort="true"]')) {
+                syncSortButtons();
+                return;
+            }
+            const section = node('section', 'dz-plp-sheet-group');
+            section.dataset.storefrontSort = 'true';
+            section.appendChild(node('h3', '', 'Сортировка'));
+            const optionsWrap = node('div', 'dz-plp-sheet-options');
+            const options = typeof baseController.getSortOptions === 'function'
                 ? baseController.getSortOptions()
-                : [];
-
-            const overlay = node('div', 'dz-plp-sheet-overlay is-open');
-            overlay.id = 'dzStorefrontFilterOverlay';
-            overlay.setAttribute('aria-hidden', 'false');
-            const sheet = node('section', 'dz-plp-sheet');
-            sheet.setAttribute('role', 'dialog');
-            sheet.setAttribute('aria-modal', 'true');
-            sheet.setAttribute('aria-labelledby', 'dzStorefrontFilterTitle');
-            const handle = node('span', 'dz-plp-sheet-handle');
-            handle.setAttribute('aria-hidden', 'true');
-            const header = node('header', 'dz-plp-sheet-header');
-            const title = node('h2', 'dz-plp-sheet-title', 'Фильтры');
-            title.id = 'dzStorefrontFilterTitle';
-            const close = node('button', 'dz-plp-sheet-close');
-            close.type = 'button';
-            close.setAttribute('aria-label', 'Закрыть');
-            close.appendChild(icon('x'));
-            close.addEventListener('click', closeUnifiedSheet);
-            header.append(title, close);
-            const body = node('div', 'dz-plp-sheet-body');
-            const footer = node('footer', 'dz-plp-sheet-footer');
-            const reset = node('button', 'dz-plp-sheet-reset', 'Сбросить');
-            reset.type = 'button';
-            reset.dataset.action = 'reset-filters';
-            const apply = node('button', 'dz-plp-sheet-apply');
-            apply.type = 'button';
-            apply.dataset.action = 'apply-filters';
-            footer.append(reset, apply);
-
-            const sortButtons = [];
-            const filterButtons = [];
-            const sortGroup = node('section', 'dz-plp-sheet-group');
-            sortGroup.appendChild(node('div', 'dz-plp-sheet-group-label', 'Сортировка'));
-            const sortList = node('div', 'dz-plp-sheet-options');
-            sortOptions.forEach(function (option) {
+                : [
+                    { value: 'newest', label: 'Сначала новые' },
+                    { value: 'price_asc', label: 'Сначала дешевле' },
+                    { value: 'price_desc', label: 'Сначала дороже' },
+                    { value: 'discount', label: 'По скидке' }
+                ];
+            options.forEach(function (option) {
                 const button = node('button', 'dz-plp-sheet-option');
                 button.type = 'button';
-                button.dataset.sort = String(option.value || '');
+                button.dataset.storefrontSortOption = String(option.value || 'newest');
                 button.setAttribute('role', 'radio');
                 const label = node('span', '', String(option.label || ''));
                 const check = node('span', 'dz-plp-sheet-check', '✓');
                 check.setAttribute('aria-hidden', 'true');
                 button.append(label, check);
                 button.addEventListener('click', function () {
-                    draftSort = String(option.value || 'newest');
-                    syncDraft();
+                    if (!storefrontFilterSession) return;
+                    storefrontFilterSession.sortBy = String(option.value || 'newest');
+                    syncSortButtons();
+                    updateCanonicalApplyLabel();
                 });
-                sortButtons.push(button);
-                sortList.appendChild(button);
+                optionsWrap.appendChild(button);
             });
-            sortGroup.appendChild(sortList);
-            body.appendChild(sortGroup);
+            section.appendChild(optionsWrap);
+            if (typeof body.prepend === 'function') body.prepend(section);
+            else if (body.firstChild && typeof body.insertBefore === 'function') body.insertBefore(section, body.firstChild);
+            else body.appendChild(section);
+            syncSortButtons();
+        }
 
-            (descriptor.groups || []).forEach(function (group) {
-                const key = String(group && group.key || '');
-                if (!key) return;
-                const section = node('section', 'dz-plp-sheet-group');
-                section.appendChild(node('div', 'dz-plp-sheet-group-label', String(group.label || key)));
-                if (BOOLEAN_FILTERS.has(key)) {
-                    const toggle = node('button', 'dz-plp-sheet-toggle');
-                    toggle.type = 'button';
-                    toggle.dataset.filterKey = key;
-                    toggle.dataset.filterValue = '1';
-                    toggle.appendChild(node('span', '', String(group.label || key)));
-                    const check = node('span', 'dz-plp-sheet-check', '✓');
-                    check.setAttribute('aria-hidden', 'true');
-                    toggle.appendChild(check);
-                    toggle.addEventListener('click', function () {
-                        toggleDraftFilter(draftFilters, key, '1');
-                        syncDraft();
+        function updateCanonicalApplyLabel() {
+            const apply = rootRef.document.getElementById('dzPlpFilterApply');
+            if (!apply || !storefrontFilterSession) return;
+            apply.textContent = showProductsLabel(draftProductCount(storefrontFilterSession));
+        }
+
+        function applyStorefrontFilters() {
+            const session = storefrontFilterSession;
+            if (!session) return false;
+            storefrontFilterSession = null;
+            if (canonicalClosePlpFilterSheet) {
+                try { canonicalClosePlpFilterSheet.call(rootRef); } catch (_) {}
+            }
+            const current = baseController.getState();
+            if (session.activeCategory && current && current.view && current.view.category !== session.activeCategory && typeof baseController.setCategory === 'function') {
+                baseController.setCategory(session.activeCategory);
+            }
+            if (typeof baseController.setSort === 'function') baseController.setSort(session.sortBy || 'newest');
+            if (typeof baseController.applyFilters === 'function') baseController.applyFilters(stripPickupFilter(session.filters));
+            polishStorefrontChrome();
+            return true;
+        }
+
+        function resetStorefrontFilters() {
+            if (!storefrontFilterSession) return false;
+            syncingCanonicalDraft = true;
+            try {
+                if (canonicalResetPlpDraft) canonicalResetPlpDraft.call(rootRef);
+            } finally {
+                syncingCanonicalDraft = false;
+            }
+            storefrontFilterSession.filters = defaultFilters(storefrontFilterSession.activeCategory);
+            storefrontFilterSession.sortBy = 'newest';
+            postProcessCanonicalFilterSheet();
+            return true;
+        }
+
+        function bindCanonicalFooter() {
+            const apply = rootRef.document.getElementById('dzPlpFilterApply');
+            const reset = rootRef.document.getElementById('dzPlpFilterReset');
+            if (apply && String(apply.dataset && apply.dataset.storefrontBound || '') !== 'true') {
+                if (typeof apply.removeAttribute === 'function') apply.removeAttribute('onclick');
+                try { apply.onclick = null; } catch (_) {}
+                apply.dataset.storefrontBound = 'true';
+                apply.addEventListener('click', function (event) {
+                    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+                    applyStorefrontFilters();
+                });
+            }
+            if (reset && String(reset.dataset && reset.dataset.storefrontBound || '') !== 'true') {
+                if (typeof reset.removeAttribute === 'function') reset.removeAttribute('onclick');
+                try { reset.onclick = null; } catch (_) {}
+                reset.dataset.storefrontBound = 'true';
+                reset.addEventListener('click', function (event) {
+                    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+                    resetStorefrontFilters();
+                });
+            }
+        }
+
+        function postProcessCanonicalFilterSheet() {
+            if (!storefrontFilterSession) return;
+            removePickupFacet();
+            injectStorefrontSortGroup();
+            bindCanonicalFooter();
+            updateCanonicalApplyLabel();
+            renderIcons();
+        }
+
+        function seedCanonicalDraft(session) {
+            if (!session) return;
+            syncingCanonicalDraft = true;
+            try {
+                if (canonicalResetPlpDraft) canonicalResetPlpDraft.call(rootRef);
+                if (canonicalSetPlpDraftFilter) {
+                    Object.keys(session.filters || {}).forEach(function (key) {
+                        if (key === 'pickupCity') return;
+                        const value = session.filters[key];
+                        const empty = value == null || value === '' || value === false || (Array.isArray(value) && value.length === 0);
+                        if (!empty) canonicalSetPlpDraftFilter.call(rootRef, session.activeCategory, key, clone(value));
                     });
-                    filterButtons.push(toggle);
-                    section.appendChild(toggle);
-                    body.appendChild(section);
-                    return;
                 }
-                const options = Array.isArray(group.options) ? group.options : [];
-                if (!options.length) return;
-                const choices = node('div', 'dz-plp-facet-chip-grid');
-                options.forEach(function (option) {
-                    const button = node('button', 'dz-plp-facet-chip');
-                    button.type = 'button';
-                    button.dataset.filterKey = key;
-                    button.dataset.filterValue = String(option.value || '');
-                    button.textContent = optionLabel(key, option);
-                    button.addEventListener('click', function () {
-                        toggleDraftFilter(draftFilters, key, option.value);
-                        syncDraft();
-                    });
-                    filterButtons.push(button);
-                    choices.appendChild(button);
-                });
-                section.appendChild(choices);
-                body.appendChild(section);
-            });
+            } finally {
+                syncingCanonicalDraft = false;
+            }
+            postProcessCanonicalFilterSheet();
+        }
 
-            function syncDraft() {
-                sortButtons.forEach(function (button) {
-                    const active = String(button.dataset.sort || '') === draftSort;
-                    button.className = 'dz-plp-sheet-option' + (active ? ' is-active' : '');
-                    button.setAttribute('aria-checked', String(active));
-                });
-                filterButtons.forEach(function (button) {
-                    const key = String(button.dataset.filterKey || '');
-                    const value = String(button.dataset.filterValue || '');
-                    const active = selectedFilter(draftFilters, key, value);
-                    const baseClass = BOOLEAN_FILTERS.has(key) ? 'dz-plp-sheet-toggle' : 'dz-plp-facet-chip';
-                    button.className = baseClass + (active ? ' is-active' : '');
-                    button.setAttribute('aria-pressed', String(active));
-                });
-                apply.textContent = showProductsLabel(draftProductCount(draftFilters, draftSort));
+        function openCanonicalStorefrontFilterSheet() {
+            if (!canonicalOpenPlpFilterSheet) {
+                return typeof baseController.openFilterSheet === 'function' ? baseController.openFilterSheet() : false;
+            }
+            if (typeof baseController.closeSheet === 'function') baseController.closeSheet();
+            const current = baseController.getState();
+            const category = activeFilterCategory(current);
+            if (!category) return false;
+            const categories = storeCategories(current);
+            storefrontFilterSession = {
+                activeCategory: category,
+                filters: stripPickupFilter(current && current.view && current.view.filters || defaultFilters(category)),
+                sortBy: String(current && current.view && current.view.sortBy || 'newest')
+            };
+            const options = categories.length > 1
+                ? { source: 'home', categories: categories, navigateOnApply: false }
+                : { source: 'plp', navigateOnApply: false };
+            canonicalOpenPlpFilterSheet.call(rootRef, category, options);
+            seedCanonicalDraft(storefrontFilterSession);
+            return true;
+        }
+
+        function installCanonicalFilterHooks() {
+            if (!canonicalOpenPlpFilterSheet || rootRef.__DZ_STOREFRONT_CANONICAL_FILTER_HOOKS__) return;
+            rootRef.__DZ_STOREFRONT_CANONICAL_FILTER_HOOKS__ = BUILD;
+
+            rootRef.openPlpFilterSheet = function (category, options) {
+                const result = canonicalOpenPlpFilterSheet.apply(this, arguments);
+                if (storefrontFilterSession) {
+                    const next = String(category || '');
+                    if (VALID_CATEGORIES.has(next)) storefrontFilterSession.activeCategory = next;
+                    postProcessCanonicalFilterSheet();
+                }
+                return result;
+            };
+
+            if (canonicalSetPlpDraftFilter) {
+                rootRef.setPlpDraftFilter = function (category, key, value) {
+                    const result = canonicalSetPlpDraftFilter.apply(this, arguments);
+                    if (storefrontFilterSession && !syncingCanonicalDraft && String(category) === storefrontFilterSession.activeCategory) {
+                        if (String(key) !== 'pickupCity') storefrontFilterSession.filters[String(key)] = clone(value);
+                        postProcessCanonicalFilterSheet();
+                    }
+                    return result;
+                };
             }
 
-            reset.addEventListener('click', function () {
-                draftFilters = defaultFilters(category);
-                draftSort = 'newest';
-                syncDraft();
-            });
-            apply.addEventListener('click', function () {
-                if (typeof baseController.setSort === 'function') baseController.setSort(draftSort);
-                if (typeof baseController.applyFilters === 'function') baseController.applyFilters(clone(draftFilters));
-                closeUnifiedSheet();
-                polishStorefrontChrome();
-            });
-            overlay.addEventListener('click', function (event) {
-                if (event && event.target === overlay) closeUnifiedSheet();
-            });
-            sheet.append(handle, header, body, footer);
-            overlay.appendChild(sheet);
-            if (rootRef.document.body) rootRef.document.body.appendChild(overlay);
-            unifiedOverlay = overlay;
-            syncDraft();
-            renderIcons();
-            return true;
+            if (canonicalTogglePlpDraftFilter) {
+                rootRef.togglePlpDraftFilter = function (category, key) {
+                    const result = canonicalTogglePlpDraftFilter.apply(this, arguments);
+                    if (storefrontFilterSession && !syncingCanonicalDraft && String(category) === storefrontFilterSession.activeCategory) {
+                        const name = String(key || '');
+                        if (name !== 'pickupCity') storefrontFilterSession.filters[name] = !Boolean(storefrontFilterSession.filters[name]);
+                        postProcessCanonicalFilterSheet();
+                    }
+                    return result;
+                };
+            }
+
+            if (canonicalSwitchPlpFilterSheetCategory) {
+                rootRef.switchPlpFilterSheetCategory = function (category) {
+                    if (storefrontFilterSession && VALID_CATEGORIES.has(String(category || ''))) {
+                        storefrontFilterSession.activeCategory = String(category);
+                        storefrontFilterSession.filters = defaultFilters(String(category));
+                    }
+                    const result = canonicalSwitchPlpFilterSheetCategory.apply(this, arguments);
+                    if (storefrontFilterSession) postProcessCanonicalFilterSheet();
+                    return result;
+                };
+            }
+
+            if (canonicalClosePlpFilterSheet) {
+                rootRef.closePlpFilterSheet = function () {
+                    const result = canonicalClosePlpFilterSheet.apply(this, arguments);
+                    storefrontFilterSession = null;
+                    return result;
+                };
+            }
         }
 
         function polishStorefrontChrome() {
             ensurePolishStyles();
             const page = rootRef.document.getElementById('storefrontPage');
             if (!page || typeof page.querySelector !== 'function') return;
+
+            placeSubscriptionUnderIdentity();
 
             const more = page.querySelector('.dz-storefront-v2-more');
             if (more) {
@@ -491,17 +581,17 @@
             }
 
             const filter = page.querySelector('.dz-storefront-v2-filter');
-            if (filter && String(filter.dataset && filter.dataset.unifiedFilter || '') !== 'true') {
+            if (filter && String(filter.dataset && filter.dataset.canonicalFilter || '') !== 'true') {
                 const next = node('button', 'dz-storefront-v2-filter');
                 next.type = 'button';
-                next.dataset.unifiedFilter = 'true';
+                next.dataset.canonicalFilter = 'true';
                 next.setAttribute('aria-label', filter.getAttribute ? (filter.getAttribute('aria-label') || 'Открыть фильтры') : 'Открыть фильтры');
                 next.appendChild(icon('sliders-horizontal'));
                 const count = typeof baseController.getActiveFilterCount === 'function'
                     ? Number(baseController.getActiveFilterCount() || 0)
                     : 0;
                 if (count > 0) next.appendChild(node('span', 'dz-storefront-v2-filter-badge', String(count)));
-                next.addEventListener('click', openUnifiedFilterSheet);
+                next.addEventListener('click', openCanonicalStorefrontFilterSheet);
                 replaceNode(filter, next);
             }
 
@@ -546,9 +636,7 @@
                 try { button.offClick(originalGoBack); } catch (_) {}
                 try { if (rootRef.goBack) button.offClick(rootRef.goBack); } catch (_) {}
             }
-            productBackHandler = function () {
-                return runProductBack(rootRef, []);
-            };
+            productBackHandler = function () { return runProductBack(rootRef, []); };
             if (typeof button.onClick === 'function') button.onClick(productBackHandler);
             if (typeof button.show === 'function') button.show();
             return true;
@@ -562,15 +650,11 @@
             const id = String(productId == null ? '' : productId).trim();
             if (!id) return null;
             const catalog = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
-            const fromCatalog = catalog.find(function (product) {
-                return String(product && product.id) === id;
-            });
+            const fromCatalog = catalog.find(function (product) { return String(product && product.id) === id; });
             if (fromCatalog) return fromCatalog;
             const current = baseController.getState();
             const products = Array.isArray(current && current.products) ? current.products : [];
-            return products.find(function (product) {
-                return String(product && product.id) === id;
-            }) || null;
+            return products.find(function (product) { return String(product && product.id) === id; }) || null;
         }
 
         function openCanonicalProductDirect(productId) {
@@ -579,9 +663,7 @@
                 originalOpenProductDetail.call(rootRef, product);
                 return true;
             }
-            if (originalOpenProductDirect) {
-                return originalOpenProductDirect.call(rootRef, productId);
-            }
+            if (originalOpenProductDirect) return originalOpenProductDirect.call(rootRef, productId);
             return false;
         }
 
@@ -618,9 +700,7 @@
         }
 
         if (originalGoBack) {
-            rootRef.goBack = function () {
-                return runProductBack(this, Array.from(arguments));
-            };
+            rootRef.goBack = function () { return runProductBack(this, Array.from(arguments)); };
         }
 
         function renderWithPolish() {
@@ -635,17 +715,24 @@
             return result;
         }
 
+        installCanonicalFilterHooks();
         ensurePolishStyles();
 
         const controller = Object.freeze(Object.assign({}, baseController, {
             BUILD_PDP_RETURN: BUILD,
             render: renderWithPolish,
             open: openWithPolish,
-            openFilterSheet: openUnifiedFilterSheet,
-            openSortSheet: openUnifiedFilterSheet,
+            openFilterSheet: openCanonicalStorefrontFilterSheet,
+            openSortSheet: openCanonicalStorefrontFilterSheet,
             openStoreActionsSheet: shareStoreDirect,
             shareStore: shareStoreDirect,
-            closeSheet: closeUnifiedSheet,
+            closeSheet: function () {
+                if (storefrontFilterSession && canonicalClosePlpFilterSheet) {
+                    storefrontFilterSession = null;
+                    return canonicalClosePlpFilterSheet.call(rootRef);
+                }
+                return typeof baseController.closeSheet === 'function' ? baseController.closeSheet() : undefined;
+            },
             captureProductReturnState: captureReturnState,
             openProductFromStorefront,
             hasPendingProductReturn,
