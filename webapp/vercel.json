@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "python3 ../scripts/ui18e_vercel_patch_gate.py || (echo '--- UI18E PATCHED SOURCE DIAGNOSTIC 3350-3410 ---'; nl -ba js/marketplace-app.js | sed -n '3350,3410p'; exit 1)",
+  "buildCommand": "python3 ../scripts/ui18e_function_span_fix.py && python3 ../scripts/ui18e_vercel_patch_gate.py || (echo '--- UI18E PATCHED SOURCE DIAGNOSTIC 3330-3440 ---'; nl -ba js/marketplace-app.js | sed -n '3330,3440p'; exit 1)",
   "outputDirectory": "."
 }
