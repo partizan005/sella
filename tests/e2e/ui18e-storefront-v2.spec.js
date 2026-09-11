@@ -79,10 +79,12 @@ test.describe('UI18E Storefront V2', () => {
     await search.fill('куртка');
     await expect(storefront.locator('.dz-storefront-v2-product-card')).toHaveCount(6);
 
-    await storefront.locator('.dz-storefront-v2-sort').click();
-    await expect(page.locator('#dzStorefrontSortOverlay')).toBeVisible();
-    await page.locator('#dzStorefrontSortOverlay [data-sort="price_desc"]').click();
-    await expect(storefront.locator('.dz-storefront-v2-sort-label')).toHaveText('Сначала дороже');
+    await storefront.locator('.dz-storefront-v2-filter').click();
+    const filterSheet = page.locator('#dzStorefrontFilterOverlay');
+    await expect(filterSheet).toBeVisible();
+    await expect(filterSheet).toHaveClass(/dz-plp-sheet-overlay/);
+    await filterSheet.locator('[data-sort="price_desc"]').click();
+    await filterSheet.locator('[data-action="apply-filters"]').click();
     await expect(storefront.locator('.dz-storefront-v2-product-name').first()).toHaveText('Премиум куртка');
 
     await page.evaluate(() => window.scrollTo(0, 320));
@@ -93,8 +95,16 @@ test.describe('UI18E Storefront V2', () => {
     await expect(storefront).toBeVisible();
     await expect(storefront.locator('[data-category="clothes"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(storefront.locator('.dz-storefront-v2-search-input')).toHaveValue('куртка');
-    await expect(storefront.locator('.dz-storefront-v2-sort-label')).toHaveText('Сначала дороже');
     await expect(storefront.locator('.dz-storefront-v2-product-name').first()).toHaveText('Премиум куртка');
+  });
+
+  test('store header shares directly without an intermediate action sheet', async ({ page }) => {
+    await openHome(page, 'light');
+    await openStoreFromHome(page);
+    const share = page.locator('#storefrontPage .dz-storefront-v2-share');
+    await expect(share).toBeVisible();
+    await share.click();
+    await expect(page.locator('#dzStorefrontActionsOverlay')).toHaveCount(0);
   });
 
   test('Stores-origin Back is atomic and never exposes Home between frames', async ({ page }) => {
