@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[1]
 path = ROOT / 'scripts/ui18e_retire_legacy_home_patch.py'
 text = path.read_text(encoding='utf-8')
 end_marker = "print('UI18E legacy Home source patch completed')"
-addition = r'''# UI18E updates the historical Stage 17.6B.4 architecture contract to current
+addition = r"""# UI18E updates the historical Stage 17.6B.4 architecture contract to current
 # ownership: buyer notifications live in dz-buyer-notifications.css and the
 # embedded shopBanner fallback is intentionally retired with Legacy Home.
 rel = 'scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py'
@@ -37,7 +37,7 @@ text = replace_once(
 )
 write(rel, text)
 
-'''
+"""
 if text.count(end_marker) != 1:
     raise SystemExit('UI18E architecture-contract fixer: patch completion marker missing')
 path.write_text(text.replace(end_marker, addition + end_marker, 1), encoding='utf-8')
