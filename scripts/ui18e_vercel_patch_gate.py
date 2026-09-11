@@ -37,7 +37,26 @@ run(
 )
 print('UI18E_RED_CONFIRMED')
 
-# Apply the already-reviewed surgical patch from the Stage branch.
+# The staged patch had one selector-specific bug: the light-theme prefix was
+# embedded in the replacement, so the dark-theme selector kept the retired
+# shop-mode suffix. Correct the patch itself in this isolated checkout first.
+patch_path = ROOT / 'scripts/ui18e_retire_legacy_home_patch.py'
+patch_source = patch_path.read_text(encoding='utf-8')
+old_selector_patch = """text = text.replace(
+    'body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode)',
+    'body.nevo-native-app .home-page.dz-home-v2-ready'
+)"""
+new_selector_patch = """text = text.replace(
+    '.home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode)',
+    '.home-page.dz-home-v2-ready'
+)"""
+if patch_source.count(old_selector_patch) != 1:
+    print('UI18E_FAIL::patch-script-selector-fix::unexpected-source')
+    raise SystemExit(1)
+patch_path.write_text(patch_source.replace(old_selector_patch, new_selector_patch, 1), encoding='utf-8')
+print('UI18E_PASS::patch-script-selector-fix')
+
+# Apply the reviewed surgical patch after repairing its selector authority.
 run('apply-surgical-patch', [sys.executable, 'scripts/ui18e_retire_legacy_home_patch.py'])
 
 # JavaScript syntax gate.
@@ -100,9 +119,9 @@ print('UI18E_PASS::legacy-residue')
 
 run('git-diff-check', ['git', 'diff', '--check'])
 
-# Emit only the eight source/test files changed by the reviewed patch.  These
-# are assembled into an unreferenced Git tree before the real Stage ref moves.
+# Emit only the product/test patch plus the repaired deterministic patch script.
 paths = [
+    'scripts/ui18e_retire_legacy_home_patch.py',
     'webapp/index.html',
     'webapp/css/dz-home-v2.css',
     'webapp/css/nevo-native-home-search.css',
