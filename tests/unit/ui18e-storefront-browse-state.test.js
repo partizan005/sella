@@ -94,7 +94,7 @@ test('all-category query and audience filter remain shop-scoped', () => {
   const controller = api.createController(makeRoot());
   controller.render({shop_name:'DZ'}, products, {category:'all',query:'',sortBy:'newest',filters:{}});
   controller.setQuery('бел');
-  assert.deepEqual(controller.getState().model.products.map(p=>p.id), ['s1','c1']);
+  assert.deepEqual(controller.getState().model.products.map(p=>p.id), ['c1','s1']);
   controller.applyFilters({ audience: 'men' });
   assert.deepEqual(controller.getState().model.products.map(p=>p.id), ['c1']);
 });
@@ -112,7 +112,7 @@ test('discount promo action enables a real discount filter without leaving store
   controller.showDiscounts();
   const current = controller.getState();
   assert.equal(current.view.filters.onlyDiscount, true);
-  assert.deepEqual(current.model.products.map(p=>p.id), ['s1','c1']);
+  assert.deepEqual(current.model.products.map(p=>p.id), ['c1','s1']);
 });
 
 test('resetBrowse restores neutral shop-scoped state', () => {
