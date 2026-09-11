@@ -247,7 +247,9 @@
             shop: null,
             products: [],
             view: { category: 'all', query: '', sortBy: 'newest', filters: {} },
-            lastModel: null
+            lastModel: null,
+            installed: false,
+            originalUpdatePage: null
         };
 
         function node(tag, className, text) {
@@ -589,6 +591,29 @@
             page.setAttribute('aria-hidden', 'true');
         }
 
+        function install() {
+            if (state.installed) return true;
+            if (typeof rootRef.updatePage !== 'function') return false;
+            state.originalUpdatePage = rootRef.updatePage;
+            rootRef.updatePage = function (pageId) {
+                const result = state.originalUpdatePage.apply(this, arguments);
+                if (pageId === 'storefrontPage') {
+                    const page = ensurePage();
+                    page.hidden = false;
+                    page.style.display = 'block';
+                    page.setAttribute('aria-hidden', 'false');
+                } else {
+                    hide();
+                }
+                return result;
+            };
+            state.installed = true;
+            if (rootRef.document.documentElement && rootRef.document.documentElement.dataset) {
+                rootRef.document.documentElement.dataset.dzStorefrontV2 = BUILD;
+            }
+            return true;
+        }
+
         function getState() {
             return {
                 shop: state.shop,
@@ -599,6 +624,7 @@
         }
 
         return Object.freeze({
+            install: install,
             ensurePage: ensurePage,
             render: render,
             open: open,
