@@ -1,3 +1,6 @@
 [submodule ".agents/vendor/ui-ux-pro-max"]
 	path = .agents/vendor/ui-ux-pro-max
 	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
+[submodule ".agents/vendor/ux-ui-agent-skills"]
+	path = .agents/vendor/ux-ui-agent-skills
+	url = https://github.com/plugin87/ux-ui-agent-skills.git
