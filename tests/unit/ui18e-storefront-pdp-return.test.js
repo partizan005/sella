@@ -2,7 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const api = require(path.join(__dirname, '../../webapp/js/dz-storefront-v2.js'));
+const storefrontApi = require(path.join(__dirname, '../../webapp/js/dz-storefront-v2.js'));
+
+let bridgeApi = null;
+try {
+  bridgeApi = require(path.join(__dirname, '../../webapp/js/dz-storefront-pdp-return.js'));
+} catch (_) {}
 
 function makeRoot() {
   const ids = new Map();
@@ -23,55 +28,62 @@ function makeRoot() {
     getElementById(id){return ids.get(id)||null;},
     querySelector(selector){return selector==='.bottom-nav, .buyer-bottom-nav, #bottomNav'?nav:null;}
   };
-  return {
+  const root = {
     document,
     scrollY: 428,
     updatePage(pageId){ calls.push(['page',pageId]); },
     scrollTo(arg){ calls.push(['scroll',arg]); },
     requestAnimationFrame(fn){ fn(); },
     openProductDirect(id){ calls.push(['product',String(id)]); },
+    goBack(){ calls.push(['legacy-back']); },
     renderLucide(){}, safeHttpsUrl(){return '';},
     _calls:calls
   };
+  return root;
 }
 
 const products=[
   {id:'p1',category:'clothes',name:'Рубашка',price:2000,previous_price:2500,stock:1,stock_status:'in_stock',created_at:'2026-09-10T00:00:00Z',extra_fields:{is_published:true}}
 ];
 
-test('PDP entry captures exact storefront browse state and restores it without catalog reload',()=>{
+test('PDP bridge captures exact storefront state and restores it without catalog reload',()=>{
+  assert.ok(bridgeApi, 'PDP return bridge must exist');
+  assert.equal(typeof bridgeApi.install, 'function');
   const root=makeRoot();
   let catalogReloads=0;
   root.loadCatalog=()=>{catalogReloads++;};
-  const c=api.createController(root);
+  const base=storefrontApi.createController(root);
+  const c=bridgeApi.install(root, base);
+  root.DZ_STOREFRONT_V2_CONTROLLER=c;
   c.render({id:7,slug:'shop',shop_name:'DZ'},products,{category:'clothes',query:'руб',sortBy:'price_desc',filters:{onlyDiscount:true}});
+
   assert.equal(typeof c.openProductFromStorefront,'function');
   assert.equal(typeof c.hasPendingProductReturn,'function');
   assert.equal(typeof c.restoreFromProduct,'function');
-
   assert.equal(c.openProductFromStorefront('p1'),true);
   assert.equal(c.hasPendingProductReturn(),true);
   assert.deepEqual(root._calls.find(x=>x[0]==='product'),['product','p1']);
 
   root.scrollY=0;
-  assert.equal(c.restoreFromProduct(),true);
+  root.goBack();
   const state=c.getState();
   assert.equal(state.view.category,'clothes');
   assert.equal(state.view.query,'руб');
   assert.equal(state.view.sortBy,'price_desc');
   assert.equal(state.view.filters.onlyDiscount,true);
   assert.equal(c.hasPendingProductReturn(),false);
+  assert.ok(root._calls.some(x=>x[0]==='legacy-back'),'legacy back runs first to clear PDP state');
   assert.ok(root._calls.some(x=>x[0]==='page'&&x[1]==='storefrontPage'));
   assert.ok(root._calls.some(x=>x[0]==='scroll'&&x[1]&&x[1].top===428));
   assert.equal(catalogReloads,0);
 });
 
-test('routing integration owns UI18E runtime and intercepts legacy PDP back before category fallback',()=>{
-  const source=fs.readFileSync(path.join(__dirname,'../../webapp/js/dz-stores-routing.js'),'utf8');
-  assert.match(source,/dz-storefront-v2\.js/);
-  assert.match(source,/dz-storefront-v2\.css/);
-  assert.match(source,/\.install\s*\(/);
-  assert.match(source,/hasPendingProductReturn/);
-  assert.match(source,/restoreFromProduct/);
-  assert.match(source,/originalGoBack/);
+test('Stores bootstrap and routing expose deterministic UI18E readiness',()=>{
+  const stores=fs.readFileSync(path.join(__dirname,'../../webapp/js/dz-stores-index.js'),'utf8');
+  const routing=fs.readFileSync(path.join(__dirname,'../../webapp/js/dz-stores-routing.js'),'utf8');
+  assert.match(stores,/dz-storefront-v2\.js/);
+  assert.match(stores,/dz-storefront-v2\.css/);
+  assert.match(stores,/dz-storefront-pdp-return\.js/);
+  assert.match(stores,/DZ_STOREFRONT_V2_READY/);
+  assert.match(routing,/DZ_STOREFRONT_V2_READY/);
 });
