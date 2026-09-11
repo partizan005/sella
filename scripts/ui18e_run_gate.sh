@@ -36,9 +36,22 @@ if python3 scripts/ui18e_vercel_patch_gate.py; then
     git hash-object "$f"
   done
   echo 'UI18E_FINAL_HASHES_END'
-  echo 'UI18E_GITHUB_ENV_NAMES_BEGIN'
-  env | cut -d= -f1 | grep -Ei '(^|_)(GITHUB|GH)(_|$)' | sort -u || true
-  echo 'UI18E_GITHUB_ENV_NAMES_END'
+
+  # Temp-branch transport only: publish byte-identical GREEN artifacts so the
+  # connector can import them without reconstructing large files from logs.
+  export_dir='webapp/__ui18e_export__'
+  rm -rf "$export_dir"
+  mkdir -p "$export_dir"
+  : > "$export_dir/manifest.txt"
+  i=0
+  for f in "${files[@]}"; do
+    i=$((i + 1))
+    printf -v idx '%02d' "$i"
+    out="${idx}-$(basename "$f")"
+    cp "$f" "$export_dir/$out"
+    printf '%s|%s\n' "$out" "$f" >> "$export_dir/manifest.txt"
+  done
+  echo 'UI18E_EXPORT_READY'
   exit 0
 fi
 echo '--- UI18E PATCHED SOURCE DIAGNOSTIC 3330-3440 ---'
