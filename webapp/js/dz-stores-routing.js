@@ -12,6 +12,7 @@
     'use strict';
 
     const BUILD = 'UI18C.0';
+    const STOREFRONT_BUILD = 'UI18E.0';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -26,7 +27,8 @@
             storesVisible: false,
             telegramBackHandler: null,
             wrappedHomePicks: false,
-            originalUpdatePage: null
+            originalUpdatePage: null,
+            storefrontReady: null
         };
 
         function node(tag, className, text) {
@@ -49,6 +51,99 @@
                     rootRef.lucide.createIcons();
                 }
             } catch (_) {}
+        }
+
+        function storefrontController() {
+            return rootRef.DZ_STOREFRONT_V2_CONTROLLER || null;
+        }
+
+        function installStorefrontController(controller) {
+            if (controller && typeof controller.install === 'function') {
+                try { controller.install(); } catch (_) {}
+            }
+            return controller;
+        }
+
+        function ensureStorefrontStyle() {
+            if (!rootRef.document.querySelector || !rootRef.document.head) return;
+            if (rootRef.document.querySelector('link[data-dz-storefront-v2]')) return;
+            const style = rootRef.document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = './css/dz-storefront-v2.css?v=' + encodeURIComponent(STOREFRONT_BUILD);
+            style.dataset.dzStorefrontV2 = STOREFRONT_BUILD;
+            rootRef.document.head.appendChild(style);
+        }
+
+        function loadStorefrontScript(selector, src, dataName, dataValue) {
+            return new Promise(function (resolve, reject) {
+                const existing = rootRef.document.querySelector
+                    ? rootRef.document.querySelector(selector)
+                    : null;
+                if (existing) {
+                    if (
+                        selector.indexOf('pdp-return') >= 0
+                            ? rootRef.DZ_STOREFRONT_PDP_RETURN
+                            : storefrontController()
+                    ) {
+                        resolve(existing);
+                        return;
+                    }
+                    if (typeof existing.addEventListener === 'function') {
+                        existing.addEventListener('load', function () { resolve(existing); }, { once: true });
+                        existing.addEventListener('error', function () {
+                            reject(new Error('Storefront asset failed: ' + src));
+                        }, { once: true });
+                        return;
+                    }
+                }
+                if (!rootRef.document.head) {
+                    reject(new Error('Document head unavailable for Storefront V2'));
+                    return;
+                }
+                const script = rootRef.document.createElement('script');
+                script.src = src;
+                script.async = false;
+                script.dataset[dataName] = dataValue;
+                script.addEventListener('load', function () { resolve(script); }, { once: true });
+                script.addEventListener('error', function () {
+                    reject(new Error('Storefront asset failed: ' + src));
+                }, { once: true });
+                rootRef.document.head.appendChild(script);
+            });
+        }
+
+        function ensureStorefrontRuntime() {
+            const existing = storefrontController();
+            if (existing) return Promise.resolve(installStorefrontController(existing));
+            if (state.storefrontReady) return state.storefrontReady;
+            if (rootRef.DZ_STOREFRONT_V2_READY && typeof rootRef.DZ_STOREFRONT_V2_READY.then === 'function') {
+                state.storefrontReady = Promise.resolve(rootRef.DZ_STOREFRONT_V2_READY)
+                    .then(function () {
+                        return installStorefrontController(storefrontController());
+                    });
+                return state.storefrontReady;
+            }
+
+            ensureStorefrontStyle();
+            state.storefrontReady = loadStorefrontScript(
+                'script[data-dz-storefront-v2]',
+                './js/dz-storefront-v2.js?v=' + encodeURIComponent(STOREFRONT_BUILD),
+                'dzStorefrontV2',
+                STOREFRONT_BUILD
+            ).then(function () {
+                return loadStorefrontScript(
+                    'script[data-dz-storefront-pdp-return]',
+                    './js/dz-storefront-pdp-return.js?v=' + encodeURIComponent(STOREFRONT_BUILD),
+                    'dzStorefrontPdpReturn',
+                    STOREFRONT_BUILD
+                );
+            }).then(function () {
+                const controller = installStorefrontController(storefrontController());
+                if (!controller) throw new Error('Storefront V2 controller unavailable after load');
+                return controller;
+            });
+            rootRef.DZ_STOREFRONT_V2_READY = state.storefrontReady;
+            return state.storefrontReady;
         }
 
         function registerMockId(id, element) {
@@ -116,6 +211,18 @@
             state.telegramBackHandler = handler;
             if (typeof button.onClick === 'function') button.onClick(handler);
             if (typeof button.show === 'function') button.show();
+        }
+
+        function suspendForProduct() {
+            releaseBackButton();
+            return true;
+        }
+
+        function resumeAfterProductReturn() {
+            bindBackButton(function () {
+                returnFromStorefront().catch(function () {});
+            });
+            return true;
         }
 
         function hideStoresPage() {
@@ -246,7 +353,7 @@
         function activateDeepLinkedStorefront() {
             const slug = modelApi.cleanText(rootRef._shopSlug, 120).toLowerCase();
             if (!slug || hasHigherPriorityEntry()) return false;
-            const storefront = rootRef.DZ_STOREFRONT_V2_CONTROLLER;
+            const storefront = storefrontController();
             if (!storefront || typeof storefront.open !== 'function') return false;
             const products = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
             const shop = loadedShopForSlug(slug);
@@ -259,22 +366,24 @@
                 products,
                 { category: 'all', query: '', sortBy: 'newest', filters: {} }
             );
-            bindBackButton(function () {
-                returnFromStorefront().catch(function () {});
-            });
+            resumeAfterProductReturn();
             return true;
         }
 
         function armDeepLinkActivation() {
             if (!rootRef._shopSlug || hasHigherPriorityEntry()) return;
+            const activate = function () {
+                return ensureStorefrontRuntime()
+                    .then(function () { return activateDeepLinkedStorefront(); });
+            };
             const boot = rootRef.NEVO_MARKETPLACE_BOOT;
             if (boot && typeof boot.then === 'function') {
                 Promise.resolve(boot)
-                    .then(function () { activateDeepLinkedStorefront(); })
+                    .then(activate)
                     .catch(function () {});
                 return;
             }
-            if (Array.isArray(rootRef._catalog)) activateDeepLinkedStorefront();
+            if (Array.isArray(rootRef._catalog)) activate().catch(function () {});
         }
 
         async function openStorefront(store, options) {
@@ -287,19 +396,16 @@
             rootRef._currentShop = null;
             try {
                 await Promise.resolve(rootRef.loadCatalog({ throwOnError: true }));
-                const storefront = rootRef.DZ_STOREFRONT_V2_CONTROLLER;
-                if (storefront && typeof storefront.open === 'function') {
-                    storefront.open(
-                        rootRef._currentShop || store,
-                        Array.isArray(rootRef._catalog) ? rootRef._catalog : [],
-                        { category: 'all', query: '', sortBy: 'newest', filters: {} }
-                    );
-                } else {
-                    callBaseUpdatePage('homePage');
+                const storefront = await ensureStorefrontRuntime();
+                if (!storefront || typeof storefront.open !== 'function') {
+                    throw new Error('Storefront V2 controller unavailable');
                 }
-                bindBackButton(function () {
-                    returnFromStorefront().catch(function () {});
-                });
+                storefront.open(
+                    rootRef._currentShop || store,
+                    Array.isArray(rootRef._catalog) ? rootRef._catalog : [],
+                    { category: 'all', query: '', sortBy: 'newest', filters: {} }
+                );
+                resumeAfterProductReturn();
                 return true;
             } catch (error) {
                 const origin = state.storefrontOrigin;
@@ -320,7 +426,7 @@
             const origin = state.storefrontOrigin;
             state.storefrontOrigin = '';
             releaseBackButton();
-            const storefront = rootRef.DZ_STOREFRONT_V2_CONTROLLER;
+            const storefront = storefrontController();
             if (storefront && typeof storefront.hide === 'function') storefront.hide();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
@@ -500,6 +606,9 @@
             activateDeepLinkedStorefront,
             returnFromStorefront,
             backToHome,
+            suspendForProduct,
+            resumeAfterProductReturn,
+            ensureStorefrontRuntime,
             deriveHomeStores,
             patchHomeStores,
             getStores: function () { return state.stores.slice(); },
