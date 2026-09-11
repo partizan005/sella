@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "runtime_enabled": false,
+  "vendors": {
+    "animejs": {
+      "version": "4.5.0",
+      "commit": "2c9cf8ea00329f6768c7d7902252ed977d75ce42",
+      "license": "MIT",
+      "submodule_path": "webapp/vendor/animejs",
+      "browser_bundle": "webapp/vendor/animejs/dist/bundles/anime.umd.min.js"
+    },
+    "dotlottie-web": {
+      "version": "0.80.0",
+      "commit": "bb5abcf9ac43ef32e5a69d508b5a1b3660f61d9e",
+      "license": "MIT",
+      "submodule_path": "webapp/vendor/dotlottie-web",
+      "wasm_source": "webapp/vendor/dotlottie-web/packages/web/src/core/dotlottie-player.wasm",
+      "wasm_size_bytes": 1238072,
+      "allow_runtime_cdn_fallback": false
+    }
+  }
+}

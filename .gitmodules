@@ -7,3 +7,9 @@
 [submodule ".agents/vendor/apple-design-skill"]
 	path = .agents/vendor/apple-design-skill
 	url = https://github.com/dickwu/apple-design-skill.git
+[submodule "webapp/vendor/animejs"]
+	path = webapp/vendor/animejs
+	url = https://github.com/juliangarnier/anime.git
+[submodule "webapp/vendor/dotlottie-web"]
+	path = webapp/vendor/dotlottie-web
+	url = https://github.com/LottieFiles/dotlottie-web.git
