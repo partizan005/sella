@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -u
+cd "$(dirname "$0")/.." || exit 1
+python3 scripts/ui18e_function_span_fix.py || exit 1
+python3 scripts/ui18e_contract_expectation_fix.py || exit 1
+if python3 scripts/ui18e_vercel_patch_gate.py; then
+  exit 0
+fi
+echo '--- UI18E PATCHED SOURCE DIAGNOSTIC 3330-3440 ---'
+nl -ba webapp/js/marketplace-app.js | sed -n '3330,3440p'
+exit 1
