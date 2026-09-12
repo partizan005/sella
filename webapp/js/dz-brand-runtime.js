@@ -21,6 +21,13 @@
     'https://t.me/nevo_app_bot'
   ]);
 
+  function normalizeLaunchMark() {
+    const splash = document.getElementById('nevoBootSplash');
+    if (!splash) return;
+    const mark = splash.querySelector('.nevo-splash-mark, .nevo-runtime-splash-mark');
+    if (mark) mark.textContent = 'DZ';
+  }
+
   function brandText(value) {
     let text = String(value == null ? '' : value);
     OLD_BOT_PREFIXES.forEach(prefix => {
@@ -323,6 +330,7 @@
   }
 
   function applyBrand() {
+    normalizeLaunchMark();
     patchKnownUi();
     patchTelegramMethods();
     patchNativeShare();

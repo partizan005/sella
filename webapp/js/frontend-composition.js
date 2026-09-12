@@ -10,9 +10,9 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.9';
+    const BUILD = 'DZLT.2';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
-    const DZ_BRAND_BUILD = '16.DZ.0';
+    const DZ_BRAND_BUILD = 'DZLT.2';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = '16.5.5';

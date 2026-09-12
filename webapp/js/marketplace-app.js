@@ -1501,6 +1501,10 @@ function updatePage(pageId) {
         el.setAttribute('aria-hidden', active ? 'false' : 'true');
     });
 
+    const runtime = window.NEVO_RUNTIME;
+    if (runtime && typeof runtime.syncAdaptiveTopbar === 'function')
+        runtime.syncAdaptiveTopbar();
+
     syncBottomNavState(pageId);
     updateTelegramBackButton(pageId);
     updateProductActionBar(pageId === 'productPage');
@@ -3044,6 +3048,7 @@ if (window.matchMedia) {
 }
 installCatalogHorizontalGuard();
 resetBuyerHorizontalViewport();
+applyTheme();
 updatePage('homePage');
 // Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
 (function () {
@@ -3063,49 +3068,6 @@ updatePage('homePage');
         hi = (hi + 1) % hints.length;
         input.placeholder = hints[hi];
     }, 3000);
-})();
-// Скрытие строки поиска при скролле вниз, показ при скролле вверх (как Ozon)
-(function () {
-    const bar = document.getElementById('topSearchBar');
-    if (!bar)
-        return;
-    let lastY = window.scrollY || 0;
-    let ticking = false;
-    function onScroll() {
-        const y = window.scrollY || 0;
-        if (bar.style.display === 'none') {
-            lastY = y;
-            ticking = false;
-            return;
-        }
-        // не прячем если юзер печатает / есть текст / результаты открыты
-        const input = document.getElementById('topSearchInput');
-        const box = document.getElementById('inlineSearchResults');
-        if ((input && (document.activeElement === input || input.value)) ||
-            (box && box.classList.contains('open'))) {
-            lastY = y;
-            ticking = false;
-            return;
-        }
-        const delta = y - lastY;
-        if (y < 40) {
-            bar.classList.remove('search-hidden');
-        }
-        else if (delta > 6) {
-            bar.classList.add('search-hidden');
-        }
-        else if (delta < -6) {
-            bar.classList.remove('search-hidden');
-        }
-        lastY = y;
-        ticking = false;
-    }
-    window.addEventListener('scroll', () => {
-        if (!ticking) {
-            ticking = true;
-            requestAnimationFrame(onScroll);
-        }
-    }, { passive: true });
 })();
 renderOrderHistory();
 bindSearchInput();

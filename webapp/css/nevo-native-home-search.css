@@ -42,16 +42,32 @@ body.nevo-native-app .home-page {
 /* ===== HOME APP BAR ===== */
 
 body.nevo-native-app .buyer-topbar {
-    position: relative;
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
     z-index: 24;
-    min-height: 50px;
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin: 0;
-    padding: 4px var(--nv-home-page-inline) 8px;
+    padding: 4px var(--nv-home-page-inline);
     border: 0;
-    background: transparent;
+    border-bottom: 1px solid transparent;
+    background-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background-color 160ms ease;
+}
+
+body.nevo-native-app .buyer-topbar.is-compact {
+    border-bottom-color: var(--nv-separator, var(--nv-border));
+    background-color: var(--nv-surface);
+    background-color: color-mix(in srgb, var(--nv-surface) 96%, transparent);
 }
 
 body.nevo-native-app .buyer-brand-block {
@@ -79,6 +95,14 @@ body.nevo-native-app .buyer-brand-caption {
     line-height: 1;
     letter-spacing: 0.13em;
     text-transform: uppercase;
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 150ms ease, transform 150ms ease;
+}
+
+body.nevo-native-app .buyer-topbar.is-compact .buyer-brand-caption {
+    opacity: 0;
+    transform: translateX(-4px);
 }
 
 body.nevo-native-app .buyer-top-actions {
@@ -89,8 +113,8 @@ body.nevo-native-app .buyer-top-actions {
 
 body.nevo-native-app .buyer-icon-btn {
     position: relative;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -1403,6 +1427,8 @@ body.nevo-native-app .all-category-row > svg {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    body.nevo-native-app .buyer-topbar,
+    body.nevo-native-app .buyer-brand-caption,
     body.nevo-native-app .hero-slide,
     body.nevo-native-app .hero-dot,
     body.nevo-native-app .home-category-chevron svg,

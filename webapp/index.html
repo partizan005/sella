@@ -70,18 +70,77 @@
 (function () {
     'use strict';
     var API_ORIGIN = 'https://nevo-api.twc1.net';
-    function revealApplication() {
-        var root = document.documentElement;
-        root.classList.remove('nevo-runtime-booting');
-        root.classList.add('nevo-runtime-ready');
-        var splash = document.getElementById('nevoBootSplash');
-        if (splash) {
-            splash.classList.add('nevo-splash-hide');
-            window.setTimeout(function () {
-                if (splash.parentNode)
-                    splash.parentNode.removeChild(splash);
-            }, 380);
+    var LAUNCH_SESSION_KEY = 'dz-launch-seen-v1';
+    var HARD_BOOT_LIMIT_MS = 1600;
+    var launchState = window.__DZ_LAUNCH_STATE__;
+    if (!launchState || !isFinite(Number(launchState.startedAt))) {
+        launchState = {
+            startedAt: Date.now(),
+            closing: false,
+            revealed: false,
+            hardTimer: null
+        };
+        window.__DZ_LAUNCH_STATE__ = launchState;
+    }
+    var launchStartedAt = Number(launchState.startedAt);
+    function launchPolicy() {
+        var reducedMotion = false;
+        var launchSeen = false;
+        try {
+            reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         }
+        catch (_) { }
+        try {
+            launchSeen = window.sessionStorage.getItem(LAUNCH_SESSION_KEY) === '1';
+        }
+        catch (_) { }
+        return reducedMotion || launchSeen
+            ? { minVisibleMs: 0, exitMs: 160 }
+            : { minVisibleMs: 660, exitMs: 300 };
+    }
+    function revealApplication(options) {
+        if (launchState.closing || launchState.revealed)
+            return;
+        launchState.closing = true;
+        options = options || {};
+        var policy = launchPolicy();
+        var exitMs = options.exitMs === undefined ? policy.exitMs : Number(options.exitMs);
+        var elapsedMs = Math.max(0, Date.now() - launchStartedAt);
+        var remainingMs = Math.max(0, HARD_BOOT_LIMIT_MS - elapsedMs);
+        var shortLaunch = policy.minVisibleMs === 0;
+        var maxExitMs = shortLaunch ? Math.min(remainingMs, policy.exitMs) : remainingMs;
+        exitMs = isFinite(exitMs) ? Math.max(0, Math.min(maxExitMs, exitMs)) : Math.min(maxExitMs, policy.exitMs);
+        var minVisibleMs = options.minVisibleMs === undefined ? policy.minVisibleMs : Number(options.minVisibleMs);
+        var maxMinVisibleMs = shortLaunch ? policy.minVisibleMs : HARD_BOOT_LIMIT_MS - exitMs;
+        minVisibleMs = isFinite(minVisibleMs)
+            ? Math.max(0, Math.min(maxMinVisibleMs, minVisibleMs))
+            : policy.minVisibleMs;
+        var delay = Math.max(0, minVisibleMs - elapsedMs);
+        window.setTimeout(function () {
+            var root = document.documentElement;
+            root.style.setProperty('--dz-launch-exit-ms', exitMs + 'ms');
+            root.classList.remove('nevo-runtime-booting');
+            root.classList.add('nevo-runtime-ready');
+            launchState.revealed = true;
+            if (launchState.hardTimer !== null) {
+                window.clearTimeout(launchState.hardTimer);
+                launchState.hardTimer = null;
+            }
+            try {
+                window.sessionStorage.setItem(LAUNCH_SESSION_KEY, '1');
+            }
+            catch (_) { }
+            var splash = document.getElementById('nevoBootSplash');
+            if (splash) {
+                splash.style.setProperty('--dz-launch-exit-ms', exitMs + 'ms');
+                splash.classList.add('nevo-splash-hide');
+            }
+            window.setTimeout(function () {
+                var currentSplash = document.getElementById('nevoBootSplash');
+                if (currentSplash && currentSplash.parentNode)
+                    currentSplash.parentNode.removeChild(currentSplash);
+            }, exitMs);
+        }, delay);
     }
     function webApp() {
         return window.Telegram && window.Telegram.WebApp
@@ -300,6 +359,7 @@
                 }
             },
             closeSplash: revealApplication,
+            launchPolicy: launchPolicy,
             setStatus: function (text) {
                 var status = document.getElementById('nevoBootStatus');
                 if (status && text)
@@ -308,20 +368,22 @@
             applySuperadminTheme: function () { }
         });
     }
-    window.setTimeout(function () {
-        if (document.documentElement.classList.contains('nevo-runtime-booting')) {
+    revealApplication();
+    launchState.hardTimer = window.setTimeout(function () {
+        if (!launchState.revealed && !document.documentElement.classList.contains('nevo-runtime-ready')) {
             console.error('[runtime-fallback] forced application reveal');
-            revealApplication();
+            launchState.closing = false;
+            revealApplication({ minVisibleMs: 0, exitMs: 0 });
         }
-    }, 13000);
+    }, Math.max(0, HARD_BOOT_LIMIT_MS - (Date.now() - launchStartedAt)));
 })();
 </script>
     <link rel="stylesheet" href="./css/tokens.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/marketplace.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/navigation-refinement.css?v=3C.34.0">
-    <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.34.0">
+    <link rel="stylesheet" href="./css/runtime-stability.css?v=DZLT.2">
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.34.0">
-    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.34.0">
+    <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=DZLT.2">
     <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=15.9E4">
     <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/theme-appearance.css?v=17.6B.1">
@@ -369,31 +431,21 @@
 </script>
 
     <style id="nevo-local-splash-style">
-        #nevoBootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8f9ff 0%,#eef0fb 52%,#f8f7ff 100%);transition:opacity .3s ease,visibility .3s ease;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif}
+        #nevoBootSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#2AABEE;transition:opacity var(--dz-launch-exit-ms,300ms) ease,visibility var(--dz-launch-exit-ms,300ms) ease;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Arial,sans-serif}
+        html[data-nevo-theme="dark"] #nevoBootSplash{background:#2AABEE}
         #nevoBootSplash.nevo-splash-hide{opacity:0;visibility:hidden;pointer-events:none}
-        .nevo-splash-card{display:flex;flex-direction:column;align-items:center;gap:13px;transform:translateY(-4vh)}
-        .nevo-splash-mark{width:82px;height:82px;border-radius:28px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#696be8,#4f50ce);box-shadow:0 22px 50px rgba(79,80,206,.25),inset 0 1px 0 rgba(255,255,255,.4)}
-        .nevo-splash-mark svg{width:44px;height:44px}
-        .nevo-splash-name{font-weight:900;font-size:28px;line-height:1;letter-spacing:.12em;color:#17192a;margin-left:.12em}
-        .nevo-splash-sub{font-weight:700;font-size:10px;letter-spacing:.28em;color:#8b8fa4;margin-left:.28em}
-        .nevo-splash-loader{width:78px;height:4px;border-radius:999px;overflow:hidden;background:rgba(91,92,226,.12);margin-top:8px}
-        .nevo-splash-loader::after{content:"";display:block;width:38%;height:100%;border-radius:inherit;background:#5b5ce2;animation:nevoSplashMove 1s ease-in-out infinite}
-        @keyframes nevoSplashMove{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
-        html[data-nevo-theme="dark"] #nevoBootSplash{background:linear-gradient(145deg,#151727,#111321)}html[data-nevo-theme="dark"] .nevo-splash-name{color:#fff}html[data-nevo-theme="dark"] .nevo-splash-sub{color:#858aa4}
+        html.nevo-runtime-ready #nevoBootSplash{opacity:0;visibility:hidden;pointer-events:none}
+        #nevoBootSplash .nevo-splash-card{display:grid;place-items:center;gap:0;transform:none}
+        #nevoBootSplash .nevo-splash-mark{width:auto;height:auto;display:block;border-radius:0;color:#fff;background:transparent;box-shadow:none;font-size:46px;font-weight:800;line-height:1;letter-spacing:-.06em;opacity:0;transform:scale(.96);animation:dzLaunchMarkResolve 320ms ease-out forwards}
+        @keyframes dzLaunchMarkResolve{to{opacity:1;transform:scale(1)}}
+        @media(prefers-reduced-motion:reduce){#nevoBootSplash .nevo-splash-mark{opacity:1;transform:none;animation:none}#nevoBootSplash{transition-property:opacity,visibility}}
     </style>
     <link rel="stylesheet" href="./css/nevo-reference-final.css?v=15.9G2">
 </head>
 <body class="theme-neutral nevo-native-app" data-ui-freeze="3B.4B.16" data-build="3C.34.0-release-security-gate" data-ui-build="15.9G2-startup-reference-polish">
     <div id="nevoBootSplash" role="status" aria-label="DZ загружается">
         <div class="nevo-splash-card">
-            <div class="nevo-splash-mark">
-                <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                    <path d="M17 47V17l30 30V17" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <div class="nevo-splash-name">DZ</div>
-            <div class="nevo-splash-sub" id="nevoBootStatus">MARKETPLACE</div>
-            <div class="nevo-splash-loader"></div>
+            <div class="nevo-splash-mark" aria-hidden="true">DZ</div>
         </div>
     </div>
 
@@ -1587,12 +1639,12 @@
 <script src="./js/security.js?v=3C.34.0"></script>
 <script src="./js/api-client.js?v=16.2I.1"></script>
 <script src="./js/telegram-auth.js?v=3C.34.0"></script>
-<script src="./js/runtime-stability.js?v=3C.34.0"></script>
+<script src="./js/runtime-stability.js?v=DZLT.2"></script>
 <script src="./js/dz-seller-identity.js?v=UI11.0"></script>
-<script src="./js/frontend-composition.js?v=17.7.8"></script>
+<script src="./js/frontend-composition.js?v=DZLT.2"></script>
 <script src="./js/nevo-icons.js?v=3C.34.0"></script>
 <script src="./js/storage-migrations.js?v=3C.34.1-orders"></script>
-<script src="./js/marketplace-app.js?v=3C.34.1-orders-pdp-owner-1.2.0"></script>
+<script src="./js/marketplace-app.js?v=DZLT.2"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
@@ -1605,8 +1657,7 @@
         hideBackButton: true,
         sessionTimeoutMs: 700,
         maxTaskWaitMs: 1000,
-        hardBootTimeoutMs: 1800,
-        minVisibleMs: 520
+        hardBootTimeoutMs: 1600
     });
 })();
 </script>

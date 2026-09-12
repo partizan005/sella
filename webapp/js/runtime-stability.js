@@ -1,19 +1,53 @@
 /* NEVO shared Mini App runtime stability layer.
  * Internal runtime name is retained for compatibility while DZ is the external brand.
- * Keeps the launch screen visible until Telegram context is available,
+ * Keeps the launch lifecycle bounded independently of Telegram context,
  * prevents accidental vertical collapse where supported, and reapplies
  * viewport/theme state after iOS WebView lifecycle changes.
  */
 (function () {
     'use strict';
+    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v1';
+    const HARD_BOOT_LIMIT_MS = 1600;
     const root = document.documentElement;
-    const startedAt = Date.now();
-    let splashClosed = false;
+    const launchState = window.__DZ_LAUNCH_STATE__ || {
+        startedAt: Date.now(),
+        closing: false,
+        revealed: root.classList.contains('nevo-runtime-ready'),
+        hardTimer: null
+    };
+    window.__DZ_LAUNCH_STATE__ = launchState;
+    const startedAt = Number.isFinite(Number(launchState.startedAt))
+        ? Number(launchState.startedAt)
+        : Date.now();
     let bootPromise = null;
     let hardBootTimer = null;
+    let adaptiveTopbarHome = null;
+    let adaptiveTopbar = null;
+    let adaptiveTopbarCompact = false;
+    let adaptiveTopbarFrame = null;
+    let adaptiveTopbarBound = false;
 
-    function dzMarkSvg() {
-        return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><text x="32" y="40" text-anchor="middle" fill="currentColor" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="27" font-weight="850" letter-spacing="-1">DZ</text></svg>';
+    function launchPolicy() {
+        let reducedMotion = false;
+        let launchSeen = false;
+        try {
+            reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        }
+        catch (_) { }
+        try {
+            launchSeen = window.sessionStorage.getItem(LAUNCH_SESSION_KEY) === '1';
+        }
+        catch (_) { }
+        return reducedMotion || launchSeen
+            ? { minVisibleMs: 0, exitMs: 160 }
+            : { minVisibleMs: 660, exitMs: 300 };
+    }
+
+    function markLaunchSeen() {
+        try {
+            window.sessionStorage.setItem(LAUNCH_SESSION_KEY, '1');
+        }
+        catch (_) { }
     }
 
     function applyDzBootstrapBrand() {
@@ -29,13 +63,16 @@
             name.textContent = 'DZ';
         const mark = splash.querySelector('.nevo-splash-mark, .nevo-runtime-splash-mark');
         if (mark)
-            mark.innerHTML = dzMarkSvg();
+            mark.textContent = 'DZ';
     }
 
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
     }
-    root.classList.add('nevo-runtime-booting');
+    if (launchState.revealed || root.classList.contains('nevo-runtime-ready'))
+        root.classList.remove('nevo-runtime-booting');
+    else
+        root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
 
     function waitForDom() {
@@ -45,25 +82,75 @@
             document.addEventListener('DOMContentLoaded', resolve, { once: true });
         });
     }
+    function cacheAdaptiveTopbar() {
+        adaptiveTopbarHome = document.getElementById('homePage');
+        adaptiveTopbar = adaptiveTopbarHome && adaptiveTopbarHome.querySelector('.buyer-topbar');
+    }
+    function syncAdaptiveTopbar() {
+        if ((!adaptiveTopbarHome || !adaptiveTopbar) && document.readyState !== 'loading')
+            cacheAdaptiveTopbar();
+        if (!adaptiveTopbarHome || !adaptiveTopbar)
+            return false;
+        const homeHidden = adaptiveTopbarHome.hidden
+            || adaptiveTopbarHome.getAttribute('aria-hidden') === 'true';
+        if (homeHidden) {
+            adaptiveTopbarCompact = false;
+        }
+        else {
+            const scrollY = Math.max(0, Number(window.scrollY) || 0);
+            if (scrollY >= 28)
+                adaptiveTopbarCompact = true;
+            else if (scrollY <= 8)
+                adaptiveTopbarCompact = false;
+        }
+        adaptiveTopbar.classList.toggle('is-compact', adaptiveTopbarCompact);
+        return adaptiveTopbarCompact;
+    }
+    function scheduleAdaptiveTopbarSync() {
+        if (adaptiveTopbarFrame !== null)
+            return;
+        if (typeof window.requestAnimationFrame === 'function') {
+            adaptiveTopbarFrame = window.requestAnimationFrame(() => {
+                adaptiveTopbarFrame = null;
+                syncAdaptiveTopbar();
+            });
+            return;
+        }
+        adaptiveTopbarFrame = window.setTimeout(() => {
+            adaptiveTopbarFrame = null;
+            syncAdaptiveTopbar();
+        }, 16);
+    }
+    function initializeAdaptiveTopbar() {
+        if (adaptiveTopbarBound)
+            return;
+        cacheAdaptiveTopbar();
+        if (!adaptiveTopbarHome || !adaptiveTopbar)
+            return;
+        adaptiveTopbarBound = true;
+        syncAdaptiveTopbar();
+        window.addEventListener('scroll', scheduleAdaptiveTopbarSync, { passive: true });
+    }
+    if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', initializeAdaptiveTopbar, { once: true });
+    else
+        initializeAdaptiveTopbar();
     function ensureSplash() {
         let splash = document.getElementById('nevoBootSplash');
         if (splash) {
             applyDzBootstrapBrand();
             return splash;
         }
+        if (launchState.revealed || root.classList.contains('nevo-runtime-ready'))
+            return null;
         splash = document.createElement('div');
         splash.id = 'nevoBootSplash';
         splash.setAttribute('role', 'status');
         splash.setAttribute('aria-live', 'polite');
         splash.setAttribute('aria-label', 'DZ загружается');
         splash.innerHTML = `
-            <div class="nevo-runtime-splash-card">
-                <div class="nevo-runtime-splash-mark" aria-hidden="true">
-                    ${dzMarkSvg()}
-                </div>
-                <strong>DZ</strong>
-                <span id="nevoBootStatus">ПОДКЛЮЧАЕМ TELEGRAM</span>
-                <div class="nevo-runtime-splash-loader"><i></i></div>
+            <div class="nevo-splash-card">
+                <div class="nevo-splash-mark" aria-hidden="true">DZ</div>
             </div>`;
         document.body.prepend(splash);
         return splash;
@@ -74,24 +161,50 @@
             status.textContent = String(text);
     }
     function closeSplash(options = {}) {
-        if (splashClosed)
+        if (launchState.closing || launchState.revealed)
             return;
         if (hardBootTimer !== null) {
             window.clearTimeout(hardBootTimer);
             hardBootTimer = null;
         }
-        splashClosed = true;
-        const minVisibleMs = Number(options.minVisibleMs || 650);
-        const delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
+        launchState.closing = true;
+        const policy = launchPolicy();
+        const requestedExitMs = options.exitMs === undefined ? policy.exitMs : Number(options.exitMs);
+        const elapsedMs = Math.max(0, Date.now() - startedAt);
+        const remainingMs = Math.max(0, HARD_BOOT_LIMIT_MS - elapsedMs);
+        const shortLaunch = policy.minVisibleMs === 0;
+        const maxExitMs = shortLaunch ? Math.min(remainingMs, policy.exitMs) : remainingMs;
+        const exitMs = Math.max(0, Math.min(maxExitMs, Number.isFinite(requestedExitMs) ? requestedExitMs : policy.exitMs));
+        const requestedMinVisibleMs = options.minVisibleMs === undefined ? policy.minVisibleMs : Number(options.minVisibleMs);
+        const maxMinVisibleMs = shortLaunch ? policy.minVisibleMs : HARD_BOOT_LIMIT_MS - exitMs;
+        const minVisibleMs = Math.max(0, Math.min(maxMinVisibleMs, Number.isFinite(requestedMinVisibleMs) ? requestedMinVisibleMs : policy.minVisibleMs));
+        const delay = Math.max(0, minVisibleMs - elapsedMs);
         window.setTimeout(() => {
             const splash = document.getElementById('nevoBootSplash');
+            markLaunchSeen();
+            root.style.setProperty('--dz-launch-exit-ms', `${exitMs}ms`);
             root.classList.remove('nevo-runtime-booting');
             root.classList.add('nevo-runtime-ready');
+            launchState.revealed = true;
             if (!splash)
                 return;
+            splash.style.setProperty('--dz-launch-exit-ms', `${exitMs}ms`);
             splash.classList.add('nevo-splash-hide');
-            window.setTimeout(() => splash.remove(), 360);
+            window.setTimeout(() => splash.remove(), exitMs);
         }, delay);
+    }
+    function armHardBootTimer(options = {}) {
+        if (hardBootTimer !== null || launchState.closing || launchState.revealed)
+            return;
+        const requestedMs = Number(options.hardBootTimeoutMs);
+        const timeoutMs = Number.isFinite(requestedMs)
+            ? Math.max(0, Math.min(HARD_BOOT_LIMIT_MS, requestedMs))
+            : HARD_BOOT_LIMIT_MS;
+        const remainingMs = Math.max(0, timeoutMs - (Date.now() - startedAt));
+        hardBootTimer = window.setTimeout(() => {
+            console.error('[runtime] hard boot timeout; revealing application');
+            closeSplash({ minVisibleMs: 0, exitMs: 0 });
+        }, remainingMs);
     }
     function applySuperadminTheme() {
         var _a, _b, _c, _d, _e, _f;
@@ -115,6 +228,7 @@
     async function begin(options = {}) {
         if (bootPromise)
             return bootPromise;
+        armHardBootTimer(options);
         bootPromise = (async () => {
             var _a, _b, _c;
             await waitForDom();
@@ -140,14 +254,11 @@
         return bootPromise;
     }
     async function finishAfter(task, options = {}) {
-        const maxTaskWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
-        const hardBootTimeoutMs = Math.max(maxTaskWaitMs + 1000, Number(options.hardBootTimeoutMs || 12000));
-        if (hardBootTimer === null) {
-            hardBootTimer = window.setTimeout(() => {
-                console.error('[runtime] hard boot timeout; revealing application');
-                closeSplash({ minVisibleMs: 0 });
-            }, hardBootTimeoutMs);
-        }
+        const requestedTaskWaitMs = Number(options.maxTaskWaitMs);
+        const maxTaskWaitMs = Number.isFinite(requestedTaskWaitMs)
+            ? Math.max(0, Math.min(HARD_BOOT_LIMIT_MS, requestedTaskWaitMs))
+            : HARD_BOOT_LIMIT_MS;
+        armHardBootTimer(options);
         try {
             await begin(options);
             if (task) {
@@ -179,6 +290,8 @@
         begin,
         finishAfter,
         closeSplash,
+        launchPolicy,
+        syncAdaptiveTopbar,
         setStatus,
         applySuperadminTheme
     });
