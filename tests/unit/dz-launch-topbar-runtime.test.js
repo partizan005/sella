@@ -46,6 +46,7 @@ function loadRuntime({
   const windowListeners = new Map();
   const storageWrites = [];
   const rootStyle = new Map();
+  const splashStyle = new Map();
   const root = {
     classList: classList(headRevealed ? ['nevo-runtime-ready'] : []),
     style: {
@@ -57,7 +58,7 @@ function loadRuntime({
   const mark = { textContent: '', innerHTML: '' };
   const splash = {
     classList: classList(),
-    style: { setProperty() {} },
+    style: { setProperty(name, value) { splashStyle.set(name, value); } },
     setAttribute() {},
     querySelector(selector) {
       return selector.includes('splash-mark') ? mark : null;
@@ -96,7 +97,7 @@ function loadRuntime({
   const sessionStorage = {
     getItem(key) {
       if (storageThrows) throw new Error('storage unavailable');
-      return key === 'dz-launch-seen-v1' && seen ? '1' : null;
+      return key === 'dz-launch-seen-v3' && seen ? '1' : null;
     },
     setItem(key, value) {
       if (storageThrows) throw new Error('storage unavailable');
@@ -129,6 +130,7 @@ function loadRuntime({
   };
   window.__DZ_LAUNCH_STATE__ = headRevealed ? {
     startedAt: 0,
+    visibleAt: 0,
     closing: true,
     revealed: true,
     hardTimer: null
@@ -163,6 +165,7 @@ function loadRuntime({
     animationFrames,
     windowListeners,
     rootStyle,
+    splashStyle,
     getSplash() { return document.getElementById('nevoBootSplash'); },
     creationCounts() { return { createCount, prependCount }; },
     setScrollY(value) { scrollY = value; },
@@ -189,7 +192,7 @@ function loadRuntime({
 }
 
 test('launch policy uses full first-session timing and short repeat/reduced timing', () => {
-  assert.deepEqual({ ...loadRuntime().runtime.launchPolicy() }, { minVisibleMs: 660, exitMs: 300 });
+  assert.deepEqual({ ...loadRuntime().runtime.launchPolicy() }, { minVisibleMs: 1100, exitMs: 300 });
   assert.deepEqual({ ...loadRuntime({ seen: true }).runtime.launchPolicy() }, { minVisibleMs: 0, exitMs: 160 });
   assert.deepEqual({ ...loadRuntime({ reduced: true }).runtime.launchPolicy() }, { minVisibleMs: 0, exitMs: 160 });
 });
@@ -207,11 +210,13 @@ test('closeSplash starts one exit and records the session when Home becomes visi
   fixture.runtime.closeSplash({ minVisibleMs: 0 });
   assert.equal(fixture.timers.size, 1);
   assert.deepEqual(fixture.storageWrites, []);
+  assert.equal(fixture.root.classList.contains('dz-launch-runtime-owned'), true);
+  assert.equal(fixture.splashStyle.get('animation'), 'none');
   fixture.runNextTimer();
   assert.equal(fixture.root.classList.contains('nevo-runtime-booting'), false);
   assert.equal(fixture.root.classList.contains('nevo-runtime-ready'), true);
   assert.equal(fixture.splash.classList.contains('nevo-splash-hide'), true);
-  assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v1', '1']]);
+  assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v3', '1']]);
   assert.equal(fixture.timers.size, 1, 'only the removal timer remains');
 });
 
@@ -224,10 +229,10 @@ test('repeat and reduced launches clamp oversized legacy timings to the short po
   }
 });
 
-test('first launch enforces its 660ms floor and cannot block past 1600ms', () => {
+test('first launch enforces its 1100ms floor and cannot block past 1600ms', () => {
   const floor = loadRuntime();
   floor.runtime.closeSplash({ minVisibleMs: 520 });
-  assert.equal(floor.runNextTimer(), 660);
+  assert.equal(floor.runNextTimer(), 1100);
   assert.equal(floor.runNextTimer(), 300);
 
   const bounded = loadRuntime();
