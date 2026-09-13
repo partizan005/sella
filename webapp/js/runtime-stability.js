@@ -81,7 +81,7 @@
             return { minVisibleMs: 650, exitMs: 420 };
         return prefersReducedMotion() || hasSeenLaunch()
             ? { minVisibleMs: 0, exitMs: 160 }
-            : { minVisibleMs: 660, exitMs: 300 };
+            : { minVisibleMs: 1100, exitMs: 300 };
     }
 
     function markLaunchSeen() {
