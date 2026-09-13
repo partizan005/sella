@@ -24,20 +24,20 @@ test('first launch owns a bounded readiness window plus a preserved fade budget'
   assert.match(runtime, /waitForBuyerPaint\s*\(/);
 });
 
-test('buyer reveal starts the subtle Home entrance before the splash fades', () => {
-  assert.match(runtime, /function\s+startBuyerHomeEntrance\s*\(/);
-  const entranceIndex = runtime.indexOf('startBuyerHomeEntrance(');
-  const hideIndex = runtime.indexOf("s.classList.add('nevo-splash-hide')");
-  assert.ok(entranceIndex >= 0, 'Home entrance helper must exist');
-  assert.ok(hideIndex >= 0, 'splash hide must exist');
-  assert.ok(entranceIndex < hideIndex, 'Home entrance must start before splash fade');
-});
-
-test('Home entrance is restrained, perceptible, and disabled for reduced motion', () => {
-  assert.match(runtime, /translateY\(6px\)/);
-  assert.match(runtime, /opacity='0\.92'/);
-  assert.match(runtime, /HOME_ENTRANCE_MS\s*=\s*360/);
-  assert.match(runtime, /startBuyerHomeEntrance[\s\S]*reduced\(\)/);
+test('buyer reveal fades only the splash while the painted Home stays static', () => {
+  assert.match(runtime, /function\s+runBuyerSplashFade\s*\(/);
+  assert.doesNotMatch(runtime, /function\s+startBuyerHomeEntrance\s*\(/,
+    'the full Home surface must not be promoted/rasterized during splash fade');
+  const revealStart = runtime.indexOf('function revealBuyer');
+  const revealEnd = runtime.indexOf('function revealControl', revealStart);
+  const revealSlice = revealStart >= 0 && revealEnd > revealStart
+    ? runtime.slice(revealStart, revealEnd)
+    : '';
+  assert.ok(revealSlice, 'buyer reveal implementation must exist');
+  assert.match(revealSlice, /runBuyerSplashFade\(s,exit\)/,
+    'buyer reveal must keep splash fade as the single compositor animation');
+  assert.doesNotMatch(revealSlice, /startBuyerHomeEntrance/,
+    'buyer reveal must not animate the whole Home surface');
 });
 
 test('no-runtime CSS fail-open remains a strict 1600ms emergency fallback', () => {
