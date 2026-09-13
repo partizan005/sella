@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v2';
+    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v3';
     const BUYER_HARD_BOOT_LIMIT_MS = 1600;
     const root = document.documentElement;
 
@@ -30,21 +30,15 @@
 
     const launchState = window.__DZ_LAUNCH_STATE__ || {
         startedAt: navigationStartedAt(),
-        visibleAt: Date.now(),
+        visibleAt: null,
         closing: false,
         revealed: root.classList.contains('nevo-runtime-ready'),
         hardTimer: null
     };
     window.__DZ_LAUNCH_STATE__ = launchState;
-    const deadlineStartedAt = Number.isFinite(Number(launchState.startedAt))
+    const startedAt = Number.isFinite(Number(launchState.startedAt))
         ? Number(launchState.startedAt)
         : navigationStartedAt();
-    const visibleStartedAt = Number.isFinite(Number(launchState.visibleAt))
-        ? Number(launchState.visibleAt)
-        : Date.now();
-    if (!Number.isFinite(Number(launchState.visibleAt)))
-        launchState.visibleAt = visibleStartedAt;
-    const startedAt = deadlineStartedAt;
 
     let splashClosed = false;
     let bootPromise = null;
@@ -82,6 +76,18 @@
         return prefersReducedMotion() || hasSeenLaunch()
             ? { minVisibleMs: 0, exitMs: 160 }
             : { minVisibleMs: 1100, exitMs: 300 };
+    }
+
+    function claimBuyerLaunchRuntime() {
+        if (!isMarketplaceSurface() || launchState.revealed)
+            return false;
+        root.classList.add('dz-launch-runtime-owned');
+        if (!Number.isFinite(launchState.visibleAt))
+            launchState.visibleAt = Date.now();
+        const splash = document.getElementById('nevoBootSplash');
+        if (splash && splash.style && typeof splash.style.setProperty === 'function')
+            splash.style.setProperty('animation', 'none');
+        return true;
     }
 
     function markLaunchSeen() {
@@ -342,6 +348,7 @@
     function revealBuyerSplash(options = {}) {
         if (launchState.closing || launchState.revealed)
             return;
+        claimBuyerLaunchRuntime();
         launchState.closing = true;
         if (hardBootTimer !== null) {
             window.clearTimeout(hardBootTimer);
@@ -349,9 +356,11 @@
         }
         const policy = launchPolicy();
         const requestedExitMs = options.exitMs === undefined ? policy.exitMs : Number(options.exitMs);
-        const elapsedHardMs = Math.max(0, Date.now() - deadlineStartedAt);
+        const visibleStartedAt = Number.isFinite(launchState.visibleAt)
+            ? launchState.visibleAt
+            : Date.now();
         const elapsedVisibleMs = Math.max(0, Date.now() - visibleStartedAt);
-        const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - elapsedHardMs);
+        const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - elapsedVisibleMs);
         const shortLaunch = policy.minVisibleMs === 0;
         const maxExitMs = Math.min(remainingMs, policy.exitMs);
         const exitMs = Math.max(0, Math.min(
@@ -420,11 +429,11 @@
         if (isMarketplaceSurface()) {
             if (launchState.closing || launchState.revealed)
                 return;
-            const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - (Date.now() - deadlineStartedAt));
+            claimBuyerLaunchRuntime();
             hardBootTimer = window.setTimeout(() => {
                 console.error('[runtime] hard boot timeout; revealing application');
                 closeSplash({ minVisibleMs: 0, exitMs: 0 });
-            }, remainingMs);
+            }, BUYER_HARD_BOOT_LIMIT_MS);
             return;
         }
         const requestedMs = Math.max(1000, Number(options.hardBootTimeoutMs || 12000));
@@ -463,6 +472,7 @@
             var _a, _b, _c;
             await waitForDom();
             ensureSplash();
+            claimBuyerLaunchRuntime();
             applyDzBootstrapBrand();
             applySuperadminTheme();
             syncBuyerThemeChrome();
