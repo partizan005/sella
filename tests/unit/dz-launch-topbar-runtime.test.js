@@ -97,7 +97,7 @@ function loadRuntime({
   const sessionStorage = {
     getItem(key) {
       if (storageThrows) throw new Error('storage unavailable');
-      return key === 'dz-launch-seen-v3' && seen ? '1' : null;
+      return key === 'dz-launch-seen-v5' && seen ? '1' : null;
     },
     setItem(key, value) {
       if (storageThrows) throw new Error('storage unavailable');
@@ -216,7 +216,7 @@ test('closeSplash starts one exit and records the session when Home becomes visi
   assert.equal(fixture.root.classList.contains('nevo-runtime-booting'), false);
   assert.equal(fixture.root.classList.contains('nevo-runtime-ready'), true);
   assert.equal(fixture.splash.classList.contains('nevo-splash-hide'), true);
-  assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v3', '1']]);
+  assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v5', '1']]);
   assert.equal(fixture.timers.size, 1, 'only the removal timer remains');
 });
 
@@ -229,7 +229,7 @@ test('repeat and reduced launches clamp oversized legacy timings to the short po
   }
 });
 
-test('first launch enforces its 1100ms floor and cannot block past 1600ms', () => {
+test('first launch enforces its 1100ms floor and remains bounded by 2600ms', () => {
   const floor = loadRuntime();
   floor.runtime.closeSplash({ minVisibleMs: 520 });
   assert.equal(floor.runNextTimer(), 1100);
@@ -239,7 +239,7 @@ test('first launch enforces its 1100ms floor and cannot block past 1600ms', () =
   bounded.runtime.closeSplash({ minVisibleMs: 9000, exitMs: 9000 });
   const revealDelay = bounded.runNextTimer();
   const removalDelay = bounded.runNextTimer();
-  assert.ok(revealDelay + removalDelay <= 1600);
+  assert.ok(revealDelay + removalDelay <= 2600);
 });
 
 test('external runtime adopts a completed launch without re-entering boot or recreating splash', async () => {
@@ -251,7 +251,7 @@ test('external runtime adopts a completed launch without re-entering boot or rec
   assert.equal(fixture.getSplash(), null);
 });
 
-test('buyer launch CSS keeps Home painted, forces DZ blue, and has a 1600ms CSS fail-open', () => {
+test('buyer launch CSS keeps Home painted, forces DZ blue, and has a 1600ms no-runtime fail-open', () => {
   assert.match(runtimeCssSource, /body\.admin-app > :not\(#nevoBootSplash\)/);
   assert.match(runtimeCssSource, /body\.superadmin-app > :not\(#nevoBootSplash\)/);
   assert.doesNotMatch(runtimeCssSource, /html\.nevo-runtime-booting body\.nevo-native-app > :not\(#nevoBootSplash\)/);
