@@ -10,21 +10,40 @@ const runtime = fs.readFileSync(
   'utf8'
 );
 
-test('buyer splash fade is staged across separate WebKit paint frames', () => {
+test('first launch reserves the full exit fade instead of shrinking it with remaining boot budget', () => {
+  assert.match(runtime, /SESSION_KEY='dz-launch-seen-v6'/,
+    'a fresh session marker must exercise the corrected first-launch path');
+  assert.match(runtime, /FIRST_READY_LIMIT=2600/);
+  assert.match(runtime, /FIRST_TOTAL_LIMIT=2900/);
+  const revealStart = runtime.indexOf('function revealBuyer');
+  const revealEnd = runtime.indexOf('function revealControl', revealStart);
+  const reveal = revealStart >= 0 && revealEnd > revealStart
+    ? runtime.slice(revealStart, revealEnd)
+    : '';
+  assert.ok(reveal, 'buyer reveal implementation must exist');
+  assert.doesNotMatch(reveal, /Math\.min\(remaining,policy\.exitMs\)/,
+    'exit fade must not be reduced by elapsed readiness time');
+  assert.match(reveal, /Math\.min\(policy\.exitMs,/,
+    'exit duration may still be clamped to the launch policy itself');
+});
+
+test('buyer splash fade forces an opaque WebKit layout state before opacity zero', () => {
   assert.match(runtime, /function\s+runBuyerSplashFade\s*\(/,
-    'buyer runtime must own an explicit staged fade helper');
+    'buyer runtime must own an explicit fade helper');
+  assert.match(runtime,
+    /setProperty\(['"]transition['"],\s*['"]none['"],\s*['"]important['"]\)/,
+    'runtime must clear legacy transitions before establishing the start state');
   assert.match(runtime,
     /setProperty\(['"]opacity['"],\s*['"]1['"],\s*['"]important['"]\)/,
     'runtime must establish an opaque start state explicitly');
+  assert.match(runtime, /void\s+s\.offsetWidth/,
+    'runtime must force WebKit to commit the opaque layout state');
   assert.match(runtime,
-    /setProperty\(['"]transition['"],\s*['"]none['"],\s*['"]important['"]\)/,
-    'runtime must clear legacy transitions before staging the initial frame');
-  assert.match(runtime,
-    /requestAnimationFrame\([\s\S]*requestAnimationFrame\([\s\S]*setProperty\(['"]opacity['"],\s*['"]0['"],\s*['"]important['"]\)/,
-    'opacity 0 must be applied only after two paint opportunities');
+    /setProperty\(['"]opacity['"],\s*['"]0['"],\s*['"]important['"]\)/,
+    'runtime must then animate to transparent');
 });
 
-test('buyer runtime keeps splash composited until the explicit fade ends', () => {
+test('buyer runtime keeps splash composited through the explicit fade and avoids the legacy hide class', () => {
   assert.match(runtime,
     /setProperty\(['"]visibility['"],\s*['"]visible['"],\s*['"]important['"]\)/,
     'runtime must keep the layer visible while opacity animates');
@@ -32,11 +51,8 @@ test('buyer runtime keeps splash composited until the explicit fade ends', () =>
     /setProperty\(['"]pointer-events['"],\s*['"]none['"]\)/,
     'fading splash must stop intercepting input');
   assert.match(runtime,
-    /setTimeout\(\(\)=>s\.remove\(\),\s*Math\.max\(0,exit\)\+34\)/,
-    'splash must stay mounted through the configured fade plus one paint margin');
-});
-
-test('buyer reveal no longer depends on nevo-splash-hide to animate opacity', () => {
+    /setTimeout\(\(\)=>s\.remove\(\),\s*exit\)/,
+    'splash must remain mounted for the complete reserved exit duration');
   const helperStart = runtime.indexOf('function runBuyerSplashFade');
   const helperEnd = runtime.indexOf('function revealControl', helperStart);
   const buyerSlice = helperStart >= 0 && helperEnd > helperStart
