@@ -17,6 +17,6 @@ test('adaptive Home topbar has one scroll/rAF owner and retired search-scroll co
 });
 
 test('runtime resynchronizes compact state when Home visibility changes', () => {
-  assert.match(runtime, /adaptiveTopbarObserver\s*=\s*new MutationObserver/, 'runtime must observe Home visibility changes');
+  assert.match(runtime, /topbarObserver\s*=\s*new MutationObserver\(scheduleTopbar\)/, 'runtime must observe Home visibility changes');
   assert.match(runtime, /attributeFilter:\s*\[['"]hidden['"],\s*['"]aria-hidden['"],\s*['"]style['"]\]/, 'visibility observer must be narrowly scoped');
 });
