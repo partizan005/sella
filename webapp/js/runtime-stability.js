@@ -135,10 +135,60 @@
     function waitForBuyerPaint() {
         return new Promise(resolve => {
             if (typeof window.requestAnimationFrame === 'function') {
-                window.requestAnimationFrame(() => resolve());
+                window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => resolve());
+                });
                 return;
             }
-            window.setTimeout(resolve, 16);
+            window.setTimeout(resolve, 32);
+        });
+    }
+
+    function isBuyerHomeRouteActive() {
+        const homePage = document.getElementById('homePage');
+        if (!homePage)
+            return false;
+        if (homePage.hidden || homePage.getAttribute('aria-hidden') === 'true')
+            return false;
+        return !(homePage.style && homePage.style.display === 'none');
+    }
+
+    function isBuyerHomeReady() {
+        if (!isBuyerHomeRouteActive())
+            return true;
+        const home = document.getElementById('dzHomeV2');
+        const build = root.dataset && root.dataset.dzHomeV2;
+        if (!home || home.hidden || !build || typeof home.querySelector !== 'function')
+            return false;
+        return Boolean(
+            home.querySelector('.dz-home-audience')
+            && home.querySelector('.dz-home-hero')
+            && home.querySelector('.dz-home-trust')
+        );
+    }
+
+    function waitForBuyerHomeReady(maxWaitMs) {
+        const limit = Math.max(0, Number(maxWaitMs) || 0);
+        if (!isBuyerHomeRouteActive() || isBuyerHomeReady())
+            return Promise.resolve(true);
+        const waitStartedAt = Date.now();
+        return new Promise(resolve => {
+            const check = () => {
+                if (launchState.revealed || !isBuyerHomeRouteActive()) {
+                    resolve(true);
+                    return;
+                }
+                if (isBuyerHomeReady()) {
+                    resolve(true);
+                    return;
+                }
+                if (Date.now() - waitStartedAt >= limit) {
+                    resolve(false);
+                    return;
+                }
+                window.setTimeout(check, 16);
+            };
+            check();
         });
     }
 
@@ -538,8 +588,17 @@
                         sleep(maxTaskWaitMs)
                     ]);
                 }
-                if (marketplaceBoot && !launchState.revealed)
-                    await waitForBuyerPaint();
+                if (marketplaceBoot && !launchState.revealed) {
+                    const visibleStartedAt = Number.isFinite(launchState.visibleAt)
+                        ? launchState.visibleAt
+                        : Date.now();
+                    const elapsedVisibleMs = Math.max(0, Date.now() - visibleStartedAt);
+                    const homeReadyBudgetMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - elapsedVisibleMs);
+                    if (homeReadyBudgetMs > 0)
+                        await waitForBuyerHomeReady(homeReadyBudgetMs);
+                    if (!launchState.revealed)
+                        await waitForBuyerPaint();
+                }
             }
             finally {
                 closeSplash(options);
