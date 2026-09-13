@@ -60,7 +60,7 @@ jobs:
       - name: Run focused architecture regression gates
         run: |
           node scripts/native_home_search_regression_check.js
-          node scripts/tooling_playwright_buyer_journey_regression_check.js
+          python scripts/tooling_playwright_buyer_journey_regression_check.py
           python scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py
 
       - name: Check repository hygiene
