@@ -1,37 +1,29 @@
-const fs = require('fs');
-const path = require('path');
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const runtimePath = path.join(ROOT, 'webapp/js/runtime-stability.js');
-const cssPath = path.join(ROOT, 'webapp/css/dz-launch-loading.css');
+const legacyCssPath = path.join(ROOT, 'webapp/css/dz-launch-loading.css');
 const source = fs.readFileSync(runtimePath, 'utf8');
 
-test('initial marketplace launch waits for the existing catalog boot with bounded fail-open timing', () => {
-  assert.match(source, /const DZ_MARKETPLACE_BOOT_WAIT_MS = 7000;/);
-  assert.match(source, /const DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS = 8500;/);
-  assert.match(source, /let marketplaceLaunchWaitConsumed = false;/);
-  assert.match(source, /window\.NEVO_MARKETPLACE_BOOT/);
-  assert.match(source, /marketplaceLaunchWaitConsumed = true;/);
-  assert.match(source, /setStatus\('ЗАГРУЖАЕМ ТОВАРЫ'\)/);
-  assert.match(source, /setStatus\('ГОТОВО'\)/);
-  assert.match(source, /dz-launch-finalizing/);
-  assert.match(source, /DZ_LAUNCH_RAMP_DURATION_MS/);
+test('first marketplace launch waits for the existing marketplace boot under the bounded fail-open', () => {
+  assert.match(source, /window\.NEVO_MARKETPLACE_BOOT/, 'launch must adopt the existing marketplace boot promise');
+  assert.match(source, /BUYER_HARD_BOOT_LIMIT_MS\s*=\s*1600/, 'marketplace wait must stay bounded by the 1600ms fail-open');
+  assert.match(source, /Promise\.race\([\s\S]*effectiveTask[\s\S]*sleep\(maxTaskWaitMs\)/, 'launch must race marketplace readiness with the bounded timeout');
+  assert.doesNotMatch(source, /DZ_MARKETPLACE_BOOT_WAIT_MS\s*=\s*7000/, 'retired 7s launch wait must not return');
+  assert.doesNotMatch(source, /DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS\s*=\s*8500/, 'retired 8.5s launch timeout must not return');
 });
 
-test('launch animation is a separate first-entry presentation layer with reduced-motion support', () => {
-  assert.equal(fs.existsSync(cssPath), true, 'DZ launch animation stylesheet must exist');
-  const css = fs.readFileSync(cssPath, 'utf8');
-  assert.match(source, /data-dz-launch-loading/);
-  assert.match(source, /\.\/css\/dz-launch-loading\.css\?v=UI15\.0/);
-  assert.match(css, /@keyframes dzLaunchBreathe/);
-  assert.match(css, /@keyframes dzLaunchGlow/);
-  assert.match(css, /#nevoBootSplash\.dz-launch-finalizing/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+test('legacy animated launch stylesheet stays retired', () => {
+  assert.equal(fs.existsSync(legacyCssPath), false, 'legacy breathe/glow launch stylesheet must remain deleted');
+  assert.doesNotMatch(source, /dz-launch-finalizing|DZ_LAUNCH_RAMP_DURATION_MS|ensureLaunchLoadingStyle/);
 });
 
 test('focus and visibility recovery never restart the full launch experience', () => {
   const resumeSection = source.slice(source.indexOf("document.addEventListener('visibilitychange'"));
-  assert.doesNotMatch(resumeSection, /finishAfter\(|NEVO_MARKETPLACE_BOOT|ensureLaunchLoadingStyle\(/);
+  assert.doesNotMatch(resumeSection, /finishAfter\(|NEVO_MARKETPLACE_BOOT/);
 });
