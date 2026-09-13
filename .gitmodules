@@ -13,3 +13,6 @@
 [submodule "webapp/vendor/dotlottie-web"]
 	path = webapp/vendor/dotlottie-web
 	url = https://github.com/LottieFiles/dotlottie-web.git
+[submodule "tools/security/gramfuzz"]
+	path = tools/security/gramfuzz
+	url = https://github.com/kiurakku/GramFuzz.git
