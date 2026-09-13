@@ -87,3 +87,11 @@ test('buyer splash is removed by opacity transitionend with a fallback timer', (
   assert.match(helper, /setTimeout\([^)]*finishRemoval[^)]*,\s*exit\s*\+\s*120\)/,
     'a bounded fallback timer must remain for broken or suppressed transition events');
 });
+
+test('temporary iOS launch diagnostics do not ship in the production runtime', () => {
+  assert.doesNotMatch(runtime, /dz_launch_diag/);
+  assert.doesNotMatch(runtime, /DIAG_ENABLED/);
+  assert.doesNotMatch(runtime, /__DZ_LAUNCH_DIAG__/);
+  assert.doesNotMatch(runtime, /DZ DIAG/);
+  assert.doesNotMatch(runtime, /dz-launch-diag-last-v1/);
+});
