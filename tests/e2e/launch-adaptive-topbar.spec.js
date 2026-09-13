@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { prepareDzPage } = require('./telegram-fixture');
 
 const SPLASH = '#nevoBootSplash';
-const SESSION_KEY = 'dz-launch-seen-v3';
-const TEST_SESSION_GUARD = 'dz-launch-e2e-session-seeded-v3';
+const SESSION_KEY = 'dz-launch-seen-v5';
+const TEST_SESSION_GUARD = 'dz-launch-e2e-session-seeded-v5';
 
 async function prepareLaunch(page, {
   colorScheme = 'light',
@@ -18,6 +18,7 @@ async function prepareLaunch(page, {
       splashAttachedAt: null,
       markStyleAtAttach: null,
       rootReadyAt: null,
+      homeReadyAt: null,
       exitDuration: null,
       splashHiddenAt: null,
       splashRemovedAt: null,
@@ -26,9 +27,8 @@ async function prepareLaunch(page, {
     const sampleLifecycle = () => {
       const sampledAt = performance.now();
       const splash = document.getElementById('nevoBootSplash');
-      if (splash && lifecycle.splashAttachedAt === null) {
-        lifecycle.splashAttachedAt = sampledAt;
-      }
+      const home = document.getElementById('dzHomeV2');
+      if (splash && lifecycle.splashAttachedAt === null) lifecycle.splashAttachedAt = sampledAt;
       if (splash && lifecycle.markStyleAtAttach === null) {
         const mark = splash.querySelector('.nevo-splash-mark');
         if (mark) {
@@ -40,6 +40,15 @@ async function prepareLaunch(page, {
           };
         }
       }
+      if (
+        lifecycle.homeReadyAt === null
+        && document.documentElement?.dataset?.dzHomeV2
+        && home
+        && !home.hidden
+        && home.querySelector('.dz-home-audience')
+        && home.querySelector('.dz-home-hero')
+        && home.querySelector('.dz-home-trust')
+      ) lifecycle.homeReadyAt = sampledAt;
       if (
         lifecycle.rootReadyAt === null
         && document.documentElement?.classList.contains('nevo-runtime-ready')
@@ -53,20 +62,16 @@ async function prepareLaunch(page, {
         splash
         && lifecycle.splashHiddenAt === null
         && splash.classList.contains('nevo-splash-hide')
-      ) {
-        lifecycle.splashHiddenAt = sampledAt;
-      }
+      ) lifecycle.splashHiddenAt = sampledAt;
       if (
         lifecycle.splashAttachedAt !== null
         && !splash
         && lifecycle.splashRemovedAt === null
-      ) {
-        lifecycle.splashRemovedAt = sampledAt;
-      }
+      ) lifecycle.splashRemovedAt = sampledAt;
     };
     new MutationObserver(sampleLifecycle).observe(document, {
       attributes: true,
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'data-dz-home-v2', 'hidden'],
       childList: true,
       subtree: true,
     });
@@ -125,30 +130,34 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-test('first-session launch remains visibly present and fades over Home', async ({ page }) => {
+test('first-session launch reveals only into painted Home and fades smoothly', async ({ page }) => {
   await prepareLaunch(page);
   await page.goto('/index.html', { waitUntil: 'commit' });
 
   const splash = page.locator(SPLASH);
   await expect(splash).toBeAttached();
   const metrics = await waitForLifecycle(page, 'splashRemovedAt');
+  expect(metrics.homeReadyAt).not.toBeNull();
+  expect(metrics.rootReadyAt).not.toBeNull();
+  expect(metrics.homeReadyAt).toBeLessThanOrEqual(metrics.rootReadyAt);
   expect(elapsed(metrics, 'rootReadyAt')).toBeGreaterThanOrEqual(1_000);
-  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(1_500);
+  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(2_650);
   expect(metrics.exitDuration).toBe('300ms');
   expect(elapsed(metrics, 'splashRemovedAt')).toBeGreaterThanOrEqual(1_250);
-  expect(elapsed(metrics, 'splashRemovedAt')).toBeLessThanOrEqual(1_850);
+  expect(elapsed(metrics, 'splashRemovedAt')).toBeLessThanOrEqual(2_950);
   expect(metrics.splashRemovedAt - metrics.rootReadyAt).toBeGreaterThanOrEqual(250);
   expect(metrics.splashRemovedAt - metrics.rootReadyAt).toBeLessThanOrEqual(450);
 
   await expect(splash).toHaveCount(0);
   await expect(page.locator('#homePage')).toBeVisible();
+  await expect(page.locator('#dzHomeV2 .dz-home-hero')).toBeVisible();
   await expect(page.locator('html')).toHaveClass(/nevo-runtime-ready/);
 });
 
 test('same-session reload uses the short launch exit', async ({ page }) => {
   await prepareLaunch(page);
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 2_200 });
+  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 3_200 });
   await expect.poll(async () => page.evaluate((key) => (
     sessionStorage.getItem(key)
   ), SESSION_KEY)).toBe('1');
