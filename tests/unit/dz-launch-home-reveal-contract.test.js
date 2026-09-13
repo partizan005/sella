@@ -32,11 +32,11 @@ test('buyer reveal starts the subtle Home entrance before the splash fades', () 
 });
 
 test('Home entrance is subtle, 300ms, and disabled for reduced motion', () => {
-  assert.match(css, /dz-home-launch-enter[\s\S]*translateY\(5px\)/);
-  assert.match(css, /dzHomeLaunchEnter[\s\S]*300ms/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*dz-home-launch-enter[\s\S]*animation:\s*none/);
+  assert.match(runtime, /translateY\(5px\)/);
+  assert.match(runtime, /HOME_ENTRANCE_MS\s*=\s*300/);
+  assert.match(runtime, /startBuyerHomeEntrance[\s\S]*prefersReducedMotion\(\)/);
 });
 
-test('no-runtime CSS fail-open gives the first launch up to 2600ms', () => {
-  assert.match(css, /dzLaunchCssFailOpen[\s\S]*2600ms|2600ms[\s\S]*dzLaunchCssFailOpen/);
+test('no-runtime CSS fail-open remains a strict 1600ms emergency fallback', () => {
+  assert.match(css, /dzLaunchCssFailOpen[\s\S]*1600ms|1600ms[\s\S]*dzLaunchCssFailOpen/);
 });
