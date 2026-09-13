@@ -429,7 +429,8 @@
         if (isMarketplaceSurface()) {
             if (launchState.closing || launchState.revealed)
                 return;
-            claimBuyerLaunchRuntime();
+            if (!Number.isFinite(launchState.visibleAt))
+                return;
             hardBootTimer = window.setTimeout(() => {
                 console.error('[runtime] hard boot timeout; revealing application');
                 closeSplash({ minVisibleMs: 0, exitMs: 0 });
@@ -472,7 +473,6 @@
             var _a, _b, _c;
             await waitForDom();
             ensureSplash();
-            claimBuyerLaunchRuntime();
             applyDzBootstrapBrand();
             applySuperadminTheme();
             syncBuyerThemeChrome();
@@ -483,6 +483,8 @@
                 disableVerticalSwipes: true,
                 hideBackButton: Boolean(options.hideBackButton)
             });
+            claimBuyerLaunchRuntime();
+            armHardBootTimer(options);
             (_b = telegram === null || telegram === void 0 ? void 0 : telegram.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(telegram);
             scheduleFirstLaunchHaptic();
             setStatus('ПРОВЕРЯЕМ СЕССИЮ');
