@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v1';
+    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v2';
     const BUYER_HARD_BOOT_LIMIT_MS = 1600;
     const root = document.documentElement;
 
@@ -30,14 +30,21 @@
 
     const launchState = window.__DZ_LAUNCH_STATE__ || {
         startedAt: navigationStartedAt(),
+        visibleAt: Date.now(),
         closing: false,
         revealed: root.classList.contains('nevo-runtime-ready'),
         hardTimer: null
     };
     window.__DZ_LAUNCH_STATE__ = launchState;
-    const startedAt = Number.isFinite(Number(launchState.startedAt))
+    const deadlineStartedAt = Number.isFinite(Number(launchState.startedAt))
         ? Number(launchState.startedAt)
         : navigationStartedAt();
+    const visibleStartedAt = Number.isFinite(Number(launchState.visibleAt))
+        ? Number(launchState.visibleAt)
+        : Date.now();
+    if (!Number.isFinite(Number(launchState.visibleAt)))
+        launchState.visibleAt = visibleStartedAt;
+    const startedAt = deadlineStartedAt;
 
     let splashClosed = false;
     let bootPromise = null;
@@ -214,6 +221,17 @@
     }
 
     function scheduleAdaptiveTopbarSync() {
+        if ((!adaptiveTopbarHome || !adaptiveTopbar) && document.readyState !== 'loading')
+            cacheAdaptiveTopbar();
+        if (!adaptiveTopbarHome || !adaptiveTopbar)
+            return;
+        const homeHidden = Boolean(adaptiveTopbarHome.hidden)
+            || adaptiveTopbarHome.getAttribute('aria-hidden') === 'true';
+        if (homeHidden) {
+            if (adaptiveTopbarCompact)
+                syncAdaptiveTopbar();
+            return;
+        }
         if (adaptiveTopbarFrame !== null)
             return;
         if (typeof window.requestAnimationFrame === 'function') {
@@ -331,8 +349,9 @@
         }
         const policy = launchPolicy();
         const requestedExitMs = options.exitMs === undefined ? policy.exitMs : Number(options.exitMs);
-        const elapsedMs = Math.max(0, Date.now() - startedAt);
-        const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - elapsedMs);
+        const elapsedHardMs = Math.max(0, Date.now() - deadlineStartedAt);
+        const elapsedVisibleMs = Math.max(0, Date.now() - visibleStartedAt);
+        const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - elapsedHardMs);
         const shortLaunch = policy.minVisibleMs === 0;
         const maxExitMs = Math.min(remainingMs, policy.exitMs);
         const exitMs = Math.max(0, Math.min(
@@ -343,16 +362,16 @@
             ? policy.minVisibleMs
             : Number(options.minVisibleMs);
         const maxMinVisibleMs = shortLaunch
-            ? policy.minVisibleMs
-            : Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - exitMs);
+            ? 0
+            : Math.max(0, remainingMs - exitMs);
         const requestedBoundedMinVisibleMs = Math.max(0, Math.min(
             maxMinVisibleMs,
             Number.isFinite(requestedMinVisibleMs) ? requestedMinVisibleMs : policy.minVisibleMs
         ));
         const minVisibleMs = shortLaunch
             ? 0
-            : Math.max(policy.minVisibleMs, requestedBoundedMinVisibleMs);
-        const delay = Math.max(0, minVisibleMs - elapsedMs);
+            : Math.min(maxMinVisibleMs, Math.max(policy.minVisibleMs, requestedBoundedMinVisibleMs));
+        const delay = Math.max(0, minVisibleMs - elapsedVisibleMs);
         window.setTimeout(() => {
             const splash = document.getElementById('nevoBootSplash');
             markLaunchSeen();
@@ -401,7 +420,7 @@
         if (isMarketplaceSurface()) {
             if (launchState.closing || launchState.revealed)
                 return;
-            const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - (Date.now() - startedAt));
+            const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - (Date.now() - deadlineStartedAt));
             hardBootTimer = window.setTimeout(() => {
                 console.error('[runtime] hard boot timeout; revealing application');
                 closeSplash({ minVisibleMs: 0, exitMs: 0 });
