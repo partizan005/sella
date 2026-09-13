@@ -14,9 +14,11 @@ const css = fs.readFileSync(
   'utf8'
 );
 
-test('first launch owns a longer bounded readiness window while repeat remains short', () => {
-  assert.match(runtime, /FIRST_LIMIT\s*=\s*2600/);
+test('first launch owns a bounded readiness window plus a preserved fade budget', () => {
+  assert.match(runtime, /FIRST_READY_LIMIT\s*=\s*2600/);
+  assert.match(runtime, /FIRST_TOTAL_LIMIT\s*=\s*2900/);
   assert.match(runtime, /REPEAT_LIMIT\s*=\s*1600/);
+  assert.match(runtime, /function\s+buyerReadinessLimitMs\s*\(/);
   assert.match(runtime, /function\s+buyerHardBootLimitMs\s*\(/);
   assert.match(runtime, /waitForBuyerHomeReady\s*\(/);
   assert.match(runtime, /waitForBuyerPaint\s*\(/);
@@ -31,9 +33,10 @@ test('buyer reveal starts the subtle Home entrance before the splash fades', () 
   assert.ok(entranceIndex < hideIndex, 'Home entrance must start before splash fade');
 });
 
-test('Home entrance is subtle, 300ms, and disabled for reduced motion', () => {
-  assert.match(runtime, /translateY\(5px\)/);
-  assert.match(runtime, /HOME_ENTRANCE_MS\s*=\s*300/);
+test('Home entrance is restrained, perceptible, and disabled for reduced motion', () => {
+  assert.match(runtime, /translateY\(6px\)/);
+  assert.match(runtime, /opacity='0\.92'/);
+  assert.match(runtime, /HOME_ENTRANCE_MS\s*=\s*360/);
   assert.match(runtime, /startBuyerHomeEntrance[\s\S]*reduced\(\)/);
 });
 
