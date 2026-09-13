@@ -5,27 +5,30 @@ on:
     branches:
       - ui/ui18e-launch-adaptive-topbar
     paths:
-      - scripts/ui18e_launch_adaptive_topbar_patch.py
       - .github/workflows/ui18e-launch-adaptive-topbar.yml
+      - webapp/js/runtime-stability.js
+      - webapp/css/runtime-stability.css
+      - tests/e2e/launch-adaptive-topbar.spec.js
+      - tests/unit/dz-launch-topbar-runtime.test.js
+      - tests/unit/dz-launch-haptic-contract.test.js
+      - tests/unit/dz-launch-scroll-ownership.test.js
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: ui18e-launch-adaptive-topbar
-  cancel-in-progress: false
+  group: ui18e-launch-adaptive-topbar-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  integrate:
-    if: github.actor != 'github-actions[bot]'
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
     steps:
       - name: Checkout exact branch
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -41,14 +44,8 @@ jobs:
       - name: Install Node tooling
         run: npm ci
 
-      - name: Apply deterministic integration patch
-        run: |
-          python scripts/ui18e_launch_adaptive_topbar_patch.py
-          python scripts/ui18e_launch_adaptive_topbar_patch.py
-
       - name: Verify syntax and focused contracts
         run: |
-          python -m py_compile scripts/ui18e_launch_adaptive_topbar_patch.py
           node --check webapp/js/runtime-stability.js
           node --check webapp/js/marketplace-app.js
           node --check webapp/js/frontend-composition.js
@@ -66,34 +63,14 @@ jobs:
           node scripts/tooling_playwright_buyer_journey_regression_check.js
           python scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py
 
-      - name: Check patch hygiene
+      - name: Check repository hygiene
         run: |
           git diff --check
-          git status --short
+          test -z "$(git status --short)"
           test -z "$(git diff --name-only --diff-filter=U)"
-          test ! -e webapp/css/dz-launch-loading.css
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run Launch + Adaptive Topbar browser acceptance
         run: npx playwright test tests/e2e/launch-adaptive-topbar.spec.js --project=chromium-mobile --project=webkit-iphone
-
-      - name: Commit verified product diff
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            webapp/index.html \
-            webapp/js/runtime-stability.js \
-            webapp/js/marketplace-app.js \
-            webapp/js/frontend-composition.js \
-            webapp/css/runtime-stability.css \
-            webapp/css/nevo-native-home-search.css \
-            webapp/css/dz-home-v2.css \
-            webapp/css/dz-launch-loading.css \
-            tests/unit/ui17-notifications-topbar-contract.test.js
-          git diff --cached --check
-          git diff --cached --quiet && { echo "No product changes to commit"; exit 1; }
-          git commit -m "feat(ui18e): integrate DZ launch and adaptive topbar"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
