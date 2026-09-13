@@ -9,10 +9,6 @@ const runtime = fs.readFileSync(
   path.resolve(__dirname, '../../webapp/js/runtime-stability.js'),
   'utf8'
 );
-const css = fs.readFileSync(
-  path.resolve(__dirname, '../../webapp/css/dz-home-v2.css'),
-  'utf8'
-);
 
 test('premium Home scroll reuses the single adaptive scroll/rAF owner', () => {
   const scrollOwners = runtime.match(/addEventListener\(['"]scroll['"]/g) || [];
@@ -30,18 +26,18 @@ test('premium Home scroll reuses the single adaptive scroll/rAF owner', () => {
     'Premium Scroll must run inside the existing coalesced rAF callback');
 });
 
-test('premium Hero depth is bounded, transform-only and reduced-motion safe', () => {
+test('premium Hero depth is bounded and transform-only', () => {
   assert.match(runtime, /--dz-home-hero-shift/);
   assert.match(runtime, /--dz-home-hero-scale/);
   assert.match(runtime, /--dz-home-copy-shift/);
   assert.match(runtime, /Math\.min\([^\n;]*240/,
     'Hero motion must clamp to a short top-of-page range');
-  assert.match(css, /\.dz-home-hero[\s\S]*translate3d\(/,
-    'Hero depth must use compositor-friendly transform');
-  assert.match(css, /\.dz-home-hero-copy[\s\S]*translate3d\(/,
-    'Hero copy must have an independent subtle depth transform');
-  assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*--dz-home-hero-shift:\s*0px/,
-    'reduced motion must fully neutralize Hero movement');
+  assert.match(runtime, /translate3d\(0,var\(--dz-home-hero-shift\),0\)/,
+    'Hero depth must stay compositor-friendly');
+  assert.match(runtime, /translate3d\(0,var\(--dz-home-copy-shift\),0\)/,
+    'Hero copy must move independently for subtle depth');
+  assert.doesNotMatch(runtime, /filter:\s*blur|backdrop-filter/,
+    'Premium Scroll must not add blur-heavy compositing');
 });
 
 test('below-fold Home sections reveal once without scroll-jacking', () => {
@@ -51,6 +47,14 @@ test('below-fold Home sections reveal once without scroll-jacking', () => {
   assert.match(runtime, /is-scroll-visible/);
   assert.doesNotMatch(runtime, /scrollTo\([^\n]*behavior:\s*['"]smooth['"]/,
     'Premium Scroll must not take over native page scrolling');
-  assert.match(css, /\.dz-home-scroll-reveal[\s\S]*opacity:\s*\.96/);
-  assert.match(css, /\.dz-home-scroll-reveal\.is-scroll-visible[\s\S]*opacity:\s*1/);
+});
+
+test('premium motion styles are idempotent and reduced-motion neutralizes every effect', () => {
+  assert.match(runtime, /dzPremiumHomeScrollStyle/,
+    'runtime must own one idempotent style node');
+  assert.match(runtime, /prefers-reduced-motion:\s*reduce/);
+  assert.match(runtime, /--dz-home-hero-shift:\s*0px/);
+  assert.match(runtime, /--dz-home-copy-shift:\s*0px/);
+  assert.match(runtime, /--dz-home-hero-scale:\s*1/);
+  assert.match(runtime, /\.dz-home-scroll-reveal\.is-scroll-visible/);
 });
