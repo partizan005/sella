@@ -1,0 +1,99 @@
+name: UI18E Launch Adaptive Topbar
+
+on:
+  push:
+    branches:
+      - ui/ui18e-launch-adaptive-topbar
+    paths:
+      - scripts/ui18e_launch_adaptive_topbar_patch.py
+      - .github/workflows/ui18e-launch-adaptive-topbar.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui18e-launch-adaptive-topbar
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install Node tooling
+        run: npm ci
+
+      - name: Apply deterministic integration patch
+        run: |
+          python scripts/ui18e_launch_adaptive_topbar_patch.py
+          python scripts/ui18e_launch_adaptive_topbar_patch.py
+
+      - name: Verify syntax and focused contracts
+        run: |
+          python -m py_compile scripts/ui18e_launch_adaptive_topbar_patch.py
+          node --check webapp/js/runtime-stability.js
+          node --check webapp/js/marketplace-app.js
+          node --check webapp/js/frontend-composition.js
+          node --test tests/unit/dz-launch-topbar-runtime.test.js
+          node --test tests/unit/dz-launch-haptic-contract.test.js
+          node --test tests/unit/dz-launch-scroll-ownership.test.js
+          node --test tests/unit/ui17-notifications-topbar-contract.test.js
+
+      - name: Run full unit regression matrix
+        run: node --test tests/unit/*.test.js
+
+      - name: Run focused architecture regression gates
+        run: |
+          node scripts/native_home_search_regression_check.js
+          node scripts/tooling_playwright_buyer_journey_regression_check.js
+          python scripts/stage17_6b4_early_buyer_design_retirement_regression_check.py
+
+      - name: Check patch hygiene
+        run: |
+          git diff --check
+          git status --short
+          test -z "$(git diff --name-only --diff-filter=U)"
+          test ! -e webapp/css/dz-launch-loading.css
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run Launch + Adaptive Topbar browser acceptance
+        run: npx playwright test tests/e2e/launch-adaptive-topbar.spec.js --project=chromium-mobile --project=webkit-iphone
+
+      - name: Commit verified product diff
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            webapp/index.html \
+            webapp/js/runtime-stability.js \
+            webapp/js/marketplace-app.js \
+            webapp/js/frontend-composition.js \
+            webapp/css/runtime-stability.css \
+            webapp/css/nevo-native-home-search.css \
+            webapp/css/dz-home-v2.css \
+            webapp/css/dz-launch-loading.css \
+            tests/unit/ui17-notifications-topbar-contract.test.js
+          git diff --cached --check
+          git diff --cached --quiet && { echo "No product changes to commit"; exit 1; }
+          git commit -m "feat(ui18e): integrate DZ launch and adaptive topbar"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
