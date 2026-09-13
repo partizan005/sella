@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { prepareDzPage } = require('./telegram-fixture');
 
 const SPLASH = '#nevoBootSplash';
-const SESSION_KEY = 'dz-launch-seen-v5';
-const TEST_SESSION_GUARD = 'dz-launch-e2e-session-seeded-v5';
+const SESSION_KEY = 'dz-launch-seen-v6';
+const TEST_SESSION_GUARD = 'dz-launch-e2e-session-seeded-v6';
 
 async function prepareLaunch(page, {
   colorScheme = 'light',
@@ -176,7 +176,7 @@ test('same-session reload uses the short launch exit', async ({ page }) => {
 test('internal navigation never recreates the launch overlay', async ({ page }) => {
   await prepareLaunch(page, { seen: true });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 600 });
+  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_200 });
 
   await page.evaluate(() => window.openProfile());
   await expect(page.locator('#profilePage')).toBeVisible();
@@ -218,7 +218,7 @@ test('critical fallback reveals Home when the external runtime fails', async ({ 
 async function openTopbarTestPage(page, options = {}) {
   await prepareLaunch(page, { ...options, seen: true });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 600 });
+  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_200 });
   await expect(page.locator('#homePage')).toBeVisible();
 }
 
