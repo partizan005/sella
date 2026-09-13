@@ -97,7 +97,7 @@ function loadRuntime({
   const sessionStorage = {
     getItem(key) {
       if (storageThrows) throw new Error('storage unavailable');
-      return key === 'dz-launch-seen-v5' && seen ? '1' : null;
+      return key === 'dz-launch-seen-v6' && seen ? '1' : null;
     },
     setItem(key, value) {
       if (storageThrows) throw new Error('storage unavailable');
@@ -204,7 +204,7 @@ test('launch policy and splash closure tolerate unavailable session storage', ()
   assert.doesNotThrow(() => fixture.runNextTimer());
 });
 
-test('closeSplash starts one exit and records the session when Home becomes visible', () => {
+test('closeSplash starts one explicit fade and records the session when Home becomes visible', () => {
   const fixture = loadRuntime();
   fixture.runtime.closeSplash({ minVisibleMs: 0 });
   fixture.runtime.closeSplash({ minVisibleMs: 0 });
@@ -215,8 +215,11 @@ test('closeSplash starts one exit and records the session when Home becomes visi
   fixture.runNextTimer();
   assert.equal(fixture.root.classList.contains('nevo-runtime-booting'), false);
   assert.equal(fixture.root.classList.contains('nevo-runtime-ready'), true);
-  assert.equal(fixture.splash.classList.contains('nevo-splash-hide'), true);
-  assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v5', '1']]);
+  assert.equal(fixture.splash.classList.contains('nevo-splash-hide'), false);
+  assert.equal(fixture.splashStyle.get('visibility'), 'visible');
+  assert.equal(fixture.splashStyle.get('opacity'), '0');
+  assert.match(fixture.splashStyle.get('transition'), /opacity 300ms/);
+  assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v6', '1']]);
   assert.equal(fixture.timers.size, 1, 'only the removal timer remains');
 });
 
@@ -229,7 +232,7 @@ test('repeat and reduced launches clamp oversized legacy timings to the short po
   }
 });
 
-test('first launch enforces its 1100ms floor and remains bounded by 2600ms', () => {
+test('first launch enforces its 1100ms floor and reserves a full 300ms exit inside a 2900ms envelope', () => {
   const floor = loadRuntime();
   floor.runtime.closeSplash({ minVisibleMs: 520 });
   assert.equal(floor.runNextTimer(), 1100);
@@ -239,7 +242,9 @@ test('first launch enforces its 1100ms floor and remains bounded by 2600ms', () 
   bounded.runtime.closeSplash({ minVisibleMs: 9000, exitMs: 9000 });
   const revealDelay = bounded.runNextTimer();
   const removalDelay = bounded.runNextTimer();
-  assert.ok(revealDelay + removalDelay <= 2600);
+  assert.ok(revealDelay <= 2600);
+  assert.equal(removalDelay, 300);
+  assert.ok(revealDelay + removalDelay <= 2900);
 });
 
 test('external runtime adopts a completed launch without re-entering boot or recreating splash', async () => {
