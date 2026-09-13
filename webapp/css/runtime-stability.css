@@ -115,6 +115,14 @@ html body.nevo-native-app #nevoBootSplash {
     animation: dzLaunchCssFailOpen 0s linear 1600ms forwards;
 }
 
+/* theme-appearance.css still carries a legacy themed splash rule and is loaded
+   later in index.html. Buyer launch owns this surface, so this intentionally
+   higher-specificity rule keeps DZ blue in light/dark and no-runtime fallback. */
+html[data-nevo-theme] body.nevo-native-app:not(.admin-app):not(.superadmin-app) #nevoBootSplash {
+    background-color: #2AABEE !important;
+    background-image: none !important;
+}
+
 html[data-nevo-theme="dark"] body.nevo-native-app #nevoBootSplash {
     background-color: #2AABEE !important;
     background-image: none !important;
