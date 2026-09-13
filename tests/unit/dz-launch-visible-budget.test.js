@@ -9,13 +9,17 @@ const runtime = fs.readFileSync(
   path.resolve(__dirname, '../../webapp/js/runtime-stability.js'),
   'utf8'
 );
+const runtimeCss = fs.readFileSync(
+  path.resolve(__dirname, '../../webapp/css/runtime-stability.css'),
+  'utf8'
+);
 
-test('first launch keeps a separate visible-time budget from the absolute fail-open deadline', () => {
-  assert.match(runtime, /LAUNCH_SESSION_KEY\s*=\s*['"]dz-launch-seen-v2['"]/, 'launch session marker must be versioned for the corrected policy');
-  assert.match(runtime, /visibleAt:\s*Date\.now\(\)/, 'runtime must capture when the launch can actually become visible');
-  assert.match(runtime, /const\s+deadlineStartedAt\s*=/, 'absolute fail-open deadline must keep its own navigation clock');
-  assert.match(runtime, /const\s+visibleStartedAt\s*=/, 'visual dwell must keep its own visible clock');
-  assert.match(runtime, /elapsedHardMs\s*=\s*Math\.max\(0,\s*Date\.now\(\)\s*-\s*deadlineStartedAt\)/, 'hard limit must be measured from navigation');
-  assert.match(runtime, /elapsedVisibleMs\s*=\s*Math\.max\(0,\s*Date\.now\(\)\s*-\s*visibleStartedAt\)/, 'first-launch dwell must be measured from visible runtime start');
-  assert.match(runtime, /remainingMs\s*=\s*Math\.max\(0,\s*BUYER_HARD_BOOT_LIMIT_MS\s*-\s*elapsedHardMs\)/, 'visible dwell must still clamp to the 1600ms fail-open budget');
+test('first launch transfers fail-open ownership from CSS to the visible runtime clock', () => {
+  assert.match(runtime, /LAUNCH_SESSION_KEY\s*=\s*['"]dz-launch-seen-v3['"]/, 'corrected launch policy must use a fresh session marker');
+  assert.match(runtime, /function\s+claimBuyerLaunchRuntime\s*\(/, 'runtime must explicitly claim launch ownership');
+  assert.match(runtime, /classList\.add\(['"]dz-launch-runtime-owned['"]\)/, 'runtime ownership must disable the early CSS watchdog');
+  assert.match(runtime, /launchState\.visibleAt\s*=\s*Date\.now\(\)/, 'runtime ownership must start the visible clock when it is claimed');
+  assert.match(runtime, /setTimeout\([\s\S]*BUYER_HARD_BOOT_LIMIT_MS\)/, 'runtime-owned fail-open must get a fresh bounded 1600ms budget');
+  assert.doesNotMatch(runtime, /BUYER_HARD_BOOT_LIMIT_MS\s*-\s*\(Date\.now\(\)\s*-\s*deadlineStartedAt\)/, 'runtime fail-open must not consume hidden navigation time');
+  assert.match(runtimeCss, /html:not\(\.dz-launch-runtime-owned\)[\s\S]*dzLaunchCssFailOpen[\s\S]*1600ms/, 'CSS watchdog must remain only while runtime has not claimed the launch');
 });
