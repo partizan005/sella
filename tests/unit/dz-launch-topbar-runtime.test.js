@@ -44,6 +44,7 @@ function loadRuntime({
   const timers = new Map();
   const animationFrames = new Map();
   const windowListeners = new Map();
+  const splashListeners = new Map();
   const storageWrites = [];
   const rootStyle = new Map();
   const splashStyle = new Map();
@@ -58,8 +59,18 @@ function loadRuntime({
   const mark = { textContent: '', innerHTML: '' };
   const splash = {
     classList: classList(),
+    offsetWidth: 320,
     style: { setProperty(name, value) { splashStyle.set(name, value); } },
     setAttribute() {},
+    addEventListener(type, callback) {
+      const listeners = splashListeners.get(type) || [];
+      listeners.push(callback);
+      splashListeners.set(type, listeners);
+    },
+    removeEventListener(type, callback) {
+      const listeners = splashListeners.get(type) || [];
+      splashListeners.set(type, listeners.filter(listener => listener !== callback));
+    },
     querySelector(selector) {
       return selector.includes('splash-mark') ? mark : null;
     },
@@ -169,6 +180,11 @@ function loadRuntime({
     getSplash() { return document.getElementById('nevoBootSplash'); },
     creationCounts() { return { createCount, prependCount }; },
     setScrollY(value) { scrollY = value; },
+    dispatchSplashTransitionEnd(propertyName = 'opacity') {
+      for (const listener of [...(splashListeners.get('transitionend') || [])]) {
+        listener({ propertyName });
+      }
+    },
     dispatchWindowEvent(type) {
       for (const listener of windowListeners.get(type) || []) listener.callback();
     },
@@ -218,9 +234,12 @@ test('closeSplash starts one explicit fade and records the session when Home bec
   assert.equal(fixture.splash.classList.contains('nevo-splash-hide'), false);
   assert.equal(fixture.splashStyle.get('visibility'), 'visible');
   assert.equal(fixture.splashStyle.get('opacity'), '0');
-  assert.match(fixture.splashStyle.get('transition'), /opacity 300ms/);
+  assert.equal(fixture.splashStyle.get('transition'), 'opacity 300ms linear');
   assert.deepEqual(fixture.storageWrites, [['dz-launch-seen-v6', '1']]);
-  assert.equal(fixture.timers.size, 1, 'only the removal timer remains');
+  assert.deepEqual([...fixture.timers.values()].map(timer => timer.delay), [420], 'only the bounded fallback removal timer remains');
+  assert.notEqual(fixture.getSplash(), null);
+  fixture.dispatchSplashTransitionEnd('opacity');
+  assert.equal(fixture.getSplash(), null, 'normal removal follows opacity transitionend');
 });
 
 test('repeat and reduced launches clamp oversized legacy timings to the short policy', () => {
@@ -228,23 +247,26 @@ test('repeat and reduced launches clamp oversized legacy timings to the short po
     fixture.runtime.closeSplash({ minVisibleMs: 700, exitMs: 300 });
     assert.deepEqual([...fixture.timers.values()].map(timer => timer.delay), [0]);
     fixture.runNextTimer();
-    assert.deepEqual([...fixture.timers.values()].map(timer => timer.delay), [160]);
+    assert.equal(fixture.splashStyle.get('transition'), 'opacity 160ms linear');
+    assert.deepEqual([...fixture.timers.values()].map(timer => timer.delay), [280]);
+    fixture.dispatchSplashTransitionEnd('opacity');
+    assert.equal(fixture.getSplash(), null);
   }
 });
 
-test('first launch enforces its 1100ms floor and reserves a full 300ms exit inside a 2900ms envelope', () => {
+test('first launch enforces its 1100ms floor and reserves a full 300ms visual exit inside a 2900ms envelope', () => {
   const floor = loadRuntime();
   floor.runtime.closeSplash({ minVisibleMs: 520 });
   assert.equal(floor.runNextTimer(), 1100);
-  assert.equal(floor.runNextTimer(), 300);
+  assert.equal(floor.splashStyle.get('transition'), 'opacity 300ms linear');
+  assert.deepEqual([...floor.timers.values()].map(timer => timer.delay), [420]);
 
   const bounded = loadRuntime();
   bounded.runtime.closeSplash({ minVisibleMs: 9000, exitMs: 9000 });
   const revealDelay = bounded.runNextTimer();
-  const removalDelay = bounded.runNextTimer();
   assert.ok(revealDelay <= 2600);
-  assert.equal(removalDelay, 300);
-  assert.ok(revealDelay + removalDelay <= 2900);
+  assert.equal(bounded.splashStyle.get('transition'), 'opacity 300ms linear');
+  assert.ok(revealDelay + 300 <= 2900);
 });
 
 test('external runtime adopts a completed launch without re-entering boot or recreating splash', async () => {
