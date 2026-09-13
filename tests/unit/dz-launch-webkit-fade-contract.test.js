@@ -51,8 +51,8 @@ test('buyer runtime keeps splash composited through the explicit fade and avoids
     /setProperty\(['"]pointer-events['"],\s*['"]none['"]\)/,
     'fading splash must stop intercepting input');
   assert.match(runtime,
-    /setTimeout\(\(\)=>s\.remove\(\),\s*exit\)/,
-    'splash must remain mounted for the complete reserved exit duration');
+    /setTimeout\(\(\)=>\{[\s\S]*?s\.remove\(\);?[\s\S]*?\},\s*exit\)/,
+    'splash must remain mounted for the complete reserved exit duration even when diagnostics observe removal');
   const helperStart = runtime.indexOf('function runBuyerSplashFade');
   const helperEnd = runtime.indexOf('function revealControl', helperStart);
   const buyerSlice = helperStart >= 0 && helperEnd > helperStart
