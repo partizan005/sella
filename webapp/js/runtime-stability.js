@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v4';
+    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v3';
     const BUYER_HARD_BOOT_LIMIT_MS = 1600;
     const root = document.documentElement;
 
@@ -130,6 +130,16 @@
 
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
+    function waitForBuyerPaint() {
+        return new Promise(resolve => {
+            if (typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(() => resolve());
+                return;
+            }
+            window.setTimeout(resolve, 16);
+        });
     }
 
     function readBuyerThemeToken(name, fallback) {
@@ -528,6 +538,8 @@
                         sleep(maxTaskWaitMs)
                     ]);
                 }
+                if (marketplaceBoot && !launchState.revealed)
+                    await waitForBuyerPaint();
             }
             finally {
                 closeSplash(options);
