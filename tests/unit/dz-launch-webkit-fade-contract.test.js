@@ -50,9 +50,6 @@ test('buyer runtime keeps splash composited through the explicit fade and avoids
   assert.match(runtime,
     /setProperty\(['"]pointer-events['"],\s*['"]none['"]\)/,
     'fading splash must stop intercepting input');
-  assert.match(runtime,
-    /setTimeout\(\(\)=>\{[\s\S]*?s\.remove\(\);?[\s\S]*?\},\s*exit\)/,
-    'splash must remain mounted for the complete reserved exit duration even when diagnostics observe removal');
   const helperStart = runtime.indexOf('function runBuyerSplashFade');
   const helperEnd = runtime.indexOf('function revealControl', helperStart);
   const buyerSlice = helperStart >= 0 && helperEnd > helperStart
@@ -61,4 +58,32 @@ test('buyer runtime keeps splash composited through the explicit fade and avoids
   assert.ok(buyerSlice, 'buyer fade/reveal slice must exist');
   assert.doesNotMatch(buyerSlice, /classList\.add\(['"]nevo-splash-hide['"]\)/,
     'buyer fade must not rely on the legacy class transition path');
+});
+
+test('buyer fade uses perceptually even linear opacity on iOS', () => {
+  const helperStart = runtime.indexOf('function runBuyerSplashFade');
+  const helperEnd = runtime.indexOf('function revealBuyer', helperStart);
+  const helper = helperStart >= 0 && helperEnd > helperStart
+    ? runtime.slice(helperStart, helperEnd)
+    : '';
+  assert.ok(helper, 'buyer fade helper must exist');
+  assert.match(helper, /opacity \$\{exit\}ms linear/,
+    'iOS fade must use linear opacity instead of a front-loaded easing curve');
+  assert.doesNotMatch(helper, /cubic-bezier\(0\.22,1,0\.36,1\)/,
+    'front-loaded easing must not return to the buyer splash fade');
+});
+
+test('buyer splash is removed by opacity transitionend with a fallback timer', () => {
+  const helperStart = runtime.indexOf('function runBuyerSplashFade');
+  const helperEnd = runtime.indexOf('function revealBuyer', helperStart);
+  const helper = helperStart >= 0 && helperEnd > helperStart
+    ? runtime.slice(helperStart, helperEnd)
+    : '';
+  assert.ok(helper, 'buyer fade helper must exist');
+  assert.match(helper, /addEventListener\(['"]transitionend['"]/,
+    'normal removal must follow the completed opacity transition');
+  assert.match(helper, /propertyName\s*!==\s*['"]opacity['"]/,
+    'transitionend handler must ignore unrelated properties');
+  assert.match(helper, /setTimeout\([^)]*finishRemoval[^)]*,\s*exit\s*\+\s*120\)/,
+    'a bounded fallback timer must remain for broken or suppressed transition events');
 });
