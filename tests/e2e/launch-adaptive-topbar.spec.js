@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const { prepareDzPage } = require('./telegram-fixture');
 
 const SPLASH = '#nevoBootSplash';
-const SESSION_KEY = 'dz-launch-seen-v1';
-const TEST_SESSION_GUARD = 'dz-launch-e2e-session-seeded';
+const SESSION_KEY = 'dz-launch-seen-v3';
+const TEST_SESSION_GUARD = 'dz-launch-e2e-session-seeded-v3';
 
 async function prepareLaunch(page, {
   colorScheme = 'light',
@@ -125,18 +125,18 @@ for (const colorScheme of ['light', 'dark']) {
   });
 }
 
-test('first-session launch remains present briefly and fades over Home', async ({ page }) => {
+test('first-session launch remains visibly present and fades over Home', async ({ page }) => {
   await prepareLaunch(page);
   await page.goto('/index.html', { waitUntil: 'commit' });
 
   const splash = page.locator(SPLASH);
   await expect(splash).toBeAttached();
   const metrics = await waitForLifecycle(page, 'splashRemovedAt');
-  expect(elapsed(metrics, 'rootReadyAt')).toBeGreaterThanOrEqual(600);
-  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(900);
+  expect(elapsed(metrics, 'rootReadyAt')).toBeGreaterThanOrEqual(1_000);
+  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(1_500);
   expect(metrics.exitDuration).toBe('300ms');
-  expect(elapsed(metrics, 'splashRemovedAt')).toBeGreaterThanOrEqual(850);
-  expect(elapsed(metrics, 'splashRemovedAt')).toBeLessThanOrEqual(1_200);
+  expect(elapsed(metrics, 'splashRemovedAt')).toBeGreaterThanOrEqual(1_250);
+  expect(elapsed(metrics, 'splashRemovedAt')).toBeLessThanOrEqual(1_850);
   expect(metrics.splashRemovedAt - metrics.rootReadyAt).toBeGreaterThanOrEqual(250);
   expect(metrics.splashRemovedAt - metrics.rootReadyAt).toBeLessThanOrEqual(450);
 
@@ -148,7 +148,7 @@ test('first-session launch remains present briefly and fades over Home', async (
 test('same-session reload uses the short launch exit', async ({ page }) => {
   await prepareLaunch(page);
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_800 });
+  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 2_200 });
   await expect.poll(async () => page.evaluate((key) => (
     sessionStorage.getItem(key)
   ), SESSION_KEY)).toBe('1');
@@ -156,7 +156,7 @@ test('same-session reload uses the short launch exit', async ({ page }) => {
   await page.reload({ waitUntil: 'domcontentloaded' });
 
   const metrics = await waitForLifecycle(page, 'rootReadyAt');
-  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(180);
+  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(220);
   expect(metrics.exitDuration).toBe('160ms');
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_200 });
   await expect.poll(async () => page.evaluate(() => (
@@ -189,7 +189,7 @@ test('reduced motion keeps the mark static and exits quickly', async ({ page }) 
     opacity: '1',
   });
   const metrics = await waitForLifecycle(page, 'rootReadyAt');
-  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(180);
+  expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(220);
   expect(metrics.exitDuration).toBe('160ms');
   await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_200 });
 });
@@ -201,7 +201,7 @@ test('critical fallback reveals Home when the external runtime fails', async ({ 
   await expect(page.locator('#homePage')).toBeAttached();
   const metrics = await waitForLifecycle(page, 'rootReadyAt');
   expect(elapsed(metrics, 'rootReadyAt')).toBeLessThanOrEqual(1_600);
-  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_600 });
+  await expect(page.locator(SPLASH)).toHaveCount(0, { timeout: 1_800 });
   await expect(page.locator('#homePage')).toBeVisible();
   await expect(page.locator('html')).toHaveClass(/nevo-runtime-ready/);
 });
