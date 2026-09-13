@@ -21,8 +21,11 @@ test('first-launch readiness timeout preserves a separately reserved visible fad
     'the hard readiness deadline must never collapse the reserved exit fade');
 });
 
-test('first-launch Home entrance remains perceptible but restrained', () => {
-  assert.match(runtime, /HOME_ENTRANCE_MS=360/);
-  assert.match(runtime, /opacity='0\.92'/);
-  assert.match(runtime, /translateY\(6px\)/);
+test('first-launch reveal keeps the painted Home surface static under the splash', () => {
+  assert.doesNotMatch(runtime, /function\s+startBuyerHomeEntrance\s*\(/,
+    'full-screen Home entrance must not compete with the splash compositor');
+  assert.doesNotMatch(runtime, /HOME_ENTRANCE_MS=/,
+    'the reveal path must not own a second full-screen motion duration');
+  assert.doesNotMatch(runtime, /translateY\(6px\)/,
+    'the whole Home surface must remain painted in place under the splash');
 });
