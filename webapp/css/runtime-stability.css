@@ -4,10 +4,14 @@ body {
     overscroll-behavior-y: none;
 }
 
-html.nevo-runtime-booting body > :not(#nevoBootSplash) {
+/* Buyer Home remains painted under the launch overlay so exit can fade over real UI.
+   Control Plane surfaces keep the stronger boot-visibility protection. */
+html.nevo-runtime-booting body.admin-app > :not(#nevoBootSplash),
+html.nevo-runtime-booting body.superadmin-app > :not(#nevoBootSplash) {
     visibility: hidden !important;
 }
 
+/* Shared legacy/control-plane splash baseline. */
 #nevoBootSplash {
     position: fixed;
     inset: 0;
@@ -96,6 +100,160 @@ html.nevo-runtime-booting body > :not(#nevoBootSplash) {
 @keyframes nevoRuntimeSplashMove {
     from { transform: translateX(-110%); }
     to { transform: translateX(290%); }
+}
+
+/* ===== DZ BUYER LAUNCH =====
+   Solid Telegram blue is first-paint authority in both themes. The pseudo mark
+   guarantees a visible DZ before bottom-of-body runtime JavaScript executes. */
+html body.nevo-native-app #nevoBootSplash {
+    background-color: #2AABEE !important;
+    background-image: none !important;
+    transition:
+        opacity var(--dz-launch-exit-ms, 300ms) ease,
+        visibility var(--dz-launch-exit-ms, 300ms) ease !important;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+    animation: dzLaunchCssFailOpen 0s linear 1600ms forwards;
+}
+
+html[data-nevo-theme="dark"] body.nevo-native-app #nevoBootSplash {
+    background-color: #2AABEE !important;
+    background-image: none !important;
+}
+
+html.nevo-runtime-ready body.nevo-native-app #nevoBootSplash,
+html body.nevo-native-app #nevoBootSplash.nevo-splash-hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+html body.nevo-native-app #nevoBootSplash .nevo-splash-card,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-card {
+    display: grid !important;
+    place-items: center;
+    gap: 0 !important;
+    transform: none !important;
+}
+
+html body.nevo-native-app #nevoBootSplash .nevo-splash-mark,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-mark {
+    width: auto !important;
+    height: auto !important;
+    display: block !important;
+    border-radius: 0 !important;
+    color: #fff !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    font-size: 0 !important;
+    line-height: 1;
+    opacity: 0;
+    transform: scale(.96);
+    animation: dzLaunchMarkResolve 320ms ease-out forwards;
+}
+
+html body.nevo-native-app #nevoBootSplash .nevo-splash-mark::before,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-mark::before {
+    content: "DZ";
+    display: block;
+    color: inherit;
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.06em;
+}
+
+html body.nevo-native-app #nevoBootSplash .nevo-splash-mark svg,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-mark svg,
+html body.nevo-native-app #nevoBootSplash .nevo-splash-name,
+html body.nevo-native-app #nevoBootSplash .nevo-splash-sub,
+html body.nevo-native-app #nevoBootSplash .nevo-splash-loader,
+html body.nevo-native-app #nevoBootSplash #nevoBootStatus,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-card > strong,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-card > span,
+html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-loader {
+    display: none !important;
+}
+
+@keyframes dzLaunchMarkResolve {
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes dzLaunchCssFailOpen {
+    to {
+        visibility: hidden;
+        pointer-events: none;
+    }
+}
+
+/* ===== DZ ADAPTIVE HOME TOPBAR ===== */
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 74;
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 4px var(--nv-home-page-inline, 16px);
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar.is-compact {
+    border-bottom-color: var(--dz-home-border, var(--nv-border));
+    background: color-mix(in srgb, var(--dz-home-surface, var(--nv-surface)) 96%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-caption,
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-caption.dz-home-brand-caption-v2 {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 150ms ease, transform 150ms ease;
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar.is-compact .buyer-brand-caption,
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar.is-compact .buyer-brand-caption.dz-home-brand-caption-v2 {
+    opacity: 0;
+    transform: translateX(-4px);
+    pointer-events: none;
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html body.nevo-native-app #nevoBootSplash {
+        transition-property: opacity, visibility !important;
+    }
+
+    html body.nevo-native-app #nevoBootSplash .nevo-splash-mark,
+    html body.nevo-native-app #nevoBootSplash .nevo-runtime-splash-mark {
+        opacity: 1;
+        transform: none;
+        animation: none !important;
+    }
+
+    html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar,
+    html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-caption,
+    html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-caption.dz-home-brand-caption-v2 {
+        transition-duration: 0s !important;
+    }
 }
 
 /* The no-liquid-glass file is intentionally loaded before this file.

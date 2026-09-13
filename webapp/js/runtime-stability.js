@@ -1,54 +1,89 @@
 /* NEVO shared Mini App runtime stability layer.
  * Internal runtime name is retained for compatibility while DZ is the external brand.
- * Keeps the launch screen visible until Telegram context is available,
+ * Keeps the buyer launch lifecycle bounded independently of catalog/session latency,
  * prevents accidental vertical collapse where supported, and reapplies
  * viewport/theme state after iOS WebView lifecycle changes.
  */
 (function () {
     'use strict';
+
+    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v1';
+    const BUYER_HARD_BOOT_LIMIT_MS = 1600;
     const root = document.documentElement;
-    const startedAt = Date.now();
-    const DZ_LAUNCH_RAMP_DURATION_MS = 1800;
-    const DZ_LAUNCH_FINALIZE_MS = 1220;
-    const DZ_MARKETPLACE_BOOT_WAIT_MS = 7000;
-    const DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS = 8500;
-    const DZ_LAUNCH_PULSE_STEPS = Object.freeze([
-        { delay: 0, style: 'soft' },
-        { delay: 95, style: 'soft' },
-        { delay: 185, style: 'soft' },
-        { delay: 270, style: 'soft' },
-        { delay: 350, style: 'soft' },
-        { delay: 425, style: 'soft' },
-        { delay: 495, style: 'soft' },
-        { delay: 565, style: 'soft' },
-        { delay: 635, style: 'soft' },
-        { delay: 705, style: 'soft' },
-        { delay: 775, style: 'light' },
-        { delay: 845, style: 'light' },
-        { delay: 915, style: 'light' },
-        { delay: 985, style: 'light' },
-        { delay: 1055, style: 'light' },
-        { delay: 1125, style: 'light' },
-        { delay: 1195, style: 'light' },
-        { delay: 1265, style: 'light' },
-        { delay: 1335, style: 'medium' },
-        { delay: 1405, style: 'medium' },
-        { delay: 1475, style: 'medium' },
-        { delay: 1545, style: 'medium' },
-        { delay: 1615, style: 'medium' },
-        { delay: 1675, style: 'heavy' },
-        { delay: 1735, style: 'heavy' },
-        { delay: 1780, style: 'heavy' }
-    ]);
+
+    function isMarketplaceSurface() {
+        const pathname = String(window.location && window.location.pathname || '/index.html').toLowerCase();
+        return pathname === '/' || pathname.endsWith('/index.html');
+    }
+
+    function navigationStartedAt() {
+        try {
+            const perf = window.performance;
+            if (perf && Number.isFinite(Number(perf.timeOrigin)))
+                return Number(perf.timeOrigin);
+            if (perf && perf.timing && Number.isFinite(Number(perf.timing.navigationStart)))
+                return Number(perf.timing.navigationStart);
+        }
+        catch (_) { }
+        return Date.now();
+    }
+
+    const launchState = window.__DZ_LAUNCH_STATE__ || {
+        startedAt: navigationStartedAt(),
+        closing: false,
+        revealed: root.classList.contains('nevo-runtime-ready'),
+        hardTimer: null
+    };
+    window.__DZ_LAUNCH_STATE__ = launchState;
+    const startedAt = Number.isFinite(Number(launchState.startedAt))
+        ? Number(launchState.startedAt)
+        : navigationStartedAt();
+
     let splashClosed = false;
-    let launchPulsePlayed = false;
-    let marketplaceLaunchWaitConsumed = false;
     let bootPromise = null;
     let hardBootTimer = null;
     let buyerThemeObserver = null;
+    let adaptiveTopbarHome = null;
+    let adaptiveTopbar = null;
+    let adaptiveTopbarCompact = false;
+    let adaptiveTopbarFrame = null;
+    let adaptiveTopbarBound = false;
+    let adaptiveTopbarObserver = null;
+    let launchHapticScheduled = false;
 
-    function dzMarkSvg() {
-        return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><text x="32" y="40" text-anchor="middle" fill="currentColor" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="27" font-weight="850" letter-spacing="-1">DZ</text></svg>';
+    function prefersReducedMotion() {
+        try {
+            return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        }
+        catch (_) {
+            return false;
+        }
+    }
+
+    function hasSeenLaunch() {
+        try {
+            return window.sessionStorage.getItem(LAUNCH_SESSION_KEY) === '1';
+        }
+        catch (_) {
+            return false;
+        }
+    }
+
+    function launchPolicy() {
+        if (!isMarketplaceSurface())
+            return { minVisibleMs: 650, exitMs: 420 };
+        return prefersReducedMotion() || hasSeenLaunch()
+            ? { minVisibleMs: 0, exitMs: 160 }
+            : { minVisibleMs: 660, exitMs: 300 };
+    }
+
+    function markLaunchSeen() {
+        if (!isMarketplaceSurface())
+            return;
+        try {
+            window.sessionStorage.setItem(LAUNCH_SESSION_KEY, '1');
+        }
+        catch (_) { }
     }
 
     function applyDzBootstrapBrand() {
@@ -59,21 +94,29 @@
         if (!splash)
             return;
         splash.setAttribute('aria-label', 'DZ загружается');
-        const name = splash.querySelector('.nevo-splash-name, .nevo-runtime-splash-card strong');
-        if (name)
-            name.textContent = 'DZ';
         const mark = splash.querySelector('.nevo-splash-mark, .nevo-runtime-splash-mark');
-        if (mark)
-            mark.innerHTML = dzMarkSvg();
+        if (mark) {
+            if (isMarketplaceSurface())
+                mark.textContent = 'DZ';
+            else if (!mark.textContent || !String(mark.textContent).trim())
+                mark.textContent = 'DZ';
+        }
+        if (!isMarketplaceSurface()) {
+            const name = splash.querySelector('.nevo-splash-name, .nevo-runtime-splash-card strong');
+            if (name)
+                name.textContent = 'DZ';
+            return;
+        }
+        if (typeof splash.querySelectorAll === 'function') {
+            splash.querySelectorAll(
+                '.nevo-splash-name, .nevo-splash-sub, .nevo-splash-loader, #nevoBootStatus, ' +
+                '.nevo-runtime-splash-card > strong, .nevo-runtime-splash-card > span, .nevo-runtime-splash-loader'
+            ).forEach(node => node.remove());
+        }
     }
 
     function sleep(ms) {
         return new Promise(resolve => window.setTimeout(resolve, ms));
-    }
-
-    function isMarketplaceSurface() {
-        const pathname = String(window.location && window.location.pathname || '').toLowerCase();
-        return pathname === '/' || pathname.endsWith('/index.html');
     }
 
     function readBuyerThemeToken(name, fallback) {
@@ -85,7 +128,7 @@
     }
 
     function getBuyerThemeChromePalette() {
-        const dark = root.getAttribute('data-nevo-theme') === 'dark';
+        const dark = root.getAttribute && root.getAttribute('data-nevo-theme') === 'dark';
         const pageFallback = dark ? '#11161c' : '#f4f6f8';
         const surfaceFallback = dark ? '#1b222a' : '#ffffff';
         return {
@@ -98,7 +141,7 @@
         if (!isMarketplaceSurface())
             return;
         const body = document.body;
-        if (body && !body.classList.contains('nevo-native-app'))
+        if (body && body.classList && !body.classList.contains('nevo-native-app'))
             return;
         const palette = getBuyerThemeChromePalette();
         const metaThemeColor = document.getElementById('nevoThemeColorMeta');
@@ -137,46 +180,109 @@
             });
         }
         if (document.readyState === 'loading')
-            document.addEventListener('DOMContentLoaded', sync, { once: true });
+            document.addEventListener('DOMContentLoaded', syncBuyerThemeChrome, { once: true });
         else
-            sync();
+            syncBuyerThemeChrome();
     }
 
-    function ensureLaunchLoadingStyle() {
-        if (!isMarketplaceSurface() || document.querySelector('link[data-dz-launch-loading]'))
+    function cacheAdaptiveTopbar() {
+        adaptiveTopbarHome = document.getElementById('homePage');
+        adaptiveTopbar = adaptiveTopbarHome && adaptiveTopbarHome.querySelector('.buyer-topbar');
+    }
+
+    function syncAdaptiveTopbar() {
+        if (!isMarketplaceSurface())
+            return false;
+        if ((!adaptiveTopbarHome || !adaptiveTopbar) && document.readyState !== 'loading')
+            cacheAdaptiveTopbar();
+        if (!adaptiveTopbarHome || !adaptiveTopbar)
+            return false;
+        const homeHidden = Boolean(adaptiveTopbarHome.hidden)
+            || adaptiveTopbarHome.getAttribute('aria-hidden') === 'true';
+        if (homeHidden) {
+            adaptiveTopbarCompact = false;
+        }
+        else {
+            const scrollY = Math.max(0, Number(window.scrollY) || 0);
+            if (scrollY >= 28)
+                adaptiveTopbarCompact = true;
+            else if (scrollY <= 8)
+                adaptiveTopbarCompact = false;
+        }
+        adaptiveTopbar.classList.toggle('is-compact', adaptiveTopbarCompact);
+        return adaptiveTopbarCompact;
+    }
+
+    function scheduleAdaptiveTopbarSync() {
+        if (adaptiveTopbarFrame !== null)
             return;
-        const style = document.createElement('link');
-        style.rel = 'stylesheet';
-        style.href = './css/dz-launch-loading.css?v=UI15.0';
-        style.dataset.dzLaunchLoading = 'UI15.0';
-        document.head.appendChild(style);
+        if (typeof window.requestAnimationFrame === 'function') {
+            adaptiveTopbarFrame = window.requestAnimationFrame(() => {
+                adaptiveTopbarFrame = null;
+                syncAdaptiveTopbar();
+            });
+            return;
+        }
+        adaptiveTopbarFrame = window.setTimeout(() => {
+            adaptiveTopbarFrame = null;
+            syncAdaptiveTopbar();
+        }, 16);
     }
 
-    function playLaunchPulse() {
-        if (launchPulsePlayed || !isMarketplaceSurface() || document.visibilityState === 'hidden')
+    function initializeAdaptiveTopbar() {
+        if (adaptiveTopbarBound || !isMarketplaceSurface())
+            return;
+        cacheAdaptiveTopbar();
+        if (!adaptiveTopbarHome || !adaptiveTopbar)
+            return;
+        adaptiveTopbarBound = true;
+        syncAdaptiveTopbar();
+        window.addEventListener('scroll', scheduleAdaptiveTopbarSync, { passive: true });
+        if (typeof MutationObserver === 'function') {
+            adaptiveTopbarObserver = new MutationObserver(scheduleAdaptiveTopbarSync);
+            adaptiveTopbarObserver.observe(adaptiveTopbarHome, {
+                attributes: true,
+                attributeFilter: ['hidden', 'aria-hidden', 'style']
+            });
+        }
+    }
+
+    function scheduleFirstLaunchHaptic() {
+        if (launchHapticScheduled
+            || !isMarketplaceSurface()
+            || document.visibilityState === 'hidden'
+            || hasSeenLaunch()
+            || prefersReducedMotion())
             return false;
         if (typeof window.hapticImpact !== 'function')
             return false;
-        launchPulsePlayed = true;
-        DZ_LAUNCH_PULSE_STEPS.forEach(step => {
-            const emit = () => {
-                if (document.visibilityState !== 'hidden'
-                    && root.classList.contains('nevo-runtime-booting')
-                    && typeof window.hapticImpact === 'function')
-                    window.hapticImpact(step.style);
-            };
-            if (step.delay === 0)
-                emit();
-            else
-                window.setTimeout(emit, step.delay);
-        });
+        launchHapticScheduled = true;
+        const emit = () => {
+            if (document.visibilityState === 'hidden'
+                || hasSeenLaunch()
+                || prefersReducedMotion()
+                || !root.classList.contains('nevo-runtime-booting'))
+                return;
+            window.hapticImpact('soft');
+        };
+        if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', emit, { once: true });
+        else
+            emit();
         return true;
     }
 
-    root.classList.add('nevo-runtime-booting');
+    if (launchState.revealed || root.classList.contains('nevo-runtime-ready'))
+        root.classList.remove('nevo-runtime-booting');
+    else
+        root.classList.add('nevo-runtime-booting');
     applyDzBootstrapBrand();
-    ensureLaunchLoadingStyle();
     installBuyerThemeChromeSync();
+
+    if (document.readyState === 'loading')
+        document.addEventListener('DOMContentLoaded', initializeAdaptiveTopbar, { once: true });
+    else
+        initializeAdaptiveTopbar();
 
     function waitForDom() {
         if (document.readyState !== 'loading')
@@ -185,76 +291,137 @@
             document.addEventListener('DOMContentLoaded', resolve, { once: true });
         });
     }
+
     function ensureSplash() {
         let splash = document.getElementById('nevoBootSplash');
         if (splash) {
             applyDzBootstrapBrand();
             return splash;
         }
+        if (launchState.revealed || root.classList.contains('nevo-runtime-ready'))
+            return null;
         splash = document.createElement('div');
         splash.id = 'nevoBootSplash';
         splash.setAttribute('role', 'status');
         splash.setAttribute('aria-live', 'polite');
         splash.setAttribute('aria-label', 'DZ загружается');
-        splash.innerHTML = `
-            <div class="nevo-runtime-splash-card">
-                <div class="nevo-runtime-splash-mark" aria-hidden="true">
-                    ${dzMarkSvg()}
-                </div>
-                <strong>DZ</strong>
-                <span id="nevoBootStatus">ПОДКЛЮЧАЕМ TELEGRAM</span>
-                <div class="nevo-runtime-splash-loader"><i></i></div>
-            </div>`;
+        if (isMarketplaceSurface()) {
+            splash.innerHTML = '<div class="nevo-splash-card"><div class="nevo-splash-mark" aria-hidden="true">DZ</div></div>';
+        }
+        else {
+            splash.innerHTML = '<div class="nevo-runtime-splash-card"><div class="nevo-runtime-splash-mark" aria-hidden="true">DZ</div><strong>DZ</strong><span id="nevoBootStatus">ПОДКЛЮЧАЕМ TELEGRAM</span><div class="nevo-runtime-splash-loader"><i></i></div></div>';
+        }
         document.body.prepend(splash);
         return splash;
     }
+
     function setStatus(text) {
         const status = document.getElementById('nevoBootStatus');
-        if (!status || !text)
-            return;
-        const value = String(text);
-        status.textContent = value === 'ЗАГРУЖАЕМ КАТАЛОГ' || value === 'ЗАГРУЖАЕМ ДАННЫЕ'
-            ? 'ЗАГРУЖАЕМ ТОВАРЫ'
-            : value;
-    }
-    function revealApplication(splash) {
-        root.classList.remove('nevo-runtime-booting');
-        root.classList.add('nevo-runtime-ready');
-        if (!splash)
-            return;
-        splash.classList.add('nevo-splash-hide');
-        window.setTimeout(() => splash.remove(), 420);
+        if (status && text)
+            status.textContent = String(text);
     }
 
-    function closeSplash(options = {}) {
-        if (splashClosed)
+    function revealBuyerSplash(options = {}) {
+        if (launchState.closing || launchState.revealed)
             return;
+        launchState.closing = true;
         if (hardBootTimer !== null) {
             window.clearTimeout(hardBootTimer);
             hardBootTimer = null;
         }
-        splashClosed = true;
-        const minVisibleMs = Number(options.minVisibleMs || 650);
-        const delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
-        const launchSignature = Boolean(options.launchSignature && isMarketplaceSurface());
+        const policy = launchPolicy();
+        const requestedExitMs = options.exitMs === undefined ? policy.exitMs : Number(options.exitMs);
+        const elapsedMs = Math.max(0, Date.now() - startedAt);
+        const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - elapsedMs);
+        const shortLaunch = policy.minVisibleMs === 0;
+        const maxExitMs = Math.min(remainingMs, policy.exitMs);
+        const exitMs = Math.max(0, Math.min(
+            maxExitMs,
+            Number.isFinite(requestedExitMs) ? requestedExitMs : policy.exitMs
+        ));
+        const requestedMinVisibleMs = options.minVisibleMs === undefined
+            ? policy.minVisibleMs
+            : Number(options.minVisibleMs);
+        const maxMinVisibleMs = shortLaunch
+            ? policy.minVisibleMs
+            : Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - exitMs);
+        const requestedBoundedMinVisibleMs = Math.max(0, Math.min(
+            maxMinVisibleMs,
+            Number.isFinite(requestedMinVisibleMs) ? requestedMinVisibleMs : policy.minVisibleMs
+        ));
+        const minVisibleMs = shortLaunch
+            ? 0
+            : Math.max(policy.minVisibleMs, requestedBoundedMinVisibleMs);
+        const delay = Math.max(0, minVisibleMs - elapsedMs);
         window.setTimeout(() => {
             const splash = document.getElementById('nevoBootSplash');
-            if (!launchSignature) {
-                revealApplication(splash);
+            markLaunchSeen();
+            root.style.setProperty('--dz-launch-exit-ms', `${exitMs}ms`);
+            root.classList.remove('nevo-runtime-booting');
+            root.classList.add('nevo-runtime-ready');
+            launchState.revealed = true;
+            if (!splash)
                 return;
-            }
-            setStatus('ГОТОВО');
-            if (splash)
-                splash.classList.add('dz-launch-finalizing');
-            window.setTimeout(() => revealApplication(splash), DZ_LAUNCH_FINALIZE_MS);
+            splash.style.setProperty('--dz-launch-exit-ms', `${exitMs}ms`);
+            splash.classList.add('nevo-splash-hide');
+            window.setTimeout(() => splash.remove(), exitMs);
         }, delay);
     }
+
+    function revealControlPlaneSplash(options = {}) {
+        if (splashClosed)
+            return;
+        splashClosed = true;
+        if (hardBootTimer !== null) {
+            window.clearTimeout(hardBootTimer);
+            hardBootTimer = null;
+        }
+        const minVisibleMs = Number(options.minVisibleMs || 650);
+        const delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
+        window.setTimeout(() => {
+            const splash = document.getElementById('nevoBootSplash');
+            root.classList.remove('nevo-runtime-booting');
+            root.classList.add('nevo-runtime-ready');
+            if (!splash)
+                return;
+            splash.classList.add('nevo-splash-hide');
+            window.setTimeout(() => splash.remove(), 420);
+        }, delay);
+    }
+
+    function closeSplash(options = {}) {
+        if (isMarketplaceSurface())
+            return revealBuyerSplash(options);
+        return revealControlPlaneSplash(options);
+    }
+
+    function armHardBootTimer(options = {}) {
+        if (hardBootTimer !== null)
+            return;
+        if (isMarketplaceSurface()) {
+            if (launchState.closing || launchState.revealed)
+                return;
+            const remainingMs = Math.max(0, BUYER_HARD_BOOT_LIMIT_MS - (Date.now() - startedAt));
+            hardBootTimer = window.setTimeout(() => {
+                console.error('[runtime] hard boot timeout; revealing application');
+                closeSplash({ minVisibleMs: 0, exitMs: 0 });
+            }, remainingMs);
+            return;
+        }
+        const requestedMs = Math.max(1000, Number(options.hardBootTimeoutMs || 12000));
+        hardBootTimer = window.setTimeout(() => {
+            console.error('[runtime] hard boot timeout; revealing application');
+            closeSplash({ minVisibleMs: 0 });
+        }, requestedMs);
+    }
+
     function applySuperadminTheme() {
         var _a, _b, _c, _d, _e, _f;
         const body = document.body;
         if (!body || !body.classList.contains('superadmin-app'))
             return;
-        const tg = ((_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.webApp) || ((_b = window.Telegram) === null || _b === void 0 ? void 0 : _b.WebApp);
+        const tg = ((_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.webApp)
+            || ((_b = window.Telegram) === null || _b === void 0 ? void 0 : _b.WebApp);
         const scheme = String((tg === null || tg === void 0 ? void 0 : tg.colorScheme) || '').toLowerCase()
             || (((_c = window.matchMedia) === null || _c === void 0 ? void 0 : _c.call(window, '(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
         const isDark = scheme === 'dark';
@@ -268,14 +435,15 @@
         }
         catch (_) { }
     }
+
     async function begin(options = {}) {
         if (bootPromise)
             return bootPromise;
+        armHardBootTimer(options);
         bootPromise = (async () => {
             var _a, _b, _c;
             await waitForDom();
             ensureSplash();
-            ensureLaunchLoadingStyle();
             applyDzBootstrapBrand();
             applySuperadminTheme();
             syncBuyerThemeChrome();
@@ -287,65 +455,63 @@
                 hideBackButton: Boolean(options.hideBackButton)
             });
             (_b = telegram === null || telegram === void 0 ? void 0 : telegram.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(telegram);
-            playLaunchPulse();
+            scheduleFirstLaunchHaptic();
             setStatus('ПРОВЕРЯЕМ СЕССИЮ');
+            const sessionTimeoutMs = isMarketplaceSurface()
+                ? Math.max(0, Math.min(700, Number(options.sessionTimeoutMs || 700)))
+                : Number(options.sessionTimeoutMs || 5000);
             const initData = await (((_c = telegram === null || telegram === void 0 ? void 0 : telegram.waitForSession) === null || _c === void 0 ? void 0 : _c.call(telegram, {
-                timeoutMs: Number(options.sessionTimeoutMs || 5000),
+                timeoutMs: sessionTimeoutMs,
                 intervalMs: 60
             })) || Promise.resolve(''));
-            if (isMarketplaceSurface())
-                setStatus('ЗАГРУЖАЕМ ТОВАРЫ');
-            else
-                setStatus(initData ? 'ЗАГРУЖАЕМ ДАННЫЕ' : 'ОТКРЫВАЕМ ПРИЛОЖЕНИЕ');
+            setStatus(initData ? 'ЗАГРУЖАЕМ ДАННЫЕ' : 'ОТКРЫВАЕМ ПРИЛОЖЕНИЕ');
             return { initData, hasSession: Boolean(initData) };
         })();
         return bootPromise;
     }
+
     async function finishAfter(task, options = {}) {
-        const marketplaceBoot = !marketplaceLaunchWaitConsumed
-            && isMarketplaceSurface()
-            && window.NEVO_MARKETPLACE_BOOT
-            && typeof window.NEVO_MARKETPLACE_BOOT.then === 'function'
-            ? window.NEVO_MARKETPLACE_BOOT
-            : null;
-        const waitingForInitialMarketplace = Boolean(marketplaceBoot);
-        if (waitingForInitialMarketplace)
-            marketplaceLaunchWaitConsumed = true;
-
-        const effectiveTask = marketplaceBoot || task;
-        const requestedWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
-        const maxTaskWaitMs = waitingForInitialMarketplace
-            ? Math.max(DZ_MARKETPLACE_BOOT_WAIT_MS, requestedWaitMs)
-            : requestedWaitMs;
-        const requestedHardTimeoutMs = Math.max(maxTaskWaitMs + 1000, Number(options.hardBootTimeoutMs || 12000));
-        const hardBootTimeoutMs = waitingForInitialMarketplace
-            ? Math.max(DZ_MARKETPLACE_HARD_BOOT_TIMEOUT_MS, requestedHardTimeoutMs)
-            : requestedHardTimeoutMs;
-        let taskState = effectiveTask ? 'pending' : 'ready';
-
-        if (hardBootTimer === null) {
-            hardBootTimer = window.setTimeout(() => {
-                console.error('[runtime] hard boot timeout; revealing application');
-                closeSplash({ minVisibleMs: 0 });
-            }, hardBootTimeoutMs);
+        if (isMarketplaceSurface()) {
+            const policy = launchPolicy();
+            armHardBootTimer(options);
+            if (policy.minVisibleMs === 0)
+                closeSplash({ minVisibleMs: 0, exitMs: policy.exitMs });
+            const requestedTaskWaitMs = Number(options.maxTaskWaitMs);
+            const maxTaskWaitMs = Number.isFinite(requestedTaskWaitMs)
+                ? Math.max(0, Math.min(BUYER_HARD_BOOT_LIMIT_MS, requestedTaskWaitMs))
+                : BUYER_HARD_BOOT_LIMIT_MS;
+            try {
+                await begin(options);
+                if (task) {
+                    await Promise.race([
+                        Promise.resolve(task),
+                        sleep(maxTaskWaitMs)
+                    ]);
+                }
+            }
+            finally {
+                closeSplash(options);
+            }
+            return;
         }
+
+        const effectiveTask = task;
+        const maxTaskWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
+        armHardBootTimer(options);
         try {
             await begin(options);
             if (effectiveTask) {
-                taskState = await Promise.race([
-                    Promise.resolve(effectiveTask).then(() => 'ready', () => 'failed'),
-                    sleep(maxTaskWaitMs).then(() => 'timeout')
+                await Promise.race([
+                    Promise.resolve(effectiveTask),
+                    sleep(maxTaskWaitMs)
                 ]);
             }
         }
         finally {
-            const catalogReady = waitingForInitialMarketplace
-                && taskState === 'ready'
-                && Array.isArray(window._catalog)
-                && !document.querySelector('.home-load-retry');
-            closeSplash(Object.assign({}, options, { launchSignature: catalogReady }));
+            closeSplash(options);
         }
     }
+
     document.addEventListener('visibilitychange', () => {
         var _a, _b;
         if (document.visibilityState === 'visible') {
@@ -353,6 +519,7 @@
             applyDzBootstrapBrand();
             applySuperadminTheme();
             syncBuyerThemeChrome();
+            scheduleAdaptiveTopbarSync();
         }
     });
     window.addEventListener('focus', () => {
@@ -361,11 +528,15 @@
         applyDzBootstrapBrand();
         applySuperadminTheme();
         syncBuyerThemeChrome();
+        scheduleAdaptiveTopbarSync();
     });
+
     window.NEVO_RUNTIME = Object.freeze({
         begin,
         finishAfter,
         closeSplash,
+        launchPolicy,
+        syncAdaptiveTopbar,
         setStatus,
         applySuperadminTheme,
         syncBuyerThemeChrome

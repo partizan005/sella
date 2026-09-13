@@ -16,6 +16,7 @@ test('adaptive Home topbar has one scroll/rAF owner and retired search-scroll co
   assert.doesNotMatch(marketplace, /bar\.classList\.add\(['"]search-hidden['"]\)[\s\S]*requestAnimationFrame\(onScroll\)/, 'marketplace must not keep the retired search-scroll rAF loop');
 });
 
-test('page navigation explicitly resynchronizes adaptive topbar state', () => {
-  assert.match(marketplace, /NEVO_RUNTIME[\s\S]{0,160}syncAdaptiveTopbar/, 'updatePage/navigation must resync topbar visibility and return state');
+test('runtime resynchronizes compact state when Home visibility changes', () => {
+  assert.match(runtime, /adaptiveTopbarObserver\s*=\s*new MutationObserver/, 'runtime must observe Home visibility changes');
+  assert.match(runtime, /attributeFilter:\s*\[['"]hidden['"],\s*['"]aria-hidden['"],\s*['"]style['"]\]/, 'visibility observer must be narrowly scoped');
 });
