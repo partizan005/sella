@@ -27,6 +27,7 @@ const catalog = [
   { id: 11, category: 'clothes', seller_id: 1, sellers: seller, price: 3000, stock: 2 }
 ];
 const calls = [];
+(async () => {
 const root = {
   document: {
     getElementById(){ return null; },
@@ -48,7 +49,14 @@ const root = {
   _currentShop: seller,
   _catalog: catalog,
   updatePage(page){ calls.push(['page', page]); },
-  loadCatalog(){ calls.push(['load']); return Promise.resolve(catalog); },
+  loadCatalog(options){
+    calls.push(['load', this._shopSlug || 'broad', Boolean(options && options.throwOnError)]);
+    if (!this._shopSlug) {
+      this._catalog = catalog;
+      this._currentShop = null;
+    }
+    return Promise.resolve(this._catalog);
+  },
   DZ_STOREFRONT_V2_CONTROLLER: {
     open(shop, products, state){ calls.push(['open', shop, products, state]); },
     hide(){ calls.push(['hide']); }
@@ -72,6 +80,11 @@ assert.equal(controller.state().storefrontOrigin, 'home', 'deep links back out t
 
 root._shopSlug = 'other-shop';
 assert.equal(controller.activateDeepLinkedStorefront(), false, 'stale/mismatched seller payload is never rendered for another shop slug');
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(root._shopSlug, '', 'invalid deep-link slug is cleared');
+assert.equal(root._currentShop, null, 'invalid deep-link shop payload is cleared');
+assert.ok(calls.some(call => call[0] === 'load' && call[1] === 'broad' && call[2] === true), 'invalid deep link restores the broad catalog');
+assert.ok(calls.some(call => call[0] === 'page' && call[1] === 'homePage'), 'invalid deep link recovers canonical Home');
 
 const marketplace = fs.readFileSync(path.join(ROOT, 'webapp', 'js', 'marketplace-app.js'), 'utf8');
 assert.match(marketplace, /const _shopParam = new URLSearchParams\(window\.location\.search\)\.get\('shop'\)/, '?shop=<slug> remains a supported legacy entry');
@@ -80,3 +93,4 @@ assert.match(marketplace, /window\._shopSlug\s*=\s*_shopParam/, '?shop assigns t
 assert.match(marketplace, /window\._shopSlug\s*=\s*startParam\.replace\('shop_', ''\)/, 'Telegram startapp assigns the canonical shop runtime slug before catalog load');
 
 console.log('UI18E Storefront entrypoint contract: PASS');
+})().catch(error => { console.error(error); process.exit(1); });

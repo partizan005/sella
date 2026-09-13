@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const runtimePath = path.join(ROOT, 'webapp', 'js', 'dz-catalog-hub-v2.js');
+const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
 const stylePath = path.join(ROOT, 'webapp', 'css', 'dz-catalog-hub-v2.css');
 const compositionPath = path.join(ROOT, 'webapp', 'js', 'frontend-composition.js');
 const homePath = path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js');
@@ -13,6 +14,9 @@ const trustStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions
 
 assert.equal(fs.existsSync(runtimePath), true, 'UI18B must have a dedicated Catalog Hub V2 runtime');
 const catalog = require(runtimePath);
+
+assert.doesNotMatch(runtimeSource, /renderCategoryCounts|wrappedCategoryCounts/, 'Catalog V2 must not depend on the retired legacy Home renderer');
+assert.match(runtimeSource, /addEventListener\('dz:catalog-loaded'/, 'Catalog V2 must subscribe to the canonical catalog lifecycle');
 
 assert.deepEqual(
     catalog.CATEGORY_ORDER,
@@ -69,7 +73,7 @@ assert.match(style, /\.dz-catalog-v2-chip,[\s\S]*?\.dz-catalog-v2-more\s*\{[^}]*
 assert.doesNotMatch(style, /linear-gradient/i, 'Catalog must not introduce editorial gradients');
 
 const composition = fs.readFileSync(compositionPath, 'utf8');
-assert.match(composition, /DZ_CATALOG_HUB_V2_BUILD\s*=\s*'UI18B\.0'/);
+assert.match(composition, /DZ_CATALOG_HUB_V2_BUILD\s*=\s*'UI18B\.2'/);
 assert.match(composition, /dz-catalog-hub-v2\.css/);
 assert.match(composition, /dz-catalog-hub-v2\.js/);
 
@@ -82,7 +86,7 @@ assert.equal(home.matchesAudience({ category: 'clothes', extra_fields: { audienc
 const trustStyle = fs.readFileSync(trustStylePath, 'utf8');
 assert.match(
     trustStyle,
-    /\.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*46px;[^}]*height:\s*40px;[^}]*border-radius:\s*16px;/s
+    /\.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*52px;[^}]*height:\s*40px;[^}]*border-radius:\s*16px;/s
 );
 
 console.log('UI18B Catalog Hub V2 contract: PASS');

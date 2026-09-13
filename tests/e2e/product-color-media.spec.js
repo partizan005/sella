@@ -390,8 +390,8 @@ async function openBuyerColorProduct(page, options = {}) {
   });
 
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(catalog.length);
-  await page.locator('#homePicks .home-pick-card').nth(options.cardIndex || 0).click();
+  await expect(page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card')).toHaveCount(catalog.length);
+  await page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card').nth(options.cardIndex || 0).click();
   await expect(page.locator('#productPage')).toBeVisible();
 
   return {
@@ -587,7 +587,7 @@ async function seedBuyerCartAndReload(page, item) {
     localStorage.setItem(window.NEVO_STORAGE.KEYS.cart, JSON.stringify([seed]));
   }, item);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
+  await expect(page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card')).toHaveCount(1);
   await expect(page.locator('#cartBadge')).toHaveText('1');
   return readBuyerCartSnapshot(page);
 }

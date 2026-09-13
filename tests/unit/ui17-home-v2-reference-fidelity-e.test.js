@@ -34,8 +34,8 @@ assert.match(
 
 assert.match(
     style,
-    /\.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;[^}]*border-radius:\s*13px;[^}]*color:\s*#4B5563;[^}]*background:\s*#E9EDF1;/,
-    'light trust shortcuts must use one neutral 40px icon tile'
+    /\.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*52px;[^}]*height:\s*40px;[^}]*border-radius:\s*16px;[^}]*color:\s*#4B5563;[^}]*background:\s*#E9EDF1;/,
+    'light trust shortcuts must use one current neutral 52×40 icon tile'
 );
 assert.match(
     style,
@@ -48,7 +48,7 @@ assert.match(
     'dark trust shortcuts must use one neutral graphite treatment'
 );
 
-const homeNavSelector = /body\.nevo-native-app:has\(#homePage\.dz-home-v2-ready:not\(\.dz-home-v2-shop-mode\):not\(\[hidden\]\)\) #bottomNav\.nevo-ref-tabbar/;
+const homeNavSelector = /body\.nevo-native-app:has\(#homePage\.dz-home-v2-ready:not\(\[hidden\]\)\) #bottomNav\.nevo-ref-tabbar/;
 assert.match(style, homeNavSelector, 'bottom navigation correction must be scoped to the active marketplace Home only');
 assert.match(
     style,

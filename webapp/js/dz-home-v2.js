@@ -44,7 +44,7 @@
 
     const state = {
         installed: false,
-        wrappedHomePicks: false,
+        catalogListenerInstalled: false,
         products: [],
         audience: 'all',
         hero: null,
@@ -312,12 +312,6 @@
         } catch (_) {}
     }
 
-    function setShopMode(enabled) {
-        if (!root || !root.document) return;
-        const page = root.document.getElementById('homePage');
-        if (page) page.classList.toggle('dz-home-v2-shop-mode', Boolean(enabled));
-    }
-
     function openProduct(product) {
         const id = product && product.id;
         if (id == null) return;
@@ -334,16 +328,24 @@
 
     function openStore(store) {
         if (!store || !store.slug) return;
+        const routing = root.DZ_STORES_ROUTING;
+        if (routing && typeof routing.openStorefront === 'function') {
+            Promise.resolve(routing.openStorefront(store, { origin: 'home' })).catch(function () {});
+            return;
+        }
+        // Fail closed while the routing runtime is still composing: keep only
+        // shop data context, never revive the retired embedded Home storefront.
         root._shopSlug = store.slug;
-        setShopMode(true);
         const homeRoot = root.document.getElementById('dzHomeV2');
         if (homeRoot) homeRoot.hidden = true;
         if (typeof root.loadCatalog === 'function') {
-            Promise.resolve(root.loadCatalog()).then(function () {
-                if (typeof root.updatePage === 'function') root.updatePage('homePage');
+            Promise.resolve(root.loadCatalog({ throwOnError: true })).then(function () {
+                const lateRouting = root.DZ_STORES_ROUTING;
+                if (lateRouting && typeof lateRouting.activateDeepLinkedStorefront === 'function') {
+                    lateRouting.activateDeepLinkedStorefront();
+                }
             }).catch(function () {
                 root._shopSlug = '';
-                setShopMode(false);
                 if (homeRoot) homeRoot.hidden = false;
             });
         }
@@ -521,14 +523,14 @@
     function ensureRoot() {
         const page = root.document.getElementById('homePage');
         if (!page) return null;
+        page.classList.add('dz-home-v2-ready');
         let home = root.document.getElementById('dzHomeV2');
         if (home) return home;
-        home = node('div', 'dz-home-v2');
+        home = node('main', 'dz-home-v2');
         home.id = 'dzHomeV2';
         const inline = root.document.getElementById('inlineSearchResults');
         if (inline && inline.parentNode === page) inline.insertAdjacentElement('afterend', home);
         else page.appendChild(home);
-        page.classList.add('dz-home-v2-ready');
         return home;
     }
 
@@ -820,12 +822,10 @@
     function render(options) {
         if (!root || !root.document) return null;
         if (root._shopSlug) {
-            setShopMode(true);
             const existing = root.document.getElementById('dzHomeV2');
             if (existing) existing.hidden = true;
             return null;
         }
-        setShopMode(false);
         const incoming = options && Array.isArray(options.products) ? options.products : state.products;
         state.products = incoming || [];
         if (!state.products.length && Array.isArray(root._catalog)) state.products = root._catalog;
@@ -852,48 +852,70 @@
         renderProductRail(home, 'Новинки', 'Свежие поступления от магазинов DZ', model.newest, 'dz-home-newest');
         renderSellerCta(home);
         renderIcons();
+        if (root.DZ_STORES_ROUTING && typeof root.DZ_STORES_ROUTING.patchHomeStores === 'function') {
+            try { root.DZ_STORES_ROUTING.patchHomeStores(); } catch (_) {}
+        }
         root.document.documentElement.dataset.dzHomeV2 = BUILD;
         if (!state.heroLoaded && !(options && options.skipHeroFetch)) loadHero(model);
         return model;
     }
 
-    function attachCatalogHook() {
-        if (!root || state.wrappedHomePicks || typeof root.renderHomePicks !== 'function') return false;
-        const original = root.renderHomePicks;
-        root.renderHomePicks = function (items) {
-            const result = original.apply(this, arguments);
-            if (!root._shopSlug) {
-                try { render({ products: Array.isArray(items) ? items : [] }); }
-                catch (error) { console.warn('[home-v2] render fallback active', error); }
-            } else {
-                setShopMode(true);
-                const current = root.document && root.document.getElementById('dzHomeV2');
-                if (current) current.hidden = true;
+    function attachCatalogListener() {
+        if (!root || state.catalogListenerInstalled) return false;
+        const onCatalogLoaded = function (event) {
+            const detail = event && event.detail && typeof event.detail === 'object' ? event.detail : {};
+            const products = Array.isArray(detail.products)
+                ? detail.products
+                : (Array.isArray(root._catalog) ? root._catalog : []);
+            if (root._shopSlug) {
+                const home = root.document && root.document.getElementById('dzHomeV2');
+                if (home) home.hidden = true;
+                return;
             }
-            return result;
+            try { render({ products: products }); }
+            catch (error) { console.warn('[home-v2] catalog render unavailable', error); }
         };
-        state.wrappedHomePicks = true;
-        if (!root._shopSlug && Array.isArray(root._catalog) && root._catalog.length) {
+        if (typeof root.addEventListener === 'function') {
+            root.addEventListener('dz:catalog-loaded', onCatalogLoaded);
+        }
+        state.catalogListenerInstalled = true;
+        if (!root._shopSlug && Array.isArray(root._catalog)) {
             render({ products: root._catalog });
-        } else if (root._shopSlug) {
-            setShopMode(true);
         }
         return true;
+    }
+
+    function showCanonicalHome(options) {
+        if (!root || !root.document) return Promise.resolve(false);
+        const hadShopContext = Boolean(root._shopSlug || root._currentShop);
+        root._shopSlug = '';
+        root._currentShop = null;
+        if (typeof root.updatePage === 'function') root.updatePage('homePage');
+
+        const paint = function (products) {
+            render({
+                products: Array.isArray(products) ? products : (Array.isArray(root._catalog) ? root._catalog : []),
+                skipHeroFetch: Boolean(options && options.skipHeroFetch)
+            });
+            return true;
+        };
+
+        if (hadShopContext && typeof root.loadCatalog === 'function') {
+            return Promise.resolve(root.loadCatalog({ throwOnError: true }))
+                .then(paint)
+                .catch(function () { return paint([]); });
+        }
+        return Promise.resolve(paint(Array.isArray(root._catalog) ? root._catalog : state.products));
     }
 
     function install() {
         if (!root || !root.document || state.installed) return;
         state.installed = true;
         state.audience = readAudiencePreference();
-        const attempt = function () { attachCatalogHook(); };
-        attempt();
-        root.setTimeout(attempt, 0);
-        root.setTimeout(attempt, 100);
-        root.setTimeout(attempt, 600);
-        if (root.document.readyState === 'loading') {
-            root.document.addEventListener('DOMContentLoaded', attempt, { once: true });
-        } else {
-            attempt();
+        ensureRoot();
+        attachCatalogListener();
+        if (!root._shopSlug && Array.isArray(root._catalog)) {
+            render({ products: root._catalog });
         }
     }
 
@@ -923,6 +945,7 @@
         chooseHero,
         render,
         openDzHomeFilterSheet,
+        showCanonicalHome,
         install
     });
 });

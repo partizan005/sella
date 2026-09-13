@@ -25,7 +25,6 @@
             stores: [],
             storesVisible: false,
             telegramBackHandler: null,
-            wrappedHomePicks: false,
             originalUpdatePage: null,
             storefrontReady: null,
             broadCatalogRestore: null
@@ -165,10 +164,21 @@
             return !page.hidden && (!page.style || page.style.display !== 'none');
         }
 
+        function showCanonicalHome() {
+            const home = rootRef.DZ_HOME_V2;
+            if (home && typeof home.showCanonicalHome === 'function') {
+                Promise.resolve(home.showCanonicalHome()).catch(function () {});
+                return true;
+            }
+            // Fail closed: #homePage now contains no legacy Home content.
+            callBaseUpdatePage('homePage');
+            return false;
+        }
+
         function invokeBottomNavAction(navKey) {
             const key = String(navKey || '').trim().toLowerCase();
+            if (key === 'home') return showCanonicalHome();
             const actions = {
-                home: ['goHome', 'openHomePage', 'homePage'],
                 catalog: ['openCatalog', '', 'catalogHubPage'],
                 cart: ['openCart', '', 'cartPage'],
                 orders: ['openOrders', '', 'ordersPage'],
@@ -203,6 +213,18 @@
                 state.broadCatalogRestore = null;
             });
             return state.broadCatalogRestore;
+        }
+
+        async function recoverCanonicalHome() {
+            state.storefrontOrigin = '';
+            releaseBackButton();
+            const storefront = storefrontController();
+            if (storefront && typeof storefront.hide === 'function') storefront.hide();
+            const restored = await restoreBroadCatalog();
+            if (!restored) rootRef._catalog = [];
+            hideStoresPage();
+            showCanonicalHome();
+            return restored;
         }
 
         async function exitStorefrontToNav(navKey) {
@@ -357,10 +379,16 @@
             const slug = modelApi.cleanText(rootRef._shopSlug, 120).toLowerCase();
             if (!slug || hasHigherPriorityEntry()) return false;
             const storefront = storefrontController();
-            if (!storefront || typeof storefront.open !== 'function') return false;
+            if (!storefront || typeof storefront.open !== 'function') {
+                recoverCanonicalHome().catch(function () {});
+                return false;
+            }
             const products = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
             const shop = loadedShopForSlug(slug);
-            if (!shop) return false;
+            if (!shop) {
+                recoverCanonicalHome().catch(function () {});
+                return false;
+            }
             state.storefrontOrigin = 'home';
             hideStoresPage();
             releaseBackButton();
@@ -413,13 +441,13 @@
             } catch (error) {
                 const origin = state.storefrontOrigin;
                 state.storefrontOrigin = '';
-                rootRef._shopSlug = '';
-                rootRef._currentShop = null;
                 if (origin === 'stores') {
+                    rootRef._shopSlug = '';
+                    rootRef._currentShop = null;
                     renderError();
                     showStoresPage();
-                } else if (typeof rootRef.openHomePage === 'function') {
-                    rootRef.openHomePage();
+                } else {
+                    await recoverCanonicalHome();
                 }
                 return false;
             }
@@ -443,13 +471,16 @@
                     renderList(Array.isArray(rootRef._catalog) ? rootRef._catalog : []);
                 } else {
                     hideStoresPage();
-                    if (typeof rootRef.openHomePage === 'function') rootRef.openHomePage();
-                    else callBaseUpdatePage('homePage');
+                    showCanonicalHome();
                 }
                 return true;
             } catch (_) {
                 if (origin === 'stores') {
                     renderError();
+                } else {
+                    rootRef._catalog = [];
+                    hideStoresPage();
+                    showCanonicalHome();
                 }
                 return false;
             }
@@ -459,8 +490,7 @@
             state.storefrontOrigin = '';
             hideStoresPage();
             releaseBackButton();
-            if (typeof rootRef.openHomePage === 'function') rootRef.openHomePage();
-            else callBaseUpdatePage('homePage');
+            showCanonicalHome();
         }
 
         function deriveHomeStores() {
@@ -560,16 +590,6 @@
                     }
                     return state.originalUpdatePage.apply(this, arguments);
                 };
-            }
-
-            if (typeof rootRef.renderHomePicks === 'function' && !state.wrappedHomePicks) {
-                const previous = rootRef.renderHomePicks;
-                rootRef.renderHomePicks = function () {
-                    const result = previous.apply(this, arguments);
-                    try { patchHomeStores(); } catch (_) {}
-                    return result;
-                };
-                state.wrappedHomePicks = true;
             }
 
             if (rootRef.document.addEventListener) {

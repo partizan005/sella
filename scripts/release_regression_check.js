@@ -68,11 +68,8 @@ if (failures.length === 0) {
         'buyer profile opens a stale superadmin asset version',
     );
     forbidText(app, '3C.24.0', 'obsolete 3C.24.0 navigation cache marker remains');
-    requireText(
-        index,
-        'id="shopBannerInstagramLink" class="nv-shop-banner-instagram" href="#" target="_blank" rel="noopener noreferrer"',
-        'external shop link is missing noopener/noreferrer protection',
-    );
+    forbidText(index, 'id="shopBanner"', 'retired embedded shop banner returned');
+    requireText(index, 'id="dzHomeV2"', 'canonical Home V2 shell is missing');
 
     const productionOrigin = 'https://nevo-api.twc1.net';
     requireText(index, `var API_ORIGIN = '${productionOrigin}';`, 'index API origin is not the production Timeweb origin');

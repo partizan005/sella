@@ -107,6 +107,7 @@ function makeRoot(){
     localStorage: { getItem(){ return 'all'; } },
     DZ_HOME_V2: {
       AUDIENCE_STORAGE_KEY: 'dz_home_audience',
+      showCanonicalHome(){ calls.push(['canonical-home']); this._shopSlug = ''; document.getElementById('homePage').style.display='block'; return Promise.resolve(true); },
       deriveStoreModel(products){
         return model.deriveStores(products).map(s => ({
           id:s.sellerId, slug:s.slug, name:s.name, logo:s.logo,
@@ -182,7 +183,55 @@ function makeRoot(){
   await controller.openStorefront({slug:'alpha'}, {origin:'home'});
   await controller.returnFromStorefront();
   assert.equal(root.document.getElementById('homePage').style.display, 'block');
+  assert.ok(calls.some(x => x[0] === 'canonical-home'));
   assert.equal(root.document.getElementById('storesPage').hidden, true);
+
+  for (const failure of ['catalog', 'composition']) {
+    const recovery = makeRoot();
+    const broadCatalog = recovery.root._catalog.map(item => ({...item}));
+    recovery.root.loadCatalog = async function(opts){
+      const scope = this._shopSlug || 'broad';
+      recovery.calls.push(['load', scope, Boolean(opts && opts.throwOnError)]);
+      if (failure === 'catalog' && scope !== 'broad') throw new Error('shop catalog unavailable');
+      if (scope === 'broad') {
+        this._catalog = broadCatalog.map(item => ({...item}));
+        this._currentShop = null;
+      } else {
+        this._catalog = broadCatalog.filter(item => item.sellers.slug === scope);
+        this._currentShop = this._catalog[0] && this._catalog[0].sellers;
+      }
+      return this._catalog;
+    };
+    if (failure === 'composition') {
+      recovery.root.DZ_STOREFRONT_V2_CONTROLLER = null;
+      recovery.root.DZ_STOREFRONT_V2_READY = Promise.resolve(null);
+    }
+    const recoveryController = routing.createController(recovery.root, model);
+    recoveryController.install();
+
+    assert.equal(await recoveryController.openStorefront({slug:'alpha'}, {origin:'home'}), false);
+    assert.equal(recovery.root._shopSlug, '', `${failure} failure clears shop slug after recovery begins`);
+    assert.equal(recovery.root._currentShop, null, `${failure} failure clears current shop`);
+    assert.deepEqual(recovery.root._catalog.map(item => item.id), broadCatalog.map(item => item.id), `${failure} failure restores broad catalog before Home paint`);
+    const broadLoad = recovery.calls.findIndex(call => call[0] === 'load' && call[1] === 'broad');
+    const homePaint = recovery.calls.findIndex(call => call[0] === 'canonical-home');
+    assert.ok(broadLoad >= 0, `${failure} failure performs a broad catalog reload`);
+    assert.ok(homePaint > broadLoad, `${failure} failure paints canonical Home only after broad catalog recovery`);
+  }
+
+  const returnFailure = makeRoot();
+  const returnFailureController = routing.createController(returnFailure.root, model);
+  returnFailureController.install();
+  assert.equal(await returnFailureController.openStorefront({slug:'alpha'}, {origin:'home'}), true);
+  const homePaintCount = returnFailure.calls.filter(call => call[0] === 'canonical-home').length;
+  returnFailure.root.loadCatalog = async function(){ throw new Error('broad catalog unavailable'); };
+  assert.equal(await returnFailureController.returnFromStorefront(), false);
+  assert.equal(returnFailure.root._shopSlug, '', 'failed Home return still clears shop scope');
+  assert.equal(returnFailure.storefrontPage.hidden, true, 'failed Home return keeps Storefront hidden');
+  assert.ok(
+    returnFailure.calls.filter(call => call[0] === 'canonical-home').length > homePaintCount,
+    'failed broad reload still restores canonical Home with its empty/error state'
+  );
 
   // UI18E: bottom navigation must leave shop mode completely, not merely hide
   // the Storefront DOM while retaining a shop-scoped catalog.

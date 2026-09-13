@@ -51,7 +51,7 @@ for marker in (
     require(marker in fixture, f"deterministic buyer fixture marker missing: {marker!r}")
 
 for marker in (
-    "#homePicks .home-pick-card",
+    "#dzHomeV2 .dz-home-newest .dz-home-product-card",
     "#productPage",
     'data-variant-size="M"',
     "#productAddBtn",
@@ -117,12 +117,12 @@ for marker in (
     )
 
 require(
-    "marketplace-app.js?v=3C.34.0-ui15.9G2.1" in index,
-    "marketplace runtime cache version was not advanced",
+    "marketplace-app.js?v=UI16C.0-UI17.4" in index,
+    "current marketplace runtime cache version is missing",
 )
 
 for marker in (
-    'id="homePicks"',
+    'id="dzHomeV2"',
     'id="productAddBtn"',
     'id="cart-toast-btn"',
     'id="openOrderBtn"',

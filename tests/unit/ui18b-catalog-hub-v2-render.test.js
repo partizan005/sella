@@ -1,7 +1,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const catalog = require(path.join(ROOT, 'webapp', 'js', 'dz-catalog-hub-v2.js'));
@@ -49,6 +51,7 @@ class MockDocument {
     constructor() {
         this.documentElement = new MockElement('html');
         this.elements = new Map();
+        this.readyState = 'complete';
     }
     createElement(tag) { return new MockElement(tag); }
     getElementById(id) { return this.elements.get(id) || null; }
@@ -57,6 +60,7 @@ class MockDocument {
         this.elements.set(id, element);
         return element;
     }
+    addEventListener() {}
 }
 
 const documentRef = new MockDocument();
@@ -125,5 +129,28 @@ assert.deepEqual(navigation.pop(), {
     category: 'clothes',
     options: { subcategory: 'Брюки' }
 });
+
+const raceDocument = new MockDocument();
+const raceHub = raceDocument.register('catalogHubPage', new MockElement('div'));
+const lifecycleHandlers = {};
+const raceRoot = {
+    document: raceDocument,
+    setTimeout() {},
+    addEventListener(name, handler) { lifecycleHandlers[name] = handler; },
+    openCatalog() {},
+    openCategory() {},
+    navigateToCategory() {},
+    goBack() {},
+    renderLucide() {}
+};
+const runtimeSource = fs.readFileSync(path.join(ROOT, 'webapp', 'js', 'dz-catalog-hub-v2.js'), 'utf8');
+vm.runInNewContext(runtimeSource, { window: raceRoot, URLSearchParams, console });
+assert.equal(typeof lifecycleHandlers['dz:catalog-loaded'], 'function', 'Catalog installs its lifecycle listener before bootstrap data exists');
+raceRoot.openCatalog();
+assert.equal(raceHub.children[0].children[1].children[0].className, 'dz-catalog-v2-empty', 'pre-bootstrap Catalog opens with an honest empty state');
+lifecycleHandlers['dz:catalog-loaded']({ detail: { products: [{ id: 20, category: 'shoes', stock: 1 }] } });
+const raceSections = raceHub.children.filter(child => child.classList.contains('dz-catalog-v2-section'));
+assert.equal(raceSections.length, 1, 'catalog event replaces the pre-bootstrap empty render');
+assert.equal(raceSections[0].children[1].children[0].dataset.category, 'shoes', 'late catalog data renders without a second navigation');
 
 console.log('UI18B Catalog Hub V2 render contract: PASS');

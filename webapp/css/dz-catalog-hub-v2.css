@@ -6,7 +6,7 @@
 
 /* Home audience rail: UI18B removed the buyer-facing Unisex segment, therefore
    the approved switcher geometry is exactly three equal columns. */
-body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) .dz-home-audience {
+body.nevo-native-app .home-page.dz-home-v2-ready .dz-home-audience {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 

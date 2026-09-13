@@ -97,6 +97,17 @@ test('Telegram PDP Back restores exact storefront state without catalog reload',
   assert.equal(catalogReloads,0);
 });
 
+test('canonical direct product open treats an undefined result as success',()=>{
+  const root=makeRoot();
+  const base=storefrontApi.createController(root);
+  const c=bridgeApi.install(root,base);
+  c.render({id:7,slug:'shop',shop_name:'DZ'},products,{category:'all',query:'',sortBy:'newest',filters:{}});
+
+  assert.equal(c.openProductFromStorefront('p1'),true,'only an explicit false result rejects the canonical direct open');
+  assert.equal(c.hasPendingProductReturn(),true,'successful direct open preserves the storefront return snapshot');
+  assert.deepEqual(root._calls.find(x=>x[0]==='product'),['product','p1']);
+});
+
 test('Stores routing only consumes composition readiness and owns PDP Back lifecycle',()=>{
   const routing=fs.readFileSync(path.join(__dirname,'../../webapp/js/dz-stores-routing.js'),'utf8');
   assert.doesNotMatch(routing,/\.\/js\/dz-storefront-v2\.js\?v=/);

@@ -40,7 +40,7 @@
 
     const state = {
         installed: false,
-        wrappedCategoryCounts: false,
+        catalogListenerInstalled: false,
         wrappedOpenCatalog: false,
         wrappedOpenCategory: false,
         wrappedNavigateToCategory: false,
@@ -306,16 +306,17 @@
         return renderCatalog(root, products);
     }
 
-    function wrapCategoryCounts() {
-        if (!root || state.wrappedCategoryCounts || typeof root.renderCategoryCounts !== 'function') return false;
-        const original = root.renderCategoryCounts;
-        root.renderCategoryCounts = function () {
-            const result = original.apply(this, arguments);
-            try { render({ products: Array.isArray(root._catalog) ? root._catalog : [] }); }
+    function attachCatalogListener() {
+        if (!root || state.catalogListenerInstalled || typeof root.addEventListener !== 'function') return false;
+        root.addEventListener('dz:catalog-loaded', function (event) {
+            const detail = event && event.detail && typeof event.detail === 'object' ? event.detail : {};
+            const products = Array.isArray(detail.products)
+                ? detail.products
+                : (Array.isArray(root._catalog) ? root._catalog : []);
+            try { render({ products: products }); }
             catch (error) { console.warn('[catalog-v2] render after catalog update failed', error); }
-            return result;
-        };
-        state.wrappedCategoryCounts = true;
+        });
+        state.catalogListenerInstalled = true;
         return true;
     }
 
@@ -325,7 +326,7 @@
         root.openCatalog = function () {
             state.categoryOrigin = null;
             try {
-                if (Array.isArray(root._catalog)) render({ products: root._catalog });
+                render({ products: Array.isArray(root._catalog) ? root._catalog : [] });
             } catch (error) {
                 console.warn('[catalog-v2] pre-open render failed', error);
             }
@@ -374,16 +375,16 @@
     }
 
     function attachHooks() {
-        const counts = wrapCategoryCounts();
+        const catalog = attachCatalogListener();
         const open = wrapOpenCatalog();
         const openCategory = wrapOpenCategory();
         const navigate = wrapNavigateToCategory();
         const back = wrapGoBack();
-        if (Array.isArray(root && root._catalog) && root._catalog.length) {
+        if (Array.isArray(root && root._catalog)) {
             try { render({ products: root._catalog }); }
             catch (error) { console.warn('[catalog-v2] initial render failed', error); }
         }
-        return counts || open || openCategory || navigate || back;
+        return catalog || open || openCategory || navigate || back;
     }
 
     function install() {

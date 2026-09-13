@@ -13,6 +13,7 @@ const referenceStylePath = path.join(ROOT, 'webapp', 'css', 'nevo-reference-fina
 const presentationPath = path.join(ROOT, 'webapp', 'js', 'dz-buyer-notifications.js');
 const marketplacePath = path.join(ROOT, 'webapp', 'js', 'marketplace-app.js');
 const homeStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css');
+const homeInteractionStylePath = path.join(ROOT, 'webapp', 'css', 'dz-home-v2-interactions.css');
 const iconsPath = path.join(ROOT, 'webapp', 'js', 'nevo-icons.js');
 const indexPath = path.join(ROOT, 'webapp', 'index.html');
 
@@ -134,11 +135,14 @@ test('marketplace uses the canonical presentation mapping without changing notif
     assert.match(marketplace, /function markCurrentNotificationsSeen\(\)/, 'seen-state behavior remains owned by marketplace runtime');
 });
 
-test('top action icons stay tile-free while receiving the approved optical sizes', () => {
+test('top action icons stay tile-free while the interaction owner renders the approved bell', () => {
     const style = fs.readFileSync(homeStylePath, 'utf8');
+    const interactionStyle = fs.readFileSync(homeInteractionStylePath, 'utf8');
     assert.match(style, /\.buyer-icon-btn\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'tap targets stay 40px without visible tiles');
-    assert.match(style, /\.notification-trigger svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.55;[^}]*transform:\s*scale\(1\.33,\s*1\.11\);[^}]*transform-origin:\s*center;/, 'bell path must receive its measured two-axis bounds and post-transform stroke compensation');
-    assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.8;/, 'heart and bell must share the same nominal box and line weight');
+    assert.match(interactionStyle, /\.notification-trigger\s*>\s*svg,\s*[\s\S]*?\.notification-trigger\s*>\s*i\[data-lucide="bell"\]\s*\{[^}]*opacity:\s*0;/, 'the legacy Lucide bell must not remain visible beneath the replacement');
+    assert.match(interactionStyle, /\.notification-trigger::before\s*\{[^}]*--dz-home-bell-mask:\s*url\("data:image\/svg\+xml,[^"]*viewBox='0 0 24 24'[^"]*stroke-width='1\.8'[^"]*"\);[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*background:\s*currentColor;[^}]*-webkit-mask:\s*var\(--dz-home-bell-mask\) center \/ 24px 24px no-repeat;[^}]*mask:\s*var\(--dz-home-bell-mask\) center \/ 24px 24px no-repeat;/, 'the current interaction owner must paint the 24px replacement bell from its local mask');
+    assert.doesNotMatch(style + '\n' + interactionStyle, /stroke-width:\s*1\.55|scale\(1\.33,\s*1\.11\)/, 'retired SVG stretch and stroke compensation must not return');
+    assert.match(style, /\.dz-home-top-favorite svg\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;[^}]*stroke-width:\s*1\.8;/, 'heart and replacement bell must share the same nominal box and line weight');
 });
 
 test('notification CSS and presentation script are cache-busted before marketplace runtime', () => {

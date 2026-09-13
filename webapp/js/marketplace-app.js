@@ -85,48 +85,15 @@ function setMarketplaceLoadingState(isLoading, message = '') {
 }
 
 function renderCatalogSkeleton() {
-    const picks = document.getElementById('homePicks');
-    if (picks) {
-        picks.innerHTML = `
-            <div class="home-pick-skeleton" aria-hidden="true">
-                <span class="home-pick-skeleton-media"></span>
-                <span class="home-pick-skeleton-line wide"></span>
-                <span class="home-pick-skeleton-line"></span>
-            </div>
-            <div class="home-pick-skeleton" aria-hidden="true">
-                <span class="home-pick-skeleton-media"></span>
-                <span class="home-pick-skeleton-line wide"></span>
-                <span class="home-pick-skeleton-line"></span>
-            </div>`;
-    }
-    ['Clothes', 'Shoes', 'Beauty', 'Accessories', 'Perfume'].forEach(name => {
-        const count = document.getElementById(`catCount${name}`);
-        if (!count)
-            return;
-        count.textContent = '';
-        count.classList.add('is-skeleton');
-    });
+    // Home V2 is fail-closed: the static canonical root remains empty until data arrives.
 }
 
 function clearCatalogSkeleton() {
-    ['Clothes', 'Shoes', 'Beauty', 'Accessories', 'Perfume'].forEach(name => {
-        const count = document.getElementById(`catCount${name}`);
-        if (count)
-            count.classList.remove('is-skeleton');
-    });
+    // No legacy Home skeleton nodes remain.
 }
 
 function renderCatalogRetry(error) {
     clearCatalogSkeleton();
-    const picks = document.getElementById('homePicks');
-    if (picks) {
-        picks.innerHTML = `
-            <div class="home-load-retry">
-                <strong>Не удалось загрузить товары</strong>
-                <span>Проверьте соединение и повторите загрузку.</span>
-                <button type="button" onclick="retryMarketplaceData()">Повторить</button>
-            </div>`;
-    }
     console.error('[marketplace] catalog unavailable after retries:', error);
 }
 
@@ -1522,22 +1489,29 @@ function showPage(pageId) {
     updatePage(pageId);
 }
 function goHome() {
-    applyTheme();
-    document.body.classList.remove('search-mode');
-    document.getElementById('toast').style.display = 'none';
     currentCategory = null;
     currentProduct = null;
+    if (window.DZ_HOME_V2 && typeof window.DZ_HOME_V2.showCanonicalHome === 'function') {
+        void window.DZ_HOME_V2.showCanonicalHome();
+        return;
+    }
     updatePage('homePage');
+    window.scrollTo(0, 0);
+    hideBackButton();
 }
 function openAllShops() {
     window.location.href = 'https://sella-chi.vercel.app';
 }
 function openHomePage() {
-    applyTheme();
-    document.body.classList.remove('search-mode');
     currentCategory = null;
     currentProduct = null;
+    if (window.DZ_HOME_V2 && typeof window.DZ_HOME_V2.showCanonicalHome === 'function') {
+        void window.DZ_HOME_V2.showCanonicalHome();
+        return;
+    }
     updatePage('homePage');
+    window.scrollTo(0, 0);
+    hideBackButton();
 }
 function openCatalog() {
     applyTheme();
@@ -2614,11 +2588,19 @@ function openSellerLink(type) {
     else if (type === 'subscription')
         url = `${base}&tab=profile&sheet=subscription`;
     else if (type === 'shop') {
-        window._shopSlug = (seller === null || seller === void 0 ? void 0 : seller.slug) || '';
-        const heroSlider = document.getElementById('heroSlider');
-        if (heroSlider)
-            heroSlider.style.display = 'none';
-        loadCatalog().then(() => updatePage('homePage'));
+        const slug = (seller === null || seller === void 0 ? void 0 : seller.slug) || '';
+        const routing = window.DZ_STORES_ROUTING;
+        if (slug && routing && typeof routing.openStorefront === 'function') {
+            Promise.resolve(routing.openStorefront(seller, { origin: 'home' })).catch(() => {});
+        } else if (slug) {
+            window._shopSlug = slug;
+            Promise.resolve(loadCatalog({ throwOnError: true })).then(() => {
+                const lateRouting = window.DZ_STORES_ROUTING;
+                if (lateRouting && typeof lateRouting.activateDeepLinkedStorefront === 'function') {
+                    lateRouting.activateDeepLinkedStorefront();
+                }
+            }).catch(() => { window._shopSlug = ''; });
+        }
         return;
     }
     else if (type === 'add')
@@ -2647,97 +2629,6 @@ function syncAddToHomeAvailability() {
 }
 // Public catalog startup must never depend on Telegram SDK availability.
 syncAddToHomeAvailability();
-let _shopSubscribed = false;
-let _shopSellerId = null;
-let _shopSubscriptionMutation = false;
-async function loadShopSubscription(sellerId) {
-    _shopSellerId = sellerId;
-    _shopSubscribed = false;
-    updateSubscribeBtn();
-    // Блок действий (поделиться всегда доступно) показываем когда открыт магазин
-    const actionsBlock = document.getElementById('shopActionsBlock');
-    if (actionsBlock)
-        actionsBlock.style.display = 'block';
-    const initData = getTelegramInitData();
-    if (!initData || !sellerId)
-        return;
-    const block = document.getElementById('shopSubscribeBlock');
-    if (block)
-        block.style.display = 'block';
-    try {
-        const { response, data, ok } = await apiJson('/shop-subscriptions/status', {
-            method: 'POST',
-            json: { init_data: initData, seller_id: String(sellerId) }
-        });
-        if (!ok) {
-            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Subscription status failed: ${response.status}`);
-        }
-        if (String(_shopSellerId) !== String(sellerId))
-            return;
-        _shopSubscribed = Boolean(data === null || data === void 0 ? void 0 : data.subscribed);
-        updateSubscribeBtn();
-    }
-    catch (error) {
-        console.warn('[shop-subscriptions] status failed:', error);
-    }
-}
-function updateSubscribeBtn() {
-    const btn = document.getElementById('shopSubscribeBtn');
-    const text = document.getElementById('shopSubscribeText');
-    const icon = document.getElementById('shopSubscribeIcon');
-    if (!btn || !text || !icon)
-        return;
-    btn.disabled = _shopSubscriptionMutation;
-    btn.style.opacity = _shopSubscriptionMutation ? '0.65' : '1';
-    if (_shopSubscribed) {
-        btn.style.background = 'color-mix(in srgb, var(--accent) 12%, transparent)';
-        text.innerText = _shopSubscriptionMutation ? 'Обновляем…' : 'Вы подписаны';
-        icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
-    }
-    else {
-        btn.style.background = 'none';
-        text.innerText = _shopSubscriptionMutation ? 'Обновляем…' : 'Подписаться на магазин';
-        icon.innerHTML = '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>';
-    }
-}
-async function toggleShopSubscription() {
-    const initData = getTelegramInitData();
-    if (!initData || !_shopSellerId || _shopSubscriptionMutation)
-        return;
-    const sellerId = String(_shopSellerId);
-    const previousState = _shopSubscribed;
-    const desiredState = !previousState;
-    _shopSubscriptionMutation = true;
-    _shopSubscribed = desiredState;
-    updateSubscribeBtn();
-    try {
-        const { response, data, ok } = await apiJson('/shop-subscriptions/set', {
-            method: 'POST',
-            json: {
-                init_data: initData,
-                seller_id: sellerId,
-                subscribed: desiredState
-            }
-        });
-        if (!ok) {
-            throw new Error((data === null || data === void 0 ? void 0 : data.error) || `Subscription update failed: ${response.status}`);
-        }
-        if (String(_shopSellerId) !== sellerId)
-            return;
-        _shopSubscribed = Boolean(data === null || data === void 0 ? void 0 : data.subscribed);
-        showToast(_shopSubscribed ? 'Вы подписались на магазин ✓' : 'Вы отписались от магазина');
-    }
-    catch (error) {
-        console.warn('[shop-subscriptions] update failed:', error);
-        if (String(_shopSellerId) === sellerId)
-            _shopSubscribed = previousState;
-        showToast('Ошибка, попробуйте ещё раз');
-    }
-    finally {
-        _shopSubscriptionMutation = false;
-        updateSubscribeBtn();
-    }
-}
 function copyShopLink(slug) {
     if (!slug)
         return;
@@ -2807,62 +2698,6 @@ async function applyReviewSummaries(products, sellerId = null) {
     return bundle;
 }
 // Статистика магазина: три мини-блока (рейтинг / отзывов / на платформе)
-function renderShopStats(shop, totalStars, totalCount) {
-    const statsBlock = document.getElementById('shopBannerStats');
-    if (!statsBlock || !shop)
-        return;
-    const pluralRev = (n) => {
-        const m10 = n % 10, m100 = n % 100;
-        if (m10 === 1 && m100 !== 11)
-            return 'отзыв';
-        if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20))
-            return 'отзыва';
-        return 'отзывов';
-    };
-    const ratingEl = document.getElementById('shopStatRating');
-    const ratingValEl = document.getElementById('shopStatRatingValue');
-    const bannerRatingEl = document.getElementById('shopBannerRating');
-    const bannerRatingValEl = document.getElementById('shopBannerRatingValue');
-    const reviewsEl = document.getElementById('shopStatReviews');
-    const reviewsValEl = document.getElementById('shopStatReviewsValue');
-    const reviewsLabelEl = document.getElementById('shopStatReviewsLabel');
-    const reviewsDivider = document.getElementById('shopStatReviewsDivider');
-    const sinceValEl = document.getElementById('shopStatSinceValue');
-    if (totalCount > 0) {
-        const avg = (totalStars / totalCount).toFixed(1);
-        if (ratingValEl)
-            ratingValEl.innerText = avg;
-        if (ratingEl)
-            ratingEl.style.display = 'block';
-        if (bannerRatingValEl)
-            bannerRatingValEl.innerText = `${avg} ★ · ${totalCount} ${pluralRev(totalCount)}`;
-        if (bannerRatingEl)
-            bannerRatingEl.style.display = 'block';
-        if (reviewsValEl)
-            reviewsValEl.innerText = totalCount;
-        if (reviewsLabelEl)
-            reviewsLabelEl.innerText = pluralRev(totalCount);
-        if (reviewsEl)
-            reviewsEl.style.display = 'block';
-        if (reviewsDivider)
-            reviewsDivider.style.display = 'block';
-    }
-    else {
-        if (ratingEl)
-            ratingEl.style.display = 'none';
-        if (bannerRatingEl)
-            bannerRatingEl.style.display = 'none';
-        if (reviewsEl)
-            reviewsEl.style.display = 'none';
-        if (reviewsDivider)
-            reviewsDivider.style.display = 'none';
-    }
-    if (sinceValEl && shop.created_at) {
-        const year = new Date(shop.created_at).getFullYear();
-        sinceValEl.innerText = year || '—';
-    }
-    statsBlock.style.display = 'block';
-}
 function openFavorites(fromPage) {
     _favPrevPage = fromPage || null;
     currentCategory = 'favorites';
@@ -3145,12 +2980,6 @@ bindInlineSearch();
 const _shopParam = new URLSearchParams(window.location.search).get('shop');
 if (_shopParam) {
     window._shopSlug = _shopParam;
-    const heroSlider = document.getElementById('heroSlider');
-    if (heroSlider)
-        heroSlider.style.display = 'none';
-    const tsb = document.getElementById('topSearchBar');
-    if (tsb)
-        tsb.style.display = 'none';
 }
 // Читаем startapp и резервный URL-параметр ДО loadCatalog
 const startParam = ((_a = tg === null || tg === void 0 ? void 0 : tg.initDataUnsafe) === null || _a === void 0 ? void 0 : _a.start_param) || null;
@@ -3164,12 +2993,6 @@ const requestedProductId = (startParam === null || startParam === void 0 ? void 
     : (directProductQuery || directProductHash);
 if (startParam === null || startParam === void 0 ? void 0 : startParam.startsWith('shop_')) {
     window._shopSlug = startParam.replace('shop_', '');
-    const heroSlider = document.getElementById('heroSlider');
-    if (heroSlider)
-        heroSlider.style.display = 'none';
-    const tsb = document.getElementById('topSearchBar');
-    if (tsb)
-        tsb.style.display = 'none';
 }
 async function bootstrapMarketplace(options = {}) {
     await waitForMarketplaceDom();
@@ -3205,7 +3028,7 @@ async function bootstrapMarketplace(options = {}) {
             openProductDetail(product);
             return;
         }
-        updatePage('homePage');
+        openHomePage();
         setTimeout(() => {
             var _a, _b;
             const popup = (_b = (_a = window.Telegram) === null || _a === void 0 ? void 0 : _a.WebApp) === null || _b === void 0 ? void 0 : _b.showPopup;
@@ -3408,7 +3231,6 @@ function normalizeSizes(value) {
         .map(s => s.trim())
         .filter(Boolean);
 }
-const HOME_CATEGORY_STORAGE_KEY = 'nevo_home_expanded_category_v1';
 const HOME_CATEGORY_CONFIG = {
     clothes: {
         label: 'Одежда',
@@ -3456,59 +3278,12 @@ function formatProductCount(count) {
         return `${count} товара`;
     return `${count} товаров`;
 }
-function getHomeCategoryProducts(categoryKey) {
-    return (window._catalog || []).filter(item => item.category === categoryKey);
-}
-function getHomeProductImage(product, fallback) {
-    const candidates = [
-        product === null || product === void 0 ? void 0 : product.photo,
-        ...(Array.isArray(product === null || product === void 0 ? void 0 : product.photos) ? product.photos : [])
-    ];
-    for (const candidate of candidates) {
-        const safe = safeHttpsUrl(candidate);
-        if (safe)
-            return safe;
-    }
-    return fallback;
-}
-function getHomeCategorySubcategories(categoryKey) {
-    const config = HOME_CATEGORY_CONFIG[categoryKey];
-    const products = getHomeCategoryProducts(categoryKey);
-    const groups = new Map();
-    products.forEach(product => {
-        const value = String(product.subcategory || '').trim();
-        if (!value)
-            return;
-        if (!groups.has(value)) {
-            groups.set(value, {
-                value,
-                count: 0,
-                image: getHomeProductImage(product, config.image)
-            });
-        }
-        groups.get(value).count += 1;
-    });
-    return [...groups.values()]
-        .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'ru'))
-        .slice(0, 4);
-}
 function getHomeCategorySummary(categoryKey) {
     const config = HOME_CATEGORY_CONFIG[categoryKey];
     const presets = (HOME_CATEGORY_PRESETS === null || HOME_CATEGORY_PRESETS === void 0 ? void 0 : HOME_CATEGORY_PRESETS[categoryKey]) || [];
     if (!presets.length)
         return config.summary;
     return presets.slice(0, 3).map(item => item.label).join(' · ');
-}
-function getHomeCategoryElements(categoryKey) {
-    const config = HOME_CATEGORY_CONFIG[categoryKey];
-    if (!config)
-        return {};
-    const item = document.getElementById(`categoryBtn${config.elementSuffix}`);
-    const row = (item === null || item === void 0 ? void 0 : item.querySelector('.home-category-row')) || null;
-    const panel = document.getElementById(`homeCategoryPanel${config.elementSuffix}`);
-    const summary = document.getElementById(`catSummary${config.elementSuffix}`);
-    const count = document.getElementById(`catCount${config.elementSuffix}`);
-    return { item, row, panel, summary, count };
 }
 const HOME_CATEGORY_PRESETS = {
     clothes: [
@@ -3597,142 +3372,6 @@ function matchesHomeCategoryPreset(product, categoryKey, presetKey) {
         return preset.subcategories.includes(subcategory);
     }
     return false;
-}
-function getHomePresetMatches(categoryKey, preset) {
-    return getHomeCategoryProducts(categoryKey)
-        .filter(product => matchesHomeCategoryPreset(product, categoryKey, preset.key));
-}
-function getHomePresetImage(categoryKey, preset) {
-    const config = HOME_CATEGORY_CONFIG[categoryKey];
-    const match = getHomePresetMatches(categoryKey, preset)[0];
-    return match ? getHomeProductImage(match, config.image) : config.image;
-}
-function openHomeCategoryPreset(categoryKey, presetKey) {
-    const preset = (HOME_CATEGORY_PRESETS[categoryKey] || [])
-        .find(item => item.key === presetKey);
-    if (!preset) {
-        openCategory(categoryKey);
-        return;
-    }
-    closeAllCategoriesSheet();
-    navigateToCategory(categoryKey, {
-        presetKey,
-        presetLabel: preset.label
-    });
-}
-function renderHomeCategoryPanel(categoryKey) {
-    var _a;
-    const config = HOME_CATEGORY_CONFIG[categoryKey];
-    const { panel } = getHomeCategoryElements(categoryKey);
-    if (!config || !panel)
-        return;
-    const presets = HOME_CATEGORY_PRESETS[categoryKey] || [];
-    const tiles = presets.map(preset => `
-        <button class="home-subcategory-card" type="button" onclick="openHomeCategoryPreset(${inlineJsArg(categoryKey)}, ${inlineJsArg(preset.key)})">
-            <span class="home-subcategory-image">
-                <img src="${escHtml(getHomePresetImage(categoryKey, preset))}" alt="" loading="eager" decoding="async">
-            </span>
-            <span class="home-subcategory-name">${escHtml(preset.label)}</span>
-        </button>
-    `).join('');
-    panel.innerHTML = `
-        <div class="home-subcategory-grid">${tiles}</div>
-        <button class="home-category-open-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
-            <span>Смотреть всю категорию</span>
-            <i data-lucide="arrow-right"></i>
-        </button>
-    `;
-    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
-        window.lucide.createIcons();
-    }
-}
-function closeHomeCategory(categoryKey, options = {}) {
-    const { item, row, panel } = getHomeCategoryElements(categoryKey);
-    if (!item || !row || !panel)
-        return;
-    item.classList.remove('expanded', 'loading');
-    row.setAttribute('aria-expanded', 'false');
-    panel.hidden = true;
-    if (!options.skipPersist) {
-        try {
-            if (localStorage.getItem(HOME_CATEGORY_STORAGE_KEY) === categoryKey) {
-                localStorage.removeItem(HOME_CATEGORY_STORAGE_KEY);
-            }
-        }
-        catch (_) { }
-    }
-}
-function toggleHomeCategory(categoryKey, options = {}) {
-    hapticSelection();
-    const config = HOME_CATEGORY_CONFIG[categoryKey];
-    const { item, row, panel } = getHomeCategoryElements(categoryKey);
-    if (!config || !item || !row || !panel)
-        return;
-    const isExpanded = item.classList.contains('expanded');
-    if (isExpanded && !options.forceOpen) {
-        closeHomeCategory(categoryKey);
-        return;
-    }
-    Object.keys(HOME_CATEGORY_CONFIG).forEach(key => {
-        if (key !== categoryKey) {
-            closeHomeCategory(key, { skipPersist: true });
-        }
-    });
-    // Render while hidden, then reveal the completed layout.
-    // This prevents the skeleton/image flash visible in Telegram WebView.
-    renderHomeCategoryPanel(categoryKey);
-    item.classList.remove('loading');
-    item.classList.add('expanded');
-    row.setAttribute('aria-expanded', 'true');
-    panel.hidden = false;
-    if (!options.skipPersist) {
-        try {
-            localStorage.setItem(HOME_CATEGORY_STORAGE_KEY, categoryKey);
-        }
-        catch (_) { }
-    }
-}
-function restoreHomeCategoryAccordion() {
-    let saved = '';
-    try {
-        saved = localStorage.getItem(HOME_CATEGORY_STORAGE_KEY) || '';
-    }
-    catch (_) { }
-    if (!HOME_CATEGORY_CONFIG[saved])
-        return;
-    if (getCategoryCount(saved) === 0)
-        return;
-    const { item } = getHomeCategoryElements(saved);
-    if (!item || item.style.display === 'none')
-        return;
-    toggleHomeCategory(saved, {
-        forceOpen: true,
-        skipPersist: true,
-        instant: true
-    });
-}
-function renderHomeCategoryAccordion(options = {}) {
-    Object.entries(HOME_CATEGORY_CONFIG).forEach(([categoryKey, config]) => {
-        const { summary, count } = getHomeCategoryElements(categoryKey);
-        if (summary)
-            summary.textContent = getHomeCategorySummary(categoryKey);
-        if (count)
-            count.textContent = formatProductCount(getCategoryCount(categoryKey));
-        const { item } = getHomeCategoryElements(categoryKey);
-        if (item === null || item === void 0 ? void 0 : item.classList.contains('expanded')) {
-            renderHomeCategoryPanel(categoryKey);
-        }
-    });
-    if (options.restore) {
-        restoreHomeCategoryAccordion();
-    }
-}
-function renderCategoryCounts() {
-    renderHomeCategoryAccordion({ restore: true });
-}
-function openHomeSubcategory(categoryKey, subcategory) {
-    closeAllCategoriesSheet();
-    navigateToCategory(categoryKey, { subcategory });
 }
 function renderAllCategoriesSheet() {
     var _a;
@@ -3856,9 +3495,21 @@ function variantOptionStock(item, size = undefined, color = undefined) {
 function totalStock(item) {
     return variantOptionStock(item);
 }
+function dispatchCatalogLoaded(products, error = null) {
+    try {
+        window.dispatchEvent(new CustomEvent('dz:catalog-loaded', {
+            detail: {
+                products: Array.isArray(products) ? products : [],
+                shop: window._currentShop || null,
+                error: error || null
+            }
+        }));
+    }
+    catch (_) { }
+}
 async function loadCatalog(options = {}) {
     var _a, _b, _c;
-    const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
+    const shopSlug = window._shopSlug || '';
     const catalogPath = shopSlug
         ? `/public-catalog?shop=${encodeURIComponent(String(shopSlug))}`
         : '/public-catalog';
@@ -3877,10 +3528,9 @@ async function loadCatalog(options = {}) {
         console.error('public catalog load failed:', catalogError);
         window._catalog = [];
         window._variantInventoryUnavailable = true;
+        dispatchCatalogLoaded([], catalogError);
         if (options.throwOnError)
             throw catalogError;
-        renderCategoryCounts();
-        renderHomePicks([]);
         showToast('Каталог временно недоступен');
         return [];
     }
@@ -3895,8 +3545,7 @@ async function loadCatalog(options = {}) {
     window._currentShop = catalogPayload.shop || null;
     if (!data.length) {
         window._catalog = [];
-        renderCategoryCounts();
-        renderHomePicks([]);
+        dispatchCatalogLoaded([]);
         return [];
     }
     const variantsByProduct = new Map();
@@ -3933,96 +3582,8 @@ async function loadCatalog(options = {}) {
     window._products.shoes = normalized.filter(item => item.category === 'shoes');
     window._products.accessories = normalized.filter(item => item.category === 'accessories');
     window._products.perfume = normalized.filter(item => item.category === 'perfume');
-    renderCategoryCounts();
-    renderHomePicks(normalized);
-    // Скрываем категории без товаров если открыт конкретный магазин
-    if (window._shopSlug) {
-        const hasClothes = normalized.some(i => i.category === 'clothes');
-        const hasBeauty = normalized.some(i => i.category === 'beauty');
-        const hasShoes = normalized.some(i => i.category === 'shoes');
-        const hasAccessories = normalized.some(i => i.category === 'accessories');
-        const hasPerfume = normalized.some(i => i.category === 'perfume');
-        const btnClothes = document.getElementById('categoryBtnClothes');
-        const btnBeauty = document.getElementById('categoryBtnBeauty');
-        const btnShoes = document.getElementById('categoryBtnShoes');
-        const btnAccessories = document.getElementById('categoryBtnAccessories');
-        const btnPerfume = document.getElementById('categoryBtnPerfume');
-        if (btnClothes)
-            btnClothes.style.display = hasClothes ? '' : 'none';
-        if (btnBeauty)
-            btnBeauty.style.display = hasBeauty ? '' : 'none';
-        if (btnShoes)
-            btnShoes.style.display = hasShoes ? '' : 'none';
-        if (btnAccessories)
-            btnAccessories.style.display = hasAccessories ? '' : 'none';
-        if (btnPerfume)
-            btnPerfume.style.display = hasPerfume ? '' : 'none';
-    }
     if (((_a = document.getElementById('searchPage')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block') {
         renderSearchResults(getSearchMatches(searchQuery), searchQuery);
-    }
-    if (window._currentShop) {
-        const shop = window._currentShop;
-        const shopKicker = document.getElementById('shopKicker');
-        const shopTitle = document.getElementById('shopTitle');
-        const shopSubtitle = document.getElementById('shopSubtitle');
-        if (shopKicker)
-            shopKicker.innerText = shop.shop_name;
-        if (shopTitle)
-            shopTitle.innerText = shop.shop_name;
-        if (shopSubtitle)
-            shopSubtitle.innerText = shop.description || '';
-        document.getElementById('allShopsBtn').style.display = 'block';
-        // Показываем красивую шапку магазина
-        const banner = document.getElementById('shopBanner');
-        if (banner) {
-            const avatarEl = document.getElementById('shopBannerAvatar');
-            const safeShopLogo = safeHttpsUrl(shop.logo);
-            if (safeShopLogo) {
-                avatarEl.innerHTML = `<img src="${escHtml(safeShopLogo)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-            }
-            else {
-                avatarEl.innerHTML = '';
-                avatarEl.innerText = shop.shop_name.charAt(0).toUpperCase();
-            }
-            document.getElementById('shopBannerName').innerText = shop.shop_name;
-            document.getElementById('shopBannerDesc').innerText = shop.description || '';
-            const igBlock = document.getElementById('shopBannerInstagram');
-            const igLink = document.getElementById('shopBannerInstagramLink');
-            const safeInstagramUrl = safeHttpsUrl(shop.instagram);
-            if (safeInstagramUrl && igBlock && igLink) {
-                igLink.href = safeInstagramUrl;
-                igLink.rel = 'noopener noreferrer';
-                igBlock.style.display = 'block';
-            }
-            else if (igBlock) {
-                igBlock.style.display = 'none';
-            }
-            // Рейтинг, доставка, возврат
-            const infoBlock = document.getElementById('shopBannerInfo');
-            const deliveryEl = document.getElementById('shopBannerDelivery');
-            const returnEl = document.getElementById('shopBannerReturn');
-            const ratingBlock = document.getElementById('shopBannerRating');
-            const ratingVal = document.getElementById('shopBannerRatingValue');
-            if (deliveryEl) {
-                deliveryEl.innerText = shop.delivery_info || 'Условия доставки уточняйте у продавца.';
-            }
-            if (returnEl) {
-                returnEl.innerText = shop.return_policy || 'Возврат и обмен осуществляются продавцом согласно законодательству РФ. Условия уточняйте перед оформлением заказа.';
-            }
-            if (ratingBlock)
-                ratingBlock.style.display = 'none';
-            if (ratingVal)
-                ratingVal.innerText = '';
-            if (infoBlock)
-                infoBlock.style.display = 'block';
-            loadShopSubscription(shop.id);
-            banner.style.display = 'block';
-            // Скрываем стандартную шапку DZ
-            const hero = document.getElementById('homeHero');
-            if (hero)
-                hero.style.display = 'none';
-        }
     }
     // Verified rating summaries are served by the backend; the browser never reads reviews directly.
     try {
@@ -4034,11 +3595,6 @@ async function loadCatalog(options = {}) {
         Object.keys(window._products || {}).forEach(cat => {
             window._products[cat] = normalized.filter(item => item.category === cat);
         });
-        if (window._shopSlug && window._currentShop) {
-            const count = Number(((_b = reviewBundle.sellerSummary) === null || _b === void 0 ? void 0 : _b.reviews_count) || 0);
-            const average = Number(((_c = reviewBundle.sellerSummary) === null || _c === void 0 ? void 0 : _c.rating_avg) || 0);
-            renderShopStats(window._currentShop, average * count, count);
-        }
     }
     catch (error) {
         console.warn('[reviews] catalog summaries unavailable', error);
@@ -4047,13 +3603,7 @@ async function loadCatalog(options = {}) {
             product._reviewCount = 0;
         });
     }
-    // Фолбэк: магазин открыт, но товаров/отзывов нет — показать хотя бы «На платформе»
-    if (window._shopSlug && window._currentShop) {
-        const statsBlock = document.getElementById('shopBannerStats');
-        if (statsBlock && statsBlock.style.display === 'none') {
-            renderShopStats(window._currentShop, 0, 0);
-        }
-    }
+    dispatchCatalogLoaded(normalized);
     return normalized;
 }
 // === DZ UI16C — PLP FILTER ARCHITECTURE V2 ===
@@ -4621,67 +4171,6 @@ async function fetchAndApplyRatings(products, category) {
     catch (error) {
         console.warn('[reviews] category summaries unavailable', error);
     }
-}
-function renderHomePicks(items) {
-    var _a, _b;
-    const picks = document.getElementById('homePicks');
-    if (!picks)
-        return;
-    const list = (items || [])
-        .slice()
-        .sort((a, b) => {
-        const aDate = new Date(a.created_at || 0).getTime() || 0;
-        const bDate = new Date(b.created_at || 0).getTime() || 0;
-        return bDate - aDate;
-    })
-        .slice(0, 4);
-    if (list.length === 0) {
-        picks.innerHTML = `
-                    <div class="home-empty-state">
-                        <i data-lucide="package-open"></i>
-                        <strong>Новинок пока нет</strong>
-                        <span>Свежие товары появятся здесь после добавления магазинами.</span>
-                    </div>
-                `;
-        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
-            window.lucide.createIcons();
-        return;
-    }
-    picks.innerHTML = list.map(item => {
-        const catalogIndex = (window._catalog || []).findIndex(product => String(product.id) === String(item.id));
-        const discount = computeDiscount(item.price, item.previous_price);
-        const favorite = isFavorite(item.id);
-        const previousPrice = Number(item.previous_price) > Number(item.price)
-            ? `<span class="home-pick-old-price">${formatRubles(item.previous_price)}</span>`
-            : '';
-        return `
-                    <article class="home-pick-card" onclick="openProductByCatalogIndex(${catalogIndex})">
-                        <div class="home-pick-media">
-                            ${discount > 0 ? `<span class="home-discount-badge">−${discount}%</span>` : ''}
-                            <button
-                                class="home-favorite-btn ${favorite ? 'active' : ''}"
-                                type="button"
-                                data-id="${escHtml(String(item.id || ''))}"
-                                onclick="onFavClick(event, ${inlineJsArg(item.id)})"
-                                aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
-                            >
-                                <i data-lucide="heart"></i>
-                            </button>
-                            ${renderCommercePhoto(item, { placeholder: item.icon || '🛍' })}
-                        </div>
-                        <div class="home-pick-body">
-                            ${item.brand ? `<div class="home-pick-brand">${escHtml(item.brand)}</div>` : ''}
-                            <div class="home-pick-name">${escHtml(item.name || 'Товар')}</div>
-                            <div class="home-pick-price-row">
-                                <span class="home-pick-price">${formatRubles(item.price)}</span>
-                                ${previousPrice}
-                            </div>
-                        </div>
-                    </article>
-                `;
-    }).join('');
-    if ((_b = window.lucide) === null || _b === void 0 ? void 0 : _b.createIcons)
-        window.lucide.createIcons();
 }
 function addToCartByCatalogIndex(index) {
     const item = (window._catalog || [])[index];
@@ -7586,93 +7075,6 @@ function hideCartToast() {
     toast.classList.remove('visible');
     setTimeout(() => toast.style.display = 'none', 220);
 }
-// Hero slider
-// Hero slider
-// Hero slider
-(function () {
-    const slider = document.getElementById('heroSlider');
-    const slides = document.querySelectorAll('.hero-slide');
-    const dots = document.querySelectorAll('.hero-dot');
-    if (!slider || !slides.length || !dots.length)
-        return;
-    let current = 0;
-    let timer = null;
-    let startX = 0;
-    let startY = 0;
-    let isDragging = false;
-    let isHorizontal = null;
-    let didSwipe = false;
-    function goTo(idx) {
-        slides[current].classList.remove('active');
-        dots[current].classList.remove('active');
-        current = idx;
-        slides[current].classList.add('active');
-        dots[current].classList.add('active');
-    }
-    function next() {
-        goTo((current + 1) % slides.length);
-    }
-    function restartTimer() {
-        clearInterval(timer);
-        timer = setInterval(next, 3800);
-    }
-    restartTimer();
-    slider.addEventListener('touchstart', e => {
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        isDragging = true;
-        isHorizontal = null;
-        didSwipe = false;
-        clearInterval(timer);
-    }, { passive: true });
-    slider.addEventListener('touchmove', e => {
-        if (!isDragging)
-            return;
-        const diffX = startX - e.touches[0].clientX;
-        const diffY = startY - e.touches[0].clientY;
-        if (isHorizontal === null) {
-            isHorizontal = Math.abs(diffX) > Math.abs(diffY);
-        }
-        if (isHorizontal) {
-            if (Math.abs(diffX) > 8)
-                didSwipe = true;
-            e.preventDefault();
-        }
-    }, { passive: false });
-    slider.addEventListener('touchend', e => {
-        if (!isDragging)
-            return;
-        isDragging = false;
-        if (isHorizontal) {
-            const diff = startX - e.changedTouches[0].clientX;
-            if (Math.abs(diff) > 40) {
-                if (diff > 0) {
-                    goTo((current + 1) % slides.length);
-                }
-                else {
-                    goTo((current - 1 + slides.length) % slides.length);
-                }
-            }
-        }
-        startX = 0;
-        startY = 0;
-        isHorizontal = null;
-        restartTimer();
-    });
-    slider.addEventListener('click', e => {
-        if (didSwipe) {
-            e.preventDefault();
-            e.stopPropagation();
-            didSwipe = false;
-        }
-    }, true);
-    dots.forEach((dot, idx) => {
-        dot.addEventListener('click', () => {
-            goTo(idx);
-            restartTimer();
-        });
-    });
-})();
 // ===== LUCIDE ICONS BOOTSTRAP =====
 (function () {
     let _lucidePending = false;

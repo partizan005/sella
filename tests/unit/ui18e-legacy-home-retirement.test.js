@@ -8,6 +8,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const index = fs.readFileSync(path.join(ROOT, 'webapp', 'index.html'), 'utf8');
 const homeRuntime = fs.readFileSync(path.join(ROOT, 'webapp', 'js', 'dz-home-v2.js'), 'utf8');
 const homeStyle = fs.readFileSync(path.join(ROOT, 'webapp', 'css', 'dz-home-v2.css'), 'utf8');
+const nativeHomeSearchStyle = fs.readFileSync(path.join(ROOT, 'webapp', 'css', 'nevo-native-home-search.css'), 'utf8');
 const storesRouting = fs.readFileSync(path.join(ROOT, 'webapp', 'js', 'dz-stores-routing.js'), 'utf8');
 const marketplace = fs.readFileSync(path.join(ROOT, 'webapp', 'js', 'marketplace-app.js'), 'utf8');
 
@@ -32,6 +33,11 @@ assert.doesNotMatch(index, /class=["'][^"']*home-section(?:\s|["'])/, 'retired l
 
 assert.doesNotMatch(homeStyle, /dz-home-v2-shop-mode/, 'Home V2 CSS must not preserve a legacy shop mode');
 assert.doesNotMatch(homeStyle, /legacy Home stays available/i, 'Home V2 CSS must not preserve legacy Home as a resilience fallback');
+assert.match(nativeHomeSearchStyle, /\/\* ===== FULL SEARCH PAGE ===== \*\//, 'the canonical full-search owner must survive Home retirement');
+['native-search-header', 'search-panel', 'search-results-grid', 'search-result-card'].forEach((className) => {
+  assert.match(nativeHomeSearchStyle, new RegExp(`\\.${className}\\b`), `full-search selector .${className} must remain`);
+});
+assert.doesNotMatch(nativeHomeSearchStyle, /SHOP REFERRAL BANNER|#shopBanner/, 'shop referral styling must remain retired');
 assert.doesNotMatch(homeRuntime, /function\s+setShopMode\s*\(/, 'Home V2 runtime must not toggle legacy shop mode');
 assert.doesNotMatch(homeRuntime, /renderHomePicks/, 'Home V2 must not depend on the retired homePicks renderer');
 assert.match(homeRuntime, /function\s+showCanonicalHome\s*\(/, 'Home V2 must expose one canonical Home entrypoint');
@@ -45,6 +51,9 @@ assert.doesNotMatch(storesRouting, /home:\s*\['goHome',\s*'openHomePage',\s*'hom
 assert.doesNotMatch(marketplace, /function\s+renderHomePicks\s*\(/, 'legacy Home product renderer must be deleted');
 assert.doesNotMatch(marketplace, /function\s+renderShopStats\s*\(/, 'legacy embedded shop header renderer must be deleted');
 assert.doesNotMatch(marketplace, /document\.getElementById\(['"]heroSlider['"]\)/, 'legacy hero runtime must be deleted');
+assert.match(marketplace, /function\s+dispatchCatalogLoaded\s*\(/, 'catalog lifecycle dispatch must have one reusable owner');
+assert.match(marketplace, /catch \(catalogError\)[\s\S]*?dispatchCatalogLoaded\(\[\],\s*catalogError\)[\s\S]*?if \(options\.throwOnError\)/, 'catalog errors notify Home before either fail-open return or rethrow');
+assert.match(marketplace, /if \(!data\.length\)\s*\{[\s\S]*?dispatchCatalogLoaded\(\[\]\)[\s\S]*?return \[\]/, 'valid empty catalogs notify Home instead of leaving its root blank');
 assert.match(marketplace, /window\._currentShop\s*=\s*catalogPayload\.shop\s*\|\|\s*null/, 'Storefront data authority remains available');
 
 console.log('UI18E legacy Home retirement contract: PASS');

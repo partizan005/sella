@@ -27,13 +27,16 @@ forbidIn(index, './css/home-categories-accordion.css?', 'legacy home category st
 for (const token of [
     'class="buyer-topbar"',
     'id="topSearchBar"',
-    'id="homeCategories"',
-    'id="homePicks"',
+    'id="dzHomeV2"',
     'class="native-search-header"',
     'id="nativeSearchClear"',
     'aria-live="polite"'
 ]) {
     requireIn(index, token, `native home/search structure missing: ${token}`);
+}
+
+for (const token of ['id="homeCategories"', 'id="homePicks"', 'id="heroSlider"', 'id="shopBanner"']) {
+    forbidIn(index, token, `retired legacy Home structure returned: ${token}`);
 }
 
 for (const token of [
@@ -53,10 +56,6 @@ for (const token of [
 for (const token of [
     '.buyer-topbar',
     '.top-search-bar',
-    '.hero-slider',
-    '.home-category-list',
-    '.home-subcategory-grid',
-    '.home-pick-card',
     '.native-search-header',
     '.search-results-grid',
     '.search-result-card',
@@ -64,6 +63,10 @@ for (const token of [
     '@media (prefers-reduced-motion: reduce)'
 ]) {
     requireIn(nativeCss, token, `native home/search style missing: ${token}`);
+}
+
+for (const token of ['.hero-slider', '.home-category-list', '.home-subcategory-grid', '.home-pick-card', '#shopBanner']) {
+    forbidIn(nativeCss, token, `retired legacy Home style returned: ${token}`);
 }
 
 forbidIn(nativeCss, '!important', 'native home/search stylesheet must not add !important');

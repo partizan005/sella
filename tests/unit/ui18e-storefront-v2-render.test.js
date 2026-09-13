@@ -146,6 +146,22 @@ test('render creates compact independent storefront hierarchy with product-first
   assert.match(text(trust),/О магазине/);
 });
 
+test('exactly four visible products keep the eligible promo after the fourth card', () => {
+  const root=createRoot();
+  const controller=api.createController(root);
+  const page=controller.render({id:7,slug:'shop',shop_name:'Gencore'},[
+    product(1,{price:800,previous_price:1000}),
+    product(2,{price:600,previous_price:1000}),
+    product(3),
+    product(4)
+  ],{category:'all',query:'',sortBy:'newest',filters:{}});
+
+  const flow=findOne(page,'.dz-storefront-v2-product-flow');
+  const promoIndex=flow.children.findIndex(x=>x.classList.contains('dz-storefront-v2-promo'));
+  assert.equal(promoIndex,4,'exactly-four promo follows all four visible product cards');
+  assert.equal(flow.children.length,5,'the promo remains part of the merchandise flow');
+});
+
 test('render removes absent optional identity/trust rows and provides logo fallback', () => {
   const root=createRoot();
   const controller=api.createController(root);

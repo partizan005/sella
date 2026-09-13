@@ -673,7 +673,7 @@
             captureReturnState();
             suspendRoutingBack();
             const opened = openCanonicalProductDirect(id);
-            if (!opened) {
+            if (opened === false) {
                 snapshot = null;
                 resumeRoutingBack();
                 return false;

@@ -12,8 +12,8 @@ async function openProduct(page, product = BUYER_PRODUCT) {
     variants: BUYER_VARIANTS,
   });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
-  await page.locator('#homePicks .home-pick-card').first().click();
+  await expect(page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card')).toHaveCount(1);
+  await page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card').first().click();
   await expect(page.locator('#productPage')).toBeVisible();
 }
 

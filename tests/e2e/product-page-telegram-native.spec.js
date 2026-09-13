@@ -34,9 +34,9 @@ async function openProduct(page, colorScheme, product = PRODUCT_WITH_FOUR_COLORS
   });
 
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
+  await expect(page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card')).toHaveCount(1);
   const activeNavColor = await page.locator('#bottomNav .nevo-ref-tabbar-item.active').evaluate((element) => getComputedStyle(element).color);
-  await page.locator('#homePicks .home-pick-card').first().click();
+  await page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card').first().click();
   await expect(page.locator('#productPage')).toBeVisible();
   return { activeNavColor };
 }

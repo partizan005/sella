@@ -739,8 +739,8 @@
             }
             const promo = promoBlock(model);
             model.products.forEach(function (product, index) {
-                if (promo && index === 4) flow.appendChild(promo);
                 flow.appendChild(productCard(product));
+                if (promo && index === 3) flow.appendChild(promo);
             });
             return flow;
         }
@@ -1341,8 +1341,6 @@
             page.style.display = 'block';
             page.setAttribute('aria-hidden', 'false');
             page.dataset.build = BUILD;
-            const legacyBanner = rootRef.document.getElementById('shopBanner');
-            if (legacyBanner) legacyBanner.style.display = 'none';
             renderIcons();
             return page;
         }

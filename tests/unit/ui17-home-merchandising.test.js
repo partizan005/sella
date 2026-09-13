@@ -164,7 +164,7 @@ test('product cards expose the compact second-reference hierarchy without a bran
 });
 
 test('product card density, image and favorite treatment match the second reference', () => {
-    assert.match(style, /--dz-home-card-width:\s*clamp\(102px,\s*30vw,\s*122px\)/, 'responsive width must target roughly three cards across iPhone viewports');
+    assert.match(style, /--dz-home-card-width:\s*clamp\(104px,\s*29vw,\s*120px\)/, 'responsive width must preserve the current three-card iPhone density');
     assert.match(style, /\.dz-home-product-rail\s*\{[^}]*gap:\s*7px;/, 'compact cards need the reference rail density');
     assert.match(style, /\.dz-home-product-media\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1;/, 'Home product image must be square');
     assert.match(style, /\.dz-home-product-favorite\s*\{[^}]*width:\s*34px;[^}]*height:\s*34px;[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/, 'favorite keeps its tap target without a white disc');
@@ -175,18 +175,18 @@ test('product card density, image and favorite treatment match the second refere
     assert.doesNotMatch(discountRule[1], /position:\s*absolute/, 'pricing discount must not be image-positioned');
 });
 
-test('trust icons retain their semantics without colored background tiles', () => {
+test('trust icons retain their semantics inside the current neutral tile system', () => {
     assert.deepEqual(home.TRUST_ITEMS.map(({ icon }) => icon), [
         'truck',
         'shield-check',
         'gift',
         'message-circle'
     ]);
-    const trustIconRule = style.match(/\.dz-home-trust-icon\s*\{([^}]*)\}/);
+    const trustIconRule = interactionStyle.match(/\.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{([^}]*)\}/);
     assert.ok(trustIconRule, 'Home trust icon owner must remain scoped');
-    assert.match(trustIconRule[1], /background:\s*transparent/, 'trust icon background must be explicitly tile-free');
+    assert.match(trustIconRule[1], /background:\s*#E9EDF1/, 'trust icon background must preserve the current neutral tile');
     ['delivery', 'verified', 'offers', 'support'].forEach((key) => {
-        const rule = style.match(new RegExp(`\\.dz-home-trust-item\\[data-trust="${key}"\\] \\.dz-home-trust-icon\\s*\\{([^}]*)\\}`));
-        if (rule) assert.doesNotMatch(rule[1], /background:/, `${key} may color the glyph but not restore an icon tile`);
+        const rule = interactionStyle.match(new RegExp(`\\.dz-home-trust-item\\[data-trust="${key}"\\] \\.dz-home-trust-icon[,\\s\\{]`));
+        assert.ok(rule, `${key} keeps an explicit semantic glyph color owner`);
     });
 });

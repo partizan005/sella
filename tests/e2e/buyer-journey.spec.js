@@ -12,13 +12,13 @@ async function openDzBuyerJourney(page) {
   await expect.poll(async () => page.evaluate(() => (
     document.documentElement.classList.contains('nevo-telegram-only-session')
   ))).toBe(true);
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
+  await expect(page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card')).toHaveCount(1);
 }
 
 async function openBuyerProduct(page) {
   await openDzBuyerJourney(page);
 
-  const homeCard = page.locator('#homePicks .home-pick-card').first();
+  const homeCard = page.locator('#dzHomeV2 .dz-home-newest .dz-home-product-card').first();
   await expect(homeCard).toContainText(BUYER_PRODUCT.name);
   await expect(homeCard).toContainText('9 900');
   await homeCard.click();

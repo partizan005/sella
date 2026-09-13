@@ -47,6 +47,7 @@ function makeRoot() {
       let out=items.filter(item => item.category===category);
       if (state.query) out=out.filter(item => String(item.name||'').toLowerCase().includes(String(state.query).toLowerCase()));
       if (state.filters && state.filters.onlyDiscount) out=out.filter(item => Number(item.previous_price)>Number(item.price));
+      if (state.sortBy==='newest') out=out.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
       if (state.sortBy==='price_asc') out=out.slice().sort((a,b)=>Number(a.price)-Number(b.price));
       if (state.sortBy==='price_desc') out=out.slice().sort((a,b)=>Number(b.price)-Number(a.price));
       return out;

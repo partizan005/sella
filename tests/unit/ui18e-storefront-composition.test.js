@@ -19,12 +19,8 @@ test('frontend composition owns versioned UI18E assets', () => {
 });
 
 test('Storefront V2 is ready before Stores routing can open a shop', () => {
-  const storefront = source.indexOf("'./js/dz-storefront-v2.js?v='");
-  const bridge = source.indexOf("'./js/dz-storefront-pdp-return.js?v='");
-  const routing = source.indexOf("'./js/dz-stores-routing.js?v='");
-  assert.ok(storefront >= 0, 'storefront runtime is composed');
-  assert.ok(bridge > storefront, 'PDP return bridge loads after storefront runtime');
-  assert.ok(routing > bridge, 'Stores routing loads only after UI18E runtime + bridge');
+  assert.match(source, /\.\/js\/dz-storefront-v2\.js\?v=[\s\S]*load:\s*loadBridge/, 'storefront runtime completion triggers the PDP return bridge');
+  assert.match(source, /loadDzStorefrontV2\(loadRouting\)/, 'Stores routing waits for the complete UI18E readiness chain');
 });
 
 test('composition remains the only Storefront V2 asset owner', () => {

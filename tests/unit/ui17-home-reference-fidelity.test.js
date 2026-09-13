@@ -52,7 +52,7 @@ test('trust shortcuts keep text outside one unified neutral icon system', () => 
 
     assert.match(
         interactionStyle,
-        /body\.nevo-native-app \.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;[^}]*color:\s*#4B5563;[^}]*background:\s*#E9EDF1;/,
+        /body\.nevo-native-app \.dz-home-trust \.dz-home-trust-item \.dz-home-trust-icon\s*\{[^}]*width:\s*52px;[^}]*height:\s*40px;[^}]*color:\s*#4B5563;[^}]*background:\s*#E9EDF1;/,
         'light trust icons must use one neutral treatment'
     );
     assert.match(

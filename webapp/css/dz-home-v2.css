@@ -1,6 +1,6 @@
 /* DZ UI17 — Home V2
  * Approved Telegram-native marketplace storefront.
- * This owner progressively enhances #homePage and stays out of dedicated shop mode.
+ * This owner is the canonical Home surface inside #homePage.
  */
 
 :root {
@@ -30,7 +30,7 @@
     --dz-home-card-width: clamp(104px, 29vw, 120px);
 }
 
-body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
+body.nevo-native-app .home-page.dz-home-v2-ready {
     --dz-home-page: #f4f6f8;
     --dz-home-surface: #fff;
     --dz-home-surface-strong: #eef1f4;
@@ -38,7 +38,7 @@ body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
     background: var(--dz-home-page) !important;
 }
 
-body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) {
+body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready {
     --dz-home-page: #11161c;
     --dz-home-surface: #1b222a;
     --dz-home-surface-strong: #242c35;
@@ -49,22 +49,6 @@ body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home
     --dz-home-red-soft: rgba(255, 49, 86, .13);
     --dz-home-shadow: 0 12px 30px rgba(0, 0, 0, .24);
     background: var(--dz-home-page) !important;
-}
-
-/* The legacy Home stays available as a resilience fallback and as the dedicated
-   seller storefront. It is hidden only when the marketplace Home V2 is active. */
-body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) > #heroSlider,
-body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) > #homeCategories,
-body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) > .home-section {
-    display: none !important;
-}
-
-body.nevo-native-app .home-page.dz-home-v2-ready:not(.dz-home-v2-shop-mode) #shopBanner {
-    display: none !important;
-}
-
-body.nevo-native-app .home-page.dz-home-v2-shop-mode > #dzHomeV2 {
-    display: none !important;
 }
 
 /* ===== TOP BAR + SEARCH ===== */
