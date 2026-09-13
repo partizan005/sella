@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v3';
+    const LAUNCH_SESSION_KEY = 'dz-launch-seen-v4';
     const BUYER_HARD_BOOT_LIMIT_MS = 1600;
     const root = document.documentElement;
 
@@ -507,15 +507,24 @@
             armHardBootTimer(options);
             if (policy.minVisibleMs === 0)
                 closeSplash({ minVisibleMs: 0, exitMs: policy.exitMs });
+
+            const marketplaceBoot = policy.minVisibleMs > 0
+                && window.NEVO_MARKETPLACE_BOOT
+                && typeof window.NEVO_MARKETPLACE_BOOT.then === 'function'
+                ? window.NEVO_MARKETPLACE_BOOT
+                : null;
+            const effectiveTask = marketplaceBoot || task;
             const requestedTaskWaitMs = Number(options.maxTaskWaitMs);
-            const maxTaskWaitMs = Number.isFinite(requestedTaskWaitMs)
-                ? Math.max(0, Math.min(BUYER_HARD_BOOT_LIMIT_MS, requestedTaskWaitMs))
-                : BUYER_HARD_BOOT_LIMIT_MS;
+            const maxTaskWaitMs = marketplaceBoot
+                ? BUYER_HARD_BOOT_LIMIT_MS
+                : (Number.isFinite(requestedTaskWaitMs)
+                    ? Math.max(0, Math.min(BUYER_HARD_BOOT_LIMIT_MS, requestedTaskWaitMs))
+                    : BUYER_HARD_BOOT_LIMIT_MS);
             try {
                 await begin(options);
-                if (task) {
+                if (effectiveTask) {
                     await Promise.race([
-                        Promise.resolve(task),
+                        Promise.resolve(effectiveTask),
                         sleep(maxTaskWaitMs)
                     ]);
                 }
