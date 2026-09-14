@@ -433,3 +433,64 @@ html[data-nevo-theme="dark"] .nevo-runtime-splash-card > span,
 html[data-nevo-theme="dark"] #nevoBootSplash .nevo-splash-sub {
     color: #858AA4;
 }
+
+/* ===== UI20 PREMIUM COLLAPSING SEARCH =====
+   Reuses the existing Home search and the adaptive topbar state. Sticky keeps
+   the search in normal document flow so compact mode cannot create a layout jump. */
+html body.nevo-native-app .home-page.dz-home-v2-ready #topSearchBar {
+    position: sticky;
+    top: 24px;
+    z-index: 75;
+    transform: translate3d(0, 0, 0);
+    transform-origin: 50% 0;
+    transition:
+        margin-left 180ms cubic-bezier(.2, .8, .2, 1),
+        margin-right 180ms cubic-bezier(.2, .8, .2, 1),
+        transform 180ms cubic-bezier(.2, .8, .2, 1),
+        background-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar {
+    margin-left: 66px;
+    margin-right: 108px;
+    transform: translate3d(0, -21px, 0);
+    background: color-mix(in srgb, var(--dz-home-surface, var(--nv-surface)) 98%, transparent);
+    box-shadow: 0 6px 18px rgba(20, 27, 46, .08);
+}
+
+html body.theme-dark-premium.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar {
+    box-shadow: 0 7px 20px rgba(0, 0, 0, .22);
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-wordmark {
+    transform-origin: left center;
+    transition: transform 160ms cubic-bezier(.2, .8, .2, 1);
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-topbar.is-compact .buyer-wordmark {
+    transform: scale(.92);
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar .ts-input {
+    font-size: 12.5px;
+}
+
+html body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #inlineSearchResults.open {
+    position: fixed;
+    top: 58px;
+    left: max(var(--nv-home-page-inline, 16px), env(safe-area-inset-left, 0px));
+    right: max(var(--nv-home-page-inline, 16px), env(safe-area-inset-right, 0px));
+    z-index: 78;
+    max-height: min(56vh, 420px);
+    overflow-y: auto;
+    margin: 0;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html body.nevo-native-app .home-page.dz-home-v2-ready #topSearchBar,
+    html body.nevo-native-app .home-page.dz-home-v2-ready .buyer-wordmark {
+        transition-duration: 0s !important;
+    }
+}
