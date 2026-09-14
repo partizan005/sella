@@ -1026,50 +1026,19 @@
     </div>
 
     <div class="nv-returns-content">
-        <div class="profile-card nv-returns-card">
-            <div class="nv-returns-heading">Срок возврата</div>
+        <div id="buyerReturnsRuntime" aria-live="polite">
+            <div class="nv-returns-loading">Загружаем заявки…</div>
+        </div>
+        <details class="profile-card nv-returns-card nv-returns-policy">
+            <summary>Условия возврата</summary>
             <div class="nv-returns-copy">
-                Если вещь не подошла, её можно вернуть в течение <b class="nv-returns-emphasis">14 дней</b> с момента получения. Это право защищено законом РФ.
+                Сохраняйте бирки, упаковку и товарный вид. Способ передачи товара и возврата денег согласуйте с продавцом в Telegram.
             </div>
-
-            <div class="nv-returns-heading">Что должно сохраняться</div>
-            <div class="nv-returns-copy nv-returns-copy-relaxed">
-                — Бирки на месте, ничего не отрезано<br>
-                — Нет следов носки и стирки<br>
-                — Заводская упаковка не повреждена
-            </div>
-
-            <div class="nv-returns-heading">Что нельзя вернуть</div>
-            <div class="nv-returns-copy nv-returns-copy-relaxed">
-                — Нижнее бельё и купальники<br>
-                — Чулочно-носочные изделия<br>
-                — Парфюмерию и косметику, если упаковка вскрыта
-            </div>
-
-            <div class="nv-returns-heading nv-returns-heading-spaced">Как оформить возврат</div>
-            <ol class="nv-returns-list">
-                <li class="nv-returns-list-item">Напишите продавцу в Telegram. Контакт указан в карточке заказа в разделе «Мои заказы».</li>
-                <li class="nv-returns-list-item">Договоритесь с продавцом о способе возврата — обычно через любой ПВЗ Озон.</li>
-                <li class="nv-returns-list-item">Отправьте товар обратно. Доставку возврата оплачивает покупатель, если товар качественный.</li>
-                <li>Продавец возвращает деньги в течение 10 дней после получения товара.</li>
-            </ol>
-
-            <div class="nv-returns-heading">Если получили брак</div>
-            <div class="nv-returns-copy">
-                Возврат бракованного товара полностью за счёт продавца. Деньги возвращаются по полной сумме, включая стоимость доставки.
-            </div>
-
-            <div class="nv-returns-divider"></div>
-
-            <div class="nv-returns-note">
-                Если возникли сложности с возвратом — напишите в поддержку DZ. Мы помогаем разрешать спорные ситуации.
-            </div>
-            <button onclick="tg.openTelegramLink('https://t.me/dz_app_bot')"
-                    style="width:100%;padding:13px;background:none;border:1.5px solid var(--border);border-radius:14px;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;gap:8px;">
+            <button class="nv-returns-contact-button" type="button" onclick="tg.openTelegramLink('https://t.me/dz_app_bot')">
                 <i data-lucide="message-square" class="lucide-xs"></i>
                 Написать в поддержку
             </button>
-        </div>
+        </details>
     </div>
 </div>
         <div class="order-page nv-checkout-page" id="orderPage" hidden aria-hidden="true" style="display:none;">
@@ -1345,6 +1314,8 @@
 <script src="./js/storage-migrations.js?v=3C.34.1-orders"></script>
 <script src="./js/dz-plp-filter-architecture.js?v=UI16C.0-UI17.3"></script>
 <script src="./js/dz-buyer-notifications.js?v=UI17.4"></script>
+<script src="./js/buyer-returns-runtime.js?v=LAUNCH2.0"></script>
+<script src="./js/seller-workspace-returns.js?v=LAUNCH2.0"></script>
 <script src="./js/marketplace-app.js?v=UI16C.0-UI17.4"></script>
 
 <script id="nevo-runtime-page-boot">

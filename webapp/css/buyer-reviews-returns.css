@@ -107,6 +107,130 @@
     cursor: pointer;
 }
 
+/* LAUNCH-2 — live request/history surface. */
+.nv-returns-loading,
+.nv-returns-empty {
+    display: grid;
+    gap: 7px;
+    padding: 22px 18px;
+    border: 1px solid var(--nv-separator);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+}
+
+.nv-returns-empty strong {
+    color: var(--nv-text);
+    font-size: 16px;
+}
+
+.nv-return-request-card,
+.nv-return-form {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid var(--nv-separator);
+    border-radius: 18px;
+    background: var(--surface);
+}
+
+.nv-return-request-card header,
+.nv-return-request-item {
+    display: grid;
+    gap: 4px;
+}
+
+.nv-return-request-card header span,
+.nv-return-request-item span,
+.nv-return-request-item small,
+.nv-return-request-card p,
+.nv-return-form p,
+.nv-return-form small {
+    margin: 0;
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.nv-return-request-card header strong,
+.nv-return-request-item b,
+.nv-return-form h2 {
+    margin: 0;
+    color: var(--nv-text);
+}
+
+.nv-return-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nv-return-actions button,
+.nv-return-submit,
+.nv-return-contact-inline,
+.nv-return-form-back,
+.nv-returns-empty button {
+    min-height: 42px;
+    padding: 10px 13px;
+    border: 1px solid var(--nv-border);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--nv-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.nv-return-submit {
+    border-color: transparent;
+    background: var(--accent, #2aabee);
+    color: #fff;
+}
+
+.nv-return-submit:disabled {
+    opacity: .48;
+}
+
+.nv-return-form label {
+    display: grid;
+    gap: 6px;
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.nv-return-form input,
+.nv-return-form select,
+.nv-return-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid var(--nv-border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--nv-text);
+    font: inherit;
+}
+
+.nv-return-form textarea {
+    min-height: 88px;
+    resize: vertical;
+}
+
+.nv-returns-policy {
+    margin-top: 14px;
+    padding: 16px;
+}
+
+.nv-returns-policy summary {
+    color: var(--nv-text);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+}
+
 
 /* DZ Stage 17.6B.4 — Returns shell extracted from retired design-refinement.css. */
 #returnsPage .order-history-hero {

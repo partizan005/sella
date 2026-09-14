@@ -1,6 +1,6 @@
 """DZ FastAPI canonical runtime for the production cutover.
 
-The runtime has full 46-operation parity. External Telegram/payment side effects
+The runtime has full 51-operation parity. External Telegram/payment side effects
 still require the explicit ``production`` runtime profile; ``shadow`` and
 ``workers`` remain side-effect gated by ``fastapi_runtime_policy``.
 """
@@ -41,6 +41,8 @@ from bot.fastapi_rate_limit import FastAPIRateLimiter
 from bot.fastapi_readiness import configure_fastapi_readiness, health_ready
 from bot.fastapi_review_mutations import register_fastapi_review_mutations
 from bot.fastapi_review_reads import register_fastapi_review_reads
+from bot.fastapi_return_mutations import register_fastapi_return_mutations  # noqa: E402
+from bot.fastapi_return_reads import register_fastapi_return_reads  # noqa: E402
 from bot.fastapi_runtime_config import health_payload
 from bot.fastapi_safe_reads import register_fastapi_safe_reads
 from bot.fastapi_seller_profile_mutations import register_fastapi_seller_profile_mutations
@@ -50,10 +52,10 @@ from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
 FASTAPI_FOUNDATION_VERSION = "FAPI.6.2D"
-CANONICAL_ROUTE_TARGET = 46
-NATIVE_ROUTE_COUNT = 46
+CANONICAL_ROUTE_TARGET = 51
+NATIVE_ROUTE_COUNT = 51
 PRODUCTION_AUTHORITY = True
-MIGRATION_PHASE = "canonical-parity-46-of-46"
+MIGRATION_PHASE = "canonical-parity-51-of-51"
 
 
 def resolve_port() -> int:
@@ -212,9 +214,11 @@ def create_app(
     register_fastapi_safe_reads(app, **read_kwargs)
     register_fastapi_account_reads(app, **read_kwargs)
     register_fastapi_review_reads(app, **read_kwargs)
+    register_fastapi_return_reads(app, **read_kwargs)
     register_fastapi_admin_reads(app, **read_kwargs)
     register_fastapi_buyer_mutations(app, **read_kwargs)
     register_fastapi_order_mutations(app, **read_kwargs)
+    register_fastapi_return_mutations(app, **read_kwargs)
     register_fastapi_review_mutations(app, **read_kwargs)
     register_fastapi_seller_profile_mutations(app, **read_kwargs)
     register_fastapi_product_mutations(app, **read_kwargs)

@@ -134,16 +134,16 @@ def test_fastapi_release_authority_does_not_enable_lifecycle_without_profile():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "canonical-parity-46-of-46",
+        "migration_phase": "canonical-parity-51-of-51",
         "production_authority": True,
-        "canonical_route_target": 46,
-        "native_route_count": 46,
+        "canonical_route_target": 51,
+        "native_route_count": 51,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
         "foundation_version": "FAPI.6.2D",
     }
-    assert CANONICAL_ROUTE_TARGET == 46
-    assert NATIVE_ROUTE_COUNT == 46
+    assert CANONICAL_ROUTE_TARGET == 51
+    assert NATIVE_ROUTE_COUNT == 51
     assert PRODUCTION_AUTHORITY is True
     assert client.get("/send-order").status_code == 405
     assert client.post("/add-product", json={}).status_code == 403

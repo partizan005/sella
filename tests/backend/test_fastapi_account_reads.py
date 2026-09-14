@@ -198,6 +198,7 @@ def test_my_orders_never_reads_other_buyers_and_adds_shop_name(monkeypatch):
     rows = response.json()["orders"]
     assert [row["id"] for row in rows] == ["order-owner"]
     assert rows[0]["shop_name"] == "DZ Owner"
+    assert rows[0]["seller_telegram_id"] == "111"
 
 
 def test_seller_orders_rechecks_ownership(monkeypatch):

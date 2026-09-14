@@ -185,8 +185,8 @@ def test_aiohttp_store_control_routes_are_thin_shared_service_adapters():
     assert 'app.router.add_post("/control/stores/save", control_stores_save)' in source
 
 
-def test_ui18c_routes_do_not_rewrite_historical_fapi_46_cutover_contract():
+def test_ui18c_routes_preserve_control_plane_inside_launch2_51_contract():
     source = (ROOT / "bot" / "fastapi_server.py").read_text(encoding="utf-8")
-    assert "CANONICAL_ROUTE_TARGET = 46" in source
-    assert "NATIVE_ROUTE_COUNT = 46" in source
-    assert 'MIGRATION_PHASE = "canonical-parity-46-of-46"' in source
+    assert "CANONICAL_ROUTE_TARGET = 51" in source
+    assert "NATIVE_ROUTE_COUNT = 51" in source
+    assert 'MIGRATION_PHASE = "canonical-parity-51-of-51"' in source
