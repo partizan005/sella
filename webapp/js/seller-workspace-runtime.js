@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2.0';
+    const BUILD = 'LAUNCH1.0';
     const VALID_VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const VIEW_COPY = {
         dashboard: ['Обзор', 'Главная'],
@@ -99,7 +99,8 @@
             products: '<path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
             orders: '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
             stats: '<path d="M4 20V11M10 20V5M16 20v-8M22 20V8"/>',
-            profile: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>'
+            profile: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>',
+            copy: '<rect x="9" y="9" width="10" height="10" rx="2"/><path d="M15 9V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>'
         };
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
@@ -370,19 +371,139 @@
         return items.slice(0, 8).map(item => {
             const name = cleanText(item && item.name, 80) || 'Товар';
             const qty = Math.max(1, Number(item && item.qty) || 1);
-            return name + ' × ' + qty;
+            const variant = [cleanText(item && item.size, 30), cleanText(item && item.color, 30)]
+                .filter(Boolean)
+                .join(' · ');
+            return name + (variant ? ' · ' + variant : '') + ' × ' + qty;
         }).join(', ');
+    }
+
+    async function copySellerValue(value, toastText) {
+        const text = String(value == null ? '' : value).trim();
+        if (!text) return false;
+        let copied = false;
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+                copied = true;
+            }
+        } catch (_) {}
+        if (!copied) {
+            const input = document.createElement('textarea');
+            input.value = text;
+            input.setAttribute('readonly', '');
+            input.style.position = 'fixed';
+            input.style.opacity = '0';
+            input.style.pointerEvents = 'none';
+            document.body.appendChild(input);
+            input.select();
+            try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
+            input.remove();
+        }
+        if (copied) {
+            if (typeof window.hapticSelection === 'function') window.hapticSelection();
+            else if (typeof window.hapticImpact === 'function') window.hapticImpact('light');
+            if (typeof window.showToast === 'function') window.showToast(toastText);
+            return true;
+        }
+        if (typeof window.showToast === 'function') window.showToast('Не удалось скопировать');
+        return false;
+    }
+
+    function sellerCopyButton(value, ariaLabel, toastText) {
+        const button = node('button', 'seller-order-copy-button');
+        button.type = 'button';
+        button.setAttribute('aria-label', ariaLabel);
+        button.appendChild(iconSvg('copy'));
+        button.addEventListener('click', () => copySellerValue(value, toastText));
+        return button;
+    }
+
+    function ozonShipmentName(order) {
+        const raw = cleanText(order && order.id, 50)
+            .replace(/^NV-/i, '')
+            .replace(/^DZ-/i, '');
+        return 'DZ #' + (raw || 'ORDER');
+    }
+
+    function ozonBridgeRow(label, value, options) {
+        const row = node('div', 'seller-order-ozon-row');
+        const copy = node('div', 'seller-order-ozon-copy');
+        copy.appendChild(node('span', '', label));
+        copy.appendChild(node('strong', '', value || 'Не указано'));
+        row.appendChild(copy);
+        if (value && options && options.copy !== false) {
+            row.appendChild(sellerCopyButton(
+                options.copyValue == null ? value : options.copyValue,
+                options.ariaLabel || ('Скопировать ' + label.toLowerCase()),
+                options.toastText || 'Скопировано'
+            ));
+        }
+        return row;
+    }
+
+    function isShippedStatus(status) {
+        const value = String(status || '').trim().toLowerCase();
+        return value === 'shipped' || value.includes('отправлен');
+    }
+
+    function renderOzonBridge(order) {
+        if (String(order && order.delivery_method || '').toLowerCase() !== 'ozon') return null;
+        const section = node('section', 'seller-order-ozon-bridge');
+        const header = node('div', 'seller-order-ozon-head');
+        const title = node('div');
+        title.appendChild(node('strong', '', 'Ozon Доставка'));
+        title.appendChild(node('span', '', 'Данные для оформления отправления'));
+        header.appendChild(title);
+        if (isShippedStatus(order.status)) {
+            header.appendChild(node('em', 'seller-order-ozon-state', 'Передано в Ozon'));
+        }
+        section.appendChild(header);
+
+        const recipient = cleanText(order.buyer_name, 120);
+        const phone = cleanText(order.buyer_phone, 30);
+        const address = cleanText(order.buyer_address, 300);
+        const declaredValue = money(order.total);
+        const shipmentName = ozonShipmentName(order);
+
+        section.appendChild(ozonBridgeRow('Получатель', recipient, {
+            ariaLabel: 'Скопировать имя получателя',
+            toastText: 'Имя скопировано'
+        }));
+        section.appendChild(ozonBridgeRow('Телефон', phone, {
+            ariaLabel: 'Скопировать телефон',
+            toastText: 'Телефон скопирован'
+        }));
+        section.appendChild(ozonBridgeRow('Пункт Ozon / адрес', address, {
+            ariaLabel: 'Скопировать адрес',
+            toastText: 'Адрес скопирован'
+        }));
+        section.appendChild(ozonBridgeRow('Стоимость товаров', declaredValue, {
+            copyValue: String(Math.max(0, Number(order.total) || 0)),
+            ariaLabel: 'Скопировать стоимость товаров',
+            toastText: 'Стоимость скопирована'
+        }));
+        section.appendChild(ozonBridgeRow('Название отправления', shipmentName, {
+            ariaLabel: 'Скопировать название отправления',
+            toastText: 'Название скопировано'
+        }));
+        section.appendChild(node(
+            'p',
+            'seller-order-ozon-hint',
+            'Размер, категорию, тариф, страховку и фото выберите непосредственно в Ozon.'
+        ));
+        return section;
     }
 
     async function updateOrder(order, status, button, card) {
         if (button) button.disabled = true;
         try {
-            await post('/update-order-status', {
+            const data = await post('/update-order-status', {
                 order_id: String(order.id || ''),
                 status
             }, 15000);
-            const statusNode = card && card.querySelector('[data-order-status]');
-            if (statusNode) statusNode.textContent = status;
+            order.status = cleanText(data && data.status, 60) || status;
+            if (card && card.parentNode) card.replaceWith(renderOrder(order));
             if (typeof window.hapticNotification === 'function') window.hapticNotification('success');
         } catch (error) {
             if (typeof window.showToast === 'function') window.showToast(error.message || 'Не удалось изменить статус');
@@ -403,18 +524,27 @@
         const date = cleanText(order.created_at, 40).slice(0, 10);
         card.appendChild(node('div', 'seller-order-meta', buyer + (date ? ' · ' + date : '')));
         card.appendChild(node('div', 'seller-order-items', orderItemsText(order) || 'Состав заказа не указан'));
+
+        const ozonBridge = renderOzonBridge(order);
+        if (ozonBridge) card.appendChild(ozonBridge);
+
         const total = node('div', 'seller-order-total');
         total.appendChild(node('span', '', 'Итого'));
         total.appendChild(node('strong', '', money(order.total)));
         card.appendChild(total);
 
         const actions = node('div', 'seller-order-actions');
-        [
-            ['📦 В сборке', '📦 В сборке'],
-            ['🏪 К выдаче', '🏪 Готов к выдаче'],
-            ['🚚 Отправлен', '🚚 Отправлен'],
-            ['✔️ Выполнен', '✔️ Выполнен']
-        ].forEach(entry => {
+        const deliveryMethod = String(order.delivery_method || '').toLowerCase();
+        const entries = [['📦 В сборке', '📦 В сборке']];
+        if (deliveryMethod === 'pickup') {
+            entries.push(['🏪 К выдаче', '🏪 Готов к выдаче']);
+        } else if (deliveryMethod === 'ozon') {
+            entries.push(['Передал в Ozon', '🚚 Отправлен']);
+        } else {
+            entries.push(['🚚 Отправлен', '🚚 Отправлен']);
+        }
+        entries.push(['✔️ Выполнен', '✔️ Выполнен']);
+        entries.forEach(entry => {
             const button = node('button', '', entry[0]);
             button.type = 'button';
             button.addEventListener('click', () => updateOrder(order, entry[1], button, card));
