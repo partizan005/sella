@@ -197,32 +197,74 @@ body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="offers"]
     color: var(--dz-home-audience-women);
 }
 
-/* Bottom navigation correction is intentionally Home-only. UI16 Profile,
-   Seller and Orders keep their frozen canonical navigation geometry. */
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar {
+/* ============================================================
+   DZ UI20 — iPhone UAT polish.
+   One late buyer UI owner: no duplicate search, nav, or scroll runtime.
+   ============================================================ */
+
+/* The DZ wordmark stands alone. The old marketing caption is intentionally
+   removed from the visible topbar in both expanded and compact states. */
+body.nevo-native-app .home-page.dz-home-v2-ready .buyer-brand-caption {
+    display: none !important;
+}
+
+/* Compact search visually belongs to the adaptive topbar rather than becoming
+   a second white card. The full Home search keeps its filter capability. */
+body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar {
+    padding-right: 12px;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar .ts-input {
+    padding-right: 32px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar .ts-clear {
+    right: 4px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready.is-search-compact #topSearchBar .dz-home-search-filter {
+    display: none !important;
+}
+
+/* Telegram owns Back on the full-search route. Hide the in-page duplicate and
+   close its grid column so the search field remains optically centered. */
+body.nevo-native-app .search-page .native-search-back {
+    display: none !important;
+}
+
+body.nevo-native-app .search-page .native-search-header {
+    grid-template-columns: minmax(0, 1fr) 34px;
+}
+
+/* Buyer bottom navigation has one final geometry across every buyer screen.
+   These are the approved Home metrics; the old Home-only :has() owner caused
+   Profile/Orders to render larger icons at narrow iPhone widths. */
+body.nevo-native-app #bottomNav.nevo-ref-tabbar {
     --nevo-ref-tabbar-h: 54px;
     min-height: calc(54px + env(safe-area-inset-bottom)) !important;
     padding: 2px 3px calc(3px + env(safe-area-inset-bottom)) !important;
 }
 
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item {
+body.nevo-native-app #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item {
     min-height: 48px !important;
     gap: 1px !important;
     padding-top: 0 !important;
 }
 
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon {
+body.nevo-native-app #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon {
     width: 26px !important;
     height: 25px !important;
 }
 
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon > svg {
+body.nevo-native-app #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon > svg {
     width: 24px !important;
     height: 24px !important;
     stroke-width: 1.8 !important;
 }
 
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item > span:last-child {
+body.nevo-native-app #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item > span:last-child {
     font-size: 10.5px !important;
     line-height: 12px !important;
 }
