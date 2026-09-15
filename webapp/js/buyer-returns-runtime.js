@@ -242,6 +242,9 @@
                     exchange_size: chosen && chosen.size,
                     exchange_color: chosen && chosen.color
                 });
+                if (root && typeof root.showToast === 'function') {
+                    root.showToast('Заявка сохранена в DZ. Продавец увидит причину и комментарий автоматически. Повторно объяснять продавцу не нужно.');
+                }
                 draft = null;
                 await load();
             } catch (error) {
