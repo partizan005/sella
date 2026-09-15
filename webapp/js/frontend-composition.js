@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.11';
+    const BUILD = '17.7.12';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -122,17 +122,17 @@
             ),
             ensureStyleReady(
                 'link[data-dz-launch2-seller-tabs-polish]',
-                './css/launch2-seller-tabs-polish.css?v=LAUNCH2.1',
+                './css/launch2-seller-tabs-polish.css?v=LAUNCH2.2',
                 'dzLaunch2SellerTabsPolish',
-                'LAUNCH2.1'
+                'LAUNCH2.2'
             )
         ]);
 
         addScript(
             'script[data-nevo-seller-workspace-runtime]',
-            './js/seller-workspace-runtime.js?v=16.2.0',
+            './js/seller-workspace-runtime.js?v=16.2.1',
             'nevoSellerWorkspaceRuntime',
-            '16.2.0',
+            '16.2.1',
             { async: true }
         );
 

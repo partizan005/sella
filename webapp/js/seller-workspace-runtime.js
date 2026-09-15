@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2.0';
+    const BUILD = '16.2.1';
     const VALID_VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const VIEW_COPY = {
         dashboard: ['Обзор', 'Главная'],
@@ -255,6 +255,11 @@
             return;
         }
         showPanel(target);
+        const nativeOwnsPresentation = Boolean(
+            (window.NEVO_SELLER_TELEGRAM || root.classList.contains('nevo-seller-telegram-native')) &&
+            (target === 'orders' || target === 'stats')
+        );
+        if (nativeOwnsPresentation) return;
         const force = Boolean(options && options.force);
         if (force || !loadState[target]) {
             const loaders = {
