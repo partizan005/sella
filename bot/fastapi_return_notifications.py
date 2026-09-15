@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import escape
 import os
 from typing import Any, Awaitable, Callable
 
@@ -30,6 +31,15 @@ _REASON_LABELS = {
 def _clean(value: Any, maximum: int) -> str:
     text = " ".join(str(value or "").replace("\x00", " ").split())
     return text[:maximum]
+
+
+def _html(value: Any, maximum: int) -> str:
+    return escape(_clean(value, maximum), quote=False)
+
+
+def _display_order_id(value: Any) -> str:
+    order_id = _clean(value, 100).lstrip("#")
+    return f"#{order_id}" if order_id else ""
 
 
 def _first_row(response) -> dict[str, Any] | None:
@@ -108,48 +118,52 @@ def enrich_new_request_notification_sync(
 
 
 def _variant(size: Any, color: Any) -> str:
-    parts = [_clean(size, 80), _clean(color, 80)]
+    parts = [_html(size, 80), _html(color, 80)]
     return " · ".join(part for part in parts if part) or "Без варианта"
 
 
 def _new_request_text(payload: dict[str, Any], event: str) -> str | None:
-    order_id = _clean(payload.get("order_id"), 100)
-    product_name = _clean(payload.get("product_name"), 160)
+    order_id = _display_order_id(payload.get("order_id"))
+    product_name = _html(payload.get("product_name"), 160)
     if not order_id or not product_name:
         return None
 
     is_exchange = event == "new_exchange_request"
     lines = [
-        "🔄 Новая заявка на обмен" if is_exchange else "↩️ Новая заявка на возврат",
+        "🔄 <b>Новая заявка на обмен</b>" if is_exchange else "↩️ <b>Новая заявка на возврат</b>",
         "",
-        f"Заказ: #{order_id}",
-        f"Товар: {product_name}",
+        "<b>Заказ</b>",
+        f"<code>{escape(order_id, quote=False)}</code>",
+        "",
+        "<b>Товар</b>",
+        product_name,
     ]
     source_variant = _variant(payload.get("source_size"), payload.get("source_color"))
     if is_exchange:
-        lines.append(f"Сейчас: {source_variant}")
+        lines.append(f"<b>Сейчас:</b> {source_variant}")
         lines.append(
-            f"На замену: {_variant(payload.get('exchange_size'), payload.get('exchange_color'))}"
+            f"<b>На замену:</b> {_variant(payload.get('exchange_size'), payload.get('exchange_color'))}"
         )
     else:
-        lines.append(f"Вариант: {source_variant}")
-    lines.append(f"Количество: {max(1, int(payload.get('quantity') or 1))}")
+        lines.append(f"<b>Вариант:</b> {source_variant}")
+    lines.append(f"<b>Количество:</b> {max(1, int(payload.get('quantity') or 1))}")
 
     reason_code = _clean(payload.get("reason_code"), 80).lower()
     reason = _REASON_LABELS.get(reason_code) or _clean(payload.get("reason_code"), 80)
     if reason:
-        lines.extend(["", f"Причина: {reason}"])
-    reason_text = _clean(payload.get("reason_text"), 1000)
+        lines.extend(["", "<b>Причина</b>", escape(reason, quote=False)])
+    reason_text = _html(payload.get("reason_text"), 1000)
     if reason_text:
-        lines.append(f"Комментарий: {reason_text}")
+        lines.extend(["", "<b>Комментарий покупателя</b>", reason_text])
 
     lines.extend(
         [
             "",
-            "Данные уже сохранены в DZ — покупателю не нужно повторно объяснять причину.",
+            "✅ <b>Все данные заявки сохранены в DZ.</b>",
+            "Уточняйте с покупателем только детали передачи товара.",
         ]
     )
-    return "\n".join(lines)[:3500]
+    return "\n".join(lines)
 
 
 def seller_contact_url(buyer_telegram_id: str) -> str:
@@ -201,12 +215,15 @@ async def _telegram_send(
     text: str,
     *,
     reply_markup: dict[str, Any] | None = None,
+    parse_mode: str | None = None,
 ) -> None:
     import httpx
 
     payload: dict[str, Any] = {"chat_id": str(chat_id), "text": text}
     if reply_markup:
         payload["reply_markup"] = reply_markup
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
     async with httpx.AsyncClient(timeout=10.0) as client:
         response = await client.post(
             f"https://api.telegram.org/bot{bot_token}/sendMessage",
@@ -236,6 +253,17 @@ async def dispatch_return_notification(
         return False
     sender = send_message or _telegram_send
     buttons = [[{"text": "Открыть DZ", "url": _DZ_BOT_URL}]]
+    if event in {"new_return_request", "new_exchange_request"}:
+        display_order_id = _display_order_id(payload.get("order_id"))
+        if display_order_id:
+            buttons.append(
+                [
+                    {
+                        "text": "📋 Скопировать номер заказа",
+                        "copy_text": {"text": display_order_id[:256]},
+                    }
+                ]
+            )
     contact_buyer = str(payload.get("contact_buyer_telegram_id") or "").strip()
     if event in {"new_return_request", "new_exchange_request"} and contact_buyer:
         try:
@@ -246,7 +274,13 @@ async def dispatch_return_notification(
             pass
     keyboard = {"inline_keyboard": buttons}
     try:
-        await sender(token, target, text, reply_markup=keyboard)
+        await sender(
+            token,
+            target,
+            text,
+            reply_markup=keyboard,
+            parse_mode="HTML",
+        )
         return True
     except Exception as error:
         print(
