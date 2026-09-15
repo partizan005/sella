@@ -1,0 +1,9 @@
+/* LAUNCH-2 — seller Orders / Returns tab polish.
+ * Keep the canonical seller workspace geometry; only refine the selected state.
+ */
+#sellerWorkspacePage .sn-page-head + .seller-order-actions button[aria-pressed="true"] {
+    border-color: var(--sw-border);
+    background: color-mix(in srgb, var(--sw-bg) 64%, var(--sw-surface));
+    color: var(--sw-accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sw-accent) 56%, transparent);
+}
