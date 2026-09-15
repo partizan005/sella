@@ -83,6 +83,14 @@ test('seller lifecycle exposes only approved controls', () => {
   assert.match(sellerRuntime, /https:\/\/t\.me\/dz_app_bot\?start=seller_contact_/);
 });
 
+test('seller hides impossible restock when source SKU no longer exists', () => {
+  assert.deepEqual(seller.restockOptionsFor({ source_variant_exists: true }), ['restock', 'non_sellable']);
+  assert.deepEqual(seller.restockOptionsFor({ source_variant_exists: false }), ['non_sellable']);
+  assert.deepEqual(seller.restockOptionsFor({}), ['restock', 'non_sellable']);
+  assert.match(sellerRuntime, /больше не продаётся/);
+  assert.match(sellerRuntime, /автоматически вернуть в остаток нельзя/);
+});
+
 test('marketplace integration is minimal and scripts are composed before use', () => {
   assert.match(marketplace, /openReturnRequestForOrder/);
   assert.match(marketplace, /window\.DZ_BUYER_RETURNS/);
