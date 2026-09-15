@@ -9,7 +9,7 @@
 
     const LABELS = Object.freeze({
         requested: 'Ожидает решения', approved: 'Одобрено', rejected: 'Отклонено',
-        return_in_transit: 'Товар в пути', received: 'Товар получен',
+        return_in_transit: 'Покупатель передал товар', received: 'Товар получен',
         exchange_preparing: 'Обмен готовится', exchange_in_transit: 'Обмен отправлен',
         completed: 'Завершено', cancelled: 'Отменено'
     });
@@ -90,7 +90,15 @@
         article.appendChild(element('div', 'seller-order-items', `${source || 'Без варианта'} × ${Math.max(1, Number(item.quantity || 1))}${target ? ' → ' + target : ''}`));
         article.appendChild(element('p', 'seller-order-ozon-hint', clean(request.reason_text || request.reason_code, 1000)));
         if (request.request_type === 'exchange') {
-            const availability = Number(item.target_stock || 0) > 0 ? `Целевой остаток сейчас: ${Number(item.target_stock)}` : 'Целевой вариант сейчас недоступен';
+            const reserved = Boolean(
+                item.exchange_reserved_at &&
+                !item.exchange_released_at
+            );
+            const availability = reserved
+                ? 'Вариант зарезервирован для этого обмена'
+                : (Number(item.target_stock || 0) > 0
+                    ? `Целевой остаток сейчас: ${Number(item.target_stock)}`
+                    : 'Целевой вариант сейчас недоступен');
             article.appendChild(element('div', 'seller-order-meta', availability));
         }
         const actions = element('div', 'seller-order-actions');
