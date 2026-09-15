@@ -17,8 +17,24 @@ _EVENT_TEXT = {
     "received": "📦 Продавец отметил, что получил товар.",
     "exchange_handed_over": "🚚 Продавец передал товар для обмена.",
     "refund_marked": "💳 Продавец отметил деньги возвращёнными. Подтвердите получение в DZ.",
+    "buyer_request_cancelled": "🚫 Покупатель отменил заявку на возврат или обмен.",
+    "buyer_return_handed_over": "📦 Покупатель передал товар. Проверьте его и подтвердите получение в DZ.",
+    "buyer_refund_problem": "⚠️ Покупатель сообщил о проблеме с возвратом денег. Свяжитесь с покупателем и проверьте статус.",
+    "buyer_exchange_received": "✅ Покупатель подтвердил получение товара по обмену.",
     "buyer_refund_confirmed": "✅ Покупатель подтвердил получение возврата денег.",
 }
+
+_SELLER_FACING_EVENTS = frozenset(
+    {
+        "new_return_request",
+        "new_exchange_request",
+        "buyer_request_cancelled",
+        "buyer_return_handed_over",
+        "buyer_refund_problem",
+        "buyer_exchange_received",
+        "buyer_refund_confirmed",
+    }
+)
 
 _REASON_LABELS = {
     "size": "Не подошёл размер",
@@ -265,7 +281,7 @@ async def dispatch_return_notification(
                 ]
             )
     contact_buyer = str(payload.get("contact_buyer_telegram_id") or "").strip()
-    if event in {"new_return_request", "new_exchange_request"} and contact_buyer:
+    if event in _SELLER_FACING_EVENTS and contact_buyer:
         try:
             buttons.append(
                 [{"text": "Написать покупателю", "url": seller_contact_url(contact_buyer)}]
