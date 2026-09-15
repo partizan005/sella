@@ -51,12 +51,15 @@
   }
 
   function haptic(type) {
-    try {
-      const feedback = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-      if (!feedback) return;
-      if (type && typeof feedback.notificationOccurred === 'function') feedback.notificationOccurred(type);
-      else if (typeof feedback.selectionChanged === 'function') feedback.selectionChanged();
-    } catch (_) {}
+      if (type === 'success' || type === 'error' || type === 'warning') {
+          if (typeof window.hapticNotification === 'function') window.hapticNotification(type);
+          return;
+      }
+      if (type === 'impact') {
+          if (typeof window.hapticImpact === 'function') window.hapticImpact('light');
+          return;
+      }
+      if (typeof window.hapticSelection === 'function') window.hapticSelection();
   }
 
   function ensureStyles() {
@@ -160,7 +163,7 @@
     const open = node('button', 'dz-seller-tariff-checkout-action', 'Открыть DZ Seller');
     open.type = 'button';
     open.addEventListener('click', () => {
-      haptic('success');
+      haptic('impact');
       openSellerBot();
     });
     panel.appendChild(open);
@@ -170,7 +173,6 @@
     close.addEventListener('click', () => {
       checkoutTariff = '';
       renderCheckout(section);
-      haptic();
     });
     panel.appendChild(close);
     host.appendChild(panel);
@@ -189,7 +191,7 @@
     if (host && typeof host.scrollIntoView === 'function') {
       host.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    haptic('success');
+    haptic('impact');
   }
 
   function buildTariffs() {
@@ -260,7 +262,6 @@
     if (!overlay) return;
     overlay.remove();
     document.documentElement.classList.remove('dz-tariff-sheet-open');
-    haptic();
   }
 
   function openTariffSheet() {
@@ -311,7 +312,6 @@
     document.body.appendChild(overlay);
     document.documentElement.classList.add('dz-tariff-sheet-open');
     close.focus({ preventScroll: true });
-    haptic();
   }
 
   function ensureTariffs() {

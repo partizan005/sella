@@ -233,12 +233,21 @@
   }
 
   function ensurePaymentReadinessStyles() {
-    if (document.querySelector('link[data-dz-payment-readiness]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = './css/payment-readiness.css?v=16.PR.0';
-    link.dataset.dzPaymentReadiness = '16.PR.0';
-    document.head.appendChild(link);
+    if (!document.querySelector('link[data-dz-payment-readiness]')) {
+      const readiness = document.createElement('link');
+      readiness.rel = 'stylesheet';
+      readiness.href = './css/payment-readiness.css?v=16.PR.0';
+      readiness.dataset.dzPaymentReadiness = '16.PR.0';
+      document.head.appendChild(readiness);
+    }
+
+    if (!document.querySelector('link[data-dz-profile-seller-hub]')) {
+      const hub = document.createElement('link');
+      hub.rel = 'stylesheet';
+      hub.href = './css/dz-profile-seller-hub.css?v=UI16B.1';
+      hub.dataset.dzProfileSellerHub = 'UI16B.1';
+      document.head.appendChild(hub);
+    }
   }
 
   function openCompliancePage(path) {
@@ -283,15 +292,38 @@
     return button;
   }
 
+  function ensureProfileSellerHub(buyerLinks) {
+    if (!buyerLinks) return;
+    const profilePage = document.getElementById('profilePage');
+    const entry = document.getElementById('profileSellerEntry');
+    const tariffs = profilePage && profilePage.querySelector('[data-dz-compliance-link="tariffs"]');
+    const documents = profilePage && profilePage.querySelector('[data-dz-compliance-link="documents"]');
+    if (!profilePage || !entry || !tariffs || !documents || !buyerLinks.parentNode) return;
+
+    let hub = profilePage.querySelector('.dz-profile-seller-hub');
+    if (!hub) {
+      hub = document.createElement('section');
+      hub.className = 'dz-profile-seller-hub';
+      hub.setAttribute('aria-label', 'Продавцу');
+      buyerLinks.parentNode.insertBefore(hub, buyerLinks);
+    }
+
+    if (entry.parentNode !== hub) hub.appendChild(entry);
+    if (tariffs.parentNode !== hub) hub.appendChild(tariffs);
+    if (documents.parentNode !== hub) hub.appendChild(documents);
+  }
+
   function patchComplianceUi() {
     document.documentElement.dataset.dzPaymentReadiness = '1';
     ensurePaymentReadinessStyles();
 
     const buyerLinks = document.querySelector('.nevo-ref-bottom-links');
-    if (buyerLinks && !buyerLinks.querySelector('[data-dz-compliance-link="tariffs"]')) {
+    const profilePage = document.getElementById('profilePage');
+    if (buyerLinks && profilePage && !profilePage.querySelector('[data-dz-compliance-link="tariffs"]')) {
       buyerLinks.prepend(makeComplianceRow('documents', 'Документы', 'Политика и пользовательское соглашение', COMPLIANCE_URLS.documents));
       buyerLinks.prepend(makeComplianceRow('tariffs', 'Тарифы для продавцов', 'Business и Pro', COMPLIANCE_URLS.tariffs));
     }
+    ensureProfileSellerHub(buyerLinks);
 
     const gateCard = document.querySelector('#nevoTelegramOnlyGate .nevo-telegram-only-card');
     if (gateCard && !gateCard.querySelector('.dz-public-gate-links')) {

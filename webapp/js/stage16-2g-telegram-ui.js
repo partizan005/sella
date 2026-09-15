@@ -32,10 +32,7 @@
   }
 
   function haptic() {
-    try {
-      const feedback = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-      if (feedback && typeof feedback.selectionChanged === 'function') feedback.selectionChanged();
-    } catch (_) {}
+      if (typeof window.hapticSelection === 'function') window.hapticSelection();
   }
 
   function toast(message) {
@@ -66,7 +63,7 @@
     }
     const title = clean(seller.shop_name, 100) || 'Магазин DZ';
     app.openTelegramLink(telegramShareUrl(telegramMiniAppUrl(slug), title));
-    haptic();
+    if (typeof window.hapticImpact === 'function') window.hapticImpact('light');
   }
 
   function list(value) {

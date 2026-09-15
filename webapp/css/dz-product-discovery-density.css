@@ -1,0 +1,135 @@
+/* DZ UI-16A — buyer product-discovery density.
+ * Keeps product/filter behavior unchanged while moving merchandise higher on mobile.
+ */
+
+/* Commerce category PLPs share one compact header contract. */
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-header {
+  min-height: 82px;
+  grid-template-columns: minmax(0, 1fr) 58px;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-kicker {
+  display: none;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-heading h1 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-heading p {
+  max-width: 34ch;
+  margin: 4px 0 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-header-image,
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-header-symbol {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-header-symbol svg {
+  width: 25px;
+  height: 25px;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .native-catalog-search.top-search-bar {
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 13px;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .category-filters {
+  margin-bottom: 8px;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .filter-chips,
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .filter-row {
+  gap: 6px;
+  margin-inline: -12px;
+  padding: 0 12px 4px;
+  max-width: calc(100% + 24px);
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .filter-chip,
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .filter-toggle,
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .filter-sort {
+  min-height: 32px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  font-size: 10px;
+}
+
+body.nevo-native-app .native-catalog-page:not(.native-favorites-page) .filter-meta {
+  min-height: 22px;
+  font-size: 10px;
+}
+
+/* Favorites: the empty state is the primary surface; the page identity stays flat. */
+body.nevo-native-app .native-favorites-page .native-catalog-header {
+  min-height: 86px;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 6px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.nevo-native-app .native-favorites-page .native-catalog-kicker {
+  margin-bottom: 3px;
+  font-size: 9px;
+}
+
+body.nevo-native-app .native-favorites-page .native-catalog-heading h1 {
+  font-size: 24px;
+}
+
+body.nevo-native-app .native-favorites-page .native-catalog-heading p {
+  max-width: 32ch;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+body.nevo-native-app .native-favorites-page .native-catalog-header-symbol {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+}
+
+body.nevo-native-app .native-favorites-page .native-catalog-header-symbol svg {
+  width: 27px;
+  height: 27px;
+}
+
+body.nevo-native-app .native-favorites-page .nv-catalog-empty {
+  min-height: 180px;
+  padding: 22px 18px;
+}
+
+@media (max-width: 520px) {
+  body.nevo-native-app .native-catalog-page:not(.native-favorites-page) {
+    padding-top: 10px;
+  }
+
+  body.nevo-native-app .native-favorites-page .nv-catalog-empty {
+    min-height: 176px;
+    padding: 20px 16px;
+  }
+}

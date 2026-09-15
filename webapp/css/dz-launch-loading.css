@@ -1,0 +1,105 @@
+/* DZ UI-15 — first-entry launch loading experience. */
+#nevoBootSplash .nevo-runtime-splash-mark,
+#nevoBootSplash .nevo-splash-mark {
+    position: relative;
+    isolation: isolate;
+    will-change: transform, box-shadow;
+}
+
+#nevoBootSplash:not(.dz-launch-finalizing) .nevo-runtime-splash-mark,
+#nevoBootSplash:not(.dz-launch-finalizing) .nevo-splash-mark {
+    animation: dzLaunchBreathe 1.45s cubic-bezier(.45, 0, .25, 1) infinite;
+}
+
+#nevoBootSplash .nevo-runtime-splash-mark::after,
+#nevoBootSplash .nevo-splash-mark::after {
+    content: "";
+    position: absolute;
+    inset: -13px;
+    z-index: -1;
+    border-radius: 38px;
+    background: radial-gradient(circle, rgba(91, 92, 226, .32) 0%, rgba(91, 92, 226, .12) 44%, transparent 72%);
+    opacity: .14;
+    transform: scale(.86);
+    pointer-events: none;
+    animation: dzLaunchGlow 1.45s cubic-bezier(.45, 0, .25, 1) infinite;
+}
+
+#nevoBootSplash #nevoBootStatus {
+    transition: opacity .22s ease, color .22s ease, letter-spacing .32s ease;
+}
+
+#nevoBootSplash.dz-launch-finalizing #nevoBootStatus {
+    color: #6265dc;
+    letter-spacing: .28em;
+}
+
+#nevoBootSplash.dz-launch-finalizing .nevo-runtime-splash-mark,
+#nevoBootSplash.dz-launch-finalizing .nevo-splash-mark {
+    animation: dzLaunchSettle 1.22s cubic-bezier(.22, .8, .2, 1) forwards;
+}
+
+#nevoBootSplash.dz-launch-finalizing .nevo-runtime-splash-mark::after,
+#nevoBootSplash.dz-launch-finalizing .nevo-splash-mark::after {
+    animation: dzLaunchGlowSettle 1.22s ease-out forwards;
+}
+
+#nevoBootSplash.dz-launch-finalizing .nevo-runtime-splash-loader i,
+#nevoBootSplash.dz-launch-finalizing .nevo-splash-loader::after {
+    width: 100%;
+    animation: dzLaunchLoaderFinish 1.05s cubic-bezier(.22, .8, .2, 1) forwards;
+}
+
+@keyframes dzLaunchBreathe {
+    0%, 100% {
+        transform: scale(.985);
+        box-shadow: 0 18px 42px rgba(79, 80, 206, .20), inset 0 1px 0 rgba(255, 255, 255, .40);
+    }
+    52% {
+        transform: scale(1.045);
+        box-shadow: 0 26px 58px rgba(79, 80, 206, .32), inset 0 1px 0 rgba(255, 255, 255, .46);
+    }
+}
+
+@keyframes dzLaunchGlow {
+    0%, 100% { opacity: .11; transform: scale(.84); }
+    52% { opacity: .32; transform: scale(1.18); }
+}
+
+@keyframes dzLaunchSettle {
+    0% { transform: scale(1.01); }
+    58% { transform: scale(1.06); box-shadow: 0 28px 62px rgba(79, 80, 206, .34), inset 0 1px 0 rgba(255, 255, 255, .46); }
+    100% { transform: scale(1); box-shadow: 0 22px 50px rgba(79, 80, 206, .25), inset 0 1px 0 rgba(255, 255, 255, .40); }
+}
+
+@keyframes dzLaunchGlowSettle {
+    0% { opacity: .24; transform: scale(1.03); }
+    62% { opacity: .36; transform: scale(1.22); }
+    100% { opacity: .08; transform: scale(1.06); }
+}
+
+@keyframes dzLaunchLoaderFinish {
+    from { transform: translateX(-8%); opacity: .82; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+html[data-nevo-theme="dark"] #nevoBootSplash.dz-launch-finalizing #nevoBootStatus {
+    color: #a9a7ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #nevoBootSplash .nevo-runtime-splash-mark,
+    #nevoBootSplash .nevo-splash-mark,
+    #nevoBootSplash .nevo-runtime-splash-mark::after,
+    #nevoBootSplash .nevo-splash-mark::after,
+    #nevoBootSplash.dz-launch-finalizing .nevo-runtime-splash-loader i,
+    #nevoBootSplash.dz-launch-finalizing .nevo-splash-loader::after {
+        animation: none !important;
+    }
+
+    #nevoBootSplash .nevo-runtime-splash-mark::after,
+    #nevoBootSplash .nevo-splash-mark::after {
+        opacity: .16;
+        transform: scale(1.02);
+    }
+}

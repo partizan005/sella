@@ -5592,6 +5592,7 @@ function refreshProductVariantButtons() {
 function selectSize(btn, size) {
     if (btn.disabled)
         return;
+    const changed = selectedSize !== size;
     document.querySelectorAll('#productSizes [data-variant-size]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     selectedSize = size;
@@ -5599,10 +5600,13 @@ function selectSize(btn, size) {
     if (t)
         t.classList.remove('select-required');
     refreshProductVariantButtons();
+    if (changed && typeof window.hapticSelection === 'function')
+        window.hapticSelection();
 }
 function selectColor(btn, color) {
     if (btn.disabled)
         return;
+    const changed = selectedColor !== color;
     document.querySelectorAll('#productColors [data-variant-color]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     selectedColor = color;
@@ -5611,6 +5615,8 @@ function selectColor(btn, color) {
         t.classList.remove('select-required');
     refreshProductVariantButtons();
     applySelectedProductMedia();
+    if (changed && typeof window.hapticSelection === 'function')
+        window.hapticSelection();
 }
 function toggleProductDescription() {
     const block = document.getElementById('productDescription');
@@ -6119,6 +6125,8 @@ function addToCart(product, options = {}) {
     trackEvent(product.id, 'cart');
     updateCartBadge();
     saveCart();
+    if (!options.silent && typeof window.hapticImpact === 'function')
+        window.hapticImpact('light');
     if (!options.silent)
         showCartToast();
 }

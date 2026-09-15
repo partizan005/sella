@@ -73,12 +73,15 @@
     }
 
     function haptic(type) {
-        try {
-            const h = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-            if (!h) return;
-            if (type === 'success' || type === 'error') h.notificationOccurred(type);
-            else h.selectionChanged();
-        } catch (_) {}
+        if (type === 'success' || type === 'error' || type === 'warning') {
+            if (typeof window.hapticNotification === 'function') window.hapticNotification(type);
+            return;
+        }
+        if (type === 'impact') {
+            if (typeof window.hapticImpact === 'function') window.hapticImpact('light');
+            return;
+        }
+        if (typeof window.hapticSelection === 'function') window.hapticSelection();
     }
 
     function toast(message) {
@@ -483,7 +486,6 @@
         overlay.hidden = false;
         overlay.setAttribute('aria-hidden', 'false');
         requestAnimationFrame(() => overlay.classList.add('is-open'));
-        haptic();
     }
 
     function metric(label, value) {
@@ -581,7 +583,6 @@
         activeView = target;
         renderToken += 1;
         hideHome();
-        haptic();
 
         if (target === 'dashboard') {
             await window.NEVO_SELLER_WORKSPACE.open('dashboard');
