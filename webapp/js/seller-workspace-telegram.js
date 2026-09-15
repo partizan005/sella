@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2F.0';
+    const BUILD = '16.2F.1';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze([
         { label: 'В сборке', status: '📦 В сборке', icon: 'box' },
@@ -395,14 +395,41 @@
         return card;
     }
 
+    function renderOrdersShell(panel, activeTab) {
+        panel.replaceChildren(pageHead('Заказы', 'Заказы покупателей и заявки на возврат или обмен.'));
+        const tabs = el('div', 'seller-order-actions');
+        const ordersTab = el('button', '', 'Заказы');
+        const returnsTab = el('button', '', 'Возвраты');
+        ordersTab.type = returnsTab.type = 'button';
+        ordersTab.setAttribute('aria-pressed', activeTab === 'orders' ? 'true' : 'false');
+        returnsTab.setAttribute('aria-pressed', activeTab === 'returns' ? 'true' : 'false');
+        ordersTab.addEventListener('click', () => renderOrders());
+        returnsTab.addEventListener('click', () => renderSellerReturns());
+        tabs.append(ordersTab, returnsTab);
+        panel.appendChild(tabs);
+        const list = el('div', activeTab === 'orders' ? 'sn-orders-list' : 'seller-workspace-list');
+        panel.appendChild(list);
+        return list;
+    }
+
+    function renderSellerReturns() {
+        const panel = root.querySelector('[data-seller-workspace-panel="orders"]');
+        if (!panel) return;
+        ++renderToken;
+        const list = renderOrdersShell(panel, 'returns');
+        if (!window.DZ_SELLER_RETURNS || typeof window.DZ_SELLER_RETURNS.render !== 'function') {
+            list.appendChild(state('Возвраты временно недоступны', 'Обновите страницу и попробуйте снова.'));
+            return;
+        }
+        return window.DZ_SELLER_RETURNS.render(list, { post, node: el, stateBlock: state });
+    }
+
     async function renderOrders() {
         const panel = root.querySelector('[data-seller-workspace-panel="orders"]');
         if (!panel) return;
         const token = ++renderToken;
-        panel.replaceChildren(pageHead('Заказы', 'Состав заказов и текущие статусы.'));
-        const list = el('div', 'sn-orders-list');
+        const list = renderOrdersShell(panel, 'orders');
         list.appendChild(state('Загрузка заказов…', 'Получаем данные магазина.'));
-        panel.appendChild(list);
         try {
             const orders = await fetchOrders();
             if (token !== renderToken || activeView !== 'orders') return;
