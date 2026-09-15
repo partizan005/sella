@@ -1,15 +1,15 @@
 {
-  "stage": "Tooling 5.1",
-  "base_commit": "9455e611dd2df374ff5ce50c69534908ff1c3165",
+  "stage": "LAUNCH-3A.1",
+  "base_commit": "6c02c57be57d15106677ea5218d2cd888348647c",
   "runtime": {
     "docker_role": "api",
     "entrypoint": "bot/api_server.py",
     "excluded_runtime": "bot/bot_service.py"
   },
   "counts": {
-    "canonical_literal_operations": 49,
+    "canonical_literal_operations": 52,
     "dynamic_webhook_operations": 2,
-    "canonical_operations_total": 51,
+    "canonical_operations_total": 54,
     "middleware_tombstones": 3,
     "schemathesis_allowed": 9
   },
@@ -18,11 +18,14 @@
     "GET /health/live",
     "GET /health/ready",
     "GET /public-catalog",
+    "GET /public/categories",
     "GET /public/home",
     "GET /public/product-media",
     "GET /share/product/{id}",
     "GET /share/shop/{slug}",
     "POST /add-product",
+    "POST /control/categories/list",
+    "POST /control/categories/save",
     "POST /control/home/banners/list",
     "POST /control/home/banners/save",
     "POST /control/media/upload",
@@ -74,10 +77,12 @@
     ],
     "public_read": [
       "GET /public-catalog",
+      "GET /public/categories",
       "GET /public/home",
       "GET /public/product-media"
     ],
     "auth_read": [
+      "POST /control/categories/list",
       "POST /control/home/banners/list",
       "POST /favorites/list",
       "POST /my-orders",
@@ -102,6 +107,7 @@
     ],
     "mutation": [
       "POST /add-product",
+      "POST /control/categories/save",
       "POST /control/home/banners/save",
       "POST /control/media/upload",
       "POST /delete-product",
