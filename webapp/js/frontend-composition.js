@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.10';
+    const BUILD = '17.7.11';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -37,6 +37,30 @@
         if (dataName) style.dataset[dataName] = dataValue;
         document.head.appendChild(style);
         return style;
+    }
+
+    function ensureStyleReady(selector, href, dataName, dataValue) {
+        return new Promise(resolve => {
+            let style = document.querySelector(selector);
+            if (!style) style = addStyle(selector, href, dataName, dataValue);
+            if (!style) {
+                resolve(null);
+                return;
+            }
+            if (style.sheet) {
+                resolve(style);
+                return;
+            }
+            let settled = false;
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                resolve(style);
+            };
+            style.addEventListener('load', finish, { once: true });
+            style.addEventListener('error', finish, { once: true });
+            window.setTimeout(finish, 2500);
+        });
     }
 
     function addScript(selector, src, dataName, dataValue, options) {
@@ -80,8 +104,29 @@
         );
     }
 
-    function loadSellerWorkspace() {
+    async function loadSellerWorkspace() {
         if (!isMarketplace) return;
+
+        await Promise.all([
+            ensureStyleReady(
+                'link[data-nevo-seller-workspace-v2]',
+                './css/seller-workspace-v2.css?v=16.2F.2',
+                'nevoSellerWorkspaceV2',
+                '16.2F.2'
+            ),
+            ensureStyleReady(
+                'link[data-nevo-seller-telegram-native]',
+                './css/seller-workspace-telegram.css?v=16.2F.2',
+                'nevoSellerTelegramNative',
+                '16.2F.2'
+            ),
+            ensureStyleReady(
+                'link[data-dz-launch2-seller-tabs-polish]',
+                './css/launch2-seller-tabs-polish.css?v=LAUNCH2.1',
+                'dzLaunch2SellerTabsPolish',
+                'LAUNCH2.1'
+            )
+        ]);
 
         addScript(
             'script[data-nevo-seller-workspace-runtime]',
@@ -241,21 +286,21 @@
         addScript(
             'script[data-dz-stage16-5-seller-loader]',
             './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5SellerLoader',
+            'dzSellerSizeFit',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
         addScript(
             'script[data-dz-stage16-5-editor-guard-loader]',
             './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5EditorGuardLoader',
+            'dzStage16_5EditorGuard',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
         addScript(
             'script[data-dz-stage16-5-2-editor-loader]',
             './js/stage16-5-2-editor-canonical.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_2EditorLoader',
+            'dzStage16_5_2Editor',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
