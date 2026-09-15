@@ -35,6 +35,11 @@
         return [];
     }
 
+    function restockOptionsFor(item) {
+        if (item && item.source_variant_exists === false) return ['non_sellable'];
+        return ['restock', 'non_sellable'];
+    }
+
     function clean(value, max) {
         return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 500);
     }
@@ -101,11 +106,22 @@
                     : 'Целевой вариант сейчас недоступен');
             article.appendChild(element('div', 'seller-order-meta', availability));
         }
+        if (String(request.status || '').toLowerCase() === 'return_in_transit' && item.source_variant_exists === false) {
+            article.appendChild(element(
+                'div',
+                'seller-order-meta',
+                `${source || 'Этот вариант'} больше не продаётся — автоматически вернуть в остаток нельзя.`
+            ));
+        }
         const actions = element('div', 'seller-order-actions');
         actionsFor(request).forEach(action => {
             if (action === 'mark_received') {
-                [['Вернуть в продажу', 'restock'], ['Не возвращать в продажу', 'non_sellable']].forEach(([label, disposition]) => {
-                    const button = element('button', '', label);
+                const optionLabels = {
+                    restock: 'Вернуть в продажу',
+                    non_sellable: 'Не возвращать в продажу'
+                };
+                restockOptionsFor(item).forEach(disposition => {
+                    const button = element('button', '', optionLabels[disposition]);
                     button.type = 'button';
                     button.addEventListener('click', () => applyAction(request, action, context, button, disposition));
                     actions.appendChild(button);
@@ -142,5 +158,5 @@
         }
     }
 
-    return { statusLabel, actionsFor, render };
+    return { statusLabel, actionsFor, restockOptionsFor, render };
 });
