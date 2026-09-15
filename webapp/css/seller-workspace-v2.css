@@ -215,6 +215,28 @@
 }
 #sellerWorkspacePage .seller-order-actions button:disabled { opacity: .45; }
 
+/* LAUNCH-2 — primary seller order/return tabs only. Keep card actions compact. */
+#sellerWorkspacePage .sn-page-head + .seller-order-actions {
+    gap: 10px;
+    overflow: visible;
+    margin: 4px 0 14px;
+    padding-bottom: 0;
+}
+#sellerWorkspacePage .sn-page-head + .seller-order-actions button {
+    min-width: 118px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 650;
+    -webkit-tap-highlight-color: transparent;
+}
+#sellerWorkspacePage .sn-page-head + .seller-order-actions button[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--sw-accent) 42%, var(--sw-border));
+    background: color-mix(in srgb, var(--sw-accent) 12%, var(--sw-surface));
+    color: var(--sw-accent);
+}
+
 #sellerWorkspacePage .seller-workspace-metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
