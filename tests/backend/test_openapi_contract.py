@@ -152,13 +152,15 @@ def test_seller_id_hint_contract_rejects_float_boolean_array_and_object_types():
 
 def test_manifest_canonical_counts_and_tombstones_are_fixed():
     assert MANIFEST["counts"] == {
-        "canonical_literal_operations": 49,
+        "canonical_literal_operations": 52,
         "dynamic_webhook_operations": 2,
-        "canonical_operations_total": 51,
+        "canonical_operations_total": 54,
         "middleware_tombstones": 3,
         "schemathesis_allowed": 9,
     }
-    assert len(set(MANIFEST["canonical_operations"])) == 51
+    assert len(set(MANIFEST["canonical_operations"])) == 54
+    assert "GET /public/categories" in MANIFEST["canonical_operations"]
+    assert "GET /public/categories" in MANIFEST["risk_groups"]["public_read"]
     assert "GET /public/product-media" in MANIFEST["canonical_operations"]
     assert "GET /public/product-media" in MANIFEST["risk_groups"]["public_read"]
     assert "GET /public/product-media" in MANIFEST["schemathesis_allowed"]
