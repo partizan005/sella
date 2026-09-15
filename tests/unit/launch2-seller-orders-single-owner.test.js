@@ -13,14 +13,17 @@ const tabsPolish = fs.readFileSync(path.join(ROOT, 'webapp/css/launch2-seller-ta
 test('native seller orders and analytics skip the legacy presentation loader once Telegram owner is installed', () => {
   assert.match(workspace, /nativeOwnsPresentation/);
   assert.match(workspace, /window\.NEVO_SELLER_TELEGRAM/);
+  assert.match(workspace, /nevo-seller-telegram-native/);
   assert.match(workspace, /target === 'orders'/);
   assert.match(workspace, /target === 'stats'/);
   assert.match(workspace, /if \(nativeOwnsPresentation\) return;/);
 });
 
-test('composition cache-busts the seller workspace runtime carrying the single-owner handoff', () => {
+test('composition cache-busts the seller workspace runtime and tab polish', () => {
   assert.match(composition, /seller-workspace-runtime\.js\?v=16\.2\.1/);
   assert.match(composition, /nevoSellerWorkspaceRuntime[\s\S]*16\.2\.1/);
+  assert.match(composition, /launch2-seller-tabs-polish\.css\?v=LAUNCH2\.2/);
+  assert.match(composition, /dzLaunch2SellerTabsPolish[\s\S]*LAUNCH2\.2/);
 });
 
 test('active seller order tab uses a soft glow rather than a hard accent ring or filled state', () => {
