@@ -134,21 +134,23 @@ def test_fastapi_release_authority_does_not_enable_lifecycle_without_profile():
     assert response.json() == {
         "ok": True,
         "service": "dz-api-fastapi-migration",
-        "migration_phase": "canonical-parity-51-of-51",
+        "migration_phase": "canonical-parity-54-of-54",
         "production_authority": True,
-        "canonical_route_target": 51,
-        "native_route_count": 51,
+        "canonical_route_target": 54,
+        "native_route_count": 54,
         "runtime_lifecycle_enabled": False,
         "external_lifecycle_enabled": False,
-        "foundation_version": "FAPI.6.2D",
+        "foundation_version": "FAPI.6.3",
     }
-    assert CANONICAL_ROUTE_TARGET == 51
-    assert NATIVE_ROUTE_COUNT == 51
+    assert CANONICAL_ROUTE_TARGET == 54
+    assert NATIVE_ROUTE_COUNT == 54
     assert PRODUCTION_AUTHORITY is True
     assert client.get("/send-order").status_code == 405
     assert client.post("/add-product", json={}).status_code == 403
     assert client.post("/media/delete", json={}).status_code == 403
     assert client.post("/control/home/banners/save", json={}).status_code == 403
+    assert client.post("/control/categories/list", json={}).status_code == 403
+    assert client.post("/control/categories/save", json={}).status_code == 403
     assert client.post("/control/media/upload", content=b"").status_code == 403
     assert client.post("/generate-description", json={}).status_code == 403
     assert client.post("/seller-action", json={}).status_code == 403
