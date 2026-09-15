@@ -8,8 +8,6 @@ shop data.
 
 from __future__ import annotations
 
-from typing import Any
-
 from bot.fastapi_read_service import (
     _fetch_product_variant_rows_sync,
     resolve_seller_for_user_sync,
@@ -19,6 +17,7 @@ from bot.fastapi_read_service import (
 BUYER_ORDER_FIELDS = (
     "id,checkout_id,seller_id,items,total,status,created_at,"
     "buyer_name,buyer_phone,buyer_address,delivery_method,payment_method,"
+    "completed_at,"
     "reservation_expires_at,inventory_state,reservation_confirmed_at,"
     "inventory_released_at,inventory_release_reason"
 )
@@ -88,24 +87,26 @@ def my_orders_sync(client, telegram_id: str, limit: int, offset: int):
         for row in rows
         if row.get("seller_id") is not None
     })
-    seller_names: dict[str, str] = {}
+    seller_details: dict[str, dict[str, str]] = {}
     if seller_ids:
         sellers_result = (
             client.table("sellers")
-            .select("id,shop_name")
+            .select("id,shop_name,telegram_id")
             .in_("id", seller_ids)
             .execute()
         )
-        seller_names = {
-            str(item.get("id")): str(item.get("shop_name") or "Магазин")
+        seller_details = {
+            str(item.get("id")): {
+                "shop_name": str(item.get("shop_name") or "Магазин"),
+                "telegram_id": str(item.get("telegram_id") or ""),
+            }
             for item in (sellers_result.data or [])
             if isinstance(item, dict)
         }
     for row in rows:
-        row["shop_name"] = seller_names.get(
-            str(row.get("seller_id")),
-            "Магазин",
-        )
+        seller = seller_details.get(str(row.get("seller_id")), {})
+        row["shop_name"] = seller.get("shop_name", "Магазин")
+        row["seller_telegram_id"] = seller.get("telegram_id", "")
     return rows
 
 

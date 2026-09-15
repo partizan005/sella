@@ -36,6 +36,7 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from supabase import create_client
+from fastapi_return_notifications import resolve_seller_return_contact_sync
 
 TOKEN = os.getenv("BOT_TOKEN")
 if not TOKEN:
@@ -752,6 +753,31 @@ async def start(message: Message, state: FSMContext):
 
 	if message.text and 'subscription' in message.text:
 		await send_subscription_menu(message)
+		return
+
+	if message.text and 'seller_contact_' in message.text:
+		buyer_telegram_id = message.text.split("seller_contact_", 1)[1].strip()
+		seller, contact_error = resolve_seller_return_contact_sync(
+			supabase,
+			get_canonical_seller,
+			message.from_user.id,
+			buyer_telegram_id,
+		)
+		if contact_error == "invalid_buyer":
+			await message.answer("❌ Покупатель не найден или временно недоступен.")
+			return
+		if contact_error == "seller_inactive":
+			await message.answer("⛔ Только действующий продавец может написать покупателю.")
+			return
+		if contact_error == "unavailable":
+			await message.answer("❌ Связь по заявке временно недоступна.")
+			return
+		if contact_error:
+			await message.answer("⛔ Заявка этого покупателя вашему магазину не найдена.")
+			return
+		await state.update_data(reply_buyer_id=buyer_telegram_id)
+		await message.answer("✍️ Напишите сообщение покупателю по заявке возврата или обмена:")
+		await state.set_state(ContactSeller.waiting_reply_message)
 		return
 
 	if message.text and 'contact_' in message.text:
@@ -1574,9 +1600,21 @@ async def forward_to_buyer(message: Message, state: FSMContext):
 		await message.answer("Сообщение слишком длинное. Максимум 1000 символов.")
 		return
 
-	seller_result = supabase.table("sellers").select("*").eq("telegram_id", str(message.from_user.id)).execute()
-	seller = seller_result.data[0] if seller_result.data else None
-	shop_name = seller["shop_name"] if seller else "Продавец"
+	seller, contact_error = resolve_seller_return_contact_sync(
+		supabase,
+		get_canonical_seller,
+		message.from_user.id,
+		buyer_id,
+	)
+	if contact_error:
+		await message.answer("⛔ Связь с покупателем по этой заявке больше недоступна.")
+		await state.clear()
+		return
+	if _contact_relay_rate_limited(f"seller-return-contact:{message.from_user.id}"):
+		await message.answer("Слишком много сообщений. Попробуйте через несколько минут.")
+		await state.clear()
+		return
+	shop_name = str(seller.get("shop_name") or "Продавец")[:100]
 
 	await bot.send_message(
 		int(buyer_id),

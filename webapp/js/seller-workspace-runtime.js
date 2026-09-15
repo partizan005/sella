@@ -428,10 +428,25 @@
         const panel = panels.get('orders');
         if (!panel) return;
         panel.replaceChildren();
-        panel.appendChild(makePageHead('orders', 'Заказы покупателей и их текущие статусы.'));
+        panel.appendChild(makePageHead('orders', 'Заказы покупателей и заявки на возврат или обмен.'));
+        const tabs = node('div', 'seller-order-actions');
+        const ordersTab = node('button', '', 'Заказы');
+        const returnsTab = node('button', '', 'Возвраты');
+        ordersTab.type = returnsTab.type = 'button';
+        tabs.appendChild(ordersTab);
+        tabs.appendChild(returnsTab);
+        panel.appendChild(tabs);
         const list = node('div', 'seller-workspace-list');
         list.appendChild(stateBlock('Загрузка заказов…', 'Получаем заказы только вашего магазина.'));
         panel.appendChild(list);
+        returnsTab.addEventListener('click', () => {
+            if (!window.DZ_SELLER_RETURNS || typeof window.DZ_SELLER_RETURNS.render !== 'function') {
+                list.replaceChildren(stateBlock('Возвраты временно недоступны', 'Обновите страницу и попробуйте снова.'));
+                return;
+            }
+            window.DZ_SELLER_RETURNS.render(list, { post, node, stateBlock });
+        });
+        ordersTab.addEventListener('click', () => loadOrders());
         try {
             const orders = await fetchAllOrders();
             list.replaceChildren();

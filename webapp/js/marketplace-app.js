@@ -923,11 +923,12 @@ function renderOrderHistoryUnsafe() {
             const cancelled = statusClass === 'order-status-cancelled';
             const cancellationContext = getOrderCancellationContext(sub);
             const contactTelegramId = getOrderSellerTelegramId(sub);
-            const itemsHtml = (sub.items || []).map(item => {
+            const itemsHtml = (sub.items || []).map((item, itemIndex) => {
                 const productId = resolveReviewProductId(item);
                 const photoUrl = safeHttpsUrl(item.photo || (Array.isArray(item.photos) ? item.photos[0] : null));
                 const variants = [item.size ? `Размер ${item.size}` : '', item.color || ''].filter(Boolean);
                 const canReview = Boolean(item._reviewCompleted && productId);
+                const canReturn = statusClass === 'order-status-done' && Boolean(productId);
                 return `
                     <article class="nv-order-item">
                         <button class="nv-order-item-media" type="button" ${productId ? `onclick="openProductDirect(${inlineJsArg(String(productId))})"` : 'disabled'} aria-label="Открыть товар">
@@ -940,6 +941,7 @@ function renderOrderHistoryUnsafe() {
                             ${variants.length ? `<span>${escHtml(variants.join(' · '))}</span>` : ''}
                             <span>${Number(item.qty) || 1} шт. · ${Number(item.price || 0).toLocaleString()} ₽</span>
                             ${canReview ? `<button class="nv-order-review-action" type="button" onclick="openOrderItemReview(${inlineJsArg(String(item._orderId || sub.id))}, ${inlineJsArg(String(productId))})"><i data-lucide="star"></i>${item._reviewSaved ? 'Изменить отзыв' : 'Оценить товар'}</button>` : ''}
+                            ${canReturn ? `<button class="nv-order-review-action" type="button" onclick="openReturnRequestForOrder(${inlineJsArg(String(sub.id))}, ${itemIndex})"><i data-lucide="rotate-ccw"></i>Возврат или обмен</button>` : ''}
                         </div>
                     </article>`;
             }).join('');
@@ -1101,6 +1103,9 @@ function getOrderStatusStep(status) {
     return 1;
 }
 function getOrderSellerTelegramId(subOrder) {
+    const direct = String(subOrder && subOrder.sellerTelegramId || '').trim();
+    if (direct)
+        return direct;
     const items = Array.isArray(subOrder === null || subOrder === void 0 ? void 0 : subOrder.items) ? subOrder.items : [];
     const item = items.find(candidate => candidate && candidate.seller_telegram_id);
     return item ? String(item.seller_telegram_id || '') : '';
@@ -2115,6 +2120,7 @@ async function loadOrdersFromSupabase() {
             const subOrder = {
                 id: order.id,
                 sellerId: order.seller_id,
+                sellerTelegramId: order.seller_telegram_id,
                 shopName: order.shop_name || ((_b = (_a = order.items) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.shop_name) || 'Магазин',
                 items: (order.items || []).map(item => (Object.assign(Object.assign({}, item), { _orderId: String(order.id || ''), _sellerId: String(order.seller_id || ''), _reviewCompleted: reviewCompleted }))),
                 total: order.total,
@@ -6188,7 +6194,16 @@ function updateProfileOrderCount() {
         }
         el.innerText = `${count} ${word}`;
     }
-    const counters = { processing: 0, delivery: 0, received: 0, returns: 0 };
+    const counters = {
+        processing: 0,
+        delivery: 0,
+        received: 0,
+        returns: window.DZ_BUYER_RETURNS && typeof window.DZ_BUYER_RETURNS.currentActiveCount === 'function'
+            ? window.DZ_BUYER_RETURNS.currentActiveCount()
+            : 0
+    };
+    if (window.DZ_BUYER_RETURNS && typeof window.DZ_BUYER_RETURNS.refreshBadge === 'function')
+        window.DZ_BUYER_RETURNS.refreshBadge().catch(() => {});
     (orderHistory || []).forEach(group => {
         const statuses = (group.subOrders || []).map(sub =>
             String(sub.status || sub.rawStatus || '').toLocaleLowerCase('ru-RU')).join(' ');
@@ -6222,11 +6237,28 @@ async function openOrders() {
     await loadOrdersFromSupabase();
     renderOrderHistory();
 }
-function openReturns() {
+async function openReturns() {
     updatePage('returnsPage');
     currentCategory = 'returns';
+    if (window.DZ_BUYER_RETURNS && typeof window.DZ_BUYER_RETURNS.open === 'function')
+        await window.DZ_BUYER_RETURNS.open(orderHistory);
     if (window.lucide)
         lucide.createIcons();
+}
+function openReturnRequestForOrder(orderId, itemIndex) {
+    const targetId = String(orderId || '');
+    let subOrder = null;
+    (orderHistory || []).some(group => {
+        subOrder = (group.subOrders || []).find(item => String(item.id || '') === targetId) || null;
+        return Boolean(subOrder);
+    });
+    if (!subOrder || !window.DZ_BUYER_RETURNS) {
+        showToast('Заказ временно недоступен');
+        return;
+    }
+    updatePage('returnsPage');
+    currentCategory = 'returns';
+    window.DZ_BUYER_RETURNS.openCreate({ order: subOrder, itemIndex: Number(itemIndex || 0) });
 }
 function getRussianItemWord(count) {
     const value = Math.abs(Number(count) || 0);
