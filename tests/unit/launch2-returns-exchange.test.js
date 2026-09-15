@@ -77,6 +77,8 @@ test('seller lifecycle exposes only approved controls', () => {
   assert.deepEqual(seller.actionsFor({ status: 'received', request_type: 'return', refund_status: 'pending' }), ['mark_refunded']);
   assert.deepEqual(seller.actionsFor({ status: 'received', request_type: 'exchange' }), ['mark_exchange_preparing']);
   assert.deepEqual(seller.actionsFor({ status: 'exchange_preparing' }), ['mark_exchange_handed_over']);
+  assert.match(sellerRuntime, /Покупатель передал товар/);
+  assert.match(sellerRuntime, /Вариант зарезервирован для этого обмена/);
   assert.doesNotMatch(sellerRuntime, /contact_[^'"\n]*encodeURIComponent\(target\)/);
   assert.match(sellerRuntime, /https:\/\/t\.me\/dz_app_bot\?start=seller_contact_/);
 });
