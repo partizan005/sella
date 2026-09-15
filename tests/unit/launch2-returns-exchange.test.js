@@ -34,6 +34,19 @@ test('active returns badge excludes terminal requests', () => {
   assert.match(marketplace, /DZ_BUYER_RETURNS\.refreshBadge\(\)/);
 });
 
+test('remaining return quantity counts active and completed units but ignores rejected or cancelled requests', () => {
+  const requests = [
+    { order_id: 'o1', status: 'requested', items: [{ order_item_index: 0, quantity: 1 }] },
+    { order_id: 'o1', status: 'completed', items: [{ order_item_index: 0, quantity: 1 }] },
+    { order_id: 'o1', status: 'rejected', items: [{ order_item_index: 0, quantity: 5 }] },
+    { order_id: 'o1', status: 'cancelled', items: [{ order_item_index: 0, quantity: 5 }] },
+    { order_id: 'o1', status: 'requested', items: [{ order_item_index: 1, quantity: 9 }] },
+    { order_id: 'o2', status: 'requested', items: [{ order_item_index: 0, quantity: 9 }] },
+  ];
+  assert.equal(buyer.remainingReturnQuantity(requests, 'o1', 0, 3), 1);
+  assert.equal(buyer.remainingReturnQuantity(requests, 'o1', 0, 2), 0);
+});
+
 test('buyer draft keeps one idempotency key across HTTP retries', () => {
   let generated = 0;
   const draft = buyer.createDraft(
@@ -64,6 +77,8 @@ test('seller lifecycle exposes only approved controls', () => {
   assert.deepEqual(seller.actionsFor({ status: 'received', request_type: 'return', refund_status: 'pending' }), ['mark_refunded']);
   assert.deepEqual(seller.actionsFor({ status: 'received', request_type: 'exchange' }), ['mark_exchange_preparing']);
   assert.deepEqual(seller.actionsFor({ status: 'exchange_preparing' }), ['mark_exchange_handed_over']);
+  assert.match(sellerRuntime, /Покупатель передал товар/);
+  assert.match(sellerRuntime, /Вариант зарезервирован для этого обмена/);
   assert.doesNotMatch(sellerRuntime, /contact_[^'"\n]*encodeURIComponent\(target\)/);
   assert.match(sellerRuntime, /https:\/\/t\.me\/dz_app_bot\?start=seller_contact_/);
 });
