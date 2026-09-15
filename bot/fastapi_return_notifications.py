@@ -19,6 +19,138 @@ _EVENT_TEXT = {
     "buyer_refund_confirmed": "✅ Покупатель подтвердил получение возврата денег.",
 }
 
+_REASON_LABELS = {
+    "size": "Не подошёл размер",
+    "color": "Не подошёл цвет",
+    "quality": "Качество или дефект",
+    "other": "Другая причина",
+}
+
+
+def _clean(value: Any, maximum: int) -> str:
+    text = " ".join(str(value or "").replace("\x00", " ").split())
+    return text[:maximum]
+
+
+def _first_row(response) -> dict[str, Any] | None:
+    data = getattr(response, "data", None)
+    if isinstance(data, list) and data and isinstance(data[0], dict):
+        return dict(data[0])
+    if isinstance(data, dict):
+        return dict(data)
+    return None
+
+
+def enrich_new_request_notification_sync(
+    client,
+    notification: dict[str, Any] | None,
+    request_id,
+) -> dict[str, Any]:
+    """Attach committed request/item facts without trusting browser presentation data.
+
+    Enrichment is deliberately fail-open: the return mutation is already committed,
+    so a read failure must not turn a successful return request into an API failure.
+    """
+    base = dict(notification) if isinstance(notification, dict) else {}
+    event = str(base.get("event") or "").strip().lower()
+    request_key = str(request_id or "").strip()
+    if event not in {"new_return_request", "new_exchange_request"} or not request_key:
+        return base
+
+    try:
+        request_row = _first_row(
+            client.table("return_requests")
+            .select("id,order_id,request_type,reason_code,reason_text")
+            .eq("id", request_key)
+            .limit(1)
+            .execute()
+        )
+        item_row = _first_row(
+            client.table("return_request_items")
+            .select(
+                "product_name,source_size,source_color,quantity,exchange_size,exchange_color"
+            )
+            .eq("return_request_id", request_key)
+            .order("id")
+            .limit(1)
+            .execute()
+        )
+    except Exception as error:
+        print(
+            f"[fastapi_return_notifications] enrich error={type(error).__name__}",
+            flush=True,
+        )
+        return base
+
+    if not request_row or not item_row:
+        return base
+
+    enriched = dict(base)
+    enriched.update(
+        {
+            "order_id": _clean(request_row.get("order_id"), 100),
+            "request_type": _clean(request_row.get("request_type"), 20),
+            "reason_code": _clean(request_row.get("reason_code"), 80),
+            "reason_text": _clean(request_row.get("reason_text"), 1000),
+            "product_name": _clean(item_row.get("product_name"), 160),
+            "source_size": _clean(item_row.get("source_size"), 80),
+            "source_color": _clean(item_row.get("source_color"), 80),
+            "exchange_size": _clean(item_row.get("exchange_size"), 80),
+            "exchange_color": _clean(item_row.get("exchange_color"), 80),
+        }
+    )
+    try:
+        quantity = int(item_row.get("quantity") or 1)
+    except (TypeError, ValueError):
+        quantity = 1
+    enriched["quantity"] = max(1, min(quantity, 10_000))
+    return enriched
+
+
+def _variant(size: Any, color: Any) -> str:
+    parts = [_clean(size, 80), _clean(color, 80)]
+    return " · ".join(part for part in parts if part) or "Без варианта"
+
+
+def _new_request_text(payload: dict[str, Any], event: str) -> str | None:
+    order_id = _clean(payload.get("order_id"), 100)
+    product_name = _clean(payload.get("product_name"), 160)
+    if not order_id or not product_name:
+        return None
+
+    is_exchange = event == "new_exchange_request"
+    lines = [
+        "🔄 Новая заявка на обмен" if is_exchange else "↩️ Новая заявка на возврат",
+        "",
+        f"Заказ: #{order_id}",
+        f"Товар: {product_name}",
+    ]
+    source_variant = _variant(payload.get("source_size"), payload.get("source_color"))
+    if is_exchange:
+        lines.append(f"Сейчас: {source_variant}")
+        lines.append(
+            f"На замену: {_variant(payload.get('exchange_size'), payload.get('exchange_color'))}"
+        )
+    else:
+        lines.append(f"Вариант: {source_variant}")
+    lines.append(f"Количество: {max(1, int(payload.get('quantity') or 1))}")
+
+    reason_code = _clean(payload.get("reason_code"), 80).lower()
+    reason = _REASON_LABELS.get(reason_code) or _clean(payload.get("reason_code"), 80)
+    if reason:
+        lines.extend(["", f"Причина: {reason}"])
+    reason_text = _clean(payload.get("reason_text"), 1000)
+    if reason_text:
+        lines.append(f"Комментарий: {reason_text}")
+
+    lines.extend(
+        [
+            "",
+            "Данные уже сохранены в DZ — покупателю не нужно повторно объяснять причину.",
+        ]
+    )
+    return "\n".join(lines)[:3500]
+
 
 def seller_contact_url(buyer_telegram_id: str) -> str:
     target = str(buyer_telegram_id or "").strip()
@@ -94,7 +226,11 @@ async def dispatch_return_notification(
     payload = notification if isinstance(notification, dict) else {}
     event = str(payload.get("event") or "").strip().lower()
     target = str(payload.get("target_telegram_id") or "").strip()
-    text = _EVENT_TEXT.get(event)
+    text = (
+        _new_request_text(payload, event)
+        if event in {"new_return_request", "new_exchange_request"}
+        else None
+    ) or _EVENT_TEXT.get(event)
     token = str(bot_token if bot_token is not None else os.getenv("BOT_TOKEN", "")).strip()
     if not target or not text or not token:
         return False
