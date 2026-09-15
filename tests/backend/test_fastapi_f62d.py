@@ -18,14 +18,17 @@ from bot.fastapi_control_mutation_service import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_f62d_manifest_tracks_51_native_operations_after_launch2():
+def test_f63_manifest_tracks_54_native_operations_after_launch3a1():
     manifest = json.loads(
         (ROOT / "tooling/fastapi-migration-status.json").read_text(encoding="utf-8")
     )
     operations = manifest["native_operations"]
-    assert manifest["canonical_route_target"] == 51
-    assert len(operations) == len(set(operations)) == 51
+    assert manifest["canonical_route_target"] == 54
+    assert len(operations) == len(set(operations)) == 54
     assert {
+        "GET /public/categories",
+        "POST /control/categories/list",
+        "POST /control/categories/save",
         "POST /seller-action",
         "POST /generate-description",
         "POST /control/home/banners/save",
@@ -33,14 +36,14 @@ def test_f62d_manifest_tracks_51_native_operations_after_launch2():
     }.issubset(operations)
 
 
-def test_f62d_plan_and_ai_allowlists_are_fail_closed():
+def test_f63_plan_and_ai_allowlists_are_fail_closed():
     assert SELLER_PLANS == frozenset({"free", "basic", "pro", "vip"})
     assert select_gemini_model("gemini-3.6-flash") == "gemini-3.6-flash"
     assert select_gemini_model("gemini-3.5-flash") == "gemini-3.5-flash"
     assert select_gemini_model("browser-controlled-model") == DEFAULT_GEMINI_MODEL
 
 
-def test_f62d_ai_description_completeness_gate():
+def test_f63_ai_description_completeness_gate():
     valid = (
         "Прямой силуэт выглядит собранно и подходит для повседневных образов. "
         "Материал визуально плотный, а аккуратные детали кроя делают модель выразительной и универсальной."
@@ -50,7 +53,7 @@ def test_f62d_ai_description_completeness_gate():
     assert description_is_complete("Слишком коротко.") is False
 
 
-def test_f62d_control_relation_id_matches_legacy_bounded_contract():
+def test_f63_control_relation_id_matches_legacy_bounded_contract():
     assert RELATION_ID_MAX_LENGTH == 100
     assert _normalize_relation_id("sku_AB-12", "product_id") == "sku_AB-12"
     for invalid in ("", "bad id", "x" * 101):
@@ -62,10 +65,11 @@ def test_f62d_control_relation_id_matches_legacy_bounded_contract():
             raise AssertionError("invalid relation id accepted")
 
 
-def test_f62d_runtime_source_tracks_51_routes_after_launch2():
+def test_f63_runtime_source_tracks_54_routes_after_launch3a1():
     source = (ROOT / "bot/fastapi_server.py").read_text(encoding="utf-8")
-    assert 'FASTAPI_FOUNDATION_VERSION = "FAPI.6.2D"' in source
-    assert "NATIVE_ROUTE_COUNT = 51" in source
+    assert 'FASTAPI_FOUNDATION_VERSION = "FAPI.6.3"' in source
+    assert "NATIVE_ROUTE_COUNT = 54" in source
+    assert "register_fastapi_category_control(app, **read_kwargs)" in source
     assert "register_fastapi_return_reads(app, **read_kwargs)" in source
     assert "register_fastapi_return_mutations(app, **read_kwargs)" in source
     assert "register_fastapi_admin_mutations(app, **read_kwargs)" in source
