@@ -3,9 +3,14 @@ from __future__ import annotations
 import asyncio
 import unittest
 
-from bot.fastapi_return_notifications import (
-    dispatch_return_notification,
-    enrich_new_request_notification_sync,
+import bot.fastapi_return_notifications as return_notifications
+from bot.fastapi_return_notifications import dispatch_return_notification
+
+
+enrich_new_request_notification_sync = getattr(
+    return_notifications,
+    "enrich_new_request_notification_sync",
+    None,
 )
 
 
@@ -74,7 +79,14 @@ class _Client:
 
 
 class ReturnNotificationDetailTests(unittest.TestCase):
+    def test_committed_snapshot_enricher_exists(self):
+        self.assertTrue(
+            callable(enrich_new_request_notification_sync),
+            "committed return snapshot notification enricher is missing",
+        )
+
     def test_committed_snapshot_enriches_new_request_notification(self):
+        self.assertTrue(callable(enrich_new_request_notification_sync))
         client = _Client()
         base = {
             "target_telegram_id": "77777",
@@ -107,6 +119,7 @@ class ReturnNotificationDetailTests(unittest.TestCase):
         )
 
     def test_rich_exchange_message_contains_saved_details_without_internal_buyer_id(self):
+        self.assertTrue(callable(enrich_new_request_notification_sync))
         sent = []
 
         async def capture(*args, **kwargs):
@@ -145,6 +158,7 @@ class ReturnNotificationDetailTests(unittest.TestCase):
         self.assertNotIn("55500", text)
 
     def test_snapshot_enrichment_fails_open_to_basic_notification(self):
+        self.assertTrue(callable(enrich_new_request_notification_sync))
         base = {
             "target_telegram_id": "77777",
             "contact_buyer_telegram_id": "55500",
