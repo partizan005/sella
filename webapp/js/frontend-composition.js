@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.9';
+    const BUILD = '17.7.10';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -155,9 +155,9 @@
         if (!existingNative) {
             addScript(
                 'script[data-nevo-seller-telegram-runtime]',
-                './js/seller-workspace-telegram.js?v=16.2F.0',
+                './js/seller-workspace-telegram.js?v=16.2F.1',
                 'nevoSellerTelegramRuntime',
-                '16.2F.0',
+                '16.2F.1',
                 { async: false, load: loadSellerPolish, error: loadSellerNavigationStability }
             );
         } else if (window.NEVO_SELLER_TELEGRAM) {
