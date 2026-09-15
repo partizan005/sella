@@ -286,21 +286,21 @@
         addScript(
             'script[data-dz-stage16-5-seller-loader]',
             './js/stage16-5-seller-size-fit.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzSellerSizeFit',
+            'dzStage16_5SellerLoader',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
         addScript(
             'script[data-dz-stage16-5-editor-guard-loader]',
             './js/stage16-5-editor-dirty-guard.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5EditorGuard',
+            'dzStage16_5EditorGuardLoader',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
         addScript(
             'script[data-dz-stage16-5-2-editor-loader]',
             './js/stage16-5-2-editor-canonical.js?v=' + encodeURIComponent(DZ_STAGE16_5_BUILD),
-            'dzStage16_5_2Editor',
+            'dzStage16_5_2EditorLoader',
             DZ_STAGE16_5_BUILD,
             { async: false }
         );
