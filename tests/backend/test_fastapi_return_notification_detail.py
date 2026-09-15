@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import unittest
+from pathlib import Path
 
 import bot.fastapi_return_notifications as return_notifications
 from bot.fastapi_return_notifications import dispatch_return_notification
@@ -171,6 +172,19 @@ class ReturnNotificationDetailTests(unittest.TestCase):
             "11111111-1111-4111-8111-111111111111",
         )
         self.assertEqual(enriched, base)
+
+    def test_create_route_enriches_committed_snapshot_before_scheduling_notification(self):
+        source = (
+            Path(__file__).resolve().parents[2]
+            / "bot"
+            / "fastapi_return_mutations.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("enrich_new_request_notification_sync", source)
+        self.assertIn("result.get(\"request_id\")", source)
+        self.assertLess(
+            source.index("enrich_new_request_notification_sync"),
+            source.index("notify(result)", source.index("async def returns_create")),
+        )
 
 
 if __name__ == "__main__":
