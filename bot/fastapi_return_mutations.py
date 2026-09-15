@@ -14,7 +14,10 @@ from bot.fastapi_read_service import (
     resolve_seller_for_user_sync,
     run_with_client_sync,
 )
-from bot.fastapi_return_notifications import dispatch_return_notification
+from bot.fastapi_return_notifications import (
+    dispatch_return_notification,
+    enrich_new_request_notification_sync,
+)
 from bot.fastapi_return_service import (
     ReturnServiceError,
     buyer_return_action_sync,
@@ -120,6 +123,21 @@ def register_fastapi_return_mutations(
         except Exception as error:
             print(f"[fastapi_returns_create] error={type(error).__name__}", flush=True)
             return _response({"ok": False, "error": "Internal error"}, status=500)
+
+        notification = result.get("notification") if isinstance(result, dict) else None
+        request_id = result.get("request_id") if isinstance(result, dict) else None
+        if isinstance(notification, dict) and request_id:
+            try:
+                result["notification"] = await run_sync(
+                    enrich_new_request_notification_sync,
+                    notification,
+                    request_id,
+                )
+            except Exception as error:
+                print(
+                    f"[fastapi_returns_create] notification_enrich error={type(error).__name__}",
+                    flush=True,
+                )
         notify(result)
         return _response({**_public_result(result), "api_version": API_VERSION})
 
