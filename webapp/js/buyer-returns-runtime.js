@@ -8,6 +8,7 @@
     'use strict';
 
     const TERMINAL = new Set(['completed', 'cancelled', 'rejected']);
+    const NON_CONSUMING = new Set(['cancelled', 'rejected']);
     const LABELS = Object.freeze({
         requested: 'Ожидает продавца',
         approved: 'Возврат одобрен',
@@ -64,6 +65,26 @@
 
     function currentActiveCount() {
         return activeCount(requests);
+    }
+
+    function requestItems(request) {
+        return Array.isArray(request && request.items) ? request.items : [];
+    }
+
+    function remainingReturnQuantity(allRequests, orderId, itemIndex, purchasedQuantity) {
+        const purchased = Math.max(0, Math.floor(Number(purchasedQuantity) || 0));
+        const targetOrderId = String(orderId || '');
+        const targetIndex = Number(itemIndex);
+        const used = (Array.isArray(allRequests) ? allRequests : []).reduce((total, request) => {
+            if (String(request && request.order_id || '') !== targetOrderId) return total;
+            const status = String(request && request.status || '').trim().toLowerCase();
+            if (NON_CONSUMING.has(status)) return total;
+            return total + requestItems(request).reduce((itemTotal, item) => {
+                if (Number(item && item.order_item_index) !== targetIndex) return itemTotal;
+                return itemTotal + Math.max(0, Math.floor(Number(item && item.quantity) || 0));
+            }, 0);
+        }, 0);
+        return Math.max(0, purchased - used);
     }
 
     function exchangeVariants(variants, source) {
@@ -124,10 +145,6 @@
             badge.textContent = String(count);
             badge.hidden = count <= 0;
         }
-    }
-
-    function requestItems(request) {
-        return Array.isArray(request && request.items) ? request.items : [];
     }
 
     function contactSeller(request) {
@@ -197,12 +214,22 @@
             renderHistory(target);
             return;
         }
+        const purchasedQuantity = Math.max(1, Number(item.qty || 1));
+        const remainingQuantity = Math.max(0, Math.min(purchasedQuantity, Number(draft.remainingQuantity ?? purchasedQuantity)));
+        if (remainingQuantity <= 0) {
+            draft = null;
+            target.innerHTML = '<div class="nv-returns-empty"><strong>Возврат или обмен уже оформлен</strong><span>Для этой единицы товара новая заявка недоступна.</span></div>';
+            return;
+        }
         const variants = productVariants(item);
+        const remainingHint = remainingQuantity < purchasedQuantity
+            ? ` · доступно к оформлению ${remainingQuantity} шт.`
+            : '';
         target.innerHTML = `<form class="nv-return-form" id="buyerReturnForm">
             <button class="nv-return-form-back" type="button" data-return-form-back>← К истории</button>
             <h2>${escapeHtml(item.name || 'Товар')}</h2>
-            <p>${[item.size, item.color].filter(Boolean).map(escapeHtml).join(' · ')} · куплено ${Number(item.qty || 1)} шт.</p>
-            <label>Количество<input name="quantity" type="number" min="1" max="${Math.max(1, Number(item.qty || 1))}" value="1" required></label>
+            <p>${[item.size, item.color].filter(Boolean).map(escapeHtml).join(' · ')} · куплено ${purchasedQuantity} шт.${remainingHint}</p>
+            <label>Количество<input name="quantity" type="number" min="1" max="${remainingQuantity}" value="1" required></label>
             <label>Что оформить<select name="request_type"><option value="return">Возврат</option><option value="exchange">Обмен</option></select></label>
             <label>Причина<select name="reason_code"><option value="size">Не подошёл размер</option><option value="color">Не подошёл цвет</option><option value="quality">Качество или дефект</option><option value="other">Другая причина</option></select></label>
             <label>Комментарий<textarea name="reason_text" maxlength="1000" placeholder="Необязательно"></textarea></label>
@@ -316,13 +343,62 @@
         }
     }
 
-    function openCreate(context) {
+    async function openCreate(context) {
+        const order = context && context.order;
+        const itemIndex = Number(context && context.itemIndex || 0);
+        const item = order && Array.isArray(order.items) ? order.items[itemIndex] : null;
+        if (!order || !item) {
+            if (root && typeof root.showToast === 'function') root.showToast('Товар заказа временно недоступен');
+            return null;
+        }
+        const target = container();
+        if (target) target.innerHTML = '<div class="nv-returns-loading">Проверяем доступное количество…</div>';
+        try {
+            const data = await post('/returns/list', { limit: 100, offset: 0 });
+            requests = Array.isArray(data.requests) ? data.requests : [];
+            requestsLoaded = true;
+            updateBadge();
+        } catch (error) {
+            if (root && typeof root.showToast === 'function') root.showToast(error.message || 'Не удалось проверить возвраты');
+            if (target) renderHistory(target);
+            return null;
+        }
+        const remainingQuantity = remainingReturnQuantity(
+            requests,
+            String(order.id || ''),
+            itemIndex,
+            Math.max(1, Number(item.qty || 1))
+        );
+        if (remainingQuantity <= 0) {
+            draft = null;
+            if (root && typeof root.showToast === 'function') {
+                root.showToast('Возврат или обмен по этому товару уже оформлен.');
+            }
+            if (target) {
+                target.innerHTML = '<div class="nv-returns-empty"><strong>Возврат или обмен уже оформлен</strong><span>Для этой единицы товара новая заявка недоступна.</span></div>';
+            }
+            return null;
+        }
         const nativeUuid = root && root.crypto && typeof root.crypto.randomUUID === 'function'
             ? () => root.crypto.randomUUID()
             : fallbackUuid;
         draft = createDraft(context, nativeUuid);
+        draft.remainingQuantity = remainingQuantity;
         render();
+        return draft;
     }
 
-    return { statusLabel, actionsFor, activeCount, currentActiveCount, exchangeVariants, createDraft, refreshBadge, open, openCreate, load };
+    return {
+        statusLabel,
+        actionsFor,
+        activeCount,
+        currentActiveCount,
+        remainingReturnQuantity,
+        exchangeVariants,
+        createDraft,
+        refreshBadge,
+        open,
+        openCreate,
+        load
+    };
 });
