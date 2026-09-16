@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH3A2.0';
+    const BUILD = 'LAUNCH3A2.1';
     let active = false;
     let loaded = false;
     let loading = false;
@@ -188,13 +188,11 @@
         card.appendChild(fields);
 
         const visible = switchRow('Показывать категорию', 'Товары этой категории доступны покупателям.', category.is_visible);
-        const featured = switchRow('Приоритетная', 'Можно использовать для повышенного мерчандайзингового приоритета.', category.is_featured);
+        const featured = switchRow('Приоритетная', 'Зарезервировано для будущего мерчандайзинга.', category.is_featured);
+        featured.row.hidden = true;
         visible.input.addEventListener('change', function () {
             if (!visible.input.checked) featured.input.checked = false;
             confirmingUntil = 0;
-        });
-        featured.input.addEventListener('change', function () {
-            if (featured.input.checked) visible.input.checked = true;
         });
         const switches = node('div', 'dz-category-switches');
         switches.append(visible.row, featured.row);
@@ -252,6 +250,9 @@
                     const uploaded = await uploadCategoryImage(pendingFile);
                     pendingImageUrl = uploaded.url;
                     pendingAssetId = uploaded.assetId;
+                    pendingFile = null;
+                    image.src = pendingImageUrl;
+                    mediaHint.textContent = 'Изображение загружено. Завершаем сохранение категории…';
                 }
                 const data = await post('/control/categories/save', {
                     code: String(category.code || ''),
@@ -272,7 +273,6 @@
                 status.textContent = data.unchanged ? 'Изменений нет.' : 'Сохранено.';
                 status.className = 'dz-category-save-status is-success';
                 haptic('success');
-                pendingFile = null;
                 if (previewUrl) {
                     URL.revokeObjectURL(previewUrl);
                     previewUrl = '';
