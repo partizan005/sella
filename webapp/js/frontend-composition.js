@@ -24,7 +24,51 @@
         document.head.appendChild(script);
     }
 
+    function dispatchCatalogLoaded(products, error) {
+        if (typeof window.dispatchEvent !== 'function' || typeof window.CustomEvent !== 'function') return;
+        window.dispatchEvent(new window.CustomEvent('dz:catalog-loaded', {
+            detail: {
+                products: Array.isArray(products) ? products : [],
+                shop: window._currentShop || null,
+                error: error || null
+            }
+        }));
+    }
+
+    function wrapProductionCatalogLoader() {
+        const original = window.loadCatalog;
+        if (typeof original !== 'function') return false;
+        if (original.__dzCatalogHomeBridge === true) return true;
+
+        async function loadCatalogWithHomeSignal() {
+            try {
+                const result = await original.apply(this, arguments);
+                const products = Array.isArray(result)
+                    ? result
+                    : (Array.isArray(window._catalog) ? window._catalog : []);
+                dispatchCatalogLoaded(products, null);
+                return result;
+            } catch (error) {
+                dispatchCatalogLoaded([], error);
+                throw error;
+            }
+        }
+
+        loadCatalogWithHomeSignal.__dzCatalogHomeBridge = true;
+        window.loadCatalog = loadCatalogWithHomeSignal;
+        return true;
+    }
+
+    function installCatalogHomeBridge() {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', wrapProductionCatalogLoader, { once: true });
+            return;
+        }
+        wrapProductionCatalogLoader();
+    }
+
     document.documentElement.dataset.dzFrontendReconciliation = BUILD;
+    installCatalogHomeBridge();
 
     // index.html loads this entry as a classic parser-blocking script. Preserve
     // production composition ordering exactly in that canonical path.
