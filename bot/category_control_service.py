@@ -151,12 +151,20 @@ def list_public_categories_sync(client) -> tuple[list[dict[str, Any]], bool]:
 
 
 def public_visible_category_codes_sync(client) -> tuple[set[str], bool]:
+    """Return authoritative buyer-visible codes.
+
+    Presentation metadata may fall back to the historical five when taxonomy
+    reads fail, but business visibility must never use that fallback as an
+    authorization decision. Authority loss therefore yields an empty set.
+    """
     categories, fallback = list_public_categories_sync(client)
+    if fallback:
+        return set(), True
     return {
         str(row.get("code") or "").strip()
         for row in categories
         if str(row.get("code") or "").strip()
-    }, fallback
+    }, False
 
 
 def list_control_categories_sync(client) -> list[dict[str, Any]]:
@@ -176,6 +184,7 @@ def list_control_categories_sync(client) -> list[dict[str, Any]]:
 
 
 def category_is_visible_sync(client, code: str) -> bool:
+    """Check category visibility from live authority only; fail closed on loss."""
     normalized = normalize_category_code(code)
     try:
         result = (
@@ -188,8 +197,12 @@ def category_is_visible_sync(client, code: str) -> bool:
             .execute()
         )
         return bool(result.data)
-    except Exception:
-        return normalized in {row["code"] for row in FALLBACK_CATEGORIES}
+    except Exception as error:
+        print(
+            f"[category_control] visibility authority unavailable: {type(error).__name__}",
+            flush=True,
+        )
+        return False
 
 
 def require_assignable_category_sync(client, code) -> str:
