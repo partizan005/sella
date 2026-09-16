@@ -9,6 +9,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const entry = fs.readFileSync(path.join(ROOT, 'webapp/js/frontend-composition.js'), 'utf8');
 const buyer = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-buyer-experience-composition.js'), 'utf8');
 const retirement = fs.readFileSync(path.join(ROOT, 'webapp/css/dz-reconciliation.css'), 'utf8');
+const navigation = fs.readFileSync(path.join(ROOT, 'webapp/css/navigation-refinement.css'), 'utf8');
 
 test('reconciliation entry preserves production core ordering before buyer owners', () => {
   const core = entry.indexOf('frontend-core-composition.js');
@@ -33,4 +34,11 @@ test('legacy Home cannot visually coexist with Home V2', () => {
   assert.match(retirement, /:not\(#dzHomeV2\)/);
   assert.match(retirement, /#shopBanner/);
   assert.match(retirement, /display:\s*none\s*!important/);
+});
+
+test('repeat-session first paint preloads Preview static buyer CSS without index replacement', () => {
+  assert.match(navigation, /@import url\("\.\/dz-plp-filter-architecture\.css\?v=UI16C\.0"\)/);
+  assert.match(navigation, /@import url\("\.\/dz-buyer-notifications\.css\?v=UI17\.4"\)/);
+  assert.doesNotMatch(navigation, /seller-workspace-runtime/);
+  assert.doesNotMatch(navigation, /buyer-returns-runtime/);
 });

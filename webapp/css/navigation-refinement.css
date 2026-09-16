@@ -1,2 +1,9 @@
-/* Notifications moved to dz-buyer-notifications.css in UI17.4.
- * Buyer bottom navigation is owned by nevo-native-navigation.css. */
+/* DZ production reconciliation first-paint bridge.
+ * Keep Preview-owned buyer CSS that was static in the approved shell available
+ * before repeat-session launch can reveal the application.
+ * Remaining buyer owners stay composed by dz-buyer-experience-composition.js.
+ */
+@import url("./dz-plp-filter-architecture.css?v=UI16C.0");
+@import url("./dz-buyer-notifications.css?v=UI17.4");
+
+/* Buyer bottom navigation remains owned by nevo-native-navigation.css. */
