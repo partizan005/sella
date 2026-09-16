@@ -1,4 +1,4 @@
-"""Trusted DZ category taxonomy read/write service for LAUNCH-3A.1."""
+"""Trusted DZ category taxonomy read/write service for LAUNCH-3A.2."""
 
 from __future__ import annotations
 
@@ -127,7 +127,12 @@ def control_category_payload(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_public_categories_sync(client) -> tuple[list[dict[str, Any]], bool]:
-    """Return visible taxonomy with a static five-category fail-open fallback."""
+    """Return visible taxonomy; fallback only when the authority is unavailable.
+
+    A successful empty result is authoritative. This is important when the
+    superadmin intentionally hides every category: the client must not revive
+    the historical five-category fallback behind their back.
+    """
     try:
         response = (
             client.table("marketplace_categories")
@@ -139,11 +144,19 @@ def list_public_categories_sync(client) -> tuple[list[dict[str, Any]], bool]:
             .execute()
         )
         rows = [row for row in (response.data or []) if isinstance(row, dict)]
-        if rows:
-            return [public_category_payload(row) for row in rows], False
+        return [public_category_payload(row) for row in rows], False
     except Exception as error:
         print(f"[category_control] public taxonomy fallback: {type(error).__name__}", flush=True)
-    return [public_category_payload(dict(row)) for row in FALLBACK_CATEGORIES], True
+        return [public_category_payload(dict(row)) for row in FALLBACK_CATEGORIES], True
+
+
+def public_visible_category_codes_sync(client) -> tuple[set[str], bool]:
+    categories, fallback = list_public_categories_sync(client)
+    return {
+        str(row.get("code") or "").strip()
+        for row in categories
+        if str(row.get("code") or "").strip()
+    }, fallback
 
 
 def list_control_categories_sync(client) -> list[dict[str, Any]]:
@@ -177,6 +190,18 @@ def category_is_visible_sync(client, code: str) -> bool:
         return bool(result.data)
     except Exception:
         return normalized in {row["code"] for row in FALLBACK_CATEGORIES}
+
+
+def require_assignable_category_sync(client, code) -> str:
+    """Validate seller category assignment against server taxonomy authority."""
+    normalized = normalize_category_code(code)
+    if not category_is_visible_sync(client, normalized):
+        raise CategoryControlError(
+            400,
+            "Категория сейчас недоступна для публикации товара",
+            code="CATEGORY_UNAVAILABLE",
+        )
+    return normalized
 
 
 def _resolve_category_image_sync(
@@ -220,7 +245,7 @@ def save_category_sync(
     data: dict[str, Any],
     client_address: str | None,
 ) -> dict[str, Any]:
-    """Edit a seeded category. Creation is deliberately deferred to 3A.2."""
+    """Edit an existing category; creation remains disabled until separately approved."""
     code = normalize_category_code(data.get("code"))
     try:
         expected_version = int(data.get("expected_version"))
@@ -241,7 +266,7 @@ def save_category_sync(
     if not current:
         raise CategoryControlError(
             404,
-            "Category creation is enabled in LAUNCH-3A.2 after generic routing",
+            "Создание новых категорий сейчас отключено",
             code="CATEGORY_CREATE_DEFERRED",
         )
     if int(current.get("version") or 1) != expected_version:
