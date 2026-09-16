@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-
 from bot.audit_log_service import append_audit_event_sync
+from bot.category_control_service import CategoryControlError, require_assignable_category_sync
 from bot.fastapi_product_color_media import (
     preserved_product_color_media,
     validated_product_color_media,
@@ -51,15 +51,11 @@ def update_product_sync(
     product_id = data.get("id")
     if not product_id:
         raise ProductMutationError(400, "Missing id")
-    if "variants" in data:
-        size_error = validate_product_size_payload(data)
-        if size_error:
-            raise ProductMutationError(400, size_error, code="INVALID_SIZE_SCHEME")
 
     check = (
         client.table("products")
         .select(
-            "id,price,previous_price,price_drop_sent,extra_fields,"
+            "id,price,previous_price,price_drop_sent,extra_fields,category,"
             "photo,photos,video_url,color_media,stock,size_stock,sizes,colors"
         )
         .eq("id", product_id)
@@ -72,6 +68,31 @@ def update_product_sync(
     old_price = existing_product.get("price")
     existing_prev = existing_product.get("previous_price")
     existing_price_drop_sent = bool(existing_product.get("price_drop_sent", False))
+
+    existing_category = str(existing_product.get("category") or "").strip()[:50]
+    requested_category = str(
+        data.get("category") if data.get("category") not in (None, "") else existing_category
+    ).strip()[:50]
+    if not requested_category:
+        raise ProductMutationError(400, "Category required", code="CATEGORY_REQUIRED")
+    if requested_category != existing_category:
+        try:
+            category = require_assignable_category_sync(client, requested_category)
+        except CategoryControlError as error:
+            raise ProductMutationError(
+                error.status,
+                error.message,
+                code=error.code or "CATEGORY_UNAVAILABLE",
+            ) from error
+    else:
+        category = existing_category
+
+    if "variants" in data:
+        size_payload = dict(data)
+        size_payload["category"] = category
+        size_error = validate_product_size_payload(size_payload)
+        if size_error:
+            raise ProductMutationError(400, size_error, code="INVALID_SIZE_SCHEME")
 
     name = (data.get("name") or "").strip()[:200]
     if not name:
@@ -202,6 +223,8 @@ def update_product_sync(
             "inventory_replaced": replace_inventory,
             "published_before": was_published,
             "published_after": will_be_published,
+            "category_before": existing_category,
+            "category_after": category,
         },
         client_address=client_address,
         required=True,
@@ -227,7 +250,7 @@ def update_product_sync(
         "price": price,
         "previous_price": previous_price,
         "price_drop_sent": False if price_was_reduced else existing_price_drop_sent,
-        "category": (data.get("category") or "clothes").strip()[:50],
+        "category": category,
         "subcategory": subcategory,
         "brand": data.get("brand") or None,
         "description": str(data.get("description") or "").strip()[:2000] or None,
@@ -286,6 +309,8 @@ def update_product_sync(
             "new_price": price,
             "inventory_replaced": replace_inventory,
             "price_reduced": price_was_reduced,
+            "category_before": existing_category,
+            "category_after": category,
         },
         client_address=client_address,
         required=False,
