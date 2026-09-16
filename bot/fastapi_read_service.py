@@ -10,6 +10,11 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from bot.category_control_service import (
+    CategoryControlError,
+    category_is_visible_sync,
+    public_visible_category_codes_sync,
+)
 from bot.product_color_media import sanitize_stored_color_media
 from bot.store_merchandising_service import (
     DEFAULT_STORE_MERCHANDISING,
@@ -27,7 +32,7 @@ PUBLIC_PRODUCT_FIELDS = (
     "extra_fields,is_halal,video_url,seller_id,seller_telegram_id,"
     "seller_username,article"
 )
-PUBLIC_PRODUCT_MEDIA_FIELDS = "id,seller_id,colors,color_media,extra_fields"
+PUBLIC_PRODUCT_MEDIA_FIELDS = "id,seller_id,category,colors,color_media,extra_fields"
 PUBLIC_SELLER_FIELDS = (
     "id,shop_name,slug,description,logo,instagram,delivery_info,return_policy,"
     "active,status,plan_expires_at,pickup_city,pickup_address,rating,"
@@ -257,6 +262,8 @@ def public_catalog_sync(client, shop_slug: str):
         selected_shop = _public_seller_payload(shop_response.data[0])
         selected_seller_id = str(shop_response.data[0].get("id") or "")
 
+    visible_category_codes, _taxonomy_fallback = public_visible_category_codes_sync(client)
+
     products_query = client.table("products").select(PUBLIC_PRODUCT_FIELDS)
     if selected_seller_id:
         products_query = products_query.eq("seller_id", selected_seller_id)
@@ -264,6 +271,7 @@ def public_catalog_sync(client, shop_slug: str):
     products = [
         row for row in (products_response.data or [])
         if _public_product_is_published(row)
+        and str(row.get("category") or "").strip() in visible_category_codes
     ]
 
     seller_ids = sorted({
@@ -321,6 +329,11 @@ def public_product_media_sync(client, product_id: str):
     product = product_response.data[0]
     if not _public_product_is_published(product):
         return None
+    try:
+        if not category_is_visible_sync(client, str(product.get("category") or "")):
+            return None
+    except CategoryControlError:
+        return None
 
     seller_id = str(product.get("seller_id") or "").strip()
     if not seller_id:
@@ -369,6 +382,18 @@ def public_home_sync(client):
             continue
         rows.append(row)
     banners = [_public_banner_payload(row) for row in rows[:HOME_BANNER_LIMIT]]
+    for banner in banners:
+        if banner.get("target_type") != "category":
+            continue
+        try:
+            target_visible = category_is_visible_sync(client, banner.get("target_value"))
+        except CategoryControlError:
+            target_visible = False
+        if not target_visible:
+            # Keep campaign presentation live, but never ship a CTA to a category
+            # that the superadmin intentionally hid.
+            banner["target_type"] = "none"
+            banner["target_value"] = None
     complete = len(banners) == HOME_BANNER_LIMIT
     return {
         "banners": banners if complete else [],
