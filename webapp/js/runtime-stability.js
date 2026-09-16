@@ -1,185 +1,50 @@
-/* NEVO shared Mini App runtime stability layer.
- * Internal runtime name is retained for compatibility while DZ is the external brand.
- * Keeps the launch screen visible until Telegram context is available,
- * prevents accidental vertical collapse where supported, and reapplies
- * viewport/theme state after iOS WebView lifecycle changes.
- */
 (function () {
-    'use strict';
-    const root = document.documentElement;
-    const startedAt = Date.now();
-    let splashClosed = false;
-    let bootPromise = null;
-    let hardBootTimer = null;
-
-    function dzMarkSvg() {
-        return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><text x="32" y="40" text-anchor="middle" fill="currentColor" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="27" font-weight="850" letter-spacing="-1">DZ</text></svg>';
-    }
-
-    function applyDzBootstrapBrand() {
-        if (/\bNEVO\b|\bNevo\b|NEVŌ/i.test(document.title || '')) {
-            document.title = String(document.title || '').replace(/NEVŌ/gi, 'DZ').replace(/\bNEVO\b/gi, 'DZ');
-        }
-        const splash = document.getElementById('nevoBootSplash');
-        if (!splash)
-            return;
-        splash.setAttribute('aria-label', 'DZ загружается');
-        const name = splash.querySelector('.nevo-splash-name, .nevo-runtime-splash-card strong');
-        if (name)
-            name.textContent = 'DZ';
-        const mark = splash.querySelector('.nevo-splash-mark, .nevo-runtime-splash-mark');
-        if (mark)
-            mark.innerHTML = dzMarkSvg();
-    }
-
-    function sleep(ms) {
-        return new Promise(resolve => window.setTimeout(resolve, ms));
-    }
-    root.classList.add('nevo-runtime-booting');
-    applyDzBootstrapBrand();
-
-    function waitForDom() {
-        if (document.readyState !== 'loading')
-            return Promise.resolve();
-        return new Promise(resolve => {
-            document.addEventListener('DOMContentLoaded', resolve, { once: true });
-        });
-    }
-    function ensureSplash() {
-        let splash = document.getElementById('nevoBootSplash');
-        if (splash) {
-            applyDzBootstrapBrand();
-            return splash;
-        }
-        splash = document.createElement('div');
-        splash.id = 'nevoBootSplash';
-        splash.setAttribute('role', 'status');
-        splash.setAttribute('aria-live', 'polite');
-        splash.setAttribute('aria-label', 'DZ загружается');
-        splash.innerHTML = `
-            <div class="nevo-runtime-splash-card">
-                <div class="nevo-runtime-splash-mark" aria-hidden="true">
-                    ${dzMarkSvg()}
-                </div>
-                <strong>DZ</strong>
-                <span id="nevoBootStatus">ПОДКЛЮЧАЕМ TELEGRAM</span>
-                <div class="nevo-runtime-splash-loader"><i></i></div>
-            </div>`;
-        document.body.prepend(splash);
-        return splash;
-    }
-    function setStatus(text) {
-        const status = document.getElementById('nevoBootStatus');
-        if (status && text)
-            status.textContent = String(text);
-    }
-    function closeSplash(options = {}) {
-        if (splashClosed)
-            return;
-        if (hardBootTimer !== null) {
-            window.clearTimeout(hardBootTimer);
-            hardBootTimer = null;
-        }
-        splashClosed = true;
-        const minVisibleMs = Number(options.minVisibleMs || 650);
-        const delay = Math.max(0, minVisibleMs - (Date.now() - startedAt));
-        window.setTimeout(() => {
-            const splash = document.getElementById('nevoBootSplash');
-            root.classList.remove('nevo-runtime-booting');
-            root.classList.add('nevo-runtime-ready');
-            if (!splash)
-                return;
-            splash.classList.add('nevo-splash-hide');
-            window.setTimeout(() => splash.remove(), 360);
-        }, delay);
-    }
-    function applySuperadminTheme() {
-        var _a, _b, _c, _d, _e, _f;
-        const body = document.body;
-        if (!body || !body.classList.contains('superadmin-app'))
-            return;
-        const tg = ((_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.webApp) || ((_b = window.Telegram) === null || _b === void 0 ? void 0 : _b.WebApp);
-        const scheme = String((tg === null || tg === void 0 ? void 0 : tg.colorScheme) || '').toLowerCase()
-            || (((_c = window.matchMedia) === null || _c === void 0 ? void 0 : _c.call(window, '(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
-        const isDark = scheme === 'dark';
-        body.classList.toggle('superadmin-theme-dark', isDark);
-        body.classList.toggle('superadmin-theme-light', !isDark);
-        root.style.colorScheme = isDark ? 'dark' : 'light';
-        try {
-            (_d = tg === null || tg === void 0 ? void 0 : tg.setHeaderColor) === null || _d === void 0 ? void 0 : _d.call(tg, isDark ? '#151925' : '#FFFFFF');
-            (_e = tg === null || tg === void 0 ? void 0 : tg.setBackgroundColor) === null || _e === void 0 ? void 0 : _e.call(tg, isDark ? '#10131C' : '#F5F6FA');
-            (_f = tg === null || tg === void 0 ? void 0 : tg.setBottomBarColor) === null || _f === void 0 ? void 0 : _f.call(tg, isDark ? '#191E2A' : '#FFFFFF');
-        }
-        catch (_) { }
-    }
-    async function begin(options = {}) {
-        if (bootPromise)
-            return bootPromise;
-        bootPromise = (async () => {
-            var _a, _b, _c;
-            await waitForDom();
-            ensureSplash();
-            applyDzBootstrapBrand();
-            applySuperadminTheme();
-            const telegram = window.NEVO_TELEGRAM;
-            (_a = telegram === null || telegram === void 0 ? void 0 : telegram.init) === null || _a === void 0 ? void 0 : _a.call(telegram, {
-                ready: true,
-                expand: true,
-                disableVerticalSwipes: true,
-                hideBackButton: Boolean(options.hideBackButton)
-            });
-            (_b = telegram === null || telegram === void 0 ? void 0 : telegram.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(telegram);
-            setStatus('ПРОВЕРЯЕМ СЕССИЮ');
-            const initData = await (((_c = telegram === null || telegram === void 0 ? void 0 : telegram.waitForSession) === null || _c === void 0 ? void 0 : _c.call(telegram, {
-                timeoutMs: Number(options.sessionTimeoutMs || 5000),
-                intervalMs: 60
-            })) || Promise.resolve(''));
-            setStatus(initData ? 'ЗАГРУЖАЕМ ДАННЫЕ' : 'ОТКРЫВАЕМ ПРИЛОЖЕНИЕ');
-            return { initData, hasSession: Boolean(initData) };
-        })();
-        return bootPromise;
-    }
-    async function finishAfter(task, options = {}) {
-        const maxTaskWaitMs = Math.max(1000, Number(options.maxTaskWaitMs || 9000));
-        const hardBootTimeoutMs = Math.max(maxTaskWaitMs + 1000, Number(options.hardBootTimeoutMs || 12000));
-        if (hardBootTimer === null) {
-            hardBootTimer = window.setTimeout(() => {
-                console.error('[runtime] hard boot timeout; revealing application');
-                closeSplash({ minVisibleMs: 0 });
-            }, hardBootTimeoutMs);
-        }
-        try {
-            await begin(options);
-            if (task) {
-                await Promise.race([
-                    Promise.resolve(task),
-                    sleep(maxTaskWaitMs)
-                ]);
-            }
-        }
-        finally {
-            closeSplash(options);
-        }
-    }
-    document.addEventListener('visibilitychange', () => {
-        var _a, _b;
-        if (document.visibilityState === 'visible') {
-            (_b = (_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(_a);
-            applyDzBootstrapBrand();
-            applySuperadminTheme();
-        }
-    });
-    window.addEventListener('focus', () => {
-        var _a, _b;
-        (_b = (_a = window.NEVO_TELEGRAM) === null || _a === void 0 ? void 0 : _a.stabilizeViewport) === null || _b === void 0 ? void 0 : _b.call(_a);
-        applyDzBootstrapBrand();
-        applySuperadminTheme();
-    });
-    window.NEVO_RUNTIME = Object.freeze({
-        begin,
-        finishAfter,
-        closeSplash,
-        setStatus,
-        applySuperadminTheme
-    });
+'use strict';
+const SESSION_KEY='dz-launch-seen-v6';
+const FIRST_READY_LIMIT=2600;
+const FIRST_TOTAL_LIMIT=2900;
+const REPEAT_LIMIT=1600;
+const root=document.documentElement;
+const state=window.__DZ_LAUNCH_STATE__||{startedAt:Date.now(),visibleAt:null,closing:false,revealed:root.classList.contains('nevo-runtime-ready')};
+window.__DZ_LAUNCH_STATE__=state;
+let bootPromise=null,hardTimer=null,themeObserver=null,topbarObserver=null,topbarFrame=null,topbarBound=false,topbarCompact=false,homePage=null,topbar=null,hapticScheduled=false,controlClosed=false;
+function isBuyer(){const p=String(window.location&&window.location.pathname||'/index.html').toLowerCase();return p==='/'||p.endsWith('/index.html');}
+function reduced(){try{return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(_){return false;}}
+function seen(){try{return window.sessionStorage.getItem(SESSION_KEY)==='1';}catch(_){return false;}}
+function markSeen(){if(!isBuyer())return;try{window.sessionStorage.setItem(SESSION_KEY,'1');}catch(_){}}
+function launchPolicy(){if(!isBuyer())return{minVisibleMs:650,exitMs:420};return reduced()||seen()?{minVisibleMs:0,exitMs:160}:{minVisibleMs:1100,exitMs:300};}
+function buyerReadinessLimitMs(policy=launchPolicy()){return policy.minVisibleMs>0?FIRST_READY_LIMIT:REPEAT_LIMIT;}
+function buyerHardBootLimitMs(policy=launchPolicy()){return policy.minVisibleMs>0?FIRST_TOTAL_LIMIT:REPEAT_LIMIT;}
+function sleep(ms){return new Promise(r=>window.setTimeout(r,Math.max(0,Number(ms)||0)));}
+function waitDom(){return document.readyState==='loading'?new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true})):Promise.resolve();}
+function applyBrand(){if(/\bNEVO\b|\bNevo\b|NEVŌ/i.test(document.title||''))document.title=String(document.title||'').replace(/NEVŌ/gi,'DZ').replace(/\bNEVO\b/gi,'DZ');const s=document.getElementById('nevoBootSplash');if(!s)return;s.setAttribute('aria-label','DZ загружается');const m=s.querySelector('.nevo-splash-mark, .nevo-runtime-splash-mark');if(m)m.textContent='DZ';if(isBuyer()&&s.querySelectorAll)s.querySelectorAll('.nevo-splash-name,.nevo-splash-sub,.nevo-splash-loader,#nevoBootStatus,.nevo-runtime-splash-card>strong,.nevo-runtime-splash-card>span,.nevo-runtime-splash-loader').forEach(n=>n.remove());}
+function ensureSplash(){let s=document.getElementById('nevoBootSplash');if(s){applyBrand();return s;}if(state.revealed||root.classList.contains('nevo-runtime-ready'))return null;s=document.createElement('div');s.id='nevoBootSplash';s.setAttribute('role','status');s.setAttribute('aria-live','polite');s.setAttribute('aria-label','DZ загружается');s.innerHTML=isBuyer()?'<div class="nevo-splash-card"><div class="nevo-splash-mark" aria-hidden="true">DZ</div></div>':'<div class="nevo-runtime-splash-card"><div class="nevo-runtime-splash-mark" aria-hidden="true">DZ</div><strong>DZ</strong><span id="nevoBootStatus">ПОДКЛЮЧАЕМ TELEGRAM</span><div class="nevo-runtime-splash-loader"><i></i></div></div>';document.body.prepend(s);return s;}
+function claim(){if(!isBuyer()||state.revealed)return false;root.classList.add('dz-launch-runtime-owned');if(!Number.isFinite(state.visibleAt))state.visibleAt=Date.now();const s=document.getElementById('nevoBootSplash');if(s&&s.style)s.style.setProperty('animation','none');return true;}
+function setStatus(text){const el=document.getElementById('nevoBootStatus');if(el&&text)el.textContent=String(text);}
+function homeActive(){const h=document.getElementById('homePage');return !!(h&&!h.hidden&&h.getAttribute('aria-hidden')!=='true'&&(!h.style||h.style.display!=='none'));}
+function homeReady(){if(!homeActive())return true;const h=document.getElementById('dzHomeV2');return !!(h&&!h.hidden&&root.dataset&&root.dataset.dzHomeV2&&h.querySelector&&h.querySelector('.dz-home-audience')&&h.querySelector('.dz-home-hero')&&h.querySelector('.dz-home-trust'));}
+function waitHome(ms){if(!homeActive()||homeReady())return Promise.resolve(true);const started=Date.now(),limit=Math.max(0,Number(ms)||0);return new Promise(resolve=>{const poll=()=>{if(state.revealed||!homeActive()||homeReady())return resolve(true);if(Date.now()-started>=limit)return resolve(false);window.setTimeout(poll,16);};poll();});}
+function waitForBuyerHomeReady(ms){return waitHome(ms);}
+function waitForBuyerPaint(){return new Promise(resolve=>{if(window.requestAnimationFrame)window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve));else window.setTimeout(resolve,32);});}
+function readToken(name,fallback){if(!document.body||!window.getComputedStyle)return fallback;return window.getComputedStyle(document.body).getPropertyValue(name).trim()||fallback;}
+function syncBuyerThemeChrome(){if(!isBuyer())return;const dark=root.getAttribute&&root.getAttribute('data-nevo-theme')==='dark';const page=readToken('--nv-bg',dark?'#11161c':'#f4f6f8'),bottom=readToken('--nv-surface',dark?'#1b222a':'#ffffff');const meta=document.getElementById('nevoThemeColorMeta');if(meta)meta.setAttribute('content',page);const tg=window.Telegram&&window.Telegram.WebApp;if(!tg)return;try{tg.setHeaderColor&&tg.setHeaderColor(page);tg.setBackgroundColor&&tg.setBackgroundColor(page);tg.setBottomBarColor&&tg.setBottomBarColor(bottom);}catch(e){console.warn('[runtime] buyer theme chrome sync unavailable:',e);}}
+function installThemeSync(){if(!isBuyer())return;if(typeof MutationObserver==='function'&&!themeObserver){themeObserver=new MutationObserver(syncBuyerThemeChrome);themeObserver.observe(root,{attributes:true,attributeFilter:['data-nevo-theme']});}document.readyState==='loading'?document.addEventListener('DOMContentLoaded',syncBuyerThemeChrome,{once:true}):syncBuyerThemeChrome();}
+function cacheTopbar(){homePage=document.getElementById('homePage');topbar=homePage&&homePage.querySelector('.buyer-topbar');}
+function syncAdaptiveTopbar(){if(!isBuyer())return false;if((!homePage||!topbar)&&document.readyState!=='loading')cacheTopbar();if(!homePage||!topbar)return false;const hidden=homePage.hidden||homePage.getAttribute('aria-hidden')==='true';if(hidden)topbarCompact=false;else{const y=Math.max(0,Number(window.scrollY)||0);if(y>=28)topbarCompact=true;else if(y<=8)topbarCompact=false;}topbar.classList.toggle('is-compact',topbarCompact);return topbarCompact;}
+function scheduleTopbar(){if((!homePage||!topbar)&&document.readyState!=='loading')cacheTopbar();if(!homePage||!topbar)return;if(homePage.hidden||homePage.getAttribute('aria-hidden')==='true'){if(topbarCompact)syncAdaptiveTopbar();return;}if(topbarFrame!==null)return;const run=()=>{topbarFrame=null;syncAdaptiveTopbar();};topbarFrame=window.requestAnimationFrame?window.requestAnimationFrame(run):window.setTimeout(run,16);}
+function initTopbar(){if(topbarBound||!isBuyer())return;cacheTopbar();if(!homePage||!topbar)return;topbarBound=true;syncAdaptiveTopbar();window.addEventListener('scroll',scheduleTopbar,{passive:true});if(typeof MutationObserver==='function'){topbarObserver=new MutationObserver(scheduleTopbar);topbarObserver.observe(homePage,{attributes:true,attributeFilter:['hidden','aria-hidden','style']});}}
+function scheduleHaptic(){if(hapticScheduled||!isBuyer()||document.visibilityState==='hidden'||seen()||reduced()||typeof window.hapticImpact!=='function')return false;hapticScheduled=true;const emit=()=>{if(document.visibilityState!=='hidden'&&!seen()&&!reduced()&&root.classList.contains('nevo-runtime-booting'))window.hapticImpact('soft');};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',emit,{once:true}):emit();return true;}
+function applySuperadminTheme(){const body=document.body;if(!body||!body.classList.contains('superadmin-app'))return;const tg=(window.NEVO_TELEGRAM&&window.NEVO_TELEGRAM.webApp)||(window.Telegram&&window.Telegram.WebApp);const scheme=String(tg&&tg.colorScheme||'').toLowerCase()||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const dark=scheme==='dark';body.classList.toggle('superadmin-theme-dark',dark);body.classList.toggle('superadmin-theme-light',!dark);root.style.colorScheme=dark?'dark':'light';try{tg&&tg.setHeaderColor&&tg.setHeaderColor(dark?'#151925':'#FFFFFF');tg&&tg.setBackgroundColor&&tg.setBackgroundColor(dark?'#10131C':'#F5F6FA');tg&&tg.setBottomBarColor&&tg.setBottomBarColor(dark?'#191E2A':'#FFFFFF');}catch(_){}}
+function runBuyerSplashFade(s,exit){if(!s||!s.style)return;s.classList.remove('nevo-splash-hide');s.style.setProperty('--dz-launch-exit-ms',`${exit}ms`);s.style.setProperty('visibility','visible','important');s.style.setProperty('pointer-events','none');s.style.setProperty('will-change','opacity');s.style.setProperty('transition','none','important');s.style.setProperty('opacity','1','important');void s.offsetWidth;let onTransitionEnd=null,removed=false;const finishRemoval=()=>{if(removed)return;removed=true;if(onTransitionEnd)s.removeEventListener('transitionend',onTransitionEnd);s.remove();};onTransitionEnd=event=>{if(event.propertyName!=='opacity')return;finishRemoval();};s.addEventListener('transitionend',onTransitionEnd);s.style.setProperty('transition',`opacity ${exit}ms linear`,'important');void s.offsetWidth;s.style.setProperty('opacity','0','important');window.setTimeout(finishRemoval,exit+120);}
+function revealBuyer(options={}){if(state.closing||state.revealed)return;claim();state.closing=true;if(hardTimer!==null){window.clearTimeout(hardTimer);hardTimer=null;}const policy=launchPolicy(),readinessLimit=buyerReadinessLimitMs(policy),short=policy.minVisibleMs===0,visible=Number.isFinite(state.visibleAt)?state.visibleAt:Date.now(),elapsed=Math.max(0,Date.now()-visible),requestedExit=options.exitMs===undefined?policy.exitMs:Number(options.exitMs),exit=Math.max(0,Math.min(policy.exitMs,Number.isFinite(requestedExit)?requestedExit:policy.exitMs)),requestedMin=options.minVisibleMs===undefined?policy.minVisibleMs:Number(options.minVisibleMs),maxMin=short?0:readinessLimit,min=short?0:Math.min(maxMin,Math.max(policy.minVisibleMs,Math.max(0,Number.isFinite(requestedMin)?requestedMin:policy.minVisibleMs))),delay=Math.max(0,min-elapsed);window.setTimeout(()=>{const s=document.getElementById('nevoBootSplash');markSeen();root.style.setProperty('--dz-launch-exit-ms',`${exit}ms`);if(s)runBuyerSplashFade(s,exit);root.classList.remove('nevo-runtime-booting');root.classList.add('nevo-runtime-ready');state.revealed=true;},delay);}
+function revealControl(options={}){if(controlClosed)return;controlClosed=true;if(hardTimer!==null){window.clearTimeout(hardTimer);hardTimer=null;}const min=Number(options.minVisibleMs||650),delay=Math.max(0,min-(Date.now()-Number(state.startedAt||Date.now())));window.setTimeout(()=>{const s=document.getElementById('nevoBootSplash');root.classList.remove('nevo-runtime-booting');root.classList.add('nevo-runtime-ready');if(!s)return;s.classList.add('nevo-splash-hide');window.setTimeout(()=>s.remove(),420);},delay);}
+function closeSplash(options={}){return isBuyer()?revealBuyer(options):revealControl(options);}
+function armHard(options={}){if(hardTimer!==null)return;if(isBuyer()){if(state.closing||state.revealed||!Number.isFinite(state.visibleAt))return;const policy=launchPolicy();hardTimer=window.setTimeout(()=>{console.error('[runtime] hard boot timeout; revealing application');closeSplash({minVisibleMs:0,exitMs:policy.exitMs});},buyerReadinessLimitMs(policy));return;}const ms=Math.max(1000,Number(options.hardBootTimeoutMs||12000));hardTimer=window.setTimeout(()=>{console.error('[runtime] hard boot timeout; revealing application');closeSplash({minVisibleMs:0});},ms);}
+async function begin(options={}){if(bootPromise)return bootPromise;bootPromise=(async()=>{await waitDom();ensureSplash();applyBrand();applySuperadminTheme();syncBuyerThemeChrome();const t=window.NEVO_TELEGRAM;t&&t.init&&t.init({ready:true,expand:true,disableVerticalSwipes:true,hideBackButton:!!options.hideBackButton});claim();armHard(options);t&&t.stabilizeViewport&&t.stabilizeViewport();scheduleHaptic();setStatus('ПРОВЕРЯЕМ СЕССИЮ');const timeout=isBuyer()?Math.max(0,Math.min(700,Number(options.sessionTimeoutMs||700))):Number(options.sessionTimeoutMs||5000);const initData=t&&t.waitForSession?await t.waitForSession({timeoutMs:timeout,intervalMs:60}):'';setStatus(initData?'ЗАГРУЖАЕМ ДАННЫЕ':'ОТКРЫВАЕМ ПРИЛОЖЕНИЕ');return{initData,hasSession:!!initData};})();return bootPromise;}
+async function finishAfter(task,options={}){if(isBuyer()){const policy=launchPolicy(),limit=buyerReadinessLimitMs(policy);if(policy.minVisibleMs===0)closeSplash({minVisibleMs:0,exitMs:policy.exitMs});await begin(options);const market=policy.minVisibleMs>0&&window.NEVO_MARKETPLACE_BOOT&&typeof window.NEVO_MARKETPLACE_BOOT.then==='function'?window.NEVO_MARKETPLACE_BOOT:null;const effective=market||task;if(effective)await Promise.race([Promise.resolve(effective),sleep(limit)]);if(market&&!state.revealed){const elapsed=Math.max(0,Date.now()-(Number.isFinite(state.visibleAt)?state.visibleAt:Date.now()));const budget=Math.max(0,limit-elapsed);if(budget>0)await waitForBuyerHomeReady(budget);if(!state.revealed)await waitForBuyerPaint();}closeSplash(options);return;}armHard(options);try{await begin(options);if(task)await Promise.race([Promise.resolve(task),sleep(Math.max(1000,Number(options.maxTaskWaitMs||9000)))]);}finally{closeSplash(options);}}
+if(state.revealed||root.classList.contains('nevo-runtime-ready'))root.classList.remove('nevo-runtime-booting');else root.classList.add('nevo-runtime-booting');
+applyBrand();installThemeSync();document.readyState==='loading'?document.addEventListener('DOMContentLoaded',initTopbar,{once:true}):initTopbar();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){const t=window.NEVO_TELEGRAM;t&&t.stabilizeViewport&&t.stabilizeViewport();applyBrand();applySuperadminTheme();syncBuyerThemeChrome();scheduleTopbar();}});
+window.addEventListener('focus',()=>{const t=window.NEVO_TELEGRAM;t&&t.stabilizeViewport&&t.stabilizeViewport();applyBrand();applySuperadminTheme();syncBuyerThemeChrome();scheduleTopbar();});
+window.NEVO_RUNTIME=Object.freeze({begin,finishAfter,closeSplash,launchPolicy,syncAdaptiveTopbar,setStatus,applySuperadminTheme,syncBuyerThemeChrome});
 })();
