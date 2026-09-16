@@ -51,10 +51,7 @@
   }
 
   function haptic() {
-    try {
-      const feedback = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-      if (feedback && typeof feedback.selectionChanged === 'function') feedback.selectionChanged();
-    } catch (_) {}
+      if (typeof window.hapticSelection === 'function') window.hapticSelection();
   }
 
   function loadCss() {

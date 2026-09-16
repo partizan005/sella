@@ -18,10 +18,7 @@
     return el;
   }
   function haptic() {
-    try {
-      const h = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback;
-      if (h && typeof h.selectionChanged === 'function') h.selectionChanged();
-    } catch (_) {}
+      if (typeof window.hapticSelection === 'function') window.hapticSelection();
   }
   function cleanList(value) {
     const seen = new Set();
