@@ -133,9 +133,9 @@
     function loadCategoryControlPlane() {
         addScript(
             'script[data-dz-category-control-plane]',
-            './js/dz-category-control-plane.js?v=LAUNCH3A2.0',
+            './js/dz-category-control-plane.js?v=LAUNCH3A2.1',
             'dzCategoryControlPlane',
-            'LAUNCH3A2.0',
+            'LAUNCH3A2.1',
             { async: false }
         );
     }
