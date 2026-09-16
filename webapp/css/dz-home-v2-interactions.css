@@ -1,0 +1,234 @@
+/* DZ UI17.3 — Home V2 interaction polish.
+ * Narrow owner for the search-filter trigger and its canonical PLP-sheet category selector.
+ */
+
+body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
+    padding-right: 48px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar .ts-input {
+    padding-right: 34px;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar .ts-clear {
+    right: 42px;
+}
+
+body.nevo-native-app .dz-home-search-filter {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    z-index: 3;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    color: var(--dz-home-text);
+    background: transparent;
+    transform: translateY(-50%);
+    transition: background-color 140ms ease, transform 120ms ease;
+}
+
+body.nevo-native-app .dz-home-search-filter:active {
+    background: color-mix(in srgb, var(--dz-home-blue) 10%, transparent);
+    transform: translateY(-50%) scale(.94);
+}
+
+body.nevo-native-app .dz-home-search-filter svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.85;
+}
+
+body.nevo-native-app .dz-home-section-more {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+}
+
+body.nevo-native-app .dz-home-product-favorite.active,
+body.nevo-native-app .dz-home-product-favorite.is-active {
+    color: var(--dz-home-red);
+    background: transparent;
+}
+
+body.nevo-native-app .dz-home-product-favorite.active svg,
+body.nevo-native-app .dz-home-product-favorite.is-active svg {
+    fill: currentColor;
+}
+
+body.theme-dark-premium .dz-home-product-favorite.active,
+body.theme-dark-premium .dz-home-product-favorite.is-active {
+    color: var(--dz-home-red);
+    background: transparent;
+}
+
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector {
+    display: grid;
+    gap: 7px;
+    margin: 10px 0 2px;
+}
+
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector > span {
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    max-width: 100%;
+    padding-bottom: 2px;
+}
+
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector button {
+    min-height: 40px;
+    flex: 0 0 auto;
+    padding: 0 12px;
+    border: 1px solid var(--nv-border);
+    border-radius: 12px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+body.nevo-native-app #dzPlpFilterOverlay[data-source="home"] .dz-plp-home-category-selector button[aria-pressed="true"] {
+    border-color: var(--nv-accent);
+    color: #fff;
+    background: var(--nv-accent);
+}
+
+/* ============================================================
+   DZ UI17.5E — Home Reference Fidelity Correction
+   Bounded visual owner: Home only, no catalog/seller/backend changes.
+   ============================================================ */
+
+/* Bell: replace the narrow legacy Lucide visual bounds instead of enlarging
+   the same path. The replacement fills the same 24px optical box as Heart. */
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger {
+    position: relative;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > svg,
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > i[data-lucide="bell"] {
+    opacity: 0;
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger::before {
+    --dz-home-bell-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 6.5-4 7.2-4 9h20c0-1.8-4-2.5-4-9'/%3E%3Cpath d='M9.8 21a2.4 2.4 0 0 0 4.4 0'/%3E%3C/svg%3E");
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+    background: currentColor;
+    -webkit-mask: var(--dz-home-bell-mask) center / 24px 24px no-repeat;
+    mask: var(--dz-home-bell-mask) center / 24px 24px no-repeat;
+    transform: translate(-50%, -50%);
+}
+
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger .notification-badge {
+    z-index: 2;
+}
+
+/* Audience rail: compact search-adjacent height and fully pill-rounded track. */
+body.nevo-native-app .dz-home-audience {
+    min-height: 44px;
+    padding: 4px;
+    border-radius: 999px;
+}
+
+body.nevo-native-app .dz-home-audience-option {
+    min-height: 36px;
+    border-radius: 999px;
+}
+
+/* UI17.5F — neutral trust strip. The base Home sheet still owns structure;
+   this later owner wins the cascade and makes all four service icons one system. */
+body.nevo-native-app .dz-home-trust-item {
+    min-height: 72px;
+    gap: 6px;
+}
+
+body.nevo-native-app .dz-home-trust .dz-home-trust-item .dz-home-trust-icon {
+    width: 52px;
+    height: 40px;
+    border-radius: 16px;
+    color: #4B5563;
+    background: #E9EDF1;
+}
+
+body.nevo-native-app .dz-home-trust-icon svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 1.8;
+}
+
+body.theme-dark-premium.nevo-native-app .dz-home-trust .dz-home-trust-item .dz-home-trust-icon {
+    color: #D2D8E0;
+    background: #252D36;
+}
+
+/* UI17.5G — keep neutral tiles, restore lightweight semantic glyph accents. */
+body.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
+body.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="delivery"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="support"] .dz-home-trust-icon {
+    color: var(--dz-home-blue);
+}
+
+body.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="verified"] .dz-home-trust-icon {
+    color: var(--dz-home-trust-green);
+}
+
+body.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon,
+body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="offers"] .dz-home-trust-icon {
+    color: var(--dz-home-audience-women);
+}
+
+/* Bottom navigation correction is intentionally Home-only. UI16 Profile,
+   Seller and Orders keep their frozen canonical navigation geometry. */
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar {
+    --nevo-ref-tabbar-h: 54px;
+    min-height: calc(54px + env(safe-area-inset-bottom)) !important;
+    padding: 2px 3px calc(3px + env(safe-area-inset-bottom)) !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item {
+    min-height: 48px !important;
+    gap: 1px !important;
+    padding-top: 0 !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon {
+    width: 26px !important;
+    height: 25px !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon > svg {
+    width: 24px !important;
+    height: 24px !important;
+    stroke-width: 1.8 !important;
+}
+
+body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item > span:last-child {
+    font-size: 10.5px !important;
+    line-height: 12px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.nevo-native-app .dz-home-search-filter {
+        transition: none !important;
+    }
+}

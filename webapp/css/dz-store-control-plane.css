@@ -1,0 +1,173 @@
+/* UI18C — Stores merchandising inside the existing Superadmin Control Plane. */
+.dz-store-control-panel {
+    display: none;
+}
+
+.dz-store-control-panel.active {
+    display: block;
+}
+
+.dz-store-control-intro {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 14px;
+    border: 1px solid var(--nv-border, rgba(120, 120, 128, .16));
+    border-radius: 16px;
+    background: var(--nv-surface, var(--tg-theme-secondary-bg-color, #f2f2f7));
+}
+
+.dz-store-control-intro-icon {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--nv-accent-soft, rgba(91, 92, 226, .12));
+    color: var(--nv-accent, #5b5ce2);
+}
+
+.dz-store-control-intro-copy {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+}
+
+.dz-store-control-intro-copy strong,
+.dz-store-control-copy strong,
+.dz-store-control-row strong {
+    color: var(--tg-theme-text-color, #111111);
+}
+
+.dz-store-control-intro-copy span,
+.dz-store-control-copy span,
+.dz-store-control-row small {
+    color: var(--tg-theme-hint-color, #7d7d83);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.dz-store-control-list {
+    display: grid;
+    gap: 12px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.dz-store-control-card {
+    padding: 13px;
+    border: 1px solid var(--nv-border, rgba(120, 120, 128, .16));
+    border-radius: 18px;
+    background: var(--tg-theme-bg-color, #ffffff);
+}
+
+.dz-store-control-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--nv-border, rgba(120, 120, 128, .12));
+}
+
+.dz-store-control-avatar {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--nv-surface, #f2f2f7);
+    color: var(--tg-theme-text-color, #111111);
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.dz-store-control-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.dz-store-control-copy {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+}
+
+.dz-store-control-copy strong {
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dz-store-control-row {
+    min-height: 54px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 1px;
+    border-bottom: 1px solid var(--nv-border, rgba(120, 120, 128, .10));
+}
+
+.dz-store-control-row > span {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+}
+
+.dz-store-control-row strong {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dz-store-control-row input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--nv-accent, #5b5ce2);
+}
+
+.dz-store-control-position {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 110px;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 1px;
+}
+
+.dz-store-control-position > span {
+    color: var(--tg-theme-text-color, #111111);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dz-store-control-position input {
+    width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
+    border: 1px solid var(--nv-border, rgba(120, 120, 128, .16));
+    border-radius: 11px;
+    background: var(--nv-surface, var(--tg-theme-secondary-bg-color, #f2f2f7));
+    color: var(--tg-theme-text-color, #111111);
+    padding: 8px 9px;
+    font: inherit;
+    font-size: 13px;
+    text-align: right;
+}
+
+.dz-store-control-save {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 4px;
+}
+
+@media (max-width: 390px) {
+    .dz-store-control-position {
+        grid-template-columns: minmax(0, 1fr) 96px;
+    }
+}

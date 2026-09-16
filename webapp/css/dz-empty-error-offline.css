@@ -1,0 +1,240 @@
+/* DZ UI-16 — Telegram-native empty / recoverable error / offline presentation. */
+.dz-state-surface,
+.home-load-retry,
+.nv-catalog-empty,
+.cart-empty.nv-empty-state,
+.nv-orders-empty,
+.search-result-empty,
+.notification-empty,
+.home-empty-state,
+.order-history-error,
+.nv-inline-error {
+  width: 100%;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 18px;
+  text-align: center;
+  color: var(--text-secondary);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+}
+
+body.nevo-native-app .native-products-grid > .dz-state-surface {
+  grid-column: 1 / -1;
+  min-height: 220px;
+  border: 1px solid var(--nv-border, var(--border));
+  background: var(--nv-surface, var(--surface));
+}
+
+body.nevo-native-app .nv-catalog-empty {
+  min-height: 220px;
+  padding: 24px 18px;
+}
+
+body.nevo-native-app .cart-empty.nv-empty-state {
+  min-height: 240px;
+  padding: 26px 20px;
+}
+
+body.nevo-native-app .nv-orders-empty,
+body.nevo-native-app .search-result-empty {
+  min-height: 220px;
+  padding: 24px 18px;
+}
+
+/* Category search is a grid-owned control. The global home-search icon rule is absolute,
+   so reset it here to keep the magnifier inside the category search row. */
+body.nevo-native-app .native-catalog-search .ts-icon {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+}
+
+/* UI-16 icon language: clean Lucide glyphs without decorative tiles. */
+.dz-state-icon,
+.nv-catalog-empty-icon,
+.search-result-empty-icon,
+body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-icon,
+body.nevo-native-app .nv-orders-empty-icon,
+body.nevo-native-app .order-history-error__icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--accent);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Favorites already has a page-level heart in its canonical header. */
+body.nevo-native-app .native-favorites-page .nv-catalog-empty-icon {
+  display: none;
+}
+
+.dz-state-icon svg,
+.nv-catalog-empty-icon svg,
+.search-result-empty-icon svg,
+body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-icon svg,
+body.nevo-native-app .nv-orders-empty-icon svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+
+body.nevo-native-app .notification-empty > svg,
+body.nevo-native-app .notification-empty > [data-lucide] {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--accent);
+  background: transparent;
+  box-shadow: none;
+  stroke-width: 1.8;
+}
+
+body.nevo-native-app .order-history-error__icon {
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.dz-state-title,
+.home-load-retry strong,
+.nv-catalog-empty strong,
+.cart-empty.nv-empty-state strong,
+.nv-orders-empty strong,
+.search-result-empty strong,
+.search-result-empty-title,
+.notification-empty strong,
+.home-empty-state strong,
+.order-history-error strong {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+
+body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-title {
+  font-size: 18px;
+}
+
+.dz-state-body,
+.home-load-retry span,
+.nv-catalog-empty > span:not(.nv-catalog-empty-icon),
+.cart-empty.nv-empty-state p,
+.nv-orders-empty p,
+.search-result-empty p,
+.search-result-empty-text,
+.notification-empty p,
+.home-empty-state p,
+.order-history-error p,
+.nv-inline-error {
+  max-width: 320px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-text {
+  margin: 7px auto 16px;
+}
+
+.dz-state-action,
+.home-load-retry button,
+.nv-catalog-empty button,
+.cart-empty.nv-empty-state button,
+.nv-orders-empty button,
+.search-result-empty button,
+.order-history-error button {
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Native catalog/favorites had a more-specific legacy soft CTA rule.
+   Keep UI-16 primary action treatment authoritative so empty states speak one language. */
+body.nevo-native-app .nv-catalog-empty button {
+  min-height: 48px;
+  margin-top: 5px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+body.nevo-native-app .cart-empty.nv-empty-state .cart-empty-btn {
+  min-height: 48px;
+}
+
+.dz-state-offline .dz-state-icon {
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.inline-search-empty {
+  padding: 20px 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+@media (max-width: 520px) {
+  .dz-state-surface,
+  .home-load-retry,
+  .notification-empty,
+  .home-empty-state,
+  .order-history-error,
+  .nv-inline-error {
+    min-height: 148px;
+    padding: 22px 16px;
+  }
+
+  body.nevo-native-app .native-products-grid > .dz-state-surface,
+  body.nevo-native-app .nv-catalog-empty,
+  body.nevo-native-app .nv-orders-empty,
+  body.nevo-native-app .search-result-empty {
+    min-height: 200px;
+    padding: 22px 16px;
+  }
+
+  body.nevo-native-app .cart-empty.nv-empty-state {
+    min-height: 228px;
+    padding: 24px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-state-action,
+  .home-load-retry button,
+  .nv-catalog-empty button,
+  .cart-empty.nv-empty-state button,
+  .nv-orders-empty button,
+  .search-result-empty button,
+  .order-history-error button { transition: none; }
+}

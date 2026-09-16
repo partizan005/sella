@@ -1,0 +1,281 @@
+/* DZ UI18B — Catalog Hub V2 + UAT polish.
+ * Dedicated buyer Catalog owner: navigation-first, real subcategories only.
+ * UI18B also owns the scoped Catalog/PLP palette correction required to defeat
+ * the legacy nevo-reference-final.css cascade without changing frozen screens.
+ */
+
+/* Home audience rail: UI18B removed the buyer-facing Unisex segment, therefore
+   the approved switcher geometry is exactly three equal columns. */
+body.nevo-native-app .home-page.dz-home-v2-ready .dz-home-audience {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Canonical DZ buyer palette, scoped only to Catalog Hub + category PLPs.
+   This local scope outranks the old inherited --nevo-system-* aliases. */
+html[data-nevo-theme="light"] body.nevo-native-app .nv-catalog-hub,
+html[data-nevo-theme="light"] body.nevo-native-app .native-catalog-page,
+body.nevo-native-app.theme-neutral .nv-catalog-hub,
+body.nevo-native-app.theme-neutral .native-catalog-page {
+    --dz-ui18b-page: #f4f6f8;
+    --dz-ui18b-surface: #ffffff;
+    --dz-ui18b-surface-soft: #f8f9fa;
+    --dz-ui18b-surface-strong: #eef1f4;
+    --dz-ui18b-text: #111318;
+    --dz-ui18b-muted: #737a88;
+    --dz-ui18b-border: rgba(20, 24, 35, 0.07);
+    --dz-ui18b-accent: #007aff;
+    --nv-bg: var(--dz-ui18b-page);
+    --nv-surface: var(--dz-ui18b-surface);
+    --nv-surface-soft: var(--dz-ui18b-surface-soft);
+    --nv-surface-strong: var(--dz-ui18b-surface-strong);
+    --nv-text: var(--dz-ui18b-text);
+    --nv-text-secondary: var(--dz-ui18b-muted);
+    --nv-border: var(--dz-ui18b-border);
+    --nv-separator: var(--dz-ui18b-border);
+    --nv-accent: var(--dz-ui18b-accent);
+    --nv-accent-soft: rgba(0, 122, 255, 0.10);
+}
+
+html[data-nevo-theme="dark"] body.nevo-native-app .nv-catalog-hub,
+html[data-nevo-theme="dark"] body.nevo-native-app .native-catalog-page,
+body.nevo-native-app.theme-dark-premium .nv-catalog-hub,
+body.nevo-native-app.theme-dark-premium .native-catalog-page {
+    --dz-ui18b-page: #11161c;
+    --dz-ui18b-surface: #1b222a;
+    --dz-ui18b-surface-soft: #202832;
+    --dz-ui18b-surface-strong: #242c35;
+    --dz-ui18b-text: #f7f8fa;
+    --dz-ui18b-muted: #969daa;
+    --dz-ui18b-border: rgba(255, 255, 255, 0.07);
+    --dz-ui18b-accent: #0a84ff;
+    --nv-bg: var(--dz-ui18b-page);
+    --nv-surface: var(--dz-ui18b-surface);
+    --nv-surface-soft: var(--dz-ui18b-surface-soft);
+    --nv-surface-strong: var(--dz-ui18b-surface-strong);
+    --nv-text: var(--dz-ui18b-text);
+    --nv-text-secondary: var(--dz-ui18b-muted);
+    --nv-border: var(--dz-ui18b-border);
+    --nv-separator: var(--dz-ui18b-border);
+    --nv-accent: var(--dz-ui18b-accent);
+    --nv-accent-soft: rgba(10, 132, 255, 0.16);
+}
+
+body.nevo-native-app .nv-catalog-hub,
+body.nevo-native-app .native-catalog-page {
+    background: var(--dz-ui18b-page) !important;
+    color: var(--nv-text) !important;
+}
+
+body.nevo-native-app .nv-catalog-hub {
+    padding: 10px 16px 88px;
+}
+
+body.nevo-native-app .nv-catalog-hub .nv-catalog-search-entry,
+body.nevo-native-app .native-catalog-page .native-catalog-search.top-search-bar {
+    background: var(--nv-surface-strong) !important;
+}
+
+body.nevo-native-app .native-catalog-page .native-catalog-header,
+body.nevo-native-app .native-catalog-page .nv-catalog-card {
+    background: var(--nv-surface) !important;
+    border-color: var(--nv-border) !important;
+}
+
+body.nevo-native-app .dz-catalog-v2-section {
+    margin-top: 14px;
+}
+
+body.nevo-native-app .dz-catalog-v2-head {
+    margin: 0 2px 9px;
+}
+
+body.nevo-native-app .dz-catalog-v2-head h2 {
+    color: var(--nv-text);
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 760;
+    letter-spacing: -0.025em;
+}
+
+body.nevo-native-app .dz-catalog-v2-list {
+    display: grid;
+    gap: 10px;
+}
+
+body.nevo-native-app .dz-catalog-v2-card {
+    width: 100%;
+    min-height: 116px;
+    display: block;
+    padding: 12px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--nv-border) 82%, transparent);
+    border-radius: 20px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-card);
+}
+
+body.nevo-native-app .dz-catalog-v2-main {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr) 22px;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+
+body.nevo-native-app .dz-catalog-v2-main:active {
+    transform: scale(.992);
+}
+
+body.nevo-native-app .dz-catalog-v2-media {
+    width: 82px;
+    height: 82px;
+    display: block;
+    overflow: hidden;
+    border-radius: 17px;
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .dz-catalog-v2-media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+body.nevo-native-app .dz-catalog-v2-heading {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+}
+
+body.nevo-native-app .dz-catalog-v2-heading strong {
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 18.5px;
+    line-height: 22px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-catalog-v2-heading small {
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    line-height: 15px;
+    font-weight: 600;
+}
+
+body.nevo-native-app .dz-catalog-v2-chevron {
+    width: 22px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    color: var(--nv-text-secondary);
+    font-size: 25px;
+    line-height: 1;
+}
+
+body.nevo-native-app .dz-catalog-v2-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 9px 0 0 94px;
+}
+
+body.nevo-native-app .dz-catalog-v2-chip,
+body.nevo-native-app .dz-catalog-v2-more {
+    max-width: 100%;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    color: var(--nv-text);
+    background: var(--nv-surface-strong);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-catalog-v2-more {
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+}
+
+body.nevo-native-app .dz-catalog-v2-chip:active,
+body.nevo-native-app .dz-catalog-v2-more:active {
+    transform: scale(.96);
+}
+
+body.nevo-native-app .dz-catalog-v2-empty {
+    min-height: 112px;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 4px;
+    padding: 20px;
+    border: 1px solid var(--nv-border);
+    border-radius: 20px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface);
+    text-align: center;
+}
+
+body.nevo-native-app .dz-catalog-v2-empty strong {
+    color: var(--nv-text);
+    font-size: 14px;
+    font-weight: 750;
+}
+
+body.nevo-native-app .dz-catalog-v2-empty span {
+    font-size: 11.5px;
+    line-height: 1.35;
+}
+
+@media (max-width: 370px) {
+    body.nevo-native-app .nv-catalog-hub {
+        padding-inline: 12px;
+    }
+
+    body.nevo-native-app .dz-catalog-v2-card {
+        padding: 11px;
+        border-radius: 19px;
+    }
+
+    body.nevo-native-app .dz-catalog-v2-main {
+        grid-template-columns: 76px minmax(0, 1fr) 20px;
+        gap: 11px;
+    }
+
+    body.nevo-native-app .dz-catalog-v2-media {
+        width: 76px;
+        height: 76px;
+        border-radius: 16px;
+    }
+
+    body.nevo-native-app .dz-catalog-v2-chips {
+        margin-left: 87px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.nevo-native-app .dz-catalog-v2-main,
+    body.nevo-native-app .dz-catalog-v2-chip,
+    body.nevo-native-app .dz-catalog-v2-more {
+        transition: none !important;
+    }
+}

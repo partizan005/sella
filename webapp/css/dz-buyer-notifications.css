@@ -1,0 +1,236 @@
+/* DZ UI17.4 — canonical Telegram-native buyer notifications. */
+
+body.notification-open { overflow: hidden; }
+
+body.nevo-native-app .notification-trigger { position: relative; }
+
+body.nevo-native-app .notification-badge {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    z-index: 3;
+    min-width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid var(--nv-bg);
+    border-radius: var(--nv-radius-pill);
+    color: var(--nv-accent-text);
+    background: var(--nv-accent);
+    box-shadow: none;
+    font-size: 9px;
+    font-weight: 750;
+    line-height: 1;
+}
+
+body.nevo-native-app .notification-badge[hidden] { display: none !important; }
+
+body.nevo-native-app .notification-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 550;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0);
+    visibility: hidden;
+    pointer-events: none;
+    transition: background 180ms ease, visibility 180ms ease;
+}
+
+body.nevo-native-app .notification-overlay.open {
+    background: rgba(0, 0, 0, .36);
+    visibility: visible;
+    pointer-events: auto;
+}
+
+body.nevo-native-app .notification-panel {
+    width: min(100%, 536px);
+    max-height: min(82vh, 680px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    color: var(--nv-text);
+    background: var(--nv-bg);
+    box-shadow: none;
+    transform: translateY(100%);
+    transition: transform 220ms cubic-bezier(.2, .8, .2, 1);
+}
+
+body.nevo-native-app .notification-overlay.open .notification-panel { transform: translateY(0); }
+
+body.nevo-native-app .notification-handle {
+    width: 36px;
+    height: 4px;
+    flex: 0 0 auto;
+    margin: 8px auto 3px;
+    border-radius: var(--nv-radius-pill);
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .notification-header {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 16px 10px;
+    border-bottom: 1px solid var(--nv-separator);
+}
+
+body.nevo-native-app .notification-eyebrow { display: none; }
+
+body.nevo-native-app .notification-header h2 {
+    margin: 0;
+    color: var(--nv-text);
+    font-family: var(--nv-font);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+}
+
+body.nevo-native-app .notification-close {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nv-radius-pill);
+    color: var(--nv-accent);
+    background: transparent;
+    box-shadow: none;
+}
+
+body.nevo-native-app .notification-close:active { opacity: .68; transform: scale(.96); }
+body.nevo-native-app .notification-close svg { width: 20px; height: 20px; }
+
+body.nevo-native-app .notification-list {
+    max-height: calc(min(82vh, 680px) - 66px);
+    overflow-y: auto;
+    padding: 9px 12px calc(12px + env(safe-area-inset-bottom));
+    scrollbar-width: none;
+}
+
+body.nevo-native-app .notification-list::-webkit-scrollbar { display: none; }
+
+body.nevo-native-app .notification-item {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+    padding: 11px;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-radius-md);
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    box-shadow: none;
+    cursor: pointer;
+    text-align: left;
+}
+
+body.nevo-native-app .notification-item:active { opacity: .76; transform: scale(.99); }
+body.nevo-native-app .notification-item + .notification-item,
+body.nevo-native-app .notification-item + .notification-empty { margin-top: 8px; }
+body.nevo-native-app .notification-item-system { cursor: default; background: var(--nv-surface-soft); }
+body.nevo-native-app .notification-item-system:active { opacity: 1; transform: none; }
+
+body.nevo-native-app .notification-item-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--nv-radius-sm);
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+}
+
+body.nevo-native-app .notification-item-icon svg { width: 19px; height: 19px; }
+body.nevo-native-app .notification-item-body { min-width: 0; }
+
+body.nevo-native-app .notification-item-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+body.nevo-native-app .notification-item-top strong {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .notification-item-top time {
+    flex: 0 0 auto;
+    color: var(--nv-text-secondary);
+    font-size: 10px;
+    font-weight: 500;
+}
+
+body.nevo-native-app .notification-item p {
+    margin: 3px 0 0;
+    color: var(--nv-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.38;
+}
+
+body.nevo-native-app .notification-item-meta {
+    display: block;
+    margin-top: 4px;
+    overflow: hidden;
+    color: var(--nv-text-secondary);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .notification-empty {
+    min-height: 176px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: var(--nv-text-secondary);
+    text-align: center;
+}
+
+body.nevo-native-app .notification-empty svg {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 12px;
+    color: var(--nv-accent);
+}
+
+body.nevo-native-app .notification-empty strong {
+    margin-bottom: 5px;
+    color: var(--nv-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+body.nevo-native-app .notification-empty span {
+    max-width: 260px;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.nevo-native-app .notification-overlay,
+    body.nevo-native-app .notification-panel { transition: none; }
+}
