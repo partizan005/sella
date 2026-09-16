@@ -1,6 +1,6 @@
 {
   "stage": "LAUNCH-3A.1 Category Authority",
-  "base_main": "6c02c57be57d15106677ea5218d2cd888348647c",
+  "base_main": "eb6724a30b216b2140b569511799f35eb4e17412",
   "production_authority": true,
   "canonical_route_target": 54,
   "native_operations": [
@@ -166,10 +166,13 @@
     "control_plane_optimistic_version_preserved": true,
     "control_media_registry_authority_preserved": true,
     "control_media_upload_bounded": true,
+    "control_media_kind_authority": true,
+    "control_media_category_image_validation": true,
     "category_public_read_fail_open": true,
     "category_control_superadmin_authority": true,
     "category_control_optimistic_version": true,
     "category_browser_roles_denied": true,
+    "home_banner_category_target_uses_taxonomy_authority": true,
     "canonical_parity_complete": true,
     "legacy_subscription_tombstones": 3,
     "cutover_runtime_selector_fail_closed": true,
