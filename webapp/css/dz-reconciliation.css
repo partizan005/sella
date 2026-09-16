@@ -1,0 +1,16 @@
+/* DZ RECON.1 — production shell + approved Preview buyer owners. */
+
+/* Home V2 is the only visual Home owner. The legacy Home nodes stay in the
+ * production shell as a compatibility fallback but cannot render in parallel. */
+body.nevo-native-app #homePage.dz-home-v2-ready > :not(.buyer-topbar):not(#topSearchBar):not(#inlineSearchResults):not(#dzHomeV2) {
+    display: none !important;
+}
+
+body.nevo-native-app #homePage.dz-home-v2-ready #dzHomeV2 {
+    display: block;
+}
+
+/* The dedicated Stores/Storefront owners supersede the legacy embedded store. */
+body.nevo-native-app #homePage.dz-home-v2-ready #shopBanner {
+    display: none !important;
+}
