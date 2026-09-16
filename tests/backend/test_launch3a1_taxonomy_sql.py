@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "sql" / "20260916_launch3a1_marketplace_categories.sql"
+MIGRATION = ROOT / "sql" / "20260916055946_launch3a1_marketplace_categories.sql"
 
 
 class Launch3A1TaxonomySQLContracts(unittest.TestCase):
