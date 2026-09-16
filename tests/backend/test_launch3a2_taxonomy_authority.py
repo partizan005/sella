@@ -3,7 +3,14 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from bot.category_control_service import FALLBACK_CATEGORIES, list_public_categories_sync
+from bot.category_control_service import (
+    CategoryControlError,
+    FALLBACK_CATEGORIES,
+    category_is_visible_sync,
+    list_public_categories_sync,
+    public_visible_category_codes_sync,
+    require_assignable_category_sync,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +38,9 @@ class _Query:
     def order(self, *_args, **_kwargs):
         return self
 
+    def limit(self, *_args, **_kwargs):
+        return self
+
     def execute(self):
         if self._error:
             raise self._error
@@ -54,7 +64,7 @@ class Launch3A2TaxonomyAuthorityContracts(unittest.TestCase):
         self.assertEqual(categories, [])
         self.assertFalse(fallback)
 
-    def test_database_failure_keeps_current_five_as_availability_fallback(self):
+    def test_database_failure_keeps_current_five_as_presentation_fallback(self):
         categories, fallback = list_public_categories_sync(
             _Client(error=RuntimeError("taxonomy unavailable"))
         )
@@ -63,6 +73,27 @@ class Launch3A2TaxonomyAuthorityContracts(unittest.TestCase):
             [row["code"] for row in categories],
             [row["code"] for row in FALLBACK_CATEGORIES],
         )
+
+    def test_buyer_visibility_authority_fails_closed_when_taxonomy_is_unavailable(self):
+        codes, fallback = public_visible_category_codes_sync(
+            _Client(error=RuntimeError("taxonomy unavailable"))
+        )
+        self.assertTrue(fallback)
+        self.assertEqual(codes, set())
+        self.assertFalse(
+            category_is_visible_sync(
+                _Client(error=RuntimeError("taxonomy unavailable")),
+                "clothes",
+            )
+        )
+
+    def test_seller_assignment_fails_closed_when_taxonomy_is_unavailable(self):
+        with self.assertRaises(CategoryControlError) as raised:
+            require_assignable_category_sync(
+                _Client(error=RuntimeError("taxonomy unavailable")),
+                "clothes",
+            )
+        self.assertEqual(raised.exception.code, "CATEGORY_UNAVAILABLE")
 
     def test_seller_create_and_update_use_server_taxonomy_authority(self):
         create_source = (ROOT / "bot/fastapi_product_create_service.py").read_text(encoding="utf-8")
