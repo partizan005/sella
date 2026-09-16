@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'RECON.1';
+    const BUILD = 'RECON.1-LAUNCH3A2';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -57,6 +57,8 @@
         addScript('script[data-dz-empty-error-offline]', './js/dz-empty-error-offline.js?v=UI16.0', 'dzEmptyErrorOffline', 'UI16.0', { async: false });
         addScript('script[data-dz-home-v2]', './js/dz-home-v2.js?v=UI18B.2-LAUNCH3A2', 'dzHomeV2', 'UI18B.2-LAUNCH3A2', { async: false });
         addScript('script[data-dz-catalog-hub-v2]', './js/dz-catalog-hub-v2.js?v=UI18B.2-LAUNCH3A2', 'dzCatalogHubV2', 'UI18B.2-LAUNCH3A2', { async: false });
+        addScript('script[data-dz-taxonomy-merchandising]', './js/dz-taxonomy-merchandising.js?v=LAUNCH3A2.0', 'dzTaxonomyMerchandising', 'LAUNCH3A2.0', { async: false });
+        addScript('script[data-dz-seller-taxonomy-bridge]', './js/dz-seller-taxonomy-bridge.js?v=LAUNCH3A2.0', 'dzSellerTaxonomyBridge', 'LAUNCH3A2.0', { async: false });
         addScript('script[data-dz-pdp-share-accessibility]', './js/dz-pdp-share-accessibility.js?v=UI16D.2', 'dzPdpShareAccessibility', 'UI16D.2', { async: false });
 
         function finishStorefront(controller) {
@@ -128,10 +130,28 @@
         document.documentElement.dataset.dzBuyerExperienceComposition = BUILD;
     }
 
+    function loadCategoryControlPlane() {
+        addScript(
+            'script[data-dz-category-control-plane]',
+            './js/dz-category-control-plane.js?v=LAUNCH3A2.0',
+            'dzCategoryControlPlane',
+            'LAUNCH3A2.0',
+            { async: false }
+        );
+    }
+
     function loadStoreControlPlane() {
         if (!isSuperadmin) return;
         addStyle('link[data-dz-store-control-plane]', './css/dz-store-control-plane.css?v=UI18C.0', 'dzStoreControlPlane', 'UI18C.0');
-        addScript('script[data-dz-store-control-plane]', './js/dz-store-control-plane.js?v=UI18C.0', 'dzStoreControlPlane', 'UI18C.0', { async: true });
+        addStyle('link[data-dz-category-control-plane]', './css/dz-category-control-plane.css?v=LAUNCH3A2.0', 'dzCategoryControlPlane', 'LAUNCH3A2.0');
+        addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=LAUNCH3A2.0', 'dzTaxonomyRegistry', 'LAUNCH3A2.0', { async: false });
+        addScript(
+            'script[data-dz-store-control-plane]',
+            './js/dz-store-control-plane.js?v=UI18C.0',
+            'dzStoreControlPlane',
+            'UI18C.0',
+            { async: false, load: loadCategoryControlPlane, error: loadCategoryControlPlane }
+        );
     }
 
     loadMarketplaceOwners();
