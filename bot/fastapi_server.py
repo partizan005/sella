@@ -1,6 +1,6 @@
 """DZ FastAPI canonical runtime for the production cutover.
 
-The runtime has full 51-operation parity. External Telegram/payment side effects
+The runtime has full 54-operation parity. External Telegram/payment side effects
 still require the explicit ``production`` runtime profile; ``shadow`` and
 ``workers`` remain side-effect gated by ``fastapi_runtime_policy``.
 """
@@ -28,6 +28,7 @@ from bot.fastapi_admin_mutations import register_fastapi_admin_mutations
 from bot.fastapi_admin_reads import register_fastapi_admin_reads
 from bot.fastapi_ai_description import register_fastapi_ai_description
 from bot.fastapi_buyer_mutations import register_fastapi_buyer_mutations
+from bot.fastapi_category_control import register_fastapi_category_control
 from bot.fastapi_control_mutations import register_fastapi_control_mutations
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_dz_seller_webhook import register_fastapi_dz_seller_webhook
@@ -51,11 +52,11 @@ from bot.observability import flush_observability, log_event
 from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
-FASTAPI_FOUNDATION_VERSION = "FAPI.6.2D"
-CANONICAL_ROUTE_TARGET = 51
-NATIVE_ROUTE_COUNT = 51
+FASTAPI_FOUNDATION_VERSION = "FAPI.6.3"
+CANONICAL_ROUTE_TARGET = 54
+NATIVE_ROUTE_COUNT = 54
 PRODUCTION_AUTHORITY = True
-MIGRATION_PHASE = "canonical-parity-51-of-51"
+MIGRATION_PHASE = "canonical-parity-54-of-54"
 
 
 def resolve_port() -> int:
@@ -216,6 +217,7 @@ def create_app(
     register_fastapi_review_reads(app, **read_kwargs)
     register_fastapi_return_reads(app, **read_kwargs)
     register_fastapi_admin_reads(app, **read_kwargs)
+    register_fastapi_category_control(app, **read_kwargs)
     register_fastapi_buyer_mutations(app, **read_kwargs)
     register_fastapi_order_mutations(app, **read_kwargs)
     register_fastapi_return_mutations(app, **read_kwargs)

@@ -11,7 +11,9 @@ from fastapi import FastAPI, Request
 from bot.fastapi_control_mutation_service import (
     CONTROL_IMAGE_MAX_BYTES,
     ControlMutationError,
+    control_media_object_prefix,
     inspect_control_image,
+    normalize_control_media_kind,
     prepare_control_media_upload_sync,
     register_control_media_asset_sync,
     save_home_banner_sync,
@@ -153,6 +155,9 @@ def register_fastapi_control_mutations(
         if denied:
             return denied
         try:
+            kind = normalize_control_media_kind(
+                request.headers.get("X-Control-Media-Kind", "home_banner")
+            )
             spool, size_bytes, declared_mime = await _read_single_multipart_file(
                 request,
                 max_file_bytes=CONTROL_IMAGE_MAX_BYTES,
@@ -160,15 +165,25 @@ def register_fastapi_control_mutations(
             )
             if declared_mime not in {"image/jpeg", "image/png"}:
                 raise ControlMutationError(415, "Use JPEG or PNG")
-            metadata = await asyncio.to_thread(inspect_control_image, spool, size_bytes, declared_mime)
+            metadata = await asyncio.to_thread(
+                inspect_control_image,
+                spool,
+                size_bytes,
+                declared_mime,
+                kind,
+            )
             context = await run_sync(
                 prepare_control_media_upload_sync,
                 telegram_id,
                 size_bytes,
                 metadata,
                 client_ip(request),
+                kind,
             )
-            object_path = f"control/home-banners/{uuid.uuid4().hex}.{metadata['extension']}"
+            object_path = (
+                f"{control_media_object_prefix(context.kind)}/"
+                f"{uuid.uuid4().hex}.{metadata['extension']}"
+            )
             await upload_storage_object(
                 "products",
                 object_path,
@@ -201,6 +216,7 @@ def register_fastapi_control_mutations(
                 "ok": True,
                 "asset_id": str(asset.get("id") or ""),
                 "url": public_url,
+                "kind": context.kind,
                 "width": metadata["width"],
                 "height": metadata["height"],
                 "size_bytes": size_bytes,
@@ -223,7 +239,7 @@ def register_fastapi_control_mutations(
             print(f"[fastapi_control_media_upload] error: {type(error).__name__}", flush=True)
             return _response({
                 "ok": False,
-                "error": "Banner upload failed",
+                "error": "Control media upload failed",
                 "api_version": API_VERSION,
                 "control_plane_version": CONTROL_PLANE_VERSION,
             }, status=500)

@@ -10,6 +10,11 @@ from datetime import datetime, timezone
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
+from bot.category_control_service import (
+    CategoryControlError,
+    category_is_visible_sync,
+    validate_category_image_dimensions,
+)
 from bot.fastapi_admin_read_service import _control_banner_payload
 from bot.fastapi_media_inspection import _jpeg_dimensions, _png_dimensions
 
@@ -19,7 +24,7 @@ CONTROL_IMAGE_MIN_HEIGHT = 500
 CONTROL_IMAGE_MAX_DIMENSION = 12000
 CONTROL_IMAGE_MIN_RATIO = 1.4
 CONTROL_IMAGE_MAX_RATIO = 3.6
-KNOWN_HOME_CATEGORIES = frozenset({"clothes", "shoes", "beauty", "accessories", "perfume"})
+CONTROL_MEDIA_KINDS = frozenset({"home_banner", "category_image"})
 RELATION_ID_MAX_LENGTH = 100
 
 
@@ -35,6 +40,7 @@ class ControlMutationError(RuntimeError):
 class ControlMediaContext:
     actor_telegram_id: str
     audit_request_id: str
+    kind: str
 
 
 def _clean_text(value, *, maximum: int, minimum: int = 0) -> str:
@@ -61,6 +67,53 @@ def _normalize_relation_id(value, field_name: str) -> str:
     return normalized
 
 
+def normalize_control_media_kind(value) -> str:
+    kind = str(value or "home_banner").strip().lower() or "home_banner"
+    if kind not in CONTROL_MEDIA_KINDS:
+        raise ControlMutationError(
+            400,
+            "Invalid control media kind",
+            code="INVALID_CONTROL_MEDIA_KIND",
+        )
+    return kind
+
+
+def control_media_object_prefix(kind) -> str:
+    normalized = normalize_control_media_kind(kind)
+    return (
+        "control/home-banners"
+        if normalized == "home_banner"
+        else "control/category-images"
+    )
+
+
+def validate_control_image_dimensions(kind, width: int, height: int) -> None:
+    normalized = normalize_control_media_kind(kind)
+    try:
+        width_value = int(width)
+        height_value = int(height)
+    except (TypeError, ValueError) as error:
+        raise ControlMutationError(400, "Invalid image dimensions") from error
+
+    if normalized == "home_banner":
+        if (
+            width_value < CONTROL_IMAGE_MIN_WIDTH
+            or height_value < CONTROL_IMAGE_MIN_HEIGHT
+            or width_value > CONTROL_IMAGE_MAX_DIMENSION
+            or height_value > CONTROL_IMAGE_MAX_DIMENSION
+        ):
+            raise ControlMutationError(400, "Баннер должен быть не меньше 1200×500 px")
+        ratio = width_value / max(1, height_value)
+        if ratio < CONTROL_IMAGE_MIN_RATIO or ratio > CONTROL_IMAGE_MAX_RATIO:
+            raise ControlMutationError(400, "Используйте горизонтальное изображение для баннера")
+        return
+
+    try:
+        validate_category_image_dimensions(width_value, height_value)
+    except CategoryControlError as error:
+        raise ControlMutationError(error.status, error.message, code=error.code) from error
+
+
 def _validate_target_sync(client, target_type, target_value) -> tuple[str, str | None]:
     normalized_type = str(target_type or "none").strip().lower()
     if normalized_type not in {"none", "category", "product", "shop"}:
@@ -70,7 +123,7 @@ def _validate_target_sync(client, target_type, target_value) -> tuple[str, str |
     value = _clean_text(target_value, maximum=160, minimum=1)
     if normalized_type == "category":
         value = value.lower()
-        if value not in KNOWN_HOME_CATEGORIES:
+        if not category_is_visible_sync(client, value):
             raise ControlMutationError(400, "Unknown category")
     elif normalized_type == "product":
         value = _normalize_relation_id(value, "product_id")
@@ -147,7 +200,8 @@ def save_home_banner_sync(client, actor_telegram_id: str, data: dict[str, Any], 
     return {"unchanged": False, "banner": _control_banner_payload(row)}
 
 
-def inspect_control_image(file_obj, size_bytes: int, mime_type: str):
+def inspect_control_image(file_obj, size_bytes: int, mime_type: str, kind: str = "home_banner"):
+    normalized_kind = normalize_control_media_kind(kind)
     file_obj.seek(0)
     data = file_obj.read(size_bytes)
     if mime_type == "image/jpeg":
@@ -159,26 +213,81 @@ def inspect_control_image(file_obj, size_bytes: int, mime_type: str):
     if not dimensions:
         raise ControlMutationError(400, "Invalid image file")
     width, height = dimensions
-    if width < CONTROL_IMAGE_MIN_WIDTH or height < CONTROL_IMAGE_MIN_HEIGHT or width > CONTROL_IMAGE_MAX_DIMENSION or height > CONTROL_IMAGE_MAX_DIMENSION:
-        raise ControlMutationError(400, "Баннер должен быть не меньше 1200×500 px")
-    ratio = width / max(1, height)
-    if ratio < CONTROL_IMAGE_MIN_RATIO or ratio > CONTROL_IMAGE_MAX_RATIO:
-        raise ControlMutationError(400, "Используйте горизонтальное изображение для баннера")
+    validate_control_image_dimensions(normalized_kind, width, height)
     file_obj.seek(0)
-    return {"mime_type": mime_type, "extension": extension, "width": width, "height": height, "sha256": hashlib.sha256(data).hexdigest()}
+    return {
+        "kind": normalized_kind,
+        "mime_type": mime_type,
+        "extension": extension,
+        "width": width,
+        "height": height,
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
 
 
-def prepare_control_media_upload_sync(client, actor_telegram_id: str, size_bytes: int, metadata: dict[str, Any], client_address: str | None) -> ControlMediaContext:
-    audit_request_id = append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="control_media.upload", entity_type="control_media_asset", outcome="requested", metadata={"kind": "home_banner", "size_bytes": int(size_bytes), "width": int(metadata["width"]), "height": int(metadata["height"])}, client_address=client_address, required=True)
+def prepare_control_media_upload_sync(
+    client,
+    actor_telegram_id: str,
+    size_bytes: int,
+    metadata: dict[str, Any],
+    client_address: str | None,
+    kind: str = "home_banner",
+) -> ControlMediaContext:
+    normalized_kind = normalize_control_media_kind(kind)
+    audit_request_id = append_audit_event_sync(
+        client,
+        actor_telegram_id=str(actor_telegram_id),
+        actor_role="superadmin",
+        action="control_media.upload",
+        entity_type="control_media_asset",
+        outcome="requested",
+        metadata={
+            "kind": normalized_kind,
+            "size_bytes": int(size_bytes),
+            "width": int(metadata["width"]),
+            "height": int(metadata["height"]),
+        },
+        client_address=client_address,
+        required=True,
+    )
     if not audit_request_id:
         raise ControlMutationError(503, "Журнал безопасности временно недоступен. Повторите позже.", code="AUDIT_UNAVAILABLE")
-    return ControlMediaContext(str(actor_telegram_id), str(audit_request_id))
+    return ControlMediaContext(str(actor_telegram_id), str(audit_request_id), normalized_kind)
 
 
 def register_control_media_asset_sync(client, context: ControlMediaContext, object_path: str, public_url: str, size_bytes: int, metadata: dict[str, Any], client_address: str | None) -> dict[str, Any]:
-    result = client.table("control_media_assets").insert({"kind": "home_banner", "bucket": "products", "object_path": str(object_path), "public_url": str(public_url), "mime_type": metadata["mime_type"], "size_bytes": int(size_bytes), "sha256": metadata["sha256"], "width": int(metadata["width"]), "height": int(metadata["height"]), "created_by_telegram_id": context.actor_telegram_id}).execute()
+    kind = normalize_control_media_kind(context.kind)
+    result = client.table("control_media_assets").insert({
+        "kind": kind,
+        "bucket": "products",
+        "object_path": str(object_path),
+        "public_url": str(public_url),
+        "mime_type": metadata["mime_type"],
+        "size_bytes": int(size_bytes),
+        "sha256": metadata["sha256"],
+        "width": int(metadata["width"]),
+        "height": int(metadata["height"]),
+        "created_by_telegram_id": context.actor_telegram_id,
+    }).execute()
     asset = result.data[0] if result.data else None
     if not asset:
         raise RuntimeError("Control media registry insert returned no row")
-    append_audit_event_sync(client, actor_telegram_id=context.actor_telegram_id, actor_role="superadmin", action="control_media.upload", entity_type="control_media_asset", entity_id=asset.get("id"), outcome="success", request_id=context.audit_request_id, metadata={"kind": "home_banner", "size_bytes": int(size_bytes), "width": int(metadata["width"]), "height": int(metadata["height"])}, client_address=client_address, required=False)
+    append_audit_event_sync(
+        client,
+        actor_telegram_id=context.actor_telegram_id,
+        actor_role="superadmin",
+        action="control_media.upload",
+        entity_type="control_media_asset",
+        entity_id=asset.get("id"),
+        outcome="success",
+        request_id=context.audit_request_id,
+        metadata={
+            "kind": kind,
+            "size_bytes": int(size_bytes),
+            "width": int(metadata["width"]),
+            "height": int(metadata["height"]),
+        },
+        client_address=client_address,
+        required=False,
+    )
     return asset
