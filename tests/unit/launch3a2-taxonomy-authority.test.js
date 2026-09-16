@@ -11,47 +11,51 @@ function read(relative) {
   return fs.readFileSync(path.join(ROOT, relative), 'utf8');
 }
 
-test('buyer composition loads one taxonomy registry before Home and Catalog owners', () => {
+test('buyer composition loads taxonomy before buyer category owners and then composes merchandising authority', () => {
   const composition = read('webapp/js/dz-buyer-experience-composition.js');
   const taxonomy = composition.indexOf('dz-taxonomy-registry.js');
   const home = composition.indexOf('dz-home-v2.js');
   const catalog = composition.indexOf('dz-catalog-hub-v2.js');
+  const merchandising = composition.indexOf('dz-taxonomy-merchandising.js');
   assert.ok(taxonomy !== -1, 'taxonomy registry must be loaded');
   assert.ok(taxonomy < home, 'taxonomy registry must load before Home');
   assert.ok(taxonomy < catalog, 'taxonomy registry must load before Catalog');
+  assert.ok(merchandising > home, 'merchandising authority composes over approved Home');
+  assert.ok(merchandising > catalog, 'merchandising authority composes over approved Catalog');
 });
 
-test('Home and Catalog read taxonomy from the shared registry instead of owning five-category metadata', () => {
-  const home = read('webapp/js/dz-home-v2.js');
-  const catalog = read('webapp/js/dz-catalog-hub-v2.js');
-  assert.match(home, /DZ_TAXONOMY_REGISTRY/);
-  assert.match(catalog, /DZ_TAXONOMY_REGISTRY/);
-  assert.doesNotMatch(home, /const CATEGORY_ORDER/);
-  assert.doesNotMatch(home, /const CATEGORY_META/);
-  assert.doesNotMatch(catalog, /const CATEGORY_ORDER/);
-  assert.doesNotMatch(catalog, /const CATEGORY_META/);
-  assert.doesNotMatch(catalog, /const CATEGORY_PAGE_IDS/);
+test('taxonomy merchandising uses registry order and keeps zero-product categories off buyer surfaces', () => {
+  const source = read('webapp/js/dz-taxonomy-merchandising.js');
+  assert.match(source, /DZ_TAXONOMY_REGISTRY/);
+  assert.match(source, /Number\(current\.count \|\| 0\) <= 0/);
+  assert.match(source, /categories\(\)\.forEach/);
+  assert.match(source, /data-catalog-category/);
+  assert.match(source, /category\.image_url/);
+  assert.match(source, /category\.summary/);
 });
 
-test('seller category selector is taxonomy-driven while preserving current category-specific product fields', () => {
-  const seller = read('webapp/js/seller-workspace-products.js');
-  assert.match(seller, /DZ_TAXONOMY_REGISTRY/);
-  assert.match(seller, /taxonomyCategoryOptions/);
-  assert.doesNotMatch(seller, /\['clothes','Одежда'\],\['shoes','Обувь'\]/);
-  assert.match(seller, /const SUBCATEGORIES/);
-  assert.match(seller, /const CATEGORY_EXTRAS/);
+test('seller bridge limits the existing five-category editor to taxonomy-visible options without locking hidden existing products', () => {
+  const source = read('webapp/js/dz-seller-taxonomy-bridge.js');
+  assert.match(source, /DZ_TAXONOMY_REGISTRY/);
+  assert.match(source, /nevo:seller-product-editor-open/);
+  assert.match(source, /скрыта администратором/);
+  assert.match(source, /editorIsExistingProduct/);
+  assert.doesNotMatch(source, /clothes.*shoes.*beauty.*accessories.*perfume/);
 });
 
-test('marketplace navigation resolves category pages by data-catalog-category rather than a five-code page map', () => {
-  const app = read('webapp/js/marketplace-app.js');
-  assert.match(app, /data-catalog-category/);
-  assert.match(app, /catalogCategoryPageId/);
-  assert.doesNotMatch(app, /const pageMap = \{\s*clothes:/);
+test('category Control Plane edits current categories only and warns that hiding also hides buyer products', () => {
+  const source = read('webapp/js/dz-category-control-plane.js');
+  assert.match(source, /\/control\/categories\/list/);
+  assert.match(source, /\/control\/categories\/save/);
+  assert.match(source, /X-Control-Media-Kind/);
+  assert.match(source, /category_image/);
+  assert.match(source, /товары исчезнут у покупателей/);
+  assert.doesNotMatch(source, /Добавить категорию/);
 });
 
-test('Control Plane no longer validates banner categories with a private five-code allowlist', () => {
-  const control = read('webapp/js/control-plane-runtime.js');
-  assert.doesNotMatch(control, /const KNOWN_CATEGORIES = new Set/);
-  assert.match(control, /DZ_TAXONOMY_REGISTRY/);
-  assert.match(control, /Категории/);
+test('superadmin composition loads category Control Plane with shared taxonomy registry', () => {
+  const composition = read('webapp/js/dz-buyer-experience-composition.js');
+  assert.match(composition, /dz-category-control-plane\.css/);
+  assert.match(composition, /dz-category-control-plane\.js/);
+  assert.match(composition, /dz-taxonomy-registry\.js/);
 });
