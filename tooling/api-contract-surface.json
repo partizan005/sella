@@ -1,6 +1,6 @@
 {
   "stage": "LAUNCH-3A.1",
-  "base_commit": "6c02c57be57d15106677ea5218d2cd888348647c",
+  "base_commit": "eb6724a30b216b2140b569511799f35eb4e17412",
   "runtime": {
     "docker_role": "api",
     "entrypoint": "bot/api_server.py",
