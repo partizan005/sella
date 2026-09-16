@@ -21,7 +21,7 @@ fi
 
 # Fresh install verification. Indexing is intentionally separate because it can
 # take time and should only run when the developer/agent actually needs it.
-bash "$SCRIPT_DIR/cgc.sh" --version
+bash "$SCRIPT_DIR/cgc.sh" version
 "$VENV_DIR/bin/python" - <<'PY'
 import codegraphcontext
 print("CodeGraphContext import OK")
