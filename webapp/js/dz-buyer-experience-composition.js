@@ -49,13 +49,14 @@
         addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=UI18E.0', 'dzStorefrontV2', 'UI18E.0');
         addStyle('link[data-dz-pdp-share-accessibility]', './css/dz-pdp-share-accessibility.css?v=UI16D.2', 'dzPdpShareAccessibility', 'UI16D.2');
 
+        addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=LAUNCH3A2.0', 'dzTaxonomyRegistry', 'LAUNCH3A2.0', { async: false });
         addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=UI16C.0-UI17.3', 'dzPlpFilterArchitecture', 'UI16C.0-UI17.3', { async: false });
         addScript('script[data-dz-plp-sheet-swipe]', './js/dz-plp-sheet-swipe.js?v=UI16D.1', 'dzPlpSheetSwipe', 'UI16D.1', { async: false });
         addScript('script[data-dz-buyer-notifications]', './js/dz-buyer-notifications.js?v=UI17.4', 'dzBuyerNotifications', 'UI17.4', { async: false });
         addScript('script[data-dz-favorite-feedback]', './js/dz-favorite-feedback.js?v=UI13.0', 'dzFavoriteFeedback', 'UI13.0', { async: false });
         addScript('script[data-dz-empty-error-offline]', './js/dz-empty-error-offline.js?v=UI16.0', 'dzEmptyErrorOffline', 'UI16.0', { async: false });
-        addScript('script[data-dz-home-v2]', './js/dz-home-v2.js?v=UI18B.2', 'dzHomeV2', 'UI18B.2', { async: false });
-        addScript('script[data-dz-catalog-hub-v2]', './js/dz-catalog-hub-v2.js?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2', { async: false });
+        addScript('script[data-dz-home-v2]', './js/dz-home-v2.js?v=UI18B.2-LAUNCH3A2', 'dzHomeV2', 'UI18B.2-LAUNCH3A2', { async: false });
+        addScript('script[data-dz-catalog-hub-v2]', './js/dz-catalog-hub-v2.js?v=UI18B.2-LAUNCH3A2', 'dzCatalogHubV2', 'UI18B.2-LAUNCH3A2', { async: false });
         addScript('script[data-dz-pdp-share-accessibility]', './js/dz-pdp-share-accessibility.js?v=UI16D.2', 'dzPdpShareAccessibility', 'UI16D.2', { async: false });
 
         function finishStorefront(controller) {
