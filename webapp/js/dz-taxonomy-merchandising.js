@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH3A2.0';
+    const BUILD = 'LAUNCH3B.0';
     let scheduled = false;
 
     function registry() {
@@ -11,6 +11,18 @@
     function categories() {
         const owner = registry();
         return owner && typeof owner.getAll === 'function' ? owner.getAll() : [];
+    }
+
+    function rankHomeCategories(rows) {
+        return (Array.isArray(rows) ? rows : []).slice().sort(function (a, b) {
+            const featuredDelta = Number(b && b.is_featured === true) - Number(a && a.is_featured === true);
+            if (featuredDelta) return featuredDelta;
+            const aPosition = Number(a && a.position);
+            const bPosition = Number(b && b.position);
+            const positionDelta = (Number.isFinite(aPosition) ? aPosition : 0) - (Number.isFinite(bPosition) ? bPosition : 0);
+            if (positionDelta) return positionDelta;
+            return String(a && a.code || '').localeCompare(String(b && b.code || ''));
+        });
     }
 
     function categoryMap() {
@@ -41,7 +53,7 @@
         const products = Array.isArray(window._catalog) ? window._catalog : [];
         const legacyModel = homeOwner.deriveCategoryModel(products, activeAudience());
         const byCode = new Map(legacyModel.map(function (row) { return [String(row.key), row]; }));
-        const ordered = categories().map(function (category) {
+        const ordered = rankHomeCategories(categories()).map(function (category) {
             const current = byCode.get(String(category.code));
             if (!current || Number(current.count || 0) <= 0) return null;
             return {
@@ -171,6 +183,7 @@
 
     window.DZ_TAXONOMY_MERCHANDISING = Object.freeze({
         build: BUILD,
+        rankHomeCategories: rankHomeCategories,
         apply: apply,
         schedule: schedule
     });
