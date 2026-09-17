@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH3A2.1';
+    const BUILD = 'LAUNCH3B.0';
     let active = false;
     let loaded = false;
     let loading = false;
@@ -188,8 +188,11 @@
         card.appendChild(fields);
 
         const visible = switchRow('Показывать категорию', 'Товары этой категории доступны покупателям.', category.is_visible);
-        const featured = switchRow('Приоритетная', 'Зарезервировано для будущего мерчандайзинга.', category.is_featured);
-        featured.row.hidden = true;
+        const featured = switchRow(
+            'Приоритет на главной',
+            'Приоритетные категории показываются первыми на Главной, если в них есть доступные товары. Главная показывает до 4 категорий.',
+            category.is_featured
+        );
         visible.input.addEventListener('change', function () {
             if (!visible.input.checked) featured.input.checked = false;
             confirmingUntil = 0;
