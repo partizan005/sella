@@ -169,15 +169,16 @@
                 const card = element('article', 'dz-store-control-card');
                 const head = element('div', 'dz-store-control-head');
                 const avatar = element('span', 'dz-store-control-avatar');
+                const initial = cleanText(store.name, 1).toUpperCase() || 'D';
+                avatar.textContent = initial;
                 const logo = safeImageUrl(store.logo);
                 if (logo) {
                     const image = element('img');
                     image.src = logo;
                     image.alt = '';
                     image.loading = 'lazy';
+                    image.addEventListener('error', function () { image.remove(); }, { once: true });
                     avatar.appendChild(image);
-                } else {
-                    avatar.textContent = cleanText(store.name, 1).toUpperCase() || 'D';
                 }
                 const copy = element('div', 'dz-store-control-copy');
                 copy.appendChild(element('strong', '', store.name));
