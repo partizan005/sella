@@ -24,14 +24,17 @@ async function openVerifiedSellerProducts(page) {
   await expect(page.locator('#profilePage')).toBeVisible();
   const sellerEntry = page.locator('#profileSellerEntry');
   await expect(sellerEntry).toBeVisible();
-  await expect(sellerEntry).toContainText('Для продавца');
 
   await expect.poll(async () => page.evaluate(() => Boolean(
     window._currentSellerProfile
     && window.NEVO_SELLER_WORKSPACE
     && window.NEVO_SELLER_PRODUCTS
     && window.NEVO_SELLER_TELEGRAM
+    && window.DZ_PROFILE_SELLER_HUB
+    && document.documentElement.dataset.dzProfileSellerHub === 'UI16B.6'
   ))).toBe(true);
+
+  await expect(sellerEntry).toContainText('Центр продавца');
 
   await sellerEntry.locator('button').click();
   await expect(page.locator('#sellerWorkspacePage')).toBeVisible();
