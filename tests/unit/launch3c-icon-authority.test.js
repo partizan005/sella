@@ -98,7 +98,9 @@ function literalIconNames() {
     /\bicon\(\s*[^,()]{1,48},\s*["']([a-z0-9-]+)["']/gi,
     /\biconName\s*:\s*["']([a-z0-9-]+)["']/gi,
     /\bicon\s*:\s*["']([a-z0-9-]+)["']/gi,
-    /setAttribute\(\s*["']data-lucide["']\s*,\s*["']([a-z0-9-]+)["']/gi
+    /setAttribute\(\s*["']data-dz-icon["']\s*,\s*["']([a-z0-9-]+)["']/gi,
+    /dataset\.dzIcon\s*=\s*["']([a-z0-9-]+)["']/gi,
+    /DZ_ICONS\.create\(\s*["']([a-z0-9-]+)["']/gi
   ];
 
   for (const file of files) {
@@ -244,4 +246,32 @@ test('app shells load DZ icon authority before icon consumers', () => {
       assert.ok(authorityIndex < marketplaceIndex, 'index: authority must load before marketplace runtime');
     }
   }
+});
+
+
+test('canonical DZ icon geometry is deduplicated and aliases are unique', () => {
+  const source = read('webapp/js/dz-icons.js');
+  const iconStart = source.indexOf('const ICONS = {');
+  const aliasStart = source.indexOf('const ALIASES =');
+  const metaStart = source.indexOf('const META =');
+  assert.ok(iconStart >= 0 && aliasStart > iconStart && metaStart > aliasStart);
+
+  const iconBlock = source.slice(iconStart, aliasStart);
+  const entries = Array.from(iconBlock.matchAll(/^\s{8}(?:'([^']+)'|([a-z0-9-]+)):\s*'([^']*)',?\s*$/gmi))
+    .map((match) => ({ name: match[1] || match[2], markup: match[3].replace(/\s+/g, ' ').trim() }));
+
+  const geometryOwners = new Map();
+  const duplicates = [];
+  for (const entry of entries) {
+    if (geometryOwners.has(entry.markup)) {
+      duplicates.push([geometryOwners.get(entry.markup), entry.name]);
+    } else {
+      geometryOwners.set(entry.markup, entry.name);
+    }
+  }
+  assert.deepEqual(duplicates, []);
+
+  const aliasBlock = source.slice(aliasStart, metaStart);
+  const aliasKeys = Array.from(aliasBlock.matchAll(/'([a-z0-9-]+)'\s*:/gi), (match) => match[1]);
+  assert.equal(new Set(aliasKeys).size, aliasKeys.length, 'alias keys must be unique');
 });
