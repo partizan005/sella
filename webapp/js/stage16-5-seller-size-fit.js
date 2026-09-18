@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.5.4';
+    const BUILD = 'SUPERADMIN2B.0';
     const PRODUCT_PATHS = new Set(['/add-product', '/update-product']);
     const FIT_VALUES = new Set(['small', 'true_to_size', 'large']);
     let installed = false;
@@ -17,6 +17,20 @@
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, max);
+    }
+
+    function productTypeForCategory(category) {
+        const bridge = window.DZ_SELLER_TAXONOMY_BRIDGE;
+        return bridge && typeof bridge.productType === 'function'
+            ? bridge.productType(category)
+            : 'generic';
+    }
+
+    function defaultSizeScheme(productType) {
+        if (productType === 'shoes') return 'shoes_eu';
+        if (productType === 'clothes') return 'clothes_intl';
+        if (productType === 'beauty' || productType === 'perfume') return 'none';
+        return 'custom';
     }
 
     function el(tag, className, text) {
@@ -76,32 +90,32 @@
         '42': '27', '43': '27.5', '44': '28.5', '45': '29', '46': '30'
     });
 
-    function automaticSizeChart(category, sizeValues, scheme, audience) {
+    function automaticSizeChart(productType, sizeValues, scheme, audience) {
         const rows = [];
         for (const rawSize of (sizeValues || []).slice(0, 40)) {
             const size = clean(rawSize, 50);
             if (!size) continue;
-            if (category === 'shoes' && scheme === 'shoes_eu') {
+            if (productType === 'shoes' && scheme === 'shoes_eu') {
                 const foot_cm = SHOE_STANDARD[size];
                 if (foot_cm) rows.push({ size, foot_cm });
                 continue;
             }
-            if (category === 'clothes' && scheme === 'clothes_intl') {
+            if (productType === 'clothes' && scheme === 'clothes_intl') {
                 const standard = CLOTHES_STANDARD[size.toUpperCase()];
                 if (standard) rows.push({ size, ...standard });
                 continue;
             }
-            if (category === 'clothes' && scheme === 'clothes_ru') {
+            if (productType === 'clothes' && scheme === 'clothes_ru') {
                 const table = audience === 'women' ? CLOTHES_RU_WOMEN : audience === 'men' ? CLOTHES_RU_MEN : null;
                 const standard = table && table[size];
                 if (standard) rows.push({ size, ...standard });
             }
         }
-        return { type: category, source: 'dz_standard', rows };
+        return { type: productType, source: 'dz_standard', rows };
     }
 
-    function sizeChartSummary(item, category) {
-        if (category === 'shoes') return `Стопа ${item.foot_cm} см`;
+    function sizeChartSummary(item, productType) {
+        if (productType === 'shoes') return `Стопа ${item.foot_cm} см`;
         return `Грудь ${item.chest} · талия ${item.waist} · бёдра ${item.hips}`;
     }
 
@@ -181,10 +195,10 @@
         return matches.length === 1 ? matches[0] : null;
     }
 
-    function chartMapFromProduct(product, category) {
+    function chartMapFromProduct(product, productType) {
         const chart = extra(product).size_chart;
         const map = new Map();
-        if (!chart || typeof chart !== 'object' || !Array.isArray(chart.rows) || (chart.type && chart.type !== category)) return map;
+        if (!chart || typeof chart !== 'object' || !Array.isArray(chart.rows) || (chart.type && chart.type !== productType)) return map;
         chart.rows.slice(0, 40).forEach(row => {
             const size = clean(row?.size, 50);
             if (!size) return;
@@ -236,14 +250,15 @@
         const overlay = editor();
         if (!overlay) return;
         const category = clean(fieldByLabel(overlay, 'Категория')?.value, 50);
+        const productType = productTypeForCategory(category);
         const audience = clean(fieldByLabel(overlay, 'Для кого')?.value, 30);
         const sizeValues = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
-        const scheme = clean(overlay.dataset.dzSizeScheme, 40) || (category === 'shoes' ? 'shoes_eu' : category === 'clothes' ? 'clothes_intl' : 'custom');
+        const scheme = clean(overlay.dataset.dzSizeScheme, 40) || defaultSizeScheme(productType);
         const host = section.querySelector('[data-dz-size-chart-host]');
         const intro = section.querySelector('[data-dz-size-chart-intro]');
         if (!host || !intro) return;
         host.replaceChildren();
-        section.hidden = !['clothes', 'shoes'].includes(category);
+        section.hidden = !['clothes', 'shoes'].includes(productType);
         if (section.hidden) return;
         if (!sizeValues.length) {
             intro.textContent = 'Добавьте размеры товара — DZ подключит сетку автоматически.';
@@ -251,7 +266,7 @@
             return;
         }
 
-        const chart = automaticSizeChart(category, sizeValues, scheme, audience);
+        const chart = automaticSizeChart(productType, sizeValues, scheme, audience);
         intro.textContent = chart.rows.length
             ? 'Продавцу ничего заполнять не нужно — используется стандартная ориентировочная сетка DZ.'
             : 'Размеры сохранены. Для этой системы обозначений дополнительные мерки не требуются.';
@@ -263,7 +278,7 @@
         if (chart.rows.length) {
             chart.rows.forEach(item => {
                 const row = el('div', 'dz-auto-size-chart-row');
-                row.append(el('strong', '', item.size), el('span', '', sizeChartSummary(item, category)));
+                row.append(el('strong', '', item.size), el('span', '', sizeChartSummary(item, productType)));
                 preview.appendChild(row);
             });
         } else {
@@ -301,12 +316,17 @@
         const section = overlay?.querySelector('[data-dz-size-fit-editor]');
         if (!section) return null;
         const category = clean(fieldByLabel(overlay, 'Категория')?.value, 50);
+        const productType = productTypeForCategory(category);
         const audience = clean(fieldByLabel(overlay, 'Для кого')?.value, 30);
-        const scheme = clean(overlay.dataset.dzSizeScheme, 40) || (category === 'shoes' ? 'shoes_eu' : category === 'clothes' ? 'clothes_intl' : category === 'beauty' || category === 'perfume' ? 'none' : 'custom');
+        const scheme = clean(overlay.dataset.dzSizeScheme, 40) || defaultSizeScheme(productType);
         const selected = section.querySelector('[data-size-behavior].is-selected');
-        const behavior = ['clothes', 'shoes'].includes(category) && FIT_VALUES.has(selected?.dataset.sizeBehavior) ? selected.dataset.sizeBehavior : '';
+        const behavior = ['clothes', 'shoes'].includes(productType) && FIT_VALUES.has(selected?.dataset.sizeBehavior)
+            ? selected.dataset.sizeBehavior
+            : '';
         const sizeValues = optionsList(fieldByLabel(overlay, 'Размеры через')?.value);
-        const chart = ['clothes', 'shoes'].includes(category) ? automaticSizeChart(category, sizeValues, scheme, audience) : { rows: [] };
+        const chart = ['clothes', 'shoes'].includes(productType)
+            ? automaticSizeChart(productType, sizeValues, scheme, audience)
+            : { rows: [] };
         return { behavior, scheme, chart: chart.rows.length ? chart : null };
     }
 
@@ -586,6 +606,11 @@
             attachEditor(product);
         }));
         document.addEventListener('dz:size-scheme-change', () => {
+            const overlay = editor();
+            const section = overlay?.querySelector('[data-dz-size-fit-editor]');
+            if (section) window.setTimeout(() => renderChart(section, null, true), 0);
+        });
+        document.addEventListener('dz:seller-taxonomy-sync', () => {
             const overlay = editor();
             const section = overlay?.querySelector('[data-dz-size-fit-editor]');
             if (section) window.setTimeout(() => renderChart(section, null, true), 0);
