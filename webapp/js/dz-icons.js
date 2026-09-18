@@ -144,7 +144,11 @@
         'action-close': '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
         'action-share': '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H4.8A1.8 1.8 0 0 0 3 12.8v6.4A1.8 1.8 0 0 0 4.8 21h14.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8H18"/>',
         'action-refresh': '<path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2.05-4.95L20 10"/>',
-        'action-support': '<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2ZM20 13h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z"/>'
+        'action-support': '<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2ZM20 13h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z"/>',
+        'home-bell-mask': '<path d="M18 8a6 6 0 0 0-12 0c0 6.5-4 7.2-4 9h20c0-1.8-4-2.5-4-9"/><path d="M9.8 21a2.4 2.4 0 0 0 4.4 0"/>',
+        'plp-filter-mask': '<path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/>',
+        'plp-sort-mask': '<path d="M8 4v16M5 7l3-3 3 3M16 20V4M13 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+        'profile-receipt-mask': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h4"/>'
     };
     const ALIASES = Object.freeze({
         'refresh-ccw': 'rotate-ccw',
@@ -168,6 +172,13 @@
         'nav-cart': { viewBox: '0 0 28 28' },
         'nav-orders': { viewBox: '0 0 28 28' },
         'nav-profile': { viewBox: '0 0 28 28' }
+    });
+
+    const CSS_MASKS = Object.freeze({
+        '--dz-icon-home-bell-mask': 'home-bell-mask',
+        '--dz-icon-plp-filter-mask': 'plp-filter-mask',
+        '--dz-icon-plp-sort-mask': 'plp-sort-mask',
+        '--dz-icon-profile-receipt-mask': 'profile-receipt-mask'
     });
 
     const UNKNOWN_MARKUP = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.8 2.8 0 0 1 5.2 1.4c0 2-2.7 2.1-2.7 4M12 18h.01"/>';
@@ -304,7 +315,17 @@
         return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
     }
 
+    function installCssMasks() {
+        const style = document.documentElement && document.documentElement.style;
+        if (!style || typeof style.setProperty !== 'function') return false;
+        for (const [property, iconName] of Object.entries(CSS_MASKS)) {
+            style.setProperty(property, maskUrl(iconName));
+        }
+        return true;
+    }
+
     function initialRender() {
+        installCssMasks();
         render(document);
     }
 
@@ -316,6 +337,7 @@
         render,
         scheduleRender,
         maskUrl,
+        installCssMasks,
         names: Object.freeze(Object.keys(ICONS)),
         aliases: ALIASES
     });
