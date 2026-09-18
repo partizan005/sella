@@ -115,7 +115,7 @@ function literalIconNames() {
 test('DZ icon authority owns all literal runtime icon names', () => {
   const { icons } = loadAuthority();
   assert.ok(icons);
-  assert.equal(icons.version, 'LAUNCH3C.0');
+  assert.equal(icons.version, 'LAUNCH3C.1');
 
   const missing = literalIconNames().filter((name) => !icons.has(name));
   assert.deepEqual(missing, []);
@@ -232,7 +232,7 @@ test('app shells load DZ icon authority before icon consumers', () => {
 
   for (const relative of shells) {
     const source = read(relative);
-    const authorityNeedle = './js/dz-icons.js?v=LAUNCH3C.0';
+    const authorityNeedle = './js/dz-icons.js?v=LAUNCH3C.1';
     const authorityIndex = source.indexOf(authorityNeedle);
     assert.notEqual(authorityIndex, -1, `${relative}: DZ icon authority missing`);
     assert.equal(source.split(authorityNeedle).length - 1, 1, `${relative}: DZ icon authority must load once`);
