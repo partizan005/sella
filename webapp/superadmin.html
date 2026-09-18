@@ -449,6 +449,25 @@ function formatPlan(plan) {
         }
     }
 
+function sellerAvatarMarkup(seller) {
+        const initial = escHtml((seller && seller.shop_name || '?').charAt(0).toUpperCase());
+        const logo = safeHttpsUrl(seller && seller.logo);
+        return `
+            <div class="seller-avatar seller-avatar-fallback seller-avatar-resilient" aria-hidden="true">
+                <span>${initial}</span>
+                ${logo ? `<img class="seller-avatar-image" data-seller-logo src="${escHtml(logo)}" alt="" loading="lazy">` : ''}
+            </div>`;
+    }
+
+    function bindSellerLogoFallbacks(scope) {
+        if (!scope || !scope.querySelectorAll) return;
+        scope.querySelectorAll('img[data-seller-logo]').forEach(img => {
+            const removeBrokenLogo = () => img.remove();
+            img.addEventListener('error', removeBrokenLogo, { once: true });
+            if (img.complete && img.naturalWidth === 0) removeBrokenLogo();
+        });
+    }
+
 function renderSellers(sellers) {
         const list = document.getElementById('sellersList');
         if (!sellers.length) {
@@ -460,7 +479,6 @@ function renderSellers(sellers) {
             const statusBadge = s.status === 'active' ? 'badge-active' : s.status === 'pending' ? 'badge-pending' : 'badge-rejected';
             const statusText = s.status === 'active' ? 'Активен' : s.status === 'pending' ? 'На рассмотрении' : s.status === 'blocked' ? 'Заблокирован' : 'Отклонён';
             const planBadge = s.plan === 'pro' || s.plan === 'vip' ? 'badge-pro' : s.plan === 'basic' ? 'badge-basic' : 'badge-free';
-            const logo = safeHttpsUrl(s.logo);
             const username = safeTelegramUsername(s.username);
             const telegramId = inlineJsArg(s.telegram_id);
             const shopName = inlineJsArg(s.shop_name);
@@ -468,9 +486,7 @@ function renderSellers(sellers) {
             return `
             <article class="seller-card">
                 <div class="seller-main">
-                    ${logo
-                        ? `<img class="seller-avatar" src="${escHtml(logo)}" alt="">`
-                        : `<div class="seller-avatar seller-avatar-fallback">${escHtml((s.shop_name || '?').charAt(0).toUpperCase())}</div>`}
+                    ${sellerAvatarMarkup(s)}
                     <div class="seller-copy">
                         <div class="seller-title">${escHtml(s.shop_name || 'Магазин')}</div>
                         <div class="seller-meta">${escHtml(s.name || '—')}${username ? ` · @${escHtml(username)}` : ''}</div>
@@ -522,6 +538,7 @@ function renderSellers(sellers) {
                 </details>
             </article>`;
         }).join('');
+        bindSellerLogoFallbacks(list);
         if (window.DZ_ICONS) window.DZ_ICONS.render(document);
     }
 
