@@ -35,7 +35,7 @@
         gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8H8.5a2.5 2.5 0 1 1 2-4L12 8Zm0 0h3.5a2.5 2.5 0 1 0-2-4L12 8Z"/>',
         truck: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
         'rotate-ccw': '<path d="M4 7v5h5"/><path d="M5.2 11a7.5 7.5 0 1 0 2-5"/>',
-        'refresh-cw': '<path d="M20 7v5h-5"/><path d="M18.8 11a7.5 7.5 0 1 0-2-5"/>',
+        refresh: '<path d="M20 4.5v5h-5"/><path d="M20 9.5A8 8 0 1 0 17.6 16"/>',
         'message-circle': '<path d="M20 11.5a8 8 0 0 1-8.4 8L5 21l1.7-5.2A8 8 0 1 1 20 11.5Z"/>',
         'message-square': '<path d="M4 5h16v12H9l-5 4V5Z"/>',
         ruler: '<path d="m4 16 12-12 4 4L8 20H4v-4Z"/><path d="m13 7 4 4M10 10l2 2M7 13l2 2"/>',
@@ -129,7 +129,6 @@
         'profile-seller-promo': '<path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>',
         'profile-seller-help': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.7 2.7 0 1 1 4.3 2.2c-1 .7-1.8 1.1-1.8 2.3"/><path d="M12 17h.01"/>',
         'profile-seller-support': '<path d="M21 12a8 8 0 0 1-8 8H8l-5 2 1.7-4.3A8 8 0 1 1 21 12Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
-        'orders-refresh': '<path d="M20 6v5h-5"></path><path d="M4 18v-5h5"></path> <path d="M6.1 9a7 7 0 0 1 11.6-2.6L20 11"></path> <path d="M17.9 15a7 7 0 0 1-11.6 2.6L4 13"></path>',
         'orders-search': '<circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>',
         'orders-filter': '<path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle>',
         'pdp-share': '<path d="M12 15V3"></path> <path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path> <path d="M5 11.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5"></path>',
@@ -137,13 +136,15 @@
         'share-telegram': '<path fill="currentColor" stroke="none" d="M21.5 4.5L2.5 11.5c-.7.3-.7 1.3 0 1.6l4.8 1.8 1.8 5.7c.2.7 1.1.9 1.6.4l2.7-2.5 4.7 3.5c.7.5 1.7.1 1.9-.7l3.5-15.3c.2-1-.8-1.8-1.7-1.5zM9.8 14.6l-.5 4.1-1.4-4.5L18 7.7l-8.2 6.9z"/>',
         'action-close': '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
         'action-share': '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H4.8A1.8 1.8 0 0 0 3 12.8v6.4A1.8 1.8 0 0 0 4.8 21h14.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8H18"/>',
-        'action-refresh': '<path d="M20.5 7.5v5h-5"/><path d="M19.1 12.5a7.8 7.8 0 0 1-13.6 4.7"/><path d="M3.5 16.5v-5h5"/><path d="M4.9 11.5a7.8 7.8 0 0 1 13.6-4.7"/>',
         'action-support': '<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2ZM20 13h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z"/>',
         'home-bell-mask': '<path d="M18 8a6 6 0 0 0-12 0c0 6.5-4 7.2-4 9h20c0-1.8-4-2.5-4-9"/><path d="M9.8 21a2.4 2.4 0 0 0 4.4 0"/>',
         'plp-filter-mask': '<path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/>',
         'plp-sort-mask': '<path d="M8 4v16M5 7l3-3 3 3M16 20V4M13 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     };
     const ALIASES = Object.freeze({
+        'refresh-cw': 'refresh',
+        'action-refresh': 'refresh',
+        'orders-refresh': 'refresh',
         'refresh-ccw': 'rotate-ccw',
         'briefcase': 'briefcase-business',
         'bar-chart': 'bar-chart-3',
@@ -326,7 +327,7 @@
     }
 
     window.DZ_ICONS = Object.freeze({
-        version: 'LAUNCH3C.2',
+        version: 'LAUNCH3C.3',
         has,
         resolve,
         create,
