@@ -10,7 +10,7 @@
     <script src="./js/api-client.js?v=3C.19.3"></script>
     <script src="./js/telegram-auth.js?v=3C.19.3"></script>
     <script src="./js/runtime-stability.js?v=3C.19.5"></script>
-    <script src="./js/dz-icons.js?v=LAUNCH3C.1"></script>
+    <script src="./js/dz-icons.js?v=LAUNCH3C.2"></script>
     <script src="./js/frontend-composition.js?v=LAUNCH1R.0"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./css/tokens.css">
@@ -18,10 +18,10 @@
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
     <link rel="stylesheet" href="./css/nevo-native-superadmin.css?v=3C.22.0">
     <link rel="stylesheet" href="./css/superadmin-visual-reconciliation.css?v=SUPERADMIN1.1">
-    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=SUPERADMIN2A.0">
+    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=SUPERADMIN2A.1">
 
 </head>
-<body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="SUPERADMIN2A.0">
+<body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="SUPERADMIN2A.1">
 
 <header class="superadmin-topbar">
     <div class="superadmin-brand-lockup">
@@ -32,10 +32,11 @@
         </div>
     </div>
     <div class="superadmin-header-actions">
-        <span class="superadmin-system-pill" aria-label="Состояние системы">
-            <span class="superadmin-system-dot" aria-hidden="true"></span>
-            <span>Online</span>
-        </span>
+        <button class="superadmin-online-counter" type="button" onclick="loadOnlineCount()" aria-label="Обновить число пользователей онлайн">
+            <i data-dz-icon="radio" aria-hidden="true"></i>
+            <strong id="statOnline">0</strong>
+            <span>онлайн</span>
+        </button>
         <button class="superadmin-icon-button" type="button" onclick="switchTab('pending')" aria-label="Открыть новые заявки">
             <i data-dz-icon="bell"></i>
             <span class="superadmin-header-badge" id="headerPendingBadge" hidden>0</span>
@@ -97,16 +98,6 @@
                 <div class="superadmin-metric-label">Заявки на проверку</div>
             </button>
         </div>
-
-        <button class="superadmin-health-row" type="button" onclick="loadOnlineCount()">
-            <span class="superadmin-health-icon"><i data-dz-icon="radio"></i></span>
-            <span class="superadmin-health-copy">
-                <strong>Платформа работает</strong>
-                <small>Активные пользователи сейчас</small>
-            </span>
-            <strong class="superadmin-health-value" id="statOnline">0</strong>
-            <i class="superadmin-health-chevron" data-dz-icon="refresh-cw"></i>
-        </button>
 
         <div class="superadmin-section-heading">
             <div>
