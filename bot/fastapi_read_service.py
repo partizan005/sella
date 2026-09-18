@@ -33,7 +33,7 @@ PUBLIC_PRODUCT_FIELDS = (
     "extra_fields,is_halal,video_url,seller_id,seller_telegram_id,"
     "seller_username,article"
 )
-PUBLIC_PRODUCT_MEDIA_FIELDS = "id,seller_id,category,colors,color_media,extra_fields"
+PUBLIC_PRODUCT_MEDIA_FIELDS = "id,seller_id,category,subcategory,colors,color_media,extra_fields"
 PUBLIC_SELLER_FIELDS = (
     "id,shop_name,slug,description,logo,instagram,delivery_info,return_policy,"
     "active,status,plan_expires_at,pickup_city,pickup_address,rating,"
