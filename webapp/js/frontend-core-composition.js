@@ -98,7 +98,7 @@
         if (!isMarketplace && !isSuperadmin) return;
         addScript(
             'script[data-nevo-control-plane-runtime]',
-            './js/control-plane-runtime.js?v=LAUNCH3C.0',
+            './js/control-plane-runtime.js?v=BRANDCLOSURE.0',
             'nevoControlPlaneRuntime',
             '16.1.0',
             { async: true }
