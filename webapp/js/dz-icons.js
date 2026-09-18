@@ -3,7 +3,6 @@
     'use strict';
     const ICONS = {
         home: '<path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.8V21h13V9.8"/><path d="M9.2 21v-6.2h5.6V21"/>',
-        house: '<path d="M3 10.8 12 3l9 7.8"/><path d="M5.5 9.8V21h13V9.8"/><path d="M9.2 21v-6.2h5.6V21"/>',
         'layout-grid': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
         watch: '<rect x="7" y="5" width="10" height="14" rx="4"/><path d="M9 5V2h6v3M9 19v3h6v-3"/><path d="M12 8v4l2.5 1.5"/>',
         sparkles: '<path d="m12 3 1.2 3.3L16.5 7.5l-3.3 1.2L12 12l-1.2-3.3-3.3-1.2 3.3-1.2L12 3Z"/><path d="m18.5 13 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/><path d="m5.5 14 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z"/>',
@@ -36,7 +35,6 @@
         gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8H8.5a2.5 2.5 0 1 1 2-4L12 8Zm0 0h3.5a2.5 2.5 0 1 0-2-4L12 8Z"/>',
         truck: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
         'rotate-ccw': '<path d="M4 7v5h5"/><path d="M5.2 11a7.5 7.5 0 1 0 2-5"/>',
-        'refresh-ccw': '<path d="M4 7v5h5"/><path d="M5.2 11a7.5 7.5 0 1 0 2-5"/>',
         'refresh-cw': '<path d="M20 7v5h-5"/><path d="M18.8 11a7.5 7.5 0 1 0-2-5"/>',
         'message-circle': '<path d="M20 11.5a8 8 0 0 1-8.4 8L5 21l1.7-5.2A8 8 0 1 1 20 11.5Z"/>',
         'message-square': '<path d="M4 5h16v12H9l-5 4V5Z"/>',
@@ -113,11 +111,8 @@
         'brand-telegram': '<path fill="currentColor" stroke="none" d="M21.7 3.4 18.5 19c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6 12.8 1.2 11.3c-1-.3-1-1 .2-1.5L20.1 2.6c.9-.3 1.8.2 1.6.8Z"/>',
         'brand-whatsapp': '<path fill="currentColor" stroke="none" d="M12.05 2a9.8 9.8 0 0 0-8.42 14.82L2 22l5.3-1.58A9.92 9.92 0 1 0 12.05 2Zm0 17.95a8 8 0 0 1-4.08-1.12l-.29-.17-3.15.94.96-3.06-.19-.31a8.03 8.03 0 1 1 6.75 3.72Zm4.4-6.02c-.24-.12-1.43-.71-1.65-.79-.22-.08-.38-.12-.54.12-.16.24-.62.79-.76.95-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.93-1.19-.71-.64-1.2-1.42-1.34-1.66-.14-.24-.02-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.39-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2 0 1.18.86 2.32.98 2.48.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.51.58.18 1.1.16 1.51.1.46-.07 1.43-.58 1.63-1.15.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z"/>'
 ,
-        'profile-telegram-id': '<path d="M21.7 3.4 18.5 19c-.2 1.1-.9 1.4-1.8.9l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6 12.8 1.2 11.3c-1-.3-1-1 .2-1.5L20.1 2.6c.9-.3 1.8.2 1.6.8Z" fill="currentColor"/>',
         'profile-orders-overview': '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>',
         'profile-order-processing': '<path d="m4 9 8-4 8 4-8 4-8-4Z"/><path d="M4 9v8l8 4 8-4V9"/><path d="M16.5 4.5h4v4"/><path d="m20.5 4.5-4 4"/>',
-        'profile-order-delivery': '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
-        'profile-order-received': '<path d="M12 3 4 7v5c0 4.7 3.1 7.7 8 9 4.9-1.3 8-4.3 8-9V7l-8-4Z"/><path d="m8.5 12 2.3 2.3 4.8-5"/>',
         'profile-order-return': '<path d="M8 7H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3"/><path d="m8 4-3 3 3 3"/><path d="M16 12h-4a3 3 0 0 0-3 3v1"/>',
         'profile-favorite': '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
         'profile-seller-entry': '<path d="M4 10v10h16V10"/><path d="M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/><path d="M9 20v-5h6v5"/>',
@@ -126,9 +121,7 @@
         'profile-seller-store-fallback': '<path d="M4 10v9h16v-9"/><path d="M3 5h18l-1 5a3 3 0 0 1-5 1.6A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.4A3 3 0 0 1 4 10L3 5Z"/><path d="M9 19v-4h6v4"/>',
         'profile-seller-open-shop': '<path d="M7 17 17 7"/><path d="M9 7h8v8"/>',
         'profile-seller-products': '<path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
-        'profile-seller-orders': '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>',
         'profile-seller-stats': '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20V8"/><path d="m4 9 6-5 6 8 6-5"/>',
-        'profile-seller-reviews': '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
         'profile-seller-finance': '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 10h5v5h-5a2.5 2.5 0 0 1 0-5Z"/>',
         'profile-seller-subscription': '<path d="m3 7 4 4 5-7 5 7 4-4-2 12H5L3 7Z"/>',
         'profile-seller-store': '<path d="M4 10v10h16V10"/><path d="M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>',
@@ -139,8 +132,8 @@
         'orders-search': '<circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>',
         'orders-filter': '<path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle>',
         'pdp-share': '<path d="M12 15V3"></path> <path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path> <path d="M5 11.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5"></path>',
-        'share-whatsapp': '<path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.6.1l-.9 1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.3 0-.4-.1-.1-.6-1.4-.8-2-.2-.5-.4-.4-.6-.5h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9 0 1.1.8 2.2.9 2.4.1.1 1.6 2.4 3.8 3.4 1.3.6 1.9.6 2.5.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.4-.3zM12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.7 1.5 5.3L2 22l4.8-1.5c1.5.8 3.3 1.3 5.2 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2z"/>',
-        'share-telegram': '<path d="M21.5 4.5L2.5 11.5c-.7.3-.7 1.3 0 1.6l4.8 1.8 1.8 5.7c.2.7 1.1.9 1.6.4l2.7-2.5 4.7 3.5c.7.5 1.7.1 1.9-.7l3.5-15.3c.2-1-.8-1.8-1.7-1.5zM9.8 14.6l-.5 4.1-1.4-4.5L18 7.7l-8.2 6.9z"/>',
+        'share-whatsapp': '<path fill="currentColor" stroke="none" d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.6.1l-.9 1c-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.8-1.6-2.1-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.3 0-.4-.1-.1-.6-1.4-.8-2-.2-.5-.4-.4-.6-.5h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9 0 1.1.8 2.2.9 2.4.1.1 1.6 2.4 3.8 3.4 1.3.6 1.9.6 2.5.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.3-.2-.4-.3zM12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.7 1.5 5.3L2 22l4.8-1.5c1.5.8 3.3 1.3 5.2 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2z"/>',
+        'share-telegram': '<path fill="currentColor" stroke="none" d="M21.5 4.5L2.5 11.5c-.7.3-.7 1.3 0 1.6l4.8 1.8 1.8 5.7c.2.7 1.1.9 1.6.4l2.7-2.5 4.7 3.5c.7.5 1.7.1 1.9-.7l3.5-15.3c.2-1-.8-1.8-1.7-1.5zM9.8 14.6l-.5 4.1-1.4-4.5L18 7.7l-8.2 6.9z"/>',
         'action-close': '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
         'action-share': '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H4.8A1.8 1.8 0 0 0 3 12.8v6.4A1.8 1.8 0 0 0 4.8 21h14.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8H18"/>',
         'action-refresh': '<path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2.05-4.95L20 10"/>',
@@ -148,7 +141,6 @@
         'home-bell-mask': '<path d="M18 8a6 6 0 0 0-12 0c0 6.5-4 7.2-4 9h20c0-1.8-4-2.5-4-9"/><path d="M9.8 21a2.4 2.4 0 0 0 4.4 0"/>',
         'plp-filter-mask': '<path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/>',
         'plp-sort-mask': '<path d="M8 4v16M5 7l3-3 3 3M16 20V4M13 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
-        'profile-receipt-mask': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h4"/>'
     };
     const ALIASES = Object.freeze({
         'refresh-ccw': 'rotate-ccw',
@@ -163,7 +155,14 @@
         'box': 'package',
         'chevron': 'chevron-right',
         'ellipsis': 'more-horizontal',
-        'triangle-alert': 'alert-triangle'
+        'triangle-alert': 'alert-triangle',
+        'house': 'home',
+        'refresh-ccw': 'rotate-ccw',
+        'profile-seller-reviews': 'star',
+        'profile-receipt-mask': 'receipt-text',
+        'profile-seller-orders': 'profile-orders-overview',
+        'profile-telegram-id': 'brand-telegram',
+        'profile-order-delivery': 'truck'
     });
 
     const META = Object.freeze({
@@ -232,6 +231,7 @@
         svg.setAttribute('aria-hidden', opts.ariaHidden === false ? 'false' : 'true');
         svg.setAttribute('focusable', 'false');
         svg.setAttribute('data-dz-icon', iconName);
+        svg.setAttribute('data-dz-icon-rendered', '1');
         if (!canonical) svg.setAttribute('data-dz-icon-missing', requested || 'unknown');
         else svg.removeAttribute('data-dz-icon-missing');
         svg.innerHTML = markup;
@@ -269,7 +269,7 @@
 
     function render(root) {
         const scope = root && root.querySelectorAll ? root : document;
-        const selector = 'i[data-dz-icon],svg[data-dz-icon]';
+        const selector = 'i[data-dz-icon],svg[data-dz-icon]:not([data-dz-icon-rendered])';
         const nodes = [];
         if (scope.matches && scope.matches(selector)) nodes.push(scope);
         nodes.push(...scope.querySelectorAll(selector));
@@ -347,7 +347,7 @@
         for (const mutation of mutations) {
             for (const node of mutation.addedNodes || []) {
                 if (node.nodeType !== 1) continue;
-                const selector = 'i[data-dz-icon],svg[data-dz-icon]';
+                const selector = 'i[data-dz-icon],svg[data-dz-icon]:not([data-dz-icon-rendered])';
                 if (node.matches?.(selector) || node.querySelector?.(selector)) {
                     scheduleRender(node);
                     return;
