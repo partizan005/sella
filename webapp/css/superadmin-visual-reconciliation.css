@@ -1,0 +1,293 @@
+/*
+ * SUPERADMIN-1 — Visual System Reconciliation
+ * Scoped bridge for legacy Control Plane surfaces into the canonical Superadmin token system.
+ * No business logic or Control Plane semantics live here.
+ */
+
+body.superadmin-app {
+    --sa-control-radius: 18px;
+}
+
+/* Horizontal navigation: keep the active destination readable on compact iPhone widths. */
+body.superadmin-app .superadmin-control-dock {
+    scroll-padding-inline: 28vw;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.superadmin-app .superadmin-tab-button {
+    min-height: 44px;
+}
+
+/* Refresh remains owned by DZ_ICONS; only improve visibility and sizing. */
+body.superadmin-app .superadmin-refresh-button {
+    color: var(--sa-accent);
+    background: var(--sa-surface-soft);
+}
+
+body.superadmin-app .superadmin-refresh-button svg {
+    width: 21px;
+    height: 21px;
+    overflow: visible;
+    stroke-width: 2.2;
+}
+
+/* Overview density polish without changing information hierarchy. */
+body.superadmin-app .superadmin-metric-card {
+    min-height: 124px;
+    padding: 14px;
+}
+
+body.superadmin-app .superadmin-metric-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+}
+
+body.superadmin-app .superadmin-metric-value {
+    margin-top: 12px;
+}
+
+body.superadmin-app .superadmin-health-row {
+    min-height: 64px;
+    margin-bottom: 22px;
+    padding-block: 11px;
+}
+
+/* Orders + audit: slightly denser operational cards on mobile. */
+body.superadmin-app .order-card {
+    padding: 14px;
+}
+
+body.superadmin-app .order-buyer {
+    margin-top: 10px;
+}
+
+body.superadmin-app .order-items {
+    margin-top: 9px;
+    padding: 10px 11px;
+}
+
+body.superadmin-app .order-footer {
+    margin-top: 10px;
+}
+
+body.superadmin-app .audit-card {
+    padding: 13px;
+}
+
+body.superadmin-app .audit-card-meta,
+body.superadmin-app .audit-card-target {
+    margin-top: 6px;
+}
+
+body.superadmin-app .audit-card-details {
+    margin-top: 8px;
+}
+
+/* Home Control Plane → canonical Superadmin surfaces. */
+body.superadmin-app .nevo-control-home-intro,
+body.superadmin-app .nevo-control-status,
+body.superadmin-app .nevo-control-banner-card,
+body.superadmin-app .nevo-control-editor-sheet,
+body.superadmin-app .nevo-control-editor-actions {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface);
+}
+
+body.superadmin-app .nevo-control-home-intro,
+body.superadmin-app .nevo-control-banner-card {
+    box-shadow: var(--sa-shadow-card);
+}
+
+body.superadmin-app .nevo-control-home-intro-icon,
+body.superadmin-app .nevo-control-banner-edit,
+body.superadmin-app .nevo-control-upload-button {
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+body.superadmin-app .nevo-control-home-intro-copy strong,
+body.superadmin-app .nevo-control-banner-title,
+body.superadmin-app .nevo-control-editor-header h2 {
+    color: var(--sa-text);
+}
+
+body.superadmin-app .nevo-control-home-intro-copy span,
+body.superadmin-app .nevo-control-status,
+body.superadmin-app .nevo-control-banner-subtitle,
+body.superadmin-app .nevo-control-banner-target,
+body.superadmin-app .nevo-control-editor-hint,
+body.superadmin-app .nevo-control-field > span {
+    color: var(--sa-text-secondary);
+}
+
+body.superadmin-app .nevo-control-banner-media,
+body.superadmin-app .nevo-control-editor-preview,
+body.superadmin-app .nevo-control-editor-close,
+body.superadmin-app .nevo-control-field input,
+body.superadmin-app .nevo-control-field textarea,
+body.superadmin-app .nevo-control-field select,
+body.superadmin-app .nevo-control-secondary-button {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+}
+
+body.superadmin-app .nevo-control-field input:focus,
+body.superadmin-app .nevo-control-field textarea:focus,
+body.superadmin-app .nevo-control-field select:focus {
+    border-color: color-mix(in srgb, var(--sa-accent) 58%, var(--sa-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-accent) 13%, transparent);
+}
+
+body.superadmin-app .nevo-control-primary-button {
+    color: var(--sa-accent-text);
+    background: var(--sa-accent);
+}
+
+/* Store merchandising → same Superadmin surface authority. */
+body.superadmin-app .dz-store-control-intro,
+body.superadmin-app .dz-store-control-card {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+}
+
+body.superadmin-app .dz-store-control-intro-icon {
+    color: var(--sa-accent);
+    background: var(--sa-accent-soft);
+}
+
+body.superadmin-app .dz-store-control-intro-copy strong,
+body.superadmin-app .dz-store-control-copy strong,
+body.superadmin-app .dz-store-control-row strong,
+body.superadmin-app .dz-store-control-position > span {
+    color: var(--sa-text);
+}
+
+body.superadmin-app .dz-store-control-intro-copy span,
+body.superadmin-app .dz-store-control-copy span,
+body.superadmin-app .dz-store-control-row small {
+    color: var(--sa-text-secondary);
+}
+
+body.superadmin-app .dz-store-control-head,
+body.superadmin-app .dz-store-control-row {
+    border-color: var(--sa-separator);
+}
+
+body.superadmin-app .dz-store-control-avatar,
+body.superadmin-app .dz-store-control-position input {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+}
+
+body.superadmin-app .dz-store-control-row input[type="checkbox"] {
+    accent-color: var(--sa-accent);
+}
+
+/* Category Control Plane: retire white light-theme islands inside dark Superadmin. */
+body.superadmin-app .dz-category-control-note,
+body.superadmin-app .dz-category-control-card,
+body.superadmin-app .dz-category-control-empty {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-card);
+}
+
+body.superadmin-app .dz-category-control-warning {
+    border-color: color-mix(in srgb, var(--sa-warning) 30%, var(--sa-border));
+    color: var(--sa-warning);
+    background: color-mix(in srgb, var(--sa-warning-soft) 72%, var(--sa-surface));
+}
+
+body.superadmin-app .dz-category-control-note strong,
+body.superadmin-app .dz-category-card-copy strong,
+body.superadmin-app .dz-category-switch-copy strong {
+    color: var(--sa-text);
+}
+
+body.superadmin-app .dz-category-control-note span,
+body.superadmin-app .dz-category-control-warning span,
+body.superadmin-app .dz-category-card-copy small,
+body.superadmin-app .dz-category-field > span,
+body.superadmin-app .dz-category-switch-copy small,
+body.superadmin-app .dz-category-media-hint,
+body.superadmin-app .dz-category-save-status,
+body.superadmin-app .dz-category-control-empty span {
+    color: var(--sa-text-secondary);
+}
+
+body.superadmin-app .dz-category-card-media,
+body.superadmin-app .dz-category-input,
+body.superadmin-app .dz-category-textarea,
+body.superadmin-app .dz-category-secondary {
+    border-color: var(--sa-border);
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+}
+
+body.superadmin-app .dz-category-input::placeholder,
+body.superadmin-app .dz-category-textarea::placeholder {
+    color: color-mix(in srgb, var(--sa-text-secondary) 72%, transparent);
+}
+
+body.superadmin-app .dz-category-input:focus,
+body.superadmin-app .dz-category-textarea:focus {
+    border-color: color-mix(in srgb, var(--sa-accent) 58%, var(--sa-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-accent) 13%, transparent);
+}
+
+body.superadmin-app .dz-category-switches,
+body.superadmin-app .dz-category-switch-row + .dz-category-switch-row {
+    border-color: var(--sa-separator);
+}
+
+body.superadmin-app .dz-category-switch-row input {
+    accent-color: var(--sa-accent);
+}
+
+body.superadmin-app .dz-category-save {
+    color: var(--sa-accent-text);
+    background: var(--sa-accent);
+}
+
+body.superadmin-app .dz-category-status.is-visible {
+    color: var(--sa-positive);
+    background: var(--sa-positive-soft);
+}
+
+body.superadmin-app .dz-category-status.is-hidden {
+    color: var(--sa-text-secondary);
+    background: var(--sa-surface-strong);
+}
+
+@media (max-width: 430px) {
+    body.superadmin-app .superadmin-tab-button {
+        gap: 6px;
+        padding-inline: 12px;
+    }
+
+    body.superadmin-app .superadmin-metric-card {
+        min-height: 118px;
+    }
+
+    body.superadmin-app .superadmin-page-intro {
+        margin-bottom: 18px;
+    }
+
+    body.superadmin-app .dz-category-control-card {
+        padding: 13px;
+        border-radius: var(--sa-control-radius);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.superadmin-app .superadmin-control-dock {
+        scroll-behavior: auto;
+    }
+}
