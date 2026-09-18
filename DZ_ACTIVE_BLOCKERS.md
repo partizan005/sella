@@ -12,9 +12,22 @@ This file is the canonical list of unresolved DZ launch obligations.
 
 ## Current blockers before LAUNCH-4
 
-**None.**
+### 1. DZ Visual Brand Asset Regression
 
-LAUNCH-1 Production Reconciliation and DZ Brand / Control Plane Closure are verified closed. LAUNCH-4 may begin only from a fresh read-only audit of the current production state.
+**Status:** BLOCKING
+
+**Problem**
+
+Real Telegram iPhone UAT after Brand / Control Plane Closure proved that the cosmetics Home hero image still contains visible `NEVO` lettering inside the image asset itself. Text/runtime branding is already DZ; this is a media-content regression.
+
+**Required closure**
+
+- Replace the affected cosmetics hero image through DZ Control Plane, without deploy.
+- Do not mask or crop the old lettering with frontend CSS.
+- Verify the replacement in buyer Home and Superadmin Home Control on Telegram iPhone.
+- Confirm the banner metadata/content remains otherwise unchanged.
+
+LAUNCH-1 Production Reconciliation and the code/content portion of DZ Brand / Control Plane Closure remain closed. This blocker is limited to the visual media asset.
 
 ## Closed stages — reference only
 
@@ -31,4 +44,4 @@ Do not treat these as active work without proven regression:
 
 ## Next Stage Gate
 
-**LAUNCH-4 — Baymard Commerce Hardening gate is OPEN. Begin with a fresh read-only audit before any implementation.**
+**LAUNCH-4 — Baymard Commerce Hardening must wait until the visual brand asset blocker above is verified closed.**
