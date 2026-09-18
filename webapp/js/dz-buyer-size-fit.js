@@ -194,9 +194,9 @@
         renderFitRecommendations(product, data, body);
         link.replaceChildren();
         const ruler = el('i');
-        ruler.dataset.lucide = 'ruler';
+        ruler.dataset.dzIcon = 'ruler';
         const chevron = el('i');
-        chevron.dataset.lucide = 'chevron-right';
+        chevron.dataset.dzIcon = 'chevron-right';
         link.append(ruler, document.createTextNode(config ? config.title : 'Таблица размеров'), chevron);
         link.style.display = 'inline-flex';
 
