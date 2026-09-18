@@ -300,15 +300,14 @@
         }
 
         function renderIcons() {
-            try {
-                if (typeof rootRef.renderLucide === 'function') rootRef.renderLucide();
-                else if (rootRef.lucide && typeof rootRef.lucide.createIcons === 'function') {
-                    rootRef.lucide.createIcons();
-                }
-            } catch (_) {}
-        }
+        try {
+            if (rootRef.DZ_ICONS && typeof rootRef.DZ_ICONS.render === 'function') {
+                rootRef.DZ_ICONS.render(rootRef.document || document);
+            }
+        } catch (_) {}
+    }
 
-        function safeUrl(value) {
+    function safeUrl(value) {
             try {
                 if (typeof rootRef.safeHttpsUrl === 'function') return rootRef.safeHttpsUrl(value) || '';
                 const url = new URL(String(value || ''));

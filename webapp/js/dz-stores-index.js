@@ -151,9 +151,8 @@
 
     function renderIcons(rootRef) {
         try {
-            if (typeof rootRef.renderLucide === 'function') rootRef.renderLucide();
-            else if (rootRef.lucide && typeof rootRef.lucide.createIcons === 'function') {
-                rootRef.lucide.createIcons();
+            if (rootRef && rootRef.DZ_ICONS && typeof rootRef.DZ_ICONS.render === 'function') {
+                rootRef.DZ_ICONS.render(rootRef.document || document);
             }
         } catch (_) {}
     }
