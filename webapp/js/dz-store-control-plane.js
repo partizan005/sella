@@ -169,7 +169,9 @@
                 const card = element('article', 'dz-store-control-card');
                 const head = element('div', 'dz-store-control-head');
                 const avatar = element('span', 'dz-store-control-avatar');
-                const initial = cleanText(store.name, 1).toUpperCase() || 'D';
+                const initial = typeof window.DZ_STORE_INITIALS === 'function'
+                    ? window.DZ_STORE_INITIALS(store.name)
+                    : (cleanText(store.name, 1).toUpperCase() || 'D');
                 avatar.textContent = initial;
                 const logo = safeImageUrl(store.logo);
                 if (logo) {
