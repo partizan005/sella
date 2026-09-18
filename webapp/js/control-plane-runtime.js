@@ -213,6 +213,7 @@
 
         const panel = element('section', 'superadmin-tab-panel nevo-control-home-panel');
         panel.id = 'tab-home-control';
+        panel.hidden = true;
         panel.setAttribute('aria-labelledby', 'pageTitle');
 
         const intro = element('div', 'nevo-control-home-intro');
@@ -553,8 +554,10 @@
 
         function openHomeTab() {
             active = true;
-            document.querySelectorAll('.superadmin-tab-panel').forEach(function (item) {
-                item.classList.toggle('active', item === panel);
+            document.querySelectorAll('#mainContent > .superadmin-tab-panel').forEach(function (item) {
+                const selected = item === panel;
+                item.hidden = !selected;
+                item.classList.toggle('active', selected);
             });
             document.querySelectorAll('.superadmin-tab-button').forEach(function (button) {
                 const selected = button === navButton;
@@ -578,6 +581,8 @@
                 return;
             }
             active = false;
+            panel.hidden = true;
+            panel.classList.remove('active');
             return originalSwitchTab.apply(this, arguments);
         };
         window.refreshCurrentTab = function () {
