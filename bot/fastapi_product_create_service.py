@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
-from bot.category_control_service import CategoryControlError, require_assignable_category_sync
+from bot.category_control_service import CategoryControlError, require_assignable_taxonomy_sync
 from bot.fastapi_product_color_media import validated_product_color_media
 from bot.fastapi_product_size_policy import validate_product_size_payload
 from bot.fastapi_read_service import resolve_seller_for_user_sync
@@ -38,9 +38,10 @@ def add_product_sync(
     seller_id = seller["id"]
 
     try:
-        category = require_assignable_category_sync(
+        taxonomy = require_assignable_taxonomy_sync(
             client,
-            str(data.get("category") or "clothes").strip()[:50],
+            str(data.get("category") or "").strip()[:50],
+            data.get("subcategory"),
         )
     except CategoryControlError as error:
         raise ProductMutationError(
@@ -48,9 +49,13 @@ def add_product_sync(
             error.message,
             code=error.code or "CATEGORY_UNAVAILABLE",
         ) from error
+    category = taxonomy["category"]
+    subcategory = taxonomy["subcategory"]
+    product_type = taxonomy["product_type"]
 
     size_payload = dict(data)
     size_payload["category"] = category
+    size_payload["product_type"] = product_type
     size_error = validate_product_size_payload(size_payload)
     if size_error:
         raise ProductMutationError(400, size_error, code="INVALID_SIZE_SCHEME")
@@ -82,7 +87,6 @@ def add_product_sync(
     except (TypeError, ValueError, AssertionError) as error:
         raise ProductMutationError(400, "Invalid price") from error
 
-    subcategory = str(data.get("subcategory") or "").strip()[:50] or None
     brand = str(data.get("brand") or "").strip()[:100] or None
     description = str(data.get("description") or "").strip()[:2000] or None
     size_options = _normalize_csv_options(data.get("sizes"))
