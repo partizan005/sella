@@ -58,20 +58,31 @@
         return FIT[value] ? { value, title: FIT[value][0], text: FIT[value][1] } : null;
     }
 
-    function chart(product) {
+    function productType(product) {
         const category = clean(product?.category, 50);
+        const registry = window.DZ_TAXONOMY_REGISTRY;
+        if (registry && typeof registry.productType === 'function') {
+            return clean(registry.productType(category), 30) || 'generic';
+        }
+        return ['clothes','shoes','accessories','beauty','perfume'].includes(category)
+            ? category
+            : 'generic';
+    }
+
+    function chart(product) {
+        const type = productType(product);
         const source = extras(product).size_chart;
-        if (!['clothes', 'shoes'].includes(category)
+        if (!['clothes', 'shoes'].includes(type)
             || !source
             || typeof source !== 'object'
             || !Array.isArray(source.rows)
-            || (source.type && source.type !== category)) return null;
+            || (source.type && source.type !== type)) return null;
 
         const allowed = new Set(sizes(product).map(value => value.toLocaleLowerCase('ru-RU')));
         const rows = source.rows.slice(0, 40).map(row => {
             const size = clean(row?.size, 50);
             if (!size || (allowed.size && !allowed.has(size.toLocaleLowerCase('ru-RU')))) return null;
-            if (category === 'shoes') {
+            if (type === 'shoes') {
                 const foot_cm = measurement(row?.foot_cm);
                 return foot_cm ? { size, foot_cm } : null;
             }
@@ -83,7 +94,7 @@
 
         return rows.length
             ? {
-                type: category,
+                type: type,
                 source: clean(source.source, 30) || 'seller',
                 scheme: clean(extras(product).size_scheme, 40),
                 rows
