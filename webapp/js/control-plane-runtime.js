@@ -363,7 +363,7 @@
                 media.appendChild(element('span', 'nevo-control-banner-slot', 'Слот ' + (index + 1)));
 
                 const copy = element('div', 'nevo-control-banner-copy');
-                copy.appendChild(element('span', 'nevo-control-banner-kicker', banner.kicker || 'NEVO'));
+                copy.appendChild(element('span', 'nevo-control-banner-kicker', banner.kicker || 'DZ'));
                 copy.appendChild(element('strong', 'nevo-control-banner-title', banner.title));
                 copy.appendChild(element('span', 'nevo-control-banner-subtitle', banner.subtitle || 'Без подзаголовка'));
                 copy.appendChild(element('small', 'nevo-control-banner-target', targetLabel(banner)));
