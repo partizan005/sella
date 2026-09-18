@@ -13,9 +13,18 @@ class Launch3A1CategoryRouteContracts(unittest.TestCase):
             for route in app.routes
             for method in (route.methods or set())
         }
-        self.assertIn(("GET", "/public/categories"), operations)
-        self.assertIn(("POST", "/control/categories/list"), operations)
-        self.assertIn(("POST", "/control/categories/save"), operations)
+        for operation in (
+            ("GET", "/public/categories"),
+            ("POST", "/seller/taxonomy"),
+            ("POST", "/control/categories/list"),
+            ("POST", "/control/categories/create"),
+            ("POST", "/control/categories/save"),
+            ("POST", "/control/categories/archive"),
+            ("POST", "/control/subcategories/create"),
+            ("POST", "/control/subcategories/save"),
+            ("POST", "/control/subcategories/archive"),
+        ):
+            self.assertIn(operation, operations)
 
     def test_existing_public_home_route_is_preserved(self):
         app = create_app(initialize_observability=False)
