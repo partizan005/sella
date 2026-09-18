@@ -4,16 +4,9 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2I.7';
+    const BUILD = 'SUPERADMIN2B.0';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
-    const SUBCATEGORIES = {
-        clothes: ['Платья','Рубашки','Футболки','Брюки','Юбки','Куртки','Пальто','Пуховики','Свитеры','Худи','Костюмы','Бельё','Спортивная','Домашняя одежда','Пижамы','Халаты','Хиджабы','Абайи','Платки','Никабы','Туники'],
-        shoes: ['Кроссовки','Ботинки','Туфли','Сандалии','Босоножки','Сланцы','Сапоги','Тапочки','Домашняя обувь','Балетки'],
-        accessories: ['Сумки','Кошельки','Рюкзаки','Ремни','Шапки','Шарфы','Перчатки','Украшения','Часы','Очки'],
-        beauty: ['Уход за лицом','Уход за телом','Макияж','Уход за волосами','Маникюр','Парфюм для тела'],
-        perfume: ['Женский','Мужской','Унисекс','Селективная','Арабская']
-    };
     const CATEGORY_EXTRAS = {
         clothes: [
             ['season', 'Сезон', ['Лето','Зима','Демисезон','Всесезон']],
@@ -108,6 +101,17 @@
     }
     function imagePipeline() {
         return window.DZ_SELLER_IMAGE_PIPELINE || null;
+    }
+
+    function taxonomyBridge() {
+        return window.DZ_SELLER_TAXONOMY_BRIDGE || null;
+    }
+
+    function categoryProductType(category) {
+        const bridge = taxonomyBridge();
+        return bridge && typeof bridge.productType === 'function'
+            ? bridge.productType(category)
+            : 'generic';
     }
     function addStylesheet() {
         if (!document.querySelector('link[data-nevo-seller-products]')) {
@@ -428,11 +432,15 @@
     function renderSubcategories() {
         const category = editorFields.category.value;
         const current = editorFields.subcategory.value;
+        const bridge = taxonomyBridge();
+        const values = bridge && typeof bridge.subcategories === 'function'
+            ? bridge.subcategories(category)
+            : [];
         editorFields.subcategory.replaceChildren();
         const empty = node('option', '', '— Не выбрано —');
         empty.value = '';
         editorFields.subcategory.appendChild(empty);
-        (SUBCATEGORIES[category] || []).forEach(value => {
+        values.forEach(value => {
             const option = node('option', '', value);
             option.value = value;
             editorFields.subcategory.appendChild(option);
@@ -445,8 +453,8 @@
     function renderExtraFields() {
         const host = editorFields.extraHost;
         host.replaceChildren();
-        const category = editorFields.category.value;
-        (CATEGORY_EXTRAS[category] || []).forEach(entry => {
+        const productType = categoryProductType(editorFields.category.value);
+        (CATEGORY_EXTRAS[productType] || []).forEach(entry => {
             const [key, label, options] = entry;
             let input;
             if (options) input = selectInput([['', '— Не выбрано —'], ...options.map(v => [v, v])], editorState.extra[key]);
@@ -454,7 +462,7 @@
             input.dataset.extraKey = key;
             host.appendChild(createField(label, input));
         });
-        editorFields.halalRow.hidden = !['beauty', 'perfume'].includes(category);
+        editorFields.halalRow.hidden = !['beauty', 'perfume'].includes(productType);
     }
 
     function currentVariantRows() {
@@ -1511,10 +1519,12 @@ function addPhotoFiles(files) {
             throw validationError('Укажите корректную цену', editorFields.price.closest('.swp-field'), editorFields.price);
         }
         const category = editorFields.category.value;
-        if (!SUBCATEGORIES[category]) {
-            throw validationError('Выберите категорию', editorFields.category.closest('.swp-field'), editorFields.category);
+        const bridge = taxonomyBridge();
+        if (!bridge || typeof bridge.get !== 'function' || !bridge.get(category)) {
+            throw validationError('Выберите доступную категорию', editorFields.category.closest('.swp-field'), editorFields.category);
         }
-        if (['clothes','shoes'].includes(category) && !editorFields.audience.value) {
+        const productType = categoryProductType(category);
+        if (['clothes','shoes'].includes(productType) && !editorFields.audience.value) {
             throw validationError('Укажите, для кого товар', editorFields.audience.closest('.swp-field'), editorFields.audience);
         }
         const colors = currentEditorColors();
@@ -1772,12 +1782,6 @@ function requestColorMediaPruneConfirmation(colors) {
         }
     }
 
-    function setEditorCategory(category) {
-        editorFields.category.value = SUBCATEGORIES[category] ? category : 'clothes';
-        renderSubcategories();
-        renderExtraFields();
-    }
-
     function buildEditor() {
         if (editor) return;
         editor = node('div', 'swp-editor-overlay');
@@ -1822,9 +1826,7 @@ function requestColorMediaPruneConfirmation(colors) {
         price.min = '1'; price.max = '10000000';
         const previousPrice = textInput('number', '', '3990');
         previousPrice.min = '1'; previousPrice.max = '10000000';
-        const category = selectInput([
-            ['clothes','Одежда'],['shoes','Обувь'],['accessories','Аксессуары'],['beauty','Косметика'],['perfume','Парфюм']
-        ], 'clothes');
+        const category = selectInput([['', 'Загрузка категорий…']], '');
         const subcategory = selectInput([['','— Не выбрано —']], '');
         const audience = selectInput(AUDIENCE_OPTIONS, '');
         mainGrid.append(
@@ -2079,9 +2081,20 @@ function normalizeProductColorMedia(product, colors) {
     editorFields.brand.value = product ? clean(product.brand, 120) : '';
     editorFields.price.value = product && product.price != null ? product.price : '';
     editorFields.previousPrice.value = product && product.previous_price != null ? product.previous_price : '';
-    editorFields.category.value = product && SUBCATEGORIES[product.category] ? product.category : 'clothes';
+    const requestedCategory = product && product.category ? String(product.category) : '';
+    const requestedSubcategory = product && product.subcategory ? String(product.subcategory) : '';
+    editorFields.category.replaceChildren();
+    const pendingCategoryOption = node(
+        'option',
+        '',
+        requestedCategory || 'Загрузка категорий…'
+    );
+    pendingCategoryOption.value = requestedCategory;
+    editorFields.category.appendChild(pendingCategoryOption);
+    editorFields.category.value = requestedCategory;
+    editorFields.category.dataset.dzPendingCategory = requestedCategory;
+    editorFields.subcategory.dataset.dzPendingSubcategory = requestedSubcategory;
     renderSubcategories();
-    editorFields.subcategory.value = product && product.subcategory ? String(product.subcategory) : '';
     editorFields.audience.value = clean(extra.audience, 30);
     renderExtraFields();
     editorFields.description.value = product ? clean(product.description, 2000) : '';
@@ -2095,11 +2108,18 @@ function normalizeProductColorMedia(product, colors) {
     deleteButton.hidden = !product;
     editorFields.dangerZone.hidden = !product;
     editorTone('', '');
-    editorState.baseline = editorFingerprint();
+    editorState.baseline = '';
     editor.hidden = false;
     editor.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => editor.classList.add('is-open'));
     document.dispatchEvent(new CustomEvent('nevo:seller-product-editor-open'));
+    window.setTimeout(() => {
+        const bridge = taxonomyBridge();
+        if (bridge && typeof bridge.sync === 'function') bridge.sync();
+        renderSubcategories();
+        renderExtraFields();
+        if (editorState) editorState.baseline = editorFingerprint();
+    }, 0);
     haptic();
 }
 
