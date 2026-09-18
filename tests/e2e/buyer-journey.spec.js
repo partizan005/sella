@@ -6,7 +6,8 @@ const {
   prepareDzPage,
 } = require('./telegram-fixture');
 
-async function openDzBuyerJourney(page) {
+async function openDzBuyerJourney(page, options = {}) {
+  const expectHomeProduct = options.expectHomeProduct !== false;
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle('DZ');
   await expect.poll(async () => page.evaluate(() => (
@@ -17,7 +18,9 @@ async function openDzBuyerJourney(page) {
   ))).toBe(true);
   await expect(page.locator('#nevoBootSplash')).toHaveCount(0);
   await expect(page.locator('#dzHomeV2')).toBeVisible();
-  await expect(page.locator('#dzHomeV2 .dz-home-primary .dz-home-product-card')).toHaveCount(1);
+  if (expectHomeProduct) {
+    await expect(page.locator('#dzHomeV2 .dz-home-primary .dz-home-product-card')).toHaveCount(1);
+  }
 }
 
 async function openBuyerProduct(page) {
@@ -27,6 +30,20 @@ async function openBuyerProduct(page) {
   await expect(homeCard).toContainText(BUYER_PRODUCT.name);
   await expect(homeCard).toContainText('9 900');
   await homeCard.click();
+
+  await expect(page.locator('#productPage')).toBeVisible();
+  await expect(page.locator('#productName')).toHaveText(BUYER_PRODUCT.name);
+}
+
+async function openOutOfStockBuyerProduct(page) {
+  await openDzBuyerJourney(page, { expectHomeProduct: false });
+  await expect(page.locator('#dzHomeV2 .dz-home-primary .dz-home-product-card')).toHaveCount(0);
+  await page.evaluate((productId) => {
+    if (typeof window.openProductDirect !== 'function') {
+      throw new Error('canonical direct product opener unavailable');
+    }
+    window.openProductDirect(productId);
+  }, BUYER_PRODUCT.id);
 
   await expect(page.locator('#productPage')).toBeVisible();
   await expect(page.locator('#productName')).toHaveText(BUYER_PRODUCT.name);
@@ -201,7 +218,7 @@ test.describe('DZ buyer journey', () => {
       variants: zeroStockVariants,
     });
 
-    await openBuyerProduct(page);
+    await openOutOfStockBuyerProduct(page);
 
     await expect(page.locator('#productAddBtn')).toBeDisabled();
     await expect(page.locator('#productAddBtn')).toHaveText(
