@@ -498,6 +498,13 @@ def require_assignable_category_sync(client, code) -> str:
     return str(row.get("code") or "")
 
 
+def category_product_type_sync(client, code) -> str:
+    row = _category_row_sync(client, normalize_category_code(code))
+    if not row:
+        raise CategoryControlError(400, "Категория не найдена", code="CATEGORY_UNAVAILABLE")
+    return normalize_product_type(row.get("product_type") or "generic")
+
+
 def require_assignable_taxonomy_sync(client, category, subcategory) -> dict[str, Any]:
     code = normalize_category_code(category)
     category_row = _category_row_sync(client, code, require_visible=True)
