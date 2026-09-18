@@ -881,7 +881,7 @@ function renderOrderHistoryUnsafe() {
         const filteredMode = Boolean(currentOrderSearch || currentOrderDeliveryFilter !== 'all');
         container.innerHTML = `
             <section class="nv-orders-empty">
-                <span class="nv-orders-empty-icon"><i data-lucide="package-search" aria-hidden="true"></i></span>
+                <span class="nv-orders-empty-icon"><i data-dz-icon="package-search" aria-hidden="true"></i></span>
                 <h2>${labels[currentOrderTab] || labels.all}</h2>
                 <p>${filteredMode
                     ? 'Попробуйте изменить поиск или сбросить фильтры.'
@@ -933,15 +933,15 @@ function renderOrderHistoryUnsafe() {
                     <article class="nv-order-item">
                         <button class="nv-order-item-media" type="button" ${productId ? `onclick="openProductDirect(${inlineJsArg(String(productId))})"` : 'disabled'} aria-label="Открыть товар">
                             ${photoUrl
-                                ? `<img src="${escHtml(photoUrl)}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nv-order-item-placeholder" hidden><i data-lucide="image"></i></span>`
-                                : '<span class="nv-order-item-placeholder"><i data-lucide="image"></i></span>'}
+                                ? `<img src="${escHtml(photoUrl)}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="nv-order-item-placeholder" hidden><i data-dz-icon="image"></i></span>`
+                                : '<span class="nv-order-item-placeholder"><i data-dz-icon="image"></i></span>'}
                         </button>
                         <div class="nv-order-item-copy">
                             <strong>${escHtml(item.name || 'Товар')}</strong>
                             ${variants.length ? `<span>${escHtml(variants.join(' · '))}</span>` : ''}
                             <span>${Number(item.qty) || 1} шт. · ${Number(item.price || 0).toLocaleString()} ₽</span>
-                            ${canReview ? `<button class="nv-order-review-action" type="button" onclick="openOrderItemReview(${inlineJsArg(String(item._orderId || sub.id))}, ${inlineJsArg(String(productId))})"><i data-lucide="star"></i>${item._reviewSaved ? 'Изменить отзыв' : 'Оценить товар'}</button>` : ''}
-                            ${canReturn ? `<button class="nv-order-review-action" type="button" onclick="openReturnRequestForOrder(${inlineJsArg(String(sub.id))}, ${itemIndex})"><i data-lucide="rotate-ccw"></i>Возврат или обмен</button>` : ''}
+                            ${canReview ? `<button class="nv-order-review-action" type="button" onclick="openOrderItemReview(${inlineJsArg(String(item._orderId || sub.id))}, ${inlineJsArg(String(productId))})"><i data-dz-icon="star"></i>${item._reviewSaved ? 'Изменить отзыв' : 'Оценить товар'}</button>` : ''}
+                            ${canReturn ? `<button class="nv-order-review-action" type="button" onclick="openReturnRequestForOrder(${inlineJsArg(String(sub.id))}, ${itemIndex})"><i data-dz-icon="rotate-ccw"></i>Возврат или обмен</button>` : ''}
                         </div>
                     </article>`;
             }).join('');
@@ -953,20 +953,20 @@ function renderOrderHistoryUnsafe() {
                             <span>Магазин</span>
                             <strong>${escHtml(sub.shopName || 'Магазин')}</strong>
                         </div>
-                        <span class="order-history-status ${statusClass}"><i data-lucide="${statusMeta.icon}" aria-hidden="true"></i><span>${escHtml(statusMeta.text)}</span></span>
+                        <span class="order-history-status ${statusClass}"><i data-dz-icon="${statusMeta.icon}" aria-hidden="true"></i><span>${escHtml(statusMeta.text)}</span></span>
                     </header>
                     ${cancelled ? '' : `<div class="nv-order-progress" data-step="${statusStep}" aria-label="Этап заказа: ${statusStep} из 3">
-                        <span><i data-lucide="package-check"></i><small>В сборке</small></span>
-                        <span><i data-lucide="truck"></i><small>Отправлен</small></span>
-                        <span><i data-lucide="badge-check"></i><small>Завершён</small></span>
+                        <span><i data-dz-icon="package-check"></i><small>В сборке</small></span>
+                        <span><i data-dz-icon="truck"></i><small>Отправлен</small></span>
+                        <span><i data-dz-icon="badge-check"></i><small>Завершён</small></span>
                     </div>`}
-                    ${cancellationContext ? `<div class="nv-order-cancel-context"><i data-lucide="info" aria-hidden="true"></i><span>${escHtml(cancellationContext)}</span></div>` : ''}
+                    ${cancellationContext ? `<div class="nv-order-cancel-context"><i data-dz-icon="info" aria-hidden="true"></i><span>${escHtml(cancellationContext)}</span></div>` : ''}
                     <div class="nv-order-items">${itemsHtml}</div>
                     <footer class="nv-suborder-foot">
                         <span>Заказ ${escHtml(formatBuyerOrderNumber(sub.id))}</span>
                         <strong>${Number(sub.total || 0).toLocaleString()} ₽</strong>
                     </footer>
-                    ${contactTelegramId ? `<button class="nv-order-contact" type="button" onclick="contactSellerFromOrder(${inlineJsArg(contactTelegramId)})"><i data-lucide="message-circle"></i>Написать продавцу</button>` : ''}
+                    ${contactTelegramId ? `<button class="nv-order-contact" type="button" onclick="contactSellerFromOrder(${inlineJsArg(contactTelegramId)})"><i data-dz-icon="message-circle"></i>Написать продавцу</button>` : ''}
                 </section>`;
         }).join('');
 
@@ -982,14 +982,14 @@ function renderOrderHistoryUnsafe() {
                 </header>
                 ${subOrdersHtml}
                 <section class="nv-order-meta">
-                    <div><i data-lucide="map-pin"></i><span><strong>${escHtml(deliveryLabel(group.deliveryMethod))}</strong>${address ? `<small>${escHtml(address)}</small>` : ''}</span></div>
-                    <div><i data-lucide="credit-card"></i><span><strong>${escHtml(paymentLabel(group.paymentMethod))}</strong><small>Способ оплаты</small></span></div>
+                    <div><i data-dz-icon="map-pin"></i><span><strong>${escHtml(deliveryLabel(group.deliveryMethod))}</strong>${address ? `<small>${escHtml(address)}</small>` : ''}</span></div>
+                    <div><i data-dz-icon="credit-card"></i><span><strong>${escHtml(paymentLabel(group.paymentMethod))}</strong><small>Способ оплаты</small></span></div>
                 </section>
                 <footer class="nv-order-card-total">
                     <span>Итого</span>
                     <strong>${Number(group.totalAmount || group.total || 0).toLocaleString()} ₽</strong>
                 </footer>
-                ${getOrderGroupState(group) === 'done' ? `<button class="nv-order-repeat" type="button" onclick="repeatOrderGroup(${inlineJsArg(groupKey)})"><i data-lucide="${cancelledOnly ? 'shopping-bag' : 'rotate-ccw'}"></i>${cancelledOnly ? 'Добавить товары снова' : 'Повторить заказ'}</button>` : ''}
+                ${getOrderGroupState(group) === 'done' ? `<button class="nv-order-repeat" type="button" onclick="repeatOrderGroup(${inlineJsArg(groupKey)})"><i data-dz-icon="${cancelledOnly ? 'shopping-bag' : 'rotate-ccw'}"></i>${cancelledOnly ? 'Добавить товары снова' : 'Повторить заказ'}</button>` : ''}
             </article>`;
     }).join('');
 
@@ -1262,7 +1262,7 @@ function createNotificationElement(order) {
     const status = rawStatus === 'mixed' ? 'Статусы обновлены' : normalizeOrderHistoryStatus(rawStatus);
     const statusLower = status.toLowerCase();
     const completed = Boolean(order.allDone) || statusLower.includes('выполн') || statusLower.includes('достав') || statusLower.includes('заверш');
-    iconNode.setAttribute('data-lucide', completed ? 'package-check' : 'package');
+    iconNode.setAttribute('data-dz-icon', completed ? 'package-check' : 'package');
     icon.appendChild(iconNode);
     const body = document.createElement('div');
     body.className = 'notification-item-body';
@@ -1298,7 +1298,7 @@ function renderNotifications() {
     const systemIcon = document.createElement('div');
     systemIcon.className = 'notification-item-icon';
     const bell = document.createElement('i');
-    bell.setAttribute('data-lucide', 'bell-ring');
+    bell.setAttribute('data-dz-icon', 'bell-ring');
     systemIcon.appendChild(bell);
     const systemBody = document.createElement('div');
     systemBody.className = 'notification-item-body';
@@ -1320,7 +1320,7 @@ function renderNotifications() {
         const empty = document.createElement('div');
         empty.className = 'notification-empty';
         const emptyIcon = document.createElement('i');
-        emptyIcon.setAttribute('data-lucide', 'inbox');
+        emptyIcon.setAttribute('data-dz-icon', 'inbox');
         const emptyTitle = document.createElement('strong');
         emptyTitle.textContent = 'Новых событий пока нет';
         const emptyText = document.createElement('span');
@@ -2261,7 +2261,7 @@ function renderSearchResults(items, query) {
     if (!text) {
         results.innerHTML = `
             <div class="search-result-empty">
-                <div class="search-result-empty-icon"><i data-lucide="search"></i></div>
+                <div class="search-result-empty-icon"><i data-dz-icon="search"></i></div>
                 <div class="search-result-empty-title">Найдите нужное</div>
                 <div class="search-result-empty-text">Ищите по названию, бренду или категории. Результаты появятся сразу.</div>
                 <div class="search-suggestions" aria-label="Популярные категории">
@@ -2279,7 +2279,7 @@ function renderSearchResults(items, query) {
     if (!list.length) {
         results.innerHTML = `
             <div class="search-result-empty">
-                <div class="search-result-empty-icon"><i data-lucide="package-search"></i></div>
+                <div class="search-result-empty-icon"><i data-dz-icon="package-search"></i></div>
                 <div class="search-result-empty-title">Ничего не найдено</div>
                 <div class="search-result-empty-text">Проверьте написание или попробуйте более общий запрос.</div>
                 <div class="search-suggestions">
@@ -2321,7 +2321,7 @@ function renderSearchResults(items, query) {
                             onclick="onFavClick(event, ${inlineJsArg(item.id)})"
                             aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
                         >
-                            <i data-lucide="heart"></i>
+                            <i data-dz-icon="heart"></i>
                         </button>
                         <span class="search-result-chevron" aria-hidden="true">›</span>
                     </div>
@@ -2452,7 +2452,7 @@ function renderInlineResults(query) {
         const meta = [brand, price].filter(Boolean).join(' · ');
         const img = photo
             ? `<img src="${escHtml(safeHttpsUrl(photo))}" alt="" loading="lazy">`
-            : `<div class="inline-search-result-ph"><i data-lucide="image" class="lucide-action"></i></div>`;
+            : `<div class="inline-search-result-ph"><i data-dz-icon="image" class="lucide-action"></i></div>`;
         return `
             <div class="inline-search-result-item" onclick="openInlineResult(${i})">
                 ${img}
@@ -2842,7 +2842,7 @@ function renderFavoritesPage() {
     if (!items.length) {
         grid.innerHTML = `
             <div class="nv-catalog-empty">
-                <span class="nv-catalog-empty-icon"><i data-lucide="heart"></i></span>
+                <span class="nv-catalog-empty-icon"><i data-dz-icon="heart"></i></span>
                 <strong>Пока ничего не сохранено</strong>
                 <span>Нажмите на сердце возле товара, и он появится в этой подборке.</span>
                 <button type="button" onclick="goHome()">Перейти в каталог</button>
@@ -3614,7 +3614,7 @@ function renderHomeCategoryPanel(categoryKey) {
         <div class="home-subcategory-grid">${tiles}</div>
         <button class="home-category-open-all" type="button" onclick="openCategory(${inlineJsArg(categoryKey)})">
             <span>Смотреть всю категорию</span>
-            <i data-lucide="arrow-right"></i>
+            <i data-dz-icon="arrow-right"></i>
         </button>
     `;
     if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
@@ -3726,7 +3726,7 @@ function renderAllCategoriesSheet() {
                 <small>${escHtml(getHomeCategorySummary(categoryKey))}</small>
                 <em>${formatProductCount(getCategoryCount(categoryKey))}</em>
             </span>
-            <i data-lucide="chevron-right"></i>
+            <i data-dz-icon="chevron-right"></i>
         </button>
     `).join('');
     if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
@@ -4291,17 +4291,17 @@ function renderCatalogProductCard(item, options = {}) {
     const openAction = String(options.openAction || '');
     const favoriteLabel = String(options.favoriteLabel || 'В избранное');
     const rating = item._avgStars
-        ? `<div class="nv-catalog-rating"><i data-lucide="star"></i><span>${escHtml(item._avgStars)}</span>${item._reviewCount ? `<small>${Number(item._reviewCount)} ${pluralReviews(Number(item._reviewCount))}</small>` : ''}</div>`
+        ? `<div class="nv-catalog-rating"><i data-dz-icon="star"></i><span>${escHtml(item._avgStars)}</span>${item._reviewCount ? `<small>${Number(item._reviewCount)} ${pluralReviews(Number(item._reviewCount))}</small>` : ''}</div>`
         : '';
     return `
         <article class="product-card nv-catalog-card${hasStock ? '' : ' is-unavailable'}" onclick="${openAction}">
             <div class="product-img nv-catalog-media">
                 ${renderCommercePhoto(item)}
                 ${discount > 0 ? `<span class="discount-badge">−${discount}%</span>` : ''}
-                ${item.video_url ? '<span class="nv-catalog-video" aria-label="Есть видео"><i data-lucide="play"></i></span>' : ''}
+                ${item.video_url ? '<span class="nv-catalog-video" aria-label="Есть видео"><i data-dz-icon="play"></i></span>' : ''}
                 ${!hasStock ? '<span class="out-of-stock-overlay"><span class="out-of-stock-label">Нет в наличии</span></span>' : ''}
                 <button class="fav-btn ${isFavorite(item.id) ? 'active' : ''}" data-id="${escHtml(item.id)}" type="button" onclick="onFavClick(event, ${inlineJsArg(item.id)})" aria-label="${escHtml(favoriteLabel)}" aria-pressed="${isFavorite(item.id) ? 'true' : 'false'}">
-                    <i data-lucide="heart"></i>
+                    <i data-dz-icon="heart"></i>
                 </button>
             </div>
             <div class="product-info nv-catalog-card-body">
@@ -4322,7 +4322,7 @@ function renderProductsGrid(grid, items, category) {
     if (!items || items.length === 0) {
         grid.innerHTML = `
             <div class="nv-catalog-empty">
-                <span class="nv-catalog-empty-icon"><i data-lucide="package-search"></i></span>
+                <span class="nv-catalog-empty-icon"><i data-dz-icon="package-search"></i></span>
                 <strong>Ничего не найдено</strong>
                 <span>Попробуйте изменить фильтры или открыть другую категорию.</span>
                 <button type="button" onclick="resetFilters();loadProducts(${inlineJsArg(category)});">Сбросить фильтры</button>
@@ -4384,7 +4384,7 @@ function renderHomePicks(items) {
     if (list.length === 0) {
         picks.innerHTML = `
                     <div class="home-empty-state">
-                        <i data-lucide="package-open"></i>
+                        <i data-dz-icon="package-open"></i>
                         <strong>Новинок пока нет</strong>
                         <span>Свежие товары появятся здесь после добавления магазинами.</span>
                     </div>
@@ -4411,7 +4411,7 @@ function renderHomePicks(items) {
                                 onclick="onFavClick(event, ${inlineJsArg(item.id)})"
                                 aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
                             >
-                                <i data-lucide="heart"></i>
+                                <i data-dz-icon="heart"></i>
                             </button>
                             ${renderCommercePhoto(item, { placeholder: item.icon || '🛍' })}
                         </div>
@@ -4784,7 +4784,7 @@ function openProductDetail(product) {
         if (product.is_halal)
             badges.push(`<span class="detail-meta-badge halal">☪ Халяль</span>`);
         if (product.pickup_city)
-            badges.push(`<span class="detail-meta-badge pickup"><i data-lucide="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>Самовывоз ${escHtml(product.pickup_city)}</span>`);
+            badges.push(`<span class="detail-meta-badge pickup"><i data-dz-icon="map-pin" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;"></i>Самовывоз ${escHtml(product.pickup_city)}</span>`);
         if (badges.length) {
             const meta = document.createElement('div');
             meta.id = 'productMetaBadges';
@@ -4806,14 +4806,14 @@ function openProductDetail(product) {
         const starsEl = document.getElementById('productStarsRow');
         if (starsEl) {
             if (product._avgStars) {
-                const stars = Array.from({ length: 5 }, (_, i) => `<i data-lucide="star" style="width:14px;height:14px;color:${i < Math.round(product._avgStars) ? '#F59E0B' : 'var(--border)'};${i < Math.round(product._avgStars) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+                const stars = Array.from({ length: 5 }, (_, i) => `<i data-dz-icon="star" style="width:14px;height:14px;color:${i < Math.round(product._avgStars) ? '#F59E0B' : 'var(--border)'};${i < Math.round(product._avgStars) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
                 const cnt = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
-                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${cnt}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${cnt}<i data-dz-icon="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
                 starsEl.style.display = 'block';
             }
             else {
                 // нет отзывов — показываем приглашение оставить (тоже ведёт на страницу)
-                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
+                starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-dz-icon="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-dz-icon="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
                 starsEl.style.display = 'block';
             }
         }
@@ -5246,12 +5246,12 @@ function _refreshStarsRow() {
     if (!starsEl || !product)
         return;
     if (product._avgStars) {
-        const stars = Array.from({ length: 5 }, (_, i) => `<i data-lucide="star" style="width:14px;height:14px;color:${i < Math.round(product._avgStars) ? '#F59E0B' : 'var(--border)'};${i < Math.round(product._avgStars) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+        const stars = Array.from({ length: 5 }, (_, i) => `<i data-dz-icon="star" style="width:14px;height:14px;color:${i < Math.round(product._avgStars) ? '#F59E0B' : 'var(--border)'};${i < Math.round(product._avgStars) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
         const count = product._reviewCount ? `<span style="font-size:12px;color:var(--text-secondary);margin-left:6px;">${product._reviewCount} ${pluralReviews(product._reviewCount)}</span>` : '';
-        starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${count}<i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
+        starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:3px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;">${stars}<span style="font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:600;">${product._avgStars}</span>${count}<i data-dz-icon="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);margin-left:2px;"></i></div>`;
     }
     else {
-        starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-lucide="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
+        starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-dz-icon="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-dz-icon="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
     }
     starsEl.style.display = 'block';
     if (window.renderLucide)
@@ -5278,13 +5278,13 @@ async function loadReviewsPage(productId) {
         if (!totalCount) {
             if (summaryEl)
                 summaryEl.innerHTML = '';
-            listEl.innerHTML = `<div style="text-align:center;padding:40px 8px;"><div style="display:inline-flex;gap:3px;margin-bottom:12px;">${Array.from({ length: 5 }, () => `<i data-lucide="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}</div><div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:280px;margin:0 auto;">После выполненного заказа покупатель сможет оставить подтверждённый отзыв</div></div>`;
+            listEl.innerHTML = `<div style="text-align:center;padding:40px 8px;"><div style="display:inline-flex;gap:3px;margin-bottom:12px;">${Array.from({ length: 5 }, () => `<i data-dz-icon="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}</div><div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:280px;margin:0 auto;">После выполненного заказа покупатель сможет оставить подтверждённый отзыв</div></div>`;
             if (window.renderLucide)
                 window.renderLucide();
             return;
         }
         if (summaryEl) {
-            const bigStars = Array.from({ length: 5 }, (_, index) => `<i data-lucide="star" style="width:18px;height:18px;color:${index < Math.round(average) ? '#F59E0B' : 'var(--border)'};${index < Math.round(average) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+            const bigStars = Array.from({ length: 5 }, (_, index) => `<i data-dz-icon="star" style="width:18px;height:18px;color:${index < Math.round(average) ? '#F59E0B' : 'var(--border)'};${index < Math.round(average) ? 'fill:#F59E0B;' : ''}"></i>`).join('');
             const bars = [5, 4, 3, 2, 1].map(star => {
                 var _a, _b;
                 const count = Number((_b = (_a = distribution[String(star)]) !== null && _a !== void 0 ? _a : distribution[star]) !== null && _b !== void 0 ? _b : 0);
@@ -5294,9 +5294,9 @@ async function loadReviewsPage(productId) {
             summaryEl.innerHTML = `<div style="display:flex;gap:20px;align-items:center;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--border);"><div style="text-align:center;flex-shrink:0;"><div style="font-family:var(--font-display);font-size:40px;font-weight:800;color:var(--text);line-height:1;">${average.toFixed(1)}</div><div style="display:flex;gap:2px;margin:8px 0 5px;">${bigStars}</div><div style="font-size:12px;color:var(--text-secondary);">${totalCount} ${pluralReviews(totalCount)}</div></div><div style="flex:1;">${bars}</div></div>`;
         }
         listEl.innerHTML = reviews.map(review => {
-            const stars = Array.from({ length: 5 }, (_, index) => `<i data-lucide="star" style="width:13px;height:13px;color:${index < review.stars ? '#F59E0B' : 'var(--border)'};${index < review.stars ? 'fill:#F59E0B;' : ''}"></i>`).join('');
+            const stars = Array.from({ length: 5 }, (_, index) => `<i data-dz-icon="star" style="width:13px;height:13px;color:${index < review.stars ? '#F59E0B' : 'var(--border)'};${index < review.stars ? 'fill:#F59E0B;' : ''}"></i>`).join('');
             const date = new Date(review.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-            return `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(review.author_name || 'Покупатель DZ')}</div><div style="display:flex;align-items:center;gap:5px;"><div style="display:flex;gap:2px;">${stars}</div><span style="font-size:10px;color:#3B6D11;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="badge-check" style="width:11px;height:11px;"></i>Покупка подтверждена</span></div></div><span style="font-size:11px;color:var(--text-secondary);">${date}</span></div>${review.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(review.comment)}</div>` : ''}</div>`;
+            return `<div style="padding:14px 0;border-bottom:1px solid var(--border);"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-dz-icon="circle-user-round" class="lucide-stat" style="color:var(--accent);"></i></div><div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(review.author_name || 'Покупатель DZ')}</div><div style="display:flex;align-items:center;gap:5px;"><div style="display:flex;gap:2px;">${stars}</div><span style="font-size:10px;color:#3B6D11;display:inline-flex;align-items:center;gap:3px;"><i data-dz-icon="badge-check" style="width:11px;height:11px;"></i>Покупка подтверждена</span></div></div><span style="font-size:11px;color:var(--text-secondary);">${date}</span></div>${review.comment ? `<div style="font-size:13.5px;color:var(--text);line-height:1.55;padding-left:44px;">${escHtml(review.comment)}</div>` : ''}</div>`;
         }).join('');
         if (reviews.length < totalCount) {
             listEl.insertAdjacentHTML('beforeend', `<div style="padding:14px 0;text-align:center;font-size:12px;color:var(--text-secondary);">Показаны последние ${reviews.length} из ${totalCount}</div>`);
@@ -5388,17 +5388,17 @@ function openSingleReviewModal({ product, orderId, existingReview = null }) {
             <div class="nv-review-handle" aria-hidden="true"></div>
             <header class="nv-review-head">
                 <div>
-                    <span><i data-lucide="badge-check"></i>Подтверждённая покупка</span>
+                    <span><i data-dz-icon="badge-check"></i>Подтверждённая покупка</span>
                     <h2 id="nvReviewTitle">${editing ? 'Изменить отзыв' : 'Оценить товар'}</h2>
                 </div>
-                <button type="button" onclick="closeReviewModal()" aria-label="Закрыть"><i data-lucide="x"></i></button>
+                <button type="button" onclick="closeReviewModal()" aria-label="Закрыть"><i data-dz-icon="x"></i></button>
             </header>
             <div class="nv-review-product">
-                ${photoUrl ? `<img src="${escHtml(photoUrl)}" alt="" onerror="this.hidden=true">` : '<span><i data-lucide="image"></i></span>'}
+                ${photoUrl ? `<img src="${escHtml(photoUrl)}" alt="" onerror="this.hidden=true">` : '<span><i data-dz-icon="image"></i></span>'}
                 <div>
                     <strong>${escHtml(product.name || 'Товар')}</strong>
                     <div class="rate-stars" data-idx="0" aria-label="Оценка товара">
-                        ${[1, 2, 3, 4, 5].map(star => `<button type="button" onclick="setStarRating(0, ${star})" data-star="${star}" aria-label="${star} из 5" aria-pressed="false"><i data-lucide="star"></i></button>`).join('')}
+                        ${[1, 2, 3, 4, 5].map(star => `<button type="button" onclick="setStarRating(0, ${star})" data-star="${star}" aria-label="${star} из 5" aria-pressed="false"><i data-dz-icon="star"></i></button>`).join('')}
                     </div>
                 </div>
             </div>
@@ -6298,7 +6298,7 @@ function renderCart() {
     if (!Array.isArray(cart) || cart.length === 0) {
         container.innerHTML = `
             <section class="cart-empty nv-empty-state">
-                <div class="cart-empty-icon"><i data-lucide="shopping-bag" aria-hidden="true"></i></div>
+                <div class="cart-empty-icon"><i data-dz-icon="shopping-bag" aria-hidden="true"></i></div>
                 <div class="cart-empty-title">Корзина пока пуста</div>
                 <div class="cart-empty-text">Добавьте товары из каталога — выбранные размер и цвет сохранятся здесь.</div>
                 <button class="cart-empty-btn nv-primary-action" type="button" onclick="goHome()">Перейти к покупкам</button>
@@ -6404,10 +6404,10 @@ function renderCart() {
                     </div>
                     <div class="cart-item-actions">
                         <button class="cart-action-btn fav ${favorite ? 'active' : ''}" type="button" onclick="event.stopPropagation();toggleFavorite(${inlineJsArg(favoriteId)});renderCart();" aria-label="${favorite ? 'Убрать из избранного' : 'Добавить в избранное'}">
-                            <i data-lucide="heart" aria-hidden="true"></i>
+                            <i data-dz-icon="heart" aria-hidden="true"></i>
                         </button>
                         <button class="cart-action-btn remove" type="button" onclick="event.stopPropagation();changeQty(${index}, -999)" aria-label="Удалить товар">
-                            <i data-lucide="trash-2" aria-hidden="true"></i>
+                            <i data-dz-icon="trash-2" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -6425,7 +6425,7 @@ function renderCart() {
                 const sellerProducts = (window._catalog || []).filter(product => String(product.seller_id) === String(group.seller_id) && product._avgStars);
                 if (sellerProducts.length) {
                     const average = sellerProducts.reduce((sum, product) => sum + parseFloat(product._avgStars), 0) / sellerProducts.length;
-                    ratingHtml = `<span class="cart-shop-rating"><i data-lucide="star" aria-hidden="true"></i>${average.toFixed(1)}</span>`;
+                    ratingHtml = `<span class="cart-shop-rating"><i data-dz-icon="star" aria-hidden="true"></i>${average.toFixed(1)}</span>`;
                 }
             }
             return `
@@ -6653,7 +6653,7 @@ function populatePickupShops() {
             const city = shop.pickup_city ? `${escHtml(shop.pickup_city)}, ` : '';
             return `
                 <div class="pickup-shop-card ${shop.available ? '' : 'unavailable'}">
-                    <span class="pickup-shop-icon"><i data-lucide="${shop.available ? 'map-pin' : 'circle-alert'}" aria-hidden="true"></i></span>
+                    <span class="pickup-shop-icon"><i data-dz-icon="${shop.available ? 'map-pin' : 'circle-alert'}" aria-hidden="true"></i></span>
                     <div class="pickup-shop-copy">
                         <div class="pickup-shop-name">${escHtml(shop.shop_name)}</div>
                         ${shop.available
@@ -6710,7 +6710,7 @@ function renderCheckoutSummary() {
                         <div class="checkout-summary-photo">
                             ${photoUrl
                                 ? `<img src="${escHtml(photoUrl)}" alt="${escHtml(item.name || 'Товар')}">`
-                                : '<i data-lucide="image" aria-hidden="true"></i>'}
+                                : '<i data-dz-icon="image" aria-hidden="true"></i>'}
                         </div>
                         <div class="checkout-summary-content">
                             <div class="checkout-summary-shop">${escHtml(item.shop_name || 'Магазин')}</div>
@@ -6888,7 +6888,7 @@ function showOrderSuccess(result, deliveryInfo) {
         osShopsList.innerHTML = orders.map(o => {
             const shortId = String(o.order_id).slice(-7);
             const contactBtn = o.telegram_id
-                ? `<button class="os-contact-btn" onclick="contactSellerFromOrder(${inlineJsArg(o.telegram_id)})"><i data-lucide="message-circle" style="width:13px;height:13px;"></i>Написать</button>`
+                ? `<button class="os-contact-btn" onclick="contactSellerFromOrder(${inlineJsArg(o.telegram_id)})"><i data-dz-icon="message-circle" style="width:13px;height:13px;"></i>Написать</button>`
                 : '';
             return `
                         <div class="os-shop">
@@ -7476,13 +7476,13 @@ function hideCartToast() {
                 window.addEventListener('load', renderLucide);
         });
     }
-    // Watch for dynamically inserted <i data-lucide> elements
+    // Watch for dynamically inserted <i data-dz-icon> elements
     const mo = new MutationObserver((mutations) => {
         var _a, _b;
         for (const m of mutations) {
             if (m.addedNodes && m.addedNodes.length) {
                 for (const n of m.addedNodes) {
-                    if (n.nodeType === 1 && (((_a = n.matches) === null || _a === void 0 ? void 0 : _a.call(n, 'i[data-lucide]')) || ((_b = n.querySelector) === null || _b === void 0 ? void 0 : _b.call(n, 'i[data-lucide]')))) {
+                    if (n.nodeType === 1 && (((_a = n.matches) === null || _a === void 0 ? void 0 : _a.call(n, 'i[data-dz-icon]')) || ((_b = n.querySelector) === null || _b === void 0 ? void 0 : _b.call(n, 'i[data-dz-icon]')))) {
                         scheduleRender();
                         return;
                     }

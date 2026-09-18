@@ -81,7 +81,7 @@
                 media.appendChild(image);
             } else {
                 const icon = document.createElement('i');
-                icon.setAttribute('data-lucide', 'shopping-bag');
+                icon.setAttribute('data-dz-icon', 'shopping-bag');
                 media.appendChild(icon);
             }
 

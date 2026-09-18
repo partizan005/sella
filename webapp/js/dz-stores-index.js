@@ -145,7 +145,7 @@
 
     function icon(rootRef, name) {
         const el = node(rootRef, 'i');
-        el.setAttribute('data-lucide', name);
+        el.setAttribute('data-dz-icon', name);
         return el;
     }
 

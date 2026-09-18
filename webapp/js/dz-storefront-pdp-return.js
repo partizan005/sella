@@ -81,7 +81,7 @@
         function icon(name) {
             const el = node('i');
             if (el.dataset) el.dataset.lucide = name;
-            else el.setAttribute('data-lucide', name);
+            else el.setAttribute('data-dz-icon', name);
             return el;
         }
 
