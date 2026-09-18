@@ -491,6 +491,123 @@ body.nevo-seller-native-active #bottomNav {
 #sellerWorkspacePage .sn-order-total strong { font-size: 16px; font-weight: 600; color: var(--sn-text); }
 #sellerWorkspacePage .sn-status-row.is-terminal { cursor: default; }
 
+/* LAUNCH-1 reconciliation — Ozon fulfillment handoff inside canonical native Orders. */
+#sellerWorkspacePage .sn-ozon-bridge {
+    margin: 0 12px 12px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--sn-soft);
+}
+#sellerWorkspacePage .sn-ozon-head {
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+}
+#sellerWorkspacePage .sn-ozon-head > div { min-width: 0; }
+#sellerWorkspacePage .sn-ozon-head strong,
+#sellerWorkspacePage .sn-ozon-head span { display: block; }
+#sellerWorkspacePage .sn-ozon-head strong {
+    color: var(--sn-text);
+    font-size: 14px;
+    line-height: 1.2;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-ozon-head span {
+    margin-top: 2px;
+    color: var(--sn-muted);
+    font-size: 11px;
+    line-height: 1.3;
+}
+#sellerWorkspacePage .sn-ozon-state {
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sn-accent) 10%, transparent);
+    color: var(--sn-accent);
+    font-size: 11px;
+    line-height: 1.2;
+    font-style: normal;
+    font-weight: 500;
+    white-space: nowrap;
+}
+#sellerWorkspacePage .sn-ozon-state.is-complete {
+    background: color-mix(in srgb, var(--sn-success) 10%, transparent);
+    color: var(--sn-success);
+}
+#sellerWorkspacePage .sn-ozon-row {
+    position: relative;
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 4px 12px;
+}
+#sellerWorkspacePage .sn-ozon-row + .sn-ozon-row::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 0;
+    top: 0;
+    height: .5px;
+    background: var(--sn-separator);
+}
+#sellerWorkspacePage .sn-ozon-copy { min-width: 0; }
+#sellerWorkspacePage .sn-ozon-copy span,
+#sellerWorkspacePage .sn-ozon-copy strong { display: block; }
+#sellerWorkspacePage .sn-ozon-copy span {
+    color: var(--sn-muted);
+    font-size: 11px;
+    line-height: 1.25;
+}
+#sellerWorkspacePage .sn-ozon-copy strong {
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--sn-text);
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#sellerWorkspacePage .sn-ozon-copy-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--sn-accent);
+    -webkit-tap-highlight-color: transparent;
+}
+#sellerWorkspacePage .sn-ozon-copy-button:active {
+    background: color-mix(in srgb, var(--sn-accent) 10%, transparent);
+}
+#sellerWorkspacePage .sn-ozon-copy-button svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+#sellerWorkspacePage .sn-ozon-hint {
+    margin: 0;
+    padding: 8px 12px 11px;
+    border-top: .5px solid var(--sn-separator);
+    color: var(--sn-muted);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
 /* Analytics — one grouped metric surface instead of four floating cards. */
 #sellerWorkspacePage .sn-analytics-stack .sn-section-label:first-child { margin-top: 1px; }
 #sellerWorkspacePage .sn-metrics-group {
