@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from bot.audit_log_service import append_audit_event_sync
-from bot.category_control_service import CategoryControlError, require_assignable_category_sync
+from bot.category_control_service import (
+    CategoryControlError,
+    category_product_type_sync,
+    require_assignable_taxonomy_sync,
+)
 from bot.fastapi_product_color_media import (
     preserved_product_color_media,
     validated_product_color_media,
@@ -55,7 +59,7 @@ def update_product_sync(
     check = (
         client.table("products")
         .select(
-            "id,price,previous_price,price_drop_sent,extra_fields,category,"
+            "id,price,previous_price,price_drop_sent,extra_fields,category,subcategory,"
             "photo,photos,video_url,color_media,stock,size_stock,sizes,colors"
         )
         .eq("id", product_id)
@@ -70,26 +74,46 @@ def update_product_sync(
     existing_price_drop_sent = bool(existing_product.get("price_drop_sent", False))
 
     existing_category = str(existing_product.get("category") or "").strip()[:50]
+    existing_subcategory = str(existing_product.get("subcategory") or "").strip()[:50] or None
     requested_category = str(
         data.get("category") if data.get("category") not in (None, "") else existing_category
     ).strip()[:50]
+    requested_subcategory = (
+        str(data.get("subcategory") or "").strip()[:50] or None
+        if "subcategory" in data
+        else existing_subcategory
+    )
     if not requested_category:
         raise ProductMutationError(400, "Category required", code="CATEGORY_REQUIRED")
-    if requested_category != existing_category:
-        try:
-            category = require_assignable_category_sync(client, requested_category)
-        except CategoryControlError as error:
-            raise ProductMutationError(
-                error.status,
-                error.message,
-                code=error.code or "CATEGORY_UNAVAILABLE",
-            ) from error
-    else:
-        category = existing_category
+    taxonomy_changed = (
+        requested_category != existing_category
+        or requested_subcategory != existing_subcategory
+    )
+    try:
+        if taxonomy_changed:
+            taxonomy = require_assignable_taxonomy_sync(
+                client,
+                requested_category,
+                requested_subcategory,
+            )
+            category = taxonomy["category"]
+            subcategory = taxonomy["subcategory"]
+            product_type = taxonomy["product_type"]
+        else:
+            category = existing_category
+            subcategory = existing_subcategory
+            product_type = category_product_type_sync(client, category)
+    except CategoryControlError as error:
+        raise ProductMutationError(
+            error.status,
+            error.message,
+            code=error.code or "CATEGORY_UNAVAILABLE",
+        ) from error
 
     if "variants" in data:
         size_payload = dict(data)
         size_payload["category"] = category
+        size_payload["product_type"] = product_type
         size_error = validate_product_size_payload(size_payload)
         if size_error:
             raise ProductMutationError(400, size_error, code="INVALID_SIZE_SCHEME")
@@ -206,8 +230,6 @@ def update_product_sync(
         existing=existing_product,
         allow_default=False,
     )
-    subcategory = str(data.get("subcategory") or "").strip()[:50] or None
-
     audit_request_id = append_audit_event_sync(
         client,
         actor_telegram_id=telegram_id,
@@ -225,6 +247,8 @@ def update_product_sync(
             "published_after": will_be_published,
             "category_before": existing_category,
             "category_after": category,
+            "subcategory_before": existing_subcategory,
+            "subcategory_after": subcategory,
         },
         client_address=client_address,
         required=True,

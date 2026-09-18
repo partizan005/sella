@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH3B.0';
+    const BUILD = 'SUPERADMIN2B.0';
     let scheduled = false;
 
     function registry() {
@@ -51,16 +51,29 @@
         if (!homeOwner || !rail || !owner || typeof homeOwner.deriveCategoryModel !== 'function') return;
 
         const products = Array.isArray(window._catalog) ? window._catalog : [];
-        const legacyModel = homeOwner.deriveCategoryModel(products, activeAudience());
-        const byCode = new Map(legacyModel.map(function (row) { return [String(row.key), row]; }));
+        const audience = activeAudience();
         const ordered = rankHomeCategories(categories()).map(function (category) {
-            const current = byCode.get(String(category.code));
-            if (!current || Number(current.count || 0) <= 0) return null;
+            const code = String(category.code || '');
+            const items = products.filter(function (product) {
+                if (String(product && product.category || '') !== code) return false;
+                const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
+                    ? product.extra_fields
+                    : {};
+                if (extra.is_published === false) return false;
+                if (typeof homeOwner.hasPositiveStock === 'function' && !homeOwner.hasPositiveStock(product)) return false;
+                if (typeof homeOwner.matchesAudience === 'function' && !homeOwner.matchesAudience(product, audience)) return false;
+                return true;
+            });
+            if (!items.length) return null;
+            const productWithImage = items.find(function (product) {
+                return safeUrl(product && (product.photo || (Array.isArray(product.photos) && product.photos[0])));
+            }) || items[0];
             return {
-                code: String(category.code),
-                title: String(category.title || current.label || ''),
-                image: safeUrl(category.image_url) || safeUrl(current.image),
-                count: Number(current.count || 0)
+                code: code,
+                title: String(category.title || code),
+                image: safeUrl(category.image_url)
+                    || safeUrl(productWithImage && (productWithImage.photo || (Array.isArray(productWithImage.photos) && productWithImage.photos[0]))),
+                count: items.length
             };
         }).filter(Boolean).slice(0, 4);
 

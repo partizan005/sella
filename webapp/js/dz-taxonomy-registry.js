@@ -8,33 +8,39 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'LAUNCH3A2.0';
+    const BUILD = 'SUPERADMIN2B.0';
     const SAFE_CODE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
+    const PRODUCT_TYPES = new Set(['generic', 'clothes', 'shoes', 'accessories', 'beauty', 'perfume']);
     const FALLBACK = Object.freeze([
         Object.freeze({
             code: 'clothes', title: 'Одежда', summary: 'Мужская · Женская · Верхняя',
             image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
-            position: 10, is_featured: false, version: 1
+            position: 10, is_featured: false, product_type: 'clothes', available_product_count: 0,
+            subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'shoes', title: 'Обувь', summary: 'Кроссовки · Ботинки · Сандалии',
             image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
-            position: 20, is_featured: false, version: 1
+            position: 20, is_featured: false, product_type: 'shoes', available_product_count: 0,
+            subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'beauty', title: 'Косметика', summary: 'Уход · Макияж · Для волос',
             image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
-            position: 30, is_featured: false, version: 1
+            position: 30, is_featured: false, product_type: 'beauty', available_product_count: 0,
+            subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'accessories', title: 'Аксессуары', summary: 'Сумки · Часы · Украшения',
             image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
-            position: 40, is_featured: false, version: 1
+            position: 40, is_featured: false, product_type: 'accessories', available_product_count: 0,
+            subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'perfume', title: 'Парфюм', summary: 'Женские · Мужские · Унисекс',
             image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
-            position: 50, is_featured: false, version: 1
+            position: 50, is_featured: false, product_type: 'perfume', available_product_count: 0,
+            subcategories: Object.freeze([]), version: 1
         })
     ]);
 
@@ -64,6 +70,19 @@
         }
     }
 
+    function normalizeSubcategory(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const title = cleanText(raw.title, 50);
+        if (!title) return null;
+        const position = Number(raw.position);
+        const count = Number(raw.available_product_count);
+        return Object.freeze({
+            title: title,
+            position: Number.isFinite(position) ? position : 1000,
+            available_product_count: Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
+        });
+    }
+
     function normalizeRow(raw) {
         if (!raw || typeof raw !== 'object') return null;
         const code = String(raw.code || '').trim().toLowerCase();
@@ -72,6 +91,21 @@
         if (!SAFE_CODE.test(code) || !title || !image) return null;
         const position = Number(raw.position);
         const version = Number(raw.version);
+        const count = Number(raw.available_product_count);
+        const productType = cleanText(raw.product_type, 20).toLowerCase();
+        const subSeen = new Set();
+        const subcategories = (Array.isArray(raw.subcategories) ? raw.subcategories : [])
+            .map(normalizeSubcategory)
+            .filter(function (row) {
+                if (!row) return false;
+                const key = row.title.toLocaleLowerCase('ru-RU');
+                if (subSeen.has(key)) return false;
+                subSeen.add(key);
+                return true;
+            })
+            .sort(function (a, b) {
+                return a.position - b.position || a.title.localeCompare(b.title, 'ru');
+            });
         return Object.freeze({
             code: code,
             title: title,
@@ -79,6 +113,9 @@
             image_url: image,
             position: Number.isFinite(position) ? position : 0,
             is_featured: raw.is_featured === true,
+            product_type: PRODUCT_TYPES.has(productType) ? productType : 'generic',
+            available_product_count: Number.isFinite(count) && count > 0 ? Math.floor(count) : 0,
+            subcategories: Object.freeze(subcategories),
             version: Number.isFinite(version) && version > 0 ? Math.floor(version) : 1
         });
     }
@@ -109,8 +146,7 @@
     }
 
     function apply(rows, options) {
-        const normalized = normalizeRows(rows);
-        state.categories = normalized;
+        state.categories = normalizeRows(rows);
         state.loaded = true;
         state.fallback = Boolean(options && options.fallback);
         state.source = state.fallback ? 'server-fallback' : 'live';
@@ -142,6 +178,16 @@
 
     function codes() {
         return state.categories.map(function (row) { return row.code; });
+    }
+
+    function productType(code) {
+        const row = get(code);
+        return row ? row.product_type : 'generic';
+    }
+
+    function subcategories(code) {
+        const row = get(code);
+        return row ? row.subcategories.slice() : [];
     }
 
     function snapshot() {
@@ -202,6 +248,8 @@
         get: get,
         has: has,
         codes: codes,
+        productType: productType,
+        subcategories: subcategories,
         snapshot: snapshot,
         FALLBACK: FALLBACK
     });
