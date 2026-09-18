@@ -283,8 +283,9 @@
 
     function renderIcons() {
         try {
-            if (typeof root.renderLucide === 'function') root.renderLucide();
-            else if (root.lucide && typeof root.lucide.createIcons === 'function') root.lucide.createIcons();
+            if (root.DZ_ICONS && typeof root.DZ_ICONS.render === 'function') {
+                root.DZ_ICONS.render(root.document || document);
+            }
         } catch (_) {}
     }
 

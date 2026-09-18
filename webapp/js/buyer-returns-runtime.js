@@ -303,7 +303,7 @@
         if (!target) return;
         if (draft) renderDraft(target);
         else renderHistory(target);
-        if (root && root.lucide && typeof root.lucide.createIcons === 'function') root.lucide.createIcons();
+        if (root && root.DZ_ICONS && typeof root.DZ_ICONS.render === 'function') root.DZ_ICONS.render(target);
     }
 
     async function load() {

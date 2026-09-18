@@ -174,11 +174,10 @@
         return node;
     }
 
-    function renderIcons() {
+    function renderIcons(target) {
         try {
-            if (typeof window.renderLucide === 'function') window.renderLucide();
-            else if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                window.lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+            if (window.DZ_ICONS && typeof window.DZ_ICONS.render === 'function') {
+                window.DZ_ICONS.render(target || document);
             }
         } catch (_) {}
     }
