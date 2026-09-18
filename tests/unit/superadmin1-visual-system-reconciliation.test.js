@@ -46,6 +46,6 @@ test('refresh visibility and mobile dock polish preserve canonical icon ownershi
 });
 
 test('Superadmin shell cache-busts only the dedicated visual reconciliation layer', () => {
-  assert.match(html, /superadmin-visual-reconciliation\.css\?v=SUPERADMIN1\.0/);
-  assert.match(html, /data-build="SUPERADMIN1\.0"/);
+  assert.match(html, /superadmin-visual-reconciliation\.css\?v=SUPERADMIN1\.1/);
+  assert.match(html, /data-build="SUPERADMIN1\.1"/);
 });
