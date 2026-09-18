@@ -13,6 +13,7 @@ from typing import Any, Callable
 from bot.category_control_service import (
     CategoryControlError,
     category_is_visible_sync,
+    public_enabled_subcategory_keys_sync,
     public_visible_category_codes_sync,
 )
 from bot.product_color_media import sanitize_stored_color_media
@@ -268,10 +269,18 @@ def public_catalog_sync(client, shop_slug: str):
     if selected_seller_id:
         products_query = products_query.eq("seller_id", selected_seller_id)
     products_response = products_query.order("created_at", desc=True).execute()
+    enabled_subcategory_keys = public_enabled_subcategory_keys_sync(client)
     products = [
         row for row in (products_response.data or [])
         if _public_product_is_published(row)
         and str(row.get("category") or "").strip() in visible_category_codes
+        and (
+            not str(row.get("subcategory") or "").strip()
+            or (
+                str(row.get("category") or "").strip(),
+                str(row.get("subcategory") or "").strip(),
+            ) in enabled_subcategory_keys
+        )
     ]
 
     seller_ids = sorted({
@@ -330,7 +339,11 @@ def public_product_media_sync(client, product_id: str):
     if not _public_product_is_published(product):
         return None
     try:
-        if not category_is_visible_sync(client, str(product.get("category") or "")):
+        category = str(product.get("category") or "").strip()
+        if not category_is_visible_sync(client, category):
+            return None
+        subcategory = str(product.get("subcategory") or "").strip()
+        if subcategory and (category, subcategory) not in public_enabled_subcategory_keys_sync(client):
             return None
     except CategoryControlError:
         return None
@@ -382,16 +395,14 @@ def public_home_sync(client):
             continue
         rows.append(row)
     banners = [_public_banner_payload(row) for row in rows[:HOME_BANNER_LIMIT]]
+    buyer_category_codes, _taxonomy_fallback = public_visible_category_codes_sync(client)
     for banner in banners:
         if banner.get("target_type") != "category":
             continue
-        try:
-            target_visible = category_is_visible_sync(client, banner.get("target_value"))
-        except CategoryControlError:
-            target_visible = False
+        target_visible = str(banner.get("target_value") or "").strip() in buyer_category_codes
         if not target_visible:
             # Keep campaign presentation live, but never ship a CTA to a category
-            # that the superadmin intentionally hid.
+            # that is hidden or currently has no buyer-eligible inventory.
             banner["target_type"] = "none"
             banner["target_value"] = None
     complete = len(banners) == HOME_BANNER_LIMIT
