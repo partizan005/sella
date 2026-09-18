@@ -470,8 +470,8 @@ function openSizeGuide() {
     if (!m)
         return;
     m.classList.add('open');
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function closeSizeGuide() {
     const m = document.getElementById('sizeGuideModal');
@@ -890,8 +890,8 @@ function renderOrderHistoryUnsafe() {
                     ? '<button type="button" onclick="resetOrderFilters()">Сбросить фильтры</button>'
                     : '<button type="button" onclick="goHome()">Перейти в каталог</button>'}
             </section>`;
-        if (window.lucide)
-            lucide.createIcons();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS?.render(document);
         return;
     }
 
@@ -993,8 +993,8 @@ function renderOrderHistoryUnsafe() {
             </article>`;
     }).join('');
 
-    if (window.lucide)
-        lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
 }
 function renderOrderHistoryFailure(container, error) {
     console.error('[order-history] render isolated:', error);
@@ -1328,8 +1328,8 @@ function renderNotifications() {
         empty.append(emptyIcon, emptyTitle, emptyText);
         list.appendChild(empty);
     }
-    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
-        window.lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
 }
 function openNotifications() {
     const overlay = document.getElementById('notificationOverlay');
@@ -1547,8 +1547,8 @@ function openCatalog() {
     currentCategory = 'catalog';
     currentProduct = null;
     updatePage('catalogHubPage');
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function openSearch() {
     currentCategory = null;
@@ -1844,8 +1844,8 @@ function renderSellerWorkspace(seller) {
         planBadge.dataset.plan = plan;
     }
     renderSellerProfileLogo(seller);
-    if (window.lucide)
-        window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
 }
 function setSellerMetric(id, value) {
     const target = document.getElementById(id);
@@ -2272,8 +2272,8 @@ function renderSearchResults(items, query) {
                 </div>
             </div>
         `;
-        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
-            window.lucide.createIcons();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS?.render(document);
         return;
     }
     if (!list.length) {
@@ -2287,8 +2287,8 @@ function renderSearchResults(items, query) {
                 </div>
             </div>
         `;
-        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
-            window.lucide.createIcons();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS?.render(document);
         return;
     }
     const countLabel = list.length === 1 ? '1 результат' : `${list.length} результатов`;
@@ -2329,8 +2329,8 @@ function renderSearchResults(items, query) {
             }).join('')}
         </div>
     `;
-    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
-        window.lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
 }
 function normalizeSearchQuery(value) {
     return String(value || '').trim().toLowerCase();
@@ -2463,8 +2463,8 @@ function renderInlineResults(query) {
             </div>`;
     }).join('');
     box.classList.add('open');
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function openInlineResult(index) {
     const matches = getSearchMatches(searchQuery);
@@ -2847,16 +2847,16 @@ function renderFavoritesPage() {
                 <span>Нажмите на сердце возле товара, и он появится в этой подборке.</span>
                 <button type="button" onclick="goHome()">Перейти в каталог</button>
             </div>`;
-        if (window.renderLucide)
-            window.renderLucide();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS.render(document);
         return;
     }
     grid.innerHTML = items.map(item => renderCatalogProductCard(item, {
         openAction: `openFavProduct(${inlineJsArg(item.id)})`,
         favoriteLabel: 'Удалить из избранного'
     })).join('');
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function openFavProduct(productId) {
     const product = (window._catalog || []).find(p => String(p.id) === String(productId));
@@ -3003,8 +3003,8 @@ function openThemeAppearanceSheet() {
     document.body.classList.add('theme-appearance-open');
     if (window.NevoHaptics)
         window.NevoHaptics.selection();
-    if (window.lucide)
-        window.lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
     window.setTimeout(() => {
         const activeOption = overlay.querySelector('.theme-appearance-option.is-active');
         if (activeOption)
@@ -3617,8 +3617,8 @@ function renderHomeCategoryPanel(categoryKey) {
             <i data-dz-icon="arrow-right"></i>
         </button>
     `;
-    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
-        window.lucide.createIcons();
+    if (window.DZ_ICONS) {
+        window.DZ_ICONS?.render(document);
     }
 }
 function closeHomeCategory(categoryKey, options = {}) {
@@ -3729,8 +3729,8 @@ function renderAllCategoriesSheet() {
             <i data-dz-icon="chevron-right"></i>
         </button>
     `).join('');
-    if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons) {
-        window.lucide.createIcons();
+    if (window.DZ_ICONS) {
+        window.DZ_ICONS?.render(document);
     }
 }
 function openAllCategoriesSheet() {
@@ -4327,15 +4327,15 @@ function renderProductsGrid(grid, items, category) {
                 <span>Попробуйте изменить фильтры или открыть другую категорию.</span>
                 <button type="button" onclick="resetFilters();loadProducts(${inlineJsArg(category)});">Сбросить фильтры</button>
             </div>`;
-        if (window.renderLucide)
-            window.renderLucide();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS.render(document);
         return;
     }
     grid.innerHTML = items.map((item, index) => renderCatalogProductCard(item, {
         openAction: `openProductById(${inlineJsArg(category)}, ${index})`
     })).join('');
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
     fetchAndApplyRatings(items, category);
 }
 async function loadProducts(category) {
@@ -4389,8 +4389,8 @@ function renderHomePicks(items) {
                         <span>Свежие товары появятся здесь после добавления магазинами.</span>
                     </div>
                 `;
-        if ((_a = window.lucide) === null || _a === void 0 ? void 0 : _a.createIcons)
-            window.lucide.createIcons();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS?.render(document);
         return;
     }
     picks.innerHTML = list.map(item => {
@@ -4426,8 +4426,8 @@ function renderHomePicks(items) {
                     </article>
                 `;
     }).join('');
-    if ((_b = window.lucide) === null || _b === void 0 ? void 0 : _b.createIcons)
-        window.lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
 }
 function addToCartByCatalogIndex(index) {
     const item = (window._catalog || [])[index];
@@ -5008,7 +5008,7 @@ function openProductDetail(product) {
             const icon = document.createElement('span');
             icon.className = 'product-delivery-icon';
             const iconNode = document.createElement('i');
-            iconNode.dataset.lucide = iconName;
+            iconNode.dataset.dzIcon = iconName;
             iconNode.className = 'lucide-action';
             icon.appendChild(iconNode);
             const content = document.createElement('div');
@@ -5099,7 +5099,7 @@ function openProductDetail(product) {
             const icon = document.createElement('span');
             icon.className = 'product-delivery-icon';
             const iconNode = document.createElement('i');
-            iconNode.dataset.lucide = 'info';
+            iconNode.dataset.dzIcon = 'info';
             iconNode.className = 'lucide-action';
             icon.appendChild(iconNode);
             const content = document.createElement('div');
@@ -5110,8 +5110,8 @@ function openProductDetail(product) {
             content.append(document.createTextNode(String(publicSellerDetails.delivery_info).slice(0, 1000)));
             row.append(icon, content);
             deliveryBody.prepend(row);
-            if (window.renderLucide)
-                window.renderLucide();
+            if (window.DZ_ICONS)
+                window.DZ_ICONS.render(document);
         }
     }
     // Таблица размеров — наполняем модалку и показываем ссылку рядом с размерами
@@ -5254,8 +5254,8 @@ function _refreshStarsRow() {
         starsEl.innerHTML = `<div onclick="openReviewsPage()" style="display:inline-flex;align-items:center;gap:4px;margin-bottom:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><i data-dz-icon="star" style="width:14px;height:14px;color:var(--border);"></i><span style="font-size:12px;color:var(--text-secondary);">Нет отзывов</span><i data-dz-icon="chevron-right" style="width:15px;height:15px;color:var(--text-secondary);"></i></div>`;
     }
     starsEl.style.display = 'block';
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 async function loadReviewsPage(productId) {
     const listEl = document.getElementById('reviewsPageList');
@@ -5279,8 +5279,8 @@ async function loadReviewsPage(productId) {
             if (summaryEl)
                 summaryEl.innerHTML = '';
             listEl.innerHTML = `<div style="text-align:center;padding:40px 8px;"><div style="display:inline-flex;gap:3px;margin-bottom:12px;">${Array.from({ length: 5 }, () => `<i data-dz-icon="star" style="width:24px;height:24px;color:var(--border);"></i>`).join('')}</div><div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Здесь пока тихо</div><div style="font-size:13px;color:var(--text-secondary);line-height:1.4;max-width:280px;margin:0 auto;">После выполненного заказа покупатель сможет оставить подтверждённый отзыв</div></div>`;
-            if (window.renderLucide)
-                window.renderLucide();
+            if (window.DZ_ICONS)
+                window.DZ_ICONS.render(document);
             return;
         }
         if (summaryEl) {
@@ -5301,8 +5301,8 @@ async function loadReviewsPage(productId) {
         if (reviews.length < totalCount) {
             listEl.insertAdjacentHTML('beforeend', `<div style="padding:14px 0;text-align:center;font-size:12px;color:var(--text-secondary);">Показаны последние ${reviews.length} из ${totalCount}</div>`);
         }
-        if (window.renderLucide)
-            window.renderLucide();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS.render(document);
     }
     catch (error) {
         console.warn('[reviews page]', error);
@@ -5416,8 +5416,8 @@ function openSingleReviewModal({ product, orderId, existingReview = null }) {
     document.body.appendChild(modal);
     document.body.classList.add('nv-modal-open');
     hapticImpact('soft');
-    if (window.lucide)
-        lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
     if (initialStars)
         requestAnimationFrame(() => setStarRating(0, initialStars));
     requestAnimationFrame(() => modal.classList.add('is-open'));
@@ -6242,8 +6242,8 @@ async function openReturns() {
     currentCategory = 'returns';
     if (window.DZ_BUYER_RETURNS && typeof window.DZ_BUYER_RETURNS.open === 'function')
         await window.DZ_BUYER_RETURNS.open(orderHistory);
-    if (window.lucide)
-        lucide.createIcons();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
 }
 function openReturnRequestForOrder(orderId, itemIndex) {
     const targetId = String(orderId || '');
@@ -6310,8 +6310,8 @@ function renderCart() {
         const openOrderBtn = document.getElementById('openOrderBtn');
         if (openOrderBtn)
             openOrderBtn.disabled = true;
-        if (window.renderLucide)
-            window.renderLucide();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS.render(document);
         return;
     }
 
@@ -6491,8 +6491,8 @@ function renderCart() {
                 : 'Оформить заказ';
     }
 
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function openCartProduct(index) {
     const cartItem = cart[index];
@@ -6608,8 +6608,8 @@ function selectDeliveryMethod(method) {
     updateSubmitButtonState();
     if (window.hapticSelection)
         window.hapticSelection();
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function populatePickupShops() {
     const container = document.getElementById('pickupShopsList');
@@ -6664,8 +6664,8 @@ function populatePickupShops() {
                 </div>`;
         }).join('');
         updateSubmitButtonState();
-        if (window.renderLucide)
-            window.renderLucide();
+        if (window.DZ_ICONS)
+            window.DZ_ICONS.render(document);
     }
     catch (error) {
         console.error('populatePickupShops error:', error);
@@ -6732,8 +6732,8 @@ function renderCheckoutSummary() {
             <span>Итого</span>
             <strong>${total.toLocaleString('ru-RU')} ₽</strong>
         </div>`;
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
 }
 function openOrder() {
     if (cart.length === 0) {
@@ -6921,8 +6921,8 @@ function showOrderSuccess(result, deliveryInfo) {
         screen.classList.add('is-visible');
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
-    if (window.renderLucide)
-        window.renderLucide();
+    if (window.DZ_ICONS)
+        window.DZ_ICONS.render(document);
     // Прячем нижний бар на этом экране
     const nav = document.getElementById('bottomNav');
     if (nav)
@@ -7437,67 +7437,4 @@ function hideCartToast() {
         });
     });
 })();
-// ===== LUCIDE ICONS BOOTSTRAP =====
-(function () {
-    let _lucidePending = false;
-    function renderLucide() {
-        if (typeof lucide === 'undefined' || !lucide.createIcons)
-            return;
-        try {
-            lucide.createIcons({
-                attrs: { 'stroke-width': 1.75 }
-            });
-        }
-        catch (e) {
-            console.warn('lucide render error', e);
-        }
-    }
-    function scheduleRender() {
-        if (_lucidePending)
-            return;
-        _lucidePending = true;
-        requestAnimationFrame(() => {
-            _lucidePending = false;
-            renderLucide();
-        });
-    }
-    // Initial render — wait for Lucide UMD to load (deferred script)
-    if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        if (typeof lucide !== 'undefined')
-            renderLucide();
-        else
-            window.addEventListener('load', renderLucide);
-    }
-    else {
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof lucide !== 'undefined')
-                renderLucide();
-            else
-                window.addEventListener('load', renderLucide);
-        });
-    }
-    // Watch for dynamically inserted <i data-dz-icon> elements
-    const mo = new MutationObserver((mutations) => {
-        var _a, _b;
-        for (const m of mutations) {
-            if (m.addedNodes && m.addedNodes.length) {
-                for (const n of m.addedNodes) {
-                    if (n.nodeType === 1 && (((_a = n.matches) === null || _a === void 0 ? void 0 : _a.call(n, 'i[data-dz-icon]')) || ((_b = n.querySelector) === null || _b === void 0 ? void 0 : _b.call(n, 'i[data-dz-icon]')))) {
-                        scheduleRender();
-                        return;
-                    }
-                }
-            }
-        }
-    });
-    if (document.body) {
-        mo.observe(document.body, { childList: true, subtree: true });
-    }
-    else {
-        document.addEventListener('DOMContentLoaded', () => {
-            mo.observe(document.body, { childList: true, subtree: true });
-        });
-    }
-    // Expose for explicit calls if needed
-    window.renderLucide = scheduleRender;
-})();
+// DZ icon rendering and mutation observation are owned by window.DZ_ICONS.
