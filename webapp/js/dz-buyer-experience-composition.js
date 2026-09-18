@@ -147,7 +147,7 @@
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=LAUNCH3A2.0', 'dzTaxonomyRegistry', 'LAUNCH3A2.0', { async: false });
         addScript(
             'script[data-dz-store-control-plane]',
-            './js/dz-store-control-plane.js?v=SUPERADMIN1.1',
+            './js/dz-store-control-plane.js?v=SUPERADMIN2A.0',
             'dzStoreControlPlane',
             'UI18C.0',
             { async: false, load: loadCategoryControlPlane, error: loadCategoryControlPlane }
