@@ -12,35 +12,16 @@ This file is the canonical list of unresolved DZ launch obligations.
 
 ## Current blockers before LAUNCH-4
 
-### 1. DZ Brand / Control Plane Closure
+**None.**
 
-**Status:** BLOCKING
-
-**Problem**
-
-Live `home_banners` currently contains old-brand kicker values:
-- `Nevo · Одежда`
-- `Nevo · Косметика`
-- `Nevo · Парфюм`
-
-Current `webapp/js/control-plane-runtime.js` also contains the fallback:
-`banner.kicker || 'NEVO'`
-
-A legacy Telegram link `nevo_app_bot` is also present in current superadmin code, but ownership must be verified before changing it.
-
-**Required closure**
-
-- Update banner content through DZ Control Plane without deploy.
-- Replace the fallback `NEVO` with `DZ` through a normal code change.
-- Verify the current Telegram bot username before changing any legacy link.
-- Run regression checks for LAUNCH-2, LAUNCH-3A2, LAUNCH-3B, and LAUNCH-3C.
-- Verify production after any required code deployment.
+LAUNCH-1 Production Reconciliation and DZ Brand / Control Plane Closure are verified closed. LAUNCH-4 may begin only from a fresh read-only audit of the current production state.
 
 ## Closed stages — reference only
 
 Do not treat these as active work without proven regression:
 
 - LAUNCH-1 — Ozon Fulfillment Bridge / Production Reconciliation
+- DZ Brand / Control Plane Closure
 - LAUNCH-2 — Returns & Exchange
 - LAUNCH-3A1 — foundation absorbed into LAUNCH-3A2
 - LAUNCH-3A2 — Current Taxonomy Authority
@@ -50,4 +31,4 @@ Do not treat these as active work without proven regression:
 
 ## Next Stage Gate
 
-**LAUNCH-4 — Baymard Commerce Hardening must not begin until the current blocker above is closed.**
+**LAUNCH-4 — Baymard Commerce Hardening gate is OPEN. Begin with a fresh read-only audit before any implementation.**
