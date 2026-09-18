@@ -357,3 +357,72 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .nevo-control-status {
         transition: none;
     }
 }
+
+
+/* SUPERADMIN-2A.1 UAT polish */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter {
+    min-width: 68px;
+    height: 38px;
+    display: inline-grid;
+    grid-template-columns: 16px auto;
+    grid-template-rows: 1fr 1fr;
+    align-items: center;
+    column-gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid var(--sa-border);
+    border-radius: 12px;
+    color: var(--sa-text);
+    background: var(--sa-surface-soft);
+    box-shadow: none;
+    text-align: left;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter svg {
+    grid-row: 1 / 3;
+    width: 16px;
+    height: 16px;
+    color: var(--sa-text-secondary);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter strong {
+    align-self: end;
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter span {
+    align-self: start;
+    color: var(--sa-text-secondary);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter:active {
+    transform: scale(0.98);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-refresh-button svg {
+    width: 23px;
+    height: 23px;
+    stroke-width: 2.15;
+}
+
+@media (max-width: 370px) {
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter {
+        min-width: 46px;
+        grid-template-columns: 14px auto;
+        padding-inline: 8px;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter span {
+        display: none;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-online-counter strong {
+        align-self: center;
+        grid-row: 1 / 3;
+    }
+}

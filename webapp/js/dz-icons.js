@@ -137,7 +137,7 @@
         'share-telegram': '<path fill="currentColor" stroke="none" d="M21.5 4.5L2.5 11.5c-.7.3-.7 1.3 0 1.6l4.8 1.8 1.8 5.7c.2.7 1.1.9 1.6.4l2.7-2.5 4.7 3.5c.7.5 1.7.1 1.9-.7l3.5-15.3c.2-1-.8-1.8-1.7-1.5zM9.8 14.6l-.5 4.1-1.4-4.5L18 7.7l-8.2 6.9z"/>',
         'action-close': '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/>',
         'action-share': '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H4.8A1.8 1.8 0 0 0 3 12.8v6.4A1.8 1.8 0 0 0 4.8 21h14.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8H18"/>',
-        'action-refresh': '<path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2.05-4.95L20 10"/>',
+        'action-refresh': '<path d="M20.5 7.5v5h-5"/><path d="M19.1 12.5a7.8 7.8 0 0 1-13.6 4.7"/><path d="M3.5 16.5v-5h5"/><path d="M4.9 11.5a7.8 7.8 0 0 1 13.6-4.7"/>',
         'action-support': '<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2ZM20 13h-3v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2Z"/>',
         'home-bell-mask': '<path d="M18 8a6 6 0 0 0-12 0c0 6.5-4 7.2-4 9h20c0-1.8-4-2.5-4-9"/><path d="M9.8 21a2.4 2.4 0 0 0 4.4 0"/>',
         'plp-filter-mask': '<path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -326,7 +326,7 @@
     }
 
     window.DZ_ICONS = Object.freeze({
-        version: 'LAUNCH3C.1',
+        version: 'LAUNCH3C.2',
         has,
         resolve,
         create,
