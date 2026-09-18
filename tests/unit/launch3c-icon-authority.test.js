@@ -174,3 +174,74 @@ test('unknown icons fail open visibly instead of silently impersonating a real i
   icons.create('definitely-missing');
   assert.equal(warnings.length, 1, 'missing icon warning should be emitted once per name');
 });
+
+
+test('DZ icon authority is the only generic SVG icon source in webapp runtime', () => {
+  const webapp = path.join(ROOT, 'webapp');
+  const files = walk(webapp).filter((file) => /\.(?:html|js|css)$/.test(file));
+  const authority = path.join(webapp, 'js', 'dz-icons.js');
+  const legacyFile = path.join(webapp, 'js', 'nevo-icons.js');
+
+  assert.equal(fs.existsSync(legacyFile), false, 'legacy nevo-icons.js must be deleted');
+
+  const forbidden = [
+    ['data-lucide', /data-lucide/g],
+    ['data-nevo-icon', /data-nevo-icon/g],
+    ['NEVO_ICONS', /\bNEVO_ICONS\b/g],
+    ['renderLucide', /\brenderLucide\b/g],
+    ['lucide.createIcons', /\blucide\.createIcons\b/g],
+    ['window.lucide', /\bwindow\.lucide\b/g],
+    ['dataset.lucide', /\bdataset\.lucide\b/g],
+    ['legacy nevo-icons reference', /nevo-icons\.js/g],
+    ['local paths registry', /const\s+paths\s*=\s*\{/g]
+  ];
+
+  const violations = [];
+  for (const file of files) {
+    const source = fs.readFileSync(file, 'utf8');
+    const relative = path.relative(ROOT, file).replace(/\\/g, '/');
+
+    for (const [label, pattern] of forbidden) {
+      if (pattern.test(source)) violations.push(`${relative}: ${label}`);
+      pattern.lastIndex = 0;
+    }
+
+    if (file !== authority && /data:image\/svg\+xml/i.test(source)) {
+      violations.push(`${relative}: embedded SVG data URI`);
+    }
+
+    if (file !== authority && /createElementNS\([^)]*['"]svg['"]/i.test(source)) {
+      violations.push(`${relative}: manual SVG element factory`);
+    }
+
+    if (file !== authority && /<svg\b/i.test(source)) {
+      const count = (source.match(/<svg\b/gi) || []).length;
+      const allowedSplash = relative === 'webapp/index.html' && count === 1;
+      if (!allowedSplash) violations.push(`${relative}: inline SVG x${count}`);
+    }
+  }
+
+  assert.deepEqual(violations, []);
+});
+
+test('app shells load DZ icon authority before icon consumers', () => {
+  const shells = ['webapp/index.html', 'webapp/admin.html', 'webapp/superadmin.html'];
+
+  for (const relative of shells) {
+    const source = read(relative);
+    const authorityNeedle = './js/dz-icons.js?v=LAUNCH3C.0';
+    const authorityIndex = source.indexOf(authorityNeedle);
+    assert.notEqual(authorityIndex, -1, `${relative}: DZ icon authority missing`);
+    assert.equal(source.split(authorityNeedle).length - 1, 1, `${relative}: DZ icon authority must load once`);
+
+    const compositionIndex = source.indexOf('./js/frontend-composition.js');
+    assert.ok(authorityIndex < compositionIndex, `${relative}: authority must load before composition`);
+
+    if (relative === 'webapp/index.html') {
+      const sellerIdentityIndex = source.indexOf('./js/dz-seller-identity.js');
+      const marketplaceIndex = source.indexOf('./js/marketplace-app.js');
+      assert.ok(authorityIndex < sellerIdentityIndex, 'index: authority must load before seller identity');
+      assert.ok(authorityIndex < marketplaceIndex, 'index: authority must load before marketplace runtime');
+    }
+  }
+});
