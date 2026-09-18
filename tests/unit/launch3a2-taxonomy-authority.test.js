@@ -27,35 +27,42 @@ test('buyer composition loads taxonomy before buyer category owners and then com
 test('taxonomy merchandising uses registry order and keeps zero-product categories off buyer surfaces', () => {
   const source = read('webapp/js/dz-taxonomy-merchandising.js');
   assert.match(source, /DZ_TAXONOMY_REGISTRY/);
-  assert.match(source, /Number\(current\.count \|\| 0\) <= 0/);
-  assert.match(source, /categories\(\)\.forEach/);
+  assert.match(source, /items\.length/);
+  assert.match(source, /rankHomeCategories\(categories\(\)\)/);
   assert.match(source, /data-catalog-category/);
   assert.match(source, /category\.image_url/);
   assert.match(source, /category\.summary/);
 });
 
-test('seller bridge limits the existing five-category editor to taxonomy-visible options without locking hidden existing products', () => {
+test('seller bridge uses trusted seller taxonomy and supports dynamic subcategories', () => {
   const source = read('webapp/js/dz-seller-taxonomy-bridge.js');
-  assert.match(source, /DZ_TAXONOMY_REGISTRY/);
+  assert.match(source, /\/seller\/taxonomy/);
+  assert.match(source, /product_type/);
+  assert.match(source, /subcategories/);
   assert.match(source, /nevo:seller-product-editor-open/);
   assert.match(source, /скрыта администратором/);
   assert.match(source, /editorIsExistingProduct/);
   assert.doesNotMatch(source, /clothes.*shoes.*beauty.*accessories.*perfume/);
 });
 
-test('category Control Plane edits current categories only and warns that hiding also hides buyer products', () => {
+test('category Control Plane supports trusted category and subcategory lifecycle', () => {
   const source = read('webapp/js/dz-category-control-plane.js');
   assert.match(source, /\/control\/categories\/list/);
+  assert.match(source, /\/control\/categories\/create/);
   assert.match(source, /\/control\/categories\/save/);
+  assert.match(source, /\/control\/categories\/archive/);
+  assert.match(source, /\/control\/subcategories\/create/);
+  assert.match(source, /\/control\/subcategories\/save/);
+  assert.match(source, /\/control\/subcategories\/archive/);
   assert.match(source, /X-Control-Media-Kind/);
-  assert.match(source, /category_image/);
-  assert.match(source, /товары исчезнут у покупателей/);
-  assert.doesNotMatch(source, /Добавить категорию/);
+  assert.match(source, /\+ Добавить категорию/);
+  assert.match(source, /Доступна продавцам/);
+  assert.match(source, /Нет доступных товаров/);
 });
 
 test('superadmin composition loads category Control Plane with shared taxonomy registry', () => {
   const composition = read('webapp/js/dz-buyer-experience-composition.js');
-  assert.match(composition, /dz-category-control-plane\.css/);
-  assert.match(composition, /dz-category-control-plane\.js/);
-  assert.match(composition, /dz-taxonomy-registry\.js/);
+  assert.match(composition, /dz-category-control-plane\.css\?v=SUPERADMIN2B\.0/);
+  assert.match(composition, /dz-category-control-plane\.js\?v=SUPERADMIN2B\.0/);
+  assert.match(composition, /dz-taxonomy-registry\.js\?v=SUPERADMIN2B\.0/);
 });
