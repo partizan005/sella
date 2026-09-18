@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class _Response:
-    def __init__(self, data):
+    def __init__(self, data, count=None):
         self.data = data
+        self.count = count
 
 
 class _Query:
@@ -32,6 +33,9 @@ class _Query:
     def eq(self, *_args, **_kwargs):
         return self
 
+    def in_(self, *_args, **_kwargs):
+        return self
+
     def is_(self, *_args, **_kwargs):
         return self
 
@@ -41,6 +45,9 @@ class _Query:
     def limit(self, *_args, **_kwargs):
         return self
 
+    def range(self, *_args, **_kwargs):
+        return self
+
     def execute(self):
         if self._error:
             raise self._error
@@ -48,19 +55,17 @@ class _Query:
 
 
 class _Client:
-    def __init__(self, *, data=None, error=None):
-        self._data = data
+    def __init__(self, *, tables=None, error=None):
+        self._tables = tables or {}
         self._error = error
 
     def table(self, name):
-        if name != "marketplace_categories":
-            raise AssertionError(f"unexpected table: {name}")
-        return _Query(data=self._data, error=self._error)
+        return _Query(data=self._tables.get(name, []), error=self._error)
 
 
 class Launch3A2TaxonomyAuthorityContracts(unittest.TestCase):
     def test_successful_empty_taxonomy_is_respected_instead_of_fallback(self):
-        categories, fallback = list_public_categories_sync(_Client(data=[]))
+        categories, fallback = list_public_categories_sync(_Client())
         self.assertEqual(categories, [])
         self.assertFalse(fallback)
 
@@ -98,15 +103,16 @@ class Launch3A2TaxonomyAuthorityContracts(unittest.TestCase):
     def test_seller_create_and_update_use_server_taxonomy_authority(self):
         create_source = (ROOT / "bot/fastapi_product_create_service.py").read_text(encoding="utf-8")
         update_source = (ROOT / "bot/fastapi_product_update_service.py").read_text(encoding="utf-8")
-        self.assertIn("require_assignable_category_sync", create_source)
-        self.assertIn("require_assignable_category_sync", update_source)
-        self.assertNotIn('(data.get("category") or "clothes").strip()[:50]', create_source)
+        self.assertIn("require_assignable_taxonomy_sync", create_source)
+        self.assertIn("require_assignable_taxonomy_sync", update_source)
+        self.assertNotIn('subcategory = str(data.get("subcategory")', create_source)
+        self.assertNotIn('subcategory = str(data.get("subcategory")', update_source)
 
-    def test_public_catalog_and_product_media_enforce_category_visibility(self):
+    def test_public_catalog_and_product_media_enforce_taxonomy_visibility(self):
         read_source = (ROOT / "bot/fastapi_read_service.py").read_text(encoding="utf-8")
         self.assertIn("public_visible_category_codes_sync", read_source)
-        self.assertIn("category_is_visible_sync", read_source)
-        self.assertIn('"id,seller_id,category,colors,color_media,extra_fields"', read_source)
+        self.assertIn("public_enabled_subcategory_keys_sync", read_source)
+        self.assertIn('"id,seller_id,category,subcategory,colors,color_media,extra_fields"', read_source)
 
 
 if __name__ == "__main__":
