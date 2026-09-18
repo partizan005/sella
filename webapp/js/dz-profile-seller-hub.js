@@ -27,7 +27,7 @@
         const icon = document.createElement('span');
         icon.className = 'dz-profile-seller-summary-icon';
         const iconNode = document.createElement('i');
-        iconNode.dataset.lucide = iconName;
+        iconNode.dataset.dzIcon = iconName;
         iconNode.setAttribute('aria-hidden', 'true');
         icon.appendChild(iconNode);
 
