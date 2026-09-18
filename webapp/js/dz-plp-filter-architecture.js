@@ -1,10 +1,10 @@
 (function (root, factory) {
-    const api = factory();
+    const api = factory(root || null);
     if (typeof module === 'object' && module.exports)
         module.exports = api;
     if (root)
         root.DZ_PLP_FILTERS = api;
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
     'use strict';
 
     const BUILD = 'UI16C.3.1-UI17.3';
@@ -100,7 +100,19 @@
 
     function getCategorySchema(category) {
         const key = String(category || '').trim();
-        return CATEGORY_SCHEMAS[key] || Object.freeze({
+        const registry = root && root.DZ_TAXONOMY_REGISTRY;
+        const productType = registry && typeof registry.productType === 'function'
+            ? String(registry.productType(key) || '').trim()
+            : '';
+        const template = CATEGORY_SCHEMAS[productType] || CATEGORY_SCHEMAS[key];
+        if (template) {
+            return Object.freeze({
+                category: key || template.category,
+                fields: template.fields,
+                searchFields: template.searchFields
+            });
+        }
+        return Object.freeze({
             category: key || 'catalog',
             fields: Object.freeze(['subcategory', 'brands', 'priceBand', 'onlyDiscount', 'inStock', 'pickupCity']),
             searchFields: Object.freeze(['name', 'brand', 'article', 'description'])
