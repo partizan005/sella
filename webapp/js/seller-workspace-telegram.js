@@ -4,14 +4,15 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2F.1';
+    const BUILD = 'LAUNCH1R.0';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
-    const STATUS_OPTIONS = Object.freeze([
-        { label: 'В сборке', status: '📦 В сборке', icon: 'box' },
-        { label: 'Готов к выдаче', status: '🏪 Готов к выдаче', icon: 'store' },
-        { label: 'Отправлен', status: '🚚 Отправлен', icon: 'truck' },
-        { label: 'Выполнен', status: '✔️ Выполнен', icon: 'check' }
-    ]);
+    const STATUS_OPTIONS = Object.freeze({
+        packing: Object.freeze({ label: 'В сборке', status: '📦 В сборке', icon: 'box' }),
+        pickup: Object.freeze({ label: 'Готов к выдаче', status: '🏪 Готов к выдаче', icon: 'store' }),
+        shipped: Object.freeze({ label: 'Отправлен', status: '🚚 Отправлен', icon: 'truck' }),
+        ozonHandover: Object.freeze({ label: 'Передал в Ozon', status: '🚚 Отправлен', icon: 'truck' }),
+        done: Object.freeze({ label: 'Выполнен', status: '✔️ Выполнен', icon: 'check' })
+    });
 
     let installed = false;
     let root = null;
@@ -39,6 +40,24 @@
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, max || 500);
+    }
+
+    function deliveryMethod(order) {
+        return clean(order && order.delivery_method, 30).toLowerCase();
+    }
+
+    function isOzonOrder(order) {
+        return deliveryMethod(order) === 'ozon';
+    }
+
+    function statusOptions(order) {
+        const method = deliveryMethod(order);
+        const options = [STATUS_OPTIONS.packing];
+        if (method === 'pickup') options.push(STATUS_OPTIONS.pickup);
+        else if (method === 'ozon') options.push(STATUS_OPTIONS.ozonHandover);
+        else options.push(STATUS_OPTIONS.shipped);
+        options.push(STATUS_OPTIONS.done);
+        return options;
     }
 
     function formatOrderNumber(value) {
@@ -112,6 +131,127 @@
             throw new Error('DZ icon authority unavailable');
         }
         return window.DZ_ICONS.create(name);
+    }
+
+    async function copySellerValue(value, successMessage) {
+        const text = String(value == null ? '' : value).trim();
+        if (!text) return false;
+        let copied = false;
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+                copied = true;
+            }
+        } catch (_) {}
+
+        if (!copied) {
+            const input = document.createElement('textarea');
+            input.value = text;
+            input.setAttribute('readonly', '');
+            input.style.position = 'fixed';
+            input.style.left = '-9999px';
+            input.style.top = '0';
+            document.body.appendChild(input);
+            try {
+                input.focus();
+                input.select();
+                input.setSelectionRange(0, input.value.length);
+                copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+            } catch (_) {
+                copied = false;
+            }
+            input.remove();
+        }
+
+        if (copied) {
+            haptic();
+            toast(successMessage || 'Скопировано');
+            return true;
+        }
+        toast('Не удалось скопировать');
+        return false;
+    }
+
+    function sellerCopyButton(value, ariaLabel, successMessage) {
+        const button = el('button', 'sn-ozon-copy-button');
+        button.type = 'button';
+        button.setAttribute('aria-label', ariaLabel);
+        button.appendChild(icon('copy'));
+        button.addEventListener('click', event => {
+            event.stopPropagation();
+            copySellerValue(value, successMessage);
+        });
+        return button;
+    }
+
+    function ozonShipmentName(order) {
+        const raw = clean(order && order.id, 60)
+            .replace(/^NV-/i, '')
+            .replace(/^DZ-/i, '');
+        return 'DZ #' + (raw || 'ORDER');
+    }
+
+    function ozonBridgeRow(label, displayValue, options) {
+        const row = el('div', 'sn-ozon-row');
+        const copy = el('div', 'sn-ozon-copy');
+        const value = clean(displayValue, 320);
+        copy.append(el('span', '', label), el('strong', '', value || 'Не указано'));
+        row.appendChild(copy);
+
+        if (value && (!options || options.copy !== false)) {
+            row.appendChild(sellerCopyButton(
+                options && options.copyValue != null ? options.copyValue : value,
+                options && options.ariaLabel ? options.ariaLabel : 'Скопировать ' + label.toLowerCase(),
+                options && options.successMessage ? options.successMessage : 'Скопировано'
+            ));
+        }
+        return row;
+    }
+
+    function renderOzonBridge(order) {
+        if (!isOzonOrder(order)) return null;
+
+        const section = el('section', 'sn-ozon-bridge');
+        const head = el('div', 'sn-ozon-head');
+        const headCopy = el('div');
+        headCopy.append(el('strong', '', 'Ozon Доставка'), el('span', '', 'Данные для оформления отправления'));
+        head.appendChild(headCopy);
+
+        const rawStatus = String(order && order.status || '').toLowerCase();
+        if (rawStatus.includes('отправ') || rawStatus.includes('shipped')) {
+            head.appendChild(el('em', 'sn-ozon-state', 'Передано в Ozon'));
+        } else if (rawStatus.includes('выполн') || rawStatus.includes('done')) {
+            head.appendChild(el('em', 'sn-ozon-state is-complete', 'Выполнено'));
+        }
+        section.appendChild(head);
+
+        section.appendChild(ozonBridgeRow('Получатель', order && order.buyer_name, {
+            ariaLabel: 'Скопировать имя получателя',
+            successMessage: 'Имя скопировано'
+        }));
+        section.appendChild(ozonBridgeRow('Телефон', order && order.buyer_phone, {
+            ariaLabel: 'Скопировать телефон',
+            successMessage: 'Телефон скопирован'
+        }));
+        section.appendChild(ozonBridgeRow('Пункт Ozon / адрес', order && order.buyer_address, {
+            ariaLabel: 'Скопировать адрес',
+            successMessage: 'Адрес скопирован'
+        }));
+        section.appendChild(ozonBridgeRow('Стоимость товаров', money(order && order.total), {
+            copyValue: String(Math.max(0, Number(order && order.total) || 0)),
+            ariaLabel: 'Скопировать стоимость товаров',
+            successMessage: 'Стоимость скопирована'
+        }));
+        section.appendChild(ozonBridgeRow('Название отправления', ozonShipmentName(order), {
+            ariaLabel: 'Скопировать название отправления',
+            successMessage: 'Название скопировано'
+        }));
+        section.appendChild(el(
+            'p',
+            'sn-ozon-hint',
+            'Размер, категорию, тариф, страховку и фото выберите непосредственно в Ozon.'
+        ));
+        return section;
     }
 
     function addStyle() {
@@ -369,6 +509,9 @@
         else items.appendChild(state('Состав заказа не указан', ''));
         card.appendChild(items);
 
+        const ozonBridge = renderOzonBridge(order);
+        if (ozonBridge) card.appendChild(ozonBridge);
+
         const details = el('div', 'sn-order-details');
         const buyer = clean(order.buyer_name, 100);
         if (buyer) details.appendChild(detailRow('Покупатель', buyer));
@@ -461,7 +604,7 @@
         title.append(el('strong', '', 'Статус заказа'), el('span', '', formatOrderNumber(order.id)));
         sheet.appendChild(title);
         const group = el('div', 'sn-action-group');
-        STATUS_OPTIONS.forEach(option => {
+        statusOptions(order).forEach(option => {
             const button = el('button', 'sn-action-row');
             button.type = 'button';
             const tile = el('span', 'sn-action-icon');

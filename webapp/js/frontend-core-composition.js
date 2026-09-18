@@ -18,6 +18,7 @@
     const DZ_STAGE16_5_BUILD = '16.5.5';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_SELLER_PRODUCTS_BUILD = '16.2I.7';
+    const DZ_SELLER_TELEGRAM_BUILD = 'LAUNCH1R.0';
     const DZ_TYPOGRAPHY_BUILD = 'TP.2';
     const DZ_BUYER_PRODUCT_BUILD = 'LAUNCH3C.0';
     const DZ_BUYER_SIZE_FIT_BUILD = 'LAUNCH3C.0';
@@ -116,9 +117,9 @@
             ),
             ensureStyleReady(
                 'link[data-nevo-seller-telegram-native]',
-                './css/seller-workspace-telegram.css?v=16.2F.2',
+                './css/seller-workspace-telegram.css?v=' + encodeURIComponent(DZ_SELLER_TELEGRAM_BUILD),
                 'nevoSellerTelegramNative',
-                '16.2F.2'
+                DZ_SELLER_TELEGRAM_BUILD
             ),
             ensureStyleReady(
                 'link[data-dz-launch2-seller-tabs-polish]',
@@ -200,9 +201,9 @@
         if (!existingNative) {
             addScript(
                 'script[data-nevo-seller-telegram-runtime]',
-                './js/seller-workspace-telegram.js?v=LAUNCH3C.0',
+                './js/seller-workspace-telegram.js?v=' + encodeURIComponent(DZ_SELLER_TELEGRAM_BUILD),
                 'nevoSellerTelegramRuntime',
-                '16.2F.1',
+                DZ_SELLER_TELEGRAM_BUILD,
                 { async: false, load: loadSellerPolish, error: loadSellerNavigationStability }
             );
         } else if (window.NEVO_SELLER_TELEGRAM) {
