@@ -34,6 +34,7 @@ def validate_product_size_payload(data: dict) -> str:
     if not isinstance(data, dict):
         return ""
     category = str(data.get("category") or "").strip()[:50]
+    product_type = str(data.get("product_type") or category or "generic").strip()[:50]
     extras = data.get("extra_fields") if isinstance(data.get("extra_fields"), dict) else {}
     scheme = str(extras.get("size_scheme") or "").strip()[:40]
     if not scheme:
@@ -48,22 +49,23 @@ def validate_product_size_payload(data: dict) -> str:
         "accessories": {"custom"},
         "beauty": {"none"},
         "perfume": {"none"},
-    }.get(category)
+        "generic": {"custom", "none"},
+    }.get(product_type)
     if not allowed or scheme not in allowed:
         return "Система размеров не соответствует категории товара"
-    if category == "clothes" and audience == "kids" and scheme != "custom":
+    if product_type == "clothes" and audience == "kids" and scheme != "custom":
         return "Для детской одежды используйте собственную размерную систему"
     if scheme == "none":
         return "Для этой категории размеры не используются" if values else ""
     if scheme == "custom":
         return ""
-    if scheme == "clothes_intl":
+    if product_type == "clothes" and scheme == "clothes_intl":
         return (
             ""
             if all(value.upper() in INTL_CLOTHES for value in values)
             else "Для международной одежды доступны размеры XXS–3XL"
         )
-    if scheme == "clothes_ru":
+    if product_type == "clothes" and scheme == "clothes_ru":
         return (
             ""
             if all(value in RU_CLOTHES for value in values)
