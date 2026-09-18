@@ -329,6 +329,10 @@
         render(document);
     }
 
+    window.renderLucide = function () { return scheduleRender(document); };
+    window.lucide = window.lucide || {};
+    window.lucide.createIcons = function () { return render(document); };
+
     window.DZ_ICONS = Object.freeze({
         version: 'LAUNCH3C.0',
         has,
