@@ -13,8 +13,8 @@ const buyerComposition = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-buyer-exp
 
 test('Control Center V2 shell is scoped and cache-busted', () => {
   assert.match(css, /body\.superadmin-app\[data-build\^="SUPERADMIN2A"\]/);
-  assert.match(html, /superadmin-control-center-v2\.css\?v=SUPERADMIN2A\.0/);
-  assert.match(html, /data-build="SUPERADMIN2A\.0"/);
+  assert.match(html, /superadmin-control-center-v2\.css\?v=SUPERADMIN2A\.1/);
+  assert.match(html, /data-build="SUPERADMIN2A\.1"/);
 });
 
 test('overview KPI cards are grouped into one business snapshot surface', () => {
