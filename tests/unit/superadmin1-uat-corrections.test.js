@@ -43,7 +43,7 @@ test('compact Superadmin removes duplicate mobile status chrome and stray health
 
 test('UAT-corrected Superadmin assets are cache-busted', () => {
   assert.match(superadmin, /superadmin-visual-reconciliation\.css\?v=SUPERADMIN1\.1/);
-  assert.match(superadmin, /data-build="SUPERADMIN2A\.1"/);
+  assert.match(superadmin, /data-build="SUPERADMIN2A\.2"/);
   assert.match(coreComposition, /control-plane-runtime\.js\?v=SUPERADMIN1\.1/);
   assert.match(buyerComposition, /dz-store-control-plane\.js\?v=SUPERADMIN2A\.0/);
 });
