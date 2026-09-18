@@ -91,7 +91,7 @@ body.nevo-native-app .nv-orders-empty-icon svg {
 }
 
 body.nevo-native-app .notification-empty > svg,
-body.nevo-native-app .notification-empty > [data-lucide] {
+body.nevo-native-app .notification-empty > [data-dz-icon] {
   width: 34px;
   height: 34px;
   margin: 0 auto 10px;

@@ -256,14 +256,14 @@ textarea.form-input { box-sizing: border-box; width: 100%; }
         .product-row-stats .stat-ok   { color: #3a8f5a; }
 
 
-        /* === Lucide icons sizing & color inheritance === */
-        i[data-lucide], svg.lucide {
+        /* === DZ icons sizing & color inheritance === */
+        i[data-dz-icon], svg[data-dz-icon] {
             display: inline-block;
             vertical-align: middle;
             color: currentColor;
         }
-        i[data-lucide] { width: 18px; height: 18px; }
-        svg.lucide { stroke: currentColor; fill: none; }
+        i[data-dz-icon] { width: 18px; height: 18px; }
+        svg[data-dz-icon] { stroke: currentColor; fill: none; }
         .lucide-nav    { width: 22px ; height: 22px ; }
         .lucide-action { width: 18px ; height: 18px ; }
         .lucide-stat   { width: 16px ; height: 16px ; }

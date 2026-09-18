@@ -2389,17 +2389,17 @@ letter-spacing: -0.1px;
             flex-shrink: 0;
         }
 
-        /* === Lucide icons sizing & color inheritance === */
-        i[data-lucide], svg.lucide {
+        /* === DZ icons sizing & color inheritance === */
+        i[data-dz-icon], svg[data-dz-icon] {
             display: inline-block;
             vertical-align: middle;
             color: currentColor;
         }
-        i[data-lucide] {
+        i[data-dz-icon] {
             width: 18px;
             height: 18px;
         }
-        svg.lucide {
+        svg[data-dz-icon] {
             stroke: currentColor;
             fill: none;
         }

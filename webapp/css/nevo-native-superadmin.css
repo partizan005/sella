@@ -1327,13 +1327,13 @@ button.superadmin-metric-card:active {
     cursor: not-allowed;
 }
 
-svg.lucide,
-i[data-lucide] {
+svg[data-dz-icon],
+i[data-dz-icon] {
     color: currentColor;
     vertical-align: middle;
 }
 
-svg.lucide {
+svg[data-dz-icon] {
     display: inline-block;
     fill: none;
     stroke: currentColor;
