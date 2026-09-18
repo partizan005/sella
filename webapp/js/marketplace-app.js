@@ -1491,7 +1491,7 @@ function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, item
 function updatePage(pageId) {
     const pageIds = [
         'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-        'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage',
+        'accessoriesPage', 'perfumePage', 'dynamicCategoryPage', 'favoritesPage', 'profilePage',
         'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage',
         'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'
     ];
@@ -2234,6 +2234,12 @@ function goBack() {
             updatePage('perfumePage');
             restoreProductReturnPosition('perfumePage');
         }
+        else if (buyerCategoryPageId(currentCategory) === 'dynamicCategoryPage') {
+            configureDynamicCategoryPage(currentCategory);
+            updatePage('dynamicCategoryPage');
+            loadProducts(currentCategory);
+            restoreProductReturnPosition('dynamicCategoryPage');
+        }
         else {
             openHomePage();
             restoreProductReturnPosition('homePage');
@@ -2866,6 +2872,56 @@ function openFavProduct(productId) {
     captureProductReturnState('favoritesPage', 'favorites');
     openProductDetail(product);
 }
+function buyerTaxonomyCategory(code) {
+    const registry = window.DZ_TAXONOMY_REGISTRY;
+    return registry && typeof registry.get === 'function'
+        ? registry.get(String(code || '').trim())
+        : null;
+}
+function buyerCategoryPageId(category) {
+    const pageMap = {
+        clothes: 'clothesPage',
+        beauty: 'beautyPage',
+        shoes: 'shoesPage',
+        accessories: 'accessoriesPage',
+        perfume: 'perfumePage'
+    };
+    return pageMap[category] || (buyerTaxonomyCategory(category) ? 'dynamicCategoryPage' : '');
+}
+function buyerCategoryGridId(category) {
+    const pageMap = {
+        clothes: 'clothesGrid',
+        beauty: 'beautyGrid',
+        shoes: 'shoesGrid',
+        accessories: 'accessoriesGrid',
+        perfume: 'perfumeGrid'
+    };
+    return pageMap[category] || (buyerTaxonomyCategory(category) ? 'dynamicCategoryGrid' : '');
+}
+function buyerCategoryProductType(category) {
+    const row = buyerTaxonomyCategory(category);
+    return row && row.product_type ? String(row.product_type) : String(category || 'generic');
+}
+function configureDynamicCategoryPage(category) {
+    const row = buyerTaxonomyCategory(category);
+    if (!row) return false;
+    const page = document.getElementById('dynamicCategoryPage');
+    const title = document.getElementById('dynamicCategoryTitle');
+    const summary = document.getElementById('dynamicCategorySummary');
+    const image = document.getElementById('dynamicCategoryImage');
+    const search = document.getElementById('dynamicCategorySearch');
+    const searchLabel = document.getElementById('dynamicCategorySearchLabel');
+    if (!page || !title || !summary || !image || !search || !searchLabel) return false;
+    page.dataset.catalogCategory = row.code;
+    title.textContent = row.title;
+    summary.textContent = row.summary || 'Товары магазинов DZ.';
+    const imageUrl = typeof safeHttpsUrl === 'function' ? safeHttpsUrl(row.image_url) : row.image_url;
+    image.src = imageUrl || '';
+    image.hidden = !imageUrl;
+    search.setAttribute('aria-label', 'Искать в ' + row.title);
+    searchLabel.textContent = 'Искать в ' + row.title.toLocaleLowerCase('ru-RU');
+    return true;
+}
 function navigateToCategory(type, options = {}) {
     currentCategory = type;
     currentProduct = null;
@@ -2880,15 +2936,10 @@ function navigateToCategory(type, options = {}) {
         activeFilters.onlyDiscount = Boolean(options.onlyDiscount);
         activeFilters.inStock = Boolean(options.inStock);
     }
-    const pageMap = {
-        clothes: 'clothesPage',
-        beauty: 'beautyPage',
-        shoes: 'shoesPage',
-        accessories: 'accessoriesPage',
-        perfume: 'perfumePage'
-    };
-    const pageId = pageMap[type];
+    const pageId = buyerCategoryPageId(type);
     if (!pageId)
+        return;
+    if (pageId === 'dynamicCategoryPage' && !configureDynamicCategoryPage(type))
         return;
     closeAllCategoriesSheet();
     updatePage(pageId);
@@ -4076,14 +4127,14 @@ function setFilter(key, value) {
         }
         catch (_a) { }
     }
-    if (currentCategory && ['clothes', 'beauty', 'shoes', 'accessories', 'perfume'].includes(currentCategory)) {
+    if (currentCategory && buyerCategoryPageId(currentCategory)) {
         loadProducts(currentCategory);
     }
 }
 function resetCategoryPresetFilter() {
     activeFilters.presetKey = '';
     activeFilters.presetLabel = '';
-    if (currentCategory && ['clothes', 'beauty', 'shoes', 'accessories', 'perfume'].includes(currentCategory)) {
+    if (currentCategory && buyerCategoryPageId(currentCategory)) {
         loadProducts(currentCategory);
     }
 }
@@ -4126,20 +4177,24 @@ function applyCategoryFilters(items) {
     return result;
 }
 function renderCategoryFilters(category, allItems, filteredCount) {
-    const pageEl = document.getElementById(category + 'Page');
-    if (!pageEl)
+    const pageEl = document.getElementById(buyerCategoryPageId(category));
+    const grid = document.getElementById(buyerCategoryGridId(category));
+    if (!pageEl || !grid)
         return;
-    let bar = document.getElementById(category + 'Filters');
+    const filterId = buyerCategoryPageId(category) === 'dynamicCategoryPage'
+        ? 'dynamicCategoryFilters'
+        : category + 'Filters';
+    let bar = document.getElementById(filterId);
     if (!bar) {
         bar = document.createElement('div');
-        bar.id = category + 'Filters';
+        bar.id = filterId;
         bar.className = 'category-filters';
-        const grid = document.getElementById(category + 'Grid');
         grid.parentNode.insertBefore(bar, grid);
     }
     const subs = [...new Set(allItems.map(i => i.subcategory).filter(Boolean))].sort();
     const cities = [...new Set(allItems.map(i => i.pickup_city).filter(Boolean))].sort();
-    const isBeautyOrPerfume = category === 'beauty' || category === 'perfume';
+    const productType = buyerCategoryProductType(category);
+    const isBeautyOrPerfume = productType === 'beauty' || productType === 'perfume';
     const activeCount = countActiveFilters();
     const subChips = subs.length > 0
         ? `<div class="filter-chips">
@@ -4247,7 +4302,7 @@ function renderCommercePhoto(item, options = {}) {
 function getVisibleBuyerPageId() {
     const pageIds = [
         'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-        'accessoriesPage', 'perfumePage', 'favoritesPage', 'searchPage',
+        'accessoriesPage', 'perfumePage', 'dynamicCategoryPage', 'favoritesPage', 'searchPage',
         'cartPage', 'profilePage', 'ordersPage'
     ];
     return pageIds.find(pageId => {
@@ -4339,7 +4394,7 @@ function renderProductsGrid(grid, items, category) {
     fetchAndApplyRatings(items, category);
 }
 async function loadProducts(category) {
-    const gridId = category === 'clothes' ? 'clothesGrid' : category === 'beauty' ? 'beautyGrid' : category === 'shoes' ? 'shoesGrid' : category === 'perfume' ? 'perfumeGrid' : 'accessoriesGrid';
+    const gridId = buyerCategoryGridId(category);
     const grid = document.getElementById(gridId);
     if (!grid)
         return;
@@ -4347,7 +4402,11 @@ async function loadProducts(category) {
     const allInCat = (catalog || []).filter(item => item.category === category);
     if (allInCat.length === 0) {
         grid.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-secondary)">Товары не найдены</div>';
-        const bar = document.getElementById(category + 'Filters');
+        const bar = document.getElementById(
+            buyerCategoryPageId(category) === 'dynamicCategoryPage'
+                ? 'dynamicCategoryFilters'
+                : category + 'Filters'
+        );
         if (bar)
             bar.innerHTML = '';
         return;
@@ -4453,14 +4512,7 @@ function openProductById(category, index) {
     const item = (_b = (_a = window._products) === null || _a === void 0 ? void 0 : _a[category]) === null || _b === void 0 ? void 0 : _b[index];
     if (!item)
         return;
-    const pageMap = {
-        clothes: 'clothesPage',
-        beauty: 'beautyPage',
-        shoes: 'shoesPage',
-        accessories: 'accessoriesPage',
-        perfume: 'perfumePage'
-    };
-    captureProductReturnState(pageMap[category] || 'homePage', category);
+    captureProductReturnState(buyerCategoryPageId(category) || 'homePage', category);
     openProductDetail(item);
 }
 function addToCartById(category, index) {
