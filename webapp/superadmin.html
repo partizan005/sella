@@ -473,7 +473,7 @@ function renderSellers(sellers) {
                         <div class="control-grid">
                             ${username
                                 ? `<button class="btn btn-secondary" onclick="window.open('https://t.me/${username}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`
-                                : `<button class="btn btn-secondary" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`}
+                                : `<button class="btn btn-secondary" onclick="window.open('https://t.me/dz_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`}
                             <button class="btn btn-primary-soft" onclick="openSellerAdmin(${inlineJsArg(s.id)})"><i data-dz-icon="external-link"></i>Открыть админку</button>
                         </div>
 
