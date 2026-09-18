@@ -2338,6 +2338,10 @@ function renderSearchResults(items, query) {
     if (window.DZ_ICONS)
         window.DZ_ICONS?.render(document);
 }
+function formatCategoryLabel(category) {
+    const row = buyerTaxonomyCategory(category);
+    return row && row.title ? String(row.title) : String(category || 'Каталог');
+}
 function normalizeSearchQuery(value) {
     return String(value || '').trim().toLowerCase();
 }
@@ -2345,7 +2349,6 @@ function getSearchMatches(query) {
     const normalizedQuery = normalizeSearchQuery(query);
     if (!normalizedQuery)
         return [];
-    // Категория срабатывает только для общих запросов: "обувь", "одежда", "косметика", "аксессуары", "парфюм"
     const categoryNames = {
         'обувь': 'shoes', 'обув': 'shoes',
         'одежда': 'clothes', 'одежд': 'clothes',
@@ -2353,6 +2356,13 @@ function getSearchMatches(query) {
         'аксессуары': 'accessories', 'аксессуар': 'accessories',
         'парфюм': 'perfume', 'парфюмерия': 'perfume', 'духи': 'perfume'
     };
+    const registry = window.DZ_TAXONOMY_REGISTRY;
+    if (registry && typeof registry.getAll === 'function') {
+        registry.getAll().forEach(row => {
+            const title = normalizeSearchQuery(row && row.title);
+            if (title) categoryNames[title] = String(row.code || '');
+        });
+    }
     const matchedCat = categoryNames[normalizedQuery] || null;
     return (window._catalog || []).filter(item => {
         const name = String(item.name || '').toLowerCase();
