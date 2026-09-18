@@ -50,7 +50,7 @@
         addStyle('link[data-dz-pdp-share-accessibility]', './css/dz-pdp-share-accessibility.css?v=UI16D.2', 'dzPdpShareAccessibility', 'UI16D.2');
 
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=SUPERADMIN2B.0', 'dzTaxonomyRegistry', 'SUPERADMIN2B.0', { async: false });
-        addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=UI16C.0-UI17.3', 'dzPlpFilterArchitecture', 'UI16C.0-UI17.3', { async: false });
+        addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=SUPERADMIN2B.0', 'dzPlpFilterArchitecture', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-plp-sheet-swipe]', './js/dz-plp-sheet-swipe.js?v=UI16D.1', 'dzPlpSheetSwipe', 'UI16D.1', { async: false });
         addScript('script[data-dz-buyer-notifications]', './js/dz-buyer-notifications.js?v=UI17.4', 'dzBuyerNotifications', 'UI17.4', { async: false });
         addScript('script[data-dz-favorite-feedback]', './js/dz-favorite-feedback.js?v=UI13.0', 'dzFavoriteFeedback', 'UI13.0', { async: false });
