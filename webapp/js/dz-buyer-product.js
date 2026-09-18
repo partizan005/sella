@@ -4,9 +4,9 @@
 
     const BUILD = '1.5.1';
     const INFO_ICONS = Object.freeze({
-        details: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
-        delivery: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>',
-        returns: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>'
+        details: 'info',
+        delivery: 'truck',
+        returns: 'rotate-ccw'
     });
 
     function syncAccent() {
@@ -311,7 +311,10 @@
         icon = document.createElement('span');
         icon.className = 'dz-product-info-icon';
         icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = INFO_ICONS[iconName] || INFO_ICONS.details;
+        if (!window.DZ_ICONS || typeof window.DZ_ICONS.create !== 'function') {
+            throw new Error('DZ icon authority unavailable');
+        }
+        icon.appendChild(window.DZ_ICONS.create(INFO_ICONS[iconName] || INFO_ICONS.details));
         button.prepend(icon);
         return icon;
     }

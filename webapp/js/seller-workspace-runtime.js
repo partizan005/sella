@@ -94,18 +94,10 @@
     }
 
     function iconSvg(name) {
-        const paths = {
-            dashboard: '<path d="M4 5h6v6H4zM14 5h6v4h-6zM14 13h6v6h-6zM4 15h6v4H4z"/>',
-            products: '<path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-            orders: '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
-            stats: '<path d="M4 20V11M10 20V5M16 20v-8M22 20V8"/>',
-            profile: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>'
-        };
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.innerHTML = paths[name] || paths.dashboard;
-        return svg;
+        if (!window.DZ_ICONS || typeof window.DZ_ICONS.create !== 'function') {
+            throw new Error('DZ icon authority unavailable');
+        }
+        return window.DZ_ICONS.create(name);
     }
 
     function addStylesheet() {

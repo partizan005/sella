@@ -40,26 +40,11 @@
     }
 
     function storeIcon() {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('width', '55%');
-        svg.setAttribute('height', '55%');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '1.8');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('focusable', 'false');
+        if (!window.DZ_ICONS || typeof window.DZ_ICONS.create !== 'function') {
+            throw new Error('DZ icon authority unavailable');
+        }
+        const svg = window.DZ_ICONS.create('store', { width: '55%', height: '55%' });
         svg.setAttribute('data-dz-seller-store-fallback', '1');
-
-        const roof = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        roof.setAttribute('d', 'M4 10v9h16v-9');
-        const awning = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        awning.setAttribute('d', 'M3 5h18l-1 5a3 3 0 0 1-5 1.6A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.4A3 3 0 0 1 4 10L3 5Z');
-        const door = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        door.setAttribute('d', 'M9 19v-4h6v4');
-        svg.append(roof, awning, door);
         return svg;
     }
 

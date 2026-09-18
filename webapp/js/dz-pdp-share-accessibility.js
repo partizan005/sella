@@ -2,7 +2,7 @@
     'use strict';
 
     const BUILD = 'UI16D.2';
-    const SHARE_ICON = '<svg class="nv-ios-share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"></path><path d="m7.5 7.5 4.5-4.5 4.5 4.5"></path><path d="M5 11.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5"></path></svg>';
+    const SHARE_ICON = '<i class="nv-ios-share-icon" data-dz-icon="square-arrow-up"></i>';
 
     function createShareButton(doc) {
         const button = doc.createElement('button');

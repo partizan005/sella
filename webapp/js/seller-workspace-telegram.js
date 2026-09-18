@@ -108,23 +108,10 @@
     }
 
     function icon(name) {
-        const paths = {
-            products: '<path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-            orders: '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
-            stats: '<path d="M4 20V12M10 20V5M16 20v-9M22 20V8"/>',
-            profile: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>',
-            store: '<path d="M4 10v10h16V10M3 4h18l-1 6a3 3 0 0 1-5 1.8A3.6 3.6 0 0 1 12 13a3.6 3.6 0 0 1-3-1.2A3 3 0 0 1 4 10L3 4Z"/>',
-            share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v8h14v-8"/>',
-            box: '<path d="m4 8 8-4 8 4-8 4-8-4Z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
-            truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
-            check: '<path d="m5 12 4 4L19 6"/>',
-            chevron: '<path d="m9 6 6 6-6 6"/>'
-        };
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.innerHTML = paths[name] || paths.products;
-        return svg;
+        if (!window.DZ_ICONS || typeof window.DZ_ICONS.create !== 'function') {
+            throw new Error('DZ icon authority unavailable');
+        }
+        return window.DZ_ICONS.create(name);
     }
 
     function addStyle() {
