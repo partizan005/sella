@@ -18,9 +18,10 @@
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
     <link rel="stylesheet" href="./css/nevo-native-superadmin.css?v=3C.22.0">
     <link rel="stylesheet" href="./css/superadmin-visual-reconciliation.css?v=SUPERADMIN1.1">
+    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=SUPERADMIN2A.0">
 
 </head>
-<body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="SUPERADMIN1.1">
+<body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="SUPERADMIN2A.0">
 
 <header class="superadmin-topbar">
     <div class="superadmin-brand-lockup">
@@ -69,7 +70,7 @@
             <p class="superadmin-page-subtitle" id="pageSubtitle">Главные показатели и состояние платформы.</p>
         </div>
         <button class="superadmin-refresh-button" type="button" onclick="refreshCurrentTab()" aria-label="Обновить текущий раздел">
-            <i data-dz-icon="refresh-cw"></i>
+            <i data-dz-icon="action-refresh"></i>
         </button>
     </header>
 
@@ -362,6 +363,19 @@
         }
     }
 
+function storeInitials(value) {
+        const raw = String(value == null ? '' : value).trim().replace(/\s+/g, ' ');
+        if (!raw) return 'DZ';
+        const expanded = raw.replace(/([a-zа-яё])([A-ZА-ЯЁ])/g, '$1 $2');
+        const parts = expanded.split(/[\s._-]+/).filter(Boolean);
+        if (!parts.length) return 'DZ';
+        const first = Array.from(parts[0])[0] || '';
+        const second = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] || '') : '';
+        return (first + second).toUpperCase().slice(0, 2) || 'DZ';
+    }
+
+    window.DZ_STORE_INITIALS = storeInitials;
+
 function formatPlan(plan) {
         if (plan === 'pro') return 'Pro';
         if (plan === 'basic') return 'Business';
@@ -418,7 +432,7 @@ function formatPlan(plan) {
             topEl.innerHTML = top.map((s, i) => `
                 <article class="rank-row">
                     <div class="rank-number">${i + 1}</div>
-                    <div class="rank-avatar">${escHtml((s.shop_name || '?').charAt(0).toUpperCase())}</div>
+                    <div class="rank-avatar">${escHtml(storeInitials(s.shop_name))}</div>
                     <div class="rank-copy">
                         <div class="rank-name">${escHtml(s.shop_name || 'Магазин')}</div>
                         <div class="rank-meta">${escHtml(s.name || '—')} · ${escHtml(formatPlan(s.plan))}</div>
@@ -450,7 +464,7 @@ function formatPlan(plan) {
     }
 
 function sellerAvatarMarkup(seller) {
-        const initial = escHtml((seller && seller.shop_name || '?').charAt(0).toUpperCase());
+        const initial = escHtml(storeInitials(seller && seller.shop_name));
         const logo = safeHttpsUrl(seller && seller.logo);
         return `
             <div class="seller-avatar seller-avatar-fallback seller-avatar-resilient" aria-hidden="true">

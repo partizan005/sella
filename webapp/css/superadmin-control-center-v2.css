@@ -1,0 +1,359 @@
+/*
+ * SUPERADMIN-2A — Control Center V2
+ * Canonical visual layer for the DZ Superadmin control center.
+ * Frontend-only: no business logic or Control Plane semantics.
+ */
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] {
+    --sa-v2-radius-panel: 18px;
+    --sa-v2-radius-control: 14px;
+    --sa-v2-gap: 12px;
+}
+
+/* Compact top chrome: Telegram already provides the outer application shell. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-topbar {
+    min-height: 60px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    background: color-mix(in srgb, var(--sa-surface) 96%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-brand-lockup {
+    gap: 9px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-brand-mark {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-brand-mark svg {
+    width: 18px;
+    height: 18px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-header-logo {
+    font-size: 15px;
+    letter-spacing: 0.06em;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-header-caption {
+    margin-top: 3px;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-icon-button {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--sa-surface-soft);
+    box-shadow: none;
+}
+
+/* Navigation: compact Telegram-native segmented rail. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-control-dock {
+    top: 60px;
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: 7px;
+    background: color-mix(in srgb, var(--sa-surface) 97%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-tab-button {
+    min-height: 38px;
+    gap: 6px;
+    padding-inline: 12px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    font-weight: 760;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-tab-button svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-tab-button.active {
+    color: var(--sa-accent);
+    background: color-mix(in srgb, var(--sa-accent-soft) 76%, transparent);
+}
+
+/* Page hierarchy: less poster-like, more operational. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-container {
+    padding-top: 16px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-page-intro {
+    align-items: center;
+    gap: 12px;
+    margin: 0 2px 16px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-page-eyebrow {
+    margin-bottom: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-page-title {
+    font-size: clamp(25px, 6.4vw, 33px);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-page-subtitle {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.42;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-refresh-button {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    border-radius: 12px;
+    border-color: var(--sa-border);
+    color: var(--sa-accent);
+    background: var(--sa-surface-soft);
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-refresh-button svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2;
+}
+
+/* Overview: one grouped business snapshot, not four competing cards. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metrics-grid {
+    gap: 0;
+    overflow: hidden;
+    margin-bottom: 10px;
+    border: 1px solid var(--sa-border);
+    border-radius: var(--sa-v2-radius-panel);
+    background: var(--sa-surface);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-card {
+    min-height: 106px;
+    padding: 13px 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-card:nth-child(odd) {
+    border-right: 1px solid var(--sa-separator);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-card:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--sa-separator);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-card-attention {
+    background: color-mix(in srgb, var(--sa-warning-soft) 30%, transparent);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-value {
+    margin-top: 9px;
+    font-size: clamp(26px, 7.2vw, 34px);
+    letter-spacing: -0.04em;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-label {
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+/* Health becomes a compact status strip, not a fifth KPI card. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-health-row {
+    min-height: 58px;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 10px 12px;
+    border-color: color-mix(in srgb, var(--sa-positive) 14%, var(--sa-border));
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--sa-positive-soft) 34%, var(--sa-surface-soft));
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-health-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-health-copy strong {
+    font-size: 12.5px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-health-copy small {
+    margin-top: 2px;
+    font-size: 9.5px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-health-value {
+    font-size: 22px;
+}
+
+/* Section headings: operational density. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-section-heading {
+    margin: 18px 4px 10px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-section-title {
+    font-size: 16px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-section-subtitle {
+    margin-top: 3px;
+    font-size: 10px;
+}
+
+/* Grouped ranked list. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-list-surface {
+    overflow: hidden;
+    border: 1px solid var(--sa-border);
+    border-radius: var(--sa-v2-radius-panel);
+    background: var(--sa-surface);
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .rank-row {
+    padding: 12px 13px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .rank-row + .rank-row {
+    border-top-color: var(--sa-separator);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .rank-avatar,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-avatar-fallback,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .dz-store-control-avatar {
+    letter-spacing: 0.02em;
+    font-weight: 850;
+}
+
+/* Seller / order / audit surfaces: flatter and calmer. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .application-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .order-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .audit-card {
+    margin-bottom: 8px;
+    border-radius: 17px;
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .application-card {
+    padding: 13px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-facts {
+    gap: 7px;
+    margin-top: 11px;
+    padding: 10px 11px;
+    border-radius: 12px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-controls {
+    margin-top: 10px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .order-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .audit-card {
+    padding: 12px 13px;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .order-items,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .audit-card-details {
+    border-radius: 12px;
+}
+
+/* Search / filters use one visual language. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-search-box,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-select-wrap {
+    border-radius: 14px;
+    background: var(--sa-surface-soft);
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-search-box {
+    min-height: 48px;
+}
+
+/* Control Plane cards: less black-on-black, more canonical DZ structure. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .nevo-control-home-intro,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .dz-store-control-intro,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .dz-category-control-note {
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .nevo-control-banner-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .dz-store-control-card,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .dz-category-control-card {
+    border-radius: 17px;
+    box-shadow: none;
+}
+
+body.superadmin-app[data-build^="SUPERADMIN2A"] .nevo-control-status {
+    border-radius: 13px;
+    background: var(--sa-surface-soft);
+}
+
+@media (max-width: 430px) {
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-topbar {
+        min-height: 58px;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-control-dock {
+        top: 58px;
+        padding-inline: 10px;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-container {
+        padding-top: 14px;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-page-title {
+        font-size: 28px;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-page-subtitle {
+        max-width: 290px;
+    }
+
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-card {
+        min-height: 102px;
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-tab-button,
+    body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-metric-card {
+        transition: none;
+    }
+}
