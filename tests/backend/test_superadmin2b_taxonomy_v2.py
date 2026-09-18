@@ -11,7 +11,7 @@ from bot.category_control_service import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "sql" / "20260918224500_superadmin2b_taxonomy_management_v2.sql"
+MIGRATION = ROOT / "sql" / "20260918200009_superadmin2b_taxonomy_management_v2.sql"
 
 
 class Superadmin2BTaxonomyV2Contracts(unittest.TestCase):
