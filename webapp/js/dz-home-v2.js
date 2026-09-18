@@ -277,7 +277,7 @@
 
     function icon(name) {
         const el = node('i');
-        el.setAttribute('data-lucide', name);
+        el.setAttribute('data-dz-icon', name);
         return el;
     }
 

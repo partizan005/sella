@@ -170,7 +170,7 @@
 
     function icon(name) {
         const node = element('i');
-        node.setAttribute('data-lucide', name);
+        node.setAttribute('data-dz-icon', name);
         return node;
     }
 

@@ -94,7 +94,7 @@
             button = node('button', 'superadmin-tab-button');
             button.type = 'button';
             button.dataset.tab = 'category-control';
-            button.innerHTML = '<i data-lucide="layout-grid"></i><span>Категории</span>';
+            button.innerHTML = '<i data-dz-icon="layout-grid"></i><span>Категории</span>';
             button.addEventListener('click', function () { window.switchTab('category-control'); });
             dock.appendChild(button);
         }
@@ -106,11 +106,11 @@
             panel.hidden = true;
 
             const note = node('div', 'dz-category-control-note');
-            note.innerHTML = '<i data-lucide="badge-check"></i><div><strong>Категории DZ под вашим контролем</strong><span>Покупателям показываются только включённые категории, в которых есть доступные товары. Новые категории сейчас создавать нельзя.</span></div>';
+            note.innerHTML = '<i data-dz-icon="badge-check"></i><div><strong>Категории DZ под вашим контролем</strong><span>Покупателям показываются только включённые категории, в которых есть доступные товары. Новые категории сейчас создавать нельзя.</span></div>';
             panel.appendChild(note);
 
             const warning = node('div', 'dz-category-control-warning');
-            warning.innerHTML = '<i data-lucide="eye-off"></i><span>Если скрыть категорию, она и её товары исчезнут у покупателей. Товары продавцов не удаляются и остаются доступны им для редактирования.</span>';
+            warning.innerHTML = '<i data-dz-icon="eye-off"></i><span>Если скрыть категорию, она и её товары исчезнут у покупателей. Товары продавцов не удаляются и остаются доступны им для редактирования.</span>';
             panel.appendChild(warning);
 
             const list = node('div', 'dz-category-control-list');

@@ -64,7 +64,7 @@
     const icon = ALLOWED_ICONS.has(requestedIcon) ? requestedIcon : defaultIcon;
     return `
       <section class="dz-state-surface dz-state-${kind}" data-dz-state="${kind}" role="status" aria-live="polite">
-        <span class="dz-state-icon" aria-hidden="true"><i data-lucide="${icon}"></i></span>
+        <span class="dz-state-icon" aria-hidden="true"><i data-dz-icon="${icon}"></i></span>
         <strong class="dz-state-title">${title}</strong>
         ${body ? `<span class="dz-state-body">${body}</span>` : ''}
         ${actionLabel ? `<button type="button" class="dz-state-action">${actionLabel}</button>` : ''}
