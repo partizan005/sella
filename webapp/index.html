@@ -783,6 +783,27 @@
             </div>
         </div>
 
+        <div class="category-page native-catalog-page" id="dynamicCategoryPage" data-catalog-category="" hidden aria-hidden="true" style="display:none;">
+            <header class="native-catalog-header">
+                <div class="native-catalog-heading">
+                    <span class="native-catalog-kicker">Каталог DZ</span>
+                    <h1 id="dynamicCategoryTitle">Категория</h1>
+                    <p id="dynamicCategorySummary">Товары магазинов DZ.</p>
+                </div>
+                <span class="native-catalog-header-image" aria-hidden="true">
+                    <img id="dynamicCategoryImage" src="" alt="">
+                </span>
+            </header>
+            <button class="top-search-bar native-catalog-search" id="dynamicCategorySearch" type="button" onclick="openSearch()" aria-label="Искать в категории">
+                <span class="ts-icon"><i data-dz-icon="search"></i></span>
+                <span class="ts-placeholder" id="dynamicCategorySearchLabel">Искать в категории</span>
+                <span class="native-catalog-search-hint">Поиск</span>
+            </button>
+            <div class="products-grid native-products-grid" id="dynamicCategoryGrid" aria-live="polite">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
         <div class="nv-catalog-hub" id="catalogHubPage" style="display:none;" hidden aria-hidden="true">
             <header class="nv-catalog-hub-header">
                 <div>
