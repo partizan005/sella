@@ -291,3 +291,49 @@ body.superadmin-app .dz-category-status.is-hidden {
         scroll-behavior: auto;
     }
 }
+
+
+/* SUPERADMIN-1 UAT corrections. */
+body.superadmin-app .superadmin-health-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+body.superadmin-app .superadmin-health-chevron {
+    display: none;
+}
+
+body.superadmin-app .seller-avatar-resilient {
+    position: relative;
+}
+
+body.superadmin-app .seller-avatar-resilient > span {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+}
+
+body.superadmin-app .seller-avatar-resilient > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    background: var(--sa-surface-soft);
+}
+
+body.superadmin-app .dz-store-control-avatar {
+    position: relative;
+}
+
+body.superadmin-app .dz-store-control-avatar > img {
+    position: absolute;
+    inset: 0;
+}
+
+@media (max-width: 520px) {
+    body.superadmin-app .superadmin-system-pill {
+        display: none;
+    }
+}
