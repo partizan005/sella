@@ -87,7 +87,8 @@ test('orders overview keeps its blue receipt line-icon without a background tile
   assert.match(rule, /background:\s*transparent\s*!important/);
   assert.match(rule, /color:\s*var\(--nevo-ref-blue\)/);
   assert.match(hubCss, /\.nevo-ref-orders-overview-head \.nevo-ref-inline-icon\.is-brown > svg[\s\S]*?display:\s*none/);
-  assert.match(hubCss, /-webkit-mask-image:\s*url\("data:image\/svg\+xml/);
+  assert.match(hubCss, /-webkit-mask-image:\s*var\(--dz-icon-profile-receipt-mask\)/);
+  assert.doesNotMatch(hubCss, /data:image\/svg\+xml/);
 });
 
 test('profile presentation loads the dedicated seller hub stylesheet revision and runtime', () => {

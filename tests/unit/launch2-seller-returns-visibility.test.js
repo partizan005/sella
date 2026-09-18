@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const telegramSeller = fs.readFileSync(path.join(ROOT, 'webapp/js/seller-workspace-telegram.js'), 'utf8');
-const composition = fs.readFileSync(path.join(ROOT, 'webapp/js/frontend-composition.js'), 'utf8');
+const composition = fs.readFileSync(path.join(ROOT, 'webapp/js/frontend-core-composition.js'), 'utf8');
 
 test('telegram-native seller orders keeps Returns reachable after final renderer takes ownership', () => {
   assert.match(telegramSeller, /['"]Возвраты['"]/);
@@ -26,6 +26,6 @@ test('switching to returns invalidates an in-flight orders render before loading
 });
 
 test('frontend composition cache-busts the repaired native seller orders owner', () => {
-  assert.match(composition, /seller-workspace-telegram\.js\?v=16\.2F\.1/);
+  assert.match(composition, /seller-workspace-telegram\.js\?v=LAUNCH3C\.0/);
   assert.match(composition, /nevoSellerTelegramRuntime[\s\S]*16\.2F\.1/);
 });

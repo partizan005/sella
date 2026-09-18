@@ -133,7 +133,8 @@ test('legacy semantic names resolve to canonical DZ icons', () => {
     box: 'package',
     chevron: 'chevron-right',
     ellipsis: 'more-horizontal',
-    'triangle-alert': 'alert-triangle'
+    'triangle-alert': 'alert-triangle',
+    'profile-order-received': 'shield-check'
   };
 
   for (const [legacy, canonical] of Object.entries(expected)) {

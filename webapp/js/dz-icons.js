@@ -161,7 +161,8 @@
         'profile-receipt-mask': 'receipt-text',
         'profile-seller-orders': 'profile-orders-overview',
         'profile-telegram-id': 'brand-telegram',
-        'profile-order-delivery': 'truck'
+        'profile-order-delivery': 'truck',
+        'profile-order-received': 'shield-check'
     });
 
     const META = Object.freeze({

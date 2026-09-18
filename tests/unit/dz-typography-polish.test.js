@@ -8,7 +8,7 @@ const typographyPath = path.join(root, 'webapp/css/dz-typography-polish.css');
 const sellerProductsPath = path.join(root, 'webapp/css/seller-workspace-products.css');
 const sellerProductsJsPath = path.join(root, 'webapp/js/seller-workspace-products.js');
 const buyerProductPath = path.join(root, 'webapp/css/dz-buyer-product.css');
-const compositionPath = path.join(root, 'webapp/js/frontend-composition.js');
+const compositionPath = path.join(root, 'webapp/js/frontend-core-composition.js');
 
 function matchingRuleBodies(css, selector) {
   const normalizedCss = css.replace(/\/\*[\s\S]*?\*\//g, '');

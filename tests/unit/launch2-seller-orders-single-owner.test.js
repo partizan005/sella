@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const workspace = fs.readFileSync(path.join(ROOT, 'webapp/js/seller-workspace-runtime.js'), 'utf8');
-const composition = fs.readFileSync(path.join(ROOT, 'webapp/js/frontend-composition.js'), 'utf8');
+const composition = fs.readFileSync(path.join(ROOT, 'webapp/js/frontend-core-composition.js'), 'utf8');
 const tabsPolish = fs.readFileSync(path.join(ROOT, 'webapp/css/launch2-seller-tabs-polish.css'), 'utf8');
 
 test('native seller orders and analytics skip the legacy presentation loader once Telegram owner is installed', () => {
@@ -20,7 +20,7 @@ test('native seller orders and analytics skip the legacy presentation loader onc
 });
 
 test('composition cache-busts the seller workspace runtime and tab polish', () => {
-  assert.match(composition, /seller-workspace-runtime\.js\?v=16\.2\.1/);
+  assert.match(composition, /seller-workspace-runtime\.js\?v=LAUNCH3C\.0/);
   assert.match(composition, /nevoSellerWorkspaceRuntime[\s\S]*16\.2\.1/);
   assert.match(composition, /launch2-seller-tabs-polish\.css\?v=LAUNCH2\.2/);
   assert.match(composition, /dzLaunch2SellerTabsPolish[\s\S]*LAUNCH2\.2/);
