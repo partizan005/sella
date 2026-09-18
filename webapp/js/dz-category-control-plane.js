@@ -119,7 +119,7 @@
             main.appendChild(panel);
         }
 
-        try { if (typeof window.renderLucide === 'function') window.renderLucide(); } catch (_) {}
+        try { if (window.DZ_ICONS) window.DZ_ICONS.render(document); } catch (_) {}
         return panel;
     }
 
@@ -312,7 +312,7 @@
             return;
         }
         categories.forEach(function (category) { list.appendChild(renderCard(category)); });
-        try { if (typeof window.renderLucide === 'function') window.renderLucide(); } catch (_) {}
+        try { if (window.DZ_ICONS) window.DZ_ICONS.render(document); } catch (_) {}
     }
 
     async function loadCategories(force) {

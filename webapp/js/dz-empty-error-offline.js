@@ -151,7 +151,7 @@
         if (button && typeof state.onAction === 'function') {
           button.addEventListener('click', state.onAction, { once: true });
         }
-        if (typeof rootWindow.renderLucide === 'function') rootWindow.renderLucide();
+        if (rootWindow.DZ_ICONS && typeof rootWindow.DZ_ICONS.render === 'function') rootWindow.DZ_ICONS.render(rootWindow.document || document);
       }
 
       function renderCatalogFailureState() {

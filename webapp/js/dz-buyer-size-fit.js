@@ -223,7 +223,7 @@
             body.appendChild(row);
         });
         highlightGuide();
-        window.renderLucide?.();
+        window.DZ_ICONS?.render(document);
     }
 
     function render(product) {

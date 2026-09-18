@@ -172,7 +172,7 @@
         syncMetrics();
         syncStatus();
         syncVisibility();
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
         document.documentElement.dataset.dzProfileSellerHub = BUILD;
         return hub;
     }

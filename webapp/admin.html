@@ -2559,7 +2559,7 @@ function showSellerProfileError(message) {
             : 'Ожидаем сервер API 3C.15.0';
     }
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 async function parseApiResponseJson(response) {
@@ -2877,7 +2877,7 @@ function renderProducts(items) {
             </div>
         `;
 
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
         return;
     }
 
@@ -2977,7 +2977,7 @@ function renderProducts(items) {
         `;
     }).join('');
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 let _sellerAnalyticsCache = null;
@@ -3302,7 +3302,7 @@ function openQuickEditProduct(id) {
 
     setAdminSheetOpen(document.getElementById('quickEditOverlay'), true);
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 
     requestAnimationFrame(() => priceInput.focus());
 }
@@ -3550,7 +3550,7 @@ function requestDeleteProduct(id) {
         true
     );
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function closeDeleteProductDialog(event) {
@@ -3931,7 +3931,7 @@ function renderEmptyPhotoState(preview = getPhotoPreviewElement()) {
     preview.style.alignItems = '';
     preview.style.justifyContent = '';
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function ensurePhotoAddTile(preview = getPhotoPreviewElement()) {
@@ -3957,7 +3957,7 @@ function ensurePhotoAddTile(preview = getPhotoPreviewElement()) {
     preview.appendChild(tile);
     updateProductPhotoCoverBadge(preview);
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 // Кропает File до соотношения 3:4 и удаляет EXIF/метаданные.
@@ -4442,7 +4442,7 @@ function renderSellerProfile() {
     renderAdminThemeChoice();
     updateAdminShopIdentity();
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 let uploadedLogo = null;
@@ -4731,7 +4731,7 @@ function updateAdminShopIdentity() {
         }
     }
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function getAdminProductStock(product) {
@@ -4906,7 +4906,7 @@ function renderAdminAttention() {
         `).join('');
     }
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function renderAdminRecentOrders() {
@@ -4925,7 +4925,7 @@ function renderAdminRecentOrders() {
                 <span>Новые покупки появятся в этом блоке.</span>
             </div>
         `;
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
         return;
     }
 
@@ -4951,7 +4951,7 @@ function renderAdminRecentOrders() {
         `;
     }).join('');
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 let _adminOrderPollTimer = null;
@@ -5355,7 +5355,7 @@ function openSubscriptionSheet() {
         true
     );
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function closeSubscriptionSheet(event) {
@@ -5626,7 +5626,7 @@ function switchTab(tab, options = {}) {
 
     updateAdminBackButton();
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function restoreAdminTab() {
@@ -5933,7 +5933,7 @@ async function loadStats() {
         </section>
     `;
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 let ordersPage = 0;
@@ -6240,7 +6240,7 @@ function renderAdminOrders() {
             </div>
         `;
 
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
         return;
     }
 
@@ -6276,7 +6276,7 @@ function renderAdminOrders() {
         `;
     }
 
-    if (window.renderLucide) window.renderLucide();
+    if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function changeAdminOrderPage(direction) {
@@ -6322,7 +6322,7 @@ async function loadOrders(page = 0) {
             `;
         }
 
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
         return;
     }
 

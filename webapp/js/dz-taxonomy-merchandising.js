@@ -106,8 +106,7 @@
         const section = rail.closest('.dz-home-section');
         if (section) section.hidden = ordered.length === 0;
         try {
-            if (typeof window.renderLucide === 'function') window.renderLucide();
-            else if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+            if (window.DZ_ICONS && typeof window.DZ_ICONS.render === 'function') window.DZ_ICONS.render(document);
         } catch (_) {}
     }
 

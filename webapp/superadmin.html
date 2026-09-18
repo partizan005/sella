@@ -499,7 +499,7 @@ function renderSellers(sellers) {
                 </details>
             </article>`;
         }).join('');
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
     }
 
     function filterSellers(query) {
@@ -565,7 +565,7 @@ function renderSellers(sellers) {
                 </div>
             </article>`;
         }).join('');
-        if (window.renderLucide) window.renderLucide();
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
     }
 
     async function loadAllOrders() {
