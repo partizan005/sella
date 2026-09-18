@@ -23,20 +23,20 @@ test('online counter is neutral and compact rather than a green health card', ()
   assert.ok(css.includes('font-size: 8px;'));
 });
 
-test('canonical action-refresh has obvious breaks and arrow corners', () => {
-  const expected = '\'action-refresh\': \'<path d="M20.5 7.5v5h-5"/><path d="M19.1 12.5a7.8 7.8 0 0 1-13.6 4.7"/><path d="M3.5 16.5v-5h5"/><path d="M4.9 11.5a7.8 7.8 0 0 1 13.6-4.7"/>\'';
+test('canonical refresh has one arrow and a clearly broken circular arc', () => {
+  const expected = 'refresh: \'<path d="M20 4.5v5h-5"/><path d="M20 9.5A8 8 0 1 0 17.6 16"/>\'';
   assert.ok(icons.includes(expected));
-  assert.ok(icons.includes("version: 'LAUNCH3C.2'"));
-  assert.ok(html.includes('dz-icons.js?v=LAUNCH3C.2'));
+  assert.ok(icons.includes("version: 'LAUNCH3C.3'"));
+  assert.ok(html.includes('dz-icons.js?v=LAUNCH3C.3'));
 });
 
-test('Superadmin renders the larger semantic refresh action', () => {
-  assert.ok(html.includes('data-dz-icon="action-refresh"'));
+test('Superadmin renders the larger canonical refresh action', () => {
+  assert.ok(html.includes('data-dz-icon="refresh"'));
   assert.ok(css.includes('width: 23px;'));
   assert.ok(css.includes('height: 23px;'));
 });
 
-test('2A.1 shell cache-bust is explicit', () => {
-  assert.ok(html.includes('superadmin-control-center-v2.css?v=SUPERADMIN2A.1'));
-  assert.ok(html.includes('data-build="SUPERADMIN2A.1"'));
+test('2A.2 shell cache-bust is explicit', () => {
+  assert.ok(html.includes('superadmin-control-center-v2.css?v=SUPERADMIN2A.2'));
+  assert.ok(html.includes('data-build="SUPERADMIN2A.2"'));
 });
