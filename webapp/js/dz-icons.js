@@ -157,7 +157,6 @@
         'ellipsis': 'more-horizontal',
         'triangle-alert': 'alert-triangle',
         'house': 'home',
-        'refresh-ccw': 'rotate-ccw',
         'profile-seller-reviews': 'star',
         'profile-receipt-mask': 'receipt-text',
         'profile-seller-orders': 'profile-orders-overview',
