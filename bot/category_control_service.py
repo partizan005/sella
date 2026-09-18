@@ -115,7 +115,7 @@ def _normalize_int(value, *, minimum: int, maximum: int, name: str) -> int:
 
 
 def normalize_category_code(value) -> str:
-    code = str(value or "").strip().lower()
+    code = str(value or "").strip()
     if not SAFE_CATEGORY_CODE_RE.fullmatch(code):
         raise CategoryControlError(400, "Invalid category code", code="INVALID_CATEGORY_CODE")
     return code
