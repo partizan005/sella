@@ -232,8 +232,6 @@
         svg.setAttribute('aria-hidden', opts.ariaHidden === false ? 'false' : 'true');
         svg.setAttribute('focusable', 'false');
         svg.setAttribute('data-dz-icon', iconName);
-        svg.removeAttribute('data-lucide');
-        svg.removeAttribute('data-nevo-icon');
         if (!canonical) svg.setAttribute('data-dz-icon-missing', requested || 'unknown');
         else svg.removeAttribute('data-dz-icon-missing');
         svg.innerHTML = markup;
@@ -250,10 +248,7 @@
     }
 
     function placeholderName(node) {
-        return node.getAttribute('data-dz-icon')
-            || node.getAttribute('data-lucide')
-            || node.getAttribute('data-nevo-icon')
-            || '';
+        return node.getAttribute('data-dz-icon') || '';
     }
 
     function replacePlaceholder(node) {
@@ -263,7 +258,7 @@
 
         const svg = create(name);
         for (const attr of Array.from(node.attributes || [])) {
-            if (attr.name === 'data-dz-icon' || attr.name === 'data-lucide' || attr.name === 'data-nevo-icon') continue;
+            if (attr.name === 'data-dz-icon') continue;
             svg.setAttribute(attr.name, attr.value);
         }
         const originalClass = node.getAttribute('class') || '';
@@ -274,7 +269,7 @@
 
     function render(root) {
         const scope = root && root.querySelectorAll ? root : document;
-        const selector = 'i[data-dz-icon],svg[data-dz-icon],i[data-lucide],svg[data-lucide],i[data-nevo-icon],svg[data-nevo-icon]';
+        const selector = 'i[data-dz-icon],svg[data-dz-icon]';
         const nodes = [];
         if (scope.matches && scope.matches(selector)) nodes.push(scope);
         nodes.push(...scope.querySelectorAll(selector));
@@ -329,10 +324,6 @@
         render(document);
     }
 
-    window.renderLucide = function () { return scheduleRender(document); };
-    window.lucide = window.lucide || {};
-    window.lucide.createIcons = function () { return render(document); };
-
     window.DZ_ICONS = Object.freeze({
         version: 'LAUNCH3C.0',
         has,
@@ -356,7 +347,7 @@
         for (const mutation of mutations) {
             for (const node of mutation.addedNodes || []) {
                 if (node.nodeType !== 1) continue;
-                const selector = 'i[data-dz-icon],svg[data-dz-icon],i[data-lucide],svg[data-lucide],i[data-nevo-icon],svg[data-nevo-icon]';
+                const selector = 'i[data-dz-icon],svg[data-dz-icon]';
                 if (node.matches?.(selector) || node.querySelector?.(selector)) {
                     scheduleRender(node);
                     return;
