@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.12';
+    const BUILD = '17.7.12-LAUNCH3C';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = '16.DZ.0';
     const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
@@ -19,11 +19,11 @@
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_SELLER_PRODUCTS_BUILD = '16.2I.7';
     const DZ_TYPOGRAPHY_BUILD = 'TP.2';
-    const DZ_BUYER_PRODUCT_BUILD = '1.5.1';
-    const DZ_BUYER_SIZE_FIT_BUILD = '1.1.0';
+    const DZ_BUYER_PRODUCT_BUILD = 'LAUNCH3C.0';
+    const DZ_BUYER_SIZE_FIT_BUILD = 'LAUNCH3C.0';
     const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0';
     const DZ_SELLER_SIZE_FIT_BUILD = '1.0.0';
-    const DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD = 'UI8.0';
+    const DZ_BUYER_NOTIFICATION_PREFERENCE_BUILD = 'LAUNCH3C.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isAdmin = pathname.endsWith('/admin.html');
@@ -97,7 +97,7 @@
         if (!isMarketplace && !isSuperadmin) return;
         addScript(
             'script[data-nevo-control-plane-runtime]',
-            './js/control-plane-runtime.js?v=16.1.0',
+            './js/control-plane-runtime.js?v=LAUNCH3C.0',
             'nevoControlPlaneRuntime',
             '16.1.0',
             { async: true }
@@ -130,7 +130,7 @@
 
         addScript(
             'script[data-nevo-seller-workspace-runtime]',
-            './js/seller-workspace-runtime.js?v=16.2.1',
+            './js/seller-workspace-runtime.js?v=LAUNCH3C.0',
             'nevoSellerWorkspaceRuntime',
             '16.2.1',
             { async: true }
@@ -200,7 +200,7 @@
         if (!existingNative) {
             addScript(
                 'script[data-nevo-seller-telegram-runtime]',
-                './js/seller-workspace-telegram.js?v=16.2F.1',
+                './js/seller-workspace-telegram.js?v=LAUNCH3C.0',
                 'nevoSellerTelegramRuntime',
                 '16.2F.1',
                 { async: false, load: loadSellerPolish, error: loadSellerNavigationStability }

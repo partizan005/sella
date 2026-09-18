@@ -8,10 +8,10 @@
 (function () {
     'use strict';
 
-    const BUILD = 'UI16B.6';
-    const SELLER_HUB_BUILD = 'UI16B.6';
-    const SELLER_HUB_STYLE = './css/dz-profile-seller-hub.css?v=UI16B.6';
-    const SELLER_HUB_SCRIPT = './js/dz-profile-seller-hub.js?v=UI16B.6';
+    const BUILD = 'UI16B.6-LAUNCH3C';
+    const SELLER_HUB_BUILD = 'LAUNCH3C.0';
+    const SELLER_HUB_STYLE = './css/dz-profile-seller-hub.css?v=LAUNCH3C.0';
+    const SELLER_HUB_SCRIPT = './js/dz-profile-seller-hub.js?v=LAUNCH3C.0';
     const DEFAULT_COPY = 'Статусы и изменения заказов';
     const LOADING_COPY = 'Проверяем настройку…';
     const UNSUPPORTED_COPY = 'Обновите Telegram, чтобы управлять уведомлениями';
