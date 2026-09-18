@@ -16,13 +16,13 @@
     <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.20.0">
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
     <link rel="stylesheet" href="./css/nevo-native-superadmin.css?v=3C.22.0">
-    <script src="./js/nevo-icons.js?v=3C.6.17" defer></script>
+    <script src="./js/dz-icons.js?v=LAUNCH3C.0" defer></script>
 </head>
 <body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="3C.22.0-native-cleanup">
 
 <header class="superadmin-topbar">
     <div class="superadmin-brand-lockup">
-        <div class="superadmin-brand-mark" aria-hidden="true"><i data-lucide="shield-check"></i></div>
+        <div class="superadmin-brand-mark" aria-hidden="true"><i data-dz-icon="shield-check"></i></div>
         <div class="superadmin-header-copy">
             <div class="superadmin-header-logo">DZ</div>
             <div class="superadmin-header-caption">Центр управления</div>
@@ -34,7 +34,7 @@
             <span>Online</span>
         </span>
         <button class="superadmin-icon-button" type="button" onclick="switchTab('pending')" aria-label="Открыть новые заявки">
-            <i data-lucide="bell"></i>
+            <i data-dz-icon="bell"></i>
             <span class="superadmin-header-badge" id="headerPendingBadge" hidden>0</span>
         </button>
     </div>
@@ -42,20 +42,20 @@
 
 <nav class="superadmin-control-dock" id="superadminControlDock" aria-label="Навигация центра управления" hidden>
     <button class="superadmin-tab-button active" data-tab="overview" type="button" onclick="switchTab('overview')" aria-current="page">
-        <i data-lucide="layout-dashboard"></i><span>Обзор</span>
+        <i data-dz-icon="layout-dashboard"></i><span>Обзор</span>
     </button>
     <button class="superadmin-tab-button" data-tab="sellers" type="button" onclick="switchTab('sellers')">
-        <i data-lucide="store"></i><span>Продавцы</span>
+        <i data-dz-icon="store"></i><span>Продавцы</span>
     </button>
     <button class="superadmin-tab-button" data-tab="orders" type="button" onclick="switchTab('orders')">
-        <i data-lucide="package"></i><span>Заказы</span>
+        <i data-dz-icon="package"></i><span>Заказы</span>
     </button>
     <button class="superadmin-tab-button" data-tab="pending" type="button" onclick="switchTab('pending')">
-        <i data-lucide="user-round-check"></i><span>Заявки</span>
+        <i data-dz-icon="user-round-check"></i><span>Заявки</span>
         <em class="superadmin-nav-badge" id="navPendingBadge" hidden>0</em>
     </button>
     <button class="superadmin-tab-button" data-tab="audit" type="button" onclick="switchTab('audit')">
-        <i data-lucide="scroll-text"></i><span>Журнал</span>
+        <i data-dz-icon="scroll-text"></i><span>Журнал</span>
     </button>
 </nav>
 
@@ -67,42 +67,42 @@
             <p class="superadmin-page-subtitle" id="pageSubtitle">Главные показатели и состояние платформы.</p>
         </div>
         <button class="superadmin-refresh-button" type="button" onclick="refreshCurrentTab()" aria-label="Обновить текущий раздел">
-            <i data-lucide="refresh-cw"></i>
+            <i data-dz-icon="refresh-cw"></i>
         </button>
     </header>
 
     <section class="superadmin-tab-panel active" id="tab-overview" aria-labelledby="pageTitle">
         <div class="superadmin-metrics-grid" id="overviewStats">
             <article class="superadmin-metric-card">
-                <div class="superadmin-metric-icon"><i data-lucide="store"></i></div>
+                <div class="superadmin-metric-icon"><i data-dz-icon="store"></i></div>
                 <div class="superadmin-metric-value" id="statSellers">—</div>
                 <div class="superadmin-metric-label">Активные продавцы</div>
             </article>
             <article class="superadmin-metric-card">
-                <div class="superadmin-metric-icon"><i data-lucide="package-check"></i></div>
+                <div class="superadmin-metric-icon"><i data-dz-icon="package-check"></i></div>
                 <div class="superadmin-metric-value" id="statOrders">—</div>
                 <div class="superadmin-metric-label">Все заказы</div>
             </article>
             <article class="superadmin-metric-card superadmin-metric-card-wide">
-                <div class="superadmin-metric-icon"><i data-lucide="chart-no-axes-combined"></i></div>
+                <div class="superadmin-metric-icon"><i data-dz-icon="chart-no-axes-combined"></i></div>
                 <div class="superadmin-metric-value" id="statRevenue">—</div>
                 <div class="superadmin-metric-label">Оборот платформы, ₽</div>
             </article>
             <button class="superadmin-metric-card superadmin-metric-card-attention" type="button" onclick="switchTab('pending')">
-                <div class="superadmin-metric-icon"><i data-lucide="user-round-plus"></i></div>
+                <div class="superadmin-metric-icon"><i data-dz-icon="user-round-plus"></i></div>
                 <div class="superadmin-metric-value" id="statPending">—</div>
                 <div class="superadmin-metric-label">Заявки на проверку</div>
             </button>
         </div>
 
         <button class="superadmin-health-row" type="button" onclick="loadOnlineCount()">
-            <span class="superadmin-health-icon"><i data-lucide="radio"></i></span>
+            <span class="superadmin-health-icon"><i data-dz-icon="radio"></i></span>
             <span class="superadmin-health-copy">
                 <strong>Платформа работает</strong>
                 <small>Активные пользователи сейчас</small>
             </span>
             <strong class="superadmin-health-value" id="statOnline">0</strong>
-            <i class="superadmin-health-chevron" data-lucide="refresh-cw"></i>
+            <i class="superadmin-health-chevron" data-dz-icon="refresh-cw"></i>
         </button>
 
         <div class="superadmin-section-heading">
@@ -117,7 +117,7 @@
 
     <section class="superadmin-tab-panel" id="tab-sellers" aria-labelledby="pageTitle">
         <label class="superadmin-search-box" for="sellersSearch">
-            <i data-lucide="search"></i>
+            <i data-dz-icon="search"></i>
             <input class="superadmin-search-input" id="sellersSearch" placeholder="Магазин, имя или username" autocomplete="off" oninput="filterSellers(this.value)">
         </label>
         <div id="sellersList"><div class="superadmin-empty">Загрузка...</div></div>
@@ -126,11 +126,11 @@
     <section class="superadmin-tab-panel" id="tab-orders" aria-labelledby="pageTitle">
         <div class="superadmin-filter-toolbar">
             <label class="superadmin-search-box superadmin-search-box-compact" for="ordersSearch">
-                <i data-lucide="search"></i>
+                <i data-dz-icon="search"></i>
                 <input class="superadmin-search-input" id="ordersSearch" placeholder="Заказ или покупатель" autocomplete="off" oninput="filterOrders()">
             </label>
             <label class="superadmin-select-wrap" for="ordersStatusFilter">
-                <i data-lucide="list-filter"></i>
+                <i data-dz-icon="list-filter"></i>
                 <select id="ordersStatusFilter" onchange="filterOrders()" aria-label="Фильтр статуса заказа">
                     <option value="all">Все статусы</option>
                     <option value="active">Активные</option>
@@ -144,7 +144,7 @@
 
     <section class="superadmin-tab-panel" id="tab-pending" aria-labelledby="pageTitle">
         <div class="superadmin-attention-note">
-            <i data-lucide="circle-alert"></i>
+            <i data-dz-icon="circle-alert"></i>
             <span>Перед одобрением проверь описание магазина и Telegram-профиль продавца.</span>
         </div>
         <div id="pendingList"><div class="superadmin-empty">Загрузка...</div></div>
@@ -152,12 +152,12 @@
 
     <section class="superadmin-tab-panel" id="tab-audit" aria-labelledby="pageTitle">
         <div class="superadmin-attention-note superadmin-audit-note">
-            <i data-lucide="shield-check"></i>
+            <i data-dz-icon="shield-check"></i>
             <span>Записи неизменяемые. Телефоны, адреса, токены и необработанные IP здесь не сохраняются.</span>
         </div>
         <div class="superadmin-audit-toolbar">
             <label class="superadmin-search-box superadmin-search-box-compact" for="auditSearch">
-                <i data-lucide="search"></i>
+                <i data-dz-icon="search"></i>
                 <input class="superadmin-search-input" id="auditSearch" placeholder="Действие, объект или ID" autocomplete="off" oninput="filterAuditEvents()">
             </label>
             <span id="auditCount">Последние 100 событий</span>
@@ -168,7 +168,7 @@
 
 <section id="accessDenied" hidden>
     <div class="superadmin-access-denied">
-        <div class="superadmin-access-denied-icon"><i data-lucide="shield-alert"></i></div>
+        <div class="superadmin-access-denied-icon"><i data-dz-icon="shield-alert"></i></div>
         <div class="superadmin-access-denied-title">Доступ запрещён</div>
         <div class="superadmin-access-denied-sub">Эта страница доступна только суперадминистратору DZ.</div>
     </div>
@@ -177,7 +177,7 @@
 <div class="superadmin-confirm-overlay" id="superadminConfirmOverlay" hidden>
     <section class="superadmin-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="superadminConfirmTitle">
         <div class="superadmin-confirm-handle" aria-hidden="true"></div>
-        <div class="superadmin-confirm-icon" id="superadminConfirmIcon"><i data-lucide="shield-question"></i></div>
+        <div class="superadmin-confirm-icon" id="superadminConfirmIcon"><i data-dz-icon="shield-question"></i></div>
         <h2 id="superadminConfirmTitle">Подтвердите действие</h2>
         <p id="superadminConfirmMessage"></p>
         <label class="superadmin-confirm-field" id="superadminConfirmField" hidden>
@@ -465,15 +465,15 @@ function renderSellers(sellers) {
 
                 <details class="seller-controls">
                     <summary>
-                        <span><i data-lucide="settings-2"></i>Управление магазином</span>
-                        <i data-lucide="chevron-down"></i>
+                        <span><i data-dz-icon="settings-2"></i>Управление магазином</span>
+                        <i data-dz-icon="chevron-down"></i>
                     </summary>
                     <div class="seller-controls-body">
                         <div class="control-grid">
                             ${username
-                                ? `<button class="btn btn-secondary" onclick="window.open('https://t.me/${username}', '_blank', 'noopener,noreferrer')"><i data-lucide="message-square"></i>Написать</button>`
-                                : `<button class="btn btn-secondary" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')"><i data-lucide="message-square"></i>Написать</button>`}
-                            <button class="btn btn-primary-soft" onclick="openSellerAdmin(${inlineJsArg(s.id)})"><i data-lucide="external-link"></i>Открыть админку</button>
+                                ? `<button class="btn btn-secondary" onclick="window.open('https://t.me/${username}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`
+                                : `<button class="btn btn-secondary" onclick="window.open('https://t.me/nevo_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`}
+                            <button class="btn btn-primary-soft" onclick="openSellerAdmin(${inlineJsArg(s.id)})"><i data-dz-icon="external-link"></i>Открыть админку</button>
                         </div>
 
                         <label class="plan-control">
@@ -489,11 +489,11 @@ function renderSellers(sellers) {
 
                         <div class="control-grid control-grid-danger">
                             ${s.status === 'pending' ? `
-                                <button class="btn btn-approve" onclick="approveSeller(${telegramId}, ${shopName})"><i data-lucide="check"></i>Одобрить</button>
-                                <button class="btn btn-reject" onclick="rejectSeller(${telegramId})"><i data-lucide="x"></i>Отклонить</button>` : ''}
-                            ${s.status === 'active' ? `<button class="btn btn-reject" onclick="blockSeller(${telegramId}, ${shopName})"><i data-lucide="ban"></i>Заблокировать</button>` : ''}
-                            ${s.status === 'blocked' ? `<button class="btn btn-approve" onclick="unblockSeller(${telegramId}, ${shopName})"><i data-lucide="check"></i>Разблокировать</button>` : ''}
-                            <button class="btn btn-danger-ghost" onclick="deleteSeller(${telegramId}, ${shopName})"><i data-lucide="trash-2"></i>Удалить</button>
+                                <button class="btn btn-approve" onclick="approveSeller(${telegramId}, ${shopName})"><i data-dz-icon="check"></i>Одобрить</button>
+                                <button class="btn btn-reject" onclick="rejectSeller(${telegramId})"><i data-dz-icon="x"></i>Отклонить</button>` : ''}
+                            ${s.status === 'active' ? `<button class="btn btn-reject" onclick="blockSeller(${telegramId}, ${shopName})"><i data-dz-icon="ban"></i>Заблокировать</button>` : ''}
+                            ${s.status === 'blocked' ? `<button class="btn btn-approve" onclick="unblockSeller(${telegramId}, ${shopName})"><i data-dz-icon="check"></i>Разблокировать</button>` : ''}
+                            <button class="btn btn-danger-ghost" onclick="deleteSeller(${telegramId}, ${shopName})"><i data-dz-icon="trash-2"></i>Удалить</button>
                         </div>
                     </div>
                 </details>
@@ -540,7 +540,7 @@ function renderSellers(sellers) {
             const wasRejected = flags.includes('rejected');
             const safeUsername = safeTelegramUsername(s.username);
             const warningHtml = (wasBlocked || wasRejected)
-                ? `<div class="history-warning"><i data-lucide="triangle-alert"></i>${wasBlocked ? 'Этот Telegram ID уже блокировался' : 'Этот Telegram ID уже отклонялся'}</div>`
+                ? `<div class="history-warning"><i data-dz-icon="triangle-alert"></i>${wasBlocked ? 'Этот Telegram ID уже блокировался' : 'Этот Telegram ID уже отклонялся'}</div>`
                 : '';
 
             return `
@@ -560,8 +560,8 @@ function renderSellers(sellers) {
                     <div><span>Telegram ID</span><strong>${escHtml(tid)}</strong></div>
                 </div>
                 <div class="application-actions">
-                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(tid)}, ${inlineJsArg(s.shop_name)})"><i data-lucide="check"></i>Одобрить</button>
-                    <button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(tid)})"><i data-lucide="x"></i>Отклонить</button>
+                    <button class="btn btn-approve" onclick="approveSeller(${inlineJsArg(tid)}, ${inlineJsArg(s.shop_name)})"><i data-dz-icon="check"></i>Одобрить</button>
+                    <button class="btn btn-reject" onclick="rejectSeller(${inlineJsArg(tid)})"><i data-dz-icon="x"></i>Отклонить</button>
                 </div>
             </article>`;
         }).join('');
@@ -1050,43 +1050,8 @@ async function changePlan(telegramId, plan, selectEl) {
     }
 
 
-// ===== LUCIDE ICONS BOOTSTRAP =====
-(function() {
-    let _lucidePending = false;
-    function renderLucide() {
-        if (typeof lucide === 'undefined' || !lucide.createIcons) return;
-        try {
-            lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
-        } catch (e) { console.warn('lucide render error', e); }
-    }
-    function scheduleRender() {
-        if (_lucidePending) return;
-        _lucidePending = true;
-        requestAnimationFrame(() => { _lucidePending = false; renderLucide(); });
-    }
-    if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        if (typeof lucide !== 'undefined') renderLucide();
-        else window.addEventListener('load', renderLucide);
-    } else {
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof lucide !== 'undefined') renderLucide();
-            else window.addEventListener('load', renderLucide);
-        });
-    }
-    const mo = new MutationObserver(mutations => {
-        for (const m of mutations) {
-            for (const n of m.addedNodes || []) {
-                if (n.nodeType === 1 && (n.matches?.('i[data-lucide]') || n.querySelector?.('i[data-lucide]'))) {
-                    scheduleRender();
-                    return;
-                }
-            }
-        }
-    });
-    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
-    else document.addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true }));
-    window.renderLucide = scheduleRender;
-})();
+// DZ icon rendering is owned by window.DZ_ICONS.
+
 
 </script>
 </body>

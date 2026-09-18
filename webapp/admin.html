@@ -14,7 +14,7 @@
     <script src="./js/runtime-stability.js?v=3C.19.5"></script>
     <script src="./js/frontend-composition.js?v=17.6.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-    <script src="./js/nevo-icons.js?v=3C.6.14" defer></script>
+    <script src="./js/dz-icons.js?v=LAUNCH3C.0" defer></script>
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/runtime-stability.css?v=3C.16.0">
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
@@ -24,7 +24,7 @@
     <header class="header admin-topbar">
         <div class="admin-shop-identity">
             <div class="admin-shop-avatar" id="adminShopAvatar">
-                <i data-lucide="store"></i>
+                <i data-dz-icon="store"></i>
             </div>
             <div class="admin-shop-copy">
                 <div class="admin-shop-name-row">
@@ -36,31 +36,31 @@
         </div>
 
         <button class="admin-top-action" type="button" onclick="switchTab('orders')" aria-label="Открыть заказы">
-            <i data-lucide="bell"></i>
+            <i data-dz-icon="bell"></i>
             <span class="admin-top-badge" id="adminOrderBadge" hidden>0</span>
         </button>
     </header>
 
     <nav class="admin-control-dock" id="adminControlDock" aria-label="Разделы кабинета" role="tablist">
         <button class="admin-dock-item active" type="button" role="tab" aria-selected="true" data-admin-tab="dashboard" onclick="switchTab('dashboard')">
-            <i data-lucide="layout-dashboard"></i>
+            <i data-dz-icon="layout-dashboard"></i>
             <span>Главная</span>
         </button>
         <button class="admin-dock-item" type="button" role="tab" aria-selected="false" data-admin-tab="products" onclick="switchTab('products')">
-            <i data-lucide="shopping-bag"></i>
+            <i data-dz-icon="shopping-bag"></i>
             <span>Товары</span>
         </button>
         <button class="admin-dock-item" type="button" role="tab" aria-selected="false" data-admin-tab="orders" onclick="switchTab('orders')">
-            <i data-lucide="package"></i>
+            <i data-dz-icon="package"></i>
             <span>Заказы</span>
             <em id="adminDockOrderBadge" hidden>0</em>
         </button>
         <button class="admin-dock-item" type="button" role="tab" aria-selected="false" data-admin-tab="stats" onclick="switchTab('stats')">
-            <i data-lucide="chart-no-axes-combined"></i>
+            <i data-dz-icon="chart-no-axes-combined"></i>
             <span>Аналитика</span>
         </button>
         <button class="admin-dock-item" type="button" role="tab" aria-selected="false" data-admin-tab="profile" onclick="switchTab('profile')">
-            <i data-lucide="circle-user-round"></i>
+            <i data-dz-icon="circle-user-round"></i>
             <span>Профиль</span>
         </button>
     </nav>
@@ -76,34 +76,34 @@
                 </div>
                 <button class="admin-period-button" type="button">
                     Сегодня
-                    <i data-lucide="chevron-down"></i>
+                    <i data-dz-icon="chevron-down"></i>
                 </button>
             </header>
 
             <section class="admin-metric-grid" aria-label="Показатели магазина">
                 <article class="admin-metric-card">
-                    <div class="admin-metric-icon metric-orders"><i data-lucide="package"></i></div>
+                    <div class="admin-metric-icon metric-orders"><i data-dz-icon="package"></i></div>
                     <span>Заказы</span>
                     <strong id="dashboardOrders">—</strong>
                     <small id="dashboardNewOrders">Загрузка…</small>
                 </article>
 
                 <article class="admin-metric-card">
-                    <div class="admin-metric-icon metric-revenue"><i data-lucide="wallet-cards"></i></div>
+                    <div class="admin-metric-icon metric-revenue"><i data-dz-icon="wallet-cards"></i></div>
                     <span>Выручка</span>
                     <strong id="dashboardRevenue">—</strong>
                     <small>по всем заказам</small>
                 </article>
 
                 <article class="admin-metric-card">
-                    <div class="admin-metric-icon metric-products"><i data-lucide="shopping-bag"></i></div>
+                    <div class="admin-metric-icon metric-products"><i data-dz-icon="shopping-bag"></i></div>
                     <span>Товары</span>
                     <strong id="dashboardProducts">—</strong>
                     <small id="dashboardActiveProducts">Загрузка…</small>
                 </article>
 
                 <article class="admin-metric-card">
-                    <div class="admin-metric-icon metric-views"><i data-lucide="eye"></i></div>
+                    <div class="admin-metric-icon metric-views"><i data-dz-icon="eye"></i></div>
                     <span>Просмотры</span>
                     <strong id="dashboardViews">—</strong>
                     <small>карточек товаров</small>
@@ -148,18 +148,18 @@
         <p>Управляйте ассортиментом, остатками и карточками.</p>
     </div>
     <button class="admin-add-button" type="button" onclick="openProductForm()">
-        <i data-lucide="plus"></i>
+        <i data-dz-icon="plus"></i>
     </button>
 </header>
 
 <details class="admin-product-editor" id="productEditor">
     <summary>
-        <span class="admin-editor-summary-icon"><i data-lucide="plus-circle"></i></span>
+        <span class="admin-editor-summary-icon"><i data-dz-icon="plus-circle"></i></span>
         <span>
             <strong id="productFormTitle">Добавить товар</strong>
             <small>Заполните карточку и опубликуйте её в каталоге</small>
         </span>
-        <i data-lucide="chevron-down" class="admin-editor-chevron"></i>
+        <i data-dz-icon="chevron-down" class="admin-editor-chevron"></i>
     </summary>
     <div class="admin-editor-body">
 
@@ -252,7 +252,7 @@
                 aria-label="Добавить фотографии товара"
             >
                 <div class="admin-photo-empty-state">
-                    <span><i data-lucide="image-plus"></i></span>
+                    <span><i data-dz-icon="image-plus"></i></span>
                     <strong>Нажмите, чтобы добавить фото</strong>
                     <small>До 5 фотографий · первое фото станет обложкой</small>
                 </div>
@@ -263,7 +263,7 @@
         <div class="form-field full">
             <div class="form-label">Видео-обзор (до 30 сек, необязательно) <span class="admin-field-note">— MP4, до 25 МБ</span></div>
             <input class="admin-hidden-file-input" type="file" id="pVideoFile" accept="video/mp4" onchange="previewVideo(this)">
-            <button class="admin-secondary-button" type="button" onclick="document.getElementById('pVideoFile').click()"><i data-lucide="video"></i>Загрузить видео</button>
+            <button class="admin-secondary-button" type="button" onclick="document.getElementById('pVideoFile').click()"><i data-dz-icon="video"></i>Загрузить видео</button>
             <div id="pVideoPreview" class="admin-video-preview" style="display:none;"></div>
         </div>
 
@@ -271,7 +271,7 @@
         <div class="form-field full">
             <div class="form-label">Описание <span class="admin-required">*</span></div>
             <textarea class="form-input admin-description-input" id="pDesc" placeholder="Расскажите о товаре: материал, особенности, кому подойдёт..." rows="4" oninput="updateFormProgress();saveDraft();"></textarea>
-            <button class="admin-ai-button" type="button" id="aiDescBtn" onclick="generateAIDescription()"><i data-lucide="sparkles"></i>Сгенерировать описание по фото <span>Pro</span></button>
+            <button class="admin-ai-button" type="button" id="aiDescBtn" onclick="generateAIDescription()"><i data-dz-icon="sparkles"></i>Сгенерировать описание по фото <span>Pro</span></button>
         </div>
 
         <!-- Размеры — чипсы -->
@@ -311,7 +311,7 @@
         <div class="form-field full">
             <div class="form-label">Характеристики</div>
             <div id="specsList" class="admin-specs-list"></div>
-            <button class="admin-secondary-button" type="button" onclick="addSpecRow()"><i data-lucide="list-plus"></i>Добавить характеристику</button>
+            <button class="admin-secondary-button" type="button" onclick="addSpecRow()"><i data-dz-icon="list-plus"></i>Добавить характеристику</button>
             <div id="specsTemplate" class="admin-quick-options"></div>
         </div>
 
@@ -335,7 +335,7 @@
 
     <div class="admin-form-actions">
         <button class="btn-add admin-form-submit" onclick="addProduct()">+ Добавить товар</button>
-        <button class="admin-secondary-button admin-clear-draft" type="button" onclick="clearDraft(true)"><i data-lucide="eraser"></i>Очистить</button>
+        <button class="admin-secondary-button admin-clear-draft" type="button" onclick="clearDraft(true)"><i data-dz-icon="eraser"></i>Очистить</button>
     </div>
     <div id="draftSavedIndicator" class="admin-draft-indicator">✓ Черновик сохранён</div>
 </div>
@@ -349,7 +349,7 @@
                 <div class="admin-list-counter" id="productsCounter"></div>
             </div>
             <label class="admin-search-box">
-                <i data-lucide="search"></i>
+                <i data-dz-icon="search"></i>
                 <input id="productsSearch" placeholder="Поиск товара" oninput="filterProducts(this.value)">
             </label>
         </div>
@@ -386,13 +386,13 @@
                     <p>Обрабатывайте новые покупки и меняйте статусы.</p>
                 </div>
                 <button class="admin-icon-button" type="button" onclick="loadOrders(0)" aria-label="Обновить заказы">
-                    <i data-lucide="refresh-cw"></i>
+                    <i data-dz-icon="refresh-cw"></i>
                 </button>
             </header>
 
             <div class="admin-order-toolbar">
                 <label class="admin-order-search">
-                    <i data-lucide="search"></i>
+                    <i data-dz-icon="search"></i>
                     <input
                         id="adminOrderSearch"
                         type="search"
@@ -463,7 +463,7 @@
                 id="adminProfileLoadError"
                 hidden
             >
-                <span><i data-lucide="cloud-off"></i></span>
+                <span><i data-dz-icon="cloud-off"></i></span>
                 <div>
                     <strong>Не удалось загрузить магазин</strong>
                     <small id="adminProfileLoadErrorText">
@@ -480,7 +480,7 @@
 
             <section class="admin-plan-card" id="adminPlanCard">
                 <div class="admin-plan-card-icon">
-                    <i data-lucide="gem"></i>
+                    <i data-dz-icon="gem"></i>
                 </div>
                 <div class="admin-plan-card-copy">
                     <span>Текущий тариф</span>
@@ -498,7 +498,7 @@
             >
                 <div class="admin-appearance-copy">
                     <span class="admin-appearance-icon">
-                        <i data-lucide="palette"></i>
+                        <i data-dz-icon="palette"></i>
                     </span>
                     <div>
                         <strong id="adminAppearanceTitle">Оформление</strong>
@@ -516,7 +516,7 @@
                         onclick="setAdminThemePreference('system')"
                     >
                         <span class="admin-theme-preview theme-system-preview">
-                            <i data-lucide="smartphone"></i>
+                            <i data-dz-icon="smartphone"></i>
                         </span>
                         <span class="admin-theme-option-copy">
                             <strong>Как в Telegram</strong>
@@ -526,7 +526,7 @@
                         </span>
                         <i
                             class="admin-theme-check"
-                            data-lucide="circle-check"
+                            data-dz-icon="circle-check"
                         ></i>
                     </button>
 
@@ -537,7 +537,7 @@
                         onclick="setAdminThemePreference('light')"
                     >
                         <span class="admin-theme-preview theme-light-preview">
-                            <i data-lucide="sun"></i>
+                            <i data-dz-icon="sun"></i>
                         </span>
                         <span class="admin-theme-option-copy">
                             <strong>Светлая</strong>
@@ -545,7 +545,7 @@
                         </span>
                         <i
                             class="admin-theme-check"
-                            data-lucide="circle-check"
+                            data-dz-icon="circle-check"
                         ></i>
                     </button>
 
@@ -556,7 +556,7 @@
                         onclick="setAdminThemePreference('dark')"
                     >
                         <span class="admin-theme-preview theme-dark-preview">
-                            <i data-lucide="moon"></i>
+                            <i data-dz-icon="moon"></i>
                         </span>
                         <span class="admin-theme-option-copy">
                             <strong>Тёмная</strong>
@@ -564,7 +564,7 @@
                         </span>
                         <i
                             class="admin-theme-check"
-                            data-lucide="circle-check"
+                            data-dz-icon="circle-check"
                         ></i>
                     </button>
                 </div>
@@ -619,7 +619,7 @@
                             type="button"
                             onclick="document.getElementById('logoFile').click()"
                         >
-                            <i data-lucide="image-plus"></i>
+                            <i data-dz-icon="image-plus"></i>
                             Изменить логотип
                         </button>
 
@@ -651,7 +651,7 @@
                             onclick="openStorefront()"
                         >
                             Открыть магазин
-                            <i data-lucide="arrow-up-right"></i>
+                            <i data-dz-icon="arrow-up-right"></i>
                         </button>
                     </div>
                 </div>
@@ -854,7 +854,7 @@
                         type="button"
                         onclick="saveShopProfile(this)"
                     >
-                        <i data-lucide="save"></i>
+                        <i data-dz-icon="save"></i>
                         Сохранить изменения
                     </button>
                 </div>
@@ -895,7 +895,7 @@
                     onclick="closeSubscriptionSheet()"
                     aria-label="Закрыть тарифы"
                 >
-                    <i data-lucide="x"></i>
+                    <i data-dz-icon="x"></i>
                 </button>
             </header>
 
@@ -945,7 +945,7 @@
                 >
                     <header>
                         <span class="admin-plan-symbol business">
-                            <i data-lucide="briefcase-business"></i>
+                            <i data-dz-icon="briefcase-business"></i>
                         </span>
                         <div>
                             <strong>Бизнес</strong>
@@ -962,19 +962,19 @@
 
                     <ul>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             До 30 товаров
                         </li>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             Заказы и аналитика
                         </li>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             Публичная ссылка магазина
                         </li>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             Уведомления покупателям
                         </li>
                     </ul>
@@ -1014,7 +1014,7 @@
                 >
                     <header>
                         <span class="admin-plan-symbol pro">
-                            <i data-lucide="rocket"></i>
+                            <i data-dz-icon="rocket"></i>
                         </span>
                         <div>
                             <strong>Pro</strong>
@@ -1031,19 +1031,19 @@
 
                     <ul>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             Безлимит товаров
                         </li>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             Всё из тарифа Бизнес
                         </li>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             ИИ-описание товаров
                         </li>
                         <li>
-                            <i data-lucide="check"></i>
+                            <i data-dz-icon="check"></i>
                             Максимальные лимиты магазина
                         </li>
                     </ul>
@@ -1088,7 +1088,7 @@
             </label>
 
             <div class="admin-stars-note">
-                <i data-lucide="shield-check"></i>
+                <i data-dz-icon="shield-check"></i>
                 <span>
                     Платёж обрабатывает Telegram. Данные банковской карты
                     DZ не получает и не хранит.
@@ -1115,7 +1115,7 @@
             <header class="admin-sheet-header">
                 <div class="admin-sheet-product">
                     <span class="admin-sheet-product-image" id="quickEditImage">
-                        <i data-lucide="image"></i>
+                        <i data-dz-icon="image"></i>
                     </span>
                     <span>
                         <small>Быстрое редактирование</small>
@@ -1129,7 +1129,7 @@
                     onclick="closeQuickEditSheet()"
                     aria-label="Закрыть"
                 >
-                    <i data-lucide="x"></i>
+                    <i data-dz-icon="x"></i>
                 </button>
             </header>
 
@@ -1191,7 +1191,7 @@
             </div>
 
             <div class="admin-sheet-note">
-                <i data-lucide="bell-ring"></i>
+                <i data-dz-icon="bell-ring"></i>
                 <span>
                     При реальном снижении цены покупатели, добавившие товар
                     в избранное, получат уведомление.
@@ -1223,7 +1223,7 @@
             onclick="event.stopPropagation()"
         >
             <span class="admin-confirm-icon">
-                <i data-lucide="trash-2"></i>
+                <i data-dz-icon="trash-2"></i>
             </span>
 
             <h2 id="deleteProductTitle">Удалить товар?</h2>
@@ -2871,7 +2871,7 @@ function renderProducts(items) {
 
         list.innerHTML = `
             <div class="admin-products-empty">
-                <i data-lucide="package-search"></i>
+                <i data-dz-icon="package-search"></i>
                 <strong>${message}</strong>
                 <span>Измените фильтр или добавьте новый товар.</span>
             </div>
@@ -2909,7 +2909,7 @@ function renderProducts(items) {
             <article class="admin-product-card ${published ? '' : 'is-hidden'}">
                 ${!published ? `
                     <div class="admin-product-hidden-note">
-                        <i data-lucide="eye-off"></i>
+                        <i data-dz-icon="eye-off"></i>
                         <span>Скрыт от покупателей</span>
                     </div>
                 ` : ''}
@@ -2947,29 +2947,29 @@ function renderProducts(items) {
                         </div>
 
                         <div class="admin-product-performance">
-                            <span><i data-lucide="eye"></i>${stats.view || 0}</span>
-                            <span><i data-lucide="heart"></i>${stats.favorite || 0}</span>
-                            <span><i data-lucide="shopping-bag"></i>${stats.cart || 0}</span>
-                            <span><i data-lucide="circle-check"></i>${stats.order || 0}</span>
+                            <span><i data-dz-icon="eye"></i>${stats.view || 0}</span>
+                            <span><i data-dz-icon="heart"></i>${stats.favorite || 0}</span>
+                            <span><i data-dz-icon="shopping-bag"></i>${stats.cart || 0}</span>
+                            <span><i data-dz-icon="circle-check"></i>${stats.order || 0}</span>
                         </div>
                     </div>
                 </div>
 
                 <footer class="admin-product-card-actions admin-product-actions-grid">
                     <button type="button" onclick="openQuickEditProduct(${inlineJsArg(item.id)})">
-                        <i data-lucide="badge-russian-ruble"></i>
+                        <i data-dz-icon="badge-russian-ruble"></i>
                         Цена и остаток
                     </button>
                     <button type="button" onclick="editProduct(${inlineJsArg(item.id)})">
-                        <i data-lucide="pencil"></i>
+                        <i data-dz-icon="pencil"></i>
                         Вся карточка
                     </button>
                     <button type="button" onclick="duplicateProduct(${inlineJsArg(item.id)}, this)">
-                        <i data-lucide="copy-plus"></i>
+                        <i data-dz-icon="copy-plus"></i>
                         Создать копию
                     </button>
                     <button class="danger" type="button" onclick="requestDeleteProduct(${inlineJsArg(item.id)})">
-                        <i data-lucide="trash-2"></i>
+                        <i data-dz-icon="trash-2"></i>
                         Удалить
                     </button>
                 </footer>
@@ -3271,7 +3271,7 @@ function openQuickEditProduct(id) {
         imageBox.appendChild(img);
     } else {
         const icon = document.createElement('i');
-        icon.setAttribute('data-lucide', 'image');
+        icon.setAttribute('data-dz-icon', 'image');
         imageBox.appendChild(icon);
     }
 
@@ -3919,7 +3919,7 @@ function renderEmptyPhotoState(preview = getPhotoPreviewElement()) {
 
     preview.innerHTML = `
         <div class="admin-photo-empty-state">
-            <span><i data-lucide="image-plus"></i></span>
+            <span><i data-dz-icon="image-plus"></i></span>
             <strong>Нажмите, чтобы добавить фото</strong>
             <small>До 5 фотографий · первое фото станет обложкой</small>
         </div>
@@ -3946,7 +3946,7 @@ function ensurePhotoAddTile(preview = getPhotoPreviewElement()) {
     tile.type = 'button';
     tile.className = 'admin-photo-add-tile';
     tile.innerHTML = `
-        <i data-lucide="plus"></i>
+        <i data-dz-icon="plus"></i>
         <span>Добавить ещё</span>
     `;
     tile.addEventListener('click', event => {
@@ -4051,7 +4051,7 @@ async function previewPhotos(input) {
     for (const file of filesToAdd) {
         const placeholder = document.createElement('div');
         placeholder.style = 'width:80px;height:107px;border-radius:8px;background:#1E1A17;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
-        placeholder.innerHTML = '<i class="admin-loading-icon" data-lucide="refresh-cw"></i>';
+        placeholder.innerHTML = '<i class="admin-loading-icon" data-dz-icon="refresh-cw"></i>';
         preview.appendChild(placeholder);
         try {
             const { blob, dataUrl } = await cropTo3x4(file);
@@ -4886,7 +4886,7 @@ function renderAdminAttention() {
     if (!items.length) {
         list.innerHTML = `
             <div class="admin-attention-empty">
-                <span><i data-lucide="circle-check-big"></i></span>
+                <span><i data-dz-icon="circle-check-big"></i></span>
                 <div>
                     <strong>Всё под контролем</strong>
                     <small>Срочных действий сейчас нет.</small>
@@ -4896,12 +4896,12 @@ function renderAdminAttention() {
     } else {
         list.innerHTML = items.map(item => `
             <button class="admin-attention-item tone-${item.tone}" type="button" onclick="${item.action}">
-                <span class="admin-attention-icon"><i data-lucide="${item.icon}"></i></span>
+                <span class="admin-attention-icon"><i data-dz-icon="${item.icon}"></i></span>
                 <span class="admin-attention-copy">
                     <strong>${escHtml(item.title)}</strong>
                     <small>${escHtml(item.text)}</small>
                 </span>
-                <i data-lucide="chevron-right" class="admin-attention-arrow"></i>
+                <i data-dz-icon="chevron-right" class="admin-attention-arrow"></i>
             </button>
         `).join('');
     }
@@ -4920,7 +4920,7 @@ function renderAdminRecentOrders() {
     if (!orders.length) {
         list.innerHTML = `
             <div class="admin-dashboard-empty">
-                <i data-lucide="package-open"></i>
+                <i data-dz-icon="package-open"></i>
                 <strong>Заказов пока нет</strong>
                 <span>Новые покупки появятся в этом блоке.</span>
             </div>
@@ -4940,7 +4940,7 @@ function renderAdminRecentOrders() {
 
         return `
             <button class="admin-recent-order" type="button" onclick="switchTab('orders')">
-                <span class="admin-recent-order-icon"><i data-lucide="${isPickup ? 'store' : 'truck'}"></i></span>
+                <span class="admin-recent-order-icon"><i data-dz-icon="${isPickup ? 'store' : 'truck'}"></i></span>
                 <span class="admin-recent-order-copy">
                     <strong>#${escHtml(String(order.id || '').slice(-8))}</strong>
                     <small>${deliveryShort} · ${itemCount} ${itemCount === 1 ? 'товар' : 'товара'} · ${formatAdminShortDate(order.created_at)}</small>
@@ -5767,7 +5767,7 @@ function renderTopAnalyticsProducts(items) {
                 <span class="admin-top-product-image">
                     ${image
                         ? `<img src="${escHtml(image)}" alt="" loading="lazy">`
-                        : `<i data-lucide="image"></i>`
+                        : `<i data-dz-icon="image"></i>`
                     }
                 </span>
                 <span class="admin-top-product-copy">
@@ -5857,25 +5857,25 @@ async function loadStats() {
     list.innerHTML = `
         <section class="admin-analytics-metrics">
             <article>
-                <span><i data-lucide="shopping-bag"></i></span>
+                <span><i data-dz-icon="shopping-bag"></i></span>
                 <small>Заказы</small>
                 <strong>${periodOrders.length.toLocaleString('ru-RU')}</strong>
                 <em>${completed} выполнено</em>
             </article>
             <article>
-                <span><i data-lucide="wallet-cards"></i></span>
+                <span><i data-dz-icon="wallet-cards"></i></span>
                 <small>Выручка</small>
                 <strong>${revenue.toLocaleString('ru-RU')} ₽</strong>
                 <em>за выбранный период</em>
             </article>
             <article>
-                <span><i data-lucide="receipt-russian-ruble"></i></span>
+                <span><i data-dz-icon="receipt-russian-ruble"></i></span>
                 <small>Средний чек</small>
                 <strong>${average.toLocaleString('ru-RU')} ₽</strong>
                 <em>${cancelled} отменено</em>
             </article>
             <article>
-                <span><i data-lucide="mouse-pointer-click"></i></span>
+                <span><i data-dz-icon="mouse-pointer-click"></i></span>
                 <small>Конверсия</small>
                 <strong>${conversion}%</strong>
                 <em>${views.toLocaleString('ru-RU')} просмотров</em>
@@ -6144,7 +6144,7 @@ function renderAdminOrderCard(order) {
                 </div>
                 <div class="admin-order-header-badges">
                     <span class="admin-order-delivery-badge ${String(order.delivery_method).toLowerCase() === 'pickup' ? 'is-pickup' : 'is-delivery'}">
-                        <i data-lucide="${String(order.delivery_method).toLowerCase() === 'pickup' ? 'store' : 'truck'}"></i>
+                        <i data-dz-icon="${String(order.delivery_method).toLowerCase() === 'pickup' ? 'store' : 'truck'}"></i>
                         ${String(order.delivery_method).toLowerCase() === 'pickup' ? 'Самовывоз' : 'Доставка'}
                     </span>
                     <span class="admin-order-status-badge status-${statusKind}">
@@ -6154,7 +6154,7 @@ function renderAdminOrderCard(order) {
             </header>
 
             <div class="admin-order-buyer-card">
-                <span class="admin-order-buyer-icon"><i data-lucide="user-round"></i></span>
+                <span class="admin-order-buyer-icon"><i data-dz-icon="user-round"></i></span>
                 <span class="admin-order-buyer-copy">
                     <strong>${escHtml(order.buyer_name || 'Покупатель')}</strong>
                     ${phone ? `<a href="tel:${escHtml(phone)}">${escHtml(phone)}</a>` : '<small>Телефон не указан</small>'}
@@ -6163,7 +6163,7 @@ function renderAdminOrderCard(order) {
 
             <div class="admin-order-logistics">
                 <div>
-                    <i data-lucide="${String(order.delivery_method).toLowerCase() === 'pickup' ? 'store' : 'truck'}"></i>
+                    <i data-dz-icon="${String(order.delivery_method).toLowerCase() === 'pickup' ? 'store' : 'truck'}"></i>
                     <span>
                         <strong>${escHtml(getAdminOrderDeliveryLabel(order))}</strong>
                         <small>${address ? escHtml(address) : 'Адрес не указан'}</small>
@@ -6171,7 +6171,7 @@ function renderAdminOrderCard(order) {
                 </div>
                 ${getAdminOrderPaymentLabel(order)
                     ? `<div>
-                        <i data-lucide="credit-card"></i>
+                        <i data-dz-icon="credit-card"></i>
                         <span>
                             <strong>Оплата</strong>
                             <small>${escHtml(getAdminOrderPaymentLabel(order))}</small>
@@ -6199,13 +6199,13 @@ function renderAdminOrderCard(order) {
                             type="button"
                             onclick="updateOrderStatus(${inlineJsArg(order.id)}, ${inlineJsArg(action.status)}, this)"
                         >
-                            <i data-lucide="${action.icon}"></i>
+                            <i data-dz-icon="${action.icon}"></i>
                             ${escHtml(action.label)}
                         </button>
                     `).join('')}
                 </footer>`
                 : `<footer class="admin-order-final-state">
-                    <i data-lucide="${statusKind === 'done' ? 'circle-check-big' : 'circle-x'}"></i>
+                    <i data-dz-icon="${statusKind === 'done' ? 'circle-check-big' : 'circle-x'}"></i>
                     <span>${statusKind === 'done' ? 'Заказ завершён' : 'Заказ отменён'}</span>
                 </footer>`
             }
@@ -6234,7 +6234,7 @@ function renderAdminOrders() {
     if (!filtered.length) {
         list.innerHTML = `
             <div class="admin-orders-empty">
-                <i data-lucide="package-search"></i>
+                <i data-dz-icon="package-search"></i>
                 <strong>Заказы не найдены</strong>
                 <span>Измените фильтр или поисковый запрос.</span>
             </div>
@@ -6260,7 +6260,7 @@ function renderAdminOrders() {
                     onclick="changeAdminOrderPage(-1)"
                     ${ordersPage === 0 ? 'disabled' : ''}
                 >
-                    <i data-lucide="chevron-left"></i>
+                    <i data-dz-icon="chevron-left"></i>
                     Назад
                 </button>
                 <span>${ordersPage + 1} из ${totalPages}</span>
@@ -6270,7 +6270,7 @@ function renderAdminOrders() {
                     ${ordersPage >= totalPages - 1 ? 'disabled' : ''}
                 >
                     Вперёд
-                    <i data-lucide="chevron-right"></i>
+                    <i data-dz-icon="chevron-right"></i>
                 </button>
             </nav>
         `;
@@ -6315,7 +6315,7 @@ async function loadOrders(page = 0) {
         if (list) {
             list.innerHTML = `
                 <div class="admin-orders-empty">
-                    <i data-lucide="wifi-off"></i>
+                    <i data-dz-icon="wifi-off"></i>
                     <strong>Не удалось загрузить заказы</strong>
                     <span>Проверьте соединение и попробуйте снова.</span>
                 </div>
@@ -6635,43 +6635,8 @@ function cancelEdit() {
 }
 
 
-// ===== LUCIDE ICONS BOOTSTRAP =====
-(function() {
-    let _lucidePending = false;
-    function renderLucide() {
-        if (typeof lucide === 'undefined' || !lucide.createIcons) return;
-        try {
-            lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
-        } catch (e) { console.warn('lucide render error', e); }
-    }
-    function scheduleRender() {
-        if (_lucidePending) return;
-        _lucidePending = true;
-        requestAnimationFrame(() => { _lucidePending = false; renderLucide(); });
-    }
-    if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        if (typeof lucide !== 'undefined') renderLucide();
-        else window.addEventListener('load', renderLucide);
-    } else {
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof lucide !== 'undefined') renderLucide();
-            else window.addEventListener('load', renderLucide);
-        });
-    }
-    const mo = new MutationObserver(mutations => {
-        for (const m of mutations) {
-            for (const n of m.addedNodes || []) {
-                if (n.nodeType === 1 && (n.matches?.('i[data-lucide]') || n.querySelector?.('i[data-lucide]'))) {
-                    scheduleRender();
-                    return;
-                }
-            }
-        }
-    });
-    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
-    else document.addEventListener('DOMContentLoaded', () => mo.observe(document.body, { childList: true, subtree: true }));
-    window.renderLucide = scheduleRender;
-})();
+// DZ icon rendering is owned by window.DZ_ICONS.
+
 
 </script>
 
