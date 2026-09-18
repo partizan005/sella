@@ -60,6 +60,7 @@
         'eye-off': '<path d="M3 3 21 21"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9M6.4 6.4A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.5 9.5 0 0 0 3-.5"/><path d="M9.8 9.8a3 3 0 0 0 4.4 4.4"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
         'plus-circle': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+        copy: '<rect x="9" y="9" width="10" height="10" rx="2"/><path d="M15 9V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>',
         'copy-plus': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1M14 11v6M11 14h6"/>',
         save: '<path d="M5 3h12l2 2v16H5V3Z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',
         palette: '<path d="M12 3a9 9 0 0 0 0 18h1.5a2 2 0 0 0 0-4H12a1.5 1.5 0 0 1 0-3h2a7 7 0 0 0-2-11Z"/><circle cx="7" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="17" cy="10" r="1" fill="currentColor" stroke="none"/>',
@@ -325,7 +326,7 @@
     }
 
     window.DZ_ICONS = Object.freeze({
-        version: 'LAUNCH3C.0',
+        version: 'LAUNCH3C.1',
         has,
         resolve,
         create,
