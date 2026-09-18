@@ -1,4 +1,4 @@
-"""FastAPI adapters for DZ marketplace category taxonomy authority."""
+"""FastAPI adapters for DZ taxonomy authority."""
 
 from __future__ import annotations
 
@@ -9,14 +9,25 @@ from fastapi import FastAPI, Request
 
 from bot.category_control_service import (
     CategoryControlError,
+    archive_category_sync,
+    archive_subcategory_sync,
+    create_category_sync,
+    create_subcategory_sync,
     list_control_categories_sync,
     list_public_categories_sync,
+    list_seller_taxonomy_sync,
     save_category_sync,
+    save_subcategory_sync,
 )
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_http_policy import client_ip
 from bot.fastapi_rate_limit import FastAPIRateLimiter
-from bot.fastapi_read_service import ADMIN_CHAT_ID, CONTROL_PLANE_VERSION, run_with_client_sync
+from bot.fastapi_read_service import (
+    ADMIN_CHAT_ID,
+    CONTROL_PLANE_VERSION,
+    resolve_seller_for_user_sync,
+    run_with_client_sync,
+)
 from bot.fastapi_runtime_config import API_VERSION
 from bot.fastapi_safe_reads import _invalid_json_response, _limited, _read_json_object, _response
 from bot.fastapi_security import parse_and_verify_init_data
@@ -55,7 +66,7 @@ def register_fastapi_category_control(
             *args,
         )
 
-    async def authorize(init_data: str, *, scope: str):
+    async def authorize_superadmin(init_data: str, *, scope: str):
         telegram_id, error = parse_and_verify_init_data(init_data)
         if error or str(telegram_id) != str(ADMIN_CHAT_ID):
             return None, _response(
@@ -98,10 +109,7 @@ def register_fastapi_category_control(
                 }
             )
         except Exception as error:
-            print(
-                f"[fastapi_public_categories] error: {type(error).__name__}",
-                flush=True,
-            )
+            print(f"[fastapi_public_categories] error: {type(error).__name__}", flush=True)
             return _response(
                 {
                     "ok": False,
@@ -113,12 +121,50 @@ def register_fastapi_category_control(
                 status=503,
             )
 
+    @app.post("/seller/taxonomy", include_in_schema=False)
+    async def seller_taxonomy(request: Request):
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
+        telegram_id, error = parse_and_verify_init_data(data.get("init_data", ""))
+        if error or not telegram_id:
+            return _response({"ok": False, "error": "Forbidden"}, status=403)
+        limited = await _limited(
+            limiter,
+            f"seller-taxonomy:{telegram_id}",
+            max_calls=60,
+            window=60,
+        )
+        if limited:
+            return limited
+        seller, _ = await run_sync(
+            resolve_seller_for_user_sync,
+            str(telegram_id),
+            data.get("seller_id"),
+        )
+        if not seller or str(seller.get("status") or "") != "active":
+            return _response({"ok": False, "error": "Seller not active"}, status=403)
+        try:
+            categories = await run_sync(list_seller_taxonomy_sync)
+            return _response({
+                "ok": True,
+                "categories": categories,
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            })
+        except Exception as taxonomy_error:
+            print(f"[fastapi_seller_taxonomy] error: {type(taxonomy_error).__name__}", flush=True)
+            return _response(
+                {"ok": False, "error": "Seller taxonomy unavailable", "api_version": API_VERSION},
+                status=503,
+            )
+
     @app.post("/control/categories/list", include_in_schema=False)
     async def control_categories_list(request: Request):
         data = await _read_json_object(request)
         if data is None:
             return _invalid_json_response()
-        telegram_id, denied = await authorize(
+        telegram_id, denied = await authorize_superadmin(
             data.get("init_data", ""),
             scope="control-categories-read",
         )
@@ -126,20 +172,15 @@ def register_fastapi_category_control(
             return denied
         try:
             categories = await run_sync(list_control_categories_sync)
-            return _response(
-                {
-                    "ok": True,
-                    "categories": categories,
-                    "telegram_id": telegram_id,
-                    "api_version": API_VERSION,
-                    "control_plane_version": CONTROL_PLANE_VERSION,
-                }
-            )
+            return _response({
+                "ok": True,
+                "categories": categories,
+                "telegram_id": telegram_id,
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            })
         except Exception as error:
-            print(
-                f"[fastapi_control_categories_list] error: {type(error).__name__}",
-                flush=True,
-            )
+            print(f"[fastapi_control_categories_list] error: {type(error).__name__}", flush=True)
             return _response(
                 {
                     "ok": False,
@@ -150,45 +191,93 @@ def register_fastapi_category_control(
                 status=500,
             )
 
-    @app.post("/control/categories/save", include_in_schema=False)
-    async def control_categories_save(request: Request):
+    async def run_control_mutation(request: Request, operation, *, scope: str, failure: str):
         data = await _read_json_object(request)
         if data is None:
             return _invalid_json_response()
-        telegram_id, denied = await authorize(
+        telegram_id, denied = await authorize_superadmin(
             data.get("init_data", ""),
-            scope="control-categories-write",
+            scope=scope,
         )
         if denied:
             return denied
         try:
             payload = await run_sync(
-                save_category_sync,
+                operation,
                 telegram_id,
                 data,
                 client_ip(request),
             )
-            return _response(
-                {
-                    "ok": True,
-                    **payload,
-                    "api_version": API_VERSION,
-                    "control_plane_version": CONTROL_PLANE_VERSION,
-                }
-            )
+            return _response({
+                "ok": True,
+                **payload,
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            })
         except CategoryControlError as error:
             return _category_error(error)
         except Exception as error:
-            print(
-                f"[fastapi_control_categories_save] error: {type(error).__name__}",
-                flush=True,
-            )
+            print(f"[{scope}] error: {type(error).__name__}", flush=True)
             return _response(
                 {
                     "ok": False,
-                    "error": "Category was not saved",
+                    "error": failure,
                     "api_version": API_VERSION,
                     "control_plane_version": CONTROL_PLANE_VERSION,
                 },
                 status=500,
             )
+
+    @app.post("/control/categories/create", include_in_schema=False)
+    async def control_categories_create(request: Request):
+        return await run_control_mutation(
+            request,
+            create_category_sync,
+            scope="control-categories-create",
+            failure="Category was not created",
+        )
+
+    @app.post("/control/categories/save", include_in_schema=False)
+    async def control_categories_save(request: Request):
+        return await run_control_mutation(
+            request,
+            save_category_sync,
+            scope="control-categories-write",
+            failure="Category was not saved",
+        )
+
+    @app.post("/control/categories/archive", include_in_schema=False)
+    async def control_categories_archive(request: Request):
+        return await run_control_mutation(
+            request,
+            archive_category_sync,
+            scope="control-categories-archive",
+            failure="Category was not archived",
+        )
+
+    @app.post("/control/subcategories/create", include_in_schema=False)
+    async def control_subcategories_create(request: Request):
+        return await run_control_mutation(
+            request,
+            create_subcategory_sync,
+            scope="control-subcategories-create",
+            failure="Subcategory was not created",
+        )
+
+    @app.post("/control/subcategories/save", include_in_schema=False)
+    async def control_subcategories_save(request: Request):
+        return await run_control_mutation(
+            request,
+            save_subcategory_sync,
+            scope="control-subcategories-write",
+            failure="Subcategory was not saved",
+        )
+
+    @app.post("/control/subcategories/archive", include_in_schema=False)
+    async def control_subcategories_archive(request: Request):
+        return await run_control_mutation(
+            request,
+            archive_subcategory_sync,
+            scope="control-subcategories-archive",
+            failure="Subcategory was not archived",
+        )
