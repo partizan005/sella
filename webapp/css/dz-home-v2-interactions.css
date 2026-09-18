@@ -118,7 +118,7 @@ body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger {
 }
 
 body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > svg,
-body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > i[data-lucide="bell"] {
+body.nevo-native-app .home-page.dz-home-v2-ready .notification-trigger > i[data-dz-icon="bell"] {
     opacity: 0;
 }
 
