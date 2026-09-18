@@ -13,8 +13,8 @@ const buyerComposition = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-buyer-exp
 
 test('Control Center V2 shell is scoped and cache-busted', () => {
   assert.match(css, /body\.superadmin-app\[data-build\^="SUPERADMIN2A"\]/);
-  assert.match(html, /superadmin-control-center-v2\.css\?v=SUPERADMIN2A\.1/);
-  assert.match(html, /data-build="SUPERADMIN2A\.1"/);
+  assert.match(html, /superadmin-control-center-v2\.css\?v=SUPERADMIN2A\.2/);
+  assert.match(html, /data-build="SUPERADMIN2A\.2"/);
 });
 
 test('overview KPI cards are grouped into one business snapshot surface', () => {
@@ -24,9 +24,9 @@ test('overview KPI cards are grouped into one business snapshot surface', () => 
   assert.match(css, /\.superadmin-metric-card:nth-child\(-n \+ 2\)/);
 });
 
-test('refresh uses semantic DZ icon authority instead of the generic legacy name', () => {
-  assert.match(html, /class="superadmin-refresh-button"[\s\S]*?data-dz-icon="action-refresh"/);
-  assert.doesNotMatch(html, /class="superadmin-refresh-button"[\s\S]{0,300}?data-dz-icon="refresh-cw"/);
+test('refresh uses the one canonical DZ refresh icon', () => {
+  assert.match(html, /class="superadmin-refresh-button"[\s\S]*?data-dz-icon="refresh"/);
+  assert.doesNotMatch(html, /class="superadmin-refresh-button"[\s\S]{0,300}?data-dz-icon="(?:action-refresh|refresh-cw|orders-refresh)"/);
 });
 
 test('store initials support two-word and camelCase shop names', () => {
