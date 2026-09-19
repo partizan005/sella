@@ -18,13 +18,13 @@ from bot.fastapi_control_mutation_service import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_f63_manifest_tracks_54_native_operations_after_launch3a1():
+def test_f63_manifest_tracks_55_native_operations_after_superadmin2c():
     manifest = json.loads(
         (ROOT / "tooling/fastapi-migration-status.json").read_text(encoding="utf-8")
     )
     operations = manifest["native_operations"]
-    assert manifest["canonical_route_target"] == 54
-    assert len(operations) == len(set(operations)) == 54
+    assert manifest["canonical_route_target"] == 55
+    assert len(operations) == len(set(operations)) == 55
     assert {
         "GET /public/categories",
         "POST /control/categories/list",
@@ -32,6 +32,7 @@ def test_f63_manifest_tracks_54_native_operations_after_launch3a1():
         "POST /seller-action",
         "POST /generate-description",
         "POST /control/home/banners/save",
+        "POST /control/home/promo/save",
         "POST /control/media/upload",
     }.issubset(operations)
 
@@ -65,10 +66,10 @@ def test_f63_control_relation_id_matches_legacy_bounded_contract():
             raise AssertionError("invalid relation id accepted")
 
 
-def test_f63_runtime_source_tracks_54_routes_after_launch3a1():
+def test_f63_runtime_source_tracks_55_routes_after_superadmin2c():
     source = (ROOT / "bot/fastapi_server.py").read_text(encoding="utf-8")
     assert 'FASTAPI_FOUNDATION_VERSION = "FAPI.6.3"' in source
-    assert "NATIVE_ROUTE_COUNT = 54" in source
+    assert "NATIVE_ROUTE_COUNT = 55" in source
     assert "register_fastapi_category_control(app, **read_kwargs)" in source
     assert "register_fastapi_return_reads(app, **read_kwargs)" in source
     assert "register_fastapi_return_mutations(app, **read_kwargs)" in source

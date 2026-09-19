@@ -1,9 +1,9 @@
-"""NEVO Control Plane — trusted backend for no-deploy marketplace content.
+"""DZ Control Plane — trusted backend for no-deploy marketplace content.
 
-Stage 16.1 owns the three canonical Home hero slots. Browser code never reads
-or mutates the Control Plane tables directly: public data is serialized through
-/public/home, while mutations require verified Telegram initData for the
-platform superadmin.
+The Home Control Plane owns the three canonical hero slots and the discount
+merchandising configuration. Browser code never reads or mutates Control Plane
+tables directly: public data is serialized through /public/home, while
+mutations require verified Telegram initData for the platform superadmin.
 """
 
 from __future__ import annotations
@@ -17,6 +17,12 @@ from datetime import datetime, timezone
 from aiohttp import web
 
 import api
+from home_promo_service import (
+    HomePromoError,
+    control_home_promo_sync,
+    public_home_promo_sync,
+    save_home_promo_sync,
+)
 from store_merchandising_service import (
     StoreMerchandisingError,
     list_store_controls_sync,
@@ -24,7 +30,7 @@ from store_merchandising_service import (
 )
 
 
-CONTROL_PLANE_VERSION = "16.1.0"
+CONTROL_PLANE_VERSION = "SUPERADMIN2C.0"
 HOME_BANNER_LIMIT = 3
 CONTROL_IMAGE_MAX_BYTES = 4 * 1024 * 1024
 CONTROL_IMAGE_MIN_WIDTH = 1200
@@ -133,9 +139,9 @@ def _active_home_banners() -> list[dict]:
 async def public_home(request: web.Request) -> web.Response:
     """Return only the safe buyer-facing Home configuration.
 
-    Stage 16.1 intentionally applies dynamic content only when all three
-    canonical hero slots are available. Otherwise the buyer keeps the static
-    built-in fallback and never receives a blank Home screen.
+    Dynamic hero content is applied only when all three canonical slots are
+    available. Promo settings fail open to the current safe defaults, so a
+    configuration fault never produces a blank Home screen.
     """
     try:
         if api.check_rate_limit(
@@ -153,6 +159,7 @@ async def public_home(request: web.Request) -> web.Response:
             "banners": banners if complete else [],
             "complete": complete,
             "fallback_required": not complete,
+            "promo": public_home_promo_sync(api.supabase),
         })
     except Exception as error:
         print(f"[control_home_public] error: {type(error).__name__}", flush=True)
@@ -209,6 +216,7 @@ async def control_home_list(request: web.Request) -> web.Response:
             "banners": [_control_banner_payload(row) for row in managed],
             "slot_count": HOME_BANNER_LIMIT,
             "slots_complete": len(managed) == HOME_BANNER_LIMIT,
+            "promo": control_home_promo_sync(api.supabase),
             "telegram_id": telegram_id,
         })
     except Exception as error:
@@ -501,6 +509,40 @@ async def control_home_save(request: web.Request) -> web.Response:
         return _response({"ok": False, "error": "Banner was not saved"}, status=500)
 
 
+async def control_home_promo_save(request: web.Request) -> web.Response:
+    try:
+        data = await request.json()
+        if not isinstance(data, dict):
+            return _response(
+                {"ok": False, "error": "Invalid JSON", "code": "INVALID_JSON"},
+                status=400,
+            )
+        telegram_id, error_response = _verify_superadmin(
+            data.get("init_data", ""),
+            rate_scope="control-home-promo-write",
+        )
+        if error_response:
+            return error_response
+        payload = save_home_promo_sync(
+            api.supabase,
+            telegram_id,
+            data,
+            api.client_ip(request),
+        )
+        return _response({"ok": True, **payload})
+    except HomePromoError as error:
+        payload = {"ok": False, "error": error.message}
+        if error.code:
+            payload["code"] = error.code
+        return _response(payload, status=error.status)
+    except Exception as error:
+        print(f"[control_home_promo_save] error: {type(error).__name__}", flush=True)
+        return _response(
+            {"ok": False, "error": "Promo settings were not saved"},
+            status=500,
+        )
+
+
 def _inspect_control_image(file_obj, size_bytes: int, mime_type: str):
     file_obj.seek(0)
     data = file_obj.read(size_bytes)
@@ -676,6 +718,8 @@ def register_control_plane(app: web.Application) -> None:
     app.router.add_route("OPTIONS", "/control/home/banners/list", lambda r: web.Response())
     app.router.add_post("/control/home/banners/save", control_home_save)
     app.router.add_route("OPTIONS", "/control/home/banners/save", lambda r: web.Response())
+    app.router.add_post("/control/home/promo/save", control_home_promo_save)
+    app.router.add_route("OPTIONS", "/control/home/promo/save", lambda r: web.Response())
     app.router.add_post("/control/stores/list", control_stores_list)
     app.router.add_route("OPTIONS", "/control/stores/list", lambda r: web.Response())
     app.router.add_post("/control/stores/save", control_stores_save)

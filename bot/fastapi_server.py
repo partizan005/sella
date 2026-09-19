@@ -1,6 +1,6 @@
 """DZ FastAPI canonical runtime for the production cutover.
 
-The runtime has full 54-operation parity. External Telegram/payment side effects
+The runtime has full 55-operation parity. External Telegram/payment side effects
 still require the explicit ``production`` runtime profile; ``shadow`` and
 ``workers`` remain side-effect gated by ``fastapi_runtime_policy``.
 """
@@ -53,10 +53,10 @@ from bot.platega_reconciliation import run_platega_reconciliation_loop
 
 
 FASTAPI_FOUNDATION_VERSION = "FAPI.6.3"
-CANONICAL_ROUTE_TARGET = 54
-NATIVE_ROUTE_COUNT = 54
+CANONICAL_ROUTE_TARGET = 55
+NATIVE_ROUTE_COUNT = 55
 PRODUCTION_AUTHORITY = True
-MIGRATION_PHASE = "canonical-parity-54-of-54"
+MIGRATION_PHASE = "canonical-parity-55-of-55"
 
 
 def resolve_port() -> int:

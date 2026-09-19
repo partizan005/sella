@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'UI18B.2';
+    const BUILD = 'SUPERADMIN2C.0';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
@@ -36,6 +36,16 @@
         promoEyebrow: 'Выгодно сейчас',
         promoSubtitle: 'На товары со сниженной ценой'
     });
+    const DEFAULT_PROMO_CONFIG = Object.freeze({
+        enabled: true,
+        eyebrow: MERCHANDISING_COPY.promoEyebrow,
+        headlinePrefix: 'Скидки до',
+        subtitle: MERCHANDISING_COPY.promoSubtitle,
+        ctaLabel: 'Смотреть',
+        minDiscountPercent: 1,
+        minProductCount: 2,
+        productLimit: 8
+    });
     const LEGACY_PERFUME_AUDIENCE = Object.freeze({
         'мужской': 'men', 'мужские': 'men', 'men': 'men',
         'женский': 'women', 'женские': 'women', 'women': 'women',
@@ -48,7 +58,9 @@
         products: [],
         audience: 'all',
         hero: null,
-        heroLoaded: false
+        heroLoaded: false,
+        promoConfig: DEFAULT_PROMO_CONFIG,
+        promoLoaded: !root
     };
 
     function normalizeAudience(value) {
@@ -127,24 +139,76 @@
         return Math.max(1, Math.min(99, Math.round((1 - price / previous) * 100)));
     }
 
-    function derivePromoModel(products, audience) {
+    function boundedPromoInt(value, fallback, minimum, maximum) {
+        const parsed = Number(value);
+        if (!Number.isInteger(parsed) || parsed < minimum || parsed > maximum) return fallback;
+        return parsed;
+    }
+
+    function normalizePromoConfig(raw) {
+        const source = raw && typeof raw === 'object' ? raw : {};
+        const eyebrow = cleanText(
+            source.eyebrow == null ? DEFAULT_PROMO_CONFIG.eyebrow : source.eyebrow,
+            80
+        );
+        const headlinePrefix = cleanText(
+            source.headline_prefix == null
+                ? (source.headlinePrefix == null ? DEFAULT_PROMO_CONFIG.headlinePrefix : source.headlinePrefix)
+                : source.headline_prefix,
+            80
+        ) || DEFAULT_PROMO_CONFIG.headlinePrefix;
+        const subtitle = cleanText(
+            source.subtitle == null ? DEFAULT_PROMO_CONFIG.subtitle : source.subtitle,
+            220
+        );
+        const ctaLabel = cleanText(
+            source.cta_label == null
+                ? (source.ctaLabel == null ? DEFAULT_PROMO_CONFIG.ctaLabel : source.ctaLabel)
+                : source.cta_label,
+            40
+        ) || DEFAULT_PROMO_CONFIG.ctaLabel;
+        return {
+            enabled: source.enabled !== false,
+            eyebrow: eyebrow,
+            headlinePrefix: headlinePrefix,
+            subtitle: subtitle,
+            ctaLabel: ctaLabel,
+            minDiscountPercent: boundedPromoInt(
+                source.min_discount_percent == null ? source.minDiscountPercent : source.min_discount_percent,
+                DEFAULT_PROMO_CONFIG.minDiscountPercent,
+                1,
+                99
+            ),
+            minProductCount: boundedPromoInt(
+                source.min_product_count == null ? source.minProductCount : source.min_product_count,
+                DEFAULT_PROMO_CONFIG.minProductCount,
+                1,
+                50
+            ),
+            productLimit: boundedPromoInt(
+                source.product_limit == null ? source.productLimit : source.product_limit,
+                DEFAULT_PROMO_CONFIG.productLimit,
+                1,
+                20
+            )
+        };
+    }
+
+    function derivePromoModel(products, audience, config) {
+        const settings = normalizePromoConfig(config);
         const discounted = filteredProducts(products, audience)
             .map(function (product) { return { product: product, discount: discountPercent(product) }; })
-            .filter(function (entry) { return entry.discount > 0; })
+            .filter(function (entry) { return entry.discount >= settings.minDiscountPercent; })
             .sort(function (a, b) { return b.discount - a.discount; });
-        if (discounted.length < 2) {
-            return {
-                visible: false,
-                maxDiscount: discounted[0] ? discounted[0].discount : 0,
-                title: 'Выгодные предложения',
-                products: discounted.map(function (entry) { return entry.product; })
-            };
-        }
-        const maxDiscount = discounted[0].discount;
+        const maxDiscount = discounted[0] ? discounted[0].discount : 0;
         return {
-            visible: true,
+            visible: settings.enabled && discounted.length >= settings.minProductCount,
             maxDiscount: maxDiscount,
-            title: 'Скидки до ' + maxDiscount + '%',
+            title: settings.headlinePrefix + (maxDiscount ? ' ' + maxDiscount + '%' : ''),
+            eyebrow: settings.eyebrow,
+            subtitle: settings.subtitle,
+            ctaLabel: settings.ctaLabel,
+            productLimit: settings.productLimit,
             products: discounted.map(function (entry) { return entry.product; })
         };
     }
@@ -233,11 +297,13 @@
 
     function buildHomeModel(products, audience) {
         const activeAudience = normalizeAudience(audience);
+        const promo = derivePromoModel(products, activeAudience, state.promoConfig);
+        if (root && !state.promoLoaded) promo.visible = false;
         return {
             audience: activeAudience,
             categories: deriveCategoryModel(products, activeAudience).slice(0, 4),
             primary: primaryProducts(products, activeAudience, 3),
-            promo: derivePromoModel(products, activeAudience),
+            promo: promo,
             stores: deriveStoreModel(products, activeAudience).slice(0, 8),
             newest: newestProducts(products, activeAudience, 8)
         };
@@ -715,10 +781,10 @@
         const gift = node('span', 'dz-home-promo-icon');
         gift.appendChild(icon('gift'));
         const copy = node('span', 'dz-home-promo-copy');
-        copy.appendChild(node('small', '', MERCHANDISING_COPY.promoEyebrow));
+        copy.appendChild(node('small', '', model.promo.eyebrow));
         copy.appendChild(node('strong', '', model.promo.title));
-        copy.appendChild(node('span', '', MERCHANDISING_COPY.promoSubtitle));
-        const cta = node('span', 'dz-home-promo-cta', 'Смотреть');
+        copy.appendChild(node('span', '', model.promo.subtitle));
+        const cta = node('span', 'dz-home-promo-cta', model.promo.ctaLabel);
         cta.appendChild(icon('arrow-right'));
         const percent = node('span', 'dz-home-promo-percent', '%');
         percent.setAttribute('aria-hidden', 'true');
@@ -730,7 +796,7 @@
                 const title = target.querySelector('h2');
                 if (title) title.textContent = 'Выгодно сейчас';
                 rail.replaceChildren();
-                model.promo.products.slice(0, 8).forEach(function (product) {
+                model.promo.products.slice(0, model.promo.productLimit).forEach(function (product) {
                     rail.appendChild(productCard(product));
                 });
                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -804,19 +870,26 @@
     }
 
     async function loadHero(model) {
-        if (!root || typeof root.apiJson !== 'function') return;
+        if (!root || typeof root.apiJson !== 'function') {
+            state.heroLoaded = true;
+            state.promoLoaded = true;
+            return;
+        }
         try {
             const result = await root.apiJson('/public/home', { method: 'GET', timeoutMs: 5000 });
+            state.heroLoaded = true;
+            state.promoLoaded = true;
             if (!result || !result.ok) {
-                state.heroLoaded = true;
+                render({ products: state.products, skipHeroFetch: true });
                 return;
             }
-            const picked = chooseHero(result.data, model);
-            state.heroLoaded = true;
-            state.hero = picked;
-            if (picked) render({ products: state.products, skipHeroFetch: true });
+            state.promoConfig = normalizePromoConfig(result.data && result.data.promo);
+            state.hero = chooseHero(result.data, model);
+            render({ products: state.products, skipHeroFetch: true });
         } catch (_) {
             state.heroLoaded = true;
+            state.promoLoaded = true;
+            render({ products: state.products, skipHeroFetch: true });
         }
     }
 
@@ -928,6 +1001,8 @@
         AUDIENCE_LABELS,
         TRUST_ITEMS,
         MERCHANDISING_COPY,
+        DEFAULT_PROMO_CONFIG,
+        normalizePromoConfig,
         normalizeAudience,
         getProductAudience,
         matchesAudience,

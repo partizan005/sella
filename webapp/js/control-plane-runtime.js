@@ -9,7 +9,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.1.0';
+    const BUILD = 'SUPERADMIN2C.0';
     const SLOT_COUNT = 3;
     const SUPABASE_HOST = 'afuqlhopqxuxiyrmckwo.supabase.co';
     const KNOWN_CATEGORIES = new Set([
@@ -194,6 +194,7 @@
 
         let active = false;
         let banners = [];
+        let promo = null;
         let editorBanner = null;
         let editorFile = null;
         let loadInFlight = null;
@@ -221,7 +222,7 @@
         introIcon.appendChild(icon('image'));
         const introCopy = element('div', 'nevo-control-home-intro-copy');
         introCopy.appendChild(element('strong', '', 'Hero-баннеры маркетплейса'));
-        introCopy.appendChild(element('span', '', 'Три слота главной. Сохранение применяется без нового deploy.'));
+        introCopy.appendChild(element('span', '', 'Три hero-слота и скидочный блок. Сохранение применяется без нового deploy.'));
         intro.appendChild(introIcon);
         intro.appendChild(introCopy);
         panel.appendChild(intro);
@@ -230,6 +231,13 @@
         status.id = 'homeControlStatus';
         status.setAttribute('role', 'status');
         panel.appendChild(status);
+
+        const promoHost = element('div', 'nevo-control-promo-host');
+        promoHost.id = 'homePromoControl';
+        panel.appendChild(promoHost);
+
+        const bannerSectionTitle = element('div', 'nevo-control-section-title', 'Hero-баннеры');
+        panel.appendChild(bannerSectionTitle);
 
         const list = element('div', 'nevo-control-banner-list');
         list.id = 'homeControlBannerList';
@@ -330,6 +338,273 @@
         overlay.appendChild(sheet);
         document.body.appendChild(overlay);
 
+        const promoOverlay = element('div', 'nevo-control-editor-overlay nevo-control-promo-overlay');
+        promoOverlay.hidden = true;
+        promoOverlay.setAttribute('aria-hidden', 'true');
+        const promoSheet = element('section', 'nevo-control-editor-sheet');
+        promoSheet.setAttribute('role', 'dialog');
+        promoSheet.setAttribute('aria-modal', 'true');
+        promoSheet.setAttribute('aria-labelledby', 'homePromoEditorTitle');
+        promoSheet.appendChild(element('div', 'nevo-control-editor-handle'));
+
+        const promoHeader = element('header', 'nevo-control-editor-header');
+        const promoHeaderCopy = element('div');
+        promoHeaderCopy.appendChild(element('span', 'nevo-control-editor-eyebrow', 'Главная'));
+        const promoEditorTitle = element('h2', '', 'Скидочный блок');
+        promoEditorTitle.id = 'homePromoEditorTitle';
+        promoHeaderCopy.appendChild(promoEditorTitle);
+        const promoCloseButton = element('button', 'nevo-control-editor-close');
+        promoCloseButton.type = 'button';
+        promoCloseButton.setAttribute('aria-label', 'Закрыть');
+        promoCloseButton.appendChild(icon('x'));
+        promoHeader.appendChild(promoHeaderCopy);
+        promoHeader.appendChild(promoCloseButton);
+        promoSheet.appendChild(promoHeader);
+
+        const promoTruth = element('div', 'nevo-control-promo-truth');
+        promoTruth.appendChild(icon('shield-check'));
+        const promoTruthCopy = element('div');
+        promoTruthCopy.appendChild(element('strong', '', 'Процент считается автоматически'));
+        promoTruthCopy.appendChild(element('span', '', 'DZ берёт максимальную реальную скидку из актуальных цен товаров. Вручную завысить процент нельзя.'));
+        promoTruth.appendChild(promoTruthCopy);
+        promoSheet.appendChild(promoTruth);
+
+        const promoForm = element('div', 'nevo-control-editor-form');
+        const promoToggle = element('label', 'nevo-control-toggle-row');
+        const promoToggleCopy = element('span', 'nevo-control-toggle-copy');
+        promoToggleCopy.appendChild(element('strong', '', 'Показывать блок'));
+        promoToggleCopy.appendChild(element('small', '', 'Можно отключить без deploy.'));
+        const promoEnabledInput = element('input');
+        promoEnabledInput.type = 'checkbox';
+        promoToggle.appendChild(promoToggleCopy);
+        promoToggle.appendChild(promoEnabledInput);
+        promoForm.appendChild(promoToggle);
+
+        function makePromoField(labelText, id, maxLength, options) {
+            const label = element('label', 'nevo-control-field');
+            label.appendChild(element('span', '', labelText));
+            const input = element(options && options.multiline ? 'textarea' : 'input');
+            input.id = id;
+            if (maxLength) input.maxLength = maxLength;
+            if (options && options.multiline) input.rows = 3;
+            if (options && options.type) input.type = options.type;
+            if (options && options.min != null) input.min = String(options.min);
+            if (options && options.max != null) input.max = String(options.max);
+            if (options && options.step != null) input.step = String(options.step);
+            label.appendChild(input);
+            promoForm.appendChild(label);
+            return input;
+        }
+
+        const promoEyebrowInput = makePromoField('Надпись сверху', 'homePromoEyebrow', 80);
+        const promoHeadlineInput = makePromoField('Заголовок перед процентом', 'homePromoHeadline', 80);
+        const promoSubtitleInput = makePromoField('Подзаголовок', 'homePromoSubtitle', 220, { multiline: true });
+        const promoCtaInput = makePromoField('Кнопка', 'homePromoCta', 40);
+
+        const promoRuleGrid = element('div', 'nevo-control-promo-grid');
+        function makePromoNumberField(labelText, id, min, max) {
+            const label = element('label', 'nevo-control-field');
+            label.appendChild(element('span', '', labelText));
+            const input = element('input');
+            input.id = id;
+            input.type = 'number';
+            input.min = String(min);
+            input.max = String(max);
+            input.step = '1';
+            label.appendChild(input);
+            promoRuleGrid.appendChild(label);
+            return input;
+        }
+        const promoMinDiscountInput = makePromoNumberField('Мин. скидка, %', 'homePromoMinDiscount', 1, 99);
+        const promoMinProductsInput = makePromoNumberField('Мин. товаров', 'homePromoMinProducts', 1, 50);
+        const promoLimitInput = makePromoNumberField('Показывать товаров', 'homePromoLimit', 1, 20);
+        promoForm.appendChild(promoRuleGrid);
+
+        const promoWindowGrid = element('div', 'nevo-control-promo-grid nevo-control-promo-window-grid');
+        function makePromoDateField(labelText, id) {
+            const label = element('label', 'nevo-control-field');
+            label.appendChild(element('span', '', labelText));
+            const input = element('input');
+            input.id = id;
+            input.type = 'datetime-local';
+            label.appendChild(input);
+            promoWindowGrid.appendChild(label);
+            return input;
+        }
+        const promoStartsInput = makePromoDateField('Начало (необязательно)', 'homePromoStarts');
+        const promoEndsInput = makePromoDateField('Конец (необязательно)', 'homePromoEnds');
+        promoForm.appendChild(promoWindowGrid);
+        promoSheet.appendChild(promoForm);
+
+        const promoActions = element('div', 'nevo-control-editor-actions');
+        const promoCancelButton = element('button', 'nevo-control-secondary-button', 'Отмена');
+        promoCancelButton.type = 'button';
+        const promoSaveButton = element('button', 'nevo-control-primary-button', 'Сохранить');
+        promoSaveButton.type = 'button';
+        promoActions.appendChild(promoCancelButton);
+        promoActions.appendChild(promoSaveButton);
+        promoSheet.appendChild(promoActions);
+        promoOverlay.appendChild(promoSheet);
+        document.body.appendChild(promoOverlay);
+
+        function toLocalDateTimeInput(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (!Number.isFinite(date.getTime())) return '';
+            function pad(number) { return String(number).padStart(2, '0'); }
+            return [
+                date.getFullYear(),
+                '-',
+                pad(date.getMonth() + 1),
+                '-',
+                pad(date.getDate()),
+                'T',
+                pad(date.getHours()),
+                ':',
+                pad(date.getMinutes())
+            ].join('');
+        }
+
+        function fromLocalDateTimeInput(value) {
+            const raw = String(value || '').trim();
+            if (!raw) return null;
+            const date = new Date(raw);
+            return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+        }
+
+        function renderPromoCard() {
+            promoHost.replaceChildren();
+            const card = element('article', 'nevo-control-promo-card');
+            if (!promo || !promo.id) {
+                card.appendChild(element('div', 'superadmin-empty', 'Скидочный блок пока недоступен. После migration обновите экран.'));
+                promoHost.appendChild(card);
+                return;
+            }
+
+            const head = element('div', 'nevo-control-promo-card-head');
+            const mark = element('span', 'nevo-control-promo-mark');
+            mark.appendChild(icon('gift'));
+            const copy = element('div', 'nevo-control-promo-card-copy');
+            copy.appendChild(element('span', 'nevo-control-banner-kicker', 'Маркетинг'));
+            copy.appendChild(element('strong', 'nevo-control-banner-title', promo.headline_prefix + ' {авто}%'));
+            copy.appendChild(element('span', 'nevo-control-banner-subtitle', promo.subtitle || 'Без подзаголовка'));
+            const statusLine = [
+                promo.is_enabled ? (promo.active_now ? 'Включён' : 'Включён · вне расписания') : 'Выключен',
+                'от ' + Number(promo.min_discount_percent || 1) + '%',
+                'минимум ' + Number(promo.min_product_count || 2) + ' товара',
+                'до ' + Number(promo.product_limit || 8) + ' товаров'
+            ].join(' · ');
+            copy.appendChild(element('small', 'nevo-control-banner-target', statusLine));
+            head.appendChild(mark);
+            head.appendChild(copy);
+            card.appendChild(head);
+
+            const edit = element('button', 'nevo-control-banner-edit');
+            edit.type = 'button';
+            edit.appendChild(icon('pencil'));
+            edit.appendChild(element('span', '', 'Изменить скидочный блок'));
+            edit.addEventListener('click', openPromoEditor);
+            card.appendChild(edit);
+            promoHost.appendChild(card);
+            renderIcons(promoHost);
+        }
+
+        function openPromoEditor() {
+            if (!promo || !promo.id) return;
+            promoEnabledInput.checked = promo.is_enabled === true;
+            promoEyebrowInput.value = promo.eyebrow || '';
+            promoHeadlineInput.value = promo.headline_prefix || 'Скидки до';
+            promoSubtitleInput.value = promo.subtitle || '';
+            promoCtaInput.value = promo.cta_label || 'Смотреть';
+            promoMinDiscountInput.value = String(Number(promo.min_discount_percent || 1));
+            promoMinProductsInput.value = String(Number(promo.min_product_count || 2));
+            promoLimitInput.value = String(Number(promo.product_limit || 8));
+            promoStartsInput.value = toLocalDateTimeInput(promo.starts_at);
+            promoEndsInput.value = toLocalDateTimeInput(promo.ends_at);
+            promoOverlay.hidden = false;
+            promoOverlay.setAttribute('aria-hidden', 'false');
+            requestAnimationFrame(function () { promoOverlay.classList.add('is-visible'); });
+            try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback.selectionChanged(); } catch (_) {}
+            renderIcons(promoOverlay);
+        }
+
+        function closePromoEditor() {
+            promoOverlay.classList.remove('is-visible');
+            promoOverlay.setAttribute('aria-hidden', 'true');
+            window.setTimeout(function () { promoOverlay.hidden = true; }, 220);
+        }
+
+        promoCloseButton.addEventListener('click', closePromoEditor);
+        promoCancelButton.addEventListener('click', closePromoEditor);
+        promoOverlay.addEventListener('click', function (event) {
+            if (event.target === promoOverlay) closePromoEditor();
+        });
+
+        promoSaveButton.addEventListener('click', async function () {
+            if (!promo || !promo.id || promoSaveButton.disabled) return;
+            const startsAt = fromLocalDateTimeInput(promoStartsInput.value);
+            const endsAt = fromLocalDateTimeInput(promoEndsInput.value);
+            if (promoStartsInput.value && !startsAt) {
+                announce('Проверьте дату начала.', 'error');
+                promoStartsInput.focus();
+                return;
+            }
+            if (promoEndsInput.value && !endsAt) {
+                announce('Проверьте дату окончания.', 'error');
+                promoEndsInput.focus();
+                return;
+            }
+            if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
+                announce('Окончание должно быть позже начала.', 'error');
+                promoEndsInput.focus();
+                return;
+            }
+            if (!promoHeadlineInput.value.trim()) {
+                announce('Укажите заголовок перед процентом.', 'error');
+                promoHeadlineInput.focus();
+                return;
+            }
+            promoSaveButton.disabled = true;
+            promoSaveButton.textContent = 'Сохраняем…';
+            try {
+                const result = await window.apiJson('/control/home/promo/save', {
+                    method: 'POST',
+                    timeoutMs: 15000,
+                    json: {
+                        init_data: window.getTelegramInitData(),
+                        expected_version: promo.version,
+                        is_enabled: promoEnabledInput.checked,
+                        eyebrow: promoEyebrowInput.value,
+                        headline_prefix: promoHeadlineInput.value,
+                        subtitle: promoSubtitleInput.value,
+                        cta_label: promoCtaInput.value || 'Смотреть',
+                        min_discount_percent: Number(promoMinDiscountInput.value),
+                        min_product_count: Number(promoMinProductsInput.value),
+                        product_limit: Number(promoLimitInput.value),
+                        starts_at: startsAt,
+                        ends_at: endsAt
+                    }
+                });
+                if (!result.ok) {
+                    const error = new Error((result.data && result.data.error) || 'Не удалось сохранить скидочный блок');
+                    error.code = result.data && result.data.code;
+                    throw error;
+                }
+                closePromoEditor();
+                await loadBanners(true);
+                announce('Скидочный блок опубликован. Новый deploy не требуется.', 'success');
+                try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback.notificationOccurred('success'); } catch (_) {}
+            } catch (error) {
+                console.error('[control-plane] promo save failed', error);
+                if (error.code === 'VERSION_CONFLICT') await loadBanners(true);
+                announce(error.message || 'Не удалось сохранить скидочный блок', 'error');
+                try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback.notificationOccurred('error'); } catch (_) {}
+            } finally {
+                promoSaveButton.disabled = false;
+                promoSaveButton.textContent = 'Сохранить';
+            }
+        });
+
         function announce(message, kind) {
             status.textContent = String(message || '');
             status.dataset.kind = kind || '';
@@ -385,7 +660,7 @@
 
         async function loadBanners(force) {
             if (loadInFlight && !force) return loadInFlight;
-            announce('Обновляем баннеры…', 'loading');
+            announce('Обновляем главную…', 'loading');
             loadInFlight = (async function () {
                 const result = await window.apiJson('/control/home/banners/list', {
                     method: 'POST',
@@ -400,6 +675,10 @@
                     .filter(function (row) { return row && row.id; })
                     .sort(function (a, b) { return Number(a.position || 0) - Number(b.position || 0); })
                     .slice(0, SLOT_COUNT);
+                promo = result.data && result.data.promo && typeof result.data.promo === 'object'
+                    ? result.data.promo
+                    : null;
+                renderPromoCard();
                 renderList();
                 if (banners.length === SLOT_COUNT) announce('Изменения применяются без deploy.', 'success');
                 else announce('Ожидалось три hero-слота. Сохранение отключено.', 'error');
@@ -407,6 +686,8 @@
             })().catch(function (error) {
                 console.error('[control-plane] superadmin load failed', error);
                 announce(error.message || 'Не удалось загрузить баннеры', 'error');
+                promo = null;
+                renderPromoCard();
                 list.replaceChildren(element('div', 'superadmin-empty', 'Повторите загрузку кнопкой обновления.'));
                 return [];
             }).finally(function () {
@@ -570,7 +851,7 @@
             const subtitle = document.getElementById('pageSubtitle');
             if (eyebrow) eyebrow.textContent = 'Контент';
             if (title) title.textContent = 'Главная';
-            if (subtitle) subtitle.textContent = 'Hero-баннеры маркетплейса без deploy.';
+            if (subtitle) subtitle.textContent = 'Hero-баннеры и скидочный блок без deploy.';
             loadBanners(false);
             renderIcons();
         }

@@ -1,8 +1,8 @@
 {
-  "stage": "LAUNCH-3A.1 Category Authority",
-  "base_main": "eb6724a30b216b2140b569511799f35eb4e17412",
+  "stage": "SUPERADMIN-2C Home Promo Control",
+  "base_main": "f5b784530dea0135a33830bd92746577085e1975",
   "production_authority": true,
-  "canonical_route_target": 54,
+  "canonical_route_target": 55,
   "native_operations": [
     "GET /health",
     "GET /health/live",
@@ -18,6 +18,7 @@
     "POST /control/categories/save",
     "POST /control/home/banners/list",
     "POST /control/home/banners/save",
+    "POST /control/home/promo/save",
     "POST /control/media/upload",
     "POST /delete-product",
     "POST /favorites/list",
@@ -179,7 +180,10 @@
     "fastapi_runtime_profiles_separated": true,
     "production_authority_code_gated": true,
     "background_worker_readiness_required": true,
-    "external_lifecycle_readiness_required": true
+    "external_lifecycle_readiness_required": true,
+    "home_promo_control_authority": true,
+    "home_promo_discount_truth_preserved": true,
+    "home_promo_browser_roles_denied": true
   },
   "pending_before_cutover": [],
   "policy": {
