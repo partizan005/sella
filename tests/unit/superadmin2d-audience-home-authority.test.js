@@ -10,7 +10,7 @@ const homeSource = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-home-v2.js'), '
 const controlSource = fs.readFileSync(path.join(ROOT, 'webapp/js/control-plane-runtime.js'), 'utf8');
 const mutationSource = fs.readFileSync(path.join(ROOT, 'bot/fastapi_control_mutation_service.py'), 'utf8');
 const promoServiceSource = fs.readFileSync(path.join(ROOT, 'bot/home_promo_service.py'), 'utf8');
-const sql = fs.readFileSync(path.join(ROOT, 'sql/20260919100000_superadmin2d_audience_home_authority.sql'), 'utf8');
+const sql = fs.readFileSync(path.join(ROOT, 'sql/20260919093723_superadmin2d_audience_home_authority.sql'), 'utf8');
 const home = require(path.join(ROOT, 'webapp/js/dz-home-v2.js'));
 
 test('hero authority selects exact audience then all fallback', () => {
