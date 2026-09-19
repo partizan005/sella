@@ -557,8 +557,12 @@ body.superadmin-app > .nevo-control-editor-overlay {
         var(--sa-text, var(--nv-text, #111111)) 12%,
         var(--sa-surface-soft, var(--nv-surface-soft, #f2f2f7))
     );
-    --dz-home-control-fill: var(--neutral-700, #575d6e);
-    --dz-home-control-fill-text: var(--neutral-0, #ffffff);
+    --dz-home-control-fill: color-mix(
+        in srgb,
+        var(--sa-text, var(--nv-text, #111111)) 68%,
+        var(--sa-surface, var(--nv-surface, #ffffff))
+    );
+    --dz-home-control-fill-text: var(--sa-surface, var(--nv-surface, #ffffff));
     --dz-home-control-focus: color-mix(
         in srgb,
         var(--sa-text, var(--nv-text, #111111)) 55%,

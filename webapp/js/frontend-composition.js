@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'RECON.7-SUPERADMIN2D';
+    const BUILD = 'RECON.7-SUPERADMIN2D1';
     const CORE = './js/frontend-core-composition.js?v=' + BUILD;
     const BUYER = './js/dz-buyer-experience-composition.js?v=' + BUILD;
 

@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2D.0';
+    const BUILD = 'SUPERADMIN2D.1';
     const SLOT_COUNT = 3;
     const AUDIENCE_ORDER = Object.freeze(['men', 'women', 'all']);
     const AUDIENCE_LABELS = Object.freeze({
