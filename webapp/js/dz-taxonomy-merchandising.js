@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2B.0';
+    const BUILD = 'SUPERADMIN2C1B.0';
     let scheduled = false;
 
     function registry() {
@@ -65,14 +65,10 @@
                 return true;
             });
             if (!items.length) return null;
-            const productWithImage = items.find(function (product) {
-                return safeUrl(product && (product.photo || (Array.isArray(product.photos) && product.photos[0])));
-            }) || items[0];
             return {
                 code: code,
                 title: String(category.title || code),
-                image: safeUrl(category.image_url)
-                    || safeUrl(productWithImage && (productWithImage.photo || (Array.isArray(productWithImage.photos) && productWithImage.photos[0]))),
+                image: safeUrl(category.image_url),
                 count: items.length
             };
         }).filter(Boolean).slice(0, 4);

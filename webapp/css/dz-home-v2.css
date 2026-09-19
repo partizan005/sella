@@ -122,7 +122,7 @@ body.nevo-native-app .home-page.dz-home-v2-ready .dz-home-top-favorite svg {
 body.nevo-native-app .home-page.dz-home-v2-ready .top-search-bar {
     min-height: 46px;
     margin-bottom: 9px;
-    border-radius: 15px;
+    border-radius: 16px;
     background: color-mix(in srgb, var(--dz-home-surface-strong) 88%, transparent);
 }
 
@@ -398,8 +398,8 @@ body.nevo-native-app .dz-home-section-more {
     display: inline-flex;
     align-items: center;
     color: var(--dz-home-blue);
-    font-size: 10px;
-    font-weight: 650;
+    font-size: 11px;
+    font-weight: 680;
     cursor: pointer;
 }
 
@@ -452,7 +452,7 @@ body.nevo-native-app .dz-home-category-card {
 }
 
 body.nevo-native-app .dz-home-category-media {
-    aspect-ratio: 1 / .88;
+    aspect-ratio: 1 / .98;
     display: grid;
     place-items: center;
     overflow: hidden;
@@ -490,8 +490,8 @@ body.nevo-native-app .dz-home-category-count {
     margin-top: 2px;
     overflow: hidden;
     color: var(--dz-home-muted);
-    font-size: 8px;
-    font-weight: 520;
+    font-size: 9px;
+    font-weight: 540;
     line-height: 1.15;
     text-overflow: ellipsis;
     white-space: nowrap;

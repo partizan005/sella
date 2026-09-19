@@ -197,36 +197,6 @@ body.theme-dark-premium.nevo-native-app .dz-home-trust-item[data-trust="offers"]
     color: var(--dz-home-audience-women);
 }
 
-/* Bottom navigation correction is intentionally Home-only. UI16 Profile,
-   Seller and Orders keep their frozen canonical navigation geometry. */
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar {
-    --nevo-ref-tabbar-h: 54px;
-    min-height: calc(54px + env(safe-area-inset-bottom)) !important;
-    padding: 2px 3px calc(3px + env(safe-area-inset-bottom)) !important;
-}
-
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item {
-    min-height: 48px !important;
-    gap: 1px !important;
-    padding-top: 0 !important;
-}
-
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon {
-    width: 26px !important;
-    height: 25px !important;
-}
-
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-icon > svg {
-    width: 24px !important;
-    height: 24px !important;
-    stroke-width: 1.8 !important;
-}
-
-body.nevo-native-app:has(#homePage.dz-home-v2-ready:not([hidden])) #bottomNav.nevo-ref-tabbar .nevo-ref-tabbar-item > span:last-child {
-    font-size: 10.5px !important;
-    line-height: 12px !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
     body.nevo-native-app .dz-home-search-filter {
         transition: none !important;
