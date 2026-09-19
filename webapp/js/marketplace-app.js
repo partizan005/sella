@@ -3018,6 +3018,15 @@ function sortDiscountLandingItems(items) {
             return result.sort((a, b) => computeDiscount(b.price, b.previous_price) - computeDiscount(a.price, a.previous_price));
     }
 }
+function formatDiscountLandingCount(value) {
+    const count = Math.max(0, Math.trunc(Number(value) || 0));
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    const form = mod10 === 1 && mod100 !== 11
+        ? 'товар'
+        : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'товара' : 'товаров');
+    return count + ' ' + form;
+}
 function renderDiscountsFilters(allItems, filteredItems) {
     const host = document.getElementById('discountsFilters');
     if (!host) return;
@@ -3026,15 +3035,13 @@ function renderDiscountsFilters(allItems, filteredItems) {
     if (discountLandingState.category !== 'all' && !categories.includes(discountLandingState.category)) {
         discountLandingState.category = 'all';
     }
-    const maxDiscount = allItems.reduce((max, item) => Math.max(max, computeDiscount(item.price, item.previous_price)), 0);
     const categoryChips = [
         '<button class="filter-chip ' + (discountLandingState.category === 'all' ? 'active' : '') + '" type="button" onclick="setDiscountLandingFilter(\'category\',\'all\')">Все</button>',
         ...categories.map(code => '<button class="filter-chip ' + (discountLandingState.category === code ? 'active' : '') + '" type="button" onclick="setDiscountLandingFilter(\'category\',' + inlineJsArg(code) + ')">' + escHtml(discountLandingCategoryLabel(code)) + '</button>')
     ].join('');
     host.innerHTML = `
         <div class="filter-chips">${categoryChips}</div>
-        <div class="filter-row">
-            <span class="native-catalog-search-hint">${escHtml(formatRussianCount(filteredItems.length, ['товар', 'товара', 'товаров']))}${maxDiscount ? ' · до −' + maxDiscount + '%' : ''}</span>
+        <div class="filter-row native-discounts-filter-row">
             <select class="filter-sort" aria-label="Сортировка скидок" onchange="setDiscountLandingFilter('sortBy', this.value)">
                 <option value="discount" ${discountLandingState.sortBy === 'discount' ? 'selected' : ''}>Скидка выше</option>
                 <option value="newest" ${discountLandingState.sortBy === 'newest' ? 'selected' : ''}>Сначала новые</option>
@@ -3057,7 +3064,14 @@ async function renderDiscountsPage(catalogOverride) {
             : eligible.filter(item => String(item.category || '') === discountLandingState.category)
     );
     const summary = document.getElementById('discountsSummary');
-    if (summary) summary.textContent = discountLandingState.subtitle || 'На товары со сниженной ценой';
+    const visibleMaxDiscount = filtered.reduce(
+        (max, item) => Math.max(max, computeDiscount(item.price, item.previous_price)),
+        0
+    );
+    if (summary) {
+        summary.textContent = formatDiscountLandingCount(filtered.length)
+            + (visibleMaxDiscount ? ' · до −' + visibleMaxDiscount + '%' : '');
+    }
     window._products = window._products || {};
     window._products.discounts = filtered;
     renderDiscountsFilters(eligible, filtered);
