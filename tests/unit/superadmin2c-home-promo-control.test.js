@@ -8,7 +8,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const home = require(path.join(ROOT, 'webapp/js/dz-home-v2.js'));
 const controlPlane = fs.readFileSync(path.join(ROOT, 'webapp/js/control-plane-runtime.js'), 'utf8');
-const sql = fs.readFileSync(path.join(ROOT, 'sql/20260919050000_superadmin2c_home_promo_control.sql'), 'utf8');
+const sql = fs.readFileSync(path.join(ROOT, 'sql/20260919052512_superadmin2c_home_promo_control.sql'), 'utf8');
 
 function product(id, price, previousPrice) {
   return {
