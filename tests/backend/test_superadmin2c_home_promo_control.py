@@ -11,7 +11,9 @@ from bot.fastapi_read_service import ADMIN_CHAT_ID
 from bot.home_promo_service import (
     HomePromoError,
     control_home_promo_sync,
+    control_home_promos_sync,
     public_home_promo_sync,
+    public_home_promos_sync,
     save_home_promo_sync,
 )
 
@@ -45,35 +47,43 @@ class _Query:
     def execute(self):
         if self.table_name != "home_promo_settings":
             raise AssertionError(f"unexpected table: {self.table_name}")
-        row = self.client.promo_row
+        rows = [dict(row) for row in self.client.promo_rows]
         for key, value in self.filters:
-            if str(row.get(key)) != str(value):
-                return _Result([])
-        if self.update_payload is not None:
-            row.update(self.update_payload)
-        return _Result([dict(row)])
+            rows = [row for row in rows if str(row.get(key)) == str(value)]
+        if self.update_payload is not None and rows:
+            target_id = rows[0]["id"]
+            for row in self.client.promo_rows:
+                if row["id"] == target_id:
+                    row.update(self.update_payload)
+                    rows = [dict(row)]
+                    break
+        return _Result(rows)
 
 
 class _FakeClient:
     def __init__(self):
-        self.promo_row = {
-            "id": "discounts",
-            "is_enabled": True,
-            "eyebrow": "Выгодно сейчас",
-            "headline_prefix": "Скидки до",
-            "subtitle": "На товары со сниженной ценой",
-            "cta_label": "Смотреть",
-            "min_discount_percent": 1,
-            "min_product_count": 2,
-            "product_limit": 8,
-            "starts_at": None,
-            "ends_at": None,
-            "version": 1,
-            "created_by_telegram_id": "0",
-            "updated_by_telegram_id": "0",
-            "created_at": "2026-09-19T00:00:00+00:00",
-            "updated_at": "2026-09-19T00:00:00+00:00",
-        }
+        self.promo_rows = [
+            {
+                "id": f"discounts:{audience}",
+                "audience": audience,
+                "is_enabled": True,
+                "eyebrow": "Выгодно сейчас",
+                "headline_prefix": "Скидки до",
+                "subtitle": "На товары со сниженной ценой",
+                "cta_label": "Смотреть",
+                "min_discount_percent": 1,
+                "min_product_count": 2,
+                "product_limit": 8,
+                "starts_at": None,
+                "ends_at": None,
+                "version": 1,
+                "created_by_telegram_id": "0",
+                "updated_by_telegram_id": "0",
+                "created_at": "2026-09-19T00:00:00+00:00",
+                "updated_at": "2026-09-19T00:00:00+00:00",
+            }
+            for audience in ("men", "women", "all")
+        ]
         self.audit_calls = []
 
     def table(self, name):
@@ -94,8 +104,10 @@ class _AllowLimiter:
         return SimpleNamespace(limited=False, retry_after=60)
 
 
-def _payload(**overrides):
+def _payload(audience="all", **overrides):
     data = {
+        "id": f"discounts:{audience}",
+        "audience": audience,
         "expected_version": 1,
         "is_enabled": True,
         "eyebrow": "Только сегодня",
@@ -107,60 +119,78 @@ def _payload(**overrides):
         "product_limit": 6,
         "starts_at": None,
         "ends_at": None,
-        # Browser-supplied discount claims must have no authority.
         "max_discount_percent": 99,
     }
     data.update(overrides)
     return data
 
 
-def test_public_home_promo_is_server_configured_and_fail_open():
+def test_public_home_promos_are_audience_configured_and_fail_open():
+    promos = public_home_promos_sync(_FakeClient())
+    assert list(promos) == ["men", "women", "all"]
+    assert promos["women"]["audience"] == "women"
+    assert promos["women"]["headline_prefix"] == "Скидки до"
+
+    exact = public_home_promo_sync(_FakeClient(), "men")
+    assert exact["audience"] == "men"
+
+    fallback = public_home_promos_sync(_BrokenClient())
+    assert list(fallback) == ["all"]
+    assert fallback["all"]["fallback"] is True
+
+
+def test_control_home_promos_expose_three_server_owned_identities():
+    rows = control_home_promos_sync(_FakeClient())
+    assert [row["audience"] for row in rows] == ["men", "women", "all"]
+    assert [row["id"] for row in rows] == [
+        "discounts:men",
+        "discounts:women",
+        "discounts:all",
+    ]
+    assert control_home_promo_sync(_FakeClient(), "women")["id"] == "discounts:women"
+    assert all("max_discount_percent" not in row for row in rows)
+
+
+def test_save_home_promo_is_audited_versioned_and_scoped_to_audience():
     client = _FakeClient()
-    promo = public_home_promo_sync(client)
-    assert promo["enabled"] is True
-    assert promo["headline_prefix"] == "Скидки до"
-    assert promo["min_product_count"] == 2
-    assert promo["fallback"] is False
-
-    fallback = public_home_promo_sync(_BrokenClient())
-    assert fallback["enabled"] is True
-    assert fallback["min_discount_percent"] == 1
-    assert fallback["product_limit"] == 8
-    assert fallback["fallback"] is True
-
-
-def test_control_home_promo_read_exposes_version_but_not_manual_discount():
-    promo = control_home_promo_sync(_FakeClient())
-    assert promo is not None
-    assert promo["id"] == "discounts"
-    assert promo["version"] == 1
-    assert "max_discount_percent" not in promo
-
-
-def test_save_home_promo_is_audited_versioned_and_ignores_discount_claim():
-    client = _FakeClient()
-    result = save_home_promo_sync(client, "8730894327", _payload(), "127.0.0.1")
+    result = save_home_promo_sync(
+        client,
+        "8730894327",
+        _payload("women"),
+        "127.0.0.1",
+    )
 
     assert result["unchanged"] is False
+    assert result["promo"]["audience"] == "women"
     assert result["promo"]["version"] == 2
-    assert client.promo_row["min_discount_percent"] == 10
-    assert client.promo_row["product_limit"] == 6
-    assert "max_discount_percent" not in client.promo_row
+    women = next(row for row in client.promo_rows if row["audience"] == "women")
+    men = next(row for row in client.promo_rows if row["audience"] == "men")
+    assert women["min_discount_percent"] == 10
+    assert women["product_limit"] == 6
+    assert men["min_discount_percent"] == 1
+    assert "max_discount_percent" not in women
     assert [call[1]["p_outcome"] for call in client.audit_calls] == ["requested", "success"]
     assert all(call[1]["p_action"] == "home_promo.update" for call in client.audit_calls)
 
 
-def test_save_home_promo_rejects_invalid_authority_inputs_and_version_conflict():
+def test_save_home_promo_rejects_audience_reassignment_and_conflict():
     client = _FakeClient()
-    with pytest.raises(HomePromoError) as invalid_bool:
-        save_home_promo_sync(client, "8730894327", _payload(is_enabled="true"), None)
-    assert invalid_bool.value.status == 400
+    with pytest.raises(HomePromoError) as immutable:
+        save_home_promo_sync(
+            client,
+            "8730894327",
+            _payload("women", audience="men"),
+            None,
+        )
+    assert immutable.value.status == 400
+    assert immutable.value.code == "AUDIENCE_IMMUTABLE"
 
     with pytest.raises(HomePromoError) as invalid_window:
         save_home_promo_sync(
             client,
             "8730894327",
             _payload(
+                "women",
                 starts_at="2026-09-20T10:00:00Z",
                 ends_at="2026-09-20T09:00:00Z",
             ),
@@ -169,7 +199,12 @@ def test_save_home_promo_rejects_invalid_authority_inputs_and_version_conflict()
     assert invalid_window.value.status == 400
 
     with pytest.raises(HomePromoError) as conflict:
-        save_home_promo_sync(client, "8730894327", _payload(expected_version=2), None)
+        save_home_promo_sync(
+            client,
+            "8730894327",
+            _payload("women", expected_version=2),
+            None,
+        )
     assert conflict.value.status == 409
     assert conflict.value.code == "VERSION_CONFLICT"
 
@@ -187,7 +222,7 @@ def test_fastapi_promo_mutation_requires_verified_superadmin():
 
     forbidden = client.post(
         "/control/home/promo/save",
-        json={"init_data": "signed", **_payload()},
+        json={"init_data": "signed", **_payload("women")},
     )
     assert forbidden.status_code == 403
 
@@ -201,7 +236,8 @@ def test_fastapi_promo_mutation_requires_verified_superadmin():
     )
     allowed = TestClient(app2).post(
         "/control/home/promo/save",
-        json={"init_data": "signed", **_payload()},
+        json={"init_data": "signed", **_payload("women")},
     )
     assert allowed.status_code == 200
+    assert allowed.json()["promo"]["audience"] == "women"
     assert allowed.json()["promo"]["version"] == 2

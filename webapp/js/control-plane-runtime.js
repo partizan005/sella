@@ -1,16 +1,20 @@
-/* Stage 16.1 — NEVO Home Control Plane browser runtime.
+/* DZ Home Control Plane browser runtime.
  *
- * Buyer: overlays trusted /public/home data onto the three existing static
- * hero slots. The static markup remains the availability fallback.
- *
- * Superadmin: extends the existing Telegram-native Control Center at runtime
- * without duplicating its authentication or navigation shell.
+ * Buyer hero ownership lives exclusively in dz-home-v2.js.
+ * This runtime extends the Telegram-native Superadmin Control Center without
+ * duplicating authentication or buyer presentation ownership.
  */
 (function () {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2C.0';
+    const BUILD = 'SUPERADMIN2D.0';
     const SLOT_COUNT = 3;
+    const AUDIENCE_ORDER = Object.freeze(['men', 'women', 'all']);
+    const AUDIENCE_LABELS = Object.freeze({
+        men: 'Мужчинам',
+        women: 'Женщинам',
+        all: 'Все'
+    });
     const SUPABASE_HOST = 'afuqlhopqxuxiyrmckwo.supabase.co';
     const KNOWN_CATEGORIES = new Set([
         'clothes', 'shoes', 'beauty', 'accessories', 'perfume'
@@ -32,6 +36,11 @@
         } catch (_) {
             return '';
         }
+    }
+
+    function audienceLabel(value) {
+        const key = String(value || '').trim().toLowerCase();
+        return AUDIENCE_LABELS[key] || 'Все';
     }
 
     function safeText(value, maxLength) {
@@ -194,7 +203,8 @@
 
         let active = false;
         let banners = [];
-        let promo = null;
+        let promos = [];
+        let editorPromo = null;
         let editorBanner = null;
         let editorFile = null;
         let loadInFlight = null;
@@ -221,8 +231,8 @@
         const introIcon = element('span', 'nevo-control-home-intro-icon');
         introIcon.appendChild(icon('image'));
         const introCopy = element('div', 'nevo-control-home-intro-copy');
-        introCopy.appendChild(element('strong', '', 'Hero-баннеры маркетплейса'));
-        introCopy.appendChild(element('span', '', 'Три hero-слота и скидочный блок. Сохранение применяется без нового deploy.'));
+        introCopy.appendChild(element('strong', '', 'Главная по аудиториям'));
+        introCopy.appendChild(element('span', '', 'Hero и скидки для Мужчинам / Женщинам / Все. Сохранение применяется без deploy.'));
         intro.appendChild(introIcon);
         intro.appendChild(introCopy);
         panel.appendChild(intro);
@@ -232,16 +242,19 @@
         status.setAttribute('role', 'status');
         panel.appendChild(status);
 
-        const promoHost = element('div', 'nevo-control-promo-host');
-        promoHost.id = 'homePromoControl';
-        panel.appendChild(promoHost);
-
-        const bannerSectionTitle = element('div', 'nevo-control-section-title', 'Hero-баннеры');
+        const bannerSectionTitle = element('div', 'nevo-control-section-title', 'Hero по аудиториям');
         panel.appendChild(bannerSectionTitle);
 
         const list = element('div', 'nevo-control-banner-list');
         list.id = 'homeControlBannerList';
         panel.appendChild(list);
+
+        const promoSectionTitle = element('div', 'nevo-control-section-title', 'Скидочный блок по аудиториям');
+        panel.appendChild(promoSectionTitle);
+
+        const promoHost = element('div', 'nevo-control-promo-host');
+        promoHost.id = 'homePromoControl';
+        panel.appendChild(promoHost);
         main.appendChild(panel);
 
         const overlay = element('div', 'nevo-control-editor-overlay');
@@ -472,45 +485,49 @@
             return Number.isFinite(date.getTime()) ? date.toISOString() : null;
         }
 
-        function renderPromoCard() {
+        function renderPromoCards() {
             promoHost.replaceChildren();
-            const card = element('article', 'nevo-control-promo-card');
-            if (!promo || !promo.id) {
-                card.appendChild(element('div', 'superadmin-empty', 'Скидочный блок пока недоступен. После migration обновите экран.'));
-                promoHost.appendChild(card);
+            if (promos.length !== SLOT_COUNT) {
+                promoHost.appendChild(
+                    element('div', 'superadmin-empty', 'Audience-настройки скидок пока недоступны. После migration обновите экран.')
+                );
                 return;
             }
+            promos.forEach(function (promo) {
+                const card = element('article', 'nevo-control-promo-card');
+                const head = element('div', 'nevo-control-promo-card-head');
+                const mark = element('span', 'nevo-control-promo-mark');
+                mark.appendChild(icon('gift'));
+                const copy = element('div', 'nevo-control-promo-card-copy');
+                copy.appendChild(element('span', 'nevo-control-banner-kicker', 'Скидки · ' + audienceLabel(promo.audience)));
+                copy.appendChild(element('strong', 'nevo-control-banner-title', promo.headline_prefix + ' {авто}%'));
+                copy.appendChild(element('span', 'nevo-control-banner-subtitle', promo.subtitle || 'Без подзаголовка'));
+                const statusLine = [
+                    promo.is_enabled ? (promo.active_now ? 'Включён' : 'Включён · вне расписания') : 'Выключен',
+                    'от ' + Number(promo.min_discount_percent || 1) + '%',
+                    'минимум ' + Number(promo.min_product_count || 2) + ' товара',
+                    'до ' + Number(promo.product_limit || 8) + ' товаров'
+                ].join(' · ');
+                copy.appendChild(element('small', 'nevo-control-banner-target', statusLine));
+                head.appendChild(mark);
+                head.appendChild(copy);
+                card.appendChild(head);
 
-            const head = element('div', 'nevo-control-promo-card-head');
-            const mark = element('span', 'nevo-control-promo-mark');
-            mark.appendChild(icon('gift'));
-            const copy = element('div', 'nevo-control-promo-card-copy');
-            copy.appendChild(element('span', 'nevo-control-banner-kicker', 'Маркетинг'));
-            copy.appendChild(element('strong', 'nevo-control-banner-title', promo.headline_prefix + ' {авто}%'));
-            copy.appendChild(element('span', 'nevo-control-banner-subtitle', promo.subtitle || 'Без подзаголовка'));
-            const statusLine = [
-                promo.is_enabled ? (promo.active_now ? 'Включён' : 'Включён · вне расписания') : 'Выключен',
-                'от ' + Number(promo.min_discount_percent || 1) + '%',
-                'минимум ' + Number(promo.min_product_count || 2) + ' товара',
-                'до ' + Number(promo.product_limit || 8) + ' товаров'
-            ].join(' · ');
-            copy.appendChild(element('small', 'nevo-control-banner-target', statusLine));
-            head.appendChild(mark);
-            head.appendChild(copy);
-            card.appendChild(head);
-
-            const edit = element('button', 'nevo-control-banner-edit');
-            edit.type = 'button';
-            edit.appendChild(icon('pencil'));
-            edit.appendChild(element('span', '', 'Изменить скидочный блок'));
-            edit.addEventListener('click', openPromoEditor);
-            card.appendChild(edit);
-            promoHost.appendChild(card);
+                const edit = element('button', 'nevo-control-banner-edit');
+                edit.type = 'button';
+                edit.appendChild(icon('pencil'));
+                edit.appendChild(element('span', '', 'Изменить · ' + audienceLabel(promo.audience)));
+                edit.addEventListener('click', function () { openPromoEditor(promo); });
+                card.appendChild(edit);
+                promoHost.appendChild(card);
+            });
             renderIcons(promoHost);
         }
 
-        function openPromoEditor() {
+        function openPromoEditor(promo) {
             if (!promo || !promo.id) return;
+            editorPromo = promo;
+            promoEditorTitle.textContent = 'Скидочный блок · ' + audienceLabel(promo.audience);
             promoEnabledInput.checked = promo.is_enabled === true;
             promoEyebrowInput.value = promo.eyebrow || '';
             promoHeadlineInput.value = promo.headline_prefix || 'Скидки до';
@@ -531,7 +548,10 @@
         function closePromoEditor() {
             promoOverlay.classList.remove('is-visible');
             promoOverlay.setAttribute('aria-hidden', 'true');
-            window.setTimeout(function () { promoOverlay.hidden = true; }, 220);
+            window.setTimeout(function () {
+                promoOverlay.hidden = true;
+                editorPromo = null;
+            }, 220);
         }
 
         promoCloseButton.addEventListener('click', closePromoEditor);
@@ -541,7 +561,8 @@
         });
 
         promoSaveButton.addEventListener('click', async function () {
-            if (!promo || !promo.id || promoSaveButton.disabled) return;
+            if (!editorPromo || !editorPromo.id || promoSaveButton.disabled) return;
+            const promo = editorPromo;
             const startsAt = fromLocalDateTimeInput(promoStartsInput.value);
             const endsAt = fromLocalDateTimeInput(promoEndsInput.value);
             if (promoStartsInput.value && !startsAt) {
@@ -572,6 +593,8 @@
                     timeoutMs: 15000,
                     json: {
                         init_data: window.getTelegramInitData(),
+                        id: promo.id,
+                        audience: promo.audience,
                         expected_version: promo.version,
                         is_enabled: promoEnabledInput.checked,
                         eyebrow: promoEyebrowInput.value,
@@ -596,7 +619,7 @@
                 try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback.notificationOccurred('success'); } catch (_) {}
             } catch (error) {
                 console.error('[control-plane] promo save failed', error);
-                if (error.code === 'VERSION_CONFLICT') await loadBanners(true);
+                if (error.code === 'VERSION_CONFLICT' || error.code === 'AUDIENCE_IMMUTABLE') await loadBanners(true);
                 announce(error.message || 'Не удалось сохранить скидочный блок', 'error');
                 try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback.notificationOccurred('error'); } catch (_) {}
             } finally {
@@ -636,7 +659,7 @@
                 image.alt = '';
                 image.src = safeImageUrl(banner.image_url);
                 media.appendChild(image);
-                media.appendChild(element('span', 'nevo-control-banner-slot', 'Слот ' + (index + 1)));
+                media.appendChild(element('span', 'nevo-control-banner-slot', audienceLabel(banner.audience)));
 
                 const copy = element('div', 'nevo-control-banner-copy');
                 copy.appendChild(element('span', 'nevo-control-banner-kicker', banner.kicker || 'DZ'));
@@ -672,22 +695,33 @@
                 }
                 const rows = Array.isArray(result.data && result.data.banners) ? result.data.banners : [];
                 banners = rows
-                    .filter(function (row) { return row && row.id; })
-                    .sort(function (a, b) { return Number(a.position || 0) - Number(b.position || 0); })
+                    .filter(function (row) { return row && row.id && AUDIENCE_ORDER.includes(String(row.audience || '')); })
+                    .sort(function (a, b) {
+                        return AUDIENCE_ORDER.indexOf(String(a.audience || ''))
+                            - AUDIENCE_ORDER.indexOf(String(b.audience || ''));
+                    })
                     .slice(0, SLOT_COUNT);
-                promo = result.data && result.data.promo && typeof result.data.promo === 'object'
-                    ? result.data.promo
-                    : null;
-                renderPromoCard();
+                const promoRows = Array.isArray(result.data && result.data.promos) ? result.data.promos : [];
+                promos = promoRows
+                    .filter(function (row) { return row && row.id && AUDIENCE_ORDER.includes(String(row.audience || '')); })
+                    .sort(function (a, b) {
+                        return AUDIENCE_ORDER.indexOf(String(a.audience || ''))
+                            - AUDIENCE_ORDER.indexOf(String(b.audience || ''));
+                    })
+                    .slice(0, SLOT_COUNT);
+                renderPromoCards();
                 renderList();
-                if (banners.length === SLOT_COUNT) announce('Изменения применяются без deploy.', 'success');
-                else announce('Ожидалось три hero-слота. Сохранение отключено.', 'error');
+                if (banners.length === SLOT_COUNT && promos.length === SLOT_COUNT) {
+                    announce('Audience Home Authority активна. Изменения применяются без deploy.', 'success');
+                } else {
+                    announce('Ожидались три hero и три promo audience-слота. Сохранение отключено.', 'error');
+                }
                 return banners;
             })().catch(function (error) {
                 console.error('[control-plane] superadmin load failed', error);
                 announce(error.message || 'Не удалось загрузить баннеры', 'error');
-                promo = null;
-                renderPromoCard();
+                promos = [];
+                renderPromoCards();
                 list.replaceChildren(element('div', 'superadmin-empty', 'Повторите загрузку кнопкой обновления.'));
                 return [];
             }).finally(function () {
@@ -718,7 +752,7 @@
             targetType.value = banner.target_type || 'category';
             targetValue.value = banner.target_value || '';
             syncTargetHint();
-            editorTitle.textContent = 'Редактировать слот ' + (banners.indexOf(banner) + 1);
+            editorTitle.textContent = 'Hero · ' + audienceLabel(banner.audience);
             overlay.hidden = false;
             overlay.setAttribute('aria-hidden', 'false');
             requestAnimationFrame(function () { overlay.classList.add('is-visible'); });
@@ -802,6 +836,7 @@
                     json: {
                         init_data: window.getTelegramInitData(),
                         id: editorBanner.id,
+                        audience: editorBanner.audience,
                         expected_version: editorBanner.version,
                         kicker: kickerInput.value,
                         title: titleInput.value,
@@ -851,7 +886,7 @@
             const subtitle = document.getElementById('pageSubtitle');
             if (eyebrow) eyebrow.textContent = 'Контент';
             if (title) title.textContent = 'Главная';
-            if (subtitle) subtitle.textContent = 'Hero-баннеры и скидочный блок без deploy.';
+            if (subtitle) subtitle.textContent = 'Hero и скидки по аудиториям без deploy.';
             loadBanners(false);
             renderIcons();
         }
@@ -895,7 +930,7 @@
         if (document.body && document.body.classList.contains('superadmin-app')) {
             bootSuperadminWhenReady(0);
         } else {
-            hydrateBuyerHome();
+            document.documentElement.dataset.dzBuyerHeroOwner = 'dz-home-v2';
         }
     });
 })();

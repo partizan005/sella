@@ -20,7 +20,8 @@ import api
 from home_promo_service import (
     HomePromoError,
     control_home_promo_sync,
-    public_home_promo_sync,
+    control_home_promos_sync,
+    public_home_promos_sync,
     save_home_promo_sync,
 )
 from store_merchandising_service import (
@@ -30,7 +31,7 @@ from store_merchandising_service import (
 )
 
 
-CONTROL_PLANE_VERSION = "SUPERADMIN2C.0"
+CONTROL_PLANE_VERSION = "SUPERADMIN2D.0"
 HOME_BANNER_LIMIT = 3
 CONTROL_IMAGE_MAX_BYTES = 4 * 1024 * 1024
 CONTROL_IMAGE_MIN_WIDTH = 1200
@@ -87,6 +88,7 @@ def _public_banner_payload(row: dict) -> dict:
         "cta_label": str(row.get("cta_label") or "Смотреть"),
         "target_type": str(row.get("target_type") or "none"),
         "target_value": row.get("target_value"),
+        "audience": str(row.get("audience") or "all"),
         "position": int(row.get("position") or 0),
     }
 
@@ -114,13 +116,13 @@ def _active_home_banners() -> list[dict]:
         api.supabase.table("home_banners")
         .select(
             "id,kicker,title,subtitle,image_url,cta_label,target_type,"
-            "target_value,position,is_active,starts_at,ends_at,archived_at"
+            "target_value,audience,position,is_active,starts_at,ends_at,archived_at"
         )
         .eq("is_active", True)
         .is_("archived_at", "null")
         .order("position")
         .order("created_at")
-        .limit(HOME_BANNER_LIMIT)
+        .limit(20)
         .execute()
     )
     rows = []
@@ -133,7 +135,7 @@ def _active_home_banners() -> list[dict]:
         if ends_at and now and ends_at <= now:
             continue
         rows.append(row)
-    return rows[:HOME_BANNER_LIMIT]
+    return rows
 
 
 async def public_home(request: web.Request) -> web.Response:
@@ -153,13 +155,20 @@ async def public_home(request: web.Request) -> web.Response:
 
         rows = _active_home_banners()
         banners = [_public_banner_payload(row) for row in rows]
-        complete = len(banners) == HOME_BANNER_LIMIT
+        audiences = {
+            str(banner.get("audience") or "").strip().lower()
+            for banner in banners
+            if str(banner.get("audience") or "").strip().lower() in {"men", "women", "all"}
+        }
+        complete = audiences == {"men", "women", "all"}
+        promos = public_home_promos_sync(api.supabase)
         return _response({
             "ok": True,
-            "banners": banners if complete else [],
+            "banners": banners,
             "complete": complete,
-            "fallback_required": not complete,
-            "promo": public_home_promo_sync(api.supabase),
+            "fallback_required": "all" not in audiences,
+            "promos": promos,
+            "promo": promos.get("all"),
         })
     except Exception as error:
         print(f"[control_home_public] error: {type(error).__name__}", flush=True)
@@ -200,7 +209,7 @@ async def control_home_list(request: web.Request) -> web.Response:
             api.supabase.table("home_banners")
             .select(
                 "id,kicker,title,subtitle,image_url,media_asset_id,cta_label,"
-                "target_type,target_value,position,is_active,starts_at,ends_at,"
+                "target_type,target_value,audience,position,is_active,starts_at,ends_at,"
                 "version,created_at,updated_at,archived_at"
             )
             .is_("archived_at", "null")
@@ -210,13 +219,29 @@ async def control_home_list(request: web.Request) -> web.Response:
             .execute()
         )
         rows = [row for row in (result.data or []) if isinstance(row, dict)]
-        managed = rows[:HOME_BANNER_LIMIT]
+        audience_order = {"men": 0, "women": 1, "all": 2}
+        managed = sorted(
+            [
+                row for row in rows
+                if str(row.get("audience") or "").strip().lower() in audience_order
+            ],
+            key=lambda row: (
+                audience_order[str(row.get("audience") or "").strip().lower()],
+                int(row.get("position") or 0),
+            ),
+        )[:HOME_BANNER_LIMIT]
+        audiences = {
+            str(row.get("audience") or "").strip().lower()
+            for row in managed
+        }
+        promos = control_home_promos_sync(api.supabase)
         return _response({
             "ok": True,
             "banners": [_control_banner_payload(row) for row in managed],
             "slot_count": HOME_BANNER_LIMIT,
-            "slots_complete": len(managed) == HOME_BANNER_LIMIT,
-            "promo": control_home_promo_sync(api.supabase),
+            "slots_complete": audiences == {"men", "women", "all"},
+            "promos": promos,
+            "promo": control_home_promo_sync(api.supabase, "all"),
             "telegram_id": telegram_id,
         })
     except Exception as error:
@@ -377,7 +402,7 @@ async def control_home_save(request: web.Request) -> web.Response:
             api.supabase.table("home_banners")
             .select(
                 "id,kicker,title,subtitle,image_url,media_asset_id,cta_label,"
-                "target_type,target_value,position,is_active,starts_at,ends_at,"
+                "target_type,target_value,audience,position,is_active,starts_at,ends_at,"
                 "version,archived_at"
             )
             .eq("id", banner_id)
@@ -392,6 +417,18 @@ async def control_home_save(request: web.Request) -> web.Response:
             return _response(
                 {"ok": False, "error": "Banner changed on another device", "code": "VERSION_CONFLICT"},
                 status=409,
+            )
+        audience = str(current.get("audience") or "").strip().lower()
+        if audience not in {"men", "women", "all"}:
+            return _response(
+                {"ok": False, "error": "Banner audience is not configured", "code": "AUDIENCE_MISSING"},
+                status=409,
+            )
+        requested_audience = str(data.get("audience") or "").strip().lower()
+        if requested_audience and requested_audience != audience:
+            return _response(
+                {"ok": False, "error": "Audience is immutable", "code": "AUDIENCE_IMMUTABLE"},
+                status=400,
             )
 
         kicker = _clean_text(data.get("kicker"), maximum=80)
@@ -437,7 +474,7 @@ async def control_home_save(request: web.Request) -> web.Response:
             entity_type="home_banner",
             entity_id=banner_id,
             outcome="requested",
-            metadata={"changed_fields": changed_fields, "position": current.get("position")},
+            metadata={"audience": audience, "changed_fields": changed_fields, "position": current.get("position")},
             required=True,
         )
         if not audit_request_id:
@@ -469,7 +506,7 @@ async def control_home_save(request: web.Request) -> web.Response:
                 entity_id=banner_id,
                 outcome="failure",
                 request_id=audit_request_id,
-                metadata={"error_code": "VERSION_CONFLICT"},
+                metadata={"audience": audience, "error_code": "VERSION_CONFLICT"},
             )
             return _response(
                 {"ok": False, "error": "Banner changed on another device", "code": "VERSION_CONFLICT"},
@@ -485,14 +522,14 @@ async def control_home_save(request: web.Request) -> web.Response:
             entity_id=banner_id,
             outcome="success",
             request_id=audit_request_id,
-            metadata={"changed_fields": changed_fields, "version": expected_version + 1},
+            metadata={"audience": audience, "changed_fields": changed_fields, "version": expected_version + 1},
         )
 
         confirmed = (
             api.supabase.table("home_banners")
             .select(
                 "id,kicker,title,subtitle,image_url,media_asset_id,cta_label,"
-                "target_type,target_value,position,is_active,starts_at,ends_at,"
+                "target_type,target_value,audience,position,is_active,starts_at,ends_at,"
                 "version,created_at,updated_at"
             )
             .eq("id", banner_id)

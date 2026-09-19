@@ -178,6 +178,7 @@ class _Supabase:
                     "cta_label": "Смотреть",
                     "target_type": "none",
                     "target_value": None,
+                    "audience": {1: "men", 2: "women", 3: "all"}[index],
                     "position": index,
                     "is_active": True,
                     "starts_at": None,
@@ -248,7 +249,7 @@ def test_public_catalog_filters_drafts_and_private_seller_fields(monkeypatch):
     assert "color_media" not in read_service.PUBLIC_PRODUCT_FIELDS
 
 
-def test_public_home_requires_all_three_canonical_slots(monkeypatch):
+def test_public_home_returns_available_audience_slots_and_all_fallback_signal(monkeypatch):
     client, supabase = _client(monkeypatch)
     response = client.get("/public/home")
     assert response.status_code == 200
@@ -256,12 +257,14 @@ def test_public_home_requires_all_three_canonical_slots(monkeypatch):
     assert payload["complete"] is True
     assert payload["fallback_required"] is False
     assert len(payload["banners"]) == 3
+    assert [row["audience"] for row in payload["banners"]] == ["men", "women", "all"]
+    assert payload["promos"]["all"]["fallback"] is True
 
     supabase.tables["home_banners"] = supabase.tables["home_banners"][:2]
     fallback = client.get("/public/home").json()
     assert fallback["complete"] is False
     assert fallback["fallback_required"] is True
-    assert fallback["banners"] == []
+    assert [row["audience"] for row in fallback["banners"]] == ["men", "women"]
 
 
 def test_session_context_is_telegram_authoritative(monkeypatch):

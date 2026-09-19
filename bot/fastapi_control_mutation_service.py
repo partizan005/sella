@@ -168,12 +168,18 @@ def save_home_banner_sync(client, actor_telegram_id: str, data: dict[str, Any], 
         raise ControlMutationError(400, "Invalid version") from error
     if expected_version < 1:
         raise ControlMutationError(400, "Invalid version")
-    current_result = client.table("home_banners").select("id,kicker,title,subtitle,image_url,media_asset_id,cta_label,target_type,target_value,position,is_active,starts_at,ends_at,version,archived_at,created_at,updated_at").eq("id", banner_id).is_("archived_at", "null").limit(1).execute()
+    current_result = client.table("home_banners").select("id,kicker,title,subtitle,image_url,media_asset_id,cta_label,target_type,target_value,audience,position,is_active,starts_at,ends_at,version,archived_at,created_at,updated_at").eq("id", banner_id).is_("archived_at", "null").limit(1).execute()
     current = current_result.data[0] if current_result.data else None
     if not current:
         raise ControlMutationError(404, "Banner not found")
     if int(current.get("version") or 1) != expected_version:
         raise ControlMutationError(409, "Banner changed on another device", code="VERSION_CONFLICT")
+    audience = str(current.get("audience") or "").strip().lower()
+    if audience not in {"men", "women", "all"}:
+        raise ControlMutationError(409, "Banner audience is not configured", code="AUDIENCE_MISSING")
+    requested_audience = str(data.get("audience") or "").strip().lower()
+    if requested_audience and requested_audience != audience:
+        raise ControlMutationError(400, "Audience is immutable", code="AUDIENCE_IMMUTABLE")
     candidate = {
         "kicker": _clean_text(data.get("kicker"), maximum=80),
         "title": _clean_text(data.get("title"), maximum=160, minimum=1),
@@ -185,17 +191,17 @@ def save_home_banner_sync(client, actor_telegram_id: str, data: dict[str, Any], 
     changed_fields = [field for field, value in candidate.items() if (current.get(field) or None) != (value or None)]
     if not changed_fields:
         return {"unchanged": True, "banner": _control_banner_payload({**current, "version": expected_version})}
-    audit_request_id = append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="home_banner.update", entity_type="home_banner", entity_id=banner_id, outcome="requested", metadata={"changed_fields": changed_fields, "position": current.get("position")}, client_address=client_address, required=True)
+    audit_request_id = append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="home_banner.update", entity_type="home_banner", entity_id=banner_id, outcome="requested", metadata={"audience": audience, "changed_fields": changed_fields, "position": current.get("position")}, client_address=client_address, required=True)
     if not audit_request_id:
         raise ControlMutationError(503, "Журнал безопасности временно недоступен. Повторите позже.", code="AUDIT_UNAVAILABLE")
     update_payload = {**candidate, "version": expected_version + 1, "updated_by_telegram_id": str(actor_telegram_id), "updated_at": datetime.now(timezone.utc).isoformat()}
     update_result = client.table("home_banners").update(update_payload).eq("id", banner_id).eq("version", expected_version).is_("archived_at", "null").execute()
     saved = update_result.data[0] if update_result.data else None
     if not saved:
-        append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="home_banner.update", entity_type="home_banner", entity_id=banner_id, outcome="failure", request_id=audit_request_id, metadata={"error_code": "VERSION_CONFLICT"}, client_address=client_address, required=False)
+        append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="home_banner.update", entity_type="home_banner", entity_id=banner_id, outcome="failure", request_id=audit_request_id, metadata={"audience": audience, "error_code": "VERSION_CONFLICT"}, client_address=client_address, required=False)
         raise ControlMutationError(409, "Banner changed on another device", code="VERSION_CONFLICT")
-    append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="home_banner.update", entity_type="home_banner", entity_id=banner_id, outcome="success", request_id=audit_request_id, metadata={"changed_fields": changed_fields, "version": expected_version + 1}, client_address=client_address, required=False)
-    confirmed = client.table("home_banners").select("id,kicker,title,subtitle,image_url,media_asset_id,cta_label,target_type,target_value,position,is_active,starts_at,ends_at,version,created_at,updated_at").eq("id", banner_id).limit(1).execute()
+    append_audit_event_sync(client, actor_telegram_id=str(actor_telegram_id), actor_role="superadmin", action="home_banner.update", entity_type="home_banner", entity_id=banner_id, outcome="success", request_id=audit_request_id, metadata={"audience": audience, "changed_fields": changed_fields, "version": expected_version + 1}, client_address=client_address, required=False)
+    confirmed = client.table("home_banners").select("id,kicker,title,subtitle,image_url,media_asset_id,cta_label,target_type,target_value,audience,position,is_active,starts_at,ends_at,version,created_at,updated_at").eq("id", banner_id).limit(1).execute()
     row = confirmed.data[0] if confirmed.data else saved
     return {"unchanged": False, "banner": _control_banner_payload(row)}
 
