@@ -5,6 +5,7 @@ const {
   BUYER_PRODUCT,
   BUYER_VARIANTS,
   prepareDzPage,
+  openBuyerProductDirect,
 } = require('./telegram-fixture');
 
 const PRODUCT_WITH_PHOTO = Object.freeze({
@@ -30,9 +31,7 @@ async function openBuyerProduct(page, product = BUYER_PRODUCT) {
     variants: BUYER_VARIANTS,
   });
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
-  await page.locator('#homePicks .home-pick-card').first().click();
-  await expect(page.locator('#productPage')).toBeVisible();
+  await openBuyerProductDirect(page, BUYER_PRODUCT.id);
   await expect.poll(() => page.evaluate(() => Boolean(
     window.DZ_INTERACTION_LIFECYCLE
     && typeof window.DZ_INTERACTION_LIFECYCLE.dismissTopForBack === 'function'

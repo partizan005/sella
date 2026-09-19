@@ -268,6 +268,25 @@ async function prepareDzPage(page, options = {}) {
   return stubDzNetwork(page, options);
 }
 
+async function waitForDzBuyerReady(page) {
+  await page.locator('#dzHomeV2').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => (
+    document.documentElement.classList.contains('nevo-runtime-ready')
+    && typeof window.openProductDirect === 'function'
+  ));
+}
+
+async function openBuyerProductDirect(page, productId = BUYER_PRODUCT.id) {
+  await waitForDzBuyerReady(page);
+  await page.evaluate((id) => {
+    if (typeof window.openProductDirect !== 'function') {
+      throw new Error('canonical direct product opener unavailable');
+    }
+    window.openProductDirect(id);
+  }, productId);
+  await page.locator('#productPage').waitFor({ state: 'visible' });
+}
+
 module.exports = {
   BUYER_PRODUCT,
   BUYER_VARIANTS,
@@ -277,4 +296,6 @@ module.exports = {
   installTelegramMock,
   stubDzNetwork,
   prepareDzPage,
+  waitForDzBuyerReady,
+  openBuyerProductDirect,
 };
