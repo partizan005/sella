@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4D.0';
+    const BUILD = 'LAUNCH4D1R1.0';
     const INFO_ICONS = Object.freeze({
         details: 'info',
         delivery: 'truck',
@@ -74,14 +74,6 @@
     function shopName(product) {
         const seller = sellerRecord(product);
         return String(seller?.shop_name || product?.shop_name || product?.seller_name || '').trim();
-    }
-
-    function removeStandaloneShare() {
-        const share = document.getElementById('productShareBtn');
-        if (!share) return;
-        const actions = share.closest('.product-media-actions');
-        share.remove();
-        if (actions && !actions.children.length) actions.remove();
     }
 
     function createSellerStoreButton() {
@@ -466,7 +458,6 @@
         if (!page) return;
         syncAccent();
         migrateLegacyClasses();
-        removeStandaloneShare();
         decorateSeller(product || window._openProduct || null);
         decorateRating();
         decorateVariants();
