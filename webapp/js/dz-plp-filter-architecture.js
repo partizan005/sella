@@ -1187,6 +1187,8 @@
         const body = getSheetBody();
         if (!body)
             return;
+        if (body.dataset && body.dataset.dzFilterRuntimeOwner)
+            return;
 
         const allItems = Array.isArray(window._catalog)
             ? window._catalog.filter(function (item) { return item && item.category === category; })
@@ -1322,6 +1324,8 @@
         const subtitle = document.getElementById('dzPlpFilterSubtitle');
         const apply = document.getElementById('dzPlpFilterApply');
         if (!body)
+            return '';
+        if (body.dataset && body.dataset.dzFilterRuntimeOwner)
             return '';
 
         const category = inferFilterSheetCategory();
