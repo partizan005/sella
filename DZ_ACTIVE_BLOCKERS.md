@@ -12,22 +12,9 @@ This file is the canonical list of unresolved DZ launch obligations.
 
 ## Current blockers before LAUNCH-4
 
-### 1. DZ Visual Brand Asset Regression
+**None.**
 
-**Status:** BLOCKING
-
-**Problem**
-
-Real Telegram iPhone UAT after Brand / Control Plane Closure proved that the cosmetics Home hero image still contains visible `NEVO` lettering inside the image asset itself. Text/runtime branding is already DZ; this is a media-content regression.
-
-**Required closure**
-
-- Replace the affected cosmetics hero image through DZ Control Plane, without deploy.
-- Do not mask or crop the old lettering with frontend CSS.
-- Verify the replacement in buyer Home and Superadmin Home Control on Telegram iPhone.
-- Confirm the banner metadata/content remains otherwise unchanged.
-
-LAUNCH-1 Production Reconciliation and the code/content portion of DZ Brand / Control Plane Closure remain closed. This blocker is limited to the visual media asset.
+All pre-LAUNCH-4 blockers are verified closed.
 
 ## Closed stages — reference only
 
@@ -35,6 +22,7 @@ Do not treat these as active work without proven regression:
 
 - LAUNCH-1 — Ozon Fulfillment Bridge / Production Reconciliation
 - DZ Brand / Control Plane Closure
+- DZ Visual Brand Asset Regression — closed by Control Plane media replacement + Telegram iPhone buyer UAT
 - LAUNCH-2 — Returns & Exchange
 - LAUNCH-3A1 — foundation absorbed into LAUNCH-3A2
 - LAUNCH-3A2 — Current Taxonomy Authority
@@ -43,7 +31,9 @@ Do not treat these as active work without proven regression:
 - Launch + Adaptive Topbar — live in current production runtime
 - SUPERADMIN-2B — Taxonomy Management V2 / Production Runtime Closure
 - SUPERADMIN-2C — Home Promo Control / Discount Promo Landing / iPhone UAT Closure
+- SUPERADMIN-2D — Audience Home Authority
+- SUPERADMIN-2D.1 — Neutral Control Plane Styling
 
 ## Next Stage Gate
 
-**LAUNCH-4 — Baymard Commerce Hardening must wait until all blockers above are verified closed.**
+**LAUNCH-4 — Baymard Commerce Hardening is now UNBLOCKED.**
