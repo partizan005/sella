@@ -44,7 +44,7 @@ test.describe('DZ buyer trust and conversion', () => {
     await expect(title).toHaveText('Цвет · Чёрный');
   });
 
-  test('surfaces seller-supported pickup and return trust before description', async ({ page }) => {
+  test('surfaces seller-supported pickup and return trust after product description', async ({ page }) => {
     await openProduct(page);
 
     const preview = page.locator('#productTrustPreview');
@@ -58,13 +58,16 @@ test.describe('DZ buyer trust and conversion', () => {
       const options = document.getElementById('productOptions');
       const previewNode = document.getElementById('productTrustPreview');
       const description = document.getElementById('productDescription');
+      const info = document.getElementById('productInfoTabs');
       return {
-        optionsBeforePreview: Boolean(options && previewNode && (options.compareDocumentPosition(previewNode) & Node.DOCUMENT_POSITION_FOLLOWING)),
-        previewBeforeDescription: Boolean(previewNode && description && (previewNode.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        optionsBeforeDescription: Boolean(options && description && (options.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        descriptionBeforePreview: Boolean(description && previewNode && (description.compareDocumentPosition(previewNode) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        previewBeforeInfo: Boolean(previewNode && info && (previewNode.compareDocumentPosition(info) & Node.DOCUMENT_POSITION_FOLLOWING)),
       };
     });
-    expect(order.optionsBeforePreview).toBe(true);
-    expect(order.previewBeforeDescription).toBe(true);
+    expect(order.optionsBeforeDescription).toBe(true);
+    expect(order.descriptionBeforePreview).toBe(true);
+    expect(order.previewBeforeInfo).toBe(true);
   });
 
   test('uses seller delivery info when pickup is unavailable instead of inventing fulfillment facts', async ({ page }) => {

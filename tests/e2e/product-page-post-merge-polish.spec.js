@@ -47,7 +47,7 @@ test('PDP owns exactly one canonical share trigger inside product media', async 
   await expect(page.locator('link[data-dz-pdp-share-accessibility]')).toHaveCount(0);
 });
 
-test('seller storefront and message actions are explicit and independent', async ({ page }) => {
+test('seller storefront and secondary question action are explicit and independent', async ({ page }) => {
   await openProduct(page);
 
   const storeButton = page.locator('#productSellerStoreBtn');
@@ -57,7 +57,8 @@ test('seller storefront and message actions are explicit and independent', async
   await expect(storeButton).toContainText('DZ Test Shop');
   await expect(storeButton).toContainText('Магазин на DZ');
   await expect(messageButton).toBeVisible();
-  await expect(messageButton).toHaveText('Написать');
+  await expect(messageButton).toContainText('Вопрос продавцу');
+  await expect(messageButton).toContainText('Уточнить детали товара');
 
   await messageButton.click();
   const telegramCalls = await page.evaluate(() => window.__DZ_E2E__.calls.slice());
@@ -68,31 +69,35 @@ test('seller storefront and message actions are explicit and independent', async
   await expect(page.locator('#homePage')).toBeVisible();
 });
 
-test('seller message action stays a compact centered pill beside the storefront', async ({ page }) => {
+test('storefront owns the primary full-width seller row and contact sits below product info', async ({ page }) => {
   await openProduct(page);
 
   const storeButton = page.locator('#productSellerStoreBtn');
   const messageButton = page.locator('#productContactBtn');
+  const info = page.locator('#productInfoTabs');
   const storeBox = await storeButton.boundingBox();
   const messageBox = await messageButton.boundingBox();
+  const infoBox = await info.boundingBox();
 
   expect(storeBox).not.toBeNull();
   expect(messageBox).not.toBeNull();
+  expect(infoBox).not.toBeNull();
   expect(storeBox.height).toBeGreaterThanOrEqual(62);
-  expect(messageBox.height).toBeGreaterThanOrEqual(40);
-  expect(messageBox.height).toBeLessThan(storeBox.height);
-  await expect(messageButton).toHaveCSS('align-self', 'center');
-  await expect(messageButton).toHaveCSS('border-radius', '999px');
+  expect(messageBox.height).toBeGreaterThanOrEqual(62);
+  expect(Math.abs(storeBox.width - messageBox.width)).toBeLessThanOrEqual(2);
+  expect(messageBox.y).toBeGreaterThan(infoBox.y + infoBox.height - 1);
+  await expect(messageButton).toHaveCSS('border-radius', '20px');
 });
 
-test('seller message label is centered inside its pill', async ({ page }) => {
+test('seller question row keeps Telegram-native secondary hierarchy', async ({ page }) => {
   await openProduct(page);
 
   const messageButton = page.locator('#productContactBtn');
   await expect(messageButton).toHaveCSS('display', 'flex');
   await expect(messageButton).toHaveCSS('align-items', 'center');
-  await expect(messageButton).toHaveCSS('justify-content', 'center');
-  await expect(messageButton).toHaveCSS('text-align', 'center');
+  await expect(messageButton).toHaveCSS('text-align', 'left');
+  await expect(messageButton.locator('.dz-product-seller-question-copy strong')).toHaveText('Вопрос продавцу');
+  await expect(messageButton.locator('.dz-product-seller-question-copy small')).toHaveText('Уточнить детали товара');
 });
 
 test('seller presentation never leaks the previous shop into a sellerless product', async ({ page }) => {

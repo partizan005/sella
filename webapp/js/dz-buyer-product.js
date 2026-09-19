@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4D1R1.0';
+    const BUILD = 'LAUNCH4E.0';
     const INFO_ICONS = Object.freeze({
         details: 'info',
         delivery: 'truck',
@@ -36,7 +36,7 @@
         swapClass(document.getElementById('productPrice'), 'product-detail-price', 'dz-product-price');
 
         const seller = document.getElementById('productContactBtn');
-        if (seller && !seller.closest('#productSellerActions')) {
+        if (seller?.classList.contains('product-seller-contact') || seller?.classList.contains('dz-product-seller')) {
             swapClass(seller, 'product-seller-contact', 'dz-product-seller');
             swapClass(seller.querySelector('.product-seller-contact-icon, .dz-product-seller-icon'), 'product-seller-contact-icon', 'dz-product-seller-icon');
             swapClass(seller.querySelector('.product-seller-contact-copy, .dz-product-seller-copy'), 'product-seller-contact-copy', 'dz-product-seller-copy');
@@ -102,24 +102,25 @@
         return button;
     }
 
-    function ensureSellerActions(contactButton) {
+    function ensureSellerActions() {
         let actions = document.getElementById('productSellerActions');
         let storeButton = document.getElementById('productSellerStoreBtn');
         if (!actions) {
+            const options = document.getElementById('productOptions');
+            if (!options?.parentNode) return null;
             actions = document.createElement('div');
             actions.id = 'productSellerActions';
             actions.className = 'dz-product-seller-actions';
-            contactButton.parentNode?.insertBefore(actions, contactButton);
+            options.parentNode.insertBefore(actions, options);
         }
         if (!storeButton) {
             storeButton = createSellerStoreButton();
             actions.appendChild(storeButton);
         }
-        if (contactButton.parentNode !== actions) actions.appendChild(contactButton);
         return { actions, storeButton };
     }
 
-    function resetSellerActions(contactButton) {
+    function resetSellerActions() {
         const actions = document.getElementById('productSellerActions');
         const storeButton = document.getElementById('productSellerStoreBtn');
         if (storeButton) {
@@ -133,17 +134,21 @@
             storeButton.removeAttribute('aria-label');
         }
         if (!actions) return;
-
         delete actions.dataset.dzSellerActions;
-        const contactUnavailable = !contactButton || contactButton.hidden || contactButton.style.display === 'none';
-        actions.hidden = contactUnavailable;
-        if (!contactUnavailable && contactButton) {
-            contactButton.classList.remove('product-seller-contact', 'dz-product-seller');
-            contactButton.classList.add('dz-product-seller-message');
-            contactButton.replaceChildren(document.createTextNode('Написать'));
-            contactButton.dataset.dzSellerMessage = 'true';
-            contactButton.setAttribute('aria-label', 'Написать продавцу');
-        }
+        actions.hidden = true;
+    }
+
+    function decorateSellerContact(contactButton, name) {
+        if (!contactButton) return;
+        contactButton.classList.remove('product-seller-contact', 'dz-product-seller', 'dz-product-seller-message');
+        contactButton.classList.add('dz-product-seller-question');
+        contactButton.dataset.dzSellerMessage = 'true';
+        const label = contactButton.querySelector('.dz-product-seller-question-copy strong');
+        if (label) label.textContent = 'Вопрос продавцу';
+        contactButton.setAttribute(
+            'aria-label',
+            name ? `Задать вопрос продавцу ${name}` : 'Задать вопрос продавцу'
+        );
     }
 
     function openProductSellerShop(product) {
@@ -165,17 +170,19 @@
 
     function decorateSeller(product) {
         const contactButton = document.getElementById('productContactBtn');
-        if (!contactButton) return;
-
         const name = shopName(product);
+        decorateSellerContact(contactButton, name);
+
         if (!name) {
-            resetSellerActions(contactButton);
+            resetSellerActions();
             return;
         }
 
         const seller = sellerRecord(product);
         const slug = String(seller?.slug || product?.shop_slug || '').trim();
-        const { actions, storeButton } = ensureSellerActions(contactButton);
+        const sellerActions = ensureSellerActions();
+        if (!sellerActions) return;
+        const { actions, storeButton } = sellerActions;
         const icon = storeButton.querySelector('.dz-product-seller-store-icon');
         const strong = storeButton.querySelector('.dz-product-seller-store-copy strong');
 
@@ -185,12 +192,6 @@
         storeButton.disabled = !slug || typeof window.openSellerLink !== 'function';
         storeButton.setAttribute('aria-label', slug ? `Открыть магазин ${name}` : `Магазин ${name}`);
         storeButton.onclick = storeButton.disabled ? null : () => openProductSellerShop(product);
-
-        contactButton.classList.remove('product-seller-contact', 'dz-product-seller');
-        contactButton.classList.add('dz-product-seller-message');
-        contactButton.replaceChildren(document.createTextNode('Написать'));
-        contactButton.dataset.dzSellerMessage = 'true';
-        contactButton.setAttribute('aria-label', `Написать продавцу ${name}`);
 
         actions.dataset.dzSellerActions = 'true';
         actions.hidden = false;
@@ -332,7 +333,7 @@
 
     function decorateInfoRows() {
         const configs = [
-            ['productInfoTabDetails', 'О товаре', 'Характеристики и описание', 'details'],
+            ['productInfoTabDetails', 'О товаре', 'Характеристики товара', 'details'],
             ['productInfoTabDelivery', 'Доставка', 'Сроки и способы получения', 'delivery'],
             ['productInfoTabReturns', 'Возврат и обмен', 'Условия продавца', 'returns']
         ];
@@ -407,7 +408,7 @@
             preview.setAttribute('aria-label', 'Получение и условия продавца');
         }
         preview.replaceChildren(...rows.map(row => createTrustRow(...row)));
-        description.parentNode?.insertBefore(preview, description);
+        description.after(preview);
     }
 
     function ensureCheckoutTrust() {
