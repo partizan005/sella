@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
+const homeSource = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-home-v2.js'), 'utf8');
 const home = require(path.join(ROOT, 'webapp/js/dz-home-v2.js'));
 const controlPlane = fs.readFileSync(path.join(ROOT, 'webapp/js/control-plane-runtime.js'), 'utf8');
 const sql = fs.readFileSync(path.join(ROOT, 'sql/20260919052512_superadmin2c_home_promo_control.sql'), 'utf8');
@@ -82,4 +83,11 @@ test('promo migration is server-only, singleton and non-deletable by service rol
   assert.match(sql, /revoke delete on table public\.home_promo_settings from service_role/);
   assert.match(sql, /grant select, insert, update on table public\.home_promo_settings to service_role/);
   assert.doesNotMatch(sql, /max_discount_percent/);
+});
+
+test('promo CTA uses distinct discount-rail copy and hides misleading catalog action', () => {
+  assert.match(homeSource, /title\.textContent = 'Товары со скидкой'/);
+  assert.match(homeSource, /subtitle\.textContent = model\.promo\.subtitle/);
+  assert.match(homeSource, /more\.hidden = true/);
+  assert.doesNotMatch(homeSource, /title\.textContent = 'Выгодно сейчас'/);
 });
