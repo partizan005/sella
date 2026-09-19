@@ -179,6 +179,14 @@ test('storefront grid reserves equal commercial slots and promo stays sale-tinte
   expect(css).toMatch(/\.dz-storefront-v2-promo\s*\{[\s\S]{0,520}background:\s*var\(--dz-storefront-sale-soft\)/);
 });
 
+test('storefront product media is full-bleed with favorite over the image', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '../../webapp/css/dz-storefront-v2.css'), 'utf8');
+
+  expect(css).toMatch(/\.dz-storefront-v2-product-media\s*\{[\s\S]{0,420}position:\s*relative[\s\S]{0,420}aspect-ratio:\s*1\s*\/\s*1/);
+  expect(css).toMatch(/\.dz-storefront-v2-product-media\s*>\s*img\s*\{[\s\S]{0,420}position:\s*absolute[\s\S]{0,420}inset:\s*0[\s\S]{0,420}width:\s*100%[\s\S]{0,420}height:\s*100%[\s\S]{0,420}object-fit:\s*cover/);
+  expect(css).toMatch(/\.dz-storefront-v2-product-media \.dz-storefront-v2-favorite\s*\{[\s\S]{0,220}position:\s*absolute[\s\S]{0,220}top:\s*6px[\s\S]{0,220}right:\s*6px/);
+});
+
 test('PDP semantic low-stock styling stays separate from primary Telegram blue', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../../webapp/css/dz-buyer-product.css'), 'utf8');
 
