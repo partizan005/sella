@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E.0';
+    const BUILD = 'LAUNCH4E1.0';
     const INFO_ICONS = Object.freeze({
         details: 'info',
         delivery: 'truck',
@@ -151,21 +151,48 @@
         );
     }
 
-    function openProductSellerShop(product) {
+    async function storefrontRouting() {
+        const ready = () => {
+            const routing = window.DZ_STORES_ROUTING;
+            return routing && typeof routing.openStorefront === 'function' ? routing : null;
+        };
+        const immediate = ready();
+        if (immediate) return immediate;
+
+        const deadline = Date.now() + 1200;
+        while (Date.now() < deadline) {
+            await new Promise(resolve => window.setTimeout(resolve, 40));
+            const routing = ready();
+            if (routing) return routing;
+        }
+        return null;
+    }
+
+    async function openProductSellerShop(product) {
         const seller = sellerRecord(product);
         const slug = String(seller?.slug || product?.shop_slug || '').trim();
-        if (!slug || typeof window.openSellerLink !== 'function') return;
+        if (!slug) return false;
 
-        const previousSeller = window._currentSellerProfile;
-        window._currentSellerProfile = Object.assign({}, seller || {}, {
+        const routing = await storefrontRouting();
+        if (!routing) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Магазин пока недоступен');
+            }
+            return false;
+        }
+
+        const store = Object.assign({}, seller || {}, {
             slug,
             shop_name: shopName(product) || seller?.shop_name || 'Магазин'
         });
-        try {
-            window.openSellerLink('shop');
-        } finally {
-            window._currentSellerProfile = previousSeller;
+        const opened = await routing.openStorefront(store, {
+            origin: 'pdp',
+            returnProduct: product
+        });
+        if (!opened && typeof window.showToast === 'function') {
+            window.showToast('Не удалось открыть магазин');
         }
+        return opened;
     }
 
     function decorateSeller(product) {
@@ -189,9 +216,9 @@
         if (icon) icon.textContent = initials(name);
         if (strong) strong.textContent = name;
         storeButton.hidden = false;
-        storeButton.disabled = !slug || typeof window.openSellerLink !== 'function';
+        storeButton.disabled = !slug;
         storeButton.setAttribute('aria-label', slug ? `Открыть магазин ${name}` : `Магазин ${name}`);
-        storeButton.onclick = storeButton.disabled ? null : () => openProductSellerShop(product);
+        storeButton.onclick = storeButton.disabled ? null : () => { void openProductSellerShop(product); };
 
         actions.dataset.dzSellerActions = 'true';
         actions.hidden = false;

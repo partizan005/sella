@@ -11,7 +11,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18C.0';
+    const BUILD = 'LAUNCH4E1.0';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -27,7 +27,8 @@
             telegramBackHandler: null,
             originalUpdatePage: null,
             storefrontReady: null,
-            broadCatalogRestore: null
+            broadCatalogRestore: null,
+            storefrontReturnProduct: null
         };
 
         function node(tag, className, text) {
@@ -214,8 +215,72 @@
             return state.broadCatalogRestore;
         }
 
+        function clearPdpReturnProduct() {
+            const snapshot = state.storefrontReturnProduct;
+            state.storefrontReturnProduct = null;
+            return snapshot;
+        }
+
+        function resolvePdpReturnProduct(snapshot) {
+            const original = snapshot && snapshot.product && typeof snapshot.product === 'object'
+                ? snapshot.product
+                : null;
+            const id = String(original && original.id || '').trim();
+            if (id && Array.isArray(rootRef._catalog)) {
+                const current = rootRef._catalog.find(function (product) {
+                    return String(product && product.id || '').trim() === id;
+                });
+                if (current) return current;
+            }
+            return original;
+        }
+
+        function restorePdpScroll(snapshot) {
+            const top = Math.max(0, Math.round(Number(snapshot && snapshot.scrollY) || 0));
+            const run = function () {
+                if (typeof rootRef.scrollTo === 'function') {
+                    rootRef.scrollTo({ top: top, left: 0, behavior: 'auto' });
+                }
+            };
+            if (typeof rootRef.requestAnimationFrame === 'function') {
+                rootRef.requestAnimationFrame(function () {
+                    rootRef.requestAnimationFrame(run);
+                });
+            } else if (typeof rootRef.setTimeout === 'function') {
+                rootRef.setTimeout(run, 0);
+            } else {
+                run();
+            }
+        }
+
+        async function restorePdpOrigin() {
+            const snapshot = clearPdpReturnProduct();
+            rootRef._shopSlug = '';
+            rootRef._currentShop = null;
+            const restored = await restoreBroadCatalog();
+            const product = resolvePdpReturnProduct(snapshot);
+            hideStoresPage();
+
+            const currentId = String(rootRef._openProduct && rootRef._openProduct.id || '').trim();
+            const targetId = String(product && product.id || '').trim();
+            if (targetId && currentId === targetId && typeof rootRef.updatePage === 'function') {
+                rootRef.updatePage('productPage');
+                restorePdpScroll(snapshot);
+                return true;
+            }
+            if (product && typeof rootRef.openProductDetail === 'function') {
+                rootRef.openProductDetail(product);
+                restorePdpScroll(snapshot);
+                return true;
+            }
+            if (!restored) rootRef._catalog = [];
+            showCanonicalHome();
+            return false;
+        }
+
         async function recoverCanonicalHome() {
             state.storefrontOrigin = '';
+            clearPdpReturnProduct();
             releaseBackButton();
             const storefront = storefrontController();
             if (storefront && typeof storefront.hide === 'function') storefront.hide();
@@ -230,6 +295,7 @@
             const key = String(navKey || '').trim().toLowerCase();
             if (!['home', 'catalog', 'cart', 'orders', 'profile'].includes(key)) return false;
             state.storefrontOrigin = '';
+            clearPdpReturnProduct();
             releaseBackButton();
             const storefront = storefrontController();
             if (storefront && typeof storefront.hide === 'function') storefront.hide();
@@ -334,6 +400,7 @@
 
         function open() {
             state.storefrontOrigin = '';
+            clearPdpReturnProduct();
             if (!rootRef._shopSlug && Array.isArray(rootRef._catalog)) {
                 renderList(rootRef._catalog);
                 showStoresPage();
@@ -419,7 +486,19 @@
         async function openStorefront(store, options) {
             const slug = modelApi.cleanText(store && store.slug, 120).toLowerCase();
             if (!slug || typeof rootRef.loadCatalog !== 'function') return false;
-            state.storefrontOrigin = options && options.origin === 'home' ? 'home' : 'stores';
+            const requestedOrigin = String(options && options.origin || '').trim().toLowerCase();
+            state.storefrontOrigin = requestedOrigin === 'home'
+                ? 'home'
+                : (requestedOrigin === 'pdp' ? 'pdp' : 'stores');
+            state.storefrontReturnProduct = state.storefrontOrigin === 'pdp'
+                && options
+                && options.returnProduct
+                && typeof options.returnProduct === 'object'
+                ? {
+                    product: options.returnProduct,
+                    scrollY: Math.max(0, Math.round(Number(rootRef.scrollY) || 0))
+                }
+                : null;
             hideStoresPage();
             releaseBackButton();
             rootRef._shopSlug = slug;
@@ -441,10 +520,13 @@
                 const origin = state.storefrontOrigin;
                 state.storefrontOrigin = '';
                 if (origin === 'stores') {
+                    clearPdpReturnProduct();
                     rootRef._shopSlug = '';
                     rootRef._currentShop = null;
                     renderError();
                     showStoresPage();
+                } else if (origin === 'pdp') {
+                    await restorePdpOrigin();
                 } else {
                     await recoverCanonicalHome();
                 }
@@ -458,6 +540,10 @@
             releaseBackButton();
             const storefront = storefrontController();
             if (storefront && typeof storefront.hide === 'function') storefront.hide();
+            if (origin === 'pdp') {
+                return restorePdpOrigin();
+            }
+            clearPdpReturnProduct();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
             if (origin === 'stores') {
@@ -487,6 +573,7 @@
 
         function backToHome() {
             state.storefrontOrigin = '';
+            clearPdpReturnProduct();
             hideStoresPage();
             releaseBackButton();
             showCanonicalHome();
@@ -651,7 +738,8 @@
             state: function () {
                 return {
                     storefrontOrigin: state.storefrontOrigin,
-                    storesVisible: state.storesVisible
+                    storesVisible: state.storesVisible,
+                    hasPdpReturnProduct: Boolean(state.storefrontReturnProduct)
                 };
             }
         });
