@@ -169,6 +169,20 @@ test.describe('DZ buyer journey', () => {
     expect(sendOrderRequests(network)).toHaveLength(1);
   });
 
+  test('Telegram Back returns PDP to the canonical Home owner', async ({ page }) => {
+    await prepareDzPage(page, {
+      catalog: [BUYER_PRODUCT],
+      variants: BUYER_VARIANTS,
+    });
+
+    await openBuyerProduct(page);
+    await page.evaluate(() => window.__DZ_E2E__.pressBack());
+
+    await expect(page.locator('#productPage')).toBeHidden();
+    await expect(page.locator('#dzHomeV2')).toBeVisible();
+    await expect(page.locator('#dzHomeV2 .dz-home-primary .dz-home-product-card')).toHaveCount(1);
+  });
+
   test('requires size and color before cart mutation', async ({ page }) => {
     const network = await prepareDzPage(page, {
       catalog: [BUYER_PRODUCT],

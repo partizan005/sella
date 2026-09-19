@@ -5,6 +5,7 @@ const {
   BUYER_PRODUCT,
   BUYER_VARIANTS,
   prepareDzPage,
+  openBuyerProductDirect,
 } = require('./telegram-fixture');
 
 const CONTACTABLE_PRODUCT = Object.freeze({
@@ -32,9 +33,7 @@ async function openProduct(page, colorScheme = 'light') {
   });
 
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
-  await page.locator('#homePicks .home-pick-card').first().click();
-  await expect(page.locator('#productPage')).toBeVisible();
+  await openBuyerProductDirect(page, CONTACTABLE_PRODUCT.id);
 }
 
 test('PDP has no standalone share control inside product media', async ({ page }) => {

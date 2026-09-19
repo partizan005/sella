@@ -4,6 +4,8 @@ const path = require('path');
 const {
   BUYER_PRODUCT,
   prepareDzPage,
+  waitForDzBuyerReady,
+  openBuyerProductDirect,
 } = require('./telegram-fixture');
 
 const PRODUCT_WITH_FOUR_COLORS = Object.freeze({
@@ -34,10 +36,9 @@ async function openProduct(page, colorScheme, product = PRODUCT_WITH_FOUR_COLORS
   });
 
   await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#homePicks .home-pick-card')).toHaveCount(1);
+  await waitForDzBuyerReady(page);
   const activeNavColor = await page.locator('#bottomNav .nevo-ref-tabbar-item.active').evaluate((element) => getComputedStyle(element).color);
-  await page.locator('#homePicks .home-pick-card').first().click();
-  await expect(page.locator('#productPage')).toBeVisible();
+  await openBuyerProductDirect(page, product.id);
   return { activeNavColor };
 }
 
