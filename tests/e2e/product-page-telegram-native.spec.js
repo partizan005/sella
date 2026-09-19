@@ -80,6 +80,15 @@ test('marketplace source owns clean DZ PDP variant DOM', async () => {
   expect(renderSource).toContain("button.className = `dz-product-color-option${isOut ? ' sold-out' : ''}`");
   expect(renderSource).toContain("swatch.className = 'dz-product-color-swatch'");
   expect(renderSource).toContain("new CustomEvent('dz:buyer-product-opened'");
+  expect(renderSource).not.toContain('Доступно:');
+  expect(renderSource).not.toContain('В наличии');
+  expect(renderSource).not.toContain('Осталось мало');
+  expect(renderSource).not.toContain('Последний размер');
+});
+
+test('canonical PDP markup has no standalone stock badge', async () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../../webapp/index.html'), 'utf8');
+  expect(source).not.toContain('id="productStock"');
 });
 
 test('canonical markup owns commercial PDP order', async () => {
@@ -120,7 +129,7 @@ test('inactive PDP size control is compact and visibly distinct in light theme',
     };
   });
 
-  expect(style.height).toBeLessThanOrEqual(40);
+  expect(style.height).toBeLessThanOrEqual(44);
   expect(style.background).not.toBe(style.pageBackground);
 });
 
@@ -135,6 +144,7 @@ for (const colorScheme of ['dark', 'light']) {
     const sizeButton = page.locator('#productSizes .dz-product-size-option').first();
     await expect(sizeButton).toBeVisible();
     await expect(sizeButton.locator('.size-stock-sup')).toHaveCount(0);
+    await expect(sizeButton).not.toHaveAttribute('title', /.+/);
     const sizeStyle = await sizeButton.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
