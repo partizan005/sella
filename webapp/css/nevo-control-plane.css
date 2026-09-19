@@ -537,3 +537,106 @@
         transition: none;
     }
 }
+
+/* SUPERADMIN-2D.1 — local neutral Home Control Plane ownership. */
+body.superadmin-app .nevo-control-home-panel,
+body.superadmin-app > .nevo-control-editor-overlay {
+    --dz-home-control-accent: var(--sa-text, var(--nv-text, var(--tg-theme-text-color, #111111)));
+    --dz-home-control-secondary: color-mix(
+        in srgb,
+        var(--sa-text-secondary, var(--nv-text-secondary, #7d7d83)) 72%,
+        var(--sa-text, var(--nv-text, #111111)) 28%
+    );
+    --dz-home-control-soft: color-mix(
+        in srgb,
+        var(--sa-text, var(--nv-text, #111111)) 7%,
+        var(--sa-surface-soft, var(--nv-surface-soft, #f2f2f7))
+    );
+    --dz-home-control-soft-pressed: color-mix(
+        in srgb,
+        var(--sa-text, var(--nv-text, #111111)) 12%,
+        var(--sa-surface-soft, var(--nv-surface-soft, #f2f2f7))
+    );
+    --dz-home-control-fill: color-mix(
+        in srgb,
+        var(--sa-text, var(--nv-text, #111111)) 68%,
+        var(--sa-surface, var(--nv-surface, #ffffff))
+    );
+    --dz-home-control-fill-text: var(--sa-surface, var(--nv-surface, #ffffff));
+    --dz-home-control-focus: color-mix(
+        in srgb,
+        var(--sa-text, var(--nv-text, #111111)) 55%,
+        var(--sa-border, var(--nv-border, rgba(120, 120, 128, .16)))
+    );
+}
+
+body.superadmin-app .nevo-control-home-panel .nevo-control-home-intro-icon,
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-edit,
+body.superadmin-app .nevo-control-home-panel .nevo-control-promo-mark,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-upload-button,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-promo-truth {
+    background: var(--dz-home-control-soft);
+    color: var(--dz-home-control-accent);
+}
+
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-kicker,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-editor-eyebrow,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-promo-truth > svg {
+    color: var(--dz-home-control-accent);
+}
+
+body.superadmin-app .nevo-control-home-panel .nevo-control-home-intro-copy span,
+body.superadmin-app .nevo-control-home-panel .nevo-control-status:not([data-kind="success"]):not([data-kind="error"]),
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-subtitle,
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-target,
+body.superadmin-app .nevo-control-home-panel .nevo-control-section-title,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-editor-hint,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field > span,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-promo-truth span,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-toggle-copy small {
+    color: var(--dz-home-control-secondary);
+}
+
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-edit:active:not(:disabled),
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-upload-button:active {
+    background: var(--dz-home-control-soft-pressed);
+}
+
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-edit:focus-visible,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-editor-close:focus-visible,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-secondary-button:focus-visible,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-primary-button:focus-visible {
+    outline: 2px solid var(--dz-home-control-focus);
+    outline-offset: 2px;
+}
+
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field input:focus,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field textarea:focus,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field select:focus {
+    border-color: var(--dz-home-control-focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dz-home-control-accent) 12%, transparent);
+}
+
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field input:disabled,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field textarea:disabled,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-field select:disabled {
+    color: var(--dz-home-control-secondary);
+    -webkit-text-fill-color: var(--dz-home-control-secondary);
+    opacity: 1;
+}
+
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-primary-button {
+    background: var(--dz-home-control-fill);
+    color: var(--dz-home-control-fill-text);
+}
+
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-toggle-row input[type="checkbox"] {
+    accent-color: var(--dz-home-control-fill);
+}
+
+body.superadmin-app .nevo-control-home-panel .nevo-control-banner-edit:disabled,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-primary-button:disabled,
+body.superadmin-app > .nevo-control-editor-overlay .nevo-control-secondary-button:disabled {
+    cursor: not-allowed;
+    opacity: .58;
+}
