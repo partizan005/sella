@@ -5061,33 +5061,9 @@ function openProductDetail(product) {
     }
     const stockEl = document.getElementById('productStock');
     if (stockEl) {
-        const _stk = totalStock(product);
-        const _hasField = product._variantsLoaded || (product.stock !== null && product.stock !== undefined) || (product.size_stock && Object.keys(product.size_stock).length);
-        let cls, label;
-        if (_hasField && _stk === 0) {
-            cls = 'last-item';
-            label = 'Нет в наличии';
-        }
-        else if (_hasField && _stk > 0 && _stk <= 3) {
-            cls = 'low-stock';
-            label = `Осталось ${_stk} шт`;
-        }
-        else {
-            const stockStatus = product.stock_status || 'in_stock';
-            const stockMap = {
-                in_stock: { cls: 'in-stock', label: 'В наличии' },
-                low_stock: { cls: 'low-stock', label: 'Осталось мало' },
-                last_size: { cls: 'last-size', label: 'Последний размер' },
-                last_item: { cls: 'last-item', label: 'Последний экземпляр' },
-                out_stock: { cls: 'last-item', label: 'Нет в наличии' }
-            };
-            const info = stockMap[stockStatus] || stockMap.in_stock;
-            cls = info.cls;
-            label = info.label;
-        }
-        stockEl.className = `product-stock ${cls}`;
-        stockEl.textContent = label;
-        stockEl.style.display = 'inline-flex';
+        stockEl.textContent = '';
+        stockEl.style.display = 'none';
+        stockEl.setAttribute('aria-hidden', 'true');
     }
     const descriptionBlock = document.getElementById('productDescription');
     const descriptionText = document.getElementById('productDescriptionText');
@@ -5113,6 +5089,7 @@ function openProductDetail(product) {
     }
     const sizesEl = document.getElementById('productSizes');
     const sizesTitle = document.getElementById('sizesTitle');
+    const sizesTitleRow = document.getElementById('sizesTitleRow');
     const sizes = normalizeSizes(product.sizes);
     if (sizesEl && sizesTitle) {
         if (sizes.length > 0) {
@@ -5129,7 +5106,7 @@ function openProductDetail(product) {
                 button.dataset.variantSize = size;
                 button.disabled = isOut;
                 button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
-                button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForSize}`;
+                button.setAttribute('aria-label', isOut ? `Размер ${size}, недоступен` : `Размер ${size}`);
                 button.append(document.createTextNode(size));
                 if (!isOut)
                     button.addEventListener('click', () => selectSize(button, size));
@@ -5137,11 +5114,15 @@ function openProductDetail(product) {
             });
             sizesEl.style.display = 'flex';
             sizesTitle.style.display = 'block';
+            if (sizesTitleRow)
+                sizesTitleRow.style.display = 'flex';
         }
         else {
             sizesEl.replaceChildren();
             sizesEl.style.display = 'none';
             sizesTitle.style.display = 'none';
+            if (sizesTitleRow)
+                sizesTitleRow.style.display = 'none';
         }
     }
     const colorsEl = document.getElementById('productColors');
@@ -5162,7 +5143,7 @@ function openProductDetail(product) {
                 button.dataset.variantColor = color;
                 button.disabled = isOut;
                 button.setAttribute('aria-disabled', isOut ? 'true' : 'false');
-                button.title = isOut ? 'Нет в наличии' : `Доступно: ${stockForColor}`;
+                button.setAttribute('aria-label', isOut ? `Цвет ${color}, недоступен` : `Цвет ${color}`);
                 button.style.setProperty('--dz-product-color', COLOR_HEX[color] || '#bbb');
                 const swatch = document.createElement('span');
                 swatch.className = 'dz-product-color-swatch';
@@ -5183,6 +5164,11 @@ function openProductDetail(product) {
             colorsEl.style.display = 'none';
             colorsTitle.style.display = 'none';
         }
+    }
+    const optionsEl = document.getElementById('productOptions');
+    if (optionsEl) {
+        const hasVariantOptions = sizes.length > 0 || colors.length > 0;
+        optionsEl.style.display = hasVariantOptions ? 'block' : 'none';
     }
     refreshProductVariantButtons();
     const specsRows = document.getElementById('productSpecsRows');
@@ -5359,7 +5345,7 @@ function openProductDetail(product) {
     const sizeGuideLink = document.getElementById('sizeGuideLink');
     const sizeGuideCategories = ['clothes', 'shoes'];
     const sizeRows = document.getElementById('sizeGuideModalRows');
-    if (sizeGuideLink && sizeRows && sizeGuideCategories.includes(product.category)) {
+    if (sizeGuideLink && sizeRows && sizes.length > 0 && sizeGuideCategories.includes(product.category)) {
         const tables = {
             clothes: [
                 { size: 'XS', chest: '80-84', waist: '60-64', hips: '86-90' },
@@ -5778,26 +5764,11 @@ async function deleteSingleReview(reviewId, productId) {
 }
 function updateProductVariantStockLabel() {
     const stockEl = document.getElementById('productStock');
-    if (!stockEl || !currentProduct)
+    if (!stockEl)
         return;
-    const hasSizes = normalizeSizes(currentProduct.sizes).length > 0;
-    const hasColors = normalizeProductColors(currentProduct).length > 0;
-    const sizeFilter = hasSizes && selectedSize ? selectedSize : undefined;
-    const colorFilter = hasColors && selectedColor ? selectedColor : undefined;
-    const stock = variantOptionStock(currentProduct, sizeFilter, colorFilter);
-    let cls = 'in-stock';
-    let label = 'В наличии';
-    if (stock <= 0) {
-        cls = 'last-item';
-        label = 'Нет в наличии';
-    }
-    else if (stock <= 5) {
-        cls = 'low-stock';
-        label = `Осталось ${stock} шт`;
-    }
-    stockEl.className = `product-stock ${cls}`;
-    stockEl.textContent = label;
-    stockEl.style.display = 'inline-flex';
+    stockEl.textContent = '';
+    stockEl.style.display = 'none';
+    stockEl.setAttribute('aria-hidden', 'true');
 }
 function refreshProductVariantButtons() {
     if (!currentProduct)
@@ -5809,7 +5780,8 @@ function refreshProductVariantButtons() {
         button.disabled = unavailable;
         button.classList.toggle('sold-out', unavailable);
         button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
-        button.title = unavailable ? 'Нет в наличии' : `Доступно: ${stock}`;
+        button.removeAttribute('title');
+        button.setAttribute('aria-label', unavailable ? `Размер ${size}, недоступен` : `Размер ${size}`);
         if (unavailable && button.classList.contains('active')) {
             button.classList.remove('active');
             selectedSize = null;
@@ -5822,7 +5794,8 @@ function refreshProductVariantButtons() {
         button.disabled = unavailable;
         button.classList.toggle('sold-out', unavailable);
         button.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
-        button.title = unavailable ? 'Нет в наличии' : `Доступно: ${stock}`;
+        button.removeAttribute('title');
+        button.setAttribute('aria-label', unavailable ? `Цвет ${color}, недоступен` : `Цвет ${color}`);
         if (unavailable && button.classList.contains('active')) {
             button.classList.remove('active');
             selectedColor = null;

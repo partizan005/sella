@@ -120,19 +120,7 @@ body.nevo-native-app #productPage .nv-product-current-price {
 body.nevo-native-app #productPage .product-meta-badges,
 body.nevo-native-app #productPage .dz-no-social-proof { display:none !important; }
 body.nevo-native-app #productPage .product-stock {
-    min-height:34px;
-    width:fit-content;
-    margin-top:12px;
-    padding:0 13px;
-    border-radius:999px;
-    font-size:13px;
-    font-weight:600;
-}
-body.nevo-native-app #productPage .product-stock.low-stock,
-body.nevo-native-app #productPage .product-stock.last-size {
-    color:var(--nevo-system-orange,#ff9500);
-    background:color-mix(in srgb,var(--nevo-system-orange,#ff9500) 10%,transparent);
-    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nevo-system-orange,#ff9500) 25%,transparent);
+    display:none !important;
 }
 
 /* Seller storefront + explicit contact action */
@@ -228,26 +216,37 @@ body.nevo-native-app #productPage .dz-product-seller-message:active {
 /* Variants */
 body.nevo-native-app #productPage .dz-product-options {
     margin:12px 0 14px;
-    padding:14px 0 4px;
+    padding:15px 14px 8px;
     border:0;
-    border-top:1px solid var(--dz-pdp-separator);
-    border-bottom:1px solid var(--dz-pdp-separator);
-    border-radius:0;
+    border-radius:22px;
     color:var(--dz-pdp-text);
-    background:transparent;
-    box-shadow:none;
+    background:var(--dz-pdp-surface);
+    box-shadow:var(--dz-pdp-shadow);
 }
 body.nevo-native-app #productPage .dz-product-options .sizes-title {
-    color:var(--dz-pdp-secondary);
-    font-size:14px;
-    font-weight:500;
+    color:var(--dz-pdp-text);
+    font-size:15px;
+    font-weight:650;
+}
+body.nevo-native-app #productPage .dz-product-options .sizes-title-row {
+    min-height:34px;
+}
+body.nevo-native-app #productPage .dz-product-options .size-guide-link {
+    min-height:34px;
+    padding:0 12px;
+    border:0;
+    border-radius:999px;
+    color:var(--dz-pdp-text);
+    background:var(--dz-pdp-soft);
+    font-size:13px;
+    font-weight:600;
 }
 body.nevo-native-app #productPage .dz-product-options .sizes {
     width:100%;
     display:flex;
     flex-wrap:nowrap;
     gap:8px;
-    margin:8px 0 12px;
+    margin:10px 0 12px;
     padding:0 1px 2px;
     overflow-x:auto;
     overscroll-behavior-x:contain;
@@ -257,10 +256,10 @@ body.nevo-native-app #productPage .dz-product-options .sizes {
 body.nevo-native-app #productPage .dz-product-options .sizes::-webkit-scrollbar { display:none; }
 body.nevo-native-app #productPage #productSizes .dz-product-size-option {
     width:auto;
-    min-width:54px;
-    max-width:96px;
-    height:38px;
-    min-height:38px;
+    min-width:56px;
+    max-width:104px;
+    height:42px;
+    min-height:42px;
     flex:0 0 auto;
     padding:0 15px;
     border:0;

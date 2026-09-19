@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '1.5.1';
+    const BUILD = 'LAUNCH4D.0';
     const INFO_ICONS = Object.freeze({
         details: 'info',
         delivery: 'truck',
@@ -222,7 +222,10 @@
     function decorateVariants() {
         document.querySelectorAll('#productSizes .dz-product-size-option[data-variant-size]').forEach(button => {
             const size = String(button.dataset.variantSize || '').trim();
-            if (size) button.setAttribute('aria-label', `Размер ${size}`);
+            if (size) {
+                button.removeAttribute('title');
+                button.setAttribute('aria-label', button.disabled ? `Размер ${size}, недоступен` : `Размер ${size}`);
+            }
         });
 
         const colors = document.getElementById('productColors');
@@ -230,7 +233,10 @@
         const buttons = Array.from(colors.querySelectorAll('.dz-product-color-option[data-variant-color]'));
         buttons.forEach(button => {
             const color = String(button.dataset.variantColor || '').trim();
-            if (color) button.setAttribute('aria-label', color);
+            if (color) {
+                button.removeAttribute('title');
+                button.setAttribute('aria-label', button.disabled ? `Цвет ${color}, недоступен` : `Цвет ${color}`);
+            }
         });
         colors.classList.toggle('dz-has-many-colors', buttons.length > 4);
         syncSelectedColorTitle();
