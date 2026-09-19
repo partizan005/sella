@@ -29,26 +29,6 @@ Real Telegram iPhone UAT after Brand / Control Plane Closure proved that the cos
 
 LAUNCH-1 Production Reconciliation and the code/content portion of DZ Brand / Control Plane Closure remain closed. This blocker is limited to the visual media asset.
 
-### 2. SUPERADMIN-2B Production Runtime Closure
-
-**Status:** BLOCKING
-
-**Problem**
-
-SUPERADMIN-2B Taxonomy Management V2 code is merged to `main` at `9e80538b02b7e324b8ae22e0c2be675d4975157a` and the Supabase migration is live, but production runtime closure is not yet complete:
-
-- Vercel created a READY production deployment for the exact main SHA, but the canonical alias `sella-chi.vercel.app` is still pinned to the previous deployment `3ae06cf3d6f14353e51f82dcc8161a1e1ab79ec0`.
-- Timeweb/FastAPI production deployment for the new taxonomy routes has not yet been independently verified.
-- Telegram iPhone buyer/seller/superadmin UAT has not yet been run against the final production runtime.
-
-**Required closure**
-
-- Move/verify the canonical Vercel alias on the READY deployment for `9e80538b...`.
-- Verify Timeweb backend runs the same main code and that `/public/categories`, `/seller/taxonomy`, category/subcategory control routes and product taxonomy validation are live.
-- Verify buyer-visible taxonomy matches inventory authority: clothes/shoes/perfume visible; zero-stock beauty/accessories hidden in the current data state.
-- Run Telegram iPhone UAT for Superadmin category/subcategory management, Seller product taxonomy selection and buyer dynamic category navigation.
-- Remove this blocker only after production verification and regression checks are GREEN.
-
 ## Closed stages — reference only
 
 Do not treat these as active work without proven regression:
@@ -61,6 +41,7 @@ Do not treat these as active work without proven regression:
 - LAUNCH-3B — Category Merchandising
 - LAUNCH-3C — DZ Icon Authority
 - Launch + Adaptive Topbar — live in current production runtime
+- SUPERADMIN-2B — Taxonomy Management V2 / Production Runtime Closure
 
 ## Next Stage Gate
 
