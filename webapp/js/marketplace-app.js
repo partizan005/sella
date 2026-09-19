@@ -188,6 +188,7 @@ function updateTelegramBackButton(pageId) {
         pageId === 'shoesPage' ||
         pageId === 'accessoriesPage' ||
         pageId === 'perfumePage' ||
+        pageId === 'discountsPage' ||
         pageId === 'favoritesPage' ||
         pageId === 'ordersPage' ||
         pageId === 'sellerWorkspacePage' ||
@@ -615,6 +616,14 @@ let buyNowReturnCategory = null;
 let currentCategory = null;
 let currentProduct = null;
 let productReturnState = null;
+let discountLandingState = {
+    homeScrollY: 0,
+    audience: 'all',
+    minDiscountPercent: 1,
+    subtitle: 'На товары со сниженной ценой',
+    category: 'all',
+    sortBy: 'discount'
+};
 let selectedSize = null;
 let selectedColor = null;
 let orderHistory = [];
@@ -1362,7 +1371,7 @@ document.addEventListener('keydown', event => {
 // ===== НАВИГАЦИЯ =====
 const NAV_VISIBLE_PAGES = new Set([
     'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-    'accessoriesPage', 'perfumePage', 'cartPage', 'profilePage', 'sellerWorkspacePage', 'favoritesPage', 'ordersPage'
+    'accessoriesPage', 'perfumePage', 'discountsPage', 'cartPage', 'profilePage', 'sellerWorkspacePage', 'favoritesPage', 'ordersPage'
 ]);
 const NAV_ACTIVE_KEYS = {
     homePage: 'home',
@@ -1372,6 +1381,7 @@ const NAV_ACTIVE_KEYS = {
     shoesPage: 'catalog',
     accessoriesPage: 'catalog',
     perfumePage: 'catalog',
+    discountsPage: 'catalog',
     cartPage: 'cart',
     profilePage: 'profile',
     sellerWorkspacePage: 'profile',
@@ -1491,7 +1501,7 @@ function buildOrderHistoryEntry(nameValue, phoneValue, addressValue, total, item
 function updatePage(pageId) {
     const pageIds = [
         'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-        'accessoriesPage', 'perfumePage', 'dynamicCategoryPage', 'favoritesPage', 'profilePage',
+        'accessoriesPage', 'perfumePage', 'dynamicCategoryPage', 'discountsPage', 'favoritesPage', 'profilePage',
         'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage',
         'productPage', 'cartPage', 'orderPage', 'orderSuccessPage'
     ];
@@ -2234,6 +2244,11 @@ function goBack() {
             updatePage('perfumePage');
             restoreProductReturnPosition('perfumePage');
         }
+        else if (currentCategory === 'discounts') {
+            updatePage('discountsPage');
+            renderDiscountsPage();
+            restoreProductReturnPosition('discountsPage');
+        }
         else if (buyerCategoryPageId(currentCategory) === 'dynamicCategoryPage') {
             configureDynamicCategoryPage(currentCategory);
             updatePage('dynamicCategoryPage');
@@ -2252,6 +2267,9 @@ function goBack() {
     else if (currentCategory === 'orders') {
         currentCategory = null;
         openProfile();
+    }
+    else if (currentCategory === 'discounts') {
+        closeDiscountsLanding();
     }
     else {
         openHomePage();
@@ -2894,7 +2912,8 @@ function buyerCategoryPageId(category) {
         beauty: 'beautyPage',
         shoes: 'shoesPage',
         accessories: 'accessoriesPage',
-        perfume: 'perfumePage'
+        perfume: 'perfumePage',
+        discounts: 'discountsPage'
     };
     return pageMap[category] || (buyerTaxonomyCategory(category) ? 'dynamicCategoryPage' : '');
 }
@@ -2904,7 +2923,8 @@ function buyerCategoryGridId(category) {
         beauty: 'beautyGrid',
         shoes: 'shoesGrid',
         accessories: 'accessoriesGrid',
-        perfume: 'perfumeGrid'
+        perfume: 'perfumeGrid',
+        discounts: 'discountsGrid'
     };
     return pageMap[category] || (buyerTaxonomyCategory(category) ? 'dynamicCategoryGrid' : '');
 }
@@ -2958,6 +2978,147 @@ function navigateToCategory(type, options = {}) {
 function openCategory(type) {
     navigateToCategory(type);
 }
+
+function normalizeDiscountLandingAudience(value) {
+    const normalized = String(value || '').trim().toLowerCase();
+    return ['men', 'women', 'all'].includes(normalized) ? normalized : 'all';
+}
+function discountLandingCategoryLabel(code) {
+    const fallback = {
+        clothes: 'Одежда',
+        shoes: 'Обувь',
+        beauty: 'Косметика',
+        accessories: 'Аксессуары',
+        perfume: 'Парфюм'
+    };
+    const row = buyerTaxonomyCategory(code);
+    return row && row.title ? String(row.title) : (fallback[code] || String(code || 'Категория'));
+}
+function isDiscountLandingEligible(item) {
+    const discount = computeDiscount(item && item.price, item && item.previous_price);
+    if (discount < discountLandingState.minDiscountPercent) return false;
+    const homeRuntime = window.DZ_HOME_V2;
+    if (homeRuntime && typeof homeRuntime.eligibleForHome === 'function') {
+        return homeRuntime.eligibleForHome(item, discountLandingState.audience);
+    }
+    const stock = totalStock(item);
+    return discount > 0 && (stock > 0 || (item && item.stock == null && !item.size_stock));
+}
+function sortDiscountLandingItems(items) {
+    const result = items.slice();
+    switch (discountLandingState.sortBy) {
+        case 'price_asc':
+            return result.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+        case 'price_desc':
+            return result.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+        case 'newest':
+            return result.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+        case 'discount':
+        default:
+            return result.sort((a, b) => computeDiscount(b.price, b.previous_price) - computeDiscount(a.price, a.previous_price));
+    }
+}
+function renderDiscountsFilters(allItems, filteredItems) {
+    const host = document.getElementById('discountsFilters');
+    if (!host) return;
+    const categories = Array.from(new Set(allItems.map(item => String(item.category || '')).filter(Boolean)))
+        .sort((a, b) => discountLandingCategoryLabel(a).localeCompare(discountLandingCategoryLabel(b), 'ru'));
+    if (discountLandingState.category !== 'all' && !categories.includes(discountLandingState.category)) {
+        discountLandingState.category = 'all';
+    }
+    const maxDiscount = allItems.reduce((max, item) => Math.max(max, computeDiscount(item.price, item.previous_price)), 0);
+    const categoryChips = [
+        '<button class="filter-chip ' + (discountLandingState.category === 'all' ? 'active' : '') + '" type="button" onclick="setDiscountLandingFilter(\'category\',\'all\')">Все</button>',
+        ...categories.map(code => '<button class="filter-chip ' + (discountLandingState.category === code ? 'active' : '') + '" type="button" onclick="setDiscountLandingFilter(\'category\',' + inlineJsArg(code) + ')">' + escHtml(discountLandingCategoryLabel(code)) + '</button>')
+    ].join('');
+    host.innerHTML = `
+        <div class="filter-chips">${categoryChips}</div>
+        <div class="filter-row">
+            <span class="native-catalog-search-hint">${escHtml(formatRussianCount(filteredItems.length, ['товар', 'товара', 'товаров']))}${maxDiscount ? ' · до −' + maxDiscount + '%' : ''}</span>
+            <select class="filter-sort" aria-label="Сортировка скидок" onchange="setDiscountLandingFilter('sortBy', this.value)">
+                <option value="discount" ${discountLandingState.sortBy === 'discount' ? 'selected' : ''}>Скидка выше</option>
+                <option value="newest" ${discountLandingState.sortBy === 'newest' ? 'selected' : ''}>Сначала новые</option>
+                <option value="price_asc" ${discountLandingState.sortBy === 'price_asc' ? 'selected' : ''}>Цена ↑</option>
+                <option value="price_desc" ${discountLandingState.sortBy === 'price_desc' ? 'selected' : ''}>Цена ↓</option>
+            </select>
+        </div>
+    `;
+}
+async function renderDiscountsPage(catalogOverride) {
+    const grid = document.getElementById('discountsGrid');
+    if (!grid) return [];
+    const catalog = Array.isArray(catalogOverride)
+        ? catalogOverride
+        : (Array.isArray(window._catalog) ? window._catalog : await loadCatalog());
+    const eligible = (catalog || []).filter(isDiscountLandingEligible);
+    const filtered = sortDiscountLandingItems(
+        discountLandingState.category === 'all'
+            ? eligible
+            : eligible.filter(item => String(item.category || '') === discountLandingState.category)
+    );
+    const summary = document.getElementById('discountsSummary');
+    if (summary) summary.textContent = discountLandingState.subtitle || 'На товары со сниженной ценой';
+    window._products = window._products || {};
+    window._products.discounts = filtered;
+    renderDiscountsFilters(eligible, filtered);
+    if (!filtered.length) {
+        grid.innerHTML = `
+            <div class="nv-catalog-empty">
+                <span class="nv-catalog-empty-icon"><i data-dz-icon="package-search"></i></span>
+                <strong>Скидок по этому фильтру нет</strong>
+                <span>Выберите другую категорию или вернитесь ко всем скидкам.</span>
+                <button type="button" onclick="resetDiscountLandingFilters()">Показать все скидки</button>
+            </div>`;
+        if (window.DZ_ICONS) window.DZ_ICONS.render(document);
+        return [];
+    }
+    renderProductsGrid(grid, filtered, 'discounts');
+    return filtered;
+}
+function setDiscountLandingFilter(key, value) {
+    if (key === 'category') {
+        discountLandingState.category = String(value || 'all');
+    } else if (key === 'sortBy' && ['discount', 'newest', 'price_asc', 'price_desc'].includes(String(value || ''))) {
+        discountLandingState.sortBy = String(value);
+    }
+    renderDiscountsPage();
+}
+function resetDiscountLandingFilters() {
+    discountLandingState.category = 'all';
+    discountLandingState.sortBy = 'discount';
+    renderDiscountsPage();
+}
+function openDiscountsLanding(options = {}) {
+    const threshold = Number(options.minDiscountPercent);
+    discountLandingState = {
+        homeScrollY: Math.max(0, Math.round(window.scrollY || 0)),
+        audience: normalizeDiscountLandingAudience(options.audience),
+        minDiscountPercent: Number.isInteger(threshold) && threshold >= 1 && threshold <= 99 ? threshold : 1,
+        subtitle: String(options.subtitle || 'На товары со сниженной ценой').trim(),
+        category: 'all',
+        sortBy: 'discount'
+    };
+    currentCategory = 'discounts';
+    currentProduct = null;
+    updatePage('discountsPage');
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    renderDiscountsPage();
+    try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    } catch (_) {}
+}
+function closeDiscountsLanding() {
+    const returnY = Math.max(0, Number(discountLandingState.homeScrollY || 0));
+    currentCategory = null;
+    currentProduct = null;
+    updatePage('homePage');
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            window.scrollTo({ top: returnY, left: 0, behavior: 'auto' });
+        });
+    });
+}
+
 // ===== ТЕМА =====
 const SUN_ICON = `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>`;
 const MOON_ICON = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`;
@@ -3320,7 +3481,7 @@ let nevoActionMenuPage = 'homePage';
 function getNevoVisiblePageForMenu() {
     const ids = [
         'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-        'accessoriesPage', 'perfumePage', 'favoritesPage', 'productPage',
+        'accessoriesPage', 'perfumePage', 'discountsPage', 'favoritesPage', 'productPage',
         'cartPage', 'ordersPage', 'profilePage', 'sellerWorkspacePage',
         'orderPage', 'orderSuccessPage'
     ];
@@ -3997,6 +4158,10 @@ async function loadCatalog(options = {}) {
     if (((_a = document.getElementById('searchPage')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block') {
         renderSearchResults(getSearchMatches(searchQuery), searchQuery);
     }
+    const discountsPage = document.getElementById('discountsPage');
+    if (discountsPage && discountsPage.style.display === 'block') {
+        renderDiscountsPage(normalized);
+    }
     if (window._currentShop) {
         const shop = window._currentShop;
         const shopKicker = document.getElementById('shopKicker');
@@ -4312,7 +4477,7 @@ function renderCommercePhoto(item, options = {}) {
 function getVisibleBuyerPageId() {
     const pageIds = [
         'homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage',
-        'accessoriesPage', 'perfumePage', 'dynamicCategoryPage', 'favoritesPage', 'searchPage',
+        'accessoriesPage', 'perfumePage', 'dynamicCategoryPage', 'discountsPage', 'favoritesPage', 'searchPage',
         'cartPage', 'profilePage', 'ordersPage'
     ];
     return pageIds.find(pageId => {
@@ -6968,7 +7133,7 @@ function showOrderSuccess(result, deliveryInfo) {
     if (osTotal)
         osTotal.innerText = `${Number(result.total).toLocaleString('ru-RU')} ₽`;
     // Показ экрана (прячем все остальные)
-    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'favoritesPage', 'profilePage', 'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
+    ['homePage', 'catalogHubPage', 'clothesPage', 'beautyPage', 'shoesPage', 'accessoriesPage', 'perfumePage', 'discountsPage', 'favoritesPage', 'profilePage', 'sellerWorkspacePage', 'ordersPage', 'returnsPage', 'searchPage', 'productPage', 'cartPage', 'orderPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el)
             el.style.display = 'none';

@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2C.1';
+    const BUILD = 'SUPERADMIN2C1.0';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
@@ -209,6 +209,7 @@
             subtitle: settings.subtitle,
             ctaLabel: settings.ctaLabel,
             productLimit: settings.productLimit,
+            minDiscountPercent: settings.minDiscountPercent,
             products: discounted.map(function (entry) { return entry.product; })
         };
     }
@@ -790,21 +791,16 @@
         percent.setAttribute('aria-hidden', 'true');
         promo.append(gift, copy, cta, percent);
         promo.addEventListener('click', function () {
-            const target = root.document.querySelector('#dzHomeV2 .dz-home-primary');
-            const rail = target && target.querySelector('.dz-home-product-rail');
-            if (target && rail) {
-                const title = target.querySelector('h2');
-                const subtitle = target.querySelector('.dz-home-section-head p');
-                const more = target.querySelector('.dz-home-section-more');
-                if (title) title.textContent = 'Товары со скидкой';
-                if (subtitle) subtitle.textContent = model.promo.subtitle || 'На товары со сниженной ценой';
-                if (more) more.hidden = true;
-                rail.replaceChildren();
-                model.promo.products.slice(0, model.promo.productLimit).forEach(function (product) {
-                    rail.appendChild(productCard(product));
+            if (typeof root.openDiscountsLanding === 'function') {
+                root.openDiscountsLanding({
+                    audience: model.audience,
+                    minDiscountPercent: model.promo.minDiscountPercent,
+                    subtitle: model.promo.subtitle,
+                    maxDiscount: model.promo.maxDiscount
                 });
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
             }
+            if (typeof root.openCatalog === 'function') root.openCatalog();
         });
         home.appendChild(promo);
     }
