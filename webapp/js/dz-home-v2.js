@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2C.0';
+    const BUILD = 'SUPERADMIN2C.1';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
@@ -794,7 +794,11 @@
             const rail = target && target.querySelector('.dz-home-product-rail');
             if (target && rail) {
                 const title = target.querySelector('h2');
-                if (title) title.textContent = 'Выгодно сейчас';
+                const subtitle = target.querySelector('.dz-home-section-head p');
+                const more = target.querySelector('.dz-home-section-more');
+                if (title) title.textContent = 'Товары со скидкой';
+                if (subtitle) subtitle.textContent = model.promo.subtitle || 'На товары со сниженной ценой';
+                if (more) more.hidden = true;
                 rail.replaceChildren();
                 model.promo.products.slice(0, model.promo.productLimit).forEach(function (product) {
                     rail.appendChild(productCard(product));
