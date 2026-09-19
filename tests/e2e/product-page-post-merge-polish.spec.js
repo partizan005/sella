@@ -64,9 +64,26 @@ test('seller storefront and secondary question action are explicit and independe
   const telegramCalls = await page.evaluate(() => window.__DZ_E2E__.calls.slice());
   expect(telegramCalls.some((call) => call.includes('openTelegramLink:') && call.includes('contact_900000099'))).toBe(true);
 
+  await page.locator('#productSizes [data-variant-size="M"]').click();
+  await page.locator('#productColors [data-variant-color="Чёрный"]').click();
+
+  await page.waitForFunction(() => (
+    window.DZ_STORES_ROUTING
+    && typeof window.DZ_STORES_ROUTING.openStorefront === 'function'
+  ));
   await storeButton.click();
   await expect.poll(() => page.evaluate(() => window._shopSlug || '')).toBe('dz-test-shop');
-  await expect(page.locator('#homePage')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.DZ_STORES_ROUTING.state().storefrontOrigin)).toBe('pdp');
+  await expect(page.locator('#storefrontPage')).toBeVisible();
+  await expect(page.locator('#storefrontPage')).toContainText('DZ Test Shop');
+
+  await page.evaluate(() => window.__DZ_E2E__.pressBack());
+  await expect(page.locator('#productPage')).toBeVisible();
+  await expect(page.locator('#productName')).toHaveText(CONTACTABLE_PRODUCT.name);
+  await expect(page.locator('#productSizes [data-variant-size="M"]')).toHaveClass(/active/);
+  await expect(page.locator('#productColors [data-variant-color="Чёрный"]')).toHaveClass(/active/);
+  await expect.poll(() => page.evaluate(() => window.DZ_STORES_ROUTING.state().storefrontOrigin)).toBe('');
+  await expect.poll(() => page.evaluate(() => window.DZ_STORES_ROUTING.state().hasPdpReturnProduct)).toBe(false);
 });
 
 test('storefront owns the primary full-width seller row and contact sits below product info', async ({ page }) => {
@@ -110,15 +127,20 @@ test('seller presentation never leaks the previous shop into a sellerless produc
   await expect(page.locator('#productSellerStoreBtn')).not.toContainText('DZ Test Shop');
 });
 
-test('marketplace remains the buyer shop navigation behavior authority', () => {
-  const marketplaceSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/marketplace-app.js'), 'utf8');
+test('canonical stores routing owns PDP storefront navigation', () => {
   const presenterSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-buyer-product.js'), 'utf8');
+  const routingSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-stores-routing.js'), 'utf8');
 
-  expect(marketplaceSource).toContain('function openSellerLink(type)');
-  expect(marketplaceSource).toContain("type === 'shop'");
-  expect(presenterSource).toContain("window.openSellerLink('shop')");
+  expect(presenterSource).toContain('window.DZ_STORES_ROUTING');
+  expect(presenterSource).toContain("origin: 'pdp'");
+  expect(presenterSource).toContain('returnProduct: product');
+  expect(presenterSource).not.toContain("window.openSellerLink('shop')");
   expect(presenterSource).not.toContain('window._shopSlug =');
   expect(presenterSource).not.toContain('loadCatalog(');
+
+  expect(routingSource).toContain("requestedOrigin === 'pdp'");
+  expect(routingSource).toContain('restorePdpOrigin');
+  expect(routingSource).toContain('storefrontReturnProduct');
 });
 
 test('PDP semantic low-stock styling stays separate from primary Telegram blue', () => {

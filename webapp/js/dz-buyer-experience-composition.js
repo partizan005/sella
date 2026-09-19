@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4D1.0';
+    const BUILD = 'LAUNCH4E1.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -73,7 +73,7 @@
         }
 
         function loadStoresRouting() {
-            addScript('script[data-dz-stores-routing]', './js/dz-stores-routing.js?v=LAUNCH3C.0', 'dzStoresRouting', 'UI18C.0', { async: false });
+            addScript('script[data-dz-stores-routing]', './js/dz-stores-routing.js?v=LAUNCH4E1.0', 'dzStoresRouting', 'LAUNCH4E1.0', { async: false });
         }
 
         function loadStorefrontReturnBridge() {
