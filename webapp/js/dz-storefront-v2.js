@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'UI18E.0';
+    const BUILD = 'LAUNCH4E2.0';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -673,14 +673,23 @@
             const priceRow = node('div', 'dz-home-product-price-row');
             priceRow.appendChild(node('strong', 'dz-home-product-price', formatMoney(model.price)));
             card.appendChild(priceRow);
+            const meta = node(
+                'div',
+                'dz-home-product-price-meta dz-storefront-v2-price-meta' + (model.discount ? '' : ' is-empty')
+            );
             if (model.discount) {
-                const meta = node('div', 'dz-home-product-price-meta');
                 meta.appendChild(node('span', 'dz-home-product-old-price', formatMoney(model.previousPrice)));
                 meta.appendChild(node('span', 'dz-home-product-price-discount', '−' + model.discount + '%'));
-                card.appendChild(meta);
+            } else {
+                meta.setAttribute('aria-hidden', 'true');
             }
+            card.appendChild(meta);
+
+            const rating = node(
+                'span',
+                'dz-home-product-rating dz-storefront-v2-product-rating' + (model.showRating ? '' : ' is-empty')
+            );
             if (model.showRating) {
-                const rating = node('span', 'dz-home-product-rating dz-storefront-v2-product-rating');
                 rating.appendChild(icon('star'));
                 rating.appendChild(node('strong', '', Number(model.rating).toFixed(1)));
                 rating.appendChild(node(
@@ -688,8 +697,10 @@
                     '',
                     plural(model.reviewsCount, ['отзыв', 'отзыва', 'отзывов'])
                 ));
-                card.appendChild(rating);
+            } else {
+                rating.setAttribute('aria-hidden', 'true');
             }
+            card.appendChild(rating);
             const open = function () {
                 if (typeof rootRef.openProductDirect === 'function') rootRef.openProductDirect(product.id);
             };
@@ -886,6 +897,38 @@
             renderIcons();
             return model;
         }
+        function refreshData(shop, products) {
+            resetSubscriptionForShop(state.shop, shop);
+            state.shop = shop && typeof shop === 'object' ? shop : state.shop;
+            state.products = Array.isArray(products) ? products.slice() : [];
+            const model = recalculateModel();
+            const page = ensurePage();
+
+            if (page && typeof page.querySelector === 'function') {
+                const rail = page.querySelector('.dz-storefront-v2-category-rail');
+                const nextRail = categoryRail(model);
+                if (rail && typeof rail.replaceWith === 'function') {
+                    rail.replaceWith(nextRail);
+                } else if (rail && rail.parentNode && typeof rail.parentNode.replaceChild === 'function') {
+                    rail.parentNode.replaceChild(nextRail, rail);
+                }
+
+                const count = page.querySelector('.dz-storefront-v2-result-count');
+                if (count) {
+                    count.textContent = plural(model.productCount, ['товар', 'товара', 'товаров']);
+                }
+                const sortLabel = page.querySelector('.dz-storefront-v2-sort-label');
+                if (sortLabel) sortLabel.textContent = SORT_LABELS[model.state.sortBy] || SORT_LABELS.newest;
+                const filter = page.querySelector('.dz-storefront-v2-filter');
+                if (filter) filterBadge(filter);
+                replaceFlow(page.querySelector('.dz-storefront-v2-product-flow'), model);
+                page.dataset.refreshSource = 'network';
+            }
+
+            renderIcons();
+            return getState();
+        }
+
 
         function setCategory(value) {
             const requested = String(value || '').trim().toLowerCase();
@@ -1401,6 +1444,7 @@
             ensurePage: ensurePage,
             render: render,
             open: open,
+            refreshData: refreshData,
             hide: hide,
             setCategory: setCategory,
             setQuery: setQuery,

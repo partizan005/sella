@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18E.PDP.6';
+    const BUILD = 'LAUNCH4E2.0';
     const VALID_CATEGORIES = new Set(['clothes', 'beauty', 'shoes', 'accessories', 'perfume']);
 
     function install(rootRef, baseController) {
@@ -648,12 +648,14 @@
         function findCatalogProduct(productId) {
             const id = String(productId == null ? '' : productId).trim();
             if (!id) return null;
-            const catalog = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
-            const fromCatalog = catalog.find(function (product) { return String(product && product.id) === id; });
-            if (fromCatalog) return fromCatalog;
             const current = baseController.getState();
-            const products = Array.isArray(current && current.products) ? current.products : [];
-            return products.find(function (product) { return String(product && product.id) === id; }) || null;
+            const storefrontProducts = Array.isArray(current && current.products) ? current.products : [];
+            const fromStorefront = storefrontProducts.find(function (product) {
+                return String(product && product.id) === id;
+            });
+            if (fromStorefront) return fromStorefront;
+            const catalog = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
+            return catalog.find(function (product) { return String(product && product.id) === id; }) || null;
         }
 
         function openCanonicalProductDirect(productId) {

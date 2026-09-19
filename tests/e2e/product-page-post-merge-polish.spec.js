@@ -71,7 +71,16 @@ test('seller storefront and secondary question action are explicit and independe
     window.DZ_STORES_ROUTING
     && typeof window.DZ_STORES_ROUTING.openStorefront === 'function'
   ));
+  await page.evaluate(() => {
+    window.__DZ_STOREFRONT_REFRESH_TEST__ = 0;
+    window.loadStoreCatalogSnapshot = () => {
+      window.__DZ_STOREFRONT_REFRESH_TEST__ += 1;
+      return new Promise(() => {});
+    };
+  });
   await storeButton.click();
+  await expect(page.locator('#storefrontPage')).toBeVisible({ timeout: 700 });
+  await expect.poll(() => page.evaluate(() => window.__DZ_STOREFRONT_REFRESH_TEST__)).toBe(1);
   await expect.poll(() => page.evaluate(() => window._shopSlug || '')).toBe('dz-test-shop');
   await expect.poll(() => page.evaluate(() => window.DZ_STORES_ROUTING.state().storefrontOrigin)).toBe('pdp');
   await expect(page.locator('#storefrontPage')).toBeVisible();
@@ -141,6 +150,33 @@ test('canonical stores routing owns PDP storefront navigation', () => {
   expect(routingSource).toContain("requestedOrigin === 'pdp'");
   expect(routingSource).toContain('restorePdpOrigin');
   expect(routingSource).toContain('storefrontReturnProduct');
+});
+
+test('storefront instant-open path uses cached catalog plus side-effect-free refresh', () => {
+  const appSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/marketplace-app.js'), 'utf8');
+  const routingSource = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-stores-routing.js'), 'utf8');
+  const openStart = routingSource.indexOf('async function openStorefront');
+  const openEnd = routingSource.indexOf('async function returnFromStorefront', openStart);
+  const openSource = routingSource.slice(openStart, openEnd);
+
+  expect(appSource).toContain('async function loadStoreCatalogSnapshot(shopSlug)');
+  expect(appSource).toContain('normalizePublicCatalogPayload');
+  expect(routingSource).toContain('cachedStorefrontProducts');
+  expect(routingSource).toContain('refreshStorefrontSnapshot');
+  expect(openSource).toContain('storefront.open(store, cachedProducts');
+  expect(openSource).not.toContain('await Promise.resolve(rootRef.loadCatalog');
+});
+
+test('storefront grid reserves equal commercial slots and promo stays sale-tinted', () => {
+  const runtime = fs.readFileSync(path.resolve(__dirname, '../../webapp/js/dz-storefront-v2.js'), 'utf8');
+  const css = fs.readFileSync(path.resolve(__dirname, '../../webapp/css/dz-storefront-v2.css'), 'utf8');
+
+  expect(runtime).toContain("dz-storefront-v2-price-meta' + (model.discount ? '' : ' is-empty')");
+  expect(runtime).toContain("dz-storefront-v2-product-rating' + (model.showRating ? '' : ' is-empty')");
+  expect(css).toMatch(/\.dz-storefront-v2-product-flow\s*\{[\s\S]{0,220}align-items:\s*stretch/);
+  expect(css).toMatch(/\.dz-storefront-v2-product-card\s*\{[\s\S]{0,260}height:\s*100%[\s\S]{0,260}display:\s*flex/);
+  expect(css).toContain('--dz-storefront-sale-soft');
+  expect(css).toMatch(/\.dz-storefront-v2-promo\s*\{[\s\S]{0,520}background:\s*var\(--dz-storefront-sale-soft\)/);
 });
 
 test('PDP semantic low-stock styling stays separate from primary Telegram blue', () => {

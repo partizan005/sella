@@ -11,7 +11,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E1.0';
+    const BUILD = 'LAUNCH4E2.0';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -28,7 +28,9 @@
             originalUpdatePage: null,
             storefrontReady: null,
             broadCatalogRestore: null,
-            storefrontReturnProduct: null
+            storefrontReturnProduct: null,
+            storefrontScopedCatalog: false,
+            storefrontRefreshToken: 0
         };
 
         function node(tag, className, text) {
@@ -255,9 +257,9 @@
 
         async function restorePdpOrigin() {
             const snapshot = clearPdpReturnProduct();
+            const scopedCatalog = takeScopedCatalogFlag();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
-            const restored = await restoreBroadCatalog();
             const product = resolvePdpReturnProduct(snapshot);
             hideStoresPage();
 
@@ -273,7 +275,11 @@
                 restorePdpScroll(snapshot);
                 return true;
             }
-            if (!restored) rootRef._catalog = [];
+
+            if (!scopedCatalog) {
+                const restored = await restoreBroadCatalog();
+                if (!restored) rootRef._catalog = [];
+            }
             showCanonicalHome();
             return false;
         }
@@ -295,6 +301,7 @@
             const key = String(navKey || '').trim().toLowerCase();
             if (!['home', 'catalog', 'cart', 'orders', 'profile'].includes(key)) return false;
             state.storefrontOrigin = '';
+            const scopedCatalog = takeScopedCatalogFlag();
             clearPdpReturnProduct();
             releaseBackButton();
             const storefront = storefrontController();
@@ -302,6 +309,11 @@
             hideStoresPage();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
+
+            if (scopedCatalog) {
+                invokeBottomNavAction(key);
+                return true;
+            }
 
             const refresh = restoreBroadCatalog();
             if (key === 'home' || key === 'catalog') {
@@ -426,6 +438,78 @@
             return null;
         }
 
+        function productBelongsToStore(product, store, slug) {
+            if (!product || typeof product !== 'object') return false;
+            const targetSlug = modelApi.cleanText(slug, 120).toLowerCase();
+            const seller = product.sellers && typeof product.sellers === 'object'
+                ? product.sellers
+                : null;
+            const productSlug = modelApi.cleanText(
+                (seller && seller.slug) || product.shop_slug || '',
+                120
+            ).toLowerCase();
+            if (targetSlug && productSlug === targetSlug) return true;
+
+            const targetId = String(store && store.id || '').trim();
+            if (!targetId) return false;
+            const productSellerId = String(
+                (seller && seller.id) || product.seller_id || ''
+            ).trim();
+            return productSellerId === targetId;
+        }
+
+        function cachedStorefrontProducts(store, slug) {
+            const source = Array.isArray(rootRef._catalog) ? rootRef._catalog : [];
+            return source.filter(function (product) {
+                return productBelongsToStore(product, store, slug);
+            });
+        }
+
+        function invalidateStorefrontRefresh() {
+            state.storefrontRefreshToken += 1;
+            return state.storefrontRefreshToken;
+        }
+
+        function takeScopedCatalogFlag() {
+            const scoped = state.storefrontScopedCatalog === true;
+            state.storefrontScopedCatalog = false;
+            invalidateStorefrontRefresh();
+            return scoped;
+        }
+
+        function defaultStorefrontView() {
+            return { category: 'all', query: '', sortBy: 'newest', filters: {} };
+        }
+
+        async function refreshStorefrontSnapshot(storefront, store, slug, token) {
+            if (typeof rootRef.loadStoreCatalogSnapshot !== 'function') return false;
+            const snapshot = await rootRef.loadStoreCatalogSnapshot(slug);
+            if (token !== state.storefrontRefreshToken) return false;
+            if (String(rootRef._shopSlug || '') !== String(slug || '')) return false;
+            if (!isStorefrontVisible()) return false;
+
+            const nextShop = snapshot && snapshot.shop && typeof snapshot.shop === 'object'
+                ? snapshot.shop
+                : store;
+            const products = snapshot && Array.isArray(snapshot.products)
+                ? snapshot.products
+                : [];
+            rootRef._currentShop = nextShop || store || null;
+
+            if (storefront && typeof storefront.refreshData === 'function') {
+                storefront.refreshData(nextShop || store, products);
+            } else if (storefront && typeof storefront.render === 'function') {
+                const current = storefront.getState && storefront.getState();
+                storefront.render(
+                    nextShop || store,
+                    products,
+                    current && current.view ? current.view : defaultStorefrontView()
+                );
+            }
+            return true;
+        }
+
+
         function hasHigherPriorityEntry() {
             try {
                 const location = rootRef.location || {};
@@ -485,7 +569,7 @@
 
         async function openStorefront(store, options) {
             const slug = modelApi.cleanText(store && store.slug, 120).toLowerCase();
-            if (!slug || typeof rootRef.loadCatalog !== 'function') return false;
+            if (!slug) return false;
             const requestedOrigin = String(options && options.origin || '').trim().toLowerCase();
             state.storefrontOrigin = requestedOrigin === 'home'
                 ? 'home'
@@ -499,24 +583,33 @@
                     scrollY: Math.max(0, Math.round(Number(rootRef.scrollY) || 0))
                 }
                 : null;
+
+            const cachedProducts = cachedStorefrontProducts(store, slug);
+            const refreshToken = invalidateStorefrontRefresh();
+            state.storefrontScopedCatalog = true;
             hideStoresPage();
             releaseBackButton();
             rootRef._shopSlug = slug;
-            rootRef._currentShop = null;
+            rootRef._currentShop = store || null;
+
             try {
-                await Promise.resolve(rootRef.loadCatalog({ throwOnError: true }));
                 const storefront = await ensureStorefrontRuntime();
                 if (!storefront || typeof storefront.open !== 'function') {
                     throw new Error('Storefront V2 controller unavailable');
                 }
-                storefront.open(
-                    rootRef._currentShop || store,
-                    Array.isArray(rootRef._catalog) ? rootRef._catalog : [],
-                    { category: 'all', query: '', sortBy: 'newest', filters: {} }
-                );
+
+                storefront.open(store, cachedProducts, defaultStorefrontView());
                 resumeAfterProductReturn();
+
+                Promise.resolve(
+                    refreshStorefrontSnapshot(storefront, store, slug, refreshToken)
+                ).catch(function (error) {
+                    console.warn('[storefront] background refresh failed', error);
+                });
                 return true;
             } catch (error) {
+                state.storefrontScopedCatalog = false;
+                invalidateStorefrontRefresh();
                 const origin = state.storefrontOrigin;
                 state.storefrontOrigin = '';
                 if (origin === 'stores') {
@@ -543,9 +636,23 @@
             if (origin === 'pdp') {
                 return restorePdpOrigin();
             }
+
+            const scopedCatalog = takeScopedCatalogFlag();
             clearPdpReturnProduct();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
+
+            if (scopedCatalog) {
+                if (origin === 'stores') {
+                    renderList(Array.isArray(rootRef._catalog) ? rootRef._catalog : []);
+                    showStoresPage({ skipPageReset: true });
+                } else {
+                    hideStoresPage();
+                    showCanonicalHome();
+                }
+                return true;
+            }
+
             if (origin === 'stores') {
                 showStoresPage({ skipPageReset: true });
             }
@@ -573,7 +680,10 @@
 
         function backToHome() {
             state.storefrontOrigin = '';
+            takeScopedCatalogFlag();
             clearPdpReturnProduct();
+            rootRef._shopSlug = '';
+            rootRef._currentShop = null;
             hideStoresPage();
             releaseBackButton();
             showCanonicalHome();
@@ -739,7 +849,8 @@
                 return {
                     storefrontOrigin: state.storefrontOrigin,
                     storesVisible: state.storesVisible,
-                    hasPdpReturnProduct: Boolean(state.storefrontReturnProduct)
+                    hasPdpReturnProduct: Boolean(state.storefrontReturnProduct),
+                    scopedCatalog: state.storefrontScopedCatalog === true
                 };
             }
         });
