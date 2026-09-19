@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'RECON.1-LAUNCH3C';
+    const BUILD = 'LAUNCH4D1.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -47,7 +47,6 @@
         addStyle('link[data-dz-catalog-hub-v2]', './css/dz-catalog-hub-v2.css?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2');
         addStyle('link[data-dz-stores-index]', './css/dz-stores-index.css?v=UI18C.0', 'dzStoresIndex', 'UI18C.0');
         addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=UI18E.0', 'dzStorefrontV2', 'UI18E.0');
-        addStyle('link[data-dz-pdp-share-accessibility]', './css/dz-pdp-share-accessibility.css?v=UI16D.2', 'dzPdpShareAccessibility', 'UI16D.2');
 
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=SUPERADMIN2B.0', 'dzTaxonomyRegistry', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=SUPERADMIN2B.0', 'dzPlpFilterArchitecture', 'SUPERADMIN2B.0', { async: false });
@@ -59,7 +58,6 @@
         addScript('script[data-dz-catalog-hub-v2]', './js/dz-catalog-hub-v2.js?v=SUPERADMIN2B.0', 'dzCatalogHubV2', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-taxonomy-merchandising]', './js/dz-taxonomy-merchandising.js?v=SUPERADMIN2C1B.0', 'dzTaxonomyMerchandising', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-seller-taxonomy-bridge]', './js/dz-seller-taxonomy-bridge.js?v=SUPERADMIN2B.0', 'dzSellerTaxonomyBridge', 'SUPERADMIN2B.0', { async: false });
-        addScript('script[data-dz-pdp-share-accessibility]', './js/dz-pdp-share-accessibility.js?v=LAUNCH3C.0', 'dzPdpShareAccessibility', 'UI16D.2', { async: false });
 
         function finishStorefront(controller) {
             const current = controller || window.DZ_STOREFRONT_V2_CONTROLLER || null;
