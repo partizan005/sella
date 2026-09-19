@@ -20,6 +20,6 @@ test('superadmin seller contact fallback routes through canonical DZ bot', () =>
   assert.doesNotMatch(superadmin, /https:\/\/t\.me\/nevo_app_bot\?start=contact_/);
 });
 
-test('Control Plane runtime cache key advances with the current control authority', () => {
-  assert.match(composition, /control-plane-runtime\.js\?v=SUPERADMIN2C\.0/);
+test('Control Plane runtime cache key advances with Audience Home Authority', () => {
+  assert.match(composition, /control-plane-runtime\.js\?v=SUPERADMIN2D\.0/);
 });

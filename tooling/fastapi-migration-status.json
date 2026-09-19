@@ -1,5 +1,5 @@
 {
-  "stage": "SUPERADMIN-2C Home Promo Control",
+  "stage": "SUPERADMIN-2D Audience Home Authority",
   "base_main": "f5b784530dea0135a33830bd92746577085e1975",
   "production_authority": true,
   "canonical_route_target": 55,
@@ -183,7 +183,10 @@
     "external_lifecycle_readiness_required": true,
     "home_promo_control_authority": true,
     "home_promo_discount_truth_preserved": true,
-    "home_promo_browser_roles_denied": true
+    "home_promo_browser_roles_denied": true,
+    "home_audience_hero_authority": true,
+    "home_audience_promo_authority": true,
+    "home_audience_identity_server_owned": true
   },
   "pending_before_cutover": [],
   "policy": {

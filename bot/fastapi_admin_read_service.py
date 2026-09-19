@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 
 from bot.dz_db_contract import ONLINE_USER_COUNT_RPC
-from bot.home_promo_service import control_home_promo_sync
+from bot.home_promo_service import control_home_promo_sync, control_home_promos_sync
 
 
 HOME_BANNER_LIMIT = 3
@@ -49,6 +49,7 @@ def _control_banner_payload(row: dict) -> dict:
         "cta_label": str(row.get("cta_label") or "Смотреть"),
         "target_type": str(row.get("target_type") or "none"),
         "target_value": row.get("target_value"),
+        "audience": str(row.get("audience") or "all"),
         "position": int(row.get("position") or 0),
         "media_asset_id": (
             str(row.get("media_asset_id"))
@@ -69,7 +70,7 @@ def control_home_list_sync(client) -> dict:
         client.table("home_banners")
         .select(
             "id,kicker,title,subtitle,image_url,media_asset_id,cta_label,"
-            "target_type,target_value,position,is_active,starts_at,ends_at,"
+            "target_type,target_value,audience,position,is_active,starts_at,ends_at,"
             "version,created_at,updated_at,archived_at"
         )
         .is_("archived_at", "null")
@@ -79,12 +80,29 @@ def control_home_list_sync(client) -> dict:
         .execute()
     )
     rows = [row for row in (result.data or []) if isinstance(row, dict)]
-    managed = rows[:HOME_BANNER_LIMIT]
+    audience_order = {"men": 0, "women": 1, "all": 2}
+    managed = sorted(
+        [
+            row for row in rows
+            if str(row.get("audience") or "").strip().lower() in audience_order
+        ],
+        key=lambda row: (
+            audience_order[str(row.get("audience") or "").strip().lower()],
+            int(row.get("position") or 0),
+        ),
+    )[:HOME_BANNER_LIMIT]
+    audiences = {
+        str(row.get("audience") or "").strip().lower()
+        for row in managed
+    }
+    promos = control_home_promos_sync(client)
     return {
         "banners": [_control_banner_payload(row) for row in managed],
         "slot_count": HOME_BANNER_LIMIT,
-        "slots_complete": len(managed) == HOME_BANNER_LIMIT,
-        "promo": control_home_promo_sync(client),
+        "slots_complete": audiences == {"men", "women", "all"},
+        "promos": promos,
+        # Rollout compatibility for older Superadmin bundles.
+        "promo": control_home_promo_sync(client, "all"),
     }
 
 

@@ -17,7 +17,7 @@ from bot.category_control_service import (
     public_visible_category_codes_sync,
 )
 from bot.product_color_media import sanitize_stored_color_media
-from bot.home_promo_service import public_home_promo_sync
+from bot.home_promo_service import public_home_promos_sync
 from bot.store_merchandising_service import (
     DEFAULT_STORE_MERCHANDISING,
     public_product_is_published,
@@ -26,7 +26,7 @@ from bot.store_merchandising_service import (
 
 
 ADMIN_CHAT_ID = "8730894327"
-CONTROL_PLANE_VERSION = "SUPERADMIN2C.0"
+CONTROL_PLANE_VERSION = "SUPERADMIN2D.0"
 HOME_BANNER_LIMIT = 3
 PUBLIC_PRODUCT_FIELDS = (
     "id,created_at,name,price,previous_price,description,category,subcategory,"
@@ -212,6 +212,7 @@ def _public_banner_payload(row: dict[str, Any]) -> dict[str, Any]:
         "cta_label": str(row.get("cta_label") or "Смотреть"),
         "target_type": str(row.get("target_type") or "none"),
         "target_value": row.get("target_value"),
+        "audience": str(row.get("audience") or "all"),
         "position": int(row.get("position") or 0),
     }
 
@@ -377,13 +378,13 @@ def public_home_sync(client):
         client.table("home_banners")
         .select(
             "id,kicker,title,subtitle,image_url,cta_label,target_type,"
-            "target_value,position,is_active,starts_at,ends_at,archived_at"
+            "target_value,audience,position,is_active,starts_at,ends_at,archived_at"
         )
         .eq("is_active", True)
         .is_("archived_at", "null")
         .order("position")
         .order("created_at")
-        .limit(HOME_BANNER_LIMIT)
+        .limit(20)
         .execute()
     )
     rows = []
@@ -395,7 +396,7 @@ def public_home_sync(client):
         if ends_at and ends_at <= now:
             continue
         rows.append(row)
-    banners = [_public_banner_payload(row) for row in rows[:HOME_BANNER_LIMIT]]
+    banners = [_public_banner_payload(row) for row in rows]
     buyer_category_codes, _taxonomy_fallback = public_visible_category_codes_sync(client)
     for banner in banners:
         if banner.get("target_type") != "category":
@@ -406,12 +407,20 @@ def public_home_sync(client):
             # that is hidden or currently has no buyer-eligible inventory.
             banner["target_type"] = "none"
             banner["target_value"] = None
-    complete = len(banners) == HOME_BANNER_LIMIT
+    audiences = {
+        str(banner.get("audience") or "").strip().lower()
+        for banner in banners
+        if str(banner.get("audience") or "").strip().lower() in {"men", "women", "all"}
+    }
+    complete = audiences == {"men", "women", "all"}
+    promos = public_home_promos_sync(client)
     return {
-        "banners": banners if complete else [],
+        "banners": banners,
         "complete": complete,
-        "fallback_required": not complete,
-        "promo": public_home_promo_sync(client),
+        "fallback_required": "all" not in audiences,
+        "promos": promos,
+        # Rollout compatibility for clients still expecting the old singleton.
+        "promo": promos.get("all"),
     }
 
 

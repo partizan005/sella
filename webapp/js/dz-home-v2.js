@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2C1B.0';
+    const BUILD = 'SUPERADMIN2D.0';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
@@ -59,7 +59,8 @@
         audience: 'all',
         hero: null,
         heroLoaded: false,
-        promoConfig: DEFAULT_PROMO_CONFIG,
+        homeConfig: null,
+        promoConfigs: Object.freeze({ all: DEFAULT_PROMO_CONFIG }),
         promoLoaded: !root
     };
 
@@ -199,6 +200,21 @@
         };
     }
 
+    function normalizePromoConfigs(rawPromos, legacyPromo) {
+        const source = rawPromos && typeof rawPromos === 'object' ? rawPromos : {};
+        const normalized = {};
+        AUDIENCES.forEach(function (audience) {
+            const raw = source[audience];
+            if (raw && typeof raw === 'object') normalized[audience] = normalizePromoConfig(raw);
+        });
+        if (!normalized.all) {
+            normalized.all = normalizePromoConfig(
+                legacyPromo && typeof legacyPromo === 'object' ? legacyPromo : DEFAULT_PROMO_CONFIG
+            );
+        }
+        return normalized;
+    }
+
     function derivePromoModel(products, audience, config) {
         const settings = normalizePromoConfig(config);
         const discounted = filteredProducts(products, audience)
@@ -303,7 +319,8 @@
 
     function buildHomeModel(products, audience) {
         const activeAudience = normalizeAudience(audience);
-        const promo = derivePromoModel(products, activeAudience, state.promoConfig);
+        const promoConfig = state.promoConfigs[activeAudience] || state.promoConfigs.all || DEFAULT_PROMO_CONFIG;
+        const promo = derivePromoModel(products, activeAudience, promoConfig);
         if (root && !state.promoLoaded) promo.visible = false;
         return {
             audience: activeAudience,
@@ -623,70 +640,57 @@
             button.addEventListener('click', function () {
                 state.audience = writeAudiencePreference(key);
                 state.hero = null;
-                state.heroLoaded = false;
                 haptic();
-                render({ products: state.products });
+                render({ products: state.products, skipHeroFetch: state.heroLoaded });
             });
             nav.appendChild(button);
         });
         home.appendChild(nav);
     }
 
-    function heroFallbackForAudience(audience, model) {
+    function heroFallbackForAudience(audience) {
         const copy = {
-            men: ['DZ · Мужчинам', 'Новый сезон уже здесь', 'Одежда, обувь и аксессуары для нового образа'],
-            women: ['DZ · Женщинам', 'Новая коллекция', 'Свежие образы от магазинов DZ'],
+            men: ['DZ · Мужчинам', 'Новое для мужчин', 'Актуальные товары от магазинов DZ'],
+            women: ['DZ · Женщинам', 'Новое для женщин', 'Актуальные товары от магазинов DZ'],
             all: ['DZ · Marketplace', 'Новое в DZ', 'Свежие поступления от магазинов']
         }[normalizeAudience(audience)];
-        const visualProduct = model && Array.isArray(model.primary)
-            ? model.primary.find(function (product) { return productImage(product); })
-            : null;
-        const firstCategory = model && Array.isArray(model.categories) ? model.categories[0] : null;
         return {
+            audience: normalizeAudience(audience),
             kicker: copy[0],
             title: copy[1],
             subtitle: copy[2],
             cta_label: 'Смотреть',
-            image_url: visualProduct ? productImage(visualProduct) : '',
-            target_type: firstCategory ? 'category' : 'none',
-            target_value: firstCategory ? firstCategory.key : null
+            image_url: '',
+            target_type: 'none',
+            target_value: null
         };
     }
 
-    function bannerAudienceMatches(banner, audience) {
-        const active = normalizeAudience(audience);
-        if (active === 'all') return true;
-        const direct = String(banner && banner.audience || '').trim().toLowerCase();
-        if (banner && banner.audience && PRODUCT_AUDIENCES.includes(direct)) {
-            return direct === active || (direct === 'unisex' && (active === 'men' || active === 'women'));
+    function heroIsUsable(banner, model) {
+        if (!banner || typeof banner !== 'object') return false;
+        const type = String(banner.target_type || 'none');
+        if (type === 'category') {
+            const value = String(banner.target_value || '');
+            return Array.isArray(model && model.categories)
+                && model.categories.some(function (category) { return category.key === value; });
         }
-        const raw = Array.isArray(banner && banner.audiences) ? banner.audiences : [];
-        const allowed = raw
-            .map(function (value) { return String(value || '').trim().toLowerCase(); })
-            .filter(function (value) { return PRODUCT_AUDIENCES.includes(value); });
-        if (!allowed.length) return false;
-        return allowed.includes(active) || (allowed.includes('unisex') && (active === 'men' || active === 'women'));
+        return ['none', 'product', 'shop'].includes(type);
     }
 
     function chooseHero(payload, model) {
         const banners = Array.isArray(payload && payload.banners) ? payload.banners : [];
         const activeAudience = normalizeAudience(model && model.audience);
-        const categoryKeys = new Set(
-            Array.isArray(model && model.categories)
-                ? model.categories.map(function (item) { return item.key; })
-                : []
-        );
-        return banners.find(function (banner) {
-            if (!bannerAudienceMatches(banner, activeAudience)) return false;
-            const type = String(banner && banner.target_type || 'none');
-            if (type === 'category') return categoryKeys.has(String(banner.target_value || ''));
-            return ['none', 'product', 'shop'].includes(type);
-        }) || null;
+        const byAudience = {};
+        banners.forEach(function (banner) {
+            const audience = normalizeAudience(banner && banner.audience);
+            if (!byAudience[audience] && heroIsUsable(banner, model)) byAudience[audience] = banner;
+        });
+        return byAudience[activeAudience] || byAudience.all || null;
     }
 
     function renderHero(home, model) {
         const hero = node('section', 'dz-home-hero');
-        const banner = state.hero || heroFallbackForAudience(model.audience, model);
+        const banner = state.hero || heroFallbackForAudience(model.audience);
         const imageUrl = safeUrl(banner.image_url);
         if (imageUrl) hero.style.backgroundImage = 'url(' + JSON.stringify(imageUrl) + ')';
         const shade = node('div', 'dz-home-hero-shade');
@@ -888,8 +892,12 @@
                 render({ products: state.products, skipHeroFetch: true });
                 return;
             }
-            state.promoConfig = normalizePromoConfig(result.data && result.data.promo);
-            state.hero = chooseHero(result.data, model);
+            state.homeConfig = result.data && typeof result.data === 'object' ? result.data : null;
+            state.promoConfigs = normalizePromoConfigs(
+                state.homeConfig && state.homeConfig.promos,
+                state.homeConfig && state.homeConfig.promo
+            );
+            state.hero = chooseHero(state.homeConfig, model);
             render({ products: state.products, skipHeroFetch: true });
         } catch (_) {
             state.heroLoaded = true;
@@ -910,6 +918,7 @@
         if (!state.products.length && Array.isArray(root._catalog)) state.products = root._catalog;
         state.audience = normalizeAudience(state.audience || readAudiencePreference());
         const model = buildHomeModel(state.products, state.audience);
+        if (state.homeConfig) state.hero = chooseHero(state.homeConfig, model);
         ensureTopbar();
         const home = ensureRoot();
         if (!home) return model;
@@ -1008,6 +1017,7 @@
         MERCHANDISING_COPY,
         DEFAULT_PROMO_CONFIG,
         normalizePromoConfig,
+        normalizePromoConfigs,
         normalizeAudience,
         getProductAudience,
         matchesAudience,
@@ -1018,6 +1028,8 @@
         formatProductCount,
         getProductCardModel,
         derivePromoModel,
+        heroFallbackForAudience,
+        chooseHero,
         deriveStoreModel,
         newestProducts,
         primaryProducts,
