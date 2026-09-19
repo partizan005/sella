@@ -57,8 +57,8 @@ test('later PDP cache advances while LAUNCH-4D.1 keeps one share owner', () => {
   const core = source('webapp/js/frontend-core-composition.js');
   const buyerComposition = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(html, /frontend-composition\.js\?v=LAUNCH4E3\.0/);
-  assert.match(frontend, /RECON\.14-LAUNCH4E3/);
+  assert.match(html, /frontend-composition\.js\?v=LAUNCH4E3R1\.0/);
+  assert.match(frontend, /RECON\.15-LAUNCH4E3R1/);
   assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'LAUNCH4E1\.0'/);
-  assert.match(buyerComposition, /const BUILD = 'LAUNCH4E3\.0'/);
+  assert.match(buyerComposition, /const BUILD = 'LAUNCH4E3R1\.0'/);
 });

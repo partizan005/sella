@@ -278,7 +278,7 @@
 .dz-storefront-v2-product-media {
     position: relative;
     flex: 0 0 auto;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 3 / 4;
     display: grid;
     place-items: center;
     border-radius: 16px;
