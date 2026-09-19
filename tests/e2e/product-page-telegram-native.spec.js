@@ -96,8 +96,12 @@ test('canonical markup owns commercial PDP order', async () => {
   expect(source).not.toContain('id="productShopName"');
   const optionsAt = source.indexOf('id="productOptions"');
   const descriptionAt = source.indexOf('id="productDescription"');
+  const infoAt = source.indexOf('id="productInfoTabs"');
+  const contactAt = source.indexOf('id="productContactBtn"');
   expect(optionsAt).toBeGreaterThanOrEqual(0);
   expect(descriptionAt).toBeGreaterThan(optionsAt);
+  expect(infoAt).toBeGreaterThan(descriptionAt);
+  expect(contactAt).toBeGreaterThan(infoAt);
 });
 
 test('PDP hero follows the active mixed-aspect photo', async ({ page }) => {
@@ -187,13 +191,22 @@ for (const colorScheme of ['dark', 'light']) {
     await expect(page.locator('#productShopName')).toHaveCount(0);
     await expect(page.locator('#productSellerStoreBtn')).toBeVisible();
     await expect(page.locator('#productSellerStoreBtn')).toContainText('Магазин на DZ');
-    await expect(page.locator('#productContactBtn')).toHaveText('Написать');
+    await expect(page.locator('#productContactBtn')).toContainText('Вопрос продавцу');
 
     const optionsBox = await page.locator('#productOptions').boundingBox();
     const descriptionBox = await page.locator('#productDescription').boundingBox();
+    const trustBox = await page.locator('#productTrustPreview').boundingBox();
+    const infoBox = await page.locator('#productInfoTabs').boundingBox();
+    const contactBox = await page.locator('#productContactBtn').boundingBox();
     expect(optionsBox).not.toBeNull();
     expect(descriptionBox).not.toBeNull();
+    expect(trustBox).not.toBeNull();
+    expect(infoBox).not.toBeNull();
+    expect(contactBox).not.toBeNull();
     expect(optionsBox.y).toBeLessThan(descriptionBox.y);
+    expect(descriptionBox.y).toBeLessThan(trustBox.y);
+    expect(trustBox.y).toBeLessThan(infoBox.y);
+    expect(infoBox.y).toBeLessThan(contactBox.y);
 
     const buyColor = await page.locator('#productBuyNowBtn').evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(activeNavColor).not.toBe('');

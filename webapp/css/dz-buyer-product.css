@@ -158,16 +158,14 @@ body.nevo-native-app #productPage .product-stock {
     display:none !important;
 }
 
-/* Seller storefront + explicit contact action */
+/* Seller storefront + secondary contact action */
 body.nevo-native-app #productPage .dz-product-seller-actions {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) auto;
-    gap:8px;
-    align-items:stretch;
+    display:block;
     margin:0 0 4px;
 }
 body.nevo-native-app #productPage .dz-product-seller-store {
     display:grid;
+    width:100%;
     min-width:0;
     min-height:62px;
     grid-template-columns:46px minmax(0,1fr) 18px;
@@ -221,31 +219,74 @@ body.nevo-native-app #productPage .dz-product-seller-store-arrow {
     font-weight:300;
     line-height:1;
 }
-body.nevo-native-app #productPage .dz-product-seller-message {
-    display:flex;
+body.nevo-native-app #productPage .dz-product-seller-store:not(:disabled):active {
+    transform:scale(.985);
+}
+
+body.nevo-native-app #productPage .dz-product-seller-question {
+    width:100%;
+    min-height:62px;
     align-items:center;
-    justify-content:center;
-    align-self:center;
-    min-width:92px;
-    height:40px;
-    min-height:40px;
-    padding:0 14px;
+    gap:10px;
+    margin:14px 0 0;
+    padding:11px 15px 11px 17px;
     border:0;
-    border-radius:999px;
-    color:var(--dz-telegram-blue);
-    background:color-mix(in srgb,var(--dz-telegram-blue) 11%,var(--dz-pdp-surface));
+    border-radius:20px;
+    color:var(--dz-pdp-text);
+    background:var(--dz-pdp-surface);
     box-shadow:none;
     font-family:var(--font-ui);
-    font-size:14px;
-    font-weight:650;
-    line-height:1;
-    text-align:center;
-    white-space:nowrap;
+    text-align:left;
     -webkit-tap-highlight-color:transparent;
 }
-body.nevo-native-app #productPage .dz-product-seller-store:not(:disabled):active,
-body.nevo-native-app #productPage .dz-product-seller-message:active {
-    transform:scale(.985);
+body.nevo-native-app #productPage .dz-product-seller-question-icon {
+    display:grid;
+    width:28px;
+    height:28px;
+    flex:0 0 28px;
+    place-items:center;
+    color:var(--dz-pdp-secondary);
+}
+body.nevo-native-app #productPage .dz-product-seller-question-icon svg {
+    width:22px;
+    height:22px;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.8;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+body.nevo-native-app #productPage .dz-product-seller-question-copy {
+    display:flex;
+    min-width:0;
+    flex:1 1 auto;
+    flex-direction:column;
+    gap:2px;
+}
+body.nevo-native-app #productPage .dz-product-seller-question-copy strong {
+    color:var(--dz-pdp-text);
+    font-size:15px;
+    font-weight:600;
+    line-height:1.2;
+}
+body.nevo-native-app #productPage .dz-product-seller-question-copy small {
+    overflow:hidden;
+    color:var(--dz-pdp-secondary);
+    font-size:12px;
+    font-weight:400;
+    line-height:1.3;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+body.nevo-native-app #productPage .dz-product-seller-question-arrow {
+    flex:0 0 auto;
+    color:var(--dz-pdp-secondary);
+    font-size:26px;
+    font-weight:300;
+    line-height:1;
+}
+body.nevo-native-app #productPage .dz-product-seller-question:active {
+    background:color-mix(in srgb,var(--dz-telegram-blue) 7%,var(--dz-pdp-surface));
 }
 
 /* Variants */
@@ -444,7 +485,12 @@ body.nevo-native-app #productPage .dz-product-description-title {
     font-size:14px;
     font-weight:500;
 }
-body.nevo-native-app #productPage .dz-product-description-text,
+body.nevo-native-app #productPage .dz-product-description-text {
+    color:var(--dz-pdp-text);
+    font-size:15px;
+    font-weight:400;
+    line-height:1.45;
+}
 body.nevo-native-app #productPage .product-return-text,
 body.nevo-native-app #productPage .product-info-empty {
     color:var(--dz-pdp-secondary);
@@ -607,14 +653,13 @@ body.nevo-native-app #orderPage .nv-form-row:focus-within {
 
 @media (max-width:360px) {
     body.nevo-native-app #productPage .dz-product-info { padding-inline:14px; }
-    body.nevo-native-app #productPage .dz-product-seller-actions { gap:6px; }
     body.nevo-native-app #productPage .dz-product-seller-store {
         grid-template-columns:42px minmax(0,1fr) 14px;
         gap:8px;
         padding-left:8px;
     }
     body.nevo-native-app #productPage .dz-product-seller-store-icon { width:42px; height:42px; }
-    body.nevo-native-app #productPage .dz-product-seller-message { min-width:82px; padding-inline:12px; font-size:13px; }
+    body.nevo-native-app #productPage .dz-product-seller-question { padding-inline:14px; }
     body.nevo-native-app #productPage #productSizes .dz-product-size-option { min-width:52px; }
     body.nevo-native-app #productActionBar .product-action-bar-three {
         grid-template-columns:50px minmax(0,1fr) minmax(0,1.08fr);
