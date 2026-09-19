@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2C1.0';
+    const BUILD = 'SUPERADMIN2C1B.0';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
@@ -116,17 +116,22 @@
         return String(product && (product.photo || photos[0]) || '').trim();
     }
 
+    function categoryAuthorityImage(key) {
+        const registry = root && root.DZ_TAXONOMY_REGISTRY;
+        const row = registry && typeof registry.get === 'function' ? registry.get(key) : null;
+        return String(row && row.image_url || '').trim();
+    }
+
     function deriveCategoryModel(products, audience) {
         const list = filteredProducts(products, audience);
         return CATEGORY_ORDER.map(function (key) {
             const items = list.filter(function (product) { return String(product.category || '') === key; });
             if (!items.length) return null;
-            const withImage = items.find(function (product) { return productImage(product); }) || items[0];
             return {
                 key: key,
                 label: CATEGORY_META[key].label,
                 filterLabel: CATEGORY_META[key].filterLabel,
-                image: productImage(withImage),
+                image: categoryAuthorityImage(key),
                 count: items.length
             };
         }).filter(Boolean);

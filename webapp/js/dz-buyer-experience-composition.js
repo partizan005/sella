@@ -42,8 +42,8 @@
         addStyle('link[data-dz-product-discovery-density]', './css/dz-product-discovery-density.css?v=UI16A.0', 'dzProductDiscoveryDensity', 'UI16A.0');
         addStyle('link[data-dz-plp-filter-architecture]', './css/dz-plp-filter-architecture.css?v=UI16C.0', 'dzPlpFilterArchitecture', 'UI16C.0');
         addStyle('link[data-dz-plp-sheet-swipe]', './css/dz-plp-sheet-swipe.css?v=UI16D.1', 'dzPlpSheetSwipe', 'UI16D.1');
-        addStyle('link[data-dz-home-v2]', './css/dz-home-v2.css?v=UI18B.2', 'dzHomeV2', 'UI18B.2');
-        addStyle('link[data-dz-home-v2-interactions]', './css/dz-home-v2-interactions.css?v=UI18B.2', 'dzHomeV2Interactions', 'UI18B.2');
+        addStyle('link[data-dz-home-v2]', './css/dz-home-v2.css?v=SUPERADMIN2C1B.0', 'dzHomeV2', 'UI18B.2');
+        addStyle('link[data-dz-home-v2-interactions]', './css/dz-home-v2-interactions.css?v=SUPERADMIN2C1B.0', 'dzHomeV2Interactions', 'UI18B.2');
         addStyle('link[data-dz-catalog-hub-v2]', './css/dz-catalog-hub-v2.css?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2');
         addStyle('link[data-dz-stores-index]', './css/dz-stores-index.css?v=UI18C.0', 'dzStoresIndex', 'UI18C.0');
         addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=UI18E.0', 'dzStorefrontV2', 'UI18E.0');
@@ -55,9 +55,9 @@
         addScript('script[data-dz-buyer-notifications]', './js/dz-buyer-notifications.js?v=UI17.4', 'dzBuyerNotifications', 'UI17.4', { async: false });
         addScript('script[data-dz-favorite-feedback]', './js/dz-favorite-feedback.js?v=UI13.0', 'dzFavoriteFeedback', 'UI13.0', { async: false });
         addScript('script[data-dz-empty-error-offline]', './js/dz-empty-error-offline.js?v=LAUNCH3C.0', 'dzEmptyErrorOffline', 'UI16.0', { async: false });
-        addScript('script[data-dz-home-v2]', './js/dz-home-v2.js?v=SUPERADMIN2C1.0', 'dzHomeV2', 'SUPERADMIN2C1.0', { async: false });
+        addScript('script[data-dz-home-v2]', './js/dz-home-v2.js?v=SUPERADMIN2C1B.0', 'dzHomeV2', 'SUPERADMIN2C1B.0', { async: false });
         addScript('script[data-dz-catalog-hub-v2]', './js/dz-catalog-hub-v2.js?v=SUPERADMIN2B.0', 'dzCatalogHubV2', 'SUPERADMIN2B.0', { async: false });
-        addScript('script[data-dz-taxonomy-merchandising]', './js/dz-taxonomy-merchandising.js?v=SUPERADMIN2B.0', 'dzTaxonomyMerchandising', 'SUPERADMIN2B.0', { async: false });
+        addScript('script[data-dz-taxonomy-merchandising]', './js/dz-taxonomy-merchandising.js?v=SUPERADMIN2C1B.0', 'dzTaxonomyMerchandising', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-seller-taxonomy-bridge]', './js/dz-seller-taxonomy-bridge.js?v=SUPERADMIN2B.0', 'dzSellerTaxonomyBridge', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-pdp-share-accessibility]', './js/dz-pdp-share-accessibility.js?v=LAUNCH3C.0', 'dzPdpShareAccessibility', 'UI16D.2', { async: false });
 

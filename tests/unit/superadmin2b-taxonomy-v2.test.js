@@ -83,3 +83,22 @@ test('composition cache-busts all taxonomy V2 owners', () => {
   assert.match(core, /DZ_STAGE16_5_BUILD = 'SUPERADMIN2B\.0'/);
   assert.match(html, /marketplace-app\.js\?v=SUPERADMIN2B\.0/);
 });
+
+test('Home category media is owned only by category authority, never by a random product photo', () => {
+  const home = read('webapp/js/dz-home-v2.js');
+  const merchandising = read('webapp/js/dz-taxonomy-merchandising.js');
+  const interactions = read('webapp/css/dz-home-v2-interactions.css');
+  const homeCss = read('webapp/css/dz-home-v2.css');
+
+  assert.match(home, /categoryAuthorityImage/);
+  assert.match(home, /row && row\.image_url/);
+  assert.doesNotMatch(home, /image:\s*productImage\(withImage\)/);
+
+  assert.match(merchandising, /image:\s*safeUrl\(category\.image_url\)/);
+  assert.doesNotMatch(merchandising, /productWithImage/);
+
+  assert.doesNotMatch(interactions, /Bottom navigation correction is intentionally Home-only/);
+  assert.doesNotMatch(interactions, /#homePage\.dz-home-v2-ready[^\n]*#bottomNav/);
+
+  assert.match(homeCss, /aspect-ratio:\s*1\s*\/\s*\.98/);
+});
