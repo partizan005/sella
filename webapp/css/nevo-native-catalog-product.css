@@ -34,6 +34,37 @@ body.nevo-native-app .native-catalog-page {
     background: var(--nv-bg);
 }
 
+body.nevo-native-app .native-discounts-page .native-discounts-heading {
+    margin: 2px 4px 14px;
+    padding: 0;
+}
+
+body.nevo-native-app .native-discounts-page .native-discounts-heading h1 {
+    margin: 0;
+    color: var(--nv-text);
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 840;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+}
+
+body.nevo-native-app .native-discounts-page .native-discounts-heading p {
+    margin: 6px 0 0;
+    color: var(--nv-text-secondary);
+    font-size: 13px;
+    font-weight: 560;
+    line-height: 1.35;
+}
+
+body.nevo-native-app .native-discounts-page #discountsFilters {
+    margin-bottom: 12px;
+}
+
+body.nevo-native-app .native-discounts-page .native-discounts-filter-row {
+    justify-content: flex-end;
+}
+
 body.nevo-native-app .native-catalog-header {
     min-height: 108px;
     display: grid;

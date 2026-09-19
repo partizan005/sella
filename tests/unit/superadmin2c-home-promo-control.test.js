@@ -9,6 +9,8 @@ const ROOT = path.resolve(__dirname, '../..');
 const homeSource = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-home-v2.js'), 'utf8');
 const marketplaceSource = fs.readFileSync(path.join(ROOT, 'webapp/js/marketplace-app.js'), 'utf8');
 const indexSource = fs.readFileSync(path.join(ROOT, 'webapp/index.html'), 'utf8');
+const catalogCssSource = fs.readFileSync(path.join(ROOT, 'webapp/css/nevo-native-catalog-product.css'), 'utf8');
+const referenceCssSource = fs.readFileSync(path.join(ROOT, 'webapp/css/nevo-reference-final.css'), 'utf8');
 const home = require(path.join(ROOT, 'webapp/js/dz-home-v2.js'));
 const controlPlane = fs.readFileSync(path.join(ROOT, 'webapp/js/control-plane-runtime.js'), 'utf8');
 const sql = fs.readFileSync(path.join(ROOT, 'sql/20260919052512_superadmin2c_home_promo_control.sql'), 'utf8');
@@ -100,4 +102,18 @@ test('promo CTA opens a dedicated discount PLP without mutating Home', () => {
   assert.match(marketplaceSource, /restoreProductReturnPosition\('discountsPage'\)/);
   assert.match(marketplaceSource, /homeScrollY/);
   assert.match(marketplaceSource, /setDiscountLandingFilter/);
+});
+
+test('discount landing renders its own count safely and uses a compact heading', () => {
+  assert.match(marketplaceSource, /function formatDiscountLandingCount/);
+  assert.doesNotMatch(marketplaceSource, /formatRussianCount\(filteredItems/);
+  assert.match(indexSource, /class="native-discounts-heading"/);
+  assert.doesNotMatch(indexSource, /id="discountsPage"[\s\S]{0,800}native-catalog-header-symbol/);
+  assert.match(catalogCssSource, /native-discounts-heading/);
+  assert.match(marketplaceSource, /visibleMaxDiscount/);
+});
+
+test('bottom navigation tap feedback keeps icon size stable', () => {
+  assert.doesNotMatch(referenceCssSource, /nevoRefTabTap[^\n]*scale\(/);
+  assert.match(referenceCssSource, /nevoRefTabTap[^\n]*translateY/);
 });
