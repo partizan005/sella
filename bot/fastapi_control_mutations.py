@@ -20,6 +20,7 @@ from bot.fastapi_control_mutation_service import (
 )
 from bot.fastapi_data import create_server_supabase_client
 from bot.fastapi_http_policy import client_ip
+from bot.home_promo_service import HomePromoError, save_home_promo_sync
 from bot.fastapi_media_multipart import MultipartUploadError, _read_single_multipart_file
 from bot.fastapi_media_service import remove_storage_object, storage_public_url, upload_storage_object
 from bot.fastapi_rate_limit import FastAPIRateLimiter
@@ -35,7 +36,9 @@ from bot.store_merchandising_service import (
 CONTROL_MEDIA_REQUEST_OVERHEAD_BYTES = 512 * 1024
 
 
-def _control_error(error: ControlMutationError | MultipartUploadError | StoreMerchandisingError):
+def _control_error(
+    error: ControlMutationError | MultipartUploadError | StoreMerchandisingError | HomePromoError,
+):
     payload: dict[str, Any] = {
         "ok": False,
         "error": error.message,
@@ -105,6 +108,41 @@ def register_fastapi_control_mutations(
             return _response({
                 "ok": False,
                 "error": "Banner was not saved",
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            }, status=500)
+
+    @app.post("/control/home/promo/save", include_in_schema=False)
+    async def control_home_promo_save(request: Request):
+        data = await _read_json_object(request)
+        if data is None:
+            return _invalid_json_response()
+        telegram_id, denied = await authorize(
+            data.get("init_data", ""),
+            scope="control-home-promo-write",
+        )
+        if denied:
+            return denied
+        try:
+            payload = await run_sync(
+                save_home_promo_sync,
+                telegram_id,
+                data,
+                client_ip(request),
+            )
+            return _response({
+                "ok": True,
+                **payload,
+                "api_version": API_VERSION,
+                "control_plane_version": CONTROL_PLANE_VERSION,
+            })
+        except HomePromoError as error:
+            return _control_error(error)
+        except Exception as error:
+            print(f"[fastapi_control_home_promo_save] error: {type(error).__name__}", flush=True)
+            return _response({
+                "ok": False,
+                "error": "Promo settings were not saved",
                 "api_version": API_VERSION,
                 "control_plane_version": CONTROL_PLANE_VERSION,
             }, status=500)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 
 from bot.dz_db_contract import ONLINE_USER_COUNT_RPC
+from bot.home_promo_service import control_home_promo_sync
 
 
 HOME_BANNER_LIMIT = 3
@@ -83,6 +84,7 @@ def control_home_list_sync(client) -> dict:
         "banners": [_control_banner_payload(row) for row in managed],
         "slot_count": HOME_BANNER_LIMIT,
         "slots_complete": len(managed) == HOME_BANNER_LIMIT,
+        "promo": control_home_promo_sync(client),
     }
 
 

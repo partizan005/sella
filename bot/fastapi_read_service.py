@@ -17,6 +17,7 @@ from bot.category_control_service import (
     public_visible_category_codes_sync,
 )
 from bot.product_color_media import sanitize_stored_color_media
+from bot.home_promo_service import public_home_promo_sync
 from bot.store_merchandising_service import (
     DEFAULT_STORE_MERCHANDISING,
     public_product_is_published,
@@ -25,7 +26,7 @@ from bot.store_merchandising_service import (
 
 
 ADMIN_CHAT_ID = "8730894327"
-CONTROL_PLANE_VERSION = "16.1.0"
+CONTROL_PLANE_VERSION = "SUPERADMIN2C.0"
 HOME_BANNER_LIMIT = 3
 PUBLIC_PRODUCT_FIELDS = (
     "id,created_at,name,price,previous_price,description,category,subcategory,"
@@ -410,6 +411,7 @@ def public_home_sync(client):
         "banners": banners if complete else [],
         "complete": complete,
         "fallback_required": not complete,
+        "promo": public_home_promo_sync(client),
     }
 
 

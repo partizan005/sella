@@ -29,6 +29,23 @@ Real Telegram iPhone UAT after Brand / Control Plane Closure proved that the cos
 
 LAUNCH-1 Production Reconciliation and the code/content portion of DZ Brand / Control Plane Closure remain closed. This blocker is limited to the visual media asset.
 
+### 2. SUPERADMIN-2C Home Promo Control
+
+**Status:** BLOCKING
+
+**Problem**
+
+The buyer Home discount block currently derives the real maximum discount from product prices, but its visibility, copy and merchandising thresholds are still frontend-owned. Marketing control therefore still requires code changes instead of the DZ Control Plane.
+
+**Required closure**
+
+- Add server-only `home_promo_settings` authority with RLS/grants that deny browser roles.
+- Keep the advertised maximum discount derived from real current product prices; do not allow a manual percentage claim.
+- Add Superadmin Home controls for visibility, copy, minimum discount, minimum product count, product limit and optional campaign window.
+- Preserve fail-open buyer behavior when promo configuration is temporarily unavailable.
+- Verify FastAPI/legacy adapter parity, required audit logging, optimistic version conflicts and Telegram iPhone UAT.
+- Remove this blocker only after migration, production runtime verification and regression checks are GREEN.
+
 ## Closed stages — reference only
 
 Do not treat these as active work without proven regression:

@@ -75,6 +75,22 @@ class _FakeClient:
             }
             for index in range(1, 5)
         ]
+        self.promo_row = {
+            "id": "discounts",
+            "is_enabled": True,
+            "eyebrow": "Выгодно сейчас",
+            "headline_prefix": "Скидки до",
+            "subtitle": "На товары со сниженной ценой",
+            "cta_label": "Смотреть",
+            "min_discount_percent": 1,
+            "min_product_count": 2,
+            "product_limit": 8,
+            "starts_at": None,
+            "ends_at": None,
+            "version": 1,
+            "created_at": "2026-09-19T00:00:00Z",
+            "updated_at": "2026-09-19T00:00:00Z",
+        }
         self.pending_rows = [
             {
                 "id": "seller-pending",
@@ -95,6 +111,8 @@ class _FakeClient:
     def resolve(self, table_name, filters):
         if table_name == "home_banners":
             return list(self.banner_rows)
+        if table_name == "home_promo_settings":
+            return [dict(self.promo_row)]
         if table_name == "audit_logs":
             return [{"id": 10, "action": "seller.approve"}]
         if table_name == "orders":
@@ -150,6 +168,8 @@ def test_control_home_list_sync_preserves_three_slot_contract():
     assert len(payload["banners"]) == 3
     assert payload["banners"][0]["title"] == "Banner 1"
     assert "archived_at" not in payload["banners"][0]
+    assert payload["promo"]["id"] == "discounts"
+    assert payload["promo"]["headline_prefix"] == "Скидки до"
 
 
 def test_superadmin_service_preserves_overview_pending_online_and_audit_contracts():
@@ -211,6 +231,7 @@ def test_admin_http_surface_requires_verified_single_superadmin(monkeypatch):
     assert allowed.status_code == 200
     assert payload["telegram_id"] == str(ADMIN_CHAT_ID)
     assert payload["slot_count"] == 3
+    assert payload["promo"]["id"] == "discounts"
     assert payload["control_plane_version"] == CONTROL_PLANE_VERSION
     assert payload["api_version"] == API_VERSION
 
