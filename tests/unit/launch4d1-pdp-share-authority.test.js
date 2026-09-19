@@ -24,6 +24,12 @@ test('buyer composition no longer loads the legacy share accessibility restorer'
   assert.doesNotMatch(composition, /dzPdpShareAccessibility/);
 });
 
+test('canonical PDP runtime preserves the share trigger during decoration', () => {
+  const runtime = source('webapp/js/dz-buyer-product.js');
+  assert.doesNotMatch(runtime, /removeStandaloneShare/);
+  assert.match(runtime, /const BUILD = 'LAUNCH4D1R1\.0'/);
+});
+
 test('canonical buyer product CSS owns share geometry and visibility', () => {
   const css = source('webapp/css/dz-buyer-product.css');
   assert.match(css, /#productPage \.product-media-actions \{/);
@@ -51,8 +57,8 @@ test('LAUNCH-4D.1 cache chain advances without loading a second share owner', ()
   const core = source('webapp/js/frontend-core-composition.js');
   const buyerComposition = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(html, /frontend-composition\.js\?v=LAUNCH4D1\.0/);
-  assert.match(frontend, /RECON\.9-LAUNCH4D1/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'LAUNCH4D1\.0'/);
+  assert.match(html, /frontend-composition\.js\?v=LAUNCH4D1R1\.0/);
+  assert.match(frontend, /RECON\.10-LAUNCH4D1R1/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'LAUNCH4D1R1\.0'/);
   assert.match(buyerComposition, /const BUILD = 'LAUNCH4D1\.0'/);
 });
