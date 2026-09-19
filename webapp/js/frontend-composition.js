@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'RECON.8-LAUNCH4D';
+    const BUILD = 'RECON.9-LAUNCH4D1';
     const CORE = './js/frontend-core-composition.js?v=' + BUILD;
     const BUYER = './js/dz-buyer-experience-composition.js?v=' + BUILD;
 

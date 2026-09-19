@@ -36,9 +36,15 @@ async function openProduct(page, colorScheme = 'light') {
   await openBuyerProductDirect(page, CONTACTABLE_PRODUCT.id);
 }
 
-test('PDP has no standalone share control inside product media', async ({ page }) => {
+test('PDP owns exactly one canonical share trigger inside product media', async ({ page }) => {
   await openProduct(page);
-  await expect(page.locator('#productShareBtn')).toHaveCount(0);
+
+  const share = page.locator('#productShareBtn');
+  await expect(share).toHaveCount(1);
+  await expect(share).toBeVisible();
+  await expect(page.locator('#productPage .product-media-actions #productShareBtn')).toHaveCount(1);
+  await expect(page.locator('script[data-dz-pdp-share-accessibility]')).toHaveCount(0);
+  await expect(page.locator('link[data-dz-pdp-share-accessibility]')).toHaveCount(0);
 });
 
 test('seller storefront and message actions are explicit and independent', async ({ page }) => {
