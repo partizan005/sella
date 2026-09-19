@@ -4067,49 +4067,29 @@ function variantOptionStock(item, size = undefined, color = undefined) {
 function totalStock(item) {
     return variantOptionStock(item);
 }
-async function loadCatalog(options = {}) {
-    var _a, _b, _c;
-    const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
-    const catalogPath = shopSlug
-        ? `/public-catalog?shop=${encodeURIComponent(String(shopSlug))}`
+async function fetchPublicCatalogPayload(shopSlug = '') {
+    const slug = String(shopSlug || '').trim();
+    const catalogPath = slug
+        ? `/public-catalog?shop=${encodeURIComponent(slug)}`
         : '/public-catalog';
-    let catalogPayload;
-    try {
-        const catalogResponse = await apiFetch(catalogPath, {
-            method: 'GET',
-            timeoutMs: 15000
-        });
-        catalogPayload = await catalogResponse.json();
-        if (!catalogResponse.ok || !(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.ok)) {
-            throw new Error((catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.error) || `HTTP ${catalogResponse.status}`);
-        }
+    const catalogResponse = await apiFetch(catalogPath, {
+        method: 'GET',
+        timeoutMs: 15000
+    });
+    const catalogPayload = await catalogResponse.json();
+    if (!catalogResponse.ok || !(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.ok)) {
+        throw new Error((catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.error) || `HTTP ${catalogResponse.status}`);
     }
-    catch (catalogError) {
-        console.error('public catalog load failed:', catalogError);
-        window._catalog = [];
-        window._variantInventoryUnavailable = true;
-        if (options.throwOnError)
-            throw catalogError;
-        renderCategoryCounts();
-        renderHomePicks([]);
-        showToast('Каталог временно недоступен');
-        return [];
-    }
-    const data = Array.isArray(catalogPayload.products)
+    return catalogPayload;
+}
+
+function normalizePublicCatalogPayload(catalogPayload) {
+    const data = Array.isArray(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.products)
         ? catalogPayload.products
         : [];
-    const variantRows = Array.isArray(catalogPayload.variants)
+    const variantRows = Array.isArray(catalogPayload === null || catalogPayload === void 0 ? void 0 : catalogPayload.variants)
         ? catalogPayload.variants
         : [];
-    const variantsLoaded = true;
-    window._variantInventoryUnavailable = false;
-    window._currentShop = catalogPayload.shop || null;
-    if (!data.length) {
-        window._catalog = [];
-        renderCategoryCounts();
-        renderHomePicks([]);
-        return [];
-    }
     const variantsByProduct = new Map();
     variantRows.forEach(variant => {
         const key = String(variant.product_id);
@@ -4118,7 +4098,7 @@ async function loadCatalog(options = {}) {
         variantsByProduct.get(key).push(variant);
     });
     const now = new Date();
-    const normalized = data
+    return data
         .filter(item => {
         var _a;
         const s = item.sellers;
@@ -4134,8 +4114,63 @@ async function loadCatalog(options = {}) {
     })
         .map(item => {
         const s = item.sellers || {};
-        return Object.assign(Object.assign({}, item), { category: normalizeCategory(item.category), variants: variantsByProduct.get(String(item.id)) || [], _variantsLoaded: variantsLoaded, pickup_city: s.pickup_city || null, pickup_address: s.pickup_address || null });
+        return Object.assign(Object.assign({}, item), {
+            category: normalizeCategory(item.category),
+            variants: variantsByProduct.get(String(item.id)) || [],
+            _variantsLoaded: true,
+            pickup_city: s.pickup_city || null,
+            pickup_address: s.pickup_address || null
+        });
     });
+}
+
+async function loadStoreCatalogSnapshot(shopSlug) {
+    const slug = String(shopSlug || '').trim();
+    if (!slug)
+        throw new Error('SHOP_SLUG_REQUIRED');
+    const catalogPayload = await fetchPublicCatalogPayload(slug);
+    const normalized = normalizePublicCatalogPayload(catalogPayload);
+    const shop = catalogPayload.shop || null;
+    try {
+        await applyReviewSummaries(normalized, shop && shop.id ? shop.id : null);
+    }
+    catch (error) {
+        console.warn('[reviews] storefront snapshot summaries unavailable', error);
+        normalized.forEach(product => {
+            product._avgStars = null;
+            product._reviewCount = 0;
+        });
+    }
+    return { products: normalized, shop };
+}
+
+async function loadCatalog(options = {}) {
+    var _a, _b, _c;
+    const shopSlug = window._shopSlug || new URLSearchParams(window.location.search).get('shop');
+    let catalogPayload;
+    try {
+        catalogPayload = await fetchPublicCatalogPayload(shopSlug);
+    }
+    catch (catalogError) {
+        console.error('public catalog load failed:', catalogError);
+        window._catalog = [];
+        window._variantInventoryUnavailable = true;
+        if (options.throwOnError)
+            throw catalogError;
+        renderCategoryCounts();
+        renderHomePicks([]);
+        showToast('Каталог временно недоступен');
+        return [];
+    }
+    const normalized = normalizePublicCatalogPayload(catalogPayload);
+    window._variantInventoryUnavailable = false;
+    window._currentShop = catalogPayload.shop || null;
+    if (!normalized.length) {
+        window._catalog = [];
+        renderCategoryCounts();
+        renderHomePicks([]);
+        return [];
+    }
     window._catalog = normalized;
     syncCartWithCatalog();
     window._products = window._products || {};

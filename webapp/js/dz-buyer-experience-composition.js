@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E1.0';
+    const BUILD = 'LAUNCH4E2.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -46,7 +46,7 @@
         addStyle('link[data-dz-home-v2-interactions]', './css/dz-home-v2-interactions.css?v=SUPERADMIN2C1B.0', 'dzHomeV2Interactions', 'UI18B.2');
         addStyle('link[data-dz-catalog-hub-v2]', './css/dz-catalog-hub-v2.css?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2');
         addStyle('link[data-dz-stores-index]', './css/dz-stores-index.css?v=UI18C.0', 'dzStoresIndex', 'UI18C.0');
-        addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=UI18E.0', 'dzStorefrontV2', 'UI18E.0');
+        addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=LAUNCH4E2.0', 'dzStorefrontV2', 'LAUNCH4E2.0');
 
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=SUPERADMIN2B.0', 'dzTaxonomyRegistry', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=SUPERADMIN2B.0', 'dzPlpFilterArchitecture', 'SUPERADMIN2B.0', { async: false });
@@ -73,15 +73,15 @@
         }
 
         function loadStoresRouting() {
-            addScript('script[data-dz-stores-routing]', './js/dz-stores-routing.js?v=LAUNCH4E1.0', 'dzStoresRouting', 'LAUNCH4E1.0', { async: false });
+            addScript('script[data-dz-stores-routing]', './js/dz-stores-routing.js?v=LAUNCH4E2.0', 'dzStoresRouting', 'LAUNCH4E2.0', { async: false });
         }
 
         function loadStorefrontReturnBridge() {
             addScript(
                 'script[data-dz-storefront-pdp-return]',
-                './js/dz-storefront-pdp-return.js?v=LAUNCH3C.0',
+                './js/dz-storefront-pdp-return.js?v=LAUNCH4E2.0',
                 'dzStorefrontPdpReturn',
-                'UI18E.0',
+                'LAUNCH4E2.0',
                 {
                     async: false,
                     load: function () {
@@ -100,7 +100,7 @@
         function loadStorefrontRuntime() {
             addScript(
                 'script[data-dz-storefront-v2]',
-                './js/dz-storefront-v2.js?v=LAUNCH3C.0',
+                './js/dz-storefront-v2.js?v=LAUNCH4E2.0',
                 'dzStorefrontV2',
                 'UI18E.0',
                 { async: false, load: loadStorefrontReturnBridge, error: loadStoresRouting }
