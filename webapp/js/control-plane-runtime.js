@@ -7,13 +7,14 @@
 (function () {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2D.1';
-    const SLOT_COUNT = 3;
-    const AUDIENCE_ORDER = Object.freeze(['men', 'women', 'all']);
+    const BUILD = 'LAUNCH4E5.0';
+    const SLOT_COUNT = 4;
+    const AUDIENCE_ORDER = Object.freeze(['men', 'women', 'kids', 'all']);
     const AUDIENCE_LABELS = Object.freeze({
         men: 'Мужчинам',
         women: 'Женщинам',
-        all: 'Все'
+        kids: 'Детям',
+        all: 'Все · fallback'
     });
     const SUPABASE_HOST = 'afuqlhopqxuxiyrmckwo.supabase.co';
     const KNOWN_CATEGORIES = new Set([
@@ -714,7 +715,7 @@
                 if (banners.length === SLOT_COUNT && promos.length === SLOT_COUNT) {
                     announce('Audience Home Authority активна. Изменения применяются без deploy.', 'success');
                 } else {
-                    announce('Ожидались три hero и три promo audience-слота. Сохранение отключено.', 'error');
+                    announce('Ожидались четыре hero и четыре promo audience-слота. Сохранение отключено.', 'error');
                 }
                 return banners;
             })().catch(function (error) {
