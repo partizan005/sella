@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'LAUNCH4E4.0';
+    const BUILD = 'LAUNCH4E5.0';
     const filterApi = root && root.DZ_PLP_FILTERS;
     const filterStore = filterApi && typeof filterApi.createStore === 'function'
         ? filterApi.createStore()
@@ -595,10 +595,14 @@
             if (isSupportedCategory(key) && !categories.includes(key)) categories.push(key);
         });
         if (isSupportedCategory(requested) && !categories.includes(requested)) categories.unshift(requested);
+        const audience = source === 'home' && filterApi && typeof filterApi.normalizeBuyerAudience === 'function'
+            ? filterApi.normalizeBuyerAudience(options && options.audience)
+            : '';
         return {
             category: categories.includes(requested) ? requested : (categories[0] || ''),
             source: source,
             categories: categories,
+            audience: audience,
             navigateOnApply: source === 'home' && Boolean(options && options.navigateOnApply)
         };
     }
@@ -686,7 +690,11 @@
         sheetContext = context;
         sheetCategory = context.category;
         activeCategory = context.category;
-        filterStore.openDraft(sheetCategory);
+        const draft = filterStore.openDraft(sheetCategory);
+        if (context.source === 'home' && context.audience) {
+            const schema = filterApi.getCategorySchema(sheetCategory);
+            if (schema.fields.includes('audience') && !clean(draft.audience)) draft.audience = context.audience;
+        }
         renderPlpFilterSheet(sheetCategory);
         const overlay = root.document.getElementById('dzPlpFilterOverlay');
         overlay.classList.add('is-open');
@@ -723,7 +731,11 @@
         if (!sheetContext || !sheetContext.categories.includes(key)) return false;
         sheetCategory = key;
         activeCategory = key;
-        filterStore.openDraft(key);
+        const draft = filterStore.openDraft(key);
+        if (sheetContext.source === 'home' && sheetContext.audience) {
+            const schema = filterApi.getCategorySchema(key);
+            if (schema.fields.includes('audience') && !clean(draft.audience)) draft.audience = sheetContext.audience;
+        }
         return renderPlpFilterSheet(key);
     }
 
