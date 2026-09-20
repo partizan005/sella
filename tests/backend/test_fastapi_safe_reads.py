@@ -178,7 +178,7 @@ class _Supabase:
                     "cta_label": "Смотреть",
                     "target_type": "none",
                     "target_value": None,
-                    "audience": {1: "men", 2: "women", 3: "all"}[index],
+                    "audience": {1: "men", 2: "women", 3: "kids", 4: "all"}[index],
                     "position": index,
                     "is_active": True,
                     "starts_at": None,
@@ -186,7 +186,7 @@ class _Supabase:
                     "archived_at": None,
                     "created_at": f"2026-01-0{index}T00:00:00+00:00",
                 }
-                for index in (1, 2, 3)
+                for index in (1, 2, 3, 4)
             ],
         }
 
@@ -256,8 +256,8 @@ def test_public_home_returns_available_audience_slots_and_all_fallback_signal(mo
     payload = response.json()
     assert payload["complete"] is True
     assert payload["fallback_required"] is False
-    assert len(payload["banners"]) == 3
-    assert [row["audience"] for row in payload["banners"]] == ["men", "women", "all"]
+    assert len(payload["banners"]) == 4
+    assert [row["audience"] for row in payload["banners"]] == ["men", "women", "kids", "all"]
     assert payload["promos"]["all"]["fallback"] is True
 
     supabase.tables["home_banners"] = supabase.tables["home_banners"][:2]
