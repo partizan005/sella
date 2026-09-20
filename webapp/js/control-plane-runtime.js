@@ -157,7 +157,7 @@
             slider.dataset.controlPlane = 'live';
             slider.dataset.controlPlaneBuild = BUILD;
         } catch (error) {
-            // Availability contract: the built-in three static banners stay visible.
+            // Availability contract: the canonical buyer Home keeps its local fail-open presentation.
             console.warn('[control-plane] public Home fallback active', error);
         }
     }
