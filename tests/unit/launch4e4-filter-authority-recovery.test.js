@@ -19,7 +19,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(runtime, /const BUILD = 'LAUNCH4E4\.0'/);
+  assert.match(runtime, /const BUILD = 'LAUNCH4E5\.0'/);
   assert.match(runtime, /root\.openPlpFilterSheet = openPlpFilterSheet/);
   assert.match(runtime, /root\.openPlpSortSheet = openPlpSortSheet/);
   assert.match(runtime, /root\.applyCategoryFilters = function/);
@@ -29,7 +29,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   assert.match(composition, /loadFilterRecoveryRuntime/);
   assert.match(composition, /typeof window\.loadProducts === 'function'/);
   assert.match(composition, /window\.DZ_PLP_FILTERS/);
-  assert.match(composition, /dz-plp-filter-runtime\.js\?v=LAUNCH4E4\.0/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=LAUNCH4E5\.0/);
 });
 
 test('Home filter button is wired to recovered PLP authority', () => {
