@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E3R1.0';
+    const BUILD = 'LAUNCH4E4.0';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -49,7 +49,31 @@
         addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=LAUNCH4E3R1.0', 'dzStorefrontV2', 'LAUNCH4E3R1.0');
 
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=SUPERADMIN2B.0', 'dzTaxonomyRegistry', 'SUPERADMIN2B.0', { async: false });
-        addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=SUPERADMIN2B.0', 'dzPlpFilterArchitecture', 'SUPERADMIN2B.0', { async: false });
+        addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=LAUNCH4E4.0', 'dzPlpFilterArchitecture', 'LAUNCH4E4.0', { async: false });
+
+        function loadFilterRecoveryRuntime(attempt) {
+            const tries = Number(attempt) || 0;
+            const marketplaceReady = typeof window.loadProducts === 'function'
+                && typeof window.navigateToCategory === 'function';
+            const filterAuthorityReady = window.DZ_PLP_FILTERS
+                && typeof window.DZ_PLP_FILTERS.createStore === 'function';
+
+            if (marketplaceReady && filterAuthorityReady) {
+                addScript(
+                    'script[data-dz-plp-filter-runtime]',
+                    './js/dz-plp-filter-runtime.js?v=LAUNCH4E4.0',
+                    'dzPlpFilterRuntime',
+                    'LAUNCH4E4.0',
+                    { async: false }
+                );
+                return;
+            }
+            if (tries < 40) {
+                window.setTimeout(function () {
+                    loadFilterRecoveryRuntime(tries + 1);
+                }, 40);
+            }
+        }
         addScript('script[data-dz-plp-sheet-swipe]', './js/dz-plp-sheet-swipe.js?v=UI16D.1', 'dzPlpSheetSwipe', 'UI16D.1', { async: false });
         addScript('script[data-dz-buyer-notifications]', './js/dz-buyer-notifications.js?v=UI17.4', 'dzBuyerNotifications', 'UI17.4', { async: false });
         addScript('script[data-dz-favorite-feedback]', './js/dz-favorite-feedback.js?v=UI13.0', 'dzFavoriteFeedback', 'UI13.0', { async: false });
@@ -121,8 +145,12 @@
         // routing installation until its global navigation functions exist.
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', loadStoresModel, { once: true });
+            document.addEventListener('DOMContentLoaded', function () {
+                loadFilterRecoveryRuntime(0);
+            }, { once: true });
         } else {
             loadStoresModel();
+            loadFilterRecoveryRuntime(0);
         }
 
         document.documentElement.dataset.dzBuyerExperienceComposition = BUILD;
