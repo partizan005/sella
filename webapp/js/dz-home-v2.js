@@ -8,10 +8,14 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2D.0';
+    const BUILD = 'LAUNCH4E5.0';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
-    const AUDIENCES = Object.freeze(['men', 'women', 'all']);
+    const AUDIENCES = Object.freeze(['men', 'women', 'kids']);
+    const HOME_AUDIENCES = Object.freeze(['men', 'women', 'kids', 'all']);
     const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
+    const AUDIENCE_AUTHORITY = root && root.DZ_PLP_FILTERS
+        ? root.DZ_PLP_FILTERS
+        : (typeof module === 'object' && module.exports ? require('./dz-plp-filter-architecture.js') : null);
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'accessories', 'perfume', 'beauty']);
     const CATEGORY_META = Object.freeze({
         clothes: Object.freeze({ label: 'Одежда', filterLabel: 'Фильтры одежды' }),
@@ -21,7 +25,7 @@
         beauty: Object.freeze({ label: 'Косметика', filterLabel: 'Фильтры косметики' })
     });
     const AUDIENCE_LABELS = Object.freeze({
-        men: 'Мужчинам', women: 'Женщинам', all: 'Все'
+        men: 'Мужчинам', women: 'Женщинам', kids: 'Детям'
     });
     const TRUST_ITEMS = Object.freeze([
         Object.freeze({ key: 'delivery', icon: 'truck', title: 'Быстрая', subtitle: 'доставка' }),
@@ -61,15 +65,27 @@
         heroLoaded: false,
         homeConfig: null,
         promoConfigs: Object.freeze({ all: DEFAULT_PROMO_CONFIG }),
-        promoLoaded: !root
+        promoLoaded: !root,
+        needsAudienceChoice: false
     };
 
     function normalizeAudience(value) {
         const key = String(value || '').trim().toLowerCase();
-        return AUDIENCES.includes(key) ? key : 'all';
+        return HOME_AUDIENCES.includes(key) ? key : 'all';
+    }
+
+    function normalizeBuyerAudience(value) {
+        if (AUDIENCE_AUTHORITY && typeof AUDIENCE_AUTHORITY.normalizeBuyerAudience === 'function') {
+            return AUDIENCE_AUTHORITY.normalizeBuyerAudience(value);
+        }
+        const key = String(value || '').trim().toLowerCase();
+        return AUDIENCES.includes(key) ? key : '';
     }
 
     function getProductAudience(product) {
+        if (AUDIENCE_AUTHORITY && typeof AUDIENCE_AUTHORITY.getProductAudience === 'function') {
+            return AUDIENCE_AUTHORITY.getProductAudience(product);
+        }
         const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
             ? product.extra_fields : {};
         const direct = String(extra.audience || '').trim().toLowerCase();
@@ -82,12 +98,15 @@
     }
 
     function matchesAudience(product, audience) {
+        if (AUDIENCE_AUTHORITY && typeof AUDIENCE_AUTHORITY.matchesAudience === 'function') {
+            return AUDIENCE_AUTHORITY.matchesAudience(product, audience);
+        }
         const active = normalizeAudience(audience);
         if (active === 'all') return true;
         const value = getProductAudience(product);
         if (active === 'men') return value === 'men' || value === 'unisex';
         if (active === 'women') return value === 'women' || value === 'unisex';
-        return false;
+        return active === 'kids' && value === 'kids';
     }
 
     function hasPositiveStock(product) {
@@ -203,7 +222,7 @@
     function normalizePromoConfigs(rawPromos, legacyPromo) {
         const source = rawPromos && typeof rawPromos === 'object' ? rawPromos : {};
         const normalized = {};
-        AUDIENCES.forEach(function (audience) {
+        HOME_AUDIENCES.forEach(function (audience) {
             const raw = source[audience];
             if (raw && typeof raw === 'object') normalized[audience] = normalizePromoConfig(raw);
         });
@@ -337,7 +356,12 @@
         if (!categories.length) return null;
         return {
             category: categories[0],
-            options: { source: 'home', categories: categories, navigateOnApply: true }
+            options: {
+                source: 'home',
+                categories: categories,
+                navigateOnApply: true,
+                audience: normalizeBuyerAudience(audience)
+            }
         };
     }
 
@@ -381,15 +405,19 @@
     function readAudiencePreference() {
         try {
             const raw = root.localStorage.getItem(AUDIENCE_STORAGE_KEY);
-            const normalized = normalizeAudience(raw);
-            if (raw !== normalized) root.localStorage.setItem(AUDIENCE_STORAGE_KEY, normalized);
-            return normalized;
-        } catch (_) { return 'all'; }
+            const normalized = normalizeBuyerAudience(raw);
+            if (normalized) return normalized;
+            if (raw) root.localStorage.removeItem(AUDIENCE_STORAGE_KEY);
+            return '';
+        } catch (_) { return ''; }
     }
 
     function writeAudiencePreference(value) {
-        const normalized = normalizeAudience(value);
-        try { root.localStorage.setItem(AUDIENCE_STORAGE_KEY, normalized); } catch (_) {}
+        const normalized = normalizeBuyerAudience(value);
+        try {
+            if (normalized) root.localStorage.setItem(AUDIENCE_STORAGE_KEY, normalized);
+            else root.localStorage.removeItem(AUDIENCE_STORAGE_KEY);
+        } catch (_) {}
         return normalized;
     }
 
@@ -410,7 +438,11 @@
 
     function openCategory(key) {
         if (typeof root.navigateToCategory === 'function') {
-            root.navigateToCategory(key, { subcategory: '', presetKey: '', presetLabel: '' });
+            const buyerAudience = normalizeBuyerAudience(state.audience);
+            root.navigateToCategory(key, {
+                subcategory: '', presetKey: '', presetLabel: '',
+                ...(buyerAudience ? { audience: buyerAudience } : {})
+            });
             return;
         }
         if (typeof root.openCategory === 'function') root.openCategory(key);
@@ -420,7 +452,11 @@
         if (!store || !store.slug) return;
         const routing = root.DZ_STORES_ROUTING;
         if (routing && typeof routing.openStorefront === 'function') {
-            Promise.resolve(routing.openStorefront(store, { origin: 'home' })).catch(function () {});
+            const buyerAudience = normalizeBuyerAudience(state.audience);
+            Promise.resolve(routing.openStorefront(store, {
+                origin: 'home',
+                ...(buyerAudience ? { audience: buyerAudience } : {})
+            })).catch(function () {});
             return;
         }
         // Fail closed while the routing runtime is still composing: keep only
@@ -625,6 +661,12 @@
     }
 
     function renderAudience(home, model) {
+        if (state.needsAudienceChoice) {
+            const prompt = node('div', 'dz-home-audience-prompt');
+            prompt.appendChild(node('strong', '', 'Что показать?'));
+            prompt.appendChild(node('span', '', 'Выберите подборку — это можно изменить в любой момент.'));
+            home.appendChild(prompt);
+        }
         const nav = node('div', 'dz-home-audience');
         nav.setAttribute('role', 'tablist');
         AUDIENCES.forEach(function (key) {
@@ -638,7 +680,8 @@
             button.setAttribute('role', 'tab');
             button.setAttribute('aria-selected', String(model.audience === key));
             button.addEventListener('click', function () {
-                state.audience = writeAudiencePreference(key);
+                state.audience = writeAudiencePreference(key) || 'all';
+                state.needsAudienceChoice = false;
                 state.hero = null;
                 haptic();
                 render({ products: state.products, skipHeroFetch: state.heroLoaded });
@@ -652,6 +695,7 @@
         const copy = {
             men: ['DZ · Мужчинам', 'Новое для мужчин', 'Актуальные товары от магазинов DZ'],
             women: ['DZ · Женщинам', 'Новое для женщин', 'Актуальные товары от магазинов DZ'],
+            kids: ['DZ · Детям', 'Новое для детей', 'Актуальные товары от магазинов DZ'],
             all: ['DZ · Marketplace', 'Новое в DZ', 'Свежие поступления от магазинов']
         }[normalizeAudience(audience)];
         return {
@@ -999,7 +1043,9 @@
     function install() {
         if (!root || !root.document || state.installed) return;
         state.installed = true;
-        state.audience = readAudiencePreference();
+        const storedAudience = readAudiencePreference();
+        state.audience = storedAudience || 'all';
+        state.needsAudienceChoice = !storedAudience;
         ensureRoot();
         attachCatalogListener();
         if (!root._shopSlug && Array.isArray(root._catalog)) {
@@ -1011,6 +1057,7 @@
         BUILD,
         AUDIENCE_STORAGE_KEY,
         AUDIENCES,
+        HOME_AUDIENCES,
         PRODUCT_AUDIENCES,
         AUDIENCE_LABELS,
         TRUST_ITEMS,
@@ -1019,6 +1066,7 @@
         normalizePromoConfig,
         normalizePromoConfigs,
         normalizeAudience,
+        normalizeBuyerAudience,
         getProductAudience,
         matchesAudience,
         hasPositiveStock,
