@@ -14,10 +14,11 @@ from typing import Any
 from bot.audit_log_service import append_audit_event_sync
 
 
-HOME_AUDIENCES = ("men", "women", "all")
+HOME_AUDIENCES = ("men", "women", "kids", "all")
 PROMO_ID_BY_AUDIENCE = {
     "men": "discounts:men",
     "women": "discounts:women",
+    "kids": "discounts:kids",
     "all": "discounts:all",
 }
 HOME_PROMO_FIELDS = (
