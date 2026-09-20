@@ -23,6 +23,7 @@ test('hero authority selects exact audience then all fallback', () => {
   };
   assert.equal(home.chooseHero(payload, model).id, 'women');
   assert.equal(home.chooseHero(payload, { audience: 'men', categories: [] }).id, 'all');
+  assert.equal(home.chooseHero(payload, { audience: 'kids', categories: [] }).id, 'all');
 });
 
 test('hero fallback never borrows a product image', () => {
@@ -44,7 +45,7 @@ test('promo configs are audience-scoped with all as safe fallback', () => {
 });
 
 test('Superadmin owns audience cards while buyer overlay is retired', () => {
-  assert.match(controlSource, /AUDIENCE_ORDER = Object\.freeze\(\['men', 'women', 'all'\]\)/);
+  assert.match(controlSource, /AUDIENCE_ORDER = Object\.freeze\(\['men', 'women', 'kids', 'all'\]\)/);
   assert.match(controlSource, /Hero · /);
   assert.match(controlSource, /Скидочный блок · /);
   assert.doesNotMatch(controlSource, /else \{\s*hydrateBuyerHome\(\);\s*\}/);
