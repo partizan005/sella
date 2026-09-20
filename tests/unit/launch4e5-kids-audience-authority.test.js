@@ -98,7 +98,7 @@ test('routing inherits buyer audience and storefront has a local show-all escape
 
 test('seller accessories and Home migration include kids without replacing all fallback', () => {
   const admin = source('webapp/admin.html');
-  const migration = source('sql/20260920173000_launch4e5_kids_audience_authority.sql');
+  const migration = source('sql/20260920200244_launch4e5_kids_audience_authority.sql');
 
   assert.match(admin, /\{value:'kids',label:'Детская'\}/);
   assert.match(migration, /audience in \('men', 'women', 'kids', 'all'\)/);
