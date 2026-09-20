@@ -98,9 +98,9 @@
         if (!isMarketplace && !isSuperadmin) return;
         addScript(
             'script[data-nevo-control-plane-runtime]',
-            './js/control-plane-runtime.js?v=SUPERADMIN2D.1',
+            './js/control-plane-runtime.js?v=LAUNCH4E5.0',
             'nevoControlPlaneRuntime',
-            'SUPERADMIN2D.1',
+            'LAUNCH4E5.0',
             { async: true }
         );
     }
