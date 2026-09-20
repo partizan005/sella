@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E2.0';
+    const BUILD = 'LAUNCH4E5.0';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -28,6 +28,9 @@
     const SHARED_FILTER_FIELDS = Object.freeze([
         'audience', 'brands', 'priceBand', 'onlyDiscount', 'inStock', 'pickupCity'
     ]);
+    const AUDIENCE_AUTHORITY = typeof window !== 'undefined' && window.DZ_PLP_FILTERS
+        ? window.DZ_PLP_FILTERS
+        : (typeof module === 'object' && module.exports ? require('./dz-plp-filter-architecture.js') : null);
 
     function cleanText(value, maxLength) {
         return String(value == null ? '' : value)
@@ -154,10 +157,34 @@
     }
 
     function productAudience(product) {
+        if (AUDIENCE_AUTHORITY && typeof AUDIENCE_AUTHORITY.getProductAudience === 'function') {
+            return AUDIENCE_AUTHORITY.getProductAudience(product);
+        }
         const extra = product && product.extra_fields && typeof product.extra_fields === 'object'
             ? product.extra_fields
             : {};
-        return String(extra.audience || '').trim();
+        return String(extra.audience || '').trim().toLowerCase();
+    }
+
+    function normalizeBuyerAudience(value) {
+        if (AUDIENCE_AUTHORITY && typeof AUDIENCE_AUTHORITY.normalizeBuyerAudience === 'function') {
+            return AUDIENCE_AUTHORITY.normalizeBuyerAudience(value);
+        }
+        const key = String(value || '').trim().toLowerCase();
+        return ['men', 'women', 'kids'].includes(key) ? key : '';
+    }
+
+    function matchesAudience(product, audience) {
+        if (AUDIENCE_AUTHORITY && typeof AUDIENCE_AUTHORITY.matchesAudience === 'function') {
+            return AUDIENCE_AUTHORITY.matchesAudience(product, audience);
+        }
+        const requested = String(audience || '').trim().toLowerCase();
+        if (!requested || requested === 'all') return true;
+        const actual = productAudience(product);
+        if (requested === 'men') return actual === 'men' || actual === 'unisex';
+        if (requested === 'women') return actual === 'women' || actual === 'unisex';
+        if (requested === 'kids') return actual === 'kids';
+        return actual === requested;
     }
 
     function genericFilter(items, state) {
@@ -175,7 +202,7 @@
         }
         if (filters.audience) {
             result = result.filter(function (product) {
-                return productAudience(product) === String(filters.audience || '').trim();
+                return matchesAudience(product, filters.audience);
             });
         }
         const brands = Array.isArray(filters.brands) ? filters.brands.map(String) : [];
@@ -244,6 +271,16 @@
             state || {}
         );
         const visibleProducts = filterStoreProducts(source, activeState, plpApi || null);
+        const eligibleProducts = source.filter(isEligibleProduct);
+        const audience = normalizeBuyerAudience(activeState.filters && activeState.filters.audience);
+        const audienceScope = activeState.category && activeState.category !== 'all'
+            ? eligibleProducts.filter(function (product) {
+                return normalizeCategory(product && product.category) === normalizeCategory(activeState.category);
+            })
+            : eligibleProducts;
+        const audienceHasProducts = !audience || audienceScope.some(function (product) {
+            return matchesAudience(product, audience);
+        });
         return {
             build: BUILD,
             shop: normalizeShop(shop),
@@ -251,7 +288,9 @@
             categories: deriveStoreCategories(source),
             products: visibleProducts,
             productCount: visibleProducts.length,
-            eligibleProductCount: source.filter(isEligibleProduct).length,
+            eligibleProductCount: eligibleProducts.length,
+            activeBuyerAudience: audience,
+            audienceHasProducts: audienceHasProducts,
             promo: deriveDiscountPromo(visibleProducts)
         };
     }
@@ -742,8 +781,22 @@
             }
             if (!model.products.length) {
                 const empty = node('div', 'dz-storefront-v2-empty dz-storefront-v2-no-results');
-                empty.appendChild(node('strong', '', 'Ничего не найдено'));
-                empty.appendChild(node('span', '', 'Измените поиск или фильтры.'));
+                if (model.activeBuyerAudience && !model.audienceHasProducts) {
+                    const audienceCopy = {
+                        men: 'для мужчин',
+                        women: 'для женщин',
+                        kids: 'для детей'
+                    }[model.activeBuyerAudience] || '';
+                    empty.appendChild(node('strong', '', 'В этом магазине пока нет товаров ' + audienceCopy));
+                    empty.appendChild(node('span', '', 'Можно посмотреть весь доступный ассортимент магазина.'));
+                    const showAll = node('button', 'dz-storefront-v2-empty-action', 'Показать все товары магазина');
+                    showAll.type = 'button';
+                    showAll.addEventListener('click', function () { applyFilters({ audience: '' }); });
+                    empty.appendChild(showAll);
+                } else {
+                    empty.appendChild(node('strong', '', 'Ничего не найдено'));
+                    empty.appendChild(node('span', '', 'Измените поиск или фильтры.'));
+                }
                 flow.appendChild(empty);
                 return flow;
             }
@@ -935,8 +988,10 @@
             const category = requested === 'all' ? 'all' : normalizeCategory(requested);
             if (!category) return getState();
             if (state.view.category !== category) {
+                const audience = String(state.view.filters && state.view.filters.audience || '').trim();
                 state.view.category = category;
                 state.view.filters = defaultFiltersForCategory(category);
+                if (audience) state.view.filters.audience = audience;
             }
             refreshMerchandise();
             return getState();
@@ -1478,6 +1533,8 @@
         deriveDiscountPromo: deriveDiscountPromo,
         filterStoreProducts: filterStoreProducts,
         buildStorefrontModel: buildStorefrontModel,
+        productAudience: productAudience,
+        matchesAudience: matchesAudience,
         createController: createController
     });
 });
