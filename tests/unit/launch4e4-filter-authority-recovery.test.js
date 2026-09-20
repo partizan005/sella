@@ -1,5 +1,8 @@
 'use strict';
 
+// Vercel preview retry marker after the account build-rate-limit cleared.
+// Runtime code is intentionally unchanged; this commit only retriggers exact-candidate verification.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
