@@ -21,5 +21,5 @@ test('superadmin seller contact fallback routes through canonical DZ bot', () =>
 });
 
 test('Control Plane runtime cache key advances with neutral Home styling', () => {
-  assert.match(composition, /control-plane-runtime\.js\?v=SUPERADMIN2D\.1/);
+  assert.match(composition, /control-plane-runtime\.js\?v=LAUNCH4E5\.0/);
 });
