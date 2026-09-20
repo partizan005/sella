@@ -42,11 +42,11 @@
         addStyle('link[data-dz-product-discovery-density]', './css/dz-product-discovery-density.css?v=UI16A.0', 'dzProductDiscoveryDensity', 'UI16A.0');
         addStyle('link[data-dz-plp-filter-architecture]', './css/dz-plp-filter-architecture.css?v=UI16C.0', 'dzPlpFilterArchitecture', 'UI16C.0');
         addStyle('link[data-dz-plp-sheet-swipe]', './css/dz-plp-sheet-swipe.css?v=UI16D.1', 'dzPlpSheetSwipe', 'UI16D.1');
-        addStyle('link[data-dz-home-v2]', './css/dz-home-v2.css?v=LAUNCH4E5.0', 'dzHomeV2', 'UI18B.2');
+        addStyle('link[data-dz-home-v2]', './css/dz-home-v2.css?v=LAUNCH4E5.0', 'dzHomeV2', 'LAUNCH4E5.0');
         addStyle('link[data-dz-home-v2-interactions]', './css/dz-home-v2-interactions.css?v=SUPERADMIN2C1B.0', 'dzHomeV2Interactions', 'UI18B.2');
         addStyle('link[data-dz-catalog-hub-v2]', './css/dz-catalog-hub-v2.css?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2');
         addStyle('link[data-dz-stores-index]', './css/dz-stores-index.css?v=UI18C.0', 'dzStoresIndex', 'UI18C.0');
-        addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=LAUNCH4E5.0', 'dzStorefrontV2', 'LAUNCH4E3R1.0');
+        addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=LAUNCH4E5.0', 'dzStorefrontV2', 'LAUNCH4E5.0');
 
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=SUPERADMIN2B.0', 'dzTaxonomyRegistry', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=LAUNCH4E5.0', 'dzPlpFilterArchitecture', 'LAUNCH4E5.0', { async: false });
@@ -126,7 +126,7 @@
                 'script[data-dz-storefront-v2]',
                 './js/dz-storefront-v2.js?v=LAUNCH4E5.0',
                 'dzStorefrontV2',
-                'UI18E.0',
+                'LAUNCH4E5.0',
                 { async: false, load: loadStorefrontReturnBridge, error: loadStoresRouting }
             );
         }
