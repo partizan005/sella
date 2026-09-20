@@ -1,6 +1,6 @@
 """DZ Control Plane — trusted backend for no-deploy marketplace content.
 
-The Home Control Plane owns the three canonical hero slots and the discount
+The Home Control Plane owns four server-owned hero identities and the discount
 merchandising configuration. Browser code never reads or mutates Control Plane
 tables directly: public data is serialized through /public/home, while
 mutations require verified Telegram initData for the platform superadmin.
