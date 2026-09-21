@@ -8,7 +8,7 @@ from decimal import Decimal
 
 PLAN_BUSINESS = "business"
 PLAN_PRO = "pro"
-SELLER_SUBSCRIPTION_TERMS_VERSION = "2026-08-26-v5"
+SELLER_SUBSCRIPTION_TERMS_VERSION = "2026-09-21-v6"
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class SellerPlanOffer:
 SELLER_PLAN_OFFERS = {
     PLAN_BUSINESS: SellerPlanOffer(
         key=PLAN_BUSINESS,
-        title="Business",
+        title="Start",
         internal_plan="basic",
         price_rub=Decimal("9900.00"),
         price_label="9 900 ₽",
@@ -39,10 +39,10 @@ SELLER_PLAN_OFFERS = {
     ),
     PLAN_PRO: SellerPlanOffer(
         key=PLAN_PRO,
-        title="Pro",
+        title="Growth",
         internal_plan="pro",
-        price_rub=Decimal("19990.00"),
-        price_label="19 990 ₽",
+        price_rub=Decimal("19900.00"),
+        price_label="19 900 ₽",
         stars_price=18500,
         stars_label="18 500 ⭐",
         access_days=30,

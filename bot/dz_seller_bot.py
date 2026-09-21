@@ -31,7 +31,7 @@ from observability import init_observability
 init_observability(
     service="dz-seller-bot",
     runtime_role="telegram-seller-webhook",
-    release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-seller@P3.6",
+    release=os.getenv("SENTRY_RELEASE", "").strip() or "dz-seller@P3.7",
 )
 
 TOKEN = os.getenv("DZ_SELLER_BOT_TOKEN", "").strip()
@@ -46,12 +46,12 @@ TERMS_URL = f"{PUBLIC_BASE_URL}/terms.html"
 PRIVACY_URL = f"{PUBLIC_BASE_URL}/privacy.html"
 SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
 BANK_REVIEW_CODE = "Plaтега"
-SELLER_BOT_BUILD = "P3.6"
+SELLER_BOT_BUILD = "P3.7"
 
-BOT_SHORT_DESCRIPTION = "Business и Pro для продавцов DZ Marketplace."
+BOT_SHORT_DESCRIPTION = "Start и Growth для продавцов DZ Marketplace."
 BOT_DESCRIPTION = (
     "DZ Seller — сервис оформления цифрового доступа к программным функциям "
-    "продавца DZ Marketplace. Business и Pro предоставляются на 30 дней. "
+    "продавца DZ Marketplace. Start и Growth предоставляются на 30 дней. "
     f"Доступ используется в @{MARKETPLACE_BOT_USERNAME}."
 )
 
@@ -69,7 +69,7 @@ PUBLIC_PLANS = {
             "настройка способов получения заказов",
             "базовая аналитика магазина",
             "публичная витрина и ссылка на магазин",
-            "0% комиссии DZ с продаж",
+            "0% комиссии DZ с продаж на текущих тарифах",
         ),
     },
     PLAN_PRO: {
@@ -77,10 +77,10 @@ PUBLIC_PLANS = {
         "days": _PRO_OFFER.access_days,
         "internal_plan": _PRO_OFFER.internal_plan,
         "features": (
-            "всё из Business",
+            "всё из Start",
             "без лимита активных товаров по тарифу",
             "AI-помощник для подготовки описаний товаров",
-            "0% комиссии DZ с продаж",
+            "0% комиссии DZ с продаж на текущих тарифах",
         ),
     },
 }
@@ -161,7 +161,7 @@ def _documents_text() -> str:
         "Документы и условия цифрового доступа доступны постоянно по кнопкам ниже.\n\n"
         "• Пользовательское соглашение\n"
         "• Политика конфиденциальности\n"
-        "• Условия доступа Business / Pro\n"
+        "• Условия доступа Start / Growth\n"
         "• Поддержка\n\n"
         f"Код проверки банка: <code>{BANK_REVIEW_CODE}</code>"
     )
@@ -170,13 +170,14 @@ def _documents_text() -> str:
 def _access_terms_text() -> str:
     return (
         "<b>Условия доступа DZ Seller</b>\n\n"
-        "1. Business и Pro — цифровые тарифы доступа к программным функциям "
+        "1. Start и Growth — цифровые тарифы доступа к программным функциям "
         f"продавца DZ Marketplace в <b>@{MARKETPLACE_BOT_USERNAME}</b>.\n\n"
         "2. Каждый оплаченный период предоставляет доступ на 30 дней.\n\n"
-        "3. Оплата внутри Telegram проходит через Telegram Stars.\n\n"
-        "4. Оплата разовая. Автопродление не включается.\n\n"
-        "5. Тариф и стоимость определяются сервером DZ.\n\n"
-        "6. Вопросы по доступу, оплате и возвратам рассматривает поддержка DZ."
+        "3. Внутри Telegram доступна оплата через Telegram Stars.\n\n"
+        "4. Если включён внешний рублёвый канал, DZ Seller может предложить СБП, карту или криптовалюту через Platega.\n\n"
+        "5. Оплата разовая. Автопродление не включается.\n\n"
+        "6. Тариф и стоимость определяются сервером DZ.\n\n"
+        "7. Вопросы по доступу, оплате и возвратам рассматривает поддержка DZ."
     )
 
 
@@ -293,7 +294,7 @@ install_native_support(dp=dp, bot=bot)
 async def configure_bot() -> None:
     await bot.set_my_commands([
         BotCommand(command="start", description="Открыть DZ Seller"),
-        BotCommand(command="tariffs", description="Тарифы Business / Pro"),
+        BotCommand(command="tariffs", description="Тарифы Start / Growth"),
         BotCommand(command="subscription", description="Моя подписка"),
         BotCommand(command="documents", description="Документы"),
         BotCommand(command="support", description="Написать в поддержку DZ"),

@@ -6,7 +6,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2J.0';
+    const BUILD = 'PILOT1.0';
     const SHOP_ORIGIN = 'https://sella-chi.vercel.app';
 
     let installed = false;
@@ -101,10 +101,10 @@
     }
 
     function planLabel(plan) {
-        if (plan === 'basic') return 'Business';
-        if (plan === 'pro') return 'Pro';
-        if (plan === 'vip') return 'VIP';
-        return 'Старт';
+        if (plan === 'basic') return 'Start';
+        if (plan === 'pro') return 'Growth';
+        if (plan === 'vip') return 'Legacy VIP';
+        return 'Free';
     }
 
     function formatDate(value) {
@@ -396,7 +396,7 @@
         card.appendChild(node(
             'p',
             'swprofile-help',
-            'Новый платный период внутри Telegram оформляется через Telegram Stars. Автопродление не включается.'
+            'Актуальные тарифы и способы оплаты находятся в DZ Seller. Каждый платный период оформляется отдельно, без автопродления.'
         ));
 
         const tariffs = node('button', 'seller-workspace-primary-button', 'Тарифы и оплата');

@@ -83,6 +83,7 @@ def register_fastapi_admin_mutations(
                 target_telegram_id,
                 data.get("plan"),
                 client_ip(request),
+                data.get("access_days"),
             )
             return _response({
                 "ok": True,

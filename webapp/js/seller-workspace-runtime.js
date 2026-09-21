@@ -12,7 +12,7 @@
 (function () {
     'use strict';
 
-    const BUILD = '16.2.1';
+    const BUILD = 'PILOT1.0';
     const VALID_VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const VIEW_COPY = {
         dashboard: ['Обзор', 'Главная'],
@@ -80,6 +80,15 @@
             ? number.toLocaleString('ru-RU') + ' ₽'
             : '0 ₽';
     }
+
+    function sellerPlanLabel(value) {
+        const plan = cleanText(value, 30).toLowerCase();
+        if (plan === 'basic') return 'Start';
+        if (plan === 'pro') return 'Growth';
+        if (plan === 'vip') return 'Legacy VIP';
+        return 'Free';
+    }
+
 
     function number(value) {
         const parsed = Number(value || 0);
@@ -526,7 +535,7 @@
             const meta = node('div', 'seller-workspace-profile-meta');
             [
                 ['Статус', cleanText(seller.status, 50) || '—'],
-                ['Тариф', cleanText(seller.plan, 50) || 'Старт'],
+                ['Тариф', sellerPlanLabel(seller.plan)],
                 ['Ссылка', seller.slug ? '@' + cleanText(seller.slug, 80) : '—']
             ].forEach(entry => {
                 const row = node('div');

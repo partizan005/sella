@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH1R.0';
+    const BUILD = 'PILOT1.0';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze({
         packing: Object.freeze({ label: 'В сборке', status: '📦 В сборке', icon: 'box' }),
@@ -283,10 +283,10 @@
 
     function planLabel(value) {
         const plan = clean(value, 30).toLowerCase();
-        if (plan === 'basic') return 'Бизнес';
-        if (plan === 'pro') return 'Pro';
-        if (plan === 'vip') return 'VIP';
-        return plan || 'Старт';
+        if (plan === 'basic') return 'Start';
+        if (plan === 'pro') return 'Growth';
+        if (plan === 'vip') return 'Legacy VIP';
+        return 'Free';
     }
 
     function sellerStatusLabel(value) {

@@ -18,6 +18,11 @@ from aiogram.types import (
     PreCheckoutQuery,
 )
 
+from dz_seller_plans import (
+    PLAN_BUSINESS,
+    PLAN_PRO,
+    get_seller_plan_offer,
+)
 from observability import log_event
 
 
@@ -29,8 +34,8 @@ SUPPORT_URL = f"{PUBLIC_BASE_URL}/support.html"
 
 TARIFFS_CALLBACK = "dz_tariffs"
 CHECKOUT_CALLBACKS = {
-    "dz_checkout_business": ("Business", "9 000 ⭐"),
-    "dz_checkout_pro": ("Pro", "18 500 ⭐"),
+    "dz_checkout_business": PLAN_BUSINESS,
+    "dz_checkout_pro": PLAN_PRO,
 }
 LEGACY_PAYMENT_ERROR = (
     "Этот счёт DZ устарел. Оформите подписку заново в @dz_seller_bot."
@@ -160,22 +165,24 @@ def _seller_redirect_keyboard() -> InlineKeyboardMarkup:
 
 
 async def _send_tariffs(message: Message) -> None:
+    start = get_seller_plan_offer(PLAN_BUSINESS)
+    growth = get_seller_plan_offer(PLAN_PRO)
     await message.answer(
         "Тарифы продавца DZ\n\n"
-        "Business — 9 000 ⭐ / 30 дней\n"
+        f"{start.title} — {start.access_days} дней\n"
         "• до 30 активных товаров\n"
         "• варианты SKU и точные остатки\n"
         "• управление заказами и статусами\n"
         "• доставка и самовывоз\n"
         "• базовая аналитика\n"
-        "• 0% комиссии DZ с продаж\n\n"
-        "Pro — 18 500 ⭐ / 30 дней\n"
-        "• всё из Business\n"
+        "• 0% комиссии DZ с продаж на текущих тарифах\n\n"
+        f"{growth.title} — {growth.access_days} дней\n"
+        f"• всё из {start.title}\n"
         "• без лимита товаров по тарифу\n"
         "• AI-помощник для описаний товаров\n"
-        "• 0% комиссии DZ с продаж\n\n"
-        "Оплата цифрового доступа внутри Telegram выполняется в @dz_seller_bot "
-        "через Telegram Stars. Каждый период оплачивается отдельно, без "
+        "• 0% комиссии DZ с продаж на текущих тарифах\n\n"
+        "Актуальная стоимость и доступные способы оплаты показываются "
+        "в @dz_seller_bot. Каждый период оплачивается отдельно, без "
         "автопродления.",
         reply_markup=_tariff_keyboard(),
     )
@@ -184,21 +191,22 @@ async def _send_tariffs(message: Message) -> None:
 async def _send_subscription_redirect(message: Message) -> None:
     await message.answer(
         "Подписка продавца теперь оформляется и проверяется в @dz_seller_bot.\n\n"
-        "Там доступны актуальные тарифы Business и Pro, оплата Telegram Stars "
+        "Там доступны актуальные тарифы Start и Growth, способы оплаты "
         "и раздел «Моя подписка».",
         reply_markup=_seller_redirect_keyboard(),
     )
 
 
-async def _send_checkout_redirect(message: Message, plan: str, price: str) -> None:
+async def _send_checkout_redirect(message: Message, plan_key: str) -> None:
+    offer = get_seller_plan_offer(plan_key)
     await message.answer(
-        f"Оформление {plan}\n\n"
-        f"К оплате: {price}\n"
-        "Период: 30 дней\n\n"
-        "Новый счёт создаётся только в @dz_seller_bot через официальный "
-        "Telegram Stars checkout. Старые счета @dz_app_bot больше не используются.",
+        f"Оформление {offer.title}\n\n"
+        f"Период: {offer.access_days} дней\n\n"
+        "Актуальная стоимость и доступные способы оплаты показываются только "
+        "в @dz_seller_bot перед оформлением. Старые счета @dz_app_bot больше "
+        "не используются.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"Открыть {plan} в DZ Seller", url=SELLER_BOT_URL)],
+            [InlineKeyboardButton(text=f"Открыть {offer.title} в DZ Seller", url=SELLER_BOT_URL)],
             [InlineKeyboardButton(text="Назад к тарифам", callback_data=TARIFFS_CALLBACK)],
             [InlineKeyboardButton(text="Условия подписки", url=TARIFFS_URL)],
         ]),
@@ -273,7 +281,7 @@ class _CallbackReadinessMiddleware(BaseMiddleware):
             if checkout:
                 await event.answer("Оплата перенесена в DZ Seller")
                 if event.message:
-                    await _send_checkout_redirect(event.message, checkout[0], checkout[1])
+                    await _send_checkout_redirect(event.message, checkout)
                 return None
 
             blocked = (
