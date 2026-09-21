@@ -33,6 +33,10 @@ from dz_seller_plans import (
     SellerPlanOffer,
     get_seller_plan_offer,
 )
+try:
+    from bot.seller_plan_capabilities import seller_effective_capability
+except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
+    from seller_plan_capabilities import seller_effective_capability
 from observability import capture_exception, log_event
 
 
@@ -128,9 +132,13 @@ def _home_text(runtime: Any) -> str:
     return (
         "<b>DZ Seller</b>\n"
         "Цифровые тарифы для продавцов DZ Marketplace.\n\n"
-        "Для тарифов доступны разные способы оплаты. "
+        "<b>Free</b> — до 5 активных товаров.\n"
+        "<b>Start</b> — до 30 активных товаров.\n"
+        "<b>Growth</b> — без лимита товаров по тарифу + AI-описания.\n\n"
+        "SKU, заказы, доставка, витрина и базовая аналитика доступны во всех тарифах.\n\n"
+        "Для платных тарифов доступны разные способы оплаты. "
         f"Доступ используется в <b>@{runtime.MARKETPLACE_BOT_USERNAME}</b>.\n\n"
-        "Выберите тариф:"
+        "Выберите платный тариф:"
     )
 
 
@@ -182,17 +190,13 @@ def _checkout_keyboard(runtime: Any, offer: SellerPlanOffer, seller_exists: bool
 
 def _subscription_text(runtime: Any, seller: dict[str, Any]) -> str:
     shop_name = html.escape(str(seller.get("shop_name") or seller.get("name") or "DZ Seller"))
-    plan = str(seller.get("plan") or "free").strip().lower()
-    plan_name = (
-        get_seller_plan_offer(PLAN_BUSINESS).title
-        if plan == "basic"
-        else get_seller_plan_offer(PLAN_PRO).title
-        if plan == "pro"
-        else "Legacy VIP"
-        if plan == "vip"
-        else "Free"
+    capability = seller_effective_capability(seller)
+    plan_name = capability.public_name
+    expiry = (
+        runtime._format_expiry(seller.get("plan_expires_at"))
+        if capability.key != "free"
+        else "Free без срока"
     )
-    expiry = runtime._format_expiry(seller.get("plan_expires_at"))
     return (
         "<b>Моя подписка</b>\n\n"
         f"Продавец: <b>{shop_name}</b>\n"

@@ -17,6 +17,7 @@ from bot.category_control_service import (
     public_visible_category_codes_sync,
 )
 from bot.product_color_media import sanitize_stored_color_media
+from bot.seller_plan_capabilities import decorate_seller_entitlement
 from bot.home_promo_service import public_home_promos_sync
 from bot.store_merchandising_service import (
     DEFAULT_STORE_MERCHANDISING,
@@ -429,7 +430,12 @@ def session_context_sync(client, telegram_id):
 
 
 def verify_seller_sync(client, telegram_id, requested_seller_id):
-    return resolve_seller_for_user_sync(client, telegram_id, requested_seller_id)
+    seller, duplicate_count = resolve_seller_for_user_sync(
+        client,
+        telegram_id,
+        requested_seller_id,
+    )
+    return decorate_seller_entitlement(seller), duplicate_count
 
 
 def seller_products_sync(client, telegram_id, requested_seller_id):

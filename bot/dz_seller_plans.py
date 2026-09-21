@@ -5,6 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
+try:
+    from bot.seller_plan_capabilities import get_seller_plan_capability
+except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
+    from seller_plan_capabilities import get_seller_plan_capability
+
 
 PLAN_BUSINESS = "business"
 PLAN_PRO = "pro"
@@ -29,7 +34,7 @@ class SellerPlanOffer:
 SELLER_PLAN_OFFERS = {
     PLAN_BUSINESS: SellerPlanOffer(
         key=PLAN_BUSINESS,
-        title="Start",
+        title=get_seller_plan_capability("basic").public_name,
         internal_plan="basic",
         price_rub=Decimal("9900.00"),
         price_label="9 900 ₽",
@@ -39,7 +44,7 @@ SELLER_PLAN_OFFERS = {
     ),
     PLAN_PRO: SellerPlanOffer(
         key=PLAN_PRO,
-        title="Growth",
+        title=get_seller_plan_capability("pro").public_name,
         internal_plan="pro",
         price_rub=Decimal("19900.00"),
         price_label="19 900 ₽",

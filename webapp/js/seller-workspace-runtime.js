@@ -535,7 +535,7 @@
             const meta = node('div', 'seller-workspace-profile-meta');
             [
                 ['Статус', cleanText(seller.status, 50) || '—'],
-                ['Тариф', sellerPlanLabel(seller.plan)],
+                ['Тариф', sellerPlanLabel(seller.effective_plan || seller.plan)],
                 ['Ссылка', seller.slug ? '@' + cleanText(seller.slug, 80) : '—']
             ].forEach(entry => {
                 const row = node('div');

@@ -532,7 +532,7 @@ function renderSellers(sellers) {
                                 </optgroup>
                                 <optgroup label="Growth">
                                     <option value="pro:30">Growth · 30 дней</option>
-                                    <option value="pro:90">Growth · 90 дней · Pilot-10</option>
+                                    <option value="pro:90:pilot10">Growth · 90 дней · Founding Seller · Pilot-10</option>
                                     <option value="pro:365">Growth · 365 дней</option>
                                 </optgroup>
                                 <option value="vip:365">Legacy VIP · 365 дней</option>
@@ -739,6 +739,7 @@ const AUDIT_ACTION_LABELS = {
     'seller.unblock': 'Разблокировка продавца',
     'seller.delete': 'Удаление продавца',
     'seller.change_plan': 'Изменение тарифа',
+    'seller.plan_expired': 'Истечение тарифа → Free',
     'seller.registration_submitted': 'Заявка продавца',
     'seller.reject_delete': 'Удаление отклонённой заявки',
     'subscription.plan_changed': 'Ручное изменение тарифа',
@@ -1072,14 +1073,18 @@ async function deleteSeller(telegramId, shopName) {
 async function changePlan(telegramId, planSpec, selectEl) {
     if (!planSpec) return;
 
-    const [plan, rawDays] = String(planSpec).split(':');
+    const [plan, rawDays, rawGrantReason] = String(planSpec).split(':');
     const accessDays = plan === 'free' ? null : Number(rawDays || 365);
+    const grantReason = String(rawGrantReason || '').trim().toLowerCase() || null;
     const durationText = accessDays ? ` на ${accessDays} дней` : '';
+    const foundingText = grantReason === 'pilot10'
+        ? ' как Founding Seller · Pilot-10 бесплатно'
+        : '';
 
     const confirmed = await requestSuperadminConfirmation({
-        title: 'Изменить тариф?',
-        message: `Для продавца будет установлен тариф ${formatPlan(plan)}${durationText}.`,
-        confirmLabel: 'Изменить тариф'
+        title: grantReason === 'pilot10' ? 'Выдать Founding Seller?' : 'Изменить тариф?',
+        message: `Для продавца будет установлен тариф ${formatPlan(plan)}${durationText}${foundingText}.`,
+        confirmLabel: grantReason === 'pilot10' ? 'Выдать Growth на 90 дней' : 'Изменить тариф'
     });
     if (!confirmed) {
         selectEl.selectedIndex = 0;
@@ -1088,13 +1093,23 @@ async function changePlan(telegramId, planSpec, selectEl) {
 
     const result = await callSellerAction('change_plan', telegramId, {
         plan,
-        access_days: accessDays
+        access_days: accessDays,
+        grant_reason: grantReason
     });
     if (!result.ok) {
-        showToast('Ошибка: ' + (result.error || ''));
+        const pilotMessages = {
+            PILOT10_FULL: 'Pilot-10 уже заполнен: выдано 10 Founding Seller доступов',
+            PILOT10_ALREADY_GRANTED: 'Этому продавцу Founding Seller уже выдавался',
+            PILOT10_INVALID_GRANT: 'Pilot-10 разрешён только для Growth на 90 дней'
+        };
+        showToast(pilotMessages[result.code] || ('Ошибка: ' + (result.error || '')));
         return;
     }
-    showToast(`Тариф изменён на ${formatPlan(plan)}${durationText}`);
+    showToast(
+        grantReason === 'pilot10'
+            ? 'Founding Seller: Growth на 90 дней выдан'
+            : `Тариф изменён на ${formatPlan(plan)}${durationText}`
+    );
     selectEl.selectedIndex = 0;
     loadSellers();
     loadOverview();

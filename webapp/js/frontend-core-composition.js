@@ -13,7 +13,7 @@
     const BUILD = '17.7.14-PILOT1';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
     const DZ_BRAND_BUILD = 'PILOT1.0';
-    const DZ_EARLY_LAUNCH_BUILD = 'PILOT1.0';
+    const DZ_EARLY_LAUNCH_BUILD = 'PILOT2.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = 'SUPERADMIN2B.0';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
@@ -131,7 +131,7 @@
 
         addScript(
             'script[data-nevo-seller-workspace-runtime]',
-            './js/seller-workspace-runtime.js?v=PILOT1.0',
+            './js/seller-workspace-runtime.js?v=PILOT2.0',
             'nevoSellerWorkspaceRuntime',
             'PILOT1.0',
             { async: true }
@@ -165,7 +165,7 @@
 
         addScript(
             'script[data-nevo-seller-profile-runtime]',
-            './js/seller-workspace-profile.js?v=PILOT1.0',
+            './js/seller-workspace-profile.js?v=PILOT2.0',
             'nevoSellerProfileRuntime',
             'PILOT1.0',
             { async: true }

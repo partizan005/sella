@@ -20,13 +20,16 @@ from bot.fastapi_read_service import ADMIN_CHAT_ID, resolve_seller_for_user_sync
 from bot.fastapi_runtime_config import MAX_PRODUCT_VARIANTS
 from bot.fastapi_product_size_policy import validate_product_size_payload
 from bot.product_color_media import iter_color_media_urls
+from bot.seller_plan_capabilities import (
+    SELLER_PLAN_CAPABILITIES,
+    seller_effective_plan,
+    seller_product_limit,
+)
 
 
 PRODUCT_LIMITS = {
-    "free": 5,
-    "basic": 30,
-    "pro": 999999,
-    "vip": 999999,
+    key: capability.effective_product_limit
+    for key, capability in SELLER_PLAN_CAPABILITIES.items()
 }
 
 
@@ -75,31 +78,8 @@ def _audit_unavailable():
     )
 
 
-def _parse_utc_datetime(value):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
-    except (TypeError, ValueError):
-        return None
-
-
-def seller_effective_plan(seller: dict[str, Any] | None) -> str:
-    plan = str((seller or {}).get("plan") or "free").strip().lower()
-    if plan not in PRODUCT_LIMITS:
-        return "free"
-    if plan != "free":
-        expires_at = _parse_utc_datetime((seller or {}).get("plan_expires_at"))
-        if expires_at and expires_at <= datetime.now(timezone.utc):
-            return "free"
-    return plan
-
-
 def product_limit_for_seller(seller: dict[str, Any] | None) -> int:
-    return PRODUCT_LIMITS.get(seller_effective_plan(seller), 5)
+    return seller_product_limit(seller)
 
 
 def _normalize_csv_options(value, *, max_items=50, max_length=50) -> list[str]:

@@ -911,10 +911,12 @@
                         </div>
                     </header>
                     <ul>
-                        <li><i data-dz-icon="check"></i>Start — до 30 товаров</li>
-                        <li><i data-dz-icon="check"></i>Growth — без лимита товаров и AI</li>
+                        <li><i data-dz-icon="check"></i>Free — до 5 активных товаров</li>
+                        <li><i data-dz-icon="check"></i>Start — до 30 активных товаров</li>
+                        <li><i data-dz-icon="check"></i>Growth — без лимита товаров + AI-описания</li>
+                        <li><i data-dz-icon="check"></i>SKU, заказы, доставка, витрина и базовая аналитика — во всех тарифах</li>
                         <li><i data-dz-icon="check"></i>0% комиссии DZ с продаж на текущих тарифах</li>
-                        <li><i data-dz-icon="check"></i>Разовая оплата без автопродления</li>
+                        <li><i data-dz-icon="check"></i>Платные периоды — без автопродления</li>
                     </ul>
                     <div class="admin-plan-actions">
                         <button type="button" onclick="openDzSellerBot()">Открыть DZ Seller</button>
@@ -4950,10 +4952,15 @@ function formatSellerPlanExpiry(value) {
 function renderSellerPlanCard() {
     if (!currentSeller) return;
 
-    const plan = String(currentSeller.plan || 'free').toLowerCase();
+    const plan = String(currentSeller.effective_plan || currentSeller.plan || 'free').toLowerCase();
     const planName = formatAdminPlan(plan);
-    const limit = getSellerProductLimit(plan);
-    const expiry = formatSellerPlanExpiry(currentSeller.plan_expires_at);
+    const serverLimit = currentSeller.effective_product_limit;
+    const limit = serverLimit === null
+        ? Infinity
+        : (Number.isFinite(Number(serverLimit))
+            ? Number(serverLimit)
+            : getSellerProductLimit(plan));
+    const expiry = plan === 'free' ? '' : formatSellerPlanExpiry(currentSeller.plan_expires_at);
 
     const name = document.getElementById('profilePlanName');
     const meta = document.getElementById('profilePlanMeta');
@@ -4977,10 +4984,19 @@ function renderSellerPlanCard() {
 window.NEVO_ADMIN_BUILD = '3C.18.0';
 
 function updateSubscriptionSheetState() {
-    const currentPlan = String(currentSeller?.plan || 'free').toLowerCase();
+    const currentPlan = String(
+        currentSeller?.effective_plan || currentSeller?.plan || 'free'
+    ).toLowerCase();
     const currentName = formatAdminPlan(currentPlan);
-    const expiry = formatSellerPlanExpiry(currentSeller?.plan_expires_at);
-    const limit = getSellerProductLimit(currentPlan);
+    const expiry = currentPlan === 'free'
+        ? ''
+        : formatSellerPlanExpiry(currentSeller?.plan_expires_at);
+    const serverLimit = currentSeller?.effective_product_limit;
+    const limit = serverLimit === null
+        ? Infinity
+        : (Number.isFinite(Number(serverLimit))
+            ? Number(serverLimit)
+            : getSellerProductLimit(currentPlan));
     const planTarget = document.getElementById('subscriptionCurrentPlan');
     const expiryTarget = document.getElementById('subscriptionCurrentExpiry');
 
