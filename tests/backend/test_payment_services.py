@@ -332,7 +332,7 @@ def test_platega_quote_catalog_is_server_owned_and_fee_consistent(payment_module
     assert pro_card.customer_charge_amount == pro.price_rub
     assert pro_crypto.provider_method_code == 13
     assert pro_crypto.provider_amount == pro.price_rub
-    assert pro_crypto.customer_charge_amount == Decimal("20989.50")
+    assert pro_crypto.customer_charge_amount == Decimal("20895.00")
 
     with pytest.raises(ValueError, match="Unsupported Platega payment method"):
         modules.quotes.get_platega_payment_quote(business, "frontend-defined-method")

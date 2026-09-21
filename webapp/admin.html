@@ -485,11 +485,11 @@
                 </div>
                 <div class="admin-plan-card-copy">
                     <span>Текущий тариф</span>
-                    <strong id="profilePlanName">Старт</strong>
+                    <strong id="profilePlanName">Free</strong>
                     <small id="profilePlanMeta">До 5 товаров</small>
                 </div>
                 <button type="button" onclick="openSubscriptionSheet()">
-                    Тарифы
+                    Тарифы и оплата
                 </button>
             </section>
 
@@ -880,220 +880,51 @@
 
             <header class="admin-subscription-header">
                 <div>
-                    <span>Подписка продавца</span>
-                    <h2 id="subscriptionSheetTitle">
-                        Выберите возможности магазина
-                    </h2>
+                    <span>Тариф продавца</span>
+                    <h2 id="subscriptionSheetTitle">Тарифы и оплата в DZ Seller</h2>
                     <p>
-                        Оплата проходит через Telegram Stars прямо внутри
-                        приложения.
+                        Seller Workspace показывает текущий доступ. Покупка и
+                        продление выполняются только через @dz_seller_bot.
                     </p>
                 </div>
-
-                <button
-                    class="admin-sheet-close"
-                    type="button"
-                    onclick="closeSubscriptionSheet()"
-                    aria-label="Закрыть тарифы"
-                >
+                <button class="admin-sheet-close" type="button"
+                    onclick="closeSubscriptionSheet()" aria-label="Закрыть тарифы">
                     <i data-dz-icon="x"></i>
                 </button>
             </header>
 
             <div class="admin-current-plan-strip">
                 <span>Сейчас</span>
-                <strong id="subscriptionCurrentPlan">Старт</strong>
-                <small id="subscriptionCurrentExpiry">
-                    Бесплатный тариф
-                </small>
-            </div>
-
-            <div
-                id="subscriptionRenewalPanel"
-                class="admin-renewal-panel"
-                hidden
-            >
-                <div class="admin-renewal-copy">
-                    <strong id="subscriptionRenewalTitle">
-                        Автопродление
-                    </strong>
-                    <small id="subscriptionRenewalText">
-                        Проверяем статус…
-                    </small>
-                </div>
-                <button
-                    id="subscriptionRenewalButton"
-                    type="button"
-                    onclick="toggleSubscriptionRenewal(this)"
-                    class="admin-renewal-action"
-                >
-                    Управлять
-                </button>
-            </div>
-
-            <div
-                id="subscriptionMigrationWarning"
-                hidden
-                class="admin-subscription-warning"
-            >
-                Система платежей ещё не подготовлена на сервере.
+                <strong id="subscriptionCurrentPlan">Free</strong>
+                <small id="subscriptionCurrentExpiry">До 5 товаров</small>
             </div>
 
             <div class="admin-subscription-plans">
-                <article
-                    class="admin-subscription-plan"
-                    data-subscription-plan="basic"
-                >
+                <article class="admin-subscription-plan">
                     <header>
                         <span class="admin-plan-symbol business">
                             <i data-dz-icon="briefcase-business"></i>
                         </span>
                         <div>
-                            <strong>Бизнес</strong>
-                            <small>Для полноценного магазина</small>
+                            <strong>DZ Seller</strong>
+                            <small>Start и Growth · доступ на 30 дней</small>
                         </div>
-                        <em>Популярный</em>
                     </header>
-
-                    <div class="admin-subscription-price">
-                        <strong data-plan-price="basic">1290</strong>
-                        <span>⭐</span>
-                        <small data-plan-period="basic">/ месяц</small>
-                    </div>
-
                     <ul>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            До 30 товаров
-                        </li>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            Заказы и аналитика
-                        </li>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            Публичная ссылка магазина
-                        </li>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            Уведомления покупателям
-                        </li>
+                        <li><i data-dz-icon="check"></i>Start — до 30 товаров</li>
+                        <li><i data-dz-icon="check"></i>Growth — без лимита товаров и AI</li>
+                        <li><i data-dz-icon="check"></i>0% комиссии DZ с продаж на текущих тарифах</li>
+                        <li><i data-dz-icon="check"></i>Разовая оплата без автопродления</li>
                     </ul>
-
                     <div class="admin-plan-actions">
-                        <button
-                            type="button"
-                            data-buy-plan="basic"
-                            data-billing-period="monthly"
-                            onclick="buySubscription('basic', 'monthly', this)"
-                        >
-                            30 дней — 1290 ⭐ · автопродление
-                        </button>
-                        <button
-                            class="annual"
-                            type="button"
-                            data-buy-plan="basic"
-                            data-billing-period="yearly"
-                            onclick="buySubscription('basic', 'yearly', this)"
-                        >
-                            365 дней — 12900 ⭐ · разовая оплата
-                        </button>
-                    </div>
-                    <button
-                        id="subscriptionTestPaymentButton"
-                        type="button"
-                        onclick="buySubscription('basic', 'test', this)"
-                        class="admin-test-payment-button" style="display:none;"
-                    >
-                        🧪 Тест полного платежа — 1 ⭐ · тариф не изменится
-                    </button>
-                </article>
-
-                <article
-                    class="admin-subscription-plan pro"
-                    data-subscription-plan="pro"
-                >
-                    <header>
-                        <span class="admin-plan-symbol pro">
-                            <i data-dz-icon="rocket"></i>
-                        </span>
-                        <div>
-                            <strong>Pro</strong>
-                            <small>Для растущего магазина</small>
-                        </div>
-                        <em>Максимум</em>
-                    </header>
-
-                    <div class="admin-subscription-price">
-                        <strong data-plan-price="pro">2490</strong>
-                        <span>⭐</span>
-                        <small data-plan-period="pro">/ месяц</small>
-                    </div>
-
-                    <ul>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            Безлимит товаров
-                        </li>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            Всё из тарифа Бизнес
-                        </li>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            ИИ-описание товаров
-                        </li>
-                        <li>
-                            <i data-dz-icon="check"></i>
-                            Максимальные лимиты магазина
-                        </li>
-                    </ul>
-
-                    <div class="admin-plan-actions">
-                        <button
-                            type="button"
-                            data-buy-plan="pro"
-                            data-billing-period="monthly"
-                            onclick="buySubscription('pro', 'monthly', this)"
-                        >
-                            30 дней — 2490 ⭐ · автопродление
-                        </button>
-                        <button
-                            class="annual"
-                            type="button"
-                            data-buy-plan="pro"
-                            data-billing-period="yearly"
-                            onclick="buySubscription('pro', 'yearly', this)"
-                        >
-                            365 дней — 24900 ⭐ · разовая оплата
-                        </button>
+                        <button type="button" onclick="openDzSellerBot()">Открыть DZ Seller</button>
                     </div>
                 </article>
             </div>
 
-            <label
-                id="subscriptionTermsConsentRow"
-                class="admin-subscription-consent"
-            >
-                <input
-                    id="subscriptionTermsConsent"
-                    type="checkbox"
-                    class="admin-subscription-consent-checkbox"
-                >
-                <span>
-                    Я принимаю условия подписки: месячный тариф
-                    продлевается каждые 30 дней; автопродление можно
-                    отключить; доступ сохранится до конца оплаченного
-                    периода. Платёжная поддержка — /paysupport.
-                </span>
-            </label>
-
             <div class="admin-stars-note">
                 <i data-dz-icon="shield-check"></i>
-                <span>
-                    Платёж обрабатывает Telegram. Данные банковской карты
-                    DZ не получает и не хранит.
-                </span>
+                <span>Цена и доступные способы оплаты всегда определяются доверенным backend DZ Seller.</span>
             </div>
         </section>
     </div>
@@ -4687,10 +4518,10 @@ let _adminDashboardOrders = [];
 
 function formatAdminPlan(plan) {
     const value = String(plan || 'free').toLowerCase();
-    if (value === 'basic') return 'Бизнес';
-    if (value === 'pro') return 'Pro';
-    if (value === 'vip') return 'VIP';
-    return 'Старт';
+    if (value === 'basic') return 'Start';
+    if (value === 'pro') return 'Growth';
+    if (value === 'vip') return 'Legacy VIP';
+    return 'Free';
 }
 
 function updateAdminShopIdentity() {
@@ -5143,187 +4974,39 @@ function renderSellerPlanCard() {
     if (card) card.dataset.plan = plan;
 }
 
-const ADMIN_SUBSCRIPTION_PLANS = {
-    basic: {
-        name: 'Бизнес',
-        monthly: { stars: 1290, days: 30, recurring: true },
-        yearly: { stars: 12900, days: 365, recurring: false },
-        test: { stars: 1, days: 0, recurring: false, test: true }
-    },
-    pro: {
-        name: 'Pro',
-        monthly: { stars: 2490, days: 30, recurring: true },
-        yearly: { stars: 24900, days: 365, recurring: false }
-    }
-};
-
 window.NEVO_ADMIN_BUILD = '3C.18.0';
 
 function updateSubscriptionSheetState() {
-    const currentPlan = String(currentSeller?.plan || 'free')
-        .toLowerCase();
+    const currentPlan = String(currentSeller?.plan || 'free').toLowerCase();
     const currentName = formatAdminPlan(currentPlan);
-    const expiry = formatSellerPlanExpiry(
-        currentSeller?.plan_expires_at
-    );
-
-    const planTarget = document.getElementById(
-        'subscriptionCurrentPlan'
-    );
-    const expiryTarget = document.getElementById(
-        'subscriptionCurrentExpiry'
-    );
+    const expiry = formatSellerPlanExpiry(currentSeller?.plan_expires_at);
+    const limit = getSellerProductLimit(currentPlan);
+    const planTarget = document.getElementById('subscriptionCurrentPlan');
+    const expiryTarget = document.getElementById('subscriptionCurrentExpiry');
 
     if (planTarget) planTarget.textContent = currentName;
     if (expiryTarget) {
+        const limitText = limit === Infinity
+            ? 'Без ограничения товаров'
+            : `До ${limit} товаров`;
         expiryTarget.textContent = expiry
-            ? `Действует до ${expiry}`
-            : currentPlan === 'free'
-                ? 'Бесплатный тариф'
-                : 'Срок действия не указан';
-    }
-
-    document.querySelectorAll('[data-subscription-plan]')
-        .forEach(card => {
-            const plan = card.dataset.subscriptionPlan;
-            const isCurrent = plan === currentPlan;
-            card.classList.toggle('is-current', isCurrent);
-
-            const config = ADMIN_SUBSCRIPTION_PLANS[plan];
-            card.querySelectorAll('[data-buy-plan]').forEach(button => {
-                const billingPeriod = button.dataset.billingPeriod || 'monthly';
-                const offer = config?.[billingPeriod];
-                if (!offer) return;
-
-                const periodLabel = billingPeriod === 'yearly'
-                    ? '365 дней'
-                    : '30 дней';
-                const suffix = billingPeriod === 'yearly'
-                    ? ' · разовая оплата'
-                    : ' · автопродление';
-
-                button.textContent = isCurrent
-                    ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
-                    : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
-            });
-        });
-}
-
-function renderSubscriptionRenewalState() {
-    const panel = document.getElementById('subscriptionRenewalPanel');
-    const warning = document.getElementById('subscriptionMigrationWarning');
-    const title = document.getElementById('subscriptionRenewalTitle');
-    const text = document.getElementById('subscriptionRenewalText');
-    const button = document.getElementById('subscriptionRenewalButton');
-
-    if (warning) {
-        warning.hidden = currentSubscriptionState?.migration_ready !== false;
-    }
-
-    const recurring = currentSubscriptionState?.recurring || null;
-    if (!panel) return;
-
-    if (!recurring) {
-        panel.hidden = true;
-        panel.style.display = 'none';
-        return;
-    }
-
-    panel.hidden = false;
-    panel.style.display = 'flex';
-    const enabled = Boolean(recurring.auto_renew_enabled);
-    if (title) {
-        title.textContent = enabled
-            ? 'Автопродление включено'
-            : 'Автопродление отключено';
-    }
-    if (text) {
-        text.textContent = enabled
-            ? `Telegram спишет ${recurring.stars} ⭐ через 30 дней. Отключение не отменяет уже оплаченный период.`
-            : 'Тариф действует до указанной даты, нового списания не будет.';
-    }
-    if (button) {
-        button.dataset.action = enabled ? 'cancel' : 'enable';
-        button.textContent = enabled
-            ? 'Отключить'
-            : 'Включить';
+            ? `${limitText} · до ${expiry}`
+            : limitText;
     }
 }
 
-async function loadSubscriptionStatus(options = {}) {
-    if (!currentSeller) return null;
-
+function openDzSellerBot() {
+    const url = 'https://t.me/dz_seller_bot';
+    const webApp = window.Telegram?.WebApp;
     try {
-        const response = await apiFetch('/subscription-status', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            timeoutMs: 12000,
-            body: JSON.stringify({
-                init_data: getTelegramInitData(),
-                seller_id: currentSeller?.id || null
-            })
-        });
-        const result = await parseApiResponseJson(response);
-        if (!response.ok || !result.ok) {
-            throw new Error(result.error || 'Не удалось получить подписку');
+        if (webApp && typeof webApp.openTelegramLink === 'function') {
+            webApp.openTelegramLink(url);
+            return;
         }
-
-        currentSubscriptionState = result;
-        renderSubscriptionRenewalState();
-        return result;
     } catch (error) {
-        console.warn('subscription status error:', error);
-        if (!options.silent) {
-            showToast(error.message || 'Не удалось проверить подписку');
-        }
-        return null;
+        console.warn('open DZ Seller via Telegram failed:', error);
     }
-}
-
-async function toggleSubscriptionRenewal(button) {
-    if (!currentSeller || !currentSubscriptionState?.recurring) return;
-
-    const action = button?.dataset.action || 'cancel';
-    const disabling = action === 'cancel';
-    const question = disabling
-        ? 'Отключить автоматическое продление? Тариф останется активным до конца оплаченного периода.'
-        : 'Снова включить автоматическое продление через Telegram Stars?';
-
-    if (!confirm(question)) return;
-
-    button.disabled = true;
-    const oldText = button.textContent;
-    button.textContent = 'Сохраняем…';
-
-    try {
-        const response = await apiFetch('/subscription-renewal', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            timeoutMs: 15000,
-            body: JSON.stringify({
-                init_data: getTelegramInitData(),
-                seller_id: currentSeller?.id || null,
-                action
-            })
-        });
-        const result = await parseApiResponseJson(response);
-        if (!response.ok || !result.ok) {
-            throw new Error(result.error || 'Не удалось изменить автопродление');
-        }
-
-        await loadSubscriptionStatus({ silent: true });
-        showToast(
-            result.auto_renew_enabled
-                ? 'Автопродление включено'
-                : 'Автопродление отключено'
-        );
-    } catch (error) {
-        console.error('renewal management error:', error);
-        showToast(error.message || 'Не удалось изменить автопродление');
-        button.textContent = oldText;
-    } finally {
-        button.disabled = false;
-    }
+    window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function openSubscriptionSheet() {
@@ -5332,252 +5015,14 @@ function openSubscriptionSheet() {
         switchTab('profile');
         return;
     }
-
     updateSubscriptionSheetState();
-    const termsConsent = document.getElementById('subscriptionTermsConsent');
-    if (termsConsent) termsConsent.checked = false;
-
-    const testPaymentButton = document.getElementById(
-        'subscriptionTestPaymentButton'
-    );
-    if (testPaymentButton) {
-        const telegramUserId = Number(
-            window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 0
-        );
-        testPaymentButton.style.display = telegramUserId === 8730894327
-            ? 'block'
-            : 'none';
-    }
-
-    currentSubscriptionState = null;
-    renderSubscriptionRenewalState();
-    loadSubscriptionStatus({ silent: true });
-    setAdminSheetOpen(
-        document.getElementById('subscriptionOverlay'),
-        true
-    );
-
+    setAdminSheetOpen(document.getElementById('subscriptionOverlay'), true);
     if (window.DZ_ICONS) window.DZ_ICONS.render(document);
 }
 
 function closeSubscriptionSheet(event) {
     if (event && event.target !== event.currentTarget) return;
-
-    setAdminSheetOpen(
-        document.getElementById('subscriptionOverlay'),
-        false
-    );
-}
-
-function waitForInvoiceResult(invoiceUrl) {
-    return new Promise((resolve, reject) => {
-        const webApp = window.Telegram?.WebApp;
-
-        if (!webApp || typeof webApp.openInvoice !== 'function') {
-            reject(
-                new Error(
-                    'Оплата Stars доступна только внутри Telegram'
-                )
-            );
-            return;
-        }
-
-        let settled = false;
-
-        const finish = status => {
-            if (settled) return;
-            settled = true;
-            resolve(String(status || 'unknown'));
-        };
-
-        try {
-            const maybePromise = webApp.openInvoice(
-                invoiceUrl,
-                finish
-            );
-
-            if (
-                maybePromise
-                && typeof maybePromise.then === 'function'
-            ) {
-                maybePromise.then(finish).catch(reject);
-            }
-        } catch (error) {
-            reject(error);
-        }
-    });
-}
-
-function sleepAdmin(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function refreshSellerAfterPayment(expectedPlan) {
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-        await sleepAdmin(attempt === 0 ? 850 : 1200);
-
-        const seller = await loadCurrentSeller({
-            silent: true
-        });
-
-        if (seller) {
-            renderSellerProfile();
-
-            if (
-                String(seller.plan || '').toLowerCase()
-                === expectedPlan
-            ) {
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
-async function buySubscription(plan, billingPeriod, button) {
-    const config = ADMIN_SUBSCRIPTION_PLANS[plan];
-    const offer = config?.[billingPeriod];
-
-    if (!config || !offer) {
-        showToast('Неизвестный тариф');
-        return;
-    }
-
-    if (!currentSeller) {
-        showToast('Данные магазина не загружены');
-        return;
-    }
-
-    const termsConsent = document.getElementById('subscriptionTermsConsent');
-    if (!termsConsent?.checked) {
-        showToast('Подтвердите условия подписки');
-        document.getElementById('subscriptionTermsConsentRow')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-    }
-
-    button.disabled = true;
-    button.classList.add('is-loading');
-    button.textContent = 'Создаём счёт…';
-
-    try {
-        const response = await apiFetch('/subscription-invoice', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            timeoutMs: 15000,
-            body: JSON.stringify({
-                init_data: getTelegramInitData(),
-                seller_id: currentSeller?.id || null,
-                plan,
-                billing_period: billingPeriod,
-                terms_accepted: true
-            })
-        });
-
-        const result = await parseApiResponseJson(response);
-
-        if (
-            !response.ok
-            || !result.ok
-            || !result.invoice_url
-        ) {
-            throw new Error(
-                result.error || 'Не удалось создать счёт'
-            );
-        }
-
-        const returnedStars = Number(result.stars);
-        const returnedPeriod = String(result.billing_period || '');
-        if (
-            returnedStars !== Number(offer.stars)
-            || returnedPeriod !== billingPeriod
-        ) {
-            console.error('invoice amount mismatch', {
-                requested: {
-                    plan,
-                    billingPeriod,
-                    stars: offer.stars
-                },
-                returned: result
-            });
-            throw new Error(
-                `Счёт заблокирован: ожидалось ${offer.stars} ⭐, `
-                + `сервер вернул ${Number.isFinite(returnedStars) ? returnedStars : '?'} ⭐`
-            );
-        }
-
-        button.textContent = 'Откройте оплату…';
-
-        const status = await waitForInvoiceResult(
-            result.invoice_url
-        );
-
-        if (status === 'paid') {
-            button.textContent = 'Платёж получен ✓';
-
-            if (billingPeriod === 'test') {
-                showToast('Тестовый платёж прошёл. Проверяем запись…');
-                await sleepAdmin(1600);
-                await loadSubscriptionStatus({ silent: true });
-                closeSubscriptionSheet();
-                showToast('Тест оплаты пройден. Тариф не изменён.');
-                return;
-            }
-
-            showToast('Платёж прошёл. Активируем тариф…');
-
-            const updated = await refreshSellerAfterPayment(plan);
-            await loadSubscriptionStatus({ silent: true });
-
-            if (updated) {
-                closeSubscriptionSheet();
-                showToast(
-                    `Тариф ${config.name} активирован`
-                );
-            } else {
-                showToast(
-                    'Платёж получен. Обновление тарифа может занять минуту.'
-                );
-            }
-
-            return;
-        }
-
-        if (status === 'cancelled') {
-            showToast('Оплата отменена');
-        } else if (status === 'pending') {
-            showToast('Платёж обрабатывается Telegram');
-        } else {
-            showToast('Платёж не завершён');
-        }
-    } catch (error) {
-        console.error('subscription payment error:', error);
-        showToast(
-            error.message || 'Не удалось открыть оплату'
-        );
-    } finally {
-        button.disabled = false;
-        button.classList.remove('is-loading');
-
-        const currentPlan = String(currentSeller?.plan || '')
-            .toLowerCase();
-
-        if (billingPeriod === 'test') {
-            button.textContent = '🧪 Тест полного платежа — 1 ⭐ · тариф не изменится';
-        } else {
-            const periodLabel = billingPeriod === 'yearly'
-                ? '365 дней'
-                : '30 дней';
-            const suffix = billingPeriod === 'yearly'
-                ? ' · разовая оплата'
-                : ' · автопродление';
-
-            button.textContent = currentPlan === plan
-                ? `Продлить: ${periodLabel} — ${offer.stars} ⭐${suffix}`
-                : `${periodLabel} — ${offer.stars} ⭐${suffix}`;
-        }
-    }
+    setAdminSheetOpen(document.getElementById('subscriptionOverlay'), false);
 }
 
 function switchTab(tab, options = {}) {

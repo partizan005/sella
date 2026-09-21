@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const BUILD = '16.DZ.0';
+  const BUILD = 'PILOT1.0';
   const BOT_USERNAME = 'dz_app_bot';
   const BOT_BASE = `https://t.me/${BOT_USERNAME}`;
   const COMPLIANCE_URLS = Object.freeze({
@@ -321,7 +321,7 @@
     const profilePage = document.getElementById('profilePage');
     if (buyerLinks && profilePage && !profilePage.querySelector('[data-dz-compliance-link="tariffs"]')) {
       buyerLinks.prepend(makeComplianceRow('documents', 'Документы', 'Политика и пользовательское соглашение', COMPLIANCE_URLS.documents));
-      buyerLinks.prepend(makeComplianceRow('tariffs', 'Тарифы для продавцов', 'Business и Pro', COMPLIANCE_URLS.tariffs));
+      buyerLinks.prepend(makeComplianceRow('tariffs', 'Тарифы для продавцов', 'Start и Growth', COMPLIANCE_URLS.tariffs));
     }
     ensureProfileSellerHub(buyerLinks);
 

@@ -102,13 +102,14 @@ def build_marketplace_url(**params):
 
 WEBAPP_ENTRY_URL = build_marketplace_url()
 SUPERADMIN_WEBAPP_URL = f"https://sella-chi.vercel.app/superadmin.html?v={WEBAPP_RUNTIME_VERSION}"
-SUBSCRIPTION_TERMS_VERSION = "2026-07-25-v1"
+SUBSCRIPTION_TERMS_VERSION = "2026-09-21-v2"
 SELLER_BOT_URL = "https://t.me/dz_seller_bot"
 SUBSCRIPTION_TERMS_TEXT = (
     "📄 Условия подписки DZ\n\n"
-    "Платные функции продавца оформляются только в @dz_seller_bot "
-    "через Telegram Stars. Каждый период оплачивается отдельно; "
-    "автопродление и годовые Stars-подписки не используются.\n\n"
+    "Платные функции продавца оформляются только в @dz_seller_bot. "
+    "Внутри Telegram доступна оплата Stars; при включённом внешнем канале "
+    "могут быть доступны СБП, карта или криптовалюта. Каждый период "
+    "оплачивается отдельно; автопродление не используется.\n\n"
     "Актуальные тарифы, стоимость и срок доступа показываются "
     "непосредственно перед созданием счёта в DZ Seller.\n\n"
     "Если Telegram уже подтвердил платёж, не оплачивайте повторно — "
@@ -722,11 +723,11 @@ async def send_subscription_menu(message: Message):
 
     plan = str(seller.get("plan") or "free").strip().lower()
     plan_name = {
-        "free": "Старт",
-        "basic": "Business",
-        "pro": "Pro",
-        "vip": "VIP",
-    }.get(plan, "Старт")
+        "free": "Free",
+        "basic": "Start",
+        "pro": "Growth",
+        "vip": "Legacy VIP",
+    }.get(plan, "Free")
     expires = str(seller.get("plan_expires_at") or "").strip()
     expires_text = f"\nДействует до: {expires[:10]}" if expires else ""
 
@@ -734,7 +735,7 @@ async def send_subscription_menu(message: Message):
         "Моя подписка DZ\n\n"
         f"Магазин: {seller.get('shop_name') or 'Мой магазин'}\n"
         f"Тариф: {plan_name}{expires_text}\n\n"
-        "Актуальные тарифы, оплата Telegram Stars и управление доступом "
+        "Актуальные тарифы, способы оплаты и управление доступом "
         "находятся в @dz_seller_bot.",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
             nevo_button(text="Открыть DZ Seller", url=SELLER_BOT_URL)
@@ -1324,7 +1325,7 @@ async def activate_subscription(message: Message):
 	)
 	await bot.send_message(
 		int(telegram_id),
-		f"🎉 Тариф {'Базовый' if plan == 'basic' else 'Pro'} активирован!\n\n"
+		f"🎉 Тариф {'Start' if plan == 'basic' else 'Growth'} активирован!\n\n"
 		f"📅 Действует 30 дней\n"
 		f"Спасибо за оплату! 🙏"
 	)
@@ -1395,8 +1396,8 @@ async def payment_support_command(message: Message, state: FSMContext):
 	await state.update_data(support_kind="payment")
 	await message.answer(
 		"💳 Поддержка по платежам DZ\n\n"
-		"Опишите платёж: тариф, дату, сумму Stars и что произошло. "
-		"Не отправляйте данные банковской карты.",
+		"Опишите платёж: тариф, дату, способ оплаты, сумму и что произошло. "
+		"Не отправляйте данные банковской карты, коды и платёжные секреты.",
 		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
 			[nevo_button(text="Отменить", callback_data="support_cancel")]
 		]),
@@ -2229,12 +2230,12 @@ async def check_subscriptions():
                     continue
 
                 expires = str(seller.get("plan_expires_at") or "")[:10]
-                plan_name = "Business" if seller.get("plan") == "basic" else "Pro"
+                plan_name = "Start" if seller.get("plan") == "basic" else "Growth"
                 try:
                     await bot.send_message(
                         int(seller["telegram_id"]),
                         f"⚠️ Тариф {plan_name} истекает {expires}.\n\n"
-                        "После окончания магазин останется активным на тарифе Старт. "
+                        "После окончания магазин останется активным на тарифе Free. "
                         "Товары сверх лимита 5 будут скрыты. Продление оформляется "
                         "отдельным платежом в DZ Seller.",
                         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
@@ -2276,7 +2277,7 @@ async def check_subscriptions():
                     await bot.send_message(
                         int(seller["telegram_id"]),
                         "ℹ️ Платный тариф завершён.\n\n"
-                        "Магазин продолжает работать на тарифе Старт.\n"
+                        "Магазин продолжает работать на тарифе Free.\n"
                         f"Скрыто товаров сверх лимита: {hidden_count}.\n\n"
                         "Новый период можно оформить в DZ Seller.",
                         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[

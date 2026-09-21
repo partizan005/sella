@@ -1,19 +1,19 @@
-/* DZ early-launch seller tariffs.
- * Inside Telegram, digital seller access is purchased with Telegram Stars.
- * The trusted DZ Seller backend owns XTR pricing and entitlement activation.
+/* DZ seller tariff bridge.
+ * Seller Workspace exposes plan capabilities only. Current prices, payment
+ * methods and entitlement activation are owned by the trusted DZ Seller backend.
  */
 (function () {
   'use strict';
 
-  const BUILD = '16.EL.7';
+  const BUILD = 'PILOT1.0';
   const TERMS_URL = './terms.html#tariffs';
   const SELLER_BOT_URL = 'https://t.me/dz_seller_bot';
   const TARIFFS = Object.freeze([
     {
       key: 'business',
-      name: 'Business',
-      price: '9 000 ⭐',
-      details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
+      name: 'Start',
+      price: '',
+      details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии на текущих тарифах',
       features: Object.freeze([
         'До 30 активных товаров',
         'Размеры, цвета, варианты SKU и точные остатки',
@@ -21,17 +21,17 @@
         'Доставка и самовывоз',
         'Базовая аналитика магазина',
         'Публичная витрина и ссылка на магазин',
-        '0% комиссии DZ с продаж'
+        '0% комиссии DZ с продаж на текущих тарифах'
       ]),
       extraFeatures: Object.freeze([])
     },
     {
       key: 'pro',
-      name: 'Pro',
-      price: '18 500 ⭐',
-      details: '30 дней · без лимита товаров · AI · всё из Business · 0% комиссии',
+      name: 'Growth',
+      price: '',
+      details: '30 дней · без лимита товаров · AI · всё из Start · 0% комиссии на текущих тарифах',
       features: Object.freeze([
-        'Всё из Business'
+        'Всё из Start'
       ]),
       extraFeatures: Object.freeze([
         'Без лимита товаров по тарифу',
@@ -152,12 +152,12 @@
     copy.appendChild(node('strong', '', `Оформление ${selected.name}`));
     copy.appendChild(node('span', '', '30 дней'));
     head.appendChild(copy);
-    head.appendChild(node('strong', 'dz-seller-tariff-checkout-price', selected.price));
+    head.appendChild(node('strong', 'dz-seller-tariff-checkout-price', 'Цена в DZ Seller'));
     panel.appendChild(head);
     panel.appendChild(node(
       'p',
       'dz-seller-tariff-checkout-copy',
-      'Оплата цифрового доступа внутри Telegram проходит официально через Telegram Stars. Точная сумма показана до подтверждения платежа.'
+      'Актуальная стоимость и доступные способы оплаты показываются в DZ Seller перед оформлением. Оплата разовая, без автопродления.'
     ));
 
     const open = node('button', 'dz-seller-tariff-checkout-action', 'Открыть DZ Seller');
@@ -204,9 +204,9 @@
     TARIFFS.forEach(tariff => {
       const card = node('article', 'dz-seller-tariff');
       card.dataset.dzTariffCard = tariff.key;
-      card.setAttribute('aria-label', `${tariff.name}: ${tariff.price} за 30 дней`);
+      card.setAttribute('aria-label', `${tariff.name}: доступ на 30 дней`);
       card.appendChild(node('span', '', tariff.name));
-      card.appendChild(node('strong', '', tariff.price));
+      card.appendChild(node('strong', '', '30 дней'));
       card.appendChild(node('small', '', tariff.details));
 
       const actions = node('div', 'dz-seller-tariff-actions');
@@ -240,7 +240,7 @@
     section.appendChild(node(
       'small',
       'dz-seller-tariff-status',
-      'В Telegram подписка оплачивается через Telegram Stars. Автопродление не включается.'
+      'Актуальная стоимость и способы оплаты — в DZ Seller. Автопродление не включается.'
     ));
     return section;
   }
