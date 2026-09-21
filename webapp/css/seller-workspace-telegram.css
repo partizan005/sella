@@ -1185,3 +1185,172 @@ body.theme-dark-premium .swp-switch-row input[type="checkbox"] { background: #39
         transition: none !important;
     }
 }
+
+
+/* PILOT-3 seller activation journey. */
+#sellerWorkspacePage .sn-activation-card {
+    overflow: hidden;
+    padding: 14px;
+    border: 0;
+    border-radius: var(--sn-radius);
+    background: var(--sn-surface);
+    box-shadow: none;
+}
+#sellerWorkspacePage .sn-activation-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+#sellerWorkspacePage .sn-activation-head-copy {
+    min-width: 0;
+}
+#sellerWorkspacePage .sn-activation-head-copy strong {
+    display: block;
+    color: var(--sn-text);
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+#sellerWorkspacePage .sn-activation-head-copy small,
+#sellerWorkspacePage .sn-activation-empty {
+    display: block;
+    margin: 3px 0 0;
+    color: var(--sn-muted);
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 400;
+}
+#sellerWorkspacePage .sn-founding-badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--sn-soft);
+    color: var(--sn-text);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+}
+#sellerWorkspacePage .sn-activation-progress {
+    width: 100%;
+    height: 5px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--sn-soft);
+}
+#sellerWorkspacePage .sn-activation-progress > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--sn-accent);
+    transition: width .22s ease;
+}
+#sellerWorkspacePage .sn-activation-tasks {
+    display: flex;
+    flex-direction: column;
+    margin-top: 11px;
+}
+#sellerWorkspacePage .sn-activation-task {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0,1fr);
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+}
+#sellerWorkspacePage .sn-activation-task + .sn-activation-task::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 31px;
+    right: 0;
+    height: .5px;
+    background: var(--sn-separator);
+}
+#sellerWorkspacePage .sn-activation-task-state {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--sn-separator);
+    border-radius: 50%;
+    color: transparent;
+    font-size: 12px;
+    font-weight: 700;
+}
+#sellerWorkspacePage .sn-activation-task.is-done .sn-activation-task-state {
+    border-color: var(--sn-success);
+    background: var(--sn-success);
+    color: #fff;
+}
+#sellerWorkspacePage .sn-activation-task-copy {
+    min-width: 0;
+}
+#sellerWorkspacePage .sn-activation-task-copy strong {
+    display: block;
+    color: var(--sn-text);
+    font-size: 14px;
+    line-height: 1.25;
+    font-weight: 500;
+}
+#sellerWorkspacePage .sn-activation-task-copy small {
+    display: block;
+    margin-top: 1px;
+    color: var(--sn-muted);
+    font-size: 11px;
+    line-height: 1.25;
+}
+#sellerWorkspacePage .sn-activation-milestones {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+#sellerWorkspacePage .sn-activation-milestones::-webkit-scrollbar {
+    display: none;
+}
+#sellerWorkspacePage .sn-activation-milestones span {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: var(--sn-soft);
+    color: var(--sn-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+#sellerWorkspacePage .sn-activation-milestones span.is-done {
+    color: var(--sn-text);
+}
+#sellerWorkspacePage .sn-activation-milestones b {
+    color: var(--sn-success);
+    font-size: 12px;
+}
+#sellerWorkspacePage .sn-activation-action {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 12px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--sn-accent);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+    #sellerWorkspacePage .sn-activation-progress > span {
+        transition: none;
+    }
+}

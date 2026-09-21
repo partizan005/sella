@@ -71,13 +71,13 @@ test('all Seller Workspace owners use the same public entitlement names', () => 
   assert.match(paymentSuccess, /Доступ Start или Growth/);
 });
 
-test('commercial asset markers preserve PILOT-1 owners and advance PILOT-2 entitlement UI', () => {
+test('commercial asset owners preserve prior authorities while PILOT-3 advances seller activation UI', () => {
   assert.match(composition, /DZ_BRAND_BUILD = 'PILOT1\.0'/);
   assert.match(composition, /DZ_EARLY_LAUNCH_BUILD = 'PILOT2\.0'/);
-  assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT1\.0'/);
+  assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT3\.0'/);
   assert.match(composition, /seller-workspace-runtime\.js\?v=PILOT2\.0/);
-  assert.match(composition, /seller-workspace-profile\.js\?v=PILOT2\.0/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT2\.0/);
+  assert.match(composition, /seller-workspace-profile\.js\?v=PILOT3\.0/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.0/);
 });
 
 test('Control Plane keeps manual entitlement authority including Pilot-10 duration', () => {

@@ -6,7 +6,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT1.0';
+    const BUILD = 'PILOT3.0';
     const SHOP_ORIGIN = 'https://sella-chi.vercel.app';
 
     let installed = false;
@@ -31,6 +31,13 @@
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, max || 1000);
+    }
+
+    function normalizeRussianPhone(value) {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (digits.length !== 11) return '';
+        const normalized = digits.startsWith('8') ? '7' + digits.slice(1) : digits;
+        return /^79\d{9}$/.test(normalized) ? '+' + normalized : '';
     }
 
     function safeImage(value) {
@@ -177,8 +184,14 @@
             return field ? field.value.trim() : '';
         };
         const shopName = read('shop_name');
+        const rawPhone = read('phone');
+        const phone = rawPhone ? normalizeRussianPhone(rawPhone) : '';
         if (shopName.length < 2) {
             toast('Введите название магазина');
+            return;
+        }
+        if (rawPhone && !phone) {
+            toast('Введите корректный российский номер');
             return;
         }
         button.disabled = true;
@@ -187,6 +200,7 @@
                 shop_name: shopName,
                 description: read('description'),
                 instagram: read('instagram'),
+                phone,
                 delivery_info: read('delivery_info'),
                 return_policy: read('return_policy'),
                 pickup_city: read('pickup_city'),
@@ -197,6 +211,7 @@
                 shop_name: shopName,
                 description: read('description'),
                 instagram: read('instagram'),
+                phone,
                 delivery_info: read('delivery_info'),
                 return_policy: read('return_policy'),
                 pickup_city: read('pickup_city'),
@@ -352,6 +367,9 @@
         });
         desc.classList.add('is-full');
         grid.appendChild(desc);
+        grid.appendChild(makeInput('Телефон', sellerState.phone, {
+            name: 'phone', type: 'tel', maxLength: 20, placeholder: '+7 999 000-00-00'
+        }));
         const delivery = makeInput('Доставка', sellerState.delivery_info, {
             name: 'delivery_info', multiline: true, rows: 3, maxLength: 1000
         });

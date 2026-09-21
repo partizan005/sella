@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from bot.fastapi_read_service import resolve_seller_for_user_sync
+from bot.seller_pilot_onboarding import build_seller_activation_summary, latest_pilot10_success
 
 
 COMPLETED_ORDER_STATUSES = ["✔️ Выполнен", "done", "Выполнен"]
@@ -310,7 +311,7 @@ def seller_analytics_sync(
     seller_id = seller["id"]
     products_result = (
         client.table("products")
-        .select("id, name")
+        .select("id,name,extra_fields")
         .eq("seller_id", seller_id)
         .execute()
     )
@@ -425,9 +426,28 @@ def seller_analytics_sync(
         "favorites": sum(item["favorite"] for item in product_stats.values()),
         "carts": sum(item["cart"] for item in product_stats.values()),
     }
+
+    pilot10_result = (
+        client.table("audit_logs")
+        .select("id,seller_id,action,outcome,metadata,created_at")
+        .eq("seller_id", seller_id)
+        .eq("action", "seller.change_plan")
+        .eq("outcome", "success")
+        .order("id", desc=True)
+        .limit(50)
+        .execute()
+    )
+    onboarding = build_seller_activation_summary(
+        seller,
+        products,
+        orders,
+        pilot10_event=latest_pilot10_success(pilot10_result.data or []),
+    )
+
     return {
         "seller_id": seller_id,
         "orders": orders,
         "product_stats": product_stats,
         "summary": summary,
+        "onboarding": onboarding,
     }

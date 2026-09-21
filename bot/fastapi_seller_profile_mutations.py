@@ -30,6 +30,7 @@ _SHOP_FIELDS = (
     "shop_name",
     "description",
     "instagram",
+    "phone",
     "delivery_info",
     "return_policy",
     "pickup_city",

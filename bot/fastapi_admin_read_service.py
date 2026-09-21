@@ -11,13 +11,18 @@ import os
 
 from bot.dz_db_contract import ONLINE_USER_COUNT_RPC
 from bot.home_promo_service import control_home_promo_sync, control_home_promos_sync
+from bot.seller_pilot_onboarding import (
+    build_seller_activation_summary,
+    founding_seller_numbers,
+    latest_pilot10_success,
+)
 
 
 HOME_BANNER_LIMIT = 4
 SELLER_FIELDS = (
     "id,telegram_id,shop_name,name,username,logo,description,status,"
     "active,plan,plan_expires_at,created_at,slug,phone,"
-    "pickup_city,pickup_address"
+    "delivery_info,return_policy,pickup_city,pickup_address"
 )
 
 
@@ -192,7 +197,70 @@ def superadmin_data_sync(client, section: str) -> dict:
             .order("created_at", desc=True)
             .execute()
         )
-        return {"sellers": result.data or []}
+        sellers = [row for row in (result.data or []) if isinstance(row, dict)]
+        seller_ids = [
+            row.get("id")
+            for row in sellers
+            if row.get("id") is not None
+        ]
+
+        products_by_seller: dict[str, list[dict]] = {}
+        orders_by_seller: dict[str, list[dict]] = {}
+        pilot_rows: list[dict] = []
+        if seller_ids:
+            products_result = (
+                client.table("products")
+                .select("seller_id,extra_fields")
+                .in_("seller_id", seller_ids)
+                .execute()
+            )
+            for product in products_result.data or []:
+                key = str(product.get("seller_id") or "")
+                products_by_seller.setdefault(key, []).append(product)
+
+            orders_result = (
+                client.table("orders")
+                .select("seller_id,status")
+                .in_("seller_id", seller_ids)
+                .execute()
+            )
+            for order in orders_result.data or []:
+                key = str(order.get("seller_id") or "")
+                orders_by_seller.setdefault(key, []).append(order)
+
+            pilot_result = (
+                client.table("audit_logs")
+                .select("id,seller_id,action,outcome,metadata,created_at")
+                .eq("action", "seller.change_plan")
+                .eq("outcome", "success")
+                .order("id")
+                .execute()
+            )
+            pilot_rows = [
+                row for row in (pilot_result.data or []) if isinstance(row, dict)
+            ]
+
+        founding_numbers = founding_seller_numbers(pilot_rows)
+        pilot_by_seller: dict[str, list[dict]] = {}
+        for row in pilot_rows:
+            key = str(row.get("seller_id") or "")
+            pilot_by_seller.setdefault(key, []).append(row)
+
+        decorated = []
+        for seller in sellers:
+            key = str(seller.get("id") or "")
+            item = dict(seller)
+            item["onboarding"] = build_seller_activation_summary(
+                seller,
+                products_by_seller.get(key, []),
+                orders_by_seller.get(key, []),
+                pilot10_event=latest_pilot10_success(
+                    pilot_by_seller.get(key, [])
+                ),
+                founding_number=founding_numbers.get(key),
+            )
+            decorated.append(item)
+        return {"sellers": decorated}
 
     if section == "pending":
         result = (
