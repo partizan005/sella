@@ -26,8 +26,8 @@ from bot.store_merchandising_service import (
 
 
 ADMIN_CHAT_ID = "8730894327"
-CONTROL_PLANE_VERSION = "SUPERADMIN2D.0"
-HOME_BANNER_LIMIT = 3
+CONTROL_PLANE_VERSION = "LAUNCH4E5.0"
+HOME_BANNER_LIMIT = 4
 PUBLIC_PRODUCT_FIELDS = (
     "id,created_at,name,price,previous_price,description,category,subcategory,"
     "icon,sizes,colors,specs,photo,photos,brand,stock,stock_status,size_stock,"
@@ -410,9 +410,9 @@ def public_home_sync(client):
     audiences = {
         str(banner.get("audience") or "").strip().lower()
         for banner in banners
-        if str(banner.get("audience") or "").strip().lower() in {"men", "women", "all"}
+        if str(banner.get("audience") or "").strip().lower() in {"men", "women", "kids", "all"}
     }
-    complete = audiences == {"men", "women", "all"}
+    complete = audiences == {"men", "women", "kids", "all"}
     promos = public_home_promos_sync(client)
     return {
         "banners": banners,

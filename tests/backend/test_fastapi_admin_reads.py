@@ -53,7 +53,7 @@ class _Query:
 
 class _FakeClient:
     def __init__(self):
-        audiences = ["men", "women", "all", "all"]
+        audiences = ["men", "women", "kids", "all"]
         self.banner_rows = [
             {
                 "id": f"banner-{index}",
@@ -95,7 +95,7 @@ class _FakeClient:
                 "created_at": "2026-09-19T00:00:00Z",
                 "updated_at": "2026-09-19T00:00:00Z",
             }
-            for audience in ("men", "women", "all")
+            for audience in ("men", "women", "kids", "all")
         ]
         self.pending_rows = [
             {
@@ -166,16 +166,16 @@ class _AllowLimiter:
         return SimpleNamespace(limited=False, retry_after=60)
 
 
-def test_control_home_list_sync_preserves_three_slot_contract():
+def test_control_home_list_sync_preserves_four_slot_contract():
     payload = control_home_list_sync(_FakeClient())
 
-    assert payload["slot_count"] == HOME_BANNER_LIMIT == 3
+    assert payload["slot_count"] == HOME_BANNER_LIMIT == 4
     assert payload["slots_complete"] is True
-    assert len(payload["banners"]) == 3
+    assert len(payload["banners"]) == 4
     assert payload["banners"][0]["title"] == "Banner 1"
     assert "archived_at" not in payload["banners"][0]
-    assert [row["audience"] for row in payload["banners"]] == ["men", "women", "all"]
-    assert [row["audience"] for row in payload["promos"]] == ["men", "women", "all"]
+    assert [row["audience"] for row in payload["banners"]] == ["men", "women", "kids", "all"]
+    assert [row["audience"] for row in payload["promos"]] == ["men", "women", "kids", "all"]
     assert payload["promo"]["id"] == "discounts:all"
     assert payload["promo"]["headline_prefix"] == "Скидки до"
 
@@ -238,8 +238,8 @@ def test_admin_http_surface_requires_verified_single_superadmin(monkeypatch):
     payload = allowed.json()
     assert allowed.status_code == 200
     assert payload["telegram_id"] == str(ADMIN_CHAT_ID)
-    assert payload["slot_count"] == 3
-    assert [row["audience"] for row in payload["promos"]] == ["men", "women", "all"]
+    assert payload["slot_count"] == 4
+    assert [row["audience"] for row in payload["promos"]] == ["men", "women", "kids", "all"]
     assert payload["promo"]["id"] == "discounts:all"
     assert payload["control_plane_version"] == CONTROL_PLANE_VERSION
     assert payload["api_version"] == API_VERSION

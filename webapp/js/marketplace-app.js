@@ -2981,7 +2981,7 @@ function openCategory(type) {
 
 function normalizeDiscountLandingAudience(value) {
     const normalized = String(value || '').trim().toLowerCase();
-    return ['men', 'women', 'all'].includes(normalized) ? normalized : 'all';
+    return ['men', 'women', 'kids', 'all'].includes(normalized) ? normalized : 'all';
 }
 function discountLandingCategoryLabel(code) {
     const fallback = {

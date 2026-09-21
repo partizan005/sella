@@ -7,7 +7,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
     'use strict';
 
-    const BUILD = 'UI16C.3.1-UI17.3';
+    const BUILD = 'LAUNCH4E5.0';
 
     const CATEGORY_SCHEMAS = Object.freeze({
         clothes: Object.freeze({
@@ -62,7 +62,14 @@
     });
 
     const SECONDARY_FACETS = new Set(['brands', 'fit', 'season', 'concentration', 'halalOnly', 'onlyDiscount', 'inStock', 'pickupCity']);
+    const BUYER_AUDIENCES = Object.freeze(['men', 'women', 'kids']);
+    const PRODUCT_AUDIENCES = Object.freeze(['men', 'women', 'unisex', 'kids']);
     const AUDIENCE_LABELS = Object.freeze({ men: 'Мужской', women: 'Женский', unisex: 'Унисекс', kids: 'Детский' });
+    const LEGACY_PERFUME_AUDIENCE = Object.freeze({
+        'мужской': 'men', 'мужские': 'men', men: 'men',
+        'женский': 'women', 'женские': 'women', women: 'women',
+        'унисекс': 'unisex', unisex: 'unisex'
+    });
     const FIT_LABELS = Object.freeze({ Regular: 'Классическая', Loose: 'Свободная', Slim: 'Приталенная', Oversize: 'Оверсайз' });
 
     const PRICE_BANDS = Object.freeze([
@@ -477,6 +484,33 @@
         return extra && typeof extra === 'object' ? String(extra[key] || '').trim() : '';
     }
 
+    function normalizeBuyerAudience(value) {
+        const key = String(value || '').trim().toLowerCase();
+        return BUYER_AUDIENCES.includes(key) ? key : '';
+    }
+
+    function getProductAudience(item) {
+        const direct = getExtraField(item, 'audience').toLowerCase();
+        if (PRODUCT_AUDIENCES.includes(direct)) return direct;
+        if (String(item && item.category || '').trim().toLowerCase() === 'perfume') {
+            const legacy = String(item && item.subcategory || '').trim().toLowerCase();
+            return LEGACY_PERFUME_AUDIENCE[legacy] || '';
+        }
+        return '';
+    }
+
+    function matchesAudience(item, audience) {
+        const requested = String(audience || '').trim().toLowerCase();
+        if (!requested || requested === 'all') return true;
+        const productAudience = getProductAudience(item);
+        if (requested === 'unisex') return productAudience === 'unisex';
+        const buyerAudience = normalizeBuyerAudience(requested);
+        if (!buyerAudience) return false;
+        if (buyerAudience === 'men') return productAudience === 'men' || productAudience === 'unisex';
+        if (buyerAudience === 'women') return productAudience === 'women' || productAudience === 'unisex';
+        return productAudience === 'kids';
+    }
+
     function applyCatalogState(items, state, category, options) {
         const normalized = normalizeState(state, category);
         const schema = getCategorySchema(normalized.category);
@@ -504,7 +538,7 @@
         if (filters.subcategory)
             result = result.filter(function (item) { return String(item && item.subcategory || '') === filters.subcategory; });
         if (filters.audience)
-            result = result.filter(function (item) { return getExtraField(item, 'audience') === filters.audience; });
+            result = result.filter(function (item) { return matchesAudience(item, filters.audience); });
         if (filters.sizes.length || filters.colors.length)
             result = result.filter(function (item) { return productMatchesVariantSelections(item, filters.sizes, filters.colors); });
         if (filters.brands.length)
@@ -561,7 +595,7 @@
         const list = (Array.isArray(items) ? items : []).filter(function (item) {
             return String(item && item.category || '') === String(category || '');
         });
-        const audiences = normalizeStringList(list.map(function (item) { return getExtraField(item, 'audience'); }))
+        const audiences = normalizeStringList(list.map(function (item) { return getProductAudience(item); }))
             .map(function (value) { return { value: value, label: labelAudience(value) }; })
             .sort(function (a, b) { return a.label.localeCompare(b.label, 'ru'); });
         const sizes = normalizeStringList(list.flatMap(function (item) { return variantFacetValues(item, 'sizes'); })).sort(compareFacetValues);
@@ -1416,6 +1450,11 @@
         BUILD: BUILD,
         CATEGORY_SCHEMAS: CATEGORY_SCHEMAS,
         PRICE_BANDS: PRICE_BANDS,
+        BUYER_AUDIENCES: BUYER_AUDIENCES,
+        PRODUCT_AUDIENCES: PRODUCT_AUDIENCES,
+        normalizeBuyerAudience: normalizeBuyerAudience,
+        getProductAudience: getProductAudience,
+        matchesAudience: matchesAudience,
         getCategorySchema: getCategorySchema,
         getCategoryPresentation: getCategoryPresentation,
         createFilterSheetContext: createFilterSheetContext,

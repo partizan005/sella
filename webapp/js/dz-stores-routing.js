@@ -11,7 +11,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E2.0';
+    const BUILD = 'LAUNCH4E5.0';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -477,8 +477,34 @@
             return scoped;
         }
 
-        function defaultStorefrontView() {
-            return { category: 'all', query: '', sortBy: 'newest', filters: {} };
+        function normalizeBuyerAudience(value) {
+            const authority = rootRef.DZ_PLP_FILTERS;
+            if (authority && typeof authority.normalizeBuyerAudience === 'function') {
+                return authority.normalizeBuyerAudience(value);
+            }
+            const key = String(value || '').trim().toLowerCase();
+            return ['men', 'women', 'kids'].includes(key) ? key : '';
+        }
+
+        function storedBuyerAudience() {
+            try {
+                const key = rootRef.DZ_HOME_V2 && rootRef.DZ_HOME_V2.AUDIENCE_STORAGE_KEY
+                    ? rootRef.DZ_HOME_V2.AUDIENCE_STORAGE_KEY
+                    : 'dz_home_audience';
+                return normalizeBuyerAudience(rootRef.localStorage && rootRef.localStorage.getItem(key));
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function defaultStorefrontView(audience) {
+            const normalized = normalizeBuyerAudience(audience);
+            return {
+                category: 'all',
+                query: '',
+                sortBy: 'newest',
+                filters: normalized ? { audience: normalized } : {}
+            };
         }
 
         async function refreshStorefrontSnapshot(storefront, store, slug, token) {
@@ -545,7 +571,7 @@
             storefront.open(
                 shop,
                 products,
-                { category: 'all', query: '', sortBy: 'newest', filters: {} }
+                defaultStorefrontView(storedBuyerAudience())
             );
             resumeAfterProductReturn();
             return true;
@@ -571,6 +597,7 @@
             const slug = modelApi.cleanText(store && store.slug, 120).toLowerCase();
             if (!slug) return false;
             const requestedOrigin = String(options && options.origin || '').trim().toLowerCase();
+            const requestedAudience = normalizeBuyerAudience(options && options.audience) || storedBuyerAudience();
             state.storefrontOrigin = requestedOrigin === 'home'
                 ? 'home'
                 : (requestedOrigin === 'pdp' ? 'pdp' : 'stores');
@@ -598,7 +625,7 @@
                     throw new Error('Storefront V2 controller unavailable');
                 }
 
-                storefront.open(store, cachedProducts, defaultStorefrontView());
+                storefront.open(store, cachedProducts, defaultStorefrontView(requestedAudience));
                 resumeAfterProductReturn();
 
                 Promise.resolve(
@@ -753,7 +780,7 @@
             copy.appendChild(node('small', 'dz-home-store-count', String(store.productCount) + ' товаров'));
             button.append(avatar, copy);
             button.addEventListener('click', function () {
-                openStorefront(store, { origin: 'home' });
+                openStorefront(store, { origin: 'home', audience: storedBuyerAudience() });
             });
             return button;
         }

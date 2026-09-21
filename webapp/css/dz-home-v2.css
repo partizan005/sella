@@ -18,8 +18,7 @@
     --dz-home-blue: var(--nv-accent, #1685f8);
     --dz-home-blue-soft: color-mix(in srgb, var(--dz-home-blue) 11%, transparent);
     --dz-home-audience-women: #e56b82;
-    --dz-home-audience-unisex: #7566b3;
-    --dz-home-audience-all: #17191e;
+    --dz-home-audience-kids: #2ea76a;
     --dz-home-trust-green: #2ea76a;
     --dz-home-trust-green-soft: color-mix(in srgb, var(--dz-home-trust-green) 12%, transparent);
     --dz-home-trust-coral-soft: color-mix(in srgb, var(--dz-home-audience-women) 12%, transparent);
@@ -143,6 +142,25 @@ body.nevo-native-app .dz-home-v2[hidden] {
 }
 
 /* ===== AUDIENCE SWITCHER ===== */
+body.nevo-native-app .dz-home-audience-prompt {
+    display: grid;
+    gap: 2px;
+    margin: 0 var(--dz-home-inline) 7px;
+    padding: 0 4px;
+}
+
+body.nevo-native-app .dz-home-audience-prompt strong {
+    color: var(--dz-home-text);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+body.nevo-native-app .dz-home-audience-prompt span {
+    color: var(--dz-home-muted);
+    font-size: 10px;
+    line-height: 1.35;
+}
+
 body.nevo-native-app .dz-home-audience {
     min-height: 48px;
     display: grid;
@@ -183,12 +201,8 @@ body.nevo-native-app .dz-home-audience-option[data-audience="women"].is-active {
     background: var(--dz-home-audience-women);
 }
 
-body.nevo-native-app .dz-home-audience-option[data-audience="unisex"].is-active {
-    background: var(--dz-home-audience-unisex);
-}
-
-body.nevo-native-app .dz-home-audience-option[data-audience="all"].is-active {
-    background: var(--dz-home-audience-all);
+body.nevo-native-app .dz-home-audience-option[data-audience="kids"].is-active {
+    background: var(--dz-home-audience-kids);
 }
 
 body.nevo-native-app .dz-home-audience-option:active {

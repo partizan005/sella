@@ -82,7 +82,7 @@ class _FakeClient:
                 "created_at": "2026-09-19T00:00:00+00:00",
                 "updated_at": "2026-09-19T00:00:00+00:00",
             }
-            for audience in ("men", "women", "all")
+            for audience in ("men", "women", "kids", "all")
         ]
         self.audit_calls = []
 
@@ -127,7 +127,7 @@ def _payload(audience="all", **overrides):
 
 def test_public_home_promos_are_audience_configured_and_fail_open():
     promos = public_home_promos_sync(_FakeClient())
-    assert list(promos) == ["men", "women", "all"]
+    assert list(promos) == ["men", "women", "kids", "all"]
     assert promos["women"]["audience"] == "women"
     assert promos["women"]["headline_prefix"] == "Скидки до"
 
@@ -139,12 +139,13 @@ def test_public_home_promos_are_audience_configured_and_fail_open():
     assert fallback["all"]["fallback"] is True
 
 
-def test_control_home_promos_expose_three_server_owned_identities():
+def test_control_home_promos_expose_four_server_owned_identities():
     rows = control_home_promos_sync(_FakeClient())
-    assert [row["audience"] for row in rows] == ["men", "women", "all"]
+    assert [row["audience"] for row in rows] == ["men", "women", "kids", "all"]
     assert [row["id"] for row in rows] == [
         "discounts:men",
         "discounts:women",
+        "discounts:kids",
         "discounts:all",
     ]
     assert control_home_promo_sync(_FakeClient(), "women")["id"] == "discounts:women"

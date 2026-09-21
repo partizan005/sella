@@ -175,7 +175,7 @@ def save_home_banner_sync(client, actor_telegram_id: str, data: dict[str, Any], 
     if int(current.get("version") or 1) != expected_version:
         raise ControlMutationError(409, "Banner changed on another device", code="VERSION_CONFLICT")
     audience = str(current.get("audience") or "").strip().lower()
-    if audience not in {"men", "women", "all"}:
+    if audience not in {"men", "women", "kids", "all"}:
         raise ControlMutationError(409, "Banner audience is not configured", code="AUDIENCE_MISSING")
     requested_audience = str(data.get("audience") or "").strip().lower()
     if requested_audience and requested_audience != audience:

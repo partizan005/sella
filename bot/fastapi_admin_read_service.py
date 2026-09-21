@@ -13,7 +13,7 @@ from bot.dz_db_contract import ONLINE_USER_COUNT_RPC
 from bot.home_promo_service import control_home_promo_sync, control_home_promos_sync
 
 
-HOME_BANNER_LIMIT = 3
+HOME_BANNER_LIMIT = 4
 SELLER_FIELDS = (
     "id,telegram_id,shop_name,name,username,logo,description,status,"
     "active,plan,plan_expires_at,created_at,slug,phone,"
@@ -80,7 +80,7 @@ def control_home_list_sync(client) -> dict:
         .execute()
     )
     rows = [row for row in (result.data or []) if isinstance(row, dict)]
-    audience_order = {"men": 0, "women": 1, "all": 2}
+    audience_order = {"men": 0, "women": 1, "kids": 2, "all": 3}
     managed = sorted(
         [
             row for row in rows
@@ -99,7 +99,7 @@ def control_home_list_sync(client) -> dict:
     return {
         "banners": [_control_banner_payload(row) for row in managed],
         "slot_count": HOME_BANNER_LIMIT,
-        "slots_complete": audiences == {"men", "women", "all"},
+        "slots_complete": audiences == {"men", "women", "kids", "all"},
         "promos": promos,
         # Rollout compatibility for older Superadmin bundles.
         "promo": control_home_promo_sync(client, "all"),

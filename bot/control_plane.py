@@ -1,6 +1,6 @@
 """DZ Control Plane — trusted backend for no-deploy marketplace content.
 
-The Home Control Plane owns the three canonical hero slots and the discount
+The Home Control Plane owns four server-owned hero identities and the discount
 merchandising configuration. Browser code never reads or mutates Control Plane
 tables directly: public data is serialized through /public/home, while
 mutations require verified Telegram initData for the platform superadmin.
@@ -31,8 +31,8 @@ from store_merchandising_service import (
 )
 
 
-CONTROL_PLANE_VERSION = "SUPERADMIN2D.0"
-HOME_BANNER_LIMIT = 3
+CONTROL_PLANE_VERSION = "LAUNCH4E5.0"
+HOME_BANNER_LIMIT = 4
 CONTROL_IMAGE_MAX_BYTES = 4 * 1024 * 1024
 CONTROL_IMAGE_MIN_WIDTH = 1200
 CONTROL_IMAGE_MIN_HEIGHT = 500
@@ -141,7 +141,7 @@ def _active_home_banners() -> list[dict]:
 async def public_home(request: web.Request) -> web.Response:
     """Return only the safe buyer-facing Home configuration.
 
-    Dynamic hero content is applied only when all three canonical slots are
+    Dynamic hero content is applied only when all four canonical slots are
     available. Promo settings fail open to the current safe defaults, so a
     configuration fault never produces a blank Home screen.
     """
@@ -158,9 +158,9 @@ async def public_home(request: web.Request) -> web.Response:
         audiences = {
             str(banner.get("audience") or "").strip().lower()
             for banner in banners
-            if str(banner.get("audience") or "").strip().lower() in {"men", "women", "all"}
+            if str(banner.get("audience") or "").strip().lower() in {"men", "women", "kids", "all"}
         }
-        complete = audiences == {"men", "women", "all"}
+        complete = audiences == {"men", "women", "kids", "all"}
         promos = public_home_promos_sync(api.supabase)
         return _response({
             "ok": True,
@@ -219,7 +219,7 @@ async def control_home_list(request: web.Request) -> web.Response:
             .execute()
         )
         rows = [row for row in (result.data or []) if isinstance(row, dict)]
-        audience_order = {"men": 0, "women": 1, "all": 2}
+        audience_order = {"men": 0, "women": 1, "kids": 2, "all": 3}
         managed = sorted(
             [
                 row for row in rows
@@ -239,7 +239,7 @@ async def control_home_list(request: web.Request) -> web.Response:
             "ok": True,
             "banners": [_control_banner_payload(row) for row in managed],
             "slot_count": HOME_BANNER_LIMIT,
-            "slots_complete": audiences == {"men", "women", "all"},
+            "slots_complete": audiences == {"men", "women", "kids", "all"},
             "promos": promos,
             "promo": control_home_promo_sync(api.supabase, "all"),
             "telegram_id": telegram_id,
@@ -419,7 +419,7 @@ async def control_home_save(request: web.Request) -> web.Response:
                 status=409,
             )
         audience = str(current.get("audience") or "").strip().lower()
-        if audience not in {"men", "women", "all"}:
+        if audience not in {"men", "women", "kids", "all"}:
             return _response(
                 {"ok": False, "error": "Banner audience is not configured", "code": "AUDIENCE_MISSING"},
                 status=409,
