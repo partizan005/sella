@@ -97,6 +97,12 @@
         if (!seller) throw new Error('Профиль магазина не найден');
         sellerState = seller;
         window._currentSellerProfile = seller;
+        if (Array.isArray(seller.plan_catalog)) {
+            window.DZ_SELLER_PLAN_CATALOG = seller.plan_catalog;
+            document.dispatchEvent(new CustomEvent('dz:seller-plan-catalog', {
+                detail: { catalog: seller.plan_catalog }
+            }));
+        }
         return seller;
     }
 
@@ -387,9 +393,18 @@
 
         const summary = node('div', 'swprofile-plan-summary');
         const copy = node('div');
+        const effectivePlan = clean(
+            (sellerState && (sellerState.effective_plan || sellerState.plan)) || 'free',
+            30
+        ).toLowerCase();
         copy.appendChild(node('span', '', 'Текущий тариф'));
-        copy.appendChild(node('strong', '', planLabel(sellerState && sellerState.plan)));
-        copy.appendChild(node('small', '', `Действует до ${formatDate(sellerState && sellerState.plan_expires_at)}`));
+        copy.appendChild(node('strong', '', planLabel(effectivePlan)));
+        const expiryText = effectivePlan === 'free'
+            ? (sellerState && sellerState.effective_plan_expired
+                ? 'Платный доступ завершён · действует Free'
+                : 'Free без срока')
+            : `Действует до ${formatDate(sellerState && sellerState.plan_expires_at)}`;
+        copy.appendChild(node('small', '', expiryText));
         summary.appendChild(copy);
         card.appendChild(summary);
 

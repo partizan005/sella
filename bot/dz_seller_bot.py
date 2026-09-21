@@ -24,6 +24,10 @@ from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, Inlin
 from supabase import create_client
 
 from dz_seller_plans import PLAN_BUSINESS, PLAN_PRO, get_seller_plan_offer
+try:
+    from bot.seller_plan_capabilities import get_seller_plan_capability
+except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
+    from seller_plan_capabilities import get_seller_plan_capability
 from dz_seller_support import install_native_support
 from observability import init_observability
 
@@ -62,26 +66,13 @@ PUBLIC_PLANS = {
         "title": _BUSINESS_OFFER.title,
         "days": _BUSINESS_OFFER.access_days,
         "internal_plan": _BUSINESS_OFFER.internal_plan,
-        "features": (
-            "управление до 30 активными карточками товаров",
-            "варианты SKU и точный учёт остатков",
-            "инструменты обработки заказов и статусов",
-            "настройка способов получения заказов",
-            "базовая аналитика магазина",
-            "публичная витрина и ссылка на магазин",
-            "0% комиссии DZ с продаж на текущих тарифах",
-        ),
+        "features": get_seller_plan_capability("basic").features,
     },
     PLAN_PRO: {
         "title": _PRO_OFFER.title,
         "days": _PRO_OFFER.access_days,
         "internal_plan": _PRO_OFFER.internal_plan,
-        "features": (
-            "всё из Start",
-            "без лимита активных товаров по тарифу",
-            "AI-помощник для подготовки описаний товаров",
-            "0% комиссии DZ с продаж на текущих тарифах",
-        ),
+        "features": get_seller_plan_capability("pro").features,
     },
 }
 

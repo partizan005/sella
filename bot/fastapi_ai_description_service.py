@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any
 
 from bot.fastapi_media_inspection import PRODUCT_IMAGE_MAX_BYTES
 from bot.fastapi_media_policy import owned_media_url, parse_storage_public_url
 from bot.fastapi_read_service import resolve_seller_for_user_sync
+from bot.seller_plan_capabilities import seller_ai_enabled, seller_effective_plan
 
 
 SUPPORTED_GEMINI_MODELS = frozenset({"gemini-3.6-flash", "gemini-3.5-flash"})
@@ -40,32 +40,6 @@ class AIDescriptionContext:
     seller_id: str
     photo_url: str
     asset: dict[str, Any]
-
-
-def _parse_utc_datetime(value):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
-    except (TypeError, ValueError):
-        return None
-
-
-def seller_effective_plan(seller: dict[str, Any] | None, *, now: datetime | None = None) -> str:
-    plan = str((seller or {}).get("plan") or "free").strip().lower()
-    if plan not in {"free", "basic", "pro", "vip"}:
-        return "free"
-    if plan != "free":
-        expires_at = _parse_utc_datetime((seller or {}).get("plan_expires_at"))
-        anchor = now if now is not None else datetime.now(timezone.utc)
-        if anchor.tzinfo is None:
-            anchor = anchor.replace(tzinfo=timezone.utc)
-        if expires_at and expires_at <= anchor.astimezone(timezone.utc):
-            return "free"
-    return plan
 
 
 def select_gemini_model(configured: str | None) -> str:
@@ -160,8 +134,8 @@ def prepare_ai_description_for_seller_sync(
     seller: dict[str, Any],
     photo_url: str,
 ) -> AIDescriptionContext:
-    if seller_effective_plan(seller) not in {"pro", "vip"}:
-        raise AIDescriptionError(403, "AI description requires Pro")
+    if not seller_ai_enabled(seller):
+        raise AIDescriptionError(403, "AI description requires Growth")
     seller_id = str(seller["id"])
     photo_url = str(photo_url or "").strip()[:1024]
     if not photo_url:

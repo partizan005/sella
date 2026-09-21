@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const plans = fs.readFileSync('bot/dz_seller_plans.py', 'utf8');
+const capabilities = fs.readFileSync('bot/seller_plan_capabilities.py', 'utf8');
 const selector = fs.readFileSync('bot/dz_seller_payment_selector.py', 'utf8');
 const stars = fs.readFileSync('bot/dz_seller_stars_checkout.py', 'utf8');
 const admin = fs.readFileSync('webapp/admin.html', 'utf8');
@@ -19,10 +20,12 @@ const composition = fs.readFileSync('webapp/js/frontend-core-composition.js', 'u
 const index = fs.readFileSync('webapp/index.html', 'utf8');
 const paymentSuccess = fs.readFileSync('webapp/payment-success.html', 'utf8');
 
-test('public seller catalog exposes canonical Start and Growth offers', () => {
-  assert.match(plans, /title="Start"/);
+test('public seller catalog preserves canonical Start and Growth commercial offers', () => {
+  assert.match(capabilities, /public_name="Start"/);
+  assert.match(capabilities, /public_name="Growth"/);
+  assert.match(plans, /get_seller_plan_capability\("basic"\)\.public_name/);
+  assert.match(plans, /get_seller_plan_capability\("pro"\)\.public_name/);
   assert.match(plans, /price_label="9 900 ₽"/);
-  assert.match(plans, /title="Growth"/);
   assert.match(plans, /price_label="19 900 ₽"/);
   assert.match(plans, /stars_label="9 000 ⭐"/);
   assert.match(plans, /stars_label="18 500 ⭐"/);
@@ -49,7 +52,7 @@ test('Seller Workspace delegates commercial checkout to DZ Seller without duplic
   assert.ok(!admin.includes('/subscription-invoice'));
   assert.ok(!admin.includes('/subscription-renewal'));
   assert.match(admin, /https:\/\/t\.me\/dz_seller_bot/);
-  assert.match(admin, /Growth — без лимита товаров и AI/);
+  assert.match(admin, /Growth — без лимита товаров \+ AI-описания/);
 
   assert.match(earlyTariffs, /name: 'Start'/);
   assert.match(earlyTariffs, /name: 'Growth'/);
@@ -68,18 +71,18 @@ test('all Seller Workspace owners use the same public entitlement names', () => 
   assert.match(paymentSuccess, /Доступ Start или Growth/);
 });
 
-test('PILOT-1 asset markers prevent stale commercial UI from surviving cache', () => {
+test('commercial asset markers preserve PILOT-1 owners and advance PILOT-2 entitlement UI', () => {
   assert.match(composition, /DZ_BRAND_BUILD = 'PILOT1\.0'/);
-  assert.match(composition, /DZ_EARLY_LAUNCH_BUILD = 'PILOT1\.0'/);
+  assert.match(composition, /DZ_EARLY_LAUNCH_BUILD = 'PILOT2\.0'/);
   assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT1\.0'/);
-  assert.match(composition, /seller-workspace-runtime\.js\?v=PILOT1\.0/);
-  assert.match(composition, /seller-workspace-profile\.js\?v=PILOT1\.0/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT1\.0/);
+  assert.match(composition, /seller-workspace-runtime\.js\?v=PILOT2\.0/);
+  assert.match(composition, /seller-workspace-profile\.js\?v=PILOT2\.0/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT2\.0/);
 });
 
 test('Control Plane keeps manual entitlement authority including Pilot-10 duration', () => {
   assert.match(superadmin, /Start · 90 дней/);
-  assert.match(superadmin, /Growth · 90 дней · Pilot-10/);
+  assert.match(superadmin, /Growth · 90 дней · Founding Seller · Pilot-10/);
   assert.match(superadmin, /access_days: accessDays/);
 });
 

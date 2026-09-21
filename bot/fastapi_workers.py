@@ -9,8 +9,14 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any
 
+from bot.audit_log_service import append_audit_event_sync
+from bot.fastapi_admin_mutation_service import (
+    FREE_PRODUCT_LIMIT,
+    hide_products_over_limit_sync,
+)
 from bot.dz_db_contract import (
     CLEANUP_ONLINE_USERS_RPC,
     CLEANUP_RATE_LIMITS_RPC,
@@ -100,6 +106,98 @@ class FastAPIBackgroundWorkers:
         ).execute()
         return _scalar_int(response)
 
+
+    def _reconcile_expired_seller_entitlements_sync(self) -> tuple[int, int]:
+        client = self.client_factory()
+        now = datetime.now(timezone.utc)
+        response = (
+            client.table("sellers")
+            .select("id,plan,plan_expires_at")
+            .in_("plan", ["basic", "pro", "vip"])
+            .lte("plan_expires_at", now.isoformat())
+            .order("plan_expires_at")
+            .limit(100)
+            .execute()
+        )
+
+        reconciled = 0
+        hidden_total = 0
+        for seller in response.data or []:
+            seller_id = str(seller.get("id") or "").strip()
+            previous_plan = str(seller.get("plan") or "").strip().lower()
+            if not seller_id or previous_plan not in {"basic", "pro", "vip"}:
+                continue
+
+            request_id = append_audit_event_sync(
+                client,
+                actor_telegram_id="system",
+                actor_role="system",
+                seller_id=seller_id,
+                action="seller.plan_expired",
+                entity_type="seller",
+                entity_id=seller_id,
+                outcome="requested",
+                metadata={"previous_plan": previous_plan, "target_plan": "free"},
+                required=True,
+            )
+            if not request_id:
+                continue
+
+            try:
+                hidden = hide_products_over_limit_sync(
+                    client,
+                    seller_id,
+                    FREE_PRODUCT_LIMIT,
+                    raise_on_error=True,
+                )
+                (
+                    client.table("sellers")
+                    .update({"plan": "free", "plan_expires_at": None})
+                    .eq("id", seller_id)
+                    .execute()
+                )
+            except Exception as error:
+                append_audit_event_sync(
+                    client,
+                    actor_telegram_id="system",
+                    actor_role="system",
+                    seller_id=seller_id,
+                    action="seller.plan_expired",
+                    entity_type="seller",
+                    entity_id=seller_id,
+                    outcome="failure",
+                    request_id=request_id,
+                    metadata={
+                        "previous_plan": previous_plan,
+                        "target_plan": "free",
+                        "error_code": type(error).__name__,
+                    },
+                    required=False,
+                )
+                continue
+
+            append_audit_event_sync(
+                client,
+                actor_telegram_id="system",
+                actor_role="system",
+                seller_id=seller_id,
+                action="seller.plan_expired",
+                entity_type="seller",
+                entity_id=seller_id,
+                outcome="success",
+                request_id=request_id,
+                metadata={
+                    "previous_plan": previous_plan,
+                    "target_plan": "free",
+                    "hidden_products": hidden,
+                },
+                required=False,
+            )
+            reconciled += 1
+            hidden_total += hidden
+
+        return reconciled, hidden_total
+
     async def _reservation_loop(self) -> None:
         while True:
             try:
@@ -111,6 +209,17 @@ class FastAPIBackgroundWorkers:
                         "reservation_worker.released",
                         component="reservations",
                         state="released",
+                    )
+                reconciled, hidden = await asyncio.to_thread(
+                    self._reconcile_expired_seller_entitlements_sync
+                )
+                if reconciled:
+                    log_event(
+                        "seller_entitlement_worker.reconciled",
+                        component="seller_entitlements",
+                        state="reconciled",
+                        reconciled_count=reconciled,
+                        hidden_products=hidden,
                     )
             except asyncio.CancelledError:
                 raise

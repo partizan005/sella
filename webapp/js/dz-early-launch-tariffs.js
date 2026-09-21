@@ -5,15 +5,33 @@
 (function () {
   'use strict';
 
-  const BUILD = 'PILOT1.0';
+  const BUILD = 'PILOT2.0';
   const TERMS_URL = './terms.html#tariffs';
   const SELLER_BOT_URL = 'https://t.me/dz_seller_bot';
-  const TARIFFS = Object.freeze([
+  const FALLBACK_TARIFFS = Object.freeze([
+    {
+      key: 'free',
+      internalKey: 'free',
+      name: 'Free',
+      price: '',
+      details: 'Без срока · до 5 товаров · основные инструменты продавца',
+      features: Object.freeze([
+        'До 5 активных товаров',
+        'Размеры, цвета, варианты SKU и точные остатки',
+        'Управление заказами и статусами',
+        'Доставка и самовывоз',
+        'Базовая аналитика магазина',
+        'Публичная витрина и ссылка на магазин',
+        '0% комиссии DZ с продаж на текущих тарифах'
+      ]),
+      extraFeatures: Object.freeze([])
+    },
     {
       key: 'business',
+      internalKey: 'basic',
       name: 'Start',
       price: '',
-      details: '30 дней · до 30 товаров · заказы · аналитика · 0% комиссии',
+      details: '30 дней · до 30 товаров · основные инструменты продавца',
       features: Object.freeze([
         'До 30 активных товаров',
         'Размеры, цвета, варианты SKU и точные остатки',
@@ -27,18 +45,53 @@
     },
     {
       key: 'pro',
+      internalKey: 'pro',
       name: 'Growth',
       price: '',
-      details: '30 дней · без лимита товаров · AI · всё из Start · 0% комиссии на текущих тарифах',
+      details: '30 дней · без лимита товаров · AI · основные инструменты продавца',
       features: Object.freeze([
-        'Всё из Start'
+        'Без лимита активных товаров по тарифу',
+        'Размеры, цвета, варианты SKU и точные остатки',
+        'Управление заказами и статусами',
+        'Доставка и самовывоз',
+        'Базовая аналитика магазина',
+        'Публичная витрина и ссылка на магазин',
+        '0% комиссии DZ с продаж на текущих тарифах'
       ]),
       extraFeatures: Object.freeze([
-        'Без лимита товаров по тарифу',
         'AI-помощник для подготовки описаний товаров'
       ])
     }
   ]);
+
+  function serverTariffs() {
+    const source = Array.isArray(window.DZ_SELLER_PLAN_CATALOG)
+      ? window.DZ_SELLER_PLAN_CATALOG
+      : [];
+    if (!source.length) return FALLBACK_TARIFFS;
+
+    const mapped = source
+      .filter(item => item && ['free', 'basic', 'pro'].includes(String(item.key || '').toLowerCase()))
+      .map(item => {
+        const internalKey = String(item.key || '').toLowerCase();
+        const key = internalKey === 'basic' ? 'business' : internalKey;
+        const unlimited = item.unlimited_products === true || item.product_limit == null;
+        const period = internalKey === 'free' ? 'Без срока' : '30 дней';
+        const productText = unlimited
+          ? 'без лимита товаров'
+          : `до ${Number(item.product_limit) || 0} товаров`;
+        return {
+          key,
+          internalKey,
+          name: String(item.name || '').trim() || (internalKey === 'basic' ? 'Start' : internalKey === 'pro' ? 'Growth' : 'Free'),
+          price: '',
+          details: `${period} · ${productText}${item.ai_description ? ' · AI' : ''}`,
+          features: Object.freeze(Array.isArray(item.features) ? item.features.map(String) : []),
+          extraFeatures: Object.freeze([])
+        };
+      });
+    return mapped.length === 3 ? mapped : FALLBACK_TARIFFS;
+  }
 
   let selectedTariff = '';
   let checkoutTariff = '';
@@ -72,7 +125,7 @@
   }
 
   function tariffByKey(key) {
-    return TARIFFS.find(tariff => tariff.key === key) || null;
+    return serverTariffs().find(tariff => tariff.key === key) || null;
   }
 
   function appendFeatureList(container, features) {
@@ -201,12 +254,13 @@
     section.appendChild(node('strong', '', 'Тарифы продавца'));
 
     const grid = node('div', 'dz-seller-tariff-grid');
-    TARIFFS.forEach(tariff => {
+    serverTariffs().forEach(tariff => {
       const card = node('article', 'dz-seller-tariff');
       card.dataset.dzTariffCard = tariff.key;
-      card.setAttribute('aria-label', `${tariff.name}: доступ на 30 дней`);
+      const periodLabel = tariff.key === 'free' ? 'Без срока' : '30 дней';
+      card.setAttribute('aria-label', `${tariff.name}: ${periodLabel.toLowerCase()}`);
       card.appendChild(node('span', '', tariff.name));
-      card.appendChild(node('strong', '', '30 дней'));
+      card.appendChild(node('strong', '', periodLabel));
       card.appendChild(node('small', '', tariff.details));
 
       const actions = node('div', 'dz-seller-tariff-actions');
@@ -215,10 +269,13 @@
       more.setAttribute('aria-expanded', 'false');
       more.addEventListener('click', () => toggleTariff(section, tariff.key));
 
-      const checkout = node('button', 'dz-seller-tariff-checkout-action', `Оформить ${tariff.name}`);
-      checkout.type = 'button';
-      checkout.addEventListener('click', () => openCheckout(section, tariff.key));
-      actions.append(more, checkout);
+      actions.appendChild(more);
+      if (tariff.key !== 'free') {
+        const checkout = node('button', 'dz-seller-tariff-checkout-action', `Оформить ${tariff.name}`);
+        checkout.type = 'button';
+        checkout.addEventListener('click', () => openCheckout(section, tariff.key));
+        actions.appendChild(checkout);
+      }
       card.appendChild(actions);
       grid.appendChild(card);
     });
@@ -351,6 +408,7 @@
   document.addEventListener('click', handleInAppTariffEntry, true);
   document.addEventListener('click', scheduleRefresh, true);
   document.addEventListener('dz:open-seller-tariffs', openTariffSheet);
+  document.addEventListener('dz:seller-plan-catalog', scheduleRefresh);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') scheduleRefresh();
   });

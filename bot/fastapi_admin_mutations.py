@@ -84,6 +84,7 @@ def register_fastapi_admin_mutations(
                 data.get("plan"),
                 client_ip(request),
                 data.get("access_days"),
+                data.get("grant_reason"),
             )
             return _response({
                 "ok": True,
