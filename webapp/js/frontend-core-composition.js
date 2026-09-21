@@ -10,15 +10,15 @@
 (function () {
     'use strict';
 
-    const BUILD = '17.7.13-SUPERADMIN2B';
+    const BUILD = '17.7.14-PILOT1';
     const DZ_INTERACTION_LIFECYCLE_BUILD = 'UI1.1';
-    const DZ_BRAND_BUILD = '16.DZ.0';
-    const DZ_EARLY_LAUNCH_BUILD = '16.EL.7';
+    const DZ_BRAND_BUILD = 'PILOT1.0';
+    const DZ_EARLY_LAUNCH_BUILD = 'PILOT1.0';
     const DZ_PAYMENT_KILL_SWITCH_BUILD = '17.1.0';
     const DZ_STAGE16_5_BUILD = 'SUPERADMIN2B.0';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_SELLER_PRODUCTS_BUILD = 'SUPERADMIN2B.0';
-    const DZ_SELLER_TELEGRAM_BUILD = 'LAUNCH1R.0';
+    const DZ_SELLER_TELEGRAM_BUILD = 'PILOT1.0';
     const DZ_TYPOGRAPHY_BUILD = 'TP.2';
     const DZ_BUYER_PRODUCT_BUILD = 'LAUNCH4E1.0';
     const DZ_BUYER_SIZE_FIT_BUILD = 'SUPERADMIN2B.0';
@@ -131,9 +131,9 @@
 
         addScript(
             'script[data-nevo-seller-workspace-runtime]',
-            './js/seller-workspace-runtime.js?v=LAUNCH3C.0',
+            './js/seller-workspace-runtime.js?v=PILOT1.0',
             'nevoSellerWorkspaceRuntime',
-            '16.2.1',
+            'PILOT1.0',
             { async: true }
         );
 
@@ -165,9 +165,9 @@
 
         addScript(
             'script[data-nevo-seller-profile-runtime]',
-            './js/seller-workspace-profile.js?v=16.2J.0',
+            './js/seller-workspace-profile.js?v=PILOT1.0',
             'nevoSellerProfileRuntime',
-            '16.2J.0',
+            'PILOT1.0',
             { async: true }
         );
 

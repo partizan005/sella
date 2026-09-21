@@ -5013,7 +5013,11 @@ async def seller_action(request):
             entity_type="seller",
             entity_id=seller["id"],
             outcome="requested",
-            metadata={"target_status": action, "plan": data.get("plan")},
+            metadata={
+                "target_status": action,
+                "plan": data.get("plan"),
+                "access_days": data.get("access_days"),
+            },
             required=True,
         )
         if not audit_request_id:
@@ -5054,9 +5058,16 @@ async def seller_action(request):
             if plan not in ("free", "basic", "pro", "vip"):
                 return web.json_response({"ok": False, "error": "Invalid plan"}, status=400)
             update_data = {"plan": plan, "active": True}
+            applied_access_days = None
             if plan in ("basic", "pro", "vip"):
+                try:
+                    applied_access_days = int(data.get("access_days") or 365)
+                except (TypeError, ValueError):
+                    return web.json_response({"ok": False, "error": "Invalid access_days"}, status=400)
+                if not 1 <= applied_access_days <= 3660:
+                    return web.json_response({"ok": False, "error": "Invalid access_days"}, status=400)
                 update_data["plan_expires_at"] = (
-                    datetime.now(timezone.utc) + timedelta(days=365)
+                    datetime.now(timezone.utc) + timedelta(days=applied_access_days)
                 ).isoformat()
             else:
                 update_data["plan_expires_at"] = None
@@ -5079,7 +5090,10 @@ async def seller_action(request):
             entity_id=seller["id"],
             outcome="success",
             request_id=audit_request_id,
-            metadata={"plan": data.get("plan")},
+            metadata={
+                "plan": data.get("plan"),
+                "access_days": locals().get("applied_access_days"),
+            },
         )
         return web.json_response({"ok": True})
 

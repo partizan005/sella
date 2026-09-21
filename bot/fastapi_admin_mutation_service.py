@@ -12,6 +12,22 @@ from bot.audit_log_service import append_audit_event_sync
 SELLER_ACTIONS = frozenset({"approve", "reject", "block", "unblock", "delete", "change_plan"})
 SELLER_PLANS = frozenset({"free", "basic", "pro", "vip"})
 FREE_PRODUCT_LIMIT = 5
+DEFAULT_ADMIN_PLAN_ACCESS_DAYS = 365
+MIN_ADMIN_PLAN_ACCESS_DAYS = 1
+MAX_ADMIN_PLAN_ACCESS_DAYS = 3660
+
+
+def _normalize_plan_access_days(value) -> int:
+    if value in (None, ""):
+        return DEFAULT_ADMIN_PLAN_ACCESS_DAYS
+    try:
+        days = int(value)
+    except (TypeError, ValueError) as error:
+        raise AdminMutationError(400, "Invalid access_days") from error
+    if not MIN_ADMIN_PLAN_ACCESS_DAYS <= days <= MAX_ADMIN_PLAN_ACCESS_DAYS:
+        raise AdminMutationError(400, "Invalid access_days")
+    return days
+
 
 
 class AdminMutationError(RuntimeError):
@@ -90,6 +106,7 @@ def seller_action_sync(
     target_telegram_id: str,
     plan,
     client_address: str | None,
+    access_days=None,
     now: datetime | None = None,
 ) -> SellerActionResult:
     """Execute one server-authorized seller action after a required audit record."""
@@ -114,7 +131,11 @@ def seller_action_sync(
         entity_type="seller",
         entity_id=seller_id,
         outcome="requested",
-        metadata={"target_status": normalized_action, "plan": plan},
+        metadata={
+            "target_status": normalized_action,
+            "plan": plan,
+            "access_days": access_days,
+        },
         client_address=client_address,
         required=True,
     )
@@ -126,6 +147,7 @@ def seller_action_sync(
         )
 
     hidden_products = 0
+    applied_access_days = None
     sellers = client.table("sellers")
     if normalized_action == "approve":
         sellers.update({"status": "active", "active": True}).eq("id", seller_id).execute()
@@ -144,10 +166,14 @@ def seller_action_sync(
             raise AdminMutationError(400, "Invalid plan")
         update_data: dict[str, Any] = {"plan": normalized_plan, "active": True}
         if normalized_plan in {"basic", "pro", "vip"}:
+            applied_access_days = _normalize_plan_access_days(access_days)
             anchor = now if now is not None else _utc_now()
             if anchor.tzinfo is None:
                 anchor = anchor.replace(tzinfo=timezone.utc)
-            update_data["plan_expires_at"] = (anchor.astimezone(timezone.utc) + timedelta(days=365)).isoformat()
+            update_data["plan_expires_at"] = (
+                anchor.astimezone(timezone.utc)
+                + timedelta(days=applied_access_days)
+            ).isoformat()
         else:
             update_data["plan_expires_at"] = None
         client.table("sellers").update(update_data).eq("id", seller_id).execute()
@@ -164,7 +190,11 @@ def seller_action_sync(
         entity_id=seller_id,
         outcome="success",
         request_id=audit_request_id,
-        metadata={"plan": plan, "hidden_products": hidden_products},
+        metadata={
+            "plan": plan,
+            "access_days": applied_access_days,
+            "hidden_products": hidden_products,
+        },
         client_address=client_address,
         required=False,
     )

@@ -368,9 +368,9 @@ function storeInitials(value) {
     window.DZ_STORE_INITIALS = storeInitials;
 
 function formatPlan(plan) {
-        if (plan === 'pro') return 'Pro';
-        if (plan === 'basic') return 'Business';
-        if (plan === 'vip') return 'VIP';
+        if (plan === 'pro') return 'Growth';
+        if (plan === 'basic') return 'Start';
+        if (plan === 'vip') return 'Legacy VIP';
         return 'Free';
     }
 
@@ -525,9 +525,17 @@ function renderSellers(sellers) {
                             <select onchange="changePlan(${telegramId}, this.value, this)">
                                 <option value="" disabled selected>Выберите тариф</option>
                                 <option value="free">Free</option>
-                                <option value="basic">Business</option>
-                                <option value="pro">Pro</option>
-                                <option value="vip">VIP</option>
+                                <optgroup label="Start">
+                                    <option value="basic:30">Start · 30 дней</option>
+                                    <option value="basic:90">Start · 90 дней</option>
+                                    <option value="basic:365">Start · 365 дней</option>
+                                </optgroup>
+                                <optgroup label="Growth">
+                                    <option value="pro:30">Growth · 30 дней</option>
+                                    <option value="pro:90">Growth · 90 дней · Pilot-10</option>
+                                    <option value="pro:365">Growth · 365 дней</option>
+                                </optgroup>
+                                <option value="vip:365">Legacy VIP · 365 дней</option>
                             </select>
                         </label>
 
@@ -1061,11 +1069,16 @@ async function deleteSeller(telegramId, shopName) {
     loadPending();
 }
 
-async function changePlan(telegramId, plan, selectEl) {
-    if (!plan) return;
+async function changePlan(telegramId, planSpec, selectEl) {
+    if (!planSpec) return;
+
+    const [plan, rawDays] = String(planSpec).split(':');
+    const accessDays = plan === 'free' ? null : Number(rawDays || 365);
+    const durationText = accessDays ? ` на ${accessDays} дней` : '';
+
     const confirmed = await requestSuperadminConfirmation({
         title: 'Изменить тариф?',
-        message: `Для продавца будет установлен тариф ${formatPlan(plan)}.`,
+        message: `Для продавца будет установлен тариф ${formatPlan(plan)}${durationText}.`,
         confirmLabel: 'Изменить тариф'
     });
     if (!confirmed) {
@@ -1073,12 +1086,15 @@ async function changePlan(telegramId, plan, selectEl) {
         return;
     }
 
-    const result = await callSellerAction('change_plan', telegramId, { plan });
+    const result = await callSellerAction('change_plan', telegramId, {
+        plan,
+        access_days: accessDays
+    });
     if (!result.ok) {
         showToast('Ошибка: ' + (result.error || ''));
         return;
     }
-    showToast(`Тариф изменён на ${plan}`);
+    showToast(`Тариф изменён на ${formatPlan(plan)}${durationText}`);
     selectEl.selectedIndex = 0;
     loadSellers();
     loadOverview();

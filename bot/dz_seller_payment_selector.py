@@ -106,14 +106,8 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
             )
             return None
 
-        rows: list[list[InlineKeyboardButton]] = [
-            [
-                _button(
-                    f"Оплатить {offer.stars_label}",
-                    callback_data=f"dzs_stars_{offer.key}",
-                )
-            ]
-        ]
+        rows: list[list[InlineKeyboardButton]] = []
+        platega_block = ""
         if self.platega_enabled:
             rows.append(
                 [
@@ -123,6 +117,20 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
                     )
                 ]
             )
+            platega_block = (
+                "<b>СБП · карта · криптовалюта</b>\n"
+                f"<b>{html.escape(offer.price_label)}</b>\n"
+                "Оплата на защищённой странице Platega.\n\n"
+            )
+
+        rows.append(
+            [
+                _button(
+                    f"Оплатить {offer.stars_label}",
+                    callback_data=f"dzs_stars_{offer.key}",
+                )
+            ]
+        )
         rows.append(
             [
                 _button(
@@ -132,31 +140,18 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
             ]
         )
 
-        platega_block = (
-            "\n\n<b>Platega</b>\n"
-            f"<b>{html.escape(offer.price_label)}</b>\n"
-            "СБП · карта · криптовалюта\n"
-            "Оплата на защищённой внешней странице."
-            if self.platega_enabled
-            else (
-                "\n\n<b>Внешняя рублёвая оплата</b>\n"
-                "Сейчас недоступна."
-            )
-        )
         await event.answer("Выберите способ оплаты")
         await _edit_or_answer(
             event,
             text=(
                 f"<b>{html.escape(offer.title)} · {offer.access_days} дней</b>\n\n"
-                "Выберите способ оплаты. "
-                "Доступ по тарифу одинаковый в обоих вариантах.\n\n"
+                "Выберите способ оплаты. Доступ по тарифу одинаковый в обоих вариантах.\n\n"
+                f"{platega_block}"
                 "<b>Telegram Stars</b>\n"
                 f"<b>{html.escape(offer.stars_label)}</b>\n"
-                "Оплата внутри Telegram."
-                f"{platega_block}\n\n"
+                "Оплата внутри Telegram.\n\n"
                 f"<b>Доступ: {offer.access_days} дней</b>\n"
-                "Без автопродления. "
-                "Активируется после подтверждения оплаты."
+                "Без автопродления. Активируется после подтверждения оплаты."
             ),
             markup=InlineKeyboardMarkup(inline_keyboard=rows),
         )

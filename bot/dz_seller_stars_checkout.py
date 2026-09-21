@@ -108,11 +108,11 @@ def _main_menu(runtime: Any) -> InlineKeyboardMarkup:
     pro = get_seller_plan_offer(PLAN_PRO)
     return InlineKeyboardMarkup(inline_keyboard=[
         [_button(
-            f"Business · {business.access_days} дней",
+            f"{business.title} · {business.access_days} дней",
             callback_data="dzs_plan_business",
         )],
         [_button(
-            f"Pro · {pro.access_days} дней",
+            f"{pro.title} · {pro.access_days} дней",
             callback_data="dzs_plan_pro",
         )],
         [_button("Моя подписка", callback_data="dzs_subscription")],
@@ -183,7 +183,15 @@ def _checkout_keyboard(runtime: Any, offer: SellerPlanOffer, seller_exists: bool
 def _subscription_text(runtime: Any, seller: dict[str, Any]) -> str:
     shop_name = html.escape(str(seller.get("shop_name") or seller.get("name") or "DZ Seller"))
     plan = str(seller.get("plan") or "free").strip().lower()
-    plan_name = "Business" if plan == "basic" else "Pro" if plan == "pro" else "Без активного тарифа"
+    plan_name = (
+        get_seller_plan_offer(PLAN_BUSINESS).title
+        if plan == "basic"
+        else get_seller_plan_offer(PLAN_PRO).title
+        if plan == "pro"
+        else "Legacy VIP"
+        if plan == "vip"
+        else "Free"
+    )
     expiry = runtime._format_expiry(seller.get("plan_expires_at"))
     return (
         "<b>Моя подписка</b>\n\n"

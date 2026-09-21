@@ -203,7 +203,7 @@ def _legacy_subscription_response() -> JSONResponse:
             "error": (
                 "Тарифы, оплата и статус подписки продавца перенесены "
                 "в @dz_seller_bot. Каждый период оформляется заново "
-                "через Telegram Stars."
+                "через доступный способ оплаты без автопродления."
             ),
             "code": "SELLER_SUBSCRIPTION_MOVED_TO_DZ_SELLER",
             "seller_bot_url": SELLER_BOT_URL,
