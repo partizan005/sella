@@ -5,7 +5,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6';
+    const BUILD = 'PILOT3.1.6B';
 
     function node(tag, className, text) {
         const el = root.document.createElement(tag);
@@ -39,8 +39,9 @@
             badge.setAttribute('aria-label', count + ' активных');
             filters.appendChild(badge);
         }
-        const sort = actionButton('Сортировка · ' + String(settings.sortLabel || 'Новые'), 'arrow-down-up', settings.onSort, 'sort');
-        sort.setAttribute('aria-label', 'Открыть сортировку');
+        const sortLabel = String(settings.sortLabel || 'Новые');
+        const sort = actionButton(sortLabel, 'arrow-down-up', settings.onSort, 'sort');
+        sort.setAttribute('aria-label', 'Сортировка: ' + sortLabel);
         actions.append(filters, sort);
         return actions;
     }
