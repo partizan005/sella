@@ -2644,10 +2644,32 @@ function syncAddToHomeAvailability() {
 }
 // Public catalog startup must never depend on Telegram SDK availability.
 syncAddToHomeAvailability();
+function canonicalStorefrontOwnsShopUi() {
+    return Boolean(
+        window.DZ_CANONICAL_STOREFRONT ||
+        window.DZ_STOREFRONT_V2_CONTROLLER ||
+        (document.documentElement && document.documentElement.dataset && document.documentElement.dataset.dzStorefrontV2)
+    );
+}
+function hideLegacyShopUi() {
+    const banner = document.getElementById('shopBanner');
+    const actions = document.getElementById('shopActionsBlock');
+    const subscribe = document.getElementById('shopSubscribeBlock');
+    if (banner) {
+        banner.style.display = 'none';
+        banner.setAttribute('aria-hidden', 'true');
+    }
+    if (actions) actions.style.display = 'none';
+    if (subscribe) subscribe.style.display = 'none';
+}
 let _shopSubscribed = false;
 let _shopSellerId = null;
 let _shopSubscriptionMutation = false;
 async function loadShopSubscription(sellerId) {
+    if (canonicalStorefrontOwnsShopUi()) {
+        hideLegacyShopUi();
+        return;
+    }
     _shopSellerId = sellerId;
     _shopSubscribed = false;
     updateSubscribeBtn();
@@ -2679,6 +2701,10 @@ async function loadShopSubscription(sellerId) {
     }
 }
 function updateSubscribeBtn() {
+    if (canonicalStorefrontOwnsShopUi()) {
+        hideLegacyShopUi();
+        return;
+    }
     const btn = document.getElementById('shopSubscribeBtn');
     const text = document.getElementById('shopSubscribeText');
     const icon = document.getElementById('shopSubscribeIcon');
@@ -4266,12 +4292,16 @@ async function loadCatalog(options = {}) {
                 ratingVal.innerText = '';
             if (infoBlock)
                 infoBlock.style.display = 'block';
-            loadShopSubscription(shop.id);
-            banner.style.display = 'block';
-            // Скрываем стандартную шапку DZ
-            const hero = document.getElementById('homeHero');
-            if (hero)
-                hero.style.display = 'none';
+            if (canonicalStorefrontOwnsShopUi()) {
+                hideLegacyShopUi();
+            } else {
+                loadShopSubscription(shop.id);
+                banner.style.display = 'block';
+                // Legacy fallback only when the canonical Storefront runtime is unavailable.
+                const hero = document.getElementById('homeHero');
+                if (hero)
+                    hero.style.display = 'none';
+            }
         }
     }
     // Verified rating summaries are served by the backend; the browser never reads reviews directly.
