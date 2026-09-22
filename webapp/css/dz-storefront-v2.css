@@ -21,16 +21,16 @@
 
 .dz-storefront-v2-identity {
     display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) auto;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
     padding: 10px 2px 12px;
 }
 
 .dz-storefront-v2-logo {
-    width: 54px;
-    height: 54px;
-    border-radius: 16px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
     overflow: hidden;
     display: grid;
     place-items: center;
@@ -44,7 +44,7 @@
 }
 
 .dz-storefront-v2-logo-fallback {
-    font-size: 20px;
+    font-size: 15px;
     font-weight: 750;
     color: var(--nv-text);
 }
@@ -1128,7 +1128,7 @@ body.nevo-native-app .dz-storefront-v2-page .dz-plp-active-chips { margin: 0 0 1
     margin-top: 9px;
     padding: 0 16px;
     border: 1px solid transparent;
-    border-radius: 13px;
+    border-radius: 999px;
     color: #ffffff;
     background: var(--dz-storefront-accent);
     font: inherit;
@@ -1146,9 +1146,9 @@ body.nevo-native-app .dz-storefront-v2-page .dz-plp-active-chips { margin: 0 0 1
 }
 
 .dz-store-follow.is-subscribed {
-    border-color: color-mix(in srgb, var(--dz-storefront-accent) 20%, var(--nv-surface-strong));
+    border-color: transparent;
     color: var(--nv-text);
-    background: color-mix(in srgb, var(--dz-storefront-accent) 8%, var(--nv-surface));
+    background: var(--nv-surface-strong);
 }
 
 .dz-store-follow.is-subscribed svg {
@@ -1164,4 +1164,22 @@ body.nevo-native-app .dz-storefront-v2-page .dz-plp-active-chips { margin: 0 0 1
 
 .dz-store-follow:disabled {
     opacity: .82;
+}
+
+
+/* PILOT-3.1.6B — storefront identity controls follow the buyer neutral system. */
+.dz-storefront-v2-share {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    border-radius: 999px;
+    color: var(--nv-accent);
+    background: var(--nv-surface-strong);
+    box-shadow: none;
+}
+
+.dz-storefront-v2-share svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
 }

@@ -17,7 +17,7 @@ test('PILOT-3.1.6 isolates canonical product-card styling from legacy surface cl
   const marketplace = source('webapp/js/marketplace-app.js');
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
-  assert.match(card, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(card, /const BUILD = 'PILOT3\.1\.6B'/);
   assert.match(cardCss, /aspect-ratio:\s*3\s*\/\s*4/);
   assert.match(cardCss, /\.dz-product-card-favorite \{[\s\S]*background:\s*transparent/);
   assert.match(cardCss, /\.dz-product-card-favorite svg \{[\s\S]*width:\s*20px/);
@@ -36,7 +36,7 @@ test('PILOT-3.1.6 gives Category and Storefront one controls presentation owner'
   const runtime = source('webapp/js/dz-plp-filter-runtime.js');
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
-  assert.match(controls, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(controls, /const BUILD = 'PILOT3\.1\.6B'/);
   assert.match(controls, /dz-product-list-actions/);
   assert.match(controls, /dz-product-list-action/);
   assert.match(controls, /dz-product-list-count/);
@@ -75,7 +75,7 @@ test('PILOT-3.1.6 rebalances Home rails instead of shrinking the canonical card'
   const homeCss = source('webapp/css/dz-home-v2.css');
 
   assert.doesNotMatch(homeCss, /\.dz-home-primary \.dz-home-product-rail \{[\s\S]{0,180}grid-template-columns:\s*repeat\(3/);
-  assert.match(homeCss, /\.dz-home-product-rail > \.dz-product-card \{[\s\S]*42vw/);
+  assert.match(homeCss, /\.dz-home-product-rail > \.dz-product-card \{[\s\S]*calc\(50vw - var\(--dz-home-inline\) - 5px\)/);
   assert.match(homeCss, /\.dz-home-section-head h2 \{[\s\S]*font-size:\s*17px[\s\S]*font-weight:\s*650/);
   assert.match(homeCss, /\.dz-home-section-head p \{[\s\S]*font-size:\s*12px[\s\S]*font-weight:\s*450/);
 });

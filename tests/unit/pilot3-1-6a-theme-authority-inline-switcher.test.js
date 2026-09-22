@@ -61,11 +61,11 @@ test('PILOT-3.1.6A cache chain refreshes theme authority assets', () => {
   const frontend = source('webapp/js/frontend-composition.js');
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(index, /theme-appearance\.css\?v=PILOT3\.1\.6A/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6A/);
+  assert.match(index, /theme-appearance\.css\?v=PILOT3\.1\.6B/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B/);
   assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6A/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6A'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6A'/);
-  assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6A/);
-  assert.match(buyer, /dz-storefront-v2\.css\?v=PILOT3\.1\.6A/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B'/);
+  assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6B/);
+  assert.match(buyer, /dz-storefront-v2\.css\?v=PILOT3\.1\.6B/);
 });
