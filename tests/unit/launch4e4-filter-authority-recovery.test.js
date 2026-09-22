@@ -19,7 +19,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(runtime, /const BUILD = 'LAUNCH4E5\.0'/);
+  assert.match(runtime, /const BUILD = 'PILOT3\.1\.3'/);
   assert.match(runtime, /root\.openPlpFilterSheet = openPlpFilterSheet/);
   assert.match(runtime, /root\.openPlpSortSheet = openPlpSortSheet/);
   assert.match(runtime, /root\.applyCategoryFilters = function/);
@@ -29,7 +29,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   assert.match(composition, /loadFilterRecoveryRuntime/);
   assert.match(composition, /typeof window\.loadProducts === 'function'/);
   assert.match(composition, /window\.DZ_PLP_FILTERS/);
-  assert.match(composition, /dz-plp-filter-runtime\.js\?v=LAUNCH4E5\.0/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
 });
 
 test('Home filter button is wired to recovered PLP authority', () => {
@@ -84,4 +84,31 @@ test('LAUNCH-4E.4 preserves dynamic taxonomy category compatibility', () => {
   assert.match(runtime, /buyerCategoryPageId/);
   assert.match(runtime, /dynamicCategoryPage/);
   assert.match(runtime, /filterApi\.getCategorySchema\(key\)/);
+});
+
+
+test('PILOT-3.1.3 keeps filter and sort separate, exposes applied filters, and adds honest rating sort', () => {
+  const runtime = source('webapp/js/dz-plp-filter-runtime.js');
+  const architecture = source('webapp/js/dz-plp-filter-architecture.js');
+  const storefront = source('webapp/js/dz-storefront-v2.js');
+  const css = source('webapp/css/dz-storefront-v2.css');
+  const composition = source('webapp/js/dz-buyer-experience-composition.js');
+
+  assert.match(runtime, /Сортировка ·/);
+  assert.match(runtime, /\['rating', 'По рейтингу'\]/);
+  assert.match(architecture, /SORT_VALUES = new Set\(\['newest', 'price_asc', 'price_desc', 'rating', 'discount'\]\)/);
+  assert.match(architecture, /normalized\.sortBy === 'rating'/);
+
+  assert.match(storefront, /filter\.addEventListener\('click', openFilterSheet\)/);
+  assert.match(storefront, /sort\.addEventListener\('click', openSortSheet\)/);
+  assert.match(storefront, /activeFiltersRail/);
+  assert.match(storefront, /removeActiveFilter/);
+  assert.match(storefront, /sort === 'rating'/);
+  assert.doesNotMatch(storefront, /best[_-]?sell|sales_count|sold_count/i);
+
+  assert.match(css, /PILOT-3\.1\.3 — Baymard-aligned filter\/sort ownership/);
+  assert.match(css, /\.dz-storefront-v2-active-filter/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-plp-filter-architecture\.js\?v=PILOT3\.1\.3/);
 });

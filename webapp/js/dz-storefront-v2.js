@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E5.0';
+    const BUILD = 'PILOT3.1.3';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -18,12 +18,20 @@
         perfume: 'Парфюмерия'
     });
     const OUT_OF_STOCK = new Set(['out_of_stock', 'out_stock', 'sold_out', 'none']);
-    const SORT_VALUES = new Set(['newest', 'price_asc', 'price_desc', 'discount']);
+    const SORT_VALUES = new Set(['newest', 'price_asc', 'price_desc', 'rating', 'discount']);
     const SORT_LABELS = Object.freeze({
         newest: 'Сначала новые',
         price_asc: 'Сначала дешевле',
         price_desc: 'Сначала дороже',
-        discount: 'По скидке'
+        rating: 'По рейтингу',
+        discount: 'По размеру скидки'
+    });
+    const SORT_SHORT_LABELS = Object.freeze({
+        newest: 'Новые',
+        price_asc: 'Дешевле',
+        price_desc: 'Дороже',
+        rating: 'Рейтинг',
+        discount: 'Скидка'
     });
     const SHARED_FILTER_FIELDS = Object.freeze([
         'audience', 'brands', 'priceBand', 'onlyDiscount', 'inStock', 'pickupCity'
@@ -126,6 +134,13 @@
         return items.slice().sort(function (a, b) {
             if (sort === 'price_asc') return Number(a && a.price || 0) - Number(b && b.price || 0);
             if (sort === 'price_desc') return Number(b && b.price || 0) - Number(a && a.price || 0);
+            if (sort === 'rating') {
+                const aRating = Number(a && a._avgStars || 0);
+                const bRating = Number(b && b._avgStars || 0);
+                const aReviews = Math.max(0, Number(a && a._reviewCount || 0));
+                const bReviews = Math.max(0, Number(b && b._reviewCount || 0));
+                return bRating - aRating || bReviews - aReviews || dateValue(b) - dateValue(a);
+            }
             if (sort === 'discount') {
                 return calculateDiscountPercent(b) - calculateDiscountPercent(a) || dateValue(b) - dateValue(a);
             }
@@ -614,7 +629,7 @@
             const filter = node('button', 'dz-storefront-v2-filter');
             filter.type = 'button';
             filter.setAttribute('aria-label', 'Открыть фильтры');
-            filter.appendChild(icon('sliders-horizontal'));
+            filter.append(icon('sliders-horizontal'), node('span', 'dz-storefront-v2-filter-label', 'Фильтры'));
             filter.addEventListener('click', openFilterSheet);
             filterBadge(filter);
             block.append(searchWrap, filter);
@@ -634,7 +649,7 @@
             sort.appendChild(node(
                 'span',
                 'dz-storefront-v2-sort-label',
-                SORT_LABELS[model.state.sortBy] || SORT_LABELS.newest
+                'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest)
             ));
             sort.appendChild(icon('chevron-down'));
             sort.addEventListener('click', openSortSheet);
@@ -915,6 +930,90 @@
             return genericActiveFilterCount(state.view.filters);
         }
 
+        function genericActiveFilterEntries(filters) {
+            const source = filters && typeof filters === 'object' ? filters : {};
+            const entries = [];
+            const audienceLabels = { men: 'Мужчинам', women: 'Женщинам', kids: 'Детям' };
+            const priceLabels = {
+                under_3000: 'До 3 000 ₽',
+                '3000_5000': '3 000–5 000 ₽',
+                '5000_10000': '5 000–10 000 ₽',
+                '10000_25000': '10 000–25 000 ₽',
+                '25000_plus': 'От 25 000 ₽'
+            };
+            if (source.audience) entries.push({ key: 'audience', label: audienceLabels[source.audience] || source.audience });
+            if (Array.isArray(source.brands) && source.brands.length) {
+                entries.push({ key: 'brands', label: 'Бренд: ' + source.brands.join(', ') });
+            }
+            if (source.priceBand) entries.push({ key: 'priceBand', label: priceLabels[source.priceBand] || source.priceBand });
+            if (source.pickupCity) entries.push({ key: 'pickupCity', label: source.pickupCity });
+            if (source.onlyDiscount) entries.push({ key: 'onlyDiscount', label: 'Со скидкой' });
+            if (source.inStock) entries.push({ key: 'inStock', label: 'В наличии' });
+            return entries;
+        }
+
+        function getActiveFilterEntries() {
+            const plpApi = rootRef.DZ_PLP_FILTERS || null;
+            if (
+                state.view.category !== 'all' &&
+                plpApi &&
+                typeof plpApi.getActiveFilterEntries === 'function'
+            ) {
+                return plpApi.getActiveFilterEntries({
+                    category: state.view.category,
+                    filters: state.view.filters || {}
+                });
+            }
+            return genericActiveFilterEntries(state.view.filters);
+        }
+
+        function removeActiveFilter(key) {
+            const next = Object.assign({}, state.view.filters || {});
+            if (key === 'preset') {
+                next.presetKey = '';
+                next.presetLabel = '';
+            } else if (['sizes', 'colors', 'brands'].includes(key)) {
+                next[key] = [];
+            } else if (['onlyDiscount', 'inStock', 'halalOnly'].includes(key)) {
+                next[key] = false;
+            } else {
+                next[key] = '';
+            }
+            state.view.filters = next;
+            refreshMerchandise();
+            return getState();
+        }
+
+        function activeFiltersRail() {
+            const rail = node('div', 'dz-storefront-v2-active-filters');
+            const entries = getActiveFilterEntries();
+            rail.hidden = entries.length === 0;
+            if (!entries.length) return rail;
+            rail.setAttribute('aria-label', 'Активные фильтры');
+            entries.forEach(function (entry) {
+                const chip = node('button', 'dz-storefront-v2-active-filter');
+                chip.type = 'button';
+                chip.setAttribute('aria-label', 'Убрать фильтр ' + entry.label);
+                chip.append(node('span', '', entry.label), node('span', 'dz-storefront-v2-active-filter-remove', '×'));
+                chip.addEventListener('click', function () { removeActiveFilter(entry.key); });
+                rail.appendChild(chip);
+            });
+            if (entries.length > 1) {
+                const reset = node('button', 'dz-storefront-v2-active-filter dz-storefront-v2-active-filter-reset', 'Сбросить все');
+                reset.type = 'button';
+                reset.addEventListener('click', resetFilters);
+                rail.appendChild(reset);
+            }
+            return rail;
+        }
+
+        function replaceActiveFilters(page) {
+            if (!page || typeof page.querySelector !== 'function') return;
+            const current = page.querySelector('.dz-storefront-v2-active-filters');
+            const next = activeFiltersRail();
+            if (current && typeof current.replaceWith === 'function') current.replaceWith(next);
+        }
+
         function replaceFlow(target, model) {
             if (!target || typeof target.replaceChildren !== 'function') return;
             const next = productFlow(model);
@@ -942,9 +1041,10 @@
                     count.textContent = plural(model.productCount, ['товар', 'товара', 'товаров']);
                 }
                 const sortLabel = page.querySelector('.dz-storefront-v2-sort-label');
-                if (sortLabel) sortLabel.textContent = SORT_LABELS[model.state.sortBy] || SORT_LABELS.newest;
+                if (sortLabel) sortLabel.textContent = 'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest);
                 const filter = page.querySelector('.dz-storefront-v2-filter');
                 if (filter) filterBadge(filter);
+                replaceActiveFilters(page);
                 replaceFlow(page.querySelector('.dz-storefront-v2-product-flow'), model);
             }
             renderIcons();
@@ -971,9 +1071,10 @@
                     count.textContent = plural(model.productCount, ['товар', 'товара', 'товаров']);
                 }
                 const sortLabel = page.querySelector('.dz-storefront-v2-sort-label');
-                if (sortLabel) sortLabel.textContent = SORT_LABELS[model.state.sortBy] || SORT_LABELS.newest;
+                if (sortLabel) sortLabel.textContent = 'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest);
                 const filter = page.querySelector('.dz-storefront-v2-filter');
                 if (filter) filterBadge(filter);
+                replaceActiveFilters(page);
                 replaceFlow(page.querySelector('.dz-storefront-v2-product-flow'), model);
                 page.dataset.refreshSource = 'network';
             }
@@ -1092,7 +1193,7 @@
         }
 
         function getSortOptions() {
-            return ['newest', 'price_asc', 'price_desc', 'discount'].map(function (value) {
+            return ['newest', 'price_asc', 'price_desc', 'rating', 'discount'].map(function (value) {
                 return { value: value, label: SORT_LABELS[value] };
             });
         }
@@ -1429,6 +1530,7 @@
             shell.appendChild(identity(model));
             shell.appendChild(categoryRail(model));
             shell.appendChild(browseControls(model));
+            shell.appendChild(activeFiltersRail());
             shell.appendChild(resultsToolbar(model));
             shell.appendChild(productFlow(model));
             const trust = trustZone(model);
