@@ -392,8 +392,8 @@ body.nevo-native-app .dz-home-section-head h2 {
     margin: 0;
     color: var(--dz-home-text);
     font-family: var(--nv-font);
-    font-size: 18px;
-    font-weight: 700;
+    font-size: 17px;
+    font-weight: 650;
     line-height: 1.16;
     letter-spacing: -.02em;
 }
@@ -401,8 +401,8 @@ body.nevo-native-app .dz-home-section-head h2 {
 body.nevo-native-app .dz-home-section-head p {
     margin: 3px 0 0;
     color: var(--dz-home-muted);
-    font-size: 10px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 450;
     line-height: 1.25;
 }
 
@@ -412,8 +412,8 @@ body.nevo-native-app .dz-home-section-more {
     display: inline-flex;
     align-items: center;
     color: var(--dz-home-blue);
-    font-size: 11px;
-    font-weight: 680;
+    font-size: 14px;
+    font-weight: 550;
     cursor: pointer;
 }
 
@@ -513,17 +513,25 @@ body.nevo-native-app .dz-home-category-count {
 
 /* ===== PRODUCT RAIL ===== */
 body.nevo-native-app .dz-home-primary .dz-home-product-rail {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    overflow: visible;
-    padding: 0 var(--dz-home-inline) 3px;
-    scroll-snap-type: none;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 var(--dz-home-inline) 4px;
+    scroll-padding-inline: var(--dz-home-inline);
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
 }
 
-body.nevo-native-app .dz-home-primary .dz-home-product-card {
-    width: 100%;
-    flex: none;
+body.nevo-native-app .dz-home-product-rail {
+    align-items: stretch;
+    gap: 10px;
+}
+
+body.nevo-native-app .dz-home-product-rail > .dz-product-card {
+    flex: 0 0 clamp(148px, 42vw, 176px);
+    width: clamp(148px, 42vw, 176px);
+    scroll-snap-align: start;
 }
 
 body.nevo-native-app .dz-home-product-card {
