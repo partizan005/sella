@@ -111,6 +111,76 @@ def control_home_list_sync(client) -> dict:
     }
 
 
+def _preview_product(row: dict) -> dict:
+    extra = row.get("extra_fields")
+    published = not (isinstance(extra, dict) and extra.get("is_published") is False)
+    return {
+        "id": row.get("id"),
+        "name": str(row.get("name") or "Товар"),
+        "brand": str(row.get("brand") or ""),
+        "price": row.get("price"),
+        "stock": int(row.get("stock") or 0),
+        "photo": str(row.get("photo") or ""),
+        "published": published,
+        "created_at": row.get("created_at"),
+    }
+
+
+def _preview_order(row: dict) -> dict:
+    return {
+        "id": str(row.get("id") or ""),
+        "status": str(row.get("status") or ""),
+        "total": row.get("total"),
+        "created_at": row.get("created_at"),
+    }
+
+
+def _preview_sort_key(row: dict) -> str:
+    return str(row.get("created_at") or "")
+
+
+def _seller_preview_payload(
+    seller: dict,
+    products: list[dict],
+    orders: list[dict],
+) -> dict:
+    safe_products = [_preview_product(row) for row in products if isinstance(row, dict)]
+    safe_orders = [_preview_order(row) for row in orders if isinstance(row, dict)]
+    safe_products.sort(key=_preview_sort_key, reverse=True)
+    safe_orders.sort(key=_preview_sort_key, reverse=True)
+
+    active_orders = [
+        row for row in safe_orders
+        if "cancel" not in str(row.get("status") or "").lower()
+        and "отмен" not in str(row.get("status") or "").lower()
+    ]
+    revenue = 0.0
+    for row in active_orders:
+        try:
+            revenue += float(row.get("total") or 0)
+        except (TypeError, ValueError):
+            pass
+
+    return {
+        "metrics": {
+            "products": len(safe_products),
+            "published_products": sum(1 for row in safe_products if row["published"]),
+            "stock_units": sum(max(0, int(row.get("stock") or 0)) for row in safe_products),
+            "orders": len(safe_orders),
+            "active_orders": len(active_orders),
+            "revenue": round(revenue, 2),
+        },
+        "products": safe_products[:8],
+        "orders": safe_orders[:5],
+        "fulfillment": {
+            "delivery_info": str(seller.get("delivery_info") or ""),
+            "pickup_city": str(seller.get("pickup_city") or ""),
+            "pickup_address": str(seller.get("pickup_address") or ""),
+            "return_policy": str(seller.get("return_policy") or ""),
+        },
+    }
+
+
 def superadmin_data_sync(client, section: str) -> dict:
     if section == "online":
         response = client.rpc(
@@ -210,7 +280,7 @@ def superadmin_data_sync(client, section: str) -> dict:
         if seller_ids:
             products_result = (
                 client.table("products")
-                .select("seller_id,extra_fields")
+                .select("id,seller_id,name,brand,price,stock,photo,extra_fields,created_at")
                 .in_("seller_id", seller_ids)
                 .execute()
             )
@@ -220,7 +290,7 @@ def superadmin_data_sync(client, section: str) -> dict:
 
             orders_result = (
                 client.table("orders")
-                .select("seller_id,status")
+                .select("id,seller_id,total,status,created_at")
                 .in_("seller_id", seller_ids)
                 .execute()
             )
@@ -258,6 +328,11 @@ def superadmin_data_sync(client, section: str) -> dict:
                     pilot_by_seller.get(key, [])
                 ),
                 founding_number=founding_numbers.get(key),
+            )
+            item["preview"] = _seller_preview_payload(
+                seller,
+                products_by_seller.get(key, []),
+                orders_by_seller.get(key, []),
             )
             decorated.append(item)
         return {"sellers": decorated}
