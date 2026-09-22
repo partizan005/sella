@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
     <link rel="stylesheet" href="./css/nevo-native-superadmin.css?v=3C.22.0">
     <link rel="stylesheet" href="./css/superadmin-visual-reconciliation.css?v=SUPERADMIN1.1">
-    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=PILOT3.0">
+    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=PILOT3.1">
 
 </head>
 <body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="SUPERADMIN2A.2">
@@ -168,6 +168,23 @@
     </div>
 </section>
 
+<div class="seller-preview-overlay" id="sellerPreviewOverlay" hidden>
+    <section class="seller-preview-sheet" role="dialog" aria-modal="true" aria-labelledby="sellerPreviewTitle">
+        <div class="seller-preview-handle" aria-hidden="true"></div>
+        <header class="seller-preview-header">
+            <div>
+                <span class="seller-preview-eyebrow">Read-only · Superadmin</span>
+                <h2 id="sellerPreviewTitle">Просмотр продавца</h2>
+            </div>
+            <button class="seller-preview-close" type="button" onclick="closeSellerPreview()" aria-label="Закрыть просмотр"><i data-dz-icon="x"></i></button>
+        </header>
+        <div class="seller-preview-content" id="sellerPreviewContent"></div>
+        <div class="seller-preview-actions">
+            <button class="seller-preview-button seller-preview-button-secondary" type="button" onclick="closeSellerPreview()">Закрыть</button>
+            <button class="seller-preview-button seller-preview-button-primary" id="sellerPreviewStorefront" type="button">Открыть витрину</button>
+        </div>
+    </section>
+</div>
 <div class="superadmin-confirm-overlay" id="superadminConfirmOverlay" hidden>
     <section class="superadmin-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="superadminConfirmTitle">
         <div class="superadmin-confirm-handle" aria-hidden="true"></div>
@@ -222,6 +239,7 @@
     }
 
     let allSellers = [];
+    window.DZ_SUPERADMIN_SELLERS = () => allSellers;
     let onlineInterval = null;
 
     function centerSuperadminDockButton(button) {
@@ -484,11 +502,6 @@ function sellerActivationMarkup(seller) {
         const nextLabel = onboarding.next_action && onboarding.next_action.label
             ? escHtml(onboarding.next_action.label)
             : 'Все ключевые шаги закрыты';
-        const foundingNumber = Number(onboarding.founding_seller_number || 0);
-        const founding = onboarding.founding_seller
-            ? `<span class="seller-activation-founding">${foundingNumber > 0 ? `Founding #${foundingNumber}` : 'Founding Seller'}</span>`
-            : '';
-
         return `
             <div class="seller-activation-summary">
                 <div class="seller-activation-head">
@@ -496,7 +509,6 @@ function sellerActivationMarkup(seller) {
                         <strong>${stage}</strong>
                         <span>${Number(onboarding.launch_done || 0)} из ${Number(onboarding.launch_total || 5)} шагов · ${Math.round(progress)}%</span>
                     </div>
-                    ${founding}
                 </div>
                 <div class="seller-activation-progress" aria-label="Прогресс запуска ${Math.round(progress)}%">
                     <span style="width:${progress}%"></span>
@@ -554,7 +566,7 @@ function renderSellers(sellers) {
                             ${username
                                 ? `<button class="btn btn-secondary" onclick="window.open('https://t.me/${username}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`
                                 : `<button class="btn btn-secondary" onclick="window.open('https://t.me/dz_app_bot?start=contact_${escUrlPart(s.telegram_id)}', '_blank', 'noopener,noreferrer')"><i data-dz-icon="message-square"></i>Написать</button>`}
-                            <button class="btn btn-primary-soft" onclick="openSellerAdmin(${inlineJsArg(s.id)})"><i data-dz-icon="external-link"></i>Открыть админку</button>
+                            <button class="btn btn-primary-soft" onclick="openSellerPreview(${inlineJsArg(s.id)})"><i data-dz-icon="eye"></i>Просмотр продавца</button>
                         </div>
 
                         <label class="plan-control">
@@ -602,9 +614,6 @@ function renderSellers(sellers) {
         ));
     }
 
-    function openSellerAdmin(sellerId) {
-    window.location.href = `https://sella-chi.vercel.app/admin.html?seller_id=${encodeURIComponent(String(sellerId || ''))}`;
-}
 
     async function loadPending() {
         const list = document.getElementById('pendingList');
@@ -1167,5 +1176,6 @@ async function changePlan(telegramId, planSpec, selectEl) {
 
 
 </script>
+<script src="./js/superadmin-seller-preview.js?v=PILOT3.1"></script>
 </body>
 </html>
