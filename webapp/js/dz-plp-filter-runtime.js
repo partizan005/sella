@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'LAUNCH4E5.0';
+    const BUILD = 'PILOT3.1.3';
     const filterApi = root && root.DZ_PLP_FILTERS;
     const filterStore = filterApi && typeof filterApi.createStore === 'function'
         ? filterApi.createStore()
@@ -239,7 +239,14 @@
             badge.setAttribute('aria-label', activeCount + ' активных');
             filters.appendChild(badge);
         }
-        const sort = actionButton('Сортировка', 'arrow-down-up', function () {
+        const sortLabels = {
+            newest: 'Новые',
+            price_asc: 'Дешевле',
+            price_desc: 'Дороже',
+            rating: 'Рейтинг',
+            discount: 'Скидка'
+        };
+        const sort = actionButton('Сортировка · ' + (sortLabels[state.sortBy] || sortLabels.newest), 'arrow-down-up', function () {
             openPlpSortSheet(key);
         });
         sort.setAttribute('aria-label', 'Открыть сортировку');
@@ -814,6 +821,7 @@
             ['newest', 'Сначала новые'],
             ['price_asc', 'Сначала дешевле'],
             ['price_desc', 'Сначала дороже'],
+            ['rating', 'По рейтингу'],
             ['discount', 'По размеру скидки']
         ].forEach(function (option) {
             const button = optionButton(option[1], state.sortBy === option[0], function () {

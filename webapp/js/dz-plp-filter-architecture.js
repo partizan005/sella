@@ -7,7 +7,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
     'use strict';
 
-    const BUILD = 'LAUNCH4E5.0';
+    const BUILD = 'PILOT3.1.3';
 
     const CATEGORY_SCHEMAS = Object.freeze({
         clothes: Object.freeze({
@@ -99,7 +99,7 @@
         'розовый': '#e89ab7'
     });
 
-    const SORT_VALUES = new Set(['newest', 'price_asc', 'price_desc', 'discount']);
+    const SORT_VALUES = new Set(['newest', 'price_asc', 'price_desc', 'rating', 'discount']);
     const MULTI_FIELDS = new Set(['sizes', 'colors', 'brands']);
     const facetDrafts = Object.create(null);
     const expandedFacetGroups = Object.create(null);
@@ -565,6 +565,15 @@
                 return Number(a && a.price || 0) - Number(b && b.price || 0);
             if (normalized.sortBy === 'price_desc')
                 return Number(b && b.price || 0) - Number(a && a.price || 0);
+            if (normalized.sortBy === 'rating') {
+                const aRating = Number(a && a._avgStars || 0);
+                const bRating = Number(b && b._avgStars || 0);
+                const aReviews = Math.max(0, Number(a && a._reviewCount || 0));
+                const bReviews = Math.max(0, Number(b && b._reviewCount || 0));
+                return bRating - aRating ||
+                    bReviews - aReviews ||
+                    String(b && b.created_at || '').localeCompare(String(a && a.created_at || ''));
+            }
             if (normalized.sortBy === 'discount')
                 return getDiscount(b) - getDiscount(a);
             return String(b && b.created_at || '').localeCompare(String(a && a.created_at || ''));
