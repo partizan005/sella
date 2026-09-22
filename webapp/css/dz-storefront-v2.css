@@ -795,3 +795,39 @@
     color: var(--tg-theme-link-color, #2f80ed);
     font-weight: 550;
 }
+
+
+/* PILOT-3.1.4 — explicit subscription action/state semantics. */
+.dz-storefront-v2-subscribe {
+    min-height: 40px;
+    padding: 0 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid color-mix(in srgb, var(--dz-storefront-accent) 28%, transparent);
+    background: var(--dz-storefront-accent);
+    color: #ffffff;
+    font-size: 15.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.dz-storefront-v2-subscribe svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2;
+}
+.dz-storefront-v2-subscribe.is-subscribed {
+    border-color: color-mix(in srgb, var(--tg-theme-hint-color, #8c8c8c) 22%, transparent);
+    background: var(--tg-theme-secondary-bg-color, #f1f3f5);
+    color: var(--tg-theme-text-color, #111827);
+}
+.dz-storefront-v2-subscribe.is-unknown,
+.dz-storefront-v2-subscribe.is-pending {
+    border-color: transparent;
+    background: var(--tg-theme-secondary-bg-color, #f1f3f5);
+    color: var(--tg-theme-hint-color, #6b7280);
+}
+.dz-storefront-v2-subscribe:disabled {
+    opacity: 0.82;
+}
