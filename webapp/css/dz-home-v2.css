@@ -529,8 +529,8 @@ body.nevo-native-app .dz-home-product-rail {
 }
 
 body.nevo-native-app .dz-home-product-rail > .dz-product-card {
-    flex: 0 0 clamp(148px, 42vw, 176px);
-    width: clamp(148px, 42vw, 176px);
+    flex: 0 0 clamp(168px, calc(50vw - var(--dz-home-inline) - 5px), 196px);
+    width: clamp(168px, calc(50vw - var(--dz-home-inline) - 5px), 196px);
     scroll-snap-align: start;
 }
 
