@@ -4613,7 +4613,7 @@ function renderProductsGrid(grid, items, category) {
     const cardApi = window.DZ_PRODUCT_CARD || null;
     if (cardApi && typeof cardApi.create === 'function') {
         const cards = items.map((item, index) => cardApi.create(item, {
-            className: 'product-card nv-catalog-card',
+            surface: 'catalog',
             hasStock: function (product) {
                 const stock = totalStock(product);
                 return product && product._variantsLoaded
