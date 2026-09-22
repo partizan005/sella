@@ -19,7 +19,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(runtime, /const BUILD = 'PILOT3\.1\.3'/);
+  assert.match(runtime, /const BUILD = 'PILOT3\.1\.4'/);
   assert.match(runtime, /root\.openPlpFilterSheet = openPlpFilterSheet/);
   assert.match(runtime, /root\.openPlpSortSheet = openPlpSortSheet/);
   assert.match(runtime, /root\.applyCategoryFilters = function/);
@@ -29,7 +29,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   assert.match(composition, /loadFilterRecoveryRuntime/);
   assert.match(composition, /typeof window\.loadProducts === 'function'/);
   assert.match(composition, /window\.DZ_PLP_FILTERS/);
-  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.4/);
 });
 
 test('Home filter button is wired to recovered PLP authority', () => {
@@ -108,7 +108,59 @@ test('PILOT-3.1.3 keeps filter and sort separate, exposes applied filters, and a
 
   assert.match(css, /PILOT-3\.1\.3 — Baymard-aligned filter\/sort ownership/);
   assert.match(css, /\.dz-storefront-v2-active-filter/);
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.3/);
-  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.4/);
   assert.match(composition, /dz-plp-filter-architecture\.js\?v=PILOT3\.1\.3/);
+});
+
+
+test('PILOT-3.1.4 reconciles late PLP ownership before the user can keep legacy controls', () => {
+  const runtime = source('webapp/js/dz-plp-filter-runtime.js');
+  const composition = source('webapp/js/dz-buyer-experience-composition.js');
+  const app = source('webapp/js/marketplace-app.js');
+
+  assert.match(app, /function renderCategoryFilters\(/);
+  assert.match(app, /<select class="filter-sort"/);
+  assert.match(runtime, /root\.renderCategoryFilters = renderCategoryControls/);
+  assert.match(composition, /function reconcileFilterRuntimeOwner\(\)/);
+  assert.match(composition, /runtime\.inferVisibleCategory\(\)/);
+  assert.match(composition, /load:\s*reconcileFilterRuntimeOwner/);
+  assert.match(composition, /ready:\s*reconcileFilterRuntimeOwner/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.4/);
+});
+
+test('PILOT-3.1.4 keeps Storefront V2 filter and sort sheet ownership separate', () => {
+  const storefront = source('webapp/js/dz-storefront-v2.js');
+  const filterStart = storefront.indexOf('function openFilterSheet()');
+  const filterEnd = storefront.indexOf('function openStoreActionsSheet()');
+  const filterSheet = storefront.slice(filterStart, filterEnd);
+
+  assert.ok(filterStart >= 0 && filterEnd > filterStart);
+  assert.match(filterSheet, /createSheet\('Фильтры'\)/);
+  assert.match(filterSheet, /dzControlOwner = 'filters'/);
+  assert.doesNotMatch(filterSheet, /SORT_LABELS|Сортировка/);
+  assert.match(storefront, /createSheet\('Сортировка'\)/);
+  assert.match(storefront, /dzControlOwner = 'sort'/);
+  assert.match(storefront, /'Сортировка · ' \+ \(SORT_SHORT_LABELS/);
+});
+
+test('PILOT-3.1.4 exposes honest subscription state and readable canonical storefront cards', () => {
+  const storefront = source('webapp/js/dz-storefront-v2.js');
+  const storefrontCss = source('webapp/css/dz-storefront-v2.css');
+  const homeCss = source('webapp/css/dz-home-v2.css');
+
+  assert.match(storefront, /loaded && Boolean\(state\.subscription\.subscribed\)/);
+  assert.match(storefront, /'Вы подписаны'/);
+  assert.match(storefront, /'Подписаться'/);
+  assert.match(storefront, /'Подписка'/);
+  assert.match(storefront, /icon\('check'\)/);
+  assert.match(storefront, /button\.disabled = pending \|\| !loaded/);
+  assert.match(storefrontCss, /PILOT-3\.1\.4 — explicit subscription action\/state semantics/);
+  assert.match(storefrontCss, /\.dz-storefront-v2-subscribe\.is-subscribed/);
+
+  assert.match(homeCss, /PILOT-3\.1\.4 — canonical shared product-card storefront density variant/);
+  assert.match(homeCss, /\.dz-home-product-card\.dz-storefront-v2-product-card/);
+  assert.match(homeCss, /font-size:\s*14\.5px/);
+  assert.match(homeCss, /font-size:\s*17px/);
+  assert.match(homeCss, /font-size:\s*12\.5px/);
 });
