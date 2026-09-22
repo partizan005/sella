@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.5';
+    const BUILD = 'PILOT3.1.6';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -477,7 +477,7 @@
         }
 
         function syncSubscriptionButton() {
-            paintSubscriptionButton(findInPage('.dz-storefront-v2-subscribe'));
+            paintSubscriptionButton(findInPage('.dz-store-follow'));
         }
 
         async function refreshSubscription() {
@@ -570,7 +570,7 @@
                 copy.appendChild(node('p', 'dz-storefront-v2-description', model.shop.description));
             }
 
-            const subscribe = node('button', 'dz-storefront-v2-subscribe');
+            const subscribe = node('button', 'dz-store-follow');
             subscribe.type = 'button';
             subscribe.dataset.role = 'subscribe';
             paintSubscriptionButton(subscribe);
@@ -623,23 +623,23 @@
             return rail;
         }
 
-        function filterBadge(button) {
+        function storefrontFilterButton() {
+            const filter = node('button', 'dz-product-list-action is-filter');
+            filter.type = 'button';
+            filter.setAttribute('aria-label', 'Открыть фильтры');
+            filter.append(icon('sliders-horizontal'), node('span', '', 'Фильтры'));
             const count = getActiveFilterCount();
-            let badge = button && typeof button.querySelector === 'function'
-                ? button.querySelector('.dz-storefront-v2-filter-count')
-                : null;
-            if (!count) {
-                if (badge && typeof badge.remove === 'function') badge.remove();
-                if (button) button.setAttribute('aria-label', 'Открыть фильтры');
-                return;
+            if (count) {
+                const badge = node('span', 'dz-product-list-count', count);
+                badge.setAttribute('aria-label', count + ' активных');
+                filter.appendChild(badge);
             }
-            if (!badge) {
-                badge = node('span', 'dz-plp-action-count dz-storefront-v2-filter-count');
-                button.appendChild(badge);
-            }
-            badge.textContent = String(count);
-            badge.setAttribute('aria-label', count + ' активных');
-            button.setAttribute('aria-label', 'Открыть фильтры, активно: ' + count);
+            filter.addEventListener('click', function (event) {
+                claimControlEvent(event);
+                closeForeignPlpSheets();
+                openFilterSheet();
+            });
+            return filter;
         }
 
         function closeForeignPlpSheets() {
@@ -675,25 +675,12 @@
             return block;
         }
 
-        function storefrontFilterButton() {
-            const filter = node('button', 'dz-plp-action dz-storefront-v2-filter');
-            filter.type = 'button';
-            filter.setAttribute('aria-label', 'Открыть фильтры');
-            filter.append(icon('sliders-horizontal'), node('span', 'dz-storefront-v2-filter-label', 'Фильтры'));
-            filter.addEventListener('click', function (event) {
-                claimControlEvent(event);
-                closeForeignPlpSheets();
-                openFilterSheet();
-            });
-            filterBadge(filter);
-            return filter;
-        }
-
         function resultsToolbar(model) {
-            const toolbar = node('div', 'dz-storefront-v2-results-toolbar');
+            const toolbar = node('div', 'dz-storefront-list-toolbar');
+            toolbar.dataset.dzStorefrontToolbar = '1';
             toolbar.appendChild(node(
                 'span',
-                'dz-storefront-v2-result-count',
+                'dz-storefront-list-count',
                 plural(model.productCount, ['товар', 'товара', 'товаров'])
             ));
 
@@ -701,11 +688,8 @@
             const controlsApi = rootRef.DZ_PRODUCT_LIST_CONTROLS || null;
             if (controlsApi && typeof controlsApi.createActions === 'function') {
                 toolbar.appendChild(controlsApi.createActions({
-                    className: 'dz-storefront-v2-result-controls',
-                    filterClass: 'dz-storefront-v2-filter',
-                    sortClass: 'dz-storefront-v2-sort',
-                    filterCount: getActiveFilterCount(),
                     sortLabel: sortLabel,
+                    filterCount: getActiveFilterCount(),
                     onFilter: function (event) {
                         claimControlEvent(event);
                         closeForeignPlpSheets();
@@ -720,12 +704,12 @@
                 return toolbar;
             }
 
-            const controls = node('div', 'dz-plp-actions dz-storefront-v2-result-controls');
+            const controls = node('div', 'dz-product-list-actions');
             controls.appendChild(storefrontFilterButton());
-            const sort = node('button', 'dz-plp-action dz-storefront-v2-sort');
+            const sort = node('button', 'dz-product-list-action is-sort');
             sort.type = 'button';
             sort.setAttribute('aria-label', 'Открыть сортировку');
-            sort.append(icon('arrow-down-up'), node('span', 'dz-storefront-v2-sort-label', 'Сортировка · ' + sortLabel));
+            sort.append(icon('arrow-down-up'), node('span', '', 'Сортировка · ' + sortLabel));
             sort.addEventListener('click', function (event) {
                 claimControlEvent(event);
                 closeForeignPlpSheets();
@@ -776,7 +760,7 @@
         function productCard(product) {
             if (rootRef.DZ_PRODUCT_CARD && typeof rootRef.DZ_PRODUCT_CARD.create === 'function') {
                 return rootRef.DZ_PRODUCT_CARD.create(product, {
-                    className: 'dz-storefront-v2-product-card',
+                    surface: 'storefront',
                     shopName: normalizeShop(state.shop).name,
                     isFavorite: function (item) {
                         try {
@@ -1105,30 +1089,31 @@
             const entries = getActiveFilterEntries();
             const controlsApi = rootRef.DZ_PRODUCT_LIST_CONTROLS || null;
             if (controlsApi && typeof controlsApi.createChips === 'function') {
-                return controlsApi.createChips({
+                const chips = controlsApi.createChips({
                     entries: entries,
-                    className: 'dz-storefront-v2-active-filters',
-                    chipClass: 'dz-storefront-v2-active-filter',
-                    resetClass: 'dz-storefront-v2-active-filter dz-storefront-v2-active-filter-reset',
                     onRemove: removeActiveFilter,
                     onReset: resetFilters
                 });
+                chips.classList.add('dz-storefront-list-chips');
+                chips.dataset.dzStorefrontActiveFilters = '1';
+                return chips;
             }
 
-            const rail = node('div', 'dz-plp-active-chips dz-storefront-v2-active-filters');
+            const rail = node('div', 'dz-product-list-chips dz-storefront-list-chips');
+            rail.dataset.dzStorefrontActiveFilters = '1';
             rail.hidden = entries.length === 0;
             if (!entries.length) return rail;
             rail.setAttribute('aria-label', 'Активные фильтры');
             entries.forEach(function (entry) {
-                const chip = node('button', 'dz-plp-chip dz-storefront-v2-active-filter');
+                const chip = node('button', 'dz-product-list-chip');
                 chip.type = 'button';
                 chip.setAttribute('aria-label', 'Убрать фильтр ' + entry.label);
-                chip.append(node('span', '', entry.label), node('strong', 'dz-storefront-v2-active-filter-remove', '×'));
+                chip.append(node('span', '', entry.label), node('strong', '', '×'));
                 chip.addEventListener('click', function () { removeActiveFilter(entry.key); });
                 rail.appendChild(chip);
             });
             if (entries.length > 1) {
-                const reset = node('button', 'dz-plp-chip dz-storefront-v2-active-filter dz-storefront-v2-active-filter-reset', 'Сбросить все');
+                const reset = node('button', 'dz-product-list-chip is-reset', 'Сбросить все');
                 reset.type = 'button';
                 reset.addEventListener('click', resetFilters);
                 rail.appendChild(reset);
@@ -1138,14 +1123,14 @@
 
         function replaceActiveFilters(page) {
             if (!page || typeof page.querySelector !== 'function') return;
-            const current = page.querySelector('.dz-storefront-v2-active-filters');
+            const current = page.querySelector('[data-dz-storefront-active-filters="1"]');
             const next = activeFiltersRail();
             if (current && typeof current.replaceWith === 'function') current.replaceWith(next);
         }
 
         function replaceResultsToolbar(page, model) {
             if (!page || typeof page.querySelector !== 'function') return;
-            const current = page.querySelector('.dz-storefront-v2-results-toolbar');
+            const current = page.querySelector('[data-dz-storefront-toolbar="1"]');
             const next = resultsToolbar(model);
             if (!current) return;
             if (typeof current.replaceWith === 'function') {
@@ -1180,8 +1165,6 @@
             }
             if (page && typeof page.querySelector === 'function') {
                 replaceResultsToolbar(page, model);
-                const filter = page.querySelector('.dz-storefront-v2-filter');
-                if (filter) filterBadge(filter);
                 replaceActiveFilters(page);
                 replaceFlow(page.querySelector('.dz-storefront-v2-product-flow'), model);
             }
@@ -1205,8 +1188,6 @@
                 }
 
                 replaceResultsToolbar(page, model);
-                const filter = page.querySelector('.dz-storefront-v2-filter');
-                if (filter) filterBadge(filter);
                 replaceActiveFilters(page);
                 replaceFlow(page.querySelector('.dz-storefront-v2-product-flow'), model);
                 page.dataset.refreshSource = 'network';
@@ -1384,7 +1365,12 @@
                     fields: SHARED_FILTER_FIELDS.slice(),
                     facets: {
                         audience: uniqueStrings(items.map(productAudience)).sort().map(function (value) {
-                            return { value: value, label: value };
+                            return {
+                                value: value,
+                                label: plpApi && typeof plpApi.labelAudience === 'function'
+                                    ? plpApi.labelAudience(value)
+                                    : ({ men: 'Мужской', women: 'Женский', unisex: 'Унисекс', kids: 'Детский' }[value] || value)
+                            };
                         }),
                         brands: uniqueStrings(items.map(function (product) { return product && product.brand; })),
                         priceBands: plpApi && Array.isArray(plpApi.PRICE_BANDS)
