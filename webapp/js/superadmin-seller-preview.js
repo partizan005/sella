@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.1';
+    const BUILD = 'PILOT3.1.2';
 
     function sellers() {
         try {
@@ -192,7 +192,7 @@
         root.appendChild(box);
     }
 
-    function openStorefront(slug) {
+    function openStorefront(slug, sellerId) {
         const safeSlug = String(slug || '').trim();
         if (!safeSlug) {
             if (typeof window.showToast === 'function') window.showToast('У магазина пока нет публичной ссылки');
@@ -201,6 +201,8 @@
         const url = new URL('./index.html', window.location.href);
         url.searchParams.set('shop', safeSlug);
         url.searchParams.set('source', 'superadmin_preview');
+        const safeSellerId = String(sellerId || '').trim();
+        if (safeSellerId) url.searchParams.set('seller_preview', safeSellerId);
         window.location.assign(url.href);
     }
 
@@ -242,16 +244,52 @@
         note.appendChild(el('span', '', 'Владелец определяется по Telegram ID. Контактный телефон используется только для заказов. Режим просмотра не создаёт seller-session и не даёт выполнять действия от имени продавца.'));
         root.appendChild(note);
 
-        storefront.onclick = () => openStorefront(seller.slug);
+        storefront.onclick = () => openStorefront(seller.slug, seller.id);
         overlay.hidden = false;
         window.requestAnimationFrame(() => overlay.classList.add('is-visible'));
         try { window.DZ_ICONS && window.DZ_ICONS.render(overlay); } catch (_) {}
         try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback && window.Telegram.WebApp.HapticFeedback.impactOccurred('light'); } catch (_) {}
     }
 
+    function requestedPreviewSellerId() {
+        try {
+            return String(new URLSearchParams(window.location.search).get('preview_seller') || '').trim();
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function restoreRequestedPreview() {
+        const sellerId = requestedPreviewSellerId();
+        if (!sellerId) return;
+        let attempts = 0;
+        let sellersTabRequested = false;
+        const timer = window.setInterval(() => {
+            attempts += 1;
+            const main = document.getElementById('mainContent');
+            if (main && !main.hidden && !sellersTabRequested && typeof window.switchTab === 'function') {
+                sellersTabRequested = true;
+                window.switchTab('sellers');
+            }
+            const seller = sellers().find(item => String(item.id) === sellerId);
+            if (seller) {
+                window.clearInterval(timer);
+                openSellerPreview(sellerId);
+                try {
+                    const cleanUrl = new URL(window.location.href);
+                    cleanUrl.searchParams.delete('preview_seller');
+                    window.history.replaceState(null, '', cleanUrl.href);
+                } catch (_) {}
+                return;
+            }
+            if (attempts >= 80) window.clearInterval(timer);
+        }, 125);
+    }
+
     window.openSellerPreview = openSellerPreview;
     window.closeSellerPreview = closeSellerPreview;
     window.DZ_SUPERADMIN_SELLER_PREVIEW_BUILD = BUILD;
+    restoreRequestedPreview();
 
     document.getElementById('sellerPreviewOverlay')?.addEventListener('click', event => {
         if (event.target && event.target.id === 'sellerPreviewOverlay') closeSellerPreview();

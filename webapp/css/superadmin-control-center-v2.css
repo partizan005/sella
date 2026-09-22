@@ -942,3 +942,79 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-button {
     min-height: 48px;
     font-size: 15.5px;
 }
+
+
+/* PILOT-3.1.2 — balanced hierarchy: size carries emphasis, bold is reserved for anchors. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-eyebrow {
+    font-size: 13px;
+    font-weight: 600;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-header h2 {
+    font-size: 24px;
+    font-weight: 700;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-identity-copy > strong {
+    font-size: 20px;
+    font-weight: 700;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-identity-copy > span {
+    font-size: 15px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-badge {
+    font-size: 13px;
+    font-weight: 550;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-section-head strong {
+    font-size: 18px;
+    font-weight: 650;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-section-head span {
+    font-size: 13px;
+    font-weight: 500;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check strong {
+    font-size: 16px;
+    font-weight: 600;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check small {
+    font-size: 14px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics strong {
+    font-size: 18px;
+    font-weight: 650;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics span {
+    font-size: 13.5px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-fact span {
+    font-size: 14px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-fact strong {
+    font-size: 15px;
+    font-weight: 550;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row strong {
+    font-size: 15.5px;
+    font-weight: 600;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row small,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row span {
+    font-size: 14px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-empty {
+    font-size: 14px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-security-note {
+    font-size: 13.5px;
+    font-weight: 450;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-button {
+    font-size: 16px;
+    font-weight: 650;
+}
