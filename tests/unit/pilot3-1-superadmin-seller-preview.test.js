@@ -16,8 +16,25 @@ test('Superadmin uses read-only seller preview instead of seller impersonation',
   assert.doesNotMatch(superadmin, /admin\.html\?seller_id=/);
 });
 
+test('seller identity copy separates authority from order contact and storefront stays in Telegram WebView', () => {
+  assert.match(preview, /Telegram ID владельца/);
+  assert.match(preview, /Контакт для заказов/);
+  assert.match(preview, /window\.location\.assign\(url\.href\)/);
+  assert.doesNotMatch(preview, /tg\.openLink\(url\.href\)/);
+  assert.doesNotMatch(preview, /window\.open\(url\.href/);
+});
+
+test('seller preview mobile typography avoids microtext', () => {
+  assert.match(css, /PILOT-3\.1\.1 — readable mobile typography/);
+  assert.match(css, /\.seller-preview-check strong[\s\S]*?font-size:\s*15px/);
+  assert.match(css, /\.seller-preview-check small[\s\S]*?font-size:\s*13px/);
+  assert.match(css, /\.seller-preview-fact strong[\s\S]*?font-size:\s*14px/);
+  assert.match(css, /\.seller-preview-row small,[\s\S]*?font-size:\s*12\.5px/);
+  assert.match(css, /\.seller-preview-button[\s\S]*?font-size:\s*15\.5px/);
+});
+
 test('seller preview bundle has no seller mutation endpoints', () => {
-  assert.match(preview, /BUILD = 'PILOT3\.1'/);
+  assert.match(preview, /BUILD = 'PILOT3\.1\.1'/);
   assert.match(preview, /DZ_SUPERADMIN_SELLER_PREVIEW_BUILD/);
   assert.match(preview, /Открыть витрину/);
   assert.doesNotMatch(preview, /\/seller-action/);
@@ -45,7 +62,7 @@ test('preview uses canonical Control Plane tokens', () => {
   assert.match(css, /var\(--sa-accent\)/);
 });
 
-test('PILOT-3.1 cache markers load the preview bundle', () => {
-  assert.match(superadmin, /superadmin-control-center-v2\.css\?v=PILOT3\.1/);
-  assert.match(superadmin, /superadmin-seller-preview\.js\?v=PILOT3\.1/);
+test('PILOT-3.1.1 cache markers load the preview bundle', () => {
+  assert.match(superadmin, /superadmin-control-center-v2\.css\?v=PILOT3\.1\.1/);
+  assert.match(superadmin, /superadmin-seller-preview\.js\?v=PILOT3\.1\.1/);
 });

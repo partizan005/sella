@@ -574,7 +574,7 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-content {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
 }
@@ -682,7 +682,7 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check {
     grid-template-columns: 20px minmax(0, 1fr);
     gap: 8px;
     align-items: center;
-    min-height: 40px;
+    min-height: 48px;
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check + .seller-preview-check {
     border-top: .5px solid var(--sa-separator);
@@ -718,7 +718,7 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics {
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics > div {
     min-width: 0;
-    padding: 9px 7px;
+    padding: 12px 10px;
     border-radius: 11px;
     background: var(--sa-surface-soft);
 }
@@ -736,16 +736,16 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics strong {
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics span {
     margin-top: 1px;
     color: var(--sa-text-secondary);
-    font-size: 8.5px;
+    font-size: 12.5px;
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-facts {
     margin-top: 6px;
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-fact {
     display: grid;
-    grid-template-columns: 90px minmax(0, 1fr);
+    grid-template-columns: 132px minmax(0, 1fr);
     gap: 8px;
-    padding: 7px 0;
+    padding: 10px 0;
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-fact + .seller-preview-fact {
     border-top: .5px solid var(--sa-separator);
@@ -816,7 +816,7 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-security-note {
     gap: 8px;
     align-items: flex-start;
     margin-top: 10px;
-    padding: 10px 11px;
+    padding: 12px 13px;
     border-radius: 12px;
     background: var(--sa-positive-soft);
     color: var(--sa-text-secondary);
@@ -836,7 +836,7 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-actions {
     background: var(--sa-bg);
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-button {
-    min-height: 44px;
+    min-height: 48px;
     border: 0;
     border-radius: 13px;
     font: inherit;
@@ -856,4 +856,89 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-button-primary {
     body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-sheet {
         transition: none;
     }
+}
+
+
+/* PILOT-3.1.1 — readable mobile typography for seller preview. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-eyebrow {
+    font-size: 12px;
+    line-height: 1.3;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-header h2 {
+    font-size: 24px;
+    line-height: 1.18;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-avatar {
+    font-size: 17px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-identity-copy > strong {
+    font-size: 19px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-identity-copy > span {
+    font-size: 14px;
+    line-height: 1.35;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-badge {
+    min-height: 28px;
+    padding: 5px 9px;
+    font-size: 12px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-section {
+    margin-top: 12px;
+    padding: 16px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-section-head strong {
+    font-size: 17px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-section-head span {
+    font-size: 12px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check {
+    min-height: 48px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check-state {
+    font-size: 15px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check strong {
+    font-size: 15px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-check small {
+    font-size: 13px;
+    line-height: 1.35;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics strong {
+    font-size: 18px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-metrics span {
+    font-size: 12.5px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-fact span {
+    font-size: 13px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-fact strong {
+    font-size: 14px;
+    line-height: 1.4;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row {
+    min-height: 56px;
+    padding: 10px 0;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row strong {
+    font-size: 14.5px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row small,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-row span {
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-empty {
+    font-size: 13px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-security-note {
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-button {
+    min-height: 48px;
+    font-size: 15.5px;
 }
