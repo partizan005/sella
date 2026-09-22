@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6';
+    const BUILD = 'PILOT3.1.6B';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -407,6 +407,14 @@
             return page;
         }
 
+        function storeInitials(value) {
+            const words = cleanText(value, 90).split(/\s+/).filter(Boolean);
+            const first = String(words[0] || 'D');
+            const second = String(words[1] || '');
+            const pair = first.charAt(0) + (second ? second.charAt(0) : (first.charAt(1) || 'Z'));
+            return pair.toUpperCase().slice(0, 2);
+        }
+
         function storeLogo(shop) {
             const wrap = node('span', 'dz-storefront-v2-logo');
             const url = safeUrl(shop.logo);
@@ -420,7 +428,7 @@
                 wrap.appendChild(node(
                     'span',
                     'dz-storefront-v2-logo-fallback',
-                    cleanText(shop.name, 1).toUpperCase() || 'D'
+                    storeInitials(shop.name)
                 ));
             }
             return wrap;
