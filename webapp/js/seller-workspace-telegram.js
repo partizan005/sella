@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT1.0';
+    const BUILD = 'PILOT3.0';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze({
         packing: Object.freeze({ label: 'В сборке', status: '📦 В сборке', icon: 'box' }),
@@ -21,6 +21,9 @@
     let previousOpenSellerLink = null;
     let activeView = 'dashboard';
     let renderToken = 0;
+    let activationCache = null;
+    let activationCacheAt = 0;
+    let activationInFlight = null;
 
     function initData() {
         return typeof window.getTelegramInitData === 'function'
@@ -329,6 +332,135 @@
         }
     }
 
+    function activationCopy(onboarding) {
+        const stage = clean(onboarding && onboarding.stage, 40);
+        if (stage === 'live') return 'Магазин готов к продажам. Приведите первых покупателей на витрину.';
+        if (stage === 'first_order') return 'Первый заказ уже пришёл. Обработайте его до завершения.';
+        if (stage === 'operating') return 'Первый цикл продажи завершён. Магазин работает.';
+        return 'Закройте базовые шаги, чтобы магазин был готов принимать заказы.';
+    }
+
+    function activationTaskRow(task) {
+        const row = el('div', 'sn-activation-task' + (task && task.done ? ' is-done' : ''));
+        const state = el('span', 'sn-activation-task-state', task && task.done ? '✓' : '');
+        const copy = el('span', 'sn-activation-task-copy');
+        copy.appendChild(el('strong', '', clean(task && task.title, 100) || 'Шаг'));
+        copy.appendChild(el('small', '', clean(task && task.detail, 160)));
+        row.append(state, copy);
+        return row;
+    }
+
+    async function activationPayload(force) {
+        const fresh = activationCache && Date.now() - activationCacheAt < 15000;
+        if (!force && fresh) return activationCache;
+        if (activationInFlight) return activationInFlight;
+
+        activationInFlight = post('/seller-analytics')
+            .then(data => {
+                activationCache = data && data.onboarding && typeof data.onboarding === 'object'
+                    ? data.onboarding
+                    : null;
+                activationCacheAt = Date.now();
+                return activationCache;
+            })
+            .finally(() => {
+                activationInFlight = null;
+            });
+        return activationInFlight;
+    }
+
+    function activationAction(onboarding) {
+        const action = onboarding && onboarding.next_action;
+        if (!action || typeof action !== 'object') return;
+        if (action.type === 'share') {
+            shareShop();
+            return;
+        }
+        if (action.type === 'workspace') {
+            const view = clean(action.view, 30);
+            if (VIEWS.has(view)) openView(view);
+        }
+    }
+
+    function renderActivationCard(card, onboarding) {
+        card.replaceChildren();
+        if (!onboarding || typeof onboarding !== 'object') {
+            card.appendChild(el('p', 'sn-activation-empty', 'Статус запуска временно недоступен.'));
+            return;
+        }
+
+        const head = el('div', 'sn-activation-head');
+        const copy = el('div', 'sn-activation-head-copy');
+        copy.appendChild(el('strong', '', clean(onboarding.stage_title, 100) || 'Запуск магазина'));
+        copy.appendChild(el(
+            'small',
+            '',
+            onboarding.launch_complete
+                ? activationCopy(onboarding)
+                : `${Number(onboarding.launch_done || 0)} из ${Number(onboarding.launch_total || 5)} шагов`
+        ));
+        head.appendChild(copy);
+
+        if (onboarding.founding_seller) {
+            const number = Number(onboarding.founding_seller_number || 0);
+            head.appendChild(el(
+                'span',
+                'sn-founding-badge',
+                number > 0 ? `Founding #${number}` : 'Founding Seller'
+            ));
+        }
+        card.appendChild(head);
+
+        const progress = el('div', 'sn-activation-progress');
+        const bar = el('span');
+        bar.style.width = Math.max(0, Math.min(100, Number(onboarding.progress || 0))) + '%';
+        progress.appendChild(bar);
+        card.appendChild(progress);
+
+        const tasks = Array.isArray(onboarding.tasks) ? onboarding.tasks : [];
+        if (!onboarding.launch_complete && tasks.length) {
+            const list = el('div', 'sn-activation-tasks');
+            tasks.forEach(task => list.appendChild(activationTaskRow(task)));
+            card.appendChild(list);
+        } else {
+            const milestones = onboarding.milestones && typeof onboarding.milestones === 'object'
+                ? onboarding.milestones
+                : {};
+            const strip = el('div', 'sn-activation-milestones');
+            [
+                ['Товар', milestones.first_product],
+                ['Заказ', milestones.first_order],
+                ['Завершён', milestones.first_completed_order]
+            ].forEach(entry => {
+                const item = el('span', entry[1] ? 'is-done' : '');
+                item.appendChild(el('b', '', entry[1] ? '✓' : '•'));
+                item.appendChild(document.createTextNode(entry[0]));
+                strip.appendChild(item);
+            });
+            card.appendChild(strip);
+        }
+
+        const action = onboarding.next_action;
+        if (action && action.label) {
+            const button = el('button', 'sn-activation-action', clean(action.label, 100));
+            button.type = 'button';
+            button.addEventListener('click', () => activationAction(onboarding));
+            card.appendChild(button);
+        }
+    }
+
+    async function hydrateActivationCard(card, token, force) {
+        try {
+            const onboarding = await activationPayload(force);
+            if (token !== renderToken || !card.isConnected) return;
+            renderActivationCard(card, onboarding);
+        } catch (error) {
+            if (token !== renderToken || !card.isConnected) return;
+            console.warn('[seller-native] activation load failed:', error);
+            renderActivationCard(card, null);
+        }
+    }
+
     function ensureHome() {
         if (nativeHome && nativeHome.isConnected) return nativeHome;
         nativeHome = el('section', 'sn-seller-home');
@@ -337,9 +469,10 @@
         return nativeHome;
     }
 
-    function renderHome() {
+    function renderHome(forceActivation) {
         const host = ensureHome();
         const value = seller();
+        const token = renderToken;
         host.replaceChildren();
         const legacyDashboard = document.getElementById('profileSellerBlock');
         if (legacyDashboard) legacyDashboard.style.display = 'none';
@@ -353,8 +486,14 @@
         const sellerIdentity = window.DZ_SELLER_IDENTITY;
         if (sellerIdentity && typeof sellerIdentity.render === 'function') sellerIdentity.render(avatar, value);
         identity.append(avatar, el('h1', '', clean(value && value.shop_name, 100) || 'Мой магазин'));
-        identity.appendChild(el('p', '', `${planLabel(value && value.plan)} · ${sellerStatusLabel(value && value.status)}`));
+        identity.appendChild(el('p', '', `${planLabel(value && (value.effective_plan || value.plan))} · ${sellerStatusLabel(value && value.status)}`));
         host.appendChild(identity);
+
+        host.appendChild(sectionLabel('Запуск магазина'));
+        const activation = el('section', 'sn-activation-card');
+        activation.appendChild(el('p', 'sn-activation-empty', 'Проверяем готовность магазина…'));
+        host.appendChild(activation);
+        hydrateActivationCard(activation, token, Boolean(forceActivation));
 
         host.appendChild(sectionLabel('Управление'));
         const management = el('div', 'sn-settings-group');
@@ -742,7 +881,7 @@
 
         if (target === 'dashboard') {
             await window.NEVO_SELLER_WORKSPACE.open('dashboard');
-            renderHome();
+            renderHome(true);
             return;
         }
         if (target === 'products') {

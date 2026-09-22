@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./css/nevo-native-core.css?v=3C.31.0">
     <link rel="stylesheet" href="./css/nevo-native-superadmin.css?v=3C.22.0">
     <link rel="stylesheet" href="./css/superadmin-visual-reconciliation.css?v=SUPERADMIN1.1">
-    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=SUPERADMIN2A.2">
+    <link rel="stylesheet" href="./css/superadmin-control-center-v2.css?v=PILOT3.0">
 
 </head>
 <body class="superadmin-app superadmin-theme-light nevo-native-superadmin" data-build="SUPERADMIN2A.2">
@@ -473,6 +473,38 @@ function sellerAvatarMarkup(seller) {
         });
     }
 
+function sellerActivationMarkup(seller) {
+        const onboarding = seller && seller.onboarding && typeof seller.onboarding === 'object'
+            ? seller.onboarding
+            : null;
+        if (!onboarding || seller.status !== 'active') return '';
+
+        const progress = Math.max(0, Math.min(100, Number(onboarding.progress || 0)));
+        const stage = escHtml(onboarding.stage_title || 'Запуск магазина');
+        const nextLabel = onboarding.next_action && onboarding.next_action.label
+            ? escHtml(onboarding.next_action.label)
+            : 'Все ключевые шаги закрыты';
+        const foundingNumber = Number(onboarding.founding_seller_number || 0);
+        const founding = onboarding.founding_seller
+            ? `<span class="seller-activation-founding">${foundingNumber > 0 ? `Founding #${foundingNumber}` : 'Founding Seller'}</span>`
+            : '';
+
+        return `
+            <div class="seller-activation-summary">
+                <div class="seller-activation-head">
+                    <div>
+                        <strong>${stage}</strong>
+                        <span>${Number(onboarding.launch_done || 0)} из ${Number(onboarding.launch_total || 5)} шагов · ${Math.round(progress)}%</span>
+                    </div>
+                    ${founding}
+                </div>
+                <div class="seller-activation-progress" aria-label="Прогресс запуска ${Math.round(progress)}%">
+                    <span style="width:${progress}%"></span>
+                </div>
+                <div class="seller-activation-next">${nextLabel}</div>
+            </div>`;
+    }
+
 function renderSellers(sellers) {
         const list = document.getElementById('sellersList');
         if (!sellers.length) {
@@ -499,6 +531,9 @@ function renderSellers(sellers) {
                     <div class="seller-badges">
                         <span class="badge ${statusBadge}">${statusText}</span>
                         <span class="badge ${planBadge}">${escHtml(formatPlan(s.plan))}</span>
+                        ${s.onboarding && s.onboarding.founding_seller
+                            ? `<span class="badge badge-founding">Founding${Number(s.onboarding.founding_seller_number || 0) > 0 ? ' #' + Number(s.onboarding.founding_seller_number) : ''}</span>`
+                            : ''}
                     </div>
                 </div>
 
@@ -506,6 +541,8 @@ function renderSellers(sellers) {
                     <div><span>Telegram ID</span><strong>${escHtml(s.telegram_id)}</strong></div>
                     <div><span>Описание</span><strong>${escHtml(s.description || '—')}</strong></div>
                 </div>
+
+                ${sellerActivationMarkup(s)}
 
                 <details class="seller-controls">
                     <summary>

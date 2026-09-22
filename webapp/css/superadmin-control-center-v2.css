@@ -426,3 +426,66 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .superadmin-refresh-button svg {
         grid-row: 1 / 3;
     }
 }
+
+
+/* PILOT-3 seller activation progress — neutral Control Plane treatment. */
+body.superadmin-app[data-build^="SUPERADMIN2A"] .badge-founding {
+    color: var(--sa-positive);
+    background: var(--sa-positive-soft);
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-summary {
+    margin-top: 10px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: var(--sa-surface-soft);
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-head > div {
+    min-width: 0;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-head strong {
+    display: block;
+    color: var(--sa-text);
+    font-size: 11px;
+    line-height: 1.3;
+    font-weight: 800;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-head span,
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-next {
+    display: block;
+    margin-top: 2px;
+    color: var(--sa-text-secondary);
+    font-size: 9.5px;
+    line-height: 1.35;
+    font-weight: 650;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-founding {
+    flex: 0 0 auto;
+    margin-top: 0 !important;
+    padding: 4px 7px;
+    border-radius: 999px;
+    color: var(--sa-positive) !important;
+    background: var(--sa-positive-soft);
+    font-size: 9px !important;
+    line-height: 1 !important;
+    font-weight: 800 !important;
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-progress {
+    width: 100%;
+    height: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--sa-separator);
+}
+body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-activation-progress > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--sa-positive);
+}

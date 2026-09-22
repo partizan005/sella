@@ -82,6 +82,7 @@ class _FakeClient:
                 "slug": "old-shop",
                 "description": None,
                 "instagram": None,
+                "phone": None,
                 "delivery_info": None,
                 "return_policy": None,
                 "pickup_city": None,
@@ -187,6 +188,7 @@ def test_update_shop_service_preserves_slug_persistence_and_required_audit():
             "shop_name": "Мой Магазин DZ",
             "description": "Описание",
             "instagram": "@dz",
+            "phone": "8 (999) 123-45-67",
             "delivery_info": "Доставка",
             "return_policy": "Возврат",
             "pickup_city": "Каспийск",
@@ -197,6 +199,7 @@ def test_update_shop_service_preserves_slug_persistence_and_required_audit():
 
     assert saved_slug == "moy-magazin-dz"
     assert saved["shop_name"] == "Мой Магазин DZ"
+    assert saved["phone"] == "+79991234567"
     assert saved["pickup_city"] == "Каспийск"
     assert client.update_calls[0][1]["slug"] == "moy-magazin-dz"
     assert [call[1]["p_outcome"] for call in client.rpc_calls] == ["requested", "success"]
@@ -220,6 +223,28 @@ def test_update_shop_service_preserves_slug_persistence_and_required_audit():
     else:
         raise AssertionError("required audit failure must fail closed")
     assert blocked.update_calls == []
+
+
+def test_update_shop_rejects_invalid_seller_phone_before_audit_or_write():
+    client = _FakeClient()
+    try:
+        update_shop_sync(
+            client,
+            "111",
+            "seller-1",
+            {
+                "shop_name": "Pilot Shop",
+                "phone": "+7 495 123-45-67",
+            },
+            "203.0.113.24",
+        )
+    except SellerProfileMutationError as error:
+        assert error.status == 400
+        assert error.message == "Invalid phone"
+    else:
+        raise AssertionError("invalid seller phone must fail closed")
+    assert client.rpc_calls == []
+    assert client.update_calls == []
 
 
 def test_update_logo_service_accepts_only_owned_logo_and_confirms_persistence():

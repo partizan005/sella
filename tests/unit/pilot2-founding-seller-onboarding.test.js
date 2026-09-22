@@ -74,10 +74,11 @@ test('expired paid access is reconciled to real Free quota', () => {
   assert.match(workers, /raise_on_error=True/);
 });
 
-test('PILOT-2 cache markers invalidate entitlement UI', () => {
+test('PILOT-2 entitlement owners remain cached independently from PILOT-3 seller activation UI', () => {
   assert.match(tariffs, /BUILD = 'PILOT2\.0'/);
   assert.match(composition, /DZ_EARLY_LAUNCH_BUILD = 'PILOT2\.0'/);
   assert.match(composition, /seller-workspace-runtime\.js\?v=PILOT2\.0/);
-  assert.match(composition, /seller-workspace-profile\.js\?v=PILOT2\.0/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT2\.0/);
+  assert.match(composition, /seller-workspace-profile\.js\?v=PILOT3\.0/);
+  assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT3\.0'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.0/);
 });

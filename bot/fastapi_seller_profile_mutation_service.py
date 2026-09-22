@@ -38,6 +38,20 @@ def slugify_shop_name(value: str) -> str:
     return canonical[:72]
 
 
+def _normalize_seller_phone(value: Any) -> str | None:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    digits = re.sub(r"\D", "", raw)
+    if len(digits) != 11:
+        raise SellerProfileMutationError(400, "Invalid phone")
+    if digits.startswith("8"):
+        digits = "7" + digits[1:]
+    if not re.fullmatch(r"79\d{9}", digits):
+        raise SellerProfileMutationError(400, "Invalid phone")
+    return "+" + digits
+
+
 def _audit_unavailable():
     raise SellerProfileMutationError(
         503,
@@ -68,6 +82,7 @@ def update_shop_sync(
 
     description = (fields.get("description") or "").strip()[:500] or None
     instagram = (fields.get("instagram") or "").strip()[:200] or None
+    phone = _normalize_seller_phone(fields.get("phone"))
     delivery_info = (fields.get("delivery_info") or "").strip()[:300] or None
     return_policy = (fields.get("return_policy") or "").strip()[:300] or None
     pickup_city = (fields.get("pickup_city") or "").strip()[:50] or None
@@ -84,6 +99,7 @@ def update_shop_sync(
         "shop_name": shop_name,
         "description": description,
         "instagram": instagram,
+        "phone": phone,
         "delivery_info": delivery_info,
         "return_policy": return_policy,
         "pickup_city": pickup_city,
@@ -137,6 +153,7 @@ def update_shop_sync(
         and slug_shape_ok
         and (saved_seller.get("description") or None) == description
         and (saved_seller.get("instagram") or None) == instagram
+        and (saved_seller.get("phone") or None) == phone
         and (saved_seller.get("delivery_info") or None) == delivery_info
         and (saved_seller.get("return_policy") or None) == return_policy
         and (saved_seller.get("pickup_city") or None) == pickup_city

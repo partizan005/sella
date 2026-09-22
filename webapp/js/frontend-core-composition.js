@@ -18,7 +18,7 @@
     const DZ_STAGE16_5_BUILD = 'SUPERADMIN2B.0';
     const DZ_IMAGE_PIPELINE_BUILD = 'PIP.2';
     const DZ_SELLER_PRODUCTS_BUILD = 'SUPERADMIN2B.0';
-    const DZ_SELLER_TELEGRAM_BUILD = 'PILOT1.0';
+    const DZ_SELLER_TELEGRAM_BUILD = 'PILOT3.0';
     const DZ_TYPOGRAPHY_BUILD = 'TP.2';
     const DZ_BUYER_PRODUCT_BUILD = 'LAUNCH4E1.0';
     const DZ_BUYER_SIZE_FIT_BUILD = 'SUPERADMIN2B.0';
@@ -165,9 +165,9 @@
 
         addScript(
             'script[data-nevo-seller-profile-runtime]',
-            './js/seller-workspace-profile.js?v=PILOT2.0',
+            './js/seller-workspace-profile.js?v=PILOT3.0',
             'nevoSellerProfileRuntime',
-            'PILOT1.0',
+            'PILOT3.0',
             { async: true }
         );
 
