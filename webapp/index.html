@@ -324,7 +324,7 @@
     <link rel="stylesheet" href="./css/nevo-native-home-search.css?v=3C.34.0">
     <link rel="stylesheet" href="./css/nevo-native-catalog-product.css?v=SUPERADMIN2C1A.0">
     <link rel="stylesheet" href="./css/nevo-native-cart-checkout.css?v=3C.34.0">
-    <link rel="stylesheet" href="./css/theme-appearance.css?v=17.6B.1">
+    <link rel="stylesheet" href="./css/theme-appearance.css?v=PILOT3.1.6A">
     <link rel="stylesheet" href="./css/buyer-order-review-runtime.css?v=17.6B.3">
     <link rel="stylesheet" href="./css/buyer-reviews-returns.css?v=17.6B.2">
 <script>
@@ -1000,10 +1000,29 @@
                 <span class="nevo-ref-line-icon is-blue"><i data-dz-icon="profile-support" viewBox="0 0 24 24" aria-hidden="true"></i></span>
                 <span>Поддержка</span><span class="nevo-ref-chevron">›</span>
             </button>
-            <button class="nevo-ref-list-row" type="button" onclick="openThemeAppearanceSheet()">
-                <span class="nevo-ref-line-icon is-graphite"><i data-dz-icon="profile-settings" viewBox="0 0 24 24" aria-hidden="true"></i></span>
-                <span>Настройки</span><span class="nevo-ref-chevron">›</span>
-            </button>
+        </section>
+
+        <section class="nevo-ref-card theme-inline-card" aria-labelledby="themeInlineTitle">
+            <div class="theme-inline-header">
+                <span class="nevo-ref-line-icon is-graphite theme-inline-icon" aria-hidden="true">
+                    <i data-dz-icon="profile-settings" viewBox="0 0 24 24"></i>
+                </span>
+                <span class="theme-inline-copy">
+                    <strong id="themeInlineTitle">Тема</strong>
+                    <small>Оформление приложения</small>
+                </span>
+            </div>
+            <div class="theme-inline-segment" id="themeInlineControl" role="radiogroup" aria-label="Тема приложения">
+                <button class="theme-inline-option" type="button" data-theme-mode="light" onclick="setThemeAppearance('light')" role="radio" aria-checked="false">
+                    <i data-dz-icon="sun" aria-hidden="true"></i><span>Светлая</span>
+                </button>
+                <button class="theme-inline-option" type="button" data-theme-mode="dark" onclick="setThemeAppearance('dark')" role="radio" aria-checked="false">
+                    <i data-dz-icon="moon" aria-hidden="true"></i><span>Тёмная</span>
+                </button>
+                <button class="theme-inline-option" type="button" data-theme-mode="system" onclick="setThemeAppearance('system')" role="radio" aria-checked="false">
+                    <i data-dz-icon="smartphone" aria-hidden="true"></i><span>Авто</span>
+                </button>
+            </div>
         </section>
 
         <div class="nevo-ref-runtime-only" id="profileWriteAccessCard">
@@ -1482,38 +1501,6 @@
             </section>
         </div>
 
-        <div class="theme-appearance-overlay" id="themeAppearanceOverlay" aria-hidden="true" onclick="handleThemeAppearanceBackdrop(event)">
-            <section class="theme-appearance-sheet" role="dialog" aria-modal="true" aria-labelledby="themeAppearanceTitle">
-                <div class="theme-appearance-handle" aria-hidden="true"></div>
-                <header class="theme-appearance-header">
-                    <div>
-                        <div class="theme-appearance-eyebrow">Настройки</div>
-                        <h2 id="themeAppearanceTitle">Оформление</h2>
-                    </div>
-                    <button class="theme-appearance-close" type="button" onclick="closeThemeAppearanceSheet()" aria-label="Закрыть">
-                        <i data-dz-icon="x"></i>
-                    </button>
-                </header>
-                <div class="theme-appearance-options" role="radiogroup" aria-label="Тема приложения">
-                    <button class="theme-appearance-option" type="button" data-theme-mode="system" onclick="setThemeAppearance('system')" role="radio" aria-checked="false">
-                        <span class="theme-appearance-option-icon nv-semantic-icon nv-semantic-blue"><i data-dz-icon="smartphone"></i></span>
-                        <span class="theme-appearance-option-copy"><strong>Авто</strong><small>Следовать теме Telegram или телефона</small></span>
-                        <span class="theme-appearance-check"><i data-dz-icon="check"></i></span>
-                    </button>
-                    <button class="theme-appearance-option" type="button" data-theme-mode="light" onclick="setThemeAppearance('light')" role="radio" aria-checked="false">
-                        <span class="theme-appearance-option-icon nv-semantic-icon nv-semantic-orange"><i data-dz-icon="sun"></i></span>
-                        <span class="theme-appearance-option-copy"><strong>Светлое</strong><small>Светлый фон и мягкий контраст</small></span>
-                        <span class="theme-appearance-check"><i data-dz-icon="check"></i></span>
-                    </button>
-                    <button class="theme-appearance-option" type="button" data-theme-mode="dark" onclick="setThemeAppearance('dark')" role="radio" aria-checked="false">
-                        <span class="theme-appearance-option-icon nv-semantic-icon nv-semantic-purple"><i data-dz-icon="moon"></i></span>
-                        <span class="theme-appearance-option-copy"><strong>Тёмное</strong><small>Комфортно при слабом освещении</small></span>
-                        <span class="theme-appearance-check"><i data-dz-icon="check"></i></span>
-                    </button>
-                </div>
-            </section>
-        </div>
-
         <div class="all-categories-overlay" id="allCategoriesOverlay" aria-hidden="true" onclick="handleAllCategoriesBackdrop(event)">
             <section class="all-categories-sheet" role="dialog" aria-modal="true" aria-labelledby="allCategoriesTitle">
                 <div class="all-categories-handle" aria-hidden="true"></div>
@@ -1582,12 +1569,12 @@
 <script src="./js/runtime-stability.js?v=3C.34.0"></script>
 <script src="./js/dz-icons.js?v=LAUNCH3C.1"></script>
 <script src="./js/dz-seller-identity.js?v=LAUNCH3C.0"></script>
-    <script src="./js/frontend-composition.js?v=PILOT3.1.6"></script>
+    <script src="./js/frontend-composition.js?v=PILOT3.1.6A"></script>
 
 <script src="./js/storage-migrations.js?v=3C.34.1-orders"></script>
 <script src="./js/buyer-returns-runtime.js?v=LAUNCH3C.0"></script>
 <script src="./js/seller-workspace-returns.js?v=LAUNCH2.0"></script>
-<script src="./js/marketplace-app.js?v=PILOT3.1.6"></script>
+<script src="./js/marketplace-app.js?v=PILOT3.1.6A"></script>
 
 <script id="nevo-runtime-page-boot">
 (function () {
