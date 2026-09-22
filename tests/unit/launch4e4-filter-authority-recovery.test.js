@@ -72,7 +72,7 @@ test('Storefront category filters keep the same canonical schema authority', () 
   assert.match(storefront, /plpApi\.getCategorySchema\(category\)/);
   assert.match(storefront, /plpApi\.getFacetOptions\(category, state\.products\)/);
   assert.match(storefront, /source:\s*category === 'all' \? 'storefront-shared' : 'canonical-plp'/);
-  assert.match(storefront, /filter\.addEventListener\('click', openFilterSheet\)/);
+  assert.match(storefront, /function storefrontFilterButton\(\)/);
 });
 
 test('LAUNCH-4E.4 preserves dynamic taxonomy category compatibility', () => {
@@ -99,8 +99,8 @@ test('PILOT-3.1.3 keeps filter and sort separate, exposes applied filters, and a
   assert.match(architecture, /SORT_VALUES = new Set\(\['newest', 'price_asc', 'price_desc', 'rating', 'discount'\]\)/);
   assert.match(architecture, /normalized\.sortBy === 'rating'/);
 
-  assert.match(storefront, /filter\.addEventListener\('click', openFilterSheet\)/);
-  assert.match(storefront, /sort\.addEventListener\('click', openSortSheet\)/);
+  assert.match(storefront, /function storefrontFilterButton\(\)/);
+  assert.match(storefront, /claimControlEvent\(event\)[\s\S]*openSortSheet\(\)/);
   assert.match(storefront, /activeFiltersRail/);
   assert.match(storefront, /removeActiveFilter/);
   assert.match(storefront, /sort === 'rating'/);
@@ -108,7 +108,7 @@ test('PILOT-3.1.3 keeps filter and sort separate, exposes applied filters, and a
 
   assert.match(css, /PILOT-3\.1\.3 — Baymard-aligned filter\/sort ownership/);
   assert.match(css, /\.dz-storefront-v2-active-filter/);
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4A/);
   assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
   assert.match(composition, /dz-plp-filter-architecture\.js\?v=PILOT3\.1\.3/);
 });
@@ -119,14 +119,14 @@ test('PILOT-3.1.4 restores sort controls after every storefront refresh and clar
   const css = source('webapp/css/dz-storefront-v2.css');
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4'/);
+  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4A'/);
   assert.match(storefront, /function replaceResultsToolbar\(page, model\)/);
   assert.ok((storefront.match(/replaceResultsToolbar\(page, model\)/g) || []).length >= 3);
   assert.match(storefront, /stopImmediatePropagation/);
   assert.match(storefront, /closeForeignPlpSheets/);
   assert.match(storefront, /model\.products\.length === 1/);
-  assert.match(storefront, /\+ Подписаться/);
-  assert.match(storefront, /✓ Подписаны/);
+  assert.match(storefront, /icon\('plus'\)/);
+  assert.match(storefront, /'Вы подписаны'/);
   assert.match(storefront, /Отписаться от магазина/);
 
   assert.match(css, /PILOT-3\.1\.4 — persistent storefront controls/);
@@ -134,6 +134,36 @@ test('PILOT-3.1.4 restores sort controls after every storefront refresh and clar
   assert.match(css, /font-size:\s*15\.5px/);
   assert.match(css, /font-size:\s*18\.5px/);
   assert.match(css, /\.dz-storefront-v2-subscribe\.is-subscribed/);
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4/);
-  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4A/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4A/);
+});
+
+
+test('PILOT-3.1.4A applies Baymard-aligned storefront list-item clarity on mobile', () => {
+  const storefront = source('webapp/js/dz-storefront-v2.js');
+  const css = source('webapp/css/dz-storefront-v2.css');
+  const composition = source('webapp/js/dz-buyer-experience-composition.js');
+
+  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4A'/);
+  assert.match(storefront, /function storefrontFilterButton\(\)/);
+  assert.match(storefront, /dz-storefront-v2-result-controls/);
+  assert.match(storefront, /shell\.appendChild\(resultsToolbar\(model\)\)[\s\S]*shell\.appendChild\(activeFiltersRail\(\)\)/);
+
+  assert.match(css, /PILOT-3\.1\.4A — Baymard-aligned mobile list-item clarity/);
+  assert.match(css, /\.dz-storefront-v2-result-controls/);
+  assert.match(css, /aspect-ratio:\s*3\s*\/\s*4/);
+  assert.match(css, /body\.nevo-native-app \.dz-storefront-v2-product-card \{/);
+  assert.match(css, /border:\s*1px solid/);
+  assert.match(css, /\.dz-storefront-v2-product-flow\.is-single \{[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+  assert.match(css, /font-size:\s*18\.5px/);
+  assert.match(css, /\.dz-storefront-v2-subscribe \{[\s\S]*min-height:\s*44px[\s\S]*font-size:\s*16px/);
+
+  assert.match(storefront, /icon\('plus'\)/);
+  assert.match(storefront, /icon\('check'\)/);
+  assert.match(storefront, /'Вы подписаны'/);
+  assert.match(storefront, /'Подписка'/);
+  assert.match(storefront, /button\.disabled = pending \|\| !loaded/);
+
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4A/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4A/);
 });

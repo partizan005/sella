@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.4';
+    const BUILD = 'PILOT3.1.4A';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -442,20 +442,42 @@
             }
         }
 
-        function syncSubscriptionButton() {
-            const button = findInPage('.dz-storefront-v2-subscribe');
+        function paintSubscriptionButton(button) {
             if (!button) return;
-            const subscribed = Boolean(state.subscription.subscribed);
-            button.textContent = state.subscription.pending
-                ? 'Сохраняем…'
-                : (subscribed ? '✓ Подписаны' : '+ Подписаться');
-            button.disabled = Boolean(state.subscription.pending);
+            const loaded = Boolean(state.subscription.loaded);
+            const subscribed = loaded && Boolean(state.subscription.subscribed);
+            const pending = Boolean(state.subscription.pending);
+
+            button.replaceChildren();
+            if (pending) {
+                button.appendChild(node('span', '', 'Сохраняем…'));
+            } else if (!loaded) {
+                button.appendChild(node('span', '', 'Подписка'));
+            } else if (subscribed) {
+                button.append(icon('check'), node('span', '', 'Вы подписаны'));
+            } else {
+                button.append(icon('plus'), node('span', '', 'Подписаться'));
+            }
+
+            button.disabled = pending || !loaded;
+            button.setAttribute('aria-busy', String(pending));
             button.setAttribute('aria-pressed', String(subscribed));
-            button.setAttribute('aria-label', subscribed ? 'Отписаться от магазина' : 'Подписаться на магазин');
+            button.setAttribute(
+                'aria-label',
+                !loaded
+                    ? 'Статус подписки загружается'
+                    : (subscribed ? 'Отписаться от магазина' : 'Подписаться на магазин')
+            );
             if (button.classList && typeof button.classList.toggle === 'function') {
                 button.classList.toggle('is-subscribed', subscribed);
-                button.classList.toggle('is-pending', Boolean(state.subscription.pending));
+                button.classList.toggle('is-pending', pending);
+                button.classList.toggle('is-unknown', !loaded && !pending);
             }
+            renderIcons();
+        }
+
+        function syncSubscriptionButton() {
+            paintSubscriptionButton(findInPage('.dz-storefront-v2-subscribe'));
         }
 
         async function refreshSubscription() {
@@ -553,10 +575,7 @@
             const subscribe = node('button', 'dz-storefront-v2-subscribe');
             subscribe.type = 'button';
             subscribe.dataset.role = 'subscribe';
-            subscribe.textContent = state.subscription.subscribed ? '✓ Подписаны' : '+ Подписаться';
-            subscribe.setAttribute('aria-pressed', String(Boolean(state.subscription.subscribed)));
-            subscribe.setAttribute('aria-label', state.subscription.subscribed ? 'Отписаться от магазина' : 'Подписаться на магазин');
-            if (state.subscription.subscribed) subscribe.classList.add('is-subscribed');
+            paintSubscriptionButton(subscribe);
             subscribe.addEventListener('click', function () {
                 toggleSubscription().catch(function () {});
             });
@@ -647,7 +666,11 @@
                 setQuery(event && event.target ? event.target.value : input.value);
             });
             searchWrap.appendChild(input);
+            block.appendChild(searchWrap);
+            return block;
+        }
 
+        function storefrontFilterButton() {
             const filter = node('button', 'dz-storefront-v2-filter');
             filter.type = 'button';
             filter.setAttribute('aria-label', 'Открыть фильтры');
@@ -658,8 +681,7 @@
                 openFilterSheet();
             });
             filterBadge(filter);
-            block.append(searchWrap, filter);
-            return block;
+            return filter;
         }
 
         function resultsToolbar(model) {
@@ -669,6 +691,10 @@
                 'dz-storefront-v2-result-count',
                 plural(model.productCount, ['товар', 'товара', 'товаров'])
             ));
+
+            const controls = node('div', 'dz-storefront-v2-result-controls');
+            controls.appendChild(storefrontFilterButton());
+
             const sort = node('button', 'dz-storefront-v2-sort');
             sort.type = 'button';
             sort.setAttribute('aria-label', 'Сортировка товаров');
@@ -683,7 +709,8 @@
                 closeForeignPlpSheets();
                 openSortSheet();
             });
-            toolbar.appendChild(sort);
+            controls.appendChild(sort);
+            toolbar.appendChild(controls);
             return toolbar;
         }
 
@@ -1567,8 +1594,8 @@
             shell.appendChild(identity(model));
             shell.appendChild(categoryRail(model));
             shell.appendChild(browseControls(model));
-            shell.appendChild(activeFiltersRail());
             shell.appendChild(resultsToolbar(model));
+            shell.appendChild(activeFiltersRail());
             shell.appendChild(productFlow(model));
             const trust = trustZone(model);
             if (trust.children && trust.children.length) shell.appendChild(trust);
