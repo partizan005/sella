@@ -34,10 +34,10 @@ test('PILOT-3.1.5+ shares Filter and Sort presentation between Category and Stor
   const plp = source('webapp/js/dz-plp-filter-runtime.js');
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
-  assert.match(controls, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(controls, /const BUILD = 'PILOT3\.1\.6B'/);
   assert.match(controls, /function createActions\(options\)/);
   assert.match(controls, /function createChips\(options\)/);
-  assert.match(controls, /Сортировка · /);
+  assert.match(controls, /const sortLabel = String\(settings\.sortLabel \|\| 'Новые'\)/);
   assert.match(plp, /DZ_PRODUCT_LIST_CONTROLS/);
   assert.match(plp, /controlsApi\.createActions/);
   assert.match(storefront, /DZ_PRODUCT_LIST_CONTROLS/);
@@ -63,13 +63,13 @@ test('PILOT-3.1.5+ cache chain remains deterministic from index to buyer assets'
   const frontend = source('webapp/js/frontend-composition.js');
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6A/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B'/);
   assert.match(frontend, /dz-product-card\.js\?v=' \+ BUILD/);
   assert.match(frontend, /dz-product-list-controls\.js\?v=' \+ BUILD/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6'/);
-  assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6/);
-  assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B'/);
+  assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6B/);
+  assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B/);
   assert.match(buyer, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.6/);
 });
