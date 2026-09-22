@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.3';
+    const BUILD = 'PILOT3.1.5';
     const filterApi = root && root.DZ_PLP_FILTERS;
     const filterStore = filterApi && typeof filterApi.createStore === 'function'
         ? filterApi.createStore()
@@ -229,16 +229,6 @@
 
         const state = getState(key);
         const activeCount = filterApi.countActiveFilters(state);
-        const actions = node('div', 'dz-plp-actions');
-        const filters = actionButton('Фильтры', 'sliders-horizontal', function () {
-            openPlpFilterSheet(key);
-        });
-        filters.setAttribute('aria-label', 'Открыть фильтры');
-        if (activeCount) {
-            const badge = node('span', 'dz-plp-action-count', activeCount);
-            badge.setAttribute('aria-label', activeCount + ' активных');
-            filters.appendChild(badge);
-        }
         const sortLabels = {
             newest: 'Новые',
             price_asc: 'Дешевле',
@@ -246,25 +236,40 @@
             rating: 'Рейтинг',
             discount: 'Скидка'
         };
-        const sort = actionButton('Сортировка · ' + (sortLabels[state.sortBy] || sortLabels.newest), 'arrow-down-up', function () {
-            openPlpSortSheet(key);
-        });
-        sort.setAttribute('aria-label', 'Открыть сортировку');
-        actions.append(filters, sort);
-        bar.appendChild(actions);
+        const controlsApi = root.DZ_PRODUCT_LIST_CONTROLS || null;
+
+        if (controlsApi && typeof controlsApi.createActions === 'function') {
+            bar.appendChild(controlsApi.createActions({
+                filterCount: activeCount,
+                sortLabel: sortLabels[state.sortBy] || sortLabels.newest,
+                onFilter: function () { openPlpFilterSheet(key); },
+                onSort: function () { openPlpSortSheet(key); }
+            }));
+        } else {
+            const actions = node('div', 'dz-plp-actions');
+            const filters = actionButton('Фильтры', 'sliders-horizontal', function () { openPlpFilterSheet(key); });
+            if (activeCount) filters.appendChild(node('span', 'dz-plp-action-count', activeCount));
+            const sort = actionButton('Сортировка · ' + (sortLabels[state.sortBy] || sortLabels.newest), 'arrow-down-up', function () {
+                openPlpSortSheet(key);
+            });
+            actions.append(filters, sort);
+            bar.appendChild(actions);
+        }
 
         const entries = filterApi.getActiveFilterEntries(state);
-        if (entries.length) {
+        if (controlsApi && typeof controlsApi.createChips === 'function') {
+            const chips = controlsApi.createChips({
+                entries: entries,
+                onRemove: function (filterKey) { removePlpFilter(key, filterKey); }
+            });
+            if (!chips.hidden) bar.appendChild(chips);
+        } else if (entries.length) {
             const chips = node('div', 'dz-plp-active-chips');
-            chips.setAttribute('aria-label', 'Активные фильтры');
             entries.forEach(function (entry) {
                 const chip = node('button', 'dz-plp-chip');
                 chip.type = 'button';
-                chip.setAttribute('aria-label', 'Убрать фильтр ' + entry.label);
                 chip.append(node('span', '', entry.label), node('strong', '', '×'));
-                chip.addEventListener('click', function () {
-                    removePlpFilter(key, entry.key);
-                });
+                chip.addEventListener('click', function () { removePlpFilter(key, entry.key); });
                 chips.appendChild(chip);
             });
             bar.appendChild(chips);
