@@ -3188,7 +3188,7 @@ function resolveThemeAppearance(mode) {
 function updateThemeAppearanceUI(mode, resolvedTheme) {
     const value = document.getElementById('themeAppearanceValue');
     const labelIcon = document.getElementById('themeToggleIcon');
-    const labels = { system: 'Авто', light: 'Светлое', dark: 'Тёмное' };
+    const labels = { system: 'Авто', light: 'Светлая', dark: 'Тёмная' };
     if (value)
         value.textContent = labels[mode] || labels.light;
     if (labelIcon)
@@ -3256,34 +3256,27 @@ function renderThemePicker() {
     updateThemeAppearanceUI(mode, resolveThemeAppearance(mode));
 }
 function openThemeAppearanceSheet() {
-    const overlay = document.getElementById('themeAppearanceOverlay');
-    if (!overlay)
-        return;
     renderThemePicker();
-    overlay.classList.add('is-open');
-    overlay.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('theme-appearance-open');
-    if (window.NevoHaptics)
-        window.NevoHaptics.selection();
-    if (window.DZ_ICONS)
-        window.DZ_ICONS?.render(document);
-    window.setTimeout(() => {
-        const activeOption = overlay.querySelector('.theme-appearance-option.is-active');
-        if (activeOption)
-            activeOption.focus({ preventScroll: true });
-    }, 40);
+    const control = document.getElementById('themeInlineControl');
+    if (!control)
+        return;
+    try {
+        control.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    catch (_) { }
+    const activeOption = control.querySelector('.theme-inline-option.is-active');
+    if (activeOption) {
+        window.setTimeout(() => {
+            try { activeOption.focus({ preventScroll: true }); } catch (_) { }
+        }, 180);
+    }
 }
 function closeThemeAppearanceSheet() {
-    const overlay = document.getElementById('themeAppearanceOverlay');
-    if (!overlay)
-        return;
-    overlay.classList.remove('is-open');
-    overlay.setAttribute('aria-hidden', 'true');
+    // Compatibility no-op: PILOT-3.1.6A retired the theme bottom sheet.
     document.body.classList.remove('theme-appearance-open');
 }
-function handleThemeAppearanceBackdrop(event) {
-    if (event && event.target === event.currentTarget)
-        closeThemeAppearanceSheet();
+function handleThemeAppearanceBackdrop() {
+    // Compatibility no-op: there is no theme overlay anymore.
 }
 function setThemeAppearance(mode) {
     if (!['system', 'light', 'dark'].includes(mode))
@@ -3291,7 +3284,6 @@ function setThemeAppearance(mode) {
     applyTheme(mode);
     if (window.NevoHaptics)
         window.NevoHaptics.selection();
-    window.setTimeout(closeThemeAppearanceSheet, 120);
 }
 if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.onEvent === 'function') {
     window.Telegram.WebApp.onEvent('themeChanged', () => {

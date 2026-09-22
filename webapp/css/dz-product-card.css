@@ -7,11 +7,11 @@ body.nevo-native-app .dz-product-card {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--tg-theme-hint-color, #8c8c8c) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nv-text-secondary) 16%, transparent);
     border-radius: 18px;
     outline: 0;
-    color: var(--tg-theme-text-color, #111827);
-    background: var(--tg-theme-bg-color, #ffffff);
+    color: var(--nv-text);
+    background: var(--nv-surface);
     box-shadow: 0 1px 2px rgba(15, 23, 42, .025);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -43,7 +43,7 @@ body.nevo-native-app .dz-product-card-image {
 body.nevo-native-app .dz-product-card-placeholder {
     display: grid;
     place-items: center;
-    color: var(--tg-theme-hint-color, #8c8c8c);
+    color: var(--nv-text-secondary);
 }
 
 body.nevo-native-app .dz-product-card-placeholder svg {
@@ -161,7 +161,7 @@ body.nevo-native-app .dz-product-card-title {
     max-height: calc(1.28em * 2);
     margin: 0;
     overflow: hidden;
-    color: var(--tg-theme-text-color, #111827);
+    color: var(--nv-text);
     font-size: 15.5px;
     font-weight: 600;
     letter-spacing: -.015em;
@@ -177,7 +177,7 @@ body.nevo-native-app .dz-product-card-rating {
     align-items: center;
     gap: 4px;
     margin-top: 6px;
-    color: var(--tg-theme-hint-color, #7b8492);
+    color: var(--nv-text-secondary);
     font-size: 12.5px;
     font-weight: 560;
 }
@@ -208,7 +208,7 @@ body.nevo-native-app .dz-product-card-price-row {
 }
 
 body.nevo-native-app .dz-product-card-price {
-    color: var(--tg-theme-text-color, #111827);
+    color: var(--nv-text);
     font-size: 18.5px;
     font-weight: 700;
     letter-spacing: -.025em;
@@ -216,7 +216,7 @@ body.nevo-native-app .dz-product-card-price {
 }
 
 body.nevo-native-app .dz-product-card-old-price {
-    color: var(--tg-theme-hint-color, #8a8f98);
+    color: var(--nv-text-secondary);
     font-size: 12.5px;
     font-weight: 450;
     text-decoration: line-through;
@@ -224,7 +224,7 @@ body.nevo-native-app .dz-product-card-old-price {
 
 body.theme-dark-premium .dz-product-card {
     border-color: rgba(255,255,255,.10);
-    background: var(--tg-theme-bg-color, #111318);
+    background: var(--nv-surface);
     box-shadow: none;
 }
 
