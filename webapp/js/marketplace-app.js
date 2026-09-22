@@ -4610,9 +4610,26 @@ function renderProductsGrid(grid, items, category) {
             window.DZ_ICONS.render(document);
         return;
     }
-    grid.innerHTML = items.map((item, index) => renderCatalogProductCard(item, {
-        openAction: `openProductById(${inlineJsArg(category)}, ${index})`
-    })).join('');
+    const cardApi = window.DZ_PRODUCT_CARD || null;
+    if (cardApi && typeof cardApi.create === 'function') {
+        const cards = items.map((item, index) => cardApi.create(item, {
+            className: 'product-card nv-catalog-card',
+            hasStock: function (product) {
+                const stock = totalStock(product);
+                return product && product._variantsLoaded
+                    ? stock > 0
+                    : (stock > 0 || (!product.stock && !product.size_stock));
+            },
+            isFavorite: function (product) { return isFavorite(product.id); },
+            onFavorite: function (event, product) { onFavClick(event, product.id); },
+            onOpen: function () { openProductById(category, index); }
+        }));
+        grid.replaceChildren(...cards);
+    } else {
+        grid.innerHTML = items.map((item, index) => renderCatalogProductCard(item, {
+            openAction: `openProductById(${inlineJsArg(category)}, ${index})`
+        })).join('');
+    }
     if (window.DZ_ICONS)
         window.DZ_ICONS.render(document);
     fetchAndApplyRatings(items, category);
