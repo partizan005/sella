@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.3';
+    const BUILD = 'PILOT3.1.4';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -442,16 +442,36 @@
             }
         }
 
-        function syncSubscriptionButton() {
-            const button = findInPage('.dz-storefront-v2-subscribe');
+        function paintSubscriptionButton(button) {
             if (!button) return;
-            button.textContent = state.subscription.subscribed ? 'Вы подписаны' : 'Подписаться';
-            button.disabled = Boolean(state.subscription.pending);
-            button.setAttribute('aria-pressed', String(Boolean(state.subscription.subscribed)));
-            if (button.classList && typeof button.classList.toggle === 'function') {
-                button.classList.toggle('is-subscribed', Boolean(state.subscription.subscribed));
-                button.classList.toggle('is-pending', Boolean(state.subscription.pending));
+            const loaded = Boolean(state.subscription.loaded);
+            const subscribed = loaded && Boolean(state.subscription.subscribed);
+            const pending = Boolean(state.subscription.pending);
+            button.replaceChildren();
+
+            if (pending) {
+                button.appendChild(node('span', '', 'Обновляем…'));
+            } else if (!loaded) {
+                button.appendChild(node('span', '', 'Подписка'));
+            } else if (subscribed) {
+                button.append(icon('check'), node('span', '', 'Вы подписаны'));
+            } else {
+                button.appendChild(node('span', '', 'Подписаться'));
             }
+
+            button.disabled = pending || !loaded;
+            button.setAttribute('aria-busy', String(pending));
+            button.setAttribute('aria-pressed', String(subscribed));
+            if (button.classList && typeof button.classList.toggle === 'function') {
+                button.classList.toggle('is-subscribed', subscribed);
+                button.classList.toggle('is-pending', pending);
+                button.classList.toggle('is-unknown', !loaded && !pending);
+            }
+            renderIcons();
+        }
+
+        function syncSubscriptionButton() {
+            paintSubscriptionButton(findInPage('.dz-storefront-v2-subscribe'));
         }
 
         async function refreshSubscription() {
@@ -549,8 +569,7 @@
             const subscribe = node('button', 'dz-storefront-v2-subscribe');
             subscribe.type = 'button';
             subscribe.dataset.role = 'subscribe';
-            subscribe.textContent = state.subscription.subscribed ? 'Вы подписаны' : 'Подписаться';
-            subscribe.setAttribute('aria-pressed', String(Boolean(state.subscription.subscribed)));
+            paintSubscriptionButton(subscribe);
             subscribe.addEventListener('click', function () {
                 toggleSubscription().catch(function () {});
             });
@@ -1201,6 +1220,7 @@
         function openSortSheet() {
             const parts = createSheet('Сортировка');
             parts.backdrop.id = 'dzStorefrontSortOverlay';
+            parts.sheet.dataset.dzControlOwner = 'sort';
             getSortOptions().forEach(function (option) {
                 const selected = state.view.sortBy === option.value;
                 const button = node(
@@ -1373,6 +1393,7 @@
             let draft = Object.assign(defaultFiltersForCategory(category), clone(state.view.filters));
             const parts = createSheet('Фильтры');
             parts.backdrop.id = 'dzStorefrontFilterOverlay';
+            parts.sheet.dataset.dzControlOwner = 'filters';
 
             const reset = node('button', 'dz-storefront-v2-sheet-reset', 'Сбросить');
             reset.type = 'button';
