@@ -40,9 +40,9 @@
         addStyle('link[data-dz-buyer-notifications]', './css/dz-buyer-notifications.css?v=UI17.4', 'dzBuyerNotifications', 'UI17.4');
         addStyle('link[data-dz-empty-error-offline]', './css/dz-empty-error-offline.css?v=UI16.0', 'dzEmptyErrorOffline', 'UI16.0');
         addStyle('link[data-dz-product-discovery-density]', './css/dz-product-discovery-density.css?v=UI16A.0', 'dzProductDiscoveryDensity', 'UI16A.0');
-        addStyle('link[data-dz-plp-filter-architecture]', './css/dz-plp-filter-architecture.css?v=PILOT3.1.4B', 'dzPlpFilterArchitecture', 'PILOT3.1.4B');
+        addStyle('link[data-dz-plp-filter-architecture]', './css/dz-plp-filter-architecture.css?v=PILOT3.1.6', 'dzPlpFilterArchitecture', 'PILOT3.1.6');
         addStyle('link[data-dz-plp-sheet-swipe]', './css/dz-plp-sheet-swipe.css?v=UI16D.1', 'dzPlpSheetSwipe', 'UI16D.1');
-        addStyle('link[data-dz-home-v2]', './css/dz-home-v2.css?v=LAUNCH4E5.0', 'dzHomeV2', 'PILOT3.1.6');
+        addStyle('link[data-dz-home-v2]', './css/dz-home-v2.css?v=PILOT3.1.6', 'dzHomeV2', 'PILOT3.1.6');
         addStyle('link[data-dz-home-v2-interactions]', './css/dz-home-v2-interactions.css?v=SUPERADMIN2C1B.0', 'dzHomeV2Interactions', 'UI18B.2');
         addStyle('link[data-dz-catalog-hub-v2]', './css/dz-catalog-hub-v2.css?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2');
         addStyle('link[data-dz-stores-index]', './css/dz-stores-index.css?v=UI18C.0', 'dzStoresIndex', 'UI18C.0');
