@@ -108,7 +108,32 @@ test('PILOT-3.1.3 keeps filter and sort separate, exposes applied filters, and a
 
   assert.match(css, /PILOT-3\.1\.3 — Baymard-aligned filter\/sort ownership/);
   assert.match(css, /\.dz-storefront-v2-active-filter/);
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4/);
   assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
   assert.match(composition, /dz-plp-filter-architecture\.js\?v=PILOT3\.1\.3/);
+});
+
+
+test('PILOT-3.1.4 restores sort controls after every storefront refresh and clarifies single-card/subscription UI', () => {
+  const storefront = source('webapp/js/dz-storefront-v2.js');
+  const css = source('webapp/css/dz-storefront-v2.css');
+  const composition = source('webapp/js/dz-buyer-experience-composition.js');
+
+  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4'/);
+  assert.match(storefront, /function replaceResultsToolbar\(page, model\)/);
+  assert.ok((storefront.match(/replaceResultsToolbar\(page, model\)/g) || []).length >= 3);
+  assert.match(storefront, /stopImmediatePropagation/);
+  assert.match(storefront, /closeForeignPlpSheets/);
+  assert.match(storefront, /model\.products\.length === 1/);
+  assert.match(storefront, /\+ Подписаться/);
+  assert.match(storefront, /✓ Подписаны/);
+  assert.match(storefront, /Отписаться от магазина/);
+
+  assert.match(css, /PILOT-3\.1\.4 — persistent storefront controls/);
+  assert.match(css, /\.dz-storefront-v2-product-flow\.is-single/);
+  assert.match(css, /font-size:\s*15\.5px/);
+  assert.match(css, /font-size:\s*18\.5px/);
+  assert.match(css, /\.dz-storefront-v2-subscribe\.is-subscribed/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4/);
 });
