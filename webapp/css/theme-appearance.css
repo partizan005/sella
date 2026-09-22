@@ -119,200 +119,116 @@ html[data-nevo-theme] body.nevo-native-app #nevoBootSplash {
     background: var(--nv-bg) !important;
 }
 
-.theme-appearance-overlay button {
-    font-family: var(--nv-font);
-    -webkit-tap-highlight-color: transparent;
+
+/* PILOT-3.1.6A — inline three-state appearance control.
+ * The picker lives directly in Profile; no modal/bottom-sheet is needed.
+ */
+.theme-inline-card {
+    padding: 14px;
 }
 
-.theme-appearance-overlay {
-    position: fixed;
-    z-index: 2500;
-    inset: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 12px;
-    visibility: hidden;
-    pointer-events: none;
-    background: rgba(8, 12, 20, 0.38);
-    opacity: 0;
-    transition: opacity var(--nv-motion-normal) ease,
-                visibility var(--nv-motion-normal) ease;
-}
-
-.theme-appearance-overlay.is-open {
-    visibility: visible;
-    pointer-events: auto;
-    opacity: 1;
-}
-
-body.theme-appearance-open {
-    overflow: hidden;
-}
-
-.theme-appearance-sheet {
-    width: min(100%, 520px);
-    max-height: min(76vh, 560px);
-    padding: 8px 12px calc(14px + env(safe-area-inset-bottom));
-    overflow: auto;
-    border: 1px solid var(--nv-border);
-    border-radius: 24px;
-    color: var(--nv-text);
-    background: var(--nv-bg);
-    box-shadow: var(--nv-shadow-floating);
-    transform: translateY(22px);
-    transition: transform var(--nv-motion-normal) ease;
-}
-
-.theme-appearance-overlay.is-open .theme-appearance-sheet {
-    transform: translateY(0);
-}
-
-.theme-appearance-handle {
-    width: 38px;
-    height: 4px;
-    margin: 2px auto 10px;
-    border-radius: var(--nv-radius-pill);
-    background: var(--nv-text-secondary);
-    opacity: 0.35;
-}
-
-.theme-appearance-header {
+.theme-inline-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 4px 12px;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
-.theme-appearance-eyebrow {
-    color: var(--nv-text-secondary);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+.theme-inline-icon {
+    flex: 0 0 auto;
 }
 
-.theme-appearance-header h2 {
-    margin: 2px 0 0;
+.theme-inline-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.theme-inline-copy strong {
     color: var(--nv-text);
-    font-size: 20px;
-    font-weight: 800;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.2;
 }
 
-.theme-appearance-close {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    place-items: center;
-    border: 0;
-    border-radius: 11px;
+.theme-inline-copy small {
     color: var(--nv-text-secondary);
+    font-size: 12px;
+    font-weight: 450;
+    line-height: 1.3;
+}
+
+.theme-inline-segment {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid var(--nv-border);
+    border-radius: 14px;
     background: var(--nv-surface-strong);
 }
 
-.theme-appearance-close svg {
-    width: 18px;
-    height: 18px;
-}
-
-.theme-appearance-options {
-    overflow: hidden;
-    border: 1px solid var(--nv-border);
-    border-radius: var(--nv-radius-md);
-    background: var(--nv-surface);
-}
-
-.theme-appearance-option {
-    position: relative;
-    display: grid;
-    width: 100%;
-    min-height: 66px;
-    grid-template-columns: 40px minmax(0, 1fr) 24px;
-    align-items: center;
-    gap: 11px;
-    padding: 11px 14px;
-    border: 0;
-    color: var(--nv-text);
-    background: transparent;
-    text-align: left;
-}
-
-.theme-appearance-option + .theme-appearance-option::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 14px;
-    left: 65px;
-    height: 1px;
-    background: var(--nv-separator);
-}
-
-.theme-appearance-option-icon {
-    display: grid;
-    width: 40px;
-    height: 40px;
-    place-items: center;
-    border-radius: 12px;
-}
-
-.theme-appearance-option-icon:not(.nv-semantic-icon) {
-    color: var(--nv-accent);
-    background: var(--nv-accent-soft);
-}
-
-.theme-appearance-option-icon svg {
-    width: 19px;
-    height: 19px;
-}
-
-.theme-appearance-option-copy {
-    display: flex;
+.theme-inline-option {
     min-width: 0;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.theme-appearance-option-copy strong {
-    color: var(--nv-text);
-    font-size: 14px;
-    font-weight: 750;
-}
-
-.theme-appearance-option-copy small {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 11px;
     color: var(--nv-text-secondary);
-    font-size: 11px;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
     font-weight: 550;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--nv-motion-fast) ease,
+                color var(--nv-motion-fast) ease,
+                border-color var(--nv-motion-fast) ease,
+                transform var(--nv-motion-fast) ease;
 }
 
-.theme-appearance-check {
-    display: grid;
-    width: 21px;
-    height: 21px;
-    place-items: center;
-    border: 1.5px solid var(--nv-text-secondary);
-    border-radius: 50%;
-    color: transparent;
+.theme-inline-option svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    stroke-width: 2;
 }
 
-.theme-appearance-option.is-active .theme-appearance-check {
-    border-color: var(--nv-accent);
-    color: var(--nv-accent-text);
-    background: var(--nv-accent);
+.theme-inline-option.is-active {
+    border-color: color-mix(in srgb, var(--nv-accent) 18%, var(--nv-border));
+    color: var(--nv-accent);
+    background: var(--nv-surface);
+    box-shadow: 0 1px 2px rgba(17, 19, 24, 0.05);
 }
 
-.theme-appearance-check svg {
-    width: 13px;
-    height: 13px;
+.theme-inline-option:active {
+    transform: scale(0.98);
 }
 
-body.theme-dark-premium .theme-appearance-sheet {
-    border-color: var(--nv-border);
+.theme-inline-option:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--nv-accent) 55%, transparent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+    .theme-inline-option {
+        gap: 4px;
+        padding-inline: 6px;
+        font-size: 12.5px;
+    }
+    .theme-inline-option svg {
+        width: 16px;
+        height: 16px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .theme-appearance-overlay,
-    .theme-appearance-sheet {
+    .theme-inline-option {
         transition: none;
     }
 }
