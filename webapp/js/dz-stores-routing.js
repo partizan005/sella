@@ -58,6 +58,16 @@
             return rootRef.DZ_STOREFRONT_V2_CONTROLLER || null;
         }
 
+        function hideLegacyShopBanner() {
+            const banner = rootRef.document.getElementById('shopBanner');
+            if (!banner) return false;
+            banner.style.display = 'none';
+            banner.setAttribute('aria-hidden', 'true');
+            const actions = rootRef.document.getElementById('shopActionsBlock');
+            if (actions) actions.style.display = 'none';
+            return true;
+        }
+
         function installStorefrontController(controller) {
             if (controller && typeof controller.install === 'function') {
                 try { controller.install(); } catch (_) {}
@@ -554,6 +564,7 @@
                 ? snapshot.products
                 : [];
             rootRef._currentShop = nextShop || store || null;
+            hideLegacyShopBanner();
 
             if (storefront && typeof storefront.refreshData === 'function') {
                 storefront.refreshData(nextShop || store, products);
@@ -602,6 +613,7 @@
             state.storefrontOrigin = previewContext.active ? 'superadmin' : 'home';
             hideStoresPage();
             releaseBackButton();
+            hideLegacyShopBanner();
             storefront.open(
                 shop,
                 products,
@@ -659,6 +671,7 @@
                     throw new Error('Storefront V2 controller unavailable');
                 }
 
+                hideLegacyShopBanner();
                 storefront.open(store, cachedProducts, defaultStorefrontView(requestedAudience));
                 resumeAfterProductReturn();
 
