@@ -6,7 +6,8 @@ body.nevo-native-app .native-catalog-page .dz-plp-controls {
     min-width: 0;
 }
 
-body.nevo-native-app .native-catalog-page .dz-plp-actions {
+body.nevo-native-app .native-catalog-page .dz-plp-actions,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
@@ -24,7 +25,8 @@ body.nevo-native-app .dz-plp-price-input {
     -webkit-tap-highlight-color: transparent;
 }
 
-body.nevo-native-app .native-catalog-page .dz-plp-action {
+body.nevo-native-app .native-catalog-page .dz-plp-action,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-action {
     min-width: 0;
     min-height: 44px;
     height: 44px;
@@ -41,8 +43,10 @@ body.nevo-native-app .native-catalog-page .dz-plp-action {
     font-weight: 650;
 }
 
-body.nevo-native-app .native-catalog-page .dz-plp-action > svg { display: none; }
-body.nevo-native-app .native-catalog-page .dz-plp-action::before {
+body.nevo-native-app .native-catalog-page .dz-plp-action > svg,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-action > svg { display: none; }
+body.nevo-native-app .native-catalog-page .dz-plp-action::before,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-action::before {
     content: '';
     width: 18px;
     height: 18px;
@@ -55,16 +59,19 @@ body.nevo-native-app .native-catalog-page .dz-plp-action::before {
     mask-position: center;
     mask-size: contain;
 }
-body.nevo-native-app .native-catalog-page .dz-plp-action:first-child::before {
+body.nevo-native-app .native-catalog-page .dz-plp-action:first-child::before,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-action:first-child::before {
     -webkit-mask-image: var(--dz-icon-plp-filter-mask);
     mask-image: var(--dz-icon-plp-filter-mask);
 }
-body.nevo-native-app .native-catalog-page .dz-plp-action:nth-child(2)::before {
+body.nevo-native-app .native-catalog-page .dz-plp-action:nth-child(2)::before,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-action:nth-child(2)::before {
     -webkit-mask-image: var(--dz-icon-plp-sort-mask);
     mask-image: var(--dz-icon-plp-sort-mask);
 }
 
-body.nevo-native-app .native-catalog-page .dz-plp-action-count {
+body.nevo-native-app .native-catalog-page .dz-plp-action-count,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-action-count {
     min-width: 18px;
     height: 18px;
     display: inline-grid;
@@ -77,7 +84,8 @@ body.nevo-native-app .native-catalog-page .dz-plp-action-count {
     font-weight: 760;
 }
 
-body.nevo-native-app .native-catalog-page .dz-plp-active-chips {
+body.nevo-native-app .native-catalog-page .dz-plp-active-chips,
+body.nevo-native-app .dz-storefront-v2-page .dz-plp-active-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 7px;
