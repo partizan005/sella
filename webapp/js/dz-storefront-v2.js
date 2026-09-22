@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.3';
+    const BUILD = 'PILOT3.1.4';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -445,11 +445,15 @@
         function syncSubscriptionButton() {
             const button = findInPage('.dz-storefront-v2-subscribe');
             if (!button) return;
-            button.textContent = state.subscription.subscribed ? 'Вы подписаны' : 'Подписаться';
+            const subscribed = Boolean(state.subscription.subscribed);
+            button.textContent = state.subscription.pending
+                ? 'Сохраняем…'
+                : (subscribed ? '✓ Подписаны' : '+ Подписаться');
             button.disabled = Boolean(state.subscription.pending);
-            button.setAttribute('aria-pressed', String(Boolean(state.subscription.subscribed)));
+            button.setAttribute('aria-pressed', String(subscribed));
+            button.setAttribute('aria-label', subscribed ? 'Отписаться от магазина' : 'Подписаться на магазин');
             if (button.classList && typeof button.classList.toggle === 'function') {
-                button.classList.toggle('is-subscribed', Boolean(state.subscription.subscribed));
+                button.classList.toggle('is-subscribed', subscribed);
                 button.classList.toggle('is-pending', Boolean(state.subscription.pending));
             }
         }
@@ -549,8 +553,10 @@
             const subscribe = node('button', 'dz-storefront-v2-subscribe');
             subscribe.type = 'button';
             subscribe.dataset.role = 'subscribe';
-            subscribe.textContent = state.subscription.subscribed ? 'Вы подписаны' : 'Подписаться';
+            subscribe.textContent = state.subscription.subscribed ? '✓ Подписаны' : '+ Подписаться';
             subscribe.setAttribute('aria-pressed', String(Boolean(state.subscription.subscribed)));
+            subscribe.setAttribute('aria-label', state.subscription.subscribed ? 'Отписаться от магазина' : 'Подписаться на магазин');
+            if (state.subscription.subscribed) subscribe.classList.add('is-subscribed');
             subscribe.addEventListener('click', function () {
                 toggleSubscription().catch(function () {});
             });
@@ -612,6 +618,22 @@
             button.setAttribute('aria-label', 'Открыть фильтры, активно: ' + count);
         }
 
+        function closeForeignPlpSheets() {
+            ['dzPlpFilterOverlay', 'dzPlpSortOverlay'].forEach(function (id) {
+                const overlay = rootRef.document && rootRef.document.getElementById(id);
+                if (!overlay) return;
+                if (overlay.classList) overlay.classList.remove('is-open');
+                overlay.setAttribute('aria-hidden', 'true');
+            });
+        }
+
+        function claimControlEvent(event) {
+            if (!event) return;
+            if (typeof event.preventDefault === 'function') event.preventDefault();
+            if (typeof event.stopPropagation === 'function') event.stopPropagation();
+            if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+        }
+
         function browseControls(model) {
             const block = node('div', 'dz-storefront-v2-browse');
             const searchWrap = node('label', 'dz-storefront-v2-search');
@@ -630,7 +652,11 @@
             filter.type = 'button';
             filter.setAttribute('aria-label', 'Открыть фильтры');
             filter.append(icon('sliders-horizontal'), node('span', 'dz-storefront-v2-filter-label', 'Фильтры'));
-            filter.addEventListener('click', openFilterSheet);
+            filter.addEventListener('click', function (event) {
+                claimControlEvent(event);
+                closeForeignPlpSheets();
+                openFilterSheet();
+            });
             filterBadge(filter);
             block.append(searchWrap, filter);
             return block;
@@ -652,7 +678,11 @@
                 'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest)
             ));
             sort.appendChild(icon('chevron-down'));
-            sort.addEventListener('click', openSortSheet);
+            sort.addEventListener('click', function (event) {
+                claimControlEvent(event);
+                closeForeignPlpSheets();
+                openSortSheet();
+            });
             toolbar.appendChild(sort);
             return toolbar;
         }
@@ -783,6 +813,7 @@
 
         function productFlow(model) {
             const flow = node('div', 'dz-storefront-v2-product-flow');
+            if (model.products.length === 1) flow.classList.add('is-single');
             if (!model.eligibleProductCount) {
                 const empty = node('div', 'dz-storefront-v2-empty');
                 empty.appendChild(node('strong', '', 'Пока нет товаров'));
@@ -1014,6 +1045,20 @@
             if (current && typeof current.replaceWith === 'function') current.replaceWith(next);
         }
 
+        function replaceResultsToolbar(page, model) {
+            if (!page || typeof page.querySelector !== 'function') return;
+            const current = page.querySelector('.dz-storefront-v2-results-toolbar');
+            const next = resultsToolbar(model);
+            if (!current) return;
+            if (typeof current.replaceWith === 'function') {
+                current.replaceWith(next);
+                return;
+            }
+            if (current.parentNode && typeof current.parentNode.replaceChild === 'function') {
+                current.parentNode.replaceChild(next, current);
+            }
+        }
+
         function replaceFlow(target, model) {
             if (!target || typeof target.replaceChildren !== 'function') return;
             const next = productFlow(model);
@@ -1036,12 +1081,7 @@
                     });
             }
             if (page && typeof page.querySelector === 'function') {
-                const count = page.querySelector('.dz-storefront-v2-result-count');
-                if (count) {
-                    count.textContent = plural(model.productCount, ['товар', 'товара', 'товаров']);
-                }
-                const sortLabel = page.querySelector('.dz-storefront-v2-sort-label');
-                if (sortLabel) sortLabel.textContent = 'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest);
+                replaceResultsToolbar(page, model);
                 const filter = page.querySelector('.dz-storefront-v2-filter');
                 if (filter) filterBadge(filter);
                 replaceActiveFilters(page);
@@ -1066,12 +1106,7 @@
                     rail.parentNode.replaceChild(nextRail, rail);
                 }
 
-                const count = page.querySelector('.dz-storefront-v2-result-count');
-                if (count) {
-                    count.textContent = plural(model.productCount, ['товар', 'товара', 'товаров']);
-                }
-                const sortLabel = page.querySelector('.dz-storefront-v2-sort-label');
-                if (sortLabel) sortLabel.textContent = 'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest);
+                replaceResultsToolbar(page, model);
                 const filter = page.querySelector('.dz-storefront-v2-filter');
                 if (filter) filterBadge(filter);
                 replaceActiveFilters(page);
@@ -1199,6 +1234,7 @@
         }
 
         function openSortSheet() {
+            closeForeignPlpSheets();
             const parts = createSheet('Сортировка');
             parts.backdrop.id = 'dzStorefrontSortOverlay';
             getSortOptions().forEach(function (option) {
@@ -1368,6 +1404,7 @@
         }
 
         function openFilterSheet() {
+            closeForeignPlpSheets();
             const category = state.view.category || 'all';
             const definition = filterDefinition(category);
             let draft = Object.assign(defaultFiltersForCategory(category), clone(state.view.filters));
@@ -1545,6 +1582,7 @@
         }
 
         function open(shop, products, viewState) {
+            closeForeignPlpSheets();
             const page = render(shop, products, viewState);
             if (typeof rootRef.updatePage === 'function') rootRef.updatePage('storefrontPage');
             page.hidden = false;
