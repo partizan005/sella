@@ -13,7 +13,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.3';
+    const BUILD = 'PILOT3.1.4';
     const filterApi = root && root.DZ_PLP_FILTERS;
     const filterStore = filterApi && typeof filterApi.createStore === 'function'
         ? filterApi.createStore()
