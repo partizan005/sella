@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.4B';
+    const BUILD = 'PILOT3.1.5';
     const CATEGORY_ORDER = Object.freeze(['clothes', 'shoes', 'beauty', 'accessories', 'perfume']);
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
@@ -697,20 +697,35 @@
                 plural(model.productCount, ['товар', 'товара', 'товаров'])
             ));
 
+            const sortLabel = SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest;
+            const controlsApi = rootRef.DZ_PRODUCT_LIST_CONTROLS || null;
+            if (controlsApi && typeof controlsApi.createActions === 'function') {
+                toolbar.appendChild(controlsApi.createActions({
+                    className: 'dz-storefront-v2-result-controls',
+                    filterClass: 'dz-storefront-v2-filter',
+                    sortClass: 'dz-storefront-v2-sort',
+                    filterCount: getActiveFilterCount(),
+                    sortLabel: sortLabel,
+                    onFilter: function (event) {
+                        claimControlEvent(event);
+                        closeForeignPlpSheets();
+                        openFilterSheet();
+                    },
+                    onSort: function (event) {
+                        claimControlEvent(event);
+                        closeForeignPlpSheets();
+                        openSortSheet();
+                    }
+                }));
+                return toolbar;
+            }
+
             const controls = node('div', 'dz-plp-actions dz-storefront-v2-result-controls');
             controls.appendChild(storefrontFilterButton());
-
             const sort = node('button', 'dz-plp-action dz-storefront-v2-sort');
             sort.type = 'button';
             sort.setAttribute('aria-label', 'Открыть сортировку');
-            sort.append(
-                icon('arrow-down-up'),
-                node(
-                    'span',
-                    'dz-storefront-v2-sort-label',
-                    'Сортировка · ' + (SORT_SHORT_LABELS[model.state.sortBy] || SORT_SHORT_LABELS.newest)
-                )
-            );
+            sort.append(icon('arrow-down-up'), node('span', 'dz-storefront-v2-sort-label', 'Сортировка · ' + sortLabel));
             sort.addEventListener('click', function (event) {
                 claimControlEvent(event);
                 closeForeignPlpSheets();
@@ -759,6 +774,24 @@
         }
 
         function productCard(product) {
+            if (rootRef.DZ_PRODUCT_CARD && typeof rootRef.DZ_PRODUCT_CARD.create === 'function') {
+                return rootRef.DZ_PRODUCT_CARD.create(product, {
+                    className: 'dz-storefront-v2-product-card',
+                    shopName: normalizeShop(state.shop).name,
+                    isFavorite: function (item) {
+                        try {
+                            return typeof rootRef.isFavorite === 'function' && rootRef.isFavorite(item.id);
+                        } catch (_) { return false; }
+                    },
+                    onFavorite: function (event, item) {
+                        if (typeof rootRef.onFavClick === 'function') rootRef.onFavClick(event, item.id);
+                        else if (typeof rootRef.toggleFavorite === 'function') rootRef.toggleFavorite(item.id);
+                    },
+                    onOpen: function (item) {
+                        if (typeof rootRef.openProductDirect === 'function') rootRef.openProductDirect(item.id);
+                    }
+                });
+            }
             const model = productCardModel(product);
             const card = node('article', 'dz-home-product-card dz-storefront-v2-product-card');
             card.tabIndex = 0;
@@ -1069,8 +1102,20 @@
         }
 
         function activeFiltersRail() {
-            const rail = node('div', 'dz-plp-active-chips dz-storefront-v2-active-filters');
             const entries = getActiveFilterEntries();
+            const controlsApi = rootRef.DZ_PRODUCT_LIST_CONTROLS || null;
+            if (controlsApi && typeof controlsApi.createChips === 'function') {
+                return controlsApi.createChips({
+                    entries: entries,
+                    className: 'dz-storefront-v2-active-filters',
+                    chipClass: 'dz-storefront-v2-active-filter',
+                    resetClass: 'dz-storefront-v2-active-filter dz-storefront-v2-active-filter-reset',
+                    onRemove: removeActiveFilter,
+                    onReset: resetFilters
+                });
+            }
+
+            const rail = node('div', 'dz-plp-active-chips dz-storefront-v2-active-filters');
             rail.hidden = entries.length === 0;
             if (!entries.length) return rail;
             rail.setAttribute('aria-label', 'Активные фильтры');

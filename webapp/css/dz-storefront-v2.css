@@ -1075,3 +1075,25 @@ body.nevo-native-app .dz-storefront-v2-page .dz-plp-active-chips { margin: 0 0 1
         font-size: 14.5px;
     }
 }
+
+
+/* PILOT-3.1.5 — subscription CTA is intentionally prominent on every mobile width. */
+.dz-storefront-v2-subscribe {
+    min-height: 46px !important;
+    padding-inline: 16px !important;
+    border-radius: 13px;
+    font-size: 17px !important;
+    font-weight: 620;
+}
+.dz-storefront-v2-subscribe svg {
+    width: 20px !important;
+    height: 20px !important;
+    stroke-width: 2.1;
+}
+@media (max-width: 360px) {
+    .dz-storefront-v2-subscribe {
+        min-height: 46px !important;
+        padding-inline: 15px !important;
+        font-size: 17px !important;
+    }
+}

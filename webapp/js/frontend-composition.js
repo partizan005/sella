@@ -5,9 +5,11 @@
 (function () {
     'use strict';
 
-    const BUILD = 'RECON.18-PILOT1';
+    const BUILD = 'PILOT3.1.5';
     const CORE = './js/frontend-core-composition.js?v=' + BUILD;
     const BUYER = './js/dz-buyer-experience-composition.js?v=' + BUILD;
+    const PRODUCT_CARD = './js/dz-product-card.js?v=' + BUILD;
+    const PRODUCT_CONTROLS = './js/dz-product-list-controls.js?v=' + BUILD;
 
     function writeScript(src) {
         document.write('<script src="' + src + '"></script>');
@@ -73,13 +75,19 @@
     // index.html loads this entry as a classic parser-blocking script. Preserve
     // production composition ordering exactly in that canonical path.
     if (document.readyState === 'loading') {
+        writeScript(PRODUCT_CARD);
+        writeScript(PRODUCT_CONTROLS);
         writeScript(CORE);
         writeScript(BUYER);
         return;
     }
 
     // Fail-open fallback for non-canonical dynamic loads (admin tooling/tests).
-    appendScript(CORE, function () {
-        appendScript(BUYER);
+    appendScript(PRODUCT_CARD, function () {
+        appendScript(PRODUCT_CONTROLS, function () {
+            appendScript(CORE, function () {
+                appendScript(BUYER);
+            });
+        });
     });
 })();

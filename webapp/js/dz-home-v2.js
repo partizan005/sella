@@ -528,6 +528,18 @@
     }
 
     function productCard(product) {
+        if (root.DZ_PRODUCT_CARD && typeof root.DZ_PRODUCT_CARD.create === 'function') {
+            return root.DZ_PRODUCT_CARD.create(product, {
+                className: 'dz-home-product-card',
+                hasStock: hasPositiveStock,
+                isFavorite: favoriteState,
+                onFavorite: function (event, item) {
+                    if (typeof root.onFavClick === 'function') root.onFavClick(event, item.id);
+                    else if (typeof root.toggleFavorite === 'function') root.toggleFavorite(item.id);
+                },
+                onOpen: openProduct
+            });
+        }
         const model = getProductCardModel(product);
         const card = node('article', 'dz-home-product-card');
         card.tabIndex = 0;
