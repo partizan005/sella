@@ -146,6 +146,7 @@
         'action-refresh': 'refresh',
         'orders-refresh': 'refresh',
         'refresh-ccw': 'rotate-ccw',
+        'arrow-down-up': 'plp-sort-mask',
         'briefcase': 'briefcase-business',
         'bar-chart': 'bar-chart-3',
         'dashboard': 'layout-dashboard',
