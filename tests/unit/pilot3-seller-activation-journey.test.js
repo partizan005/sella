@@ -72,5 +72,5 @@ test('PILOT-3 cache markers invalidate the native seller bundle', () => {
   assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT3\.0'/);
   assert.match(composition, /seller-workspace-profile\.js\?v=PILOT3\.0/);
   assert.match(index, /frontend-composition\.js\?v=PILOT3\.0/);
-  assert.match(superadmin, /superadmin-control-center-v2\.css\?v=PILOT3\.1\.1/);
+  assert.match(superadmin, /superadmin-control-center-v2\.css\?v=PILOT3\.1\.2/);
 });

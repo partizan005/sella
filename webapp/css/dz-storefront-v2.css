@@ -634,3 +634,90 @@
         grid-template-columns: 92px minmax(0, 1fr);
     }
 }
+
+
+/* PILOT-3.1.2 — storefront typography balance for Telegram mobile. */
+.dz-storefront-v2-title {
+    font-size: 22px;
+    font-weight: 700;
+}
+.dz-storefront-v2-rating {
+    font-size: 14.5px;
+    font-weight: 500;
+}
+.dz-storefront-v2-description {
+    font-size: 15px;
+    font-weight: 450;
+}
+.dz-storefront-v2-subscribe {
+    font-size: 14.5px;
+    font-weight: 600;
+}
+.dz-storefront-v2-category-chip {
+    font-size: 15px;
+    font-weight: 550;
+}
+.dz-storefront-v2-search-input {
+    font-size: 16px;
+    font-weight: 400;
+}
+.dz-storefront-v2-filter-badge {
+    font-size: 11px;
+    font-weight: 600;
+}
+.dz-storefront-v2-result-count {
+    font-size: 14.5px;
+    font-weight: 450;
+}
+.dz-storefront-v2-sort {
+    font-size: 14.5px;
+    font-weight: 550;
+}
+.dz-storefront-v2-promo-kicker {
+    font-size: 13.5px;
+    font-weight: 550;
+}
+.dz-storefront-v2-promo strong {
+    font-size: 19px;
+    font-weight: 650;
+}
+.dz-storefront-v2-promo > span:not(.dz-storefront-v2-promo-kicker) {
+    font-size: 14.5px;
+    font-weight: 450;
+}
+.dz-storefront-v2-empty strong {
+    font-size: 18px;
+    font-weight: 650;
+}
+.dz-storefront-v2-empty span {
+    font-size: 15px;
+    font-weight: 450;
+}
+.dz-storefront-v2-empty-action {
+    font-size: 15.5px;
+    font-weight: 600;
+}
+.dz-storefront-v2-trust-copy strong {
+    font-size: 15.5px;
+    font-weight: 600;
+}
+.dz-storefront-v2-trust-copy small {
+    font-size: 14px;
+    font-weight: 450;
+}
+.dz-storefront-v2-sheet-header h2 {
+    font-size: 20px;
+    font-weight: 650;
+}
+.dz-storefront-v2-sheet-group h3 {
+    font-size: 14.5px;
+    font-weight: 600;
+}
+.dz-storefront-v2-sheet-option {
+    font-size: 15.5px;
+    font-weight: 500;
+}
+.dz-storefront-v2-sheet-footer button {
+    font-size: 15.5px;
+    font-weight: 600;
+}

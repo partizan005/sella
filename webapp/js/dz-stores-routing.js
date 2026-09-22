@@ -11,7 +11,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E5.0';
+    const BUILD = 'PILOT3.1.2';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -497,6 +497,39 @@
             }
         }
 
+        function superadminPreviewContext() {
+            try {
+                const location = rootRef.location || {};
+                const search = new URLSearchParams(String(location.search || ''));
+                if (String(search.get('source') || '').trim().toLowerCase() !== 'superadmin_preview') {
+                    return { active: false, sellerId: '' };
+                }
+                return {
+                    active: true,
+                    sellerId: String(search.get('seller_preview') || '').trim()
+                };
+            } catch (_) {
+                return { active: false, sellerId: '' };
+            }
+        }
+
+        function returnToSuperadminPreview() {
+            const context = superadminPreviewContext();
+            try {
+                const baseHref = String(rootRef.location && rootRef.location.href || '');
+                const url = new URL('./superadmin.html', baseHref);
+                if (context.sellerId) url.searchParams.set('preview_seller', context.sellerId);
+                if (rootRef.location && typeof rootRef.location.assign === 'function') {
+                    rootRef.location.assign(url.href);
+                } else if (rootRef.location) {
+                    rootRef.location.href = url.href;
+                }
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
         function defaultStorefrontView(audience) {
             const normalized = normalizeBuyerAudience(audience);
             return {
@@ -565,13 +598,14 @@
                 recoverCanonicalHome().catch(function () {});
                 return false;
             }
-            state.storefrontOrigin = 'home';
+            const previewContext = superadminPreviewContext();
+            state.storefrontOrigin = previewContext.active ? 'superadmin' : 'home';
             hideStoresPage();
             releaseBackButton();
             storefront.open(
                 shop,
                 products,
-                defaultStorefrontView(storedBuyerAudience())
+                defaultStorefrontView(previewContext.active ? '' : storedBuyerAudience())
             );
             resumeAfterProductReturn();
             return true;
@@ -668,6 +702,10 @@
             clearPdpReturnProduct();
             rootRef._shopSlug = '';
             rootRef._currentShop = null;
+
+            if (origin === 'superadmin') {
+                return returnToSuperadminPreview();
+            }
 
             if (scopedCatalog) {
                 if (origin === 'stores') {

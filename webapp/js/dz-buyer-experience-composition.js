@@ -46,7 +46,7 @@
         addStyle('link[data-dz-home-v2-interactions]', './css/dz-home-v2-interactions.css?v=SUPERADMIN2C1B.0', 'dzHomeV2Interactions', 'UI18B.2');
         addStyle('link[data-dz-catalog-hub-v2]', './css/dz-catalog-hub-v2.css?v=UI18B.2', 'dzCatalogHubV2', 'UI18B.2');
         addStyle('link[data-dz-stores-index]', './css/dz-stores-index.css?v=UI18C.0', 'dzStoresIndex', 'UI18C.0');
-        addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=LAUNCH4E5.0', 'dzStorefrontV2', 'LAUNCH4E5.0');
+        addStyle('link[data-dz-storefront-v2]', './css/dz-storefront-v2.css?v=PILOT3.1.2', 'dzStorefrontV2', 'PILOT3.1.2');
 
         addScript('script[data-dz-taxonomy-registry]', './js/dz-taxonomy-registry.js?v=SUPERADMIN2B.0', 'dzTaxonomyRegistry', 'SUPERADMIN2B.0', { async: false });
         addScript('script[data-dz-plp-filter-architecture]', './js/dz-plp-filter-architecture.js?v=LAUNCH4E5.0', 'dzPlpFilterArchitecture', 'LAUNCH4E5.0', { async: false });
@@ -97,7 +97,7 @@
         }
 
         function loadStoresRouting() {
-            addScript('script[data-dz-stores-routing]', './js/dz-stores-routing.js?v=LAUNCH4E5.0', 'dzStoresRouting', 'LAUNCH4E5.0', { async: false });
+            addScript('script[data-dz-stores-routing]', './js/dz-stores-routing.js?v=PILOT3.1.2', 'dzStoresRouting', 'PILOT3.1.2', { async: false });
         }
 
         function loadStorefrontReturnBridge() {
