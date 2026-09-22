@@ -993,3 +993,58 @@ body.theme-dark-premium .dz-home-promo-percent {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* PILOT-3.1.4 — canonical shared product-card storefront density variant. */
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card {
+    padding-bottom: 12px;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-name,
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-price-row,
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-price-meta,
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-rating {
+    margin-inline: 10px;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-name {
+    min-height: calc(1.28em * 2);
+    margin-top: 10px;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.28;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-price-row {
+    margin-top: 7px;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-price {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-price-meta {
+    gap: 6px;
+    min-height: 17px;
+    margin-top: 3px;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-old-price {
+    font-size: 12px;
+    font-weight: 450;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-price-discount {
+    font-size: 12px;
+    font-weight: 600;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-rating {
+    min-height: 18px;
+    gap: 4px;
+    margin-top: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-rating svg {
+    width: 12px;
+    height: 12px;
+}
+body.nevo-native-app .dz-home-product-card.dz-storefront-v2-product-card .dz-home-product-rating small {
+    font-size: 11.5px;
+    font-weight: 450;
+}
