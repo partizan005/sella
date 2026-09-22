@@ -423,3 +423,120 @@ body.nevo-native-app .native-catalog-page .dz-plp-chip strong {
     .dz-plp-facet-chip { min-height: 36px; padding-inline: 10px; font-size: 12px; }
     .dz-plp-price-input { padding-inline: 10px; }
 }
+
+
+/* PILOT-3.1.6 — one buyer Product List Controls presentation owner. */
+body.nevo-native-app .dz-product-list-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+body.nevo-native-app .dz-product-list-action {
+    position: relative;
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 0 11px;
+    border: 1px solid var(--nv-border);
+    border-radius: 12px;
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body.nevo-native-app .dz-product-list-action > svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: var(--nv-accent);
+    stroke-width: 2;
+}
+
+body.nevo-native-app .dz-product-list-action > span:not(.dz-product-list-count) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-product-list-count {
+    min-width: 19px;
+    height: 19px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    color: var(--nv-accent);
+    background: var(--nv-surface-strong);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1;
+}
+
+body.nevo-native-app .dz-product-list-chips {
+    min-width: 0;
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 1px 0 3px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.nevo-native-app .dz-product-list-chips[hidden] {
+    display: none;
+}
+
+body.nevo-native-app .dz-product-list-chips::-webkit-scrollbar {
+    display: none;
+}
+
+body.nevo-native-app .dz-product-list-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+    max-width: min(78vw, 280px);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 11px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--nv-accent) 30%, var(--nv-border));
+    border-radius: 999px;
+    color: var(--nv-text-secondary);
+    background: color-mix(in srgb, var(--nv-accent) 7%, var(--nv-surface));
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-product-list-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .dz-product-list-chip strong {
+    color: var(--nv-accent);
+    font-size: 17px;
+    font-weight: 450;
+    line-height: 1;
+}
+
+body.nevo-native-app .dz-product-list-chip.is-reset {
+    border-color: transparent;
+    background: var(--nv-surface-strong);
+    color: var(--nv-accent);
+    font-weight: 550;
+}

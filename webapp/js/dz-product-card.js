@@ -5,7 +5,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.5';
+    const BUILD = 'PILOT3.1.6';
     const BRAND_PLACEHOLDERS = new Set(['no brand', 'nobrand', 'без бренда', 'none', 'null', 'n/a', '-']);
 
     function cleanText(value, max) {
@@ -125,6 +125,7 @@
         card.tabIndex = 0;
         card.setAttribute('role', 'button');
         if (product && product.id != null) card.dataset.productId = String(product.id);
+        if (settings.surface) card.dataset.dzProductSurface = String(settings.surface);
 
         const media = node('div', 'dz-product-card-media');
         if (model.image) {

@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'LAUNCH4E5.0';
+    const BUILD = 'PILOT3.1.6';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'kids']);
     const HOME_AUDIENCES = Object.freeze(['men', 'women', 'kids', 'all']);
@@ -530,7 +530,7 @@
     function productCard(product) {
         if (root.DZ_PRODUCT_CARD && typeof root.DZ_PRODUCT_CARD.create === 'function') {
             return root.DZ_PRODUCT_CARD.create(product, {
-                className: 'dz-home-product-card',
+                surface: 'home',
                 hasStock: hasPositiveStock,
                 isFavorite: favoriteState,
                 onFavorite: function (event, item) {

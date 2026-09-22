@@ -1462,6 +1462,7 @@
         BUYER_AUDIENCES: BUYER_AUDIENCES,
         PRODUCT_AUDIENCES: PRODUCT_AUDIENCES,
         normalizeBuyerAudience: normalizeBuyerAudience,
+        labelAudience: labelAudience,
         getProductAudience: getProductAudience,
         matchesAudience: matchesAudience,
         getCategorySchema: getCategorySchema,

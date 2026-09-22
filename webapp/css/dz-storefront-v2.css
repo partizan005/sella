@@ -1097,3 +1097,71 @@ body.nevo-native-app .dz-storefront-v2-page .dz-plp-active-chips { margin: 0 0 1
         font-size: 17px !important;
     }
 }
+
+
+/* PILOT-3.1.6 — Storefront consumes canonical listing controls without legacy control classes. */
+.dz-storefront-list-toolbar {
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+
+.dz-storefront-list-count {
+    padding-inline: 2px;
+    color: var(--tg-theme-hint-color, #8c8c8c);
+    font-size: 14px;
+    font-weight: 450;
+}
+
+.dz-storefront-list-chips {
+    margin: 0 0 10px;
+}
+
+.dz-store-follow {
+    width: fit-content;
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 9px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    color: #ffffff;
+    background: var(--dz-storefront-accent);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dz-store-follow svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.1;
+}
+
+.dz-store-follow.is-subscribed {
+    border-color: color-mix(in srgb, var(--dz-storefront-accent) 20%, var(--tg-theme-secondary-bg-color, #f1f3f5));
+    color: var(--tg-theme-text-color, #111827);
+    background: color-mix(in srgb, var(--dz-storefront-accent) 8%, var(--tg-theme-bg-color, #ffffff));
+}
+
+.dz-store-follow.is-subscribed svg {
+    color: var(--dz-storefront-accent);
+}
+
+.dz-store-follow.is-unknown,
+.dz-store-follow.is-pending {
+    border-color: transparent;
+    color: var(--tg-theme-hint-color, #6b7280);
+    background: var(--tg-theme-secondary-bg-color, #f1f3f5);
+}
+
+.dz-store-follow:disabled {
+    opacity: .82;
+}

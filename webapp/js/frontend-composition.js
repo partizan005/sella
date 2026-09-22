@@ -5,11 +5,12 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.5';
+    const BUILD = 'PILOT3.1.6';
     const CORE = './js/frontend-core-composition.js?v=' + BUILD;
     const BUYER = './js/dz-buyer-experience-composition.js?v=' + BUILD;
     const PRODUCT_CARD = './js/dz-product-card.js?v=' + BUILD;
     const PRODUCT_CONTROLS = './js/dz-product-list-controls.js?v=' + BUILD;
+    window.DZ_CANONICAL_STOREFRONT = BUILD;
 
     function writeScript(src) {
         document.write('<script src="' + src + '"></script>');

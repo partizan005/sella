@@ -8,14 +8,14 @@ function source(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
-test('PILOT-3.1.5 has one canonical product card owner across buyer surfaces', () => {
+test('PILOT-3.1.5+ keeps one canonical product card owner across buyer surfaces', () => {
   const shared = source('webapp/js/dz-product-card.js');
   const home = source('webapp/js/dz-home-v2.js');
   const storefront = source('webapp/js/dz-storefront-v2.js');
   const marketplace = source('webapp/js/marketplace-app.js');
   const css = source('webapp/css/dz-product-card.css');
 
-  assert.match(shared, /const BUILD = 'PILOT3\.1\.5'/);
+  assert.match(shared, /const BUILD = 'PILOT3\.1\.6'/);
   assert.match(shared, /function create\(product, options\)/);
   assert.match(shared, /function normalizeBrand\(product, shopName\)/);
   assert.match(home, /root\.DZ_PRODUCT_CARD\.create/);
@@ -29,12 +29,12 @@ test('PILOT-3.1.5 has one canonical product card owner across buyer surfaces', (
   assert.match(css, /font-size:\s*12\.5px/);
 });
 
-test('PILOT-3.1.5 shares Filter and Sort presentation between Category and Storefront', () => {
+test('PILOT-3.1.5+ shares Filter and Sort presentation between Category and Storefront', () => {
   const controls = source('webapp/js/dz-product-list-controls.js');
   const plp = source('webapp/js/dz-plp-filter-runtime.js');
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
-  assert.match(controls, /const BUILD = 'PILOT3\.1\.5'/);
+  assert.match(controls, /const BUILD = 'PILOT3\.1\.6'/);
   assert.match(controls, /function createActions\(options\)/);
   assert.match(controls, /function createChips\(options\)/);
   assert.match(controls, /Сортировка · /);
@@ -44,7 +44,7 @@ test('PILOT-3.1.5 shares Filter and Sort presentation between Category and Store
   assert.match(storefront, /controlsApi\.createActions/);
 });
 
-test('PILOT-3.1.5 subscription CTA cannot shrink below approved mobile size', () => {
+test('PILOT-3.1.5+ keeps the approved subscription CTA size', () => {
   const css = source('webapp/css/dz-storefront-v2.css');
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
@@ -52,24 +52,24 @@ test('PILOT-3.1.5 subscription CTA cannot shrink below approved mobile size', ()
   assert.match(storefront, /icon\('check'\)/);
   assert.match(storefront, /'Подписаться'/);
   assert.match(storefront, /'Вы подписаны'/);
-  assert.match(css, /min-height:\s*46px\s*!important/);
-  assert.match(css, /font-size:\s*17px\s*!important/);
-  assert.match(css, /width:\s*20px\s*!important/);
-  assert.match(css, /height:\s*20px\s*!important/);
+  assert.match(storefront, /dz-store-follow/);
+  assert.match(css, /\.dz-store-follow \{[\s\S]*min-height:\s*46px/);
+  assert.match(css, /\.dz-store-follow \{[\s\S]*font-size:\s*17px/);
+  assert.match(css, /\.dz-store-follow svg \{[\s\S]*width:\s*20px[\s\S]*height:\s*20px/);
 });
 
-test('PILOT-3.1.5 cache chain is deterministic from index to buyer assets', () => {
+test('PILOT-3.1.5+ cache chain remains deterministic from index to buyer assets', () => {
   const index = source('webapp/index.html');
   const frontend = source('webapp/js/frontend-composition.js');
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.5/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.5/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.5'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6'/);
   assert.match(frontend, /dz-product-card\.js\?v=' \+ BUILD/);
   assert.match(frontend, /dz-product-list-controls\.js\?v=' \+ BUILD/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.5'/);
-  assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.5/);
-  assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.5/);
-  assert.match(buyer, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.5/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6/);
+  assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6/);
+  assert.match(buyer, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.6/);
 });
