@@ -19,7 +19,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(runtime, /const BUILD = 'PILOT3\.1\.3'/);
+  assert.match(runtime, /const BUILD = 'PILOT3\.1\.6'/);
   assert.match(runtime, /root\.openPlpFilterSheet = openPlpFilterSheet/);
   assert.match(runtime, /root\.openPlpSortSheet = openPlpSortSheet/);
   assert.match(runtime, /root\.applyCategoryFilters = function/);
@@ -29,7 +29,7 @@ test('LAUNCH-4E.4 restores one late-bound PLP filter runtime owner', () => {
   assert.match(composition, /loadFilterRecoveryRuntime/);
   assert.match(composition, /typeof window\.loadProducts === 'function'/);
   assert.match(composition, /window\.DZ_PLP_FILTERS/);
-  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.6/);
 });
 
 test('Home filter button is wired to recovered PLP authority', () => {
@@ -108,9 +108,9 @@ test('PILOT-3.1.3 keeps filter and sort separate, exposes applied filters, and a
 
   assert.match(css, /PILOT-3\.1\.3 — Baymard-aligned filter\/sort ownership/);
   assert.match(css, /\.dz-storefront-v2-active-filter/);
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4B/);
-  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.3/);
-  assert.match(composition, /dz-plp-filter-architecture\.js\?v=PILOT3\.1\.3/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-plp-filter-architecture\.js\?v=PILOT3\.1\.6/);
 });
 
 
@@ -119,7 +119,7 @@ test('PILOT-3.1.4 restores sort controls after every storefront refresh and clar
   const css = source('webapp/css/dz-storefront-v2.css');
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4B'/);
+  assert.match(storefront, /const BUILD = 'PILOT3\.1\.6'/);
   assert.match(storefront, /function replaceResultsToolbar\(page, model\)/);
   assert.ok((storefront.match(/replaceResultsToolbar\(page, model\)/g) || []).length >= 3);
   assert.match(storefront, /stopImmediatePropagation/);
@@ -134,8 +134,8 @@ test('PILOT-3.1.4 restores sort controls after every storefront refresh and clar
   assert.match(css, /font-size:\s*15\.5px/);
   assert.match(css, /font-size:\s*18\.5px/);
   assert.match(css, /\.dz-storefront-v2-subscribe\.is-subscribed/);
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4B/);
-  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4B/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.6/);
 });
 
 
@@ -144,19 +144,19 @@ test('PILOT-3.1.4A applies Baymard-aligned storefront list-item clarity on mobil
   const css = source('webapp/css/dz-storefront-v2.css');
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4B'/);
+  assert.match(storefront, /const BUILD = 'PILOT3\.1\.6'/);
   assert.match(storefront, /function storefrontFilterButton\(\)/);
-  assert.match(storefront, /dz-storefront-v2-result-controls/);
+  assert.match(storefront, /dz-storefront-list-toolbar/);
   assert.match(storefront, /shell\.appendChild\(resultsToolbar\(model\)\)[\s\S]*shell\.appendChild\(activeFiltersRail\(\)\)/);
 
   assert.match(css, /PILOT-3\.1\.4A — Baymard-aligned mobile list-item clarity/);
-  assert.match(css, /\.dz-storefront-v2-result-controls/);
+  assert.match(css, /\.dz-storefront-list-toolbar/);
   assert.match(css, /aspect-ratio:\s*3\s*\/\s*4/);
-  assert.match(css, /body\.nevo-native-app \.dz-storefront-v2-product-card \{/);
+  assert.match(source('webapp/css/dz-product-card.css'), /body\.nevo-native-app \.dz-product-card \{/);
   assert.match(css, /border:\s*1px solid/);
   assert.match(css, /\.dz-storefront-v2-product-flow\.is-single \{[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\)/);
   assert.match(css, /font-size:\s*18\.5px/);
-  assert.match(css, /\.dz-storefront-v2-subscribe \{[\s\S]*min-height:\s*44px[\s\S]*font-size:\s*16px/);
+  assert.match(css, /\.dz-store-follow \{[\s\S]*min-height:\s*46px[\s\S]*font-size:\s*17px/);
 
   assert.match(storefront, /icon\('plus'\)/);
   assert.match(storefront, /icon\('check'\)/);
@@ -164,8 +164,8 @@ test('PILOT-3.1.4A applies Baymard-aligned storefront list-item clarity on mobil
   assert.match(storefront, /'Подписка'/);
   assert.match(storefront, /button\.disabled = pending \|\| !loaded/);
 
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4B/);
-  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4B/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.6/);
 });
 
 
@@ -176,14 +176,14 @@ test('PILOT-3.1.4B aligns Storefront with canonical PLP controls and retires leg
   const routing = source('webapp/js/dz-stores-routing.js');
   const composition = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(storefront, /const BUILD = 'PILOT3\.1\.4B'/);
-  assert.match(storefront, /dz-plp-action dz-storefront-v2-filter/);
-  assert.match(storefront, /dz-plp-actions dz-storefront-v2-result-controls/);
-  assert.match(storefront, /dz-plp-action dz-storefront-v2-sort/);
-  assert.match(storefront, /dz-plp-action-count dz-storefront-v2-filter-count/);
-  assert.match(storefront, /dz-plp-active-chips dz-storefront-v2-active-filters/);
-  assert.match(storefront, /dz-plp-chip dz-storefront-v2-active-filter/);
-  assert.match(storefront, /icon\('arrow-down-up'\)/);
+  assert.match(storefront, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(storefront, /controlsApi\.createActions/);
+  assert.match(storefront, /dz-storefront-list-toolbar/);
+  assert.match(storefront, /controlsApi\.createChips/);
+  assert.match(storefront, /dz-storefront-list-chips/);
+  assert.doesNotMatch(storefront, /function filterBadge\(/);
+  assert.match(storefront, /openFilterSheet\(\)/);
+  assert.match(storefront, /openSortSheet\(\)/);
 
   assert.match(plpCss, /\.dz-storefront-v2-page \.dz-plp-actions/);
   assert.match(plpCss, /\.dz-storefront-v2-page \.dz-plp-action/);
@@ -207,11 +207,12 @@ test('PILOT-3.1.4B aligns Storefront with canonical PLP controls and retires leg
   assert.match(storefront, /icon\('plus'\)/);
   assert.match(storefront, /icon\('check'\)/);
   assert.match(storefront, /dz-storefront-v2-more dz-storefront-v2-share/);
-  assert.match(storefrontCss, /\.dz-storefront-v2-subscribe \{[\s\S]*background:\s*var\(--dz-storefront-accent\)[\s\S]*color:\s*#ffffff/);
-  assert.match(storefrontCss, /\.dz-storefront-v2-subscribe\.is-subscribed/);
+  assert.match(storefront, /dz-store-follow/);
+  assert.match(storefrontCss, /\.dz-store-follow \{[\s\S]*background:\s*var\(--dz-storefront-accent\)[\s\S]*font-size:\s*17px/);
+  assert.match(storefrontCss, /\.dz-store-follow\.is-subscribed/);
 
-  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.4B/);
-  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.4B/);
-  assert.match(composition, /dz-plp-filter-architecture\.css\?v=PILOT3\.1\.4B/);
-  assert.match(composition, /dz-stores-routing\.js\?v=PILOT3\.1\.4B/);
+  assert.match(composition, /dz-storefront-v2\.js\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-plp-filter-architecture\.css\?v=PILOT3\.1\.6/);
+  assert.match(composition, /dz-stores-routing\.js\?v=PILOT3\.1\.6/);
 });
