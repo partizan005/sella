@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1';
+    const BUILD = 'PILOT3.1.1';
 
     function sellers() {
         try {
@@ -45,6 +45,14 @@
         return 'Free';
     }
 
+    function statusLabel(value) {
+        const status = String(value || '').toLowerCase();
+        if (status === 'active') return 'Активен';
+        if (status === 'pending') return 'На модерации';
+        if (status === 'blocked') return 'Заблокирован';
+        return text(value, '—');
+    }
+
     function initials(value) {
         if (typeof window.DZ_STORE_INITIALS === 'function') {
             return window.DZ_STORE_INITIALS(value);
@@ -81,7 +89,7 @@
         copy.appendChild(el('span', '', text(seller.name, '—') + (username ? ' · @' + username : '')));
         const badges = el('div', 'seller-preview-badges');
         badges.appendChild(badge(planLabel(seller.plan)));
-        badges.appendChild(badge(text(seller.status, '—')));
+        badges.appendChild(badge(statusLabel(seller.status)));
         if (onboarding && onboarding.founding_seller) {
             const number = Number(onboarding.founding_seller_number || 0);
             badges.appendChild(badge(number > 0 ? 'Founding #' + number : 'Founding Seller', 'is-founding'));
@@ -139,7 +147,8 @@
     function renderFacts(root, seller, fulfillment) {
         const box = section('Профиль и получение');
         const grid = el('div', 'seller-preview-facts');
-        addFact(grid, 'Телефон', seller.phone);
+        addFact(grid, 'Telegram ID владельца', seller.telegram_id);
+        addFact(grid, 'Контакт для заказов', seller.phone);
         addFact(grid, 'Доставка', fulfillment.delivery_info);
         addFact(grid, 'Самовывоз', [fulfillment.pickup_city, fulfillment.pickup_address].filter(Boolean).join(', '));
         addFact(grid, 'Возврат', fulfillment.return_policy);
@@ -192,13 +201,7 @@
         const url = new URL('./index.html', window.location.href);
         url.searchParams.set('shop', safeSlug);
         url.searchParams.set('source', 'superadmin_preview');
-        try {
-            const tg = window.Telegram && window.Telegram.WebApp;
-            if (tg && typeof tg.openLink === 'function') tg.openLink(url.href);
-            else window.open(url.href, '_blank', 'noopener,noreferrer');
-        } catch (_) {
-            window.open(url.href, '_blank', 'noopener,noreferrer');
-        }
+        window.location.assign(url.href);
     }
 
     function closeSellerPreview() {
@@ -236,7 +239,7 @@
 
         const note = el('div', 'seller-preview-security-note');
         note.appendChild(el('span', 'seller-preview-security-icon', '✓'));
-        note.appendChild(el('span', '', 'Режим просмотра не создаёт seller-session и не даёт выполнять действия от имени продавца.'));
+        note.appendChild(el('span', '', 'Владелец определяется по Telegram ID. Контактный телефон используется только для заказов. Режим просмотра не создаёт seller-session и не даёт выполнять действия от имени продавца.'));
         root.appendChild(note);
 
         storefront.onclick = () => openStorefront(seller.slug);
