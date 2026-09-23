@@ -117,6 +117,20 @@ def _normalize_size_stock(size_options: list[str], raw_size_stock) -> dict[str, 
     return result
 
 
+def _normalize_variant_price_override(raw_value):
+    if raw_value is None or raw_value == "":
+        return None
+    if isinstance(raw_value, bool):
+        raise ProductMutationError(400, "Цена варианта должна быть целым числом")
+    raw_text = str(raw_value).strip()
+    if not raw_text or not raw_text.isdigit():
+        raise ProductMutationError(400, "Цена варианта должна быть целым числом")
+    value = int(raw_text)
+    if value < 1 or value > 10_000_000:
+        raise ProductMutationError(400, "Цена варианта вне допустимого диапазона")
+    return value
+
+
 def normalize_variant_inventory(
     size_options: list[str],
     color_options: list[str],
@@ -141,7 +155,7 @@ def normalize_variant_inventory(
 
     size_lookup = {value.casefold(): value for value in sizes}
     color_lookup = {value.casefold(): value for value in colors}
-    source: dict[tuple[str, str], int] = {}
+    source: dict[tuple[str, str], dict[str, int | None]] = {}
 
     if isinstance(raw_variants, list):
         for raw in raw_variants:
@@ -170,13 +184,21 @@ def normalize_variant_inventory(
             key = ((size or "").casefold(), (color or "").casefold())
             if key in source:
                 raise ProductMutationError(400, "В матрице есть повторяющийся вариант")
-            source[key] = stock
+            source[key] = {
+                "stock": stock,
+                "price_override": _normalize_variant_price_override(
+                    raw.get("price_override")
+                ),
+            }
     elif colors:
         raise ProductMutationError(400, "Распределите остатки по каждому цвету")
     elif sizes:
         legacy_map = _normalize_size_stock(sizes, legacy_size_stock) or {}
         source = {
-            (size.casefold(), ""): int(legacy_map.get(size, 0) or 0)
+            (size.casefold(), ""): {
+                "stock": int(legacy_map.get(size, 0) or 0),
+                "price_override": None,
+            }
             for size in sizes
         }
     else:
@@ -184,15 +206,17 @@ def normalize_variant_inventory(
             general_stock = max(0, min(int(legacy_stock or 0), 1_000_000))
         except (TypeError, ValueError):
             general_stock = 0
-        source[("", "")] = general_stock
+        source[("", "")] = {"stock": general_stock, "price_override": None}
 
     variants = []
     for size, color in combinations:
         key = ((size or "").casefold(), (color or "").casefold())
+        entry = source.get(key) or {"stock": 0, "price_override": None}
         variants.append({
             "size": size,
             "color": color,
-            "stock": int(source.get(key, 0) or 0),
+            "stock": int(entry.get("stock", 0) or 0),
+            "price_override": entry.get("price_override"),
         })
 
     total_stock = sum(item["stock"] for item in variants)
@@ -209,7 +233,6 @@ def normalize_variant_inventory(
         }
         stock = 0
     return variants, stock, size_stock
-
 
 def _existing_product_image_urls(existing: dict[str, Any] | None) -> set[str]:
     existing = existing or {}
@@ -363,6 +386,12 @@ def _product_plan_limit_from_error(error) -> int | None:
 
 def _variant_rpc_error(error):
     raw = str(error or "")
+    if f"{DB_ERROR_PREFIX}INVALID_VARIANT_PRICE" in raw:
+        raise ProductMutationError(
+            400,
+            "Некорректная цена варианта",
+            code="INVALID_VARIANT_PRICE",
+        ) from error
     if f"{DB_ERROR_PREFIX}RESERVED_VARIANT_CANNOT_BE_REMOVED" in raw:
         raise ProductMutationError(
             409,

@@ -209,6 +209,36 @@ def test_add_product_preserves_db_quota_race_mapping(monkeypatch):
     assert any(event.get("outcome") == "failure" for event in audits)
 
 
+def test_add_product_passes_valid_exact_sku_price_overrides_to_rpc(monkeypatch):
+    client = FakeClient()
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_create_payload()
+    payload["variants"][0]["price_override"] = 2300
+
+    service.add_product_sync(client, "111", "s1", payload, "", "ip")
+
+    rpc = [call for call in client.calls if call[0] == "rpc" and call[1] == "dz_replace_product_variants"]
+    assert rpc
+    rows = rpc[-1][2]["p_variants"]
+    assert rows[0]["price_override"] == 2300
+    assert rows[1]["price_override"] is None
+
+
+def test_add_product_rejects_invalid_exact_sku_price_before_write(monkeypatch):
+    client = FakeClient()
+    patch_authority(monkeypatch, seller())
+    patch_audit(monkeypatch)
+    payload = base_create_payload()
+    payload["variants"][0]["price_override"] = "2300.50"
+
+    with pytest.raises(service.ProductMutationError) as exc:
+        service.add_product_sync(client, "111", "s1", payload, "", "ip")
+
+    assert exc.value.status == 400
+    assert not any(call[0] == "products" and call[1] == "insert" for call in client.calls)
+
+
 def test_add_product_calls_exact_sku_rpc_and_compensates_on_variant_failure(monkeypatch):
     client = FakeClient()
     patch_authority(monkeypatch, seller())

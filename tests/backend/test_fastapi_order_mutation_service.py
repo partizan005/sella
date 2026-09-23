@@ -84,8 +84,8 @@ class FakeClient:
             }
         }
         self.variants = [
-            {"id": "v1", "product_id": "p1", "size": "M", "color": "Black", "stock": 4, "is_unassigned": False, "stock_pool_id": None},
-            {"id": "v2", "product_id": "p1", "size": "L", "color": "Black", "stock": 2, "is_unassigned": False, "stock_pool_id": None},
+            {"id": "v1", "product_id": "p1", "size": "M", "color": "Black", "stock": 4, "is_unassigned": False, "stock_pool_id": None, "price_override": None},
+            {"id": "v2", "product_id": "p1", "size": "L", "color": "Black", "stock": 2, "is_unassigned": False, "stock_pool_id": None, "price_override": None},
         ]
         self.sellers = {
             "s1": {
@@ -214,6 +214,41 @@ def test_checkout_never_trusts_client_photo_for_order_snapshot():
         "color": "Black",
     }]
     assert "photo" not in rpc[1]["p_items"][0]
+
+
+def test_checkout_preflight_accepts_valid_variant_price_override_without_trusting_client_price():
+    client = FakeClient()
+    client.variants[0]["price_override"] = 1250
+    client.checkout_rpc_result["total"] = 1250
+    client.checkout_rpc_result["orders"][0]["total"] = 1250
+    client.checkout_rpc_result["orders"][0]["items"][0]["price"] = 1250
+
+    result = checkout_create_sync(
+        client,
+        "111",
+        checkout_payload(items=[{
+            "id": "p1",
+            "qty": 1,
+            "size": "M",
+            "color": "Black",
+            "price": 1,
+        }]),
+    )
+
+    assert result.total == 1250
+    rpc = [c for c in client.rpc_calls if c[0] == "dz_create_checkout_reservation"][0]
+    assert "price" not in rpc[1]["p_items"][0]
+
+
+def test_checkout_fails_closed_on_invalid_server_variant_price_before_rpc():
+    client = FakeClient()
+    client.variants[0]["price_override"] = "invalid"
+
+    with pytest.raises(OrderMutationError) as caught:
+        checkout_create_sync(client, "111", checkout_payload())
+
+    assert caught.value.status == 500
+    assert not [c for c in client.rpc_calls if c[0] == "dz_create_checkout_reservation"]
 
 
 def test_checkout_rejects_insufficient_exact_variant_stock_before_rpc():

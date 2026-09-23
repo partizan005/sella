@@ -485,7 +485,7 @@ function _shareProductData() {
         return null;
     return {
         url: `https://nevo-api.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
-        text: `${product.name} — ${Number(product.price).toLocaleString()} ₽`,
+        text: `${product.name} — ${buyerProductPriceSummary(product).varies ? 'от ' : ''}${buyerProductPriceSummary(product).min.toLocaleString('ru-RU')} ₽`,
         title: product.name || 'DZ',
     };
 }
@@ -3021,7 +3021,7 @@ function discountLandingCategoryLabel(code) {
     return row && row.title ? String(row.title) : (fallback[code] || String(code || 'Категория'));
 }
 function isDiscountLandingEligible(item) {
-    const discount = computeDiscount(item && item.price, item && item.previous_price);
+    const discount = buyerProductDiscount(item);
     if (discount < discountLandingState.minDiscountPercent) return false;
     const homeRuntime = window.DZ_HOME_V2;
     if (homeRuntime && typeof homeRuntime.eligibleForHome === 'function') {
@@ -3034,14 +3034,14 @@ function sortDiscountLandingItems(items) {
     const result = items.slice();
     switch (discountLandingState.sortBy) {
         case 'price_asc':
-            return result.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+            return result.sort((a, b) => buyerProductPriceSummary(a).min - buyerProductPriceSummary(b).min);
         case 'price_desc':
-            return result.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+            return result.sort((a, b) => buyerProductPriceSummary(b).min - buyerProductPriceSummary(a).min);
         case 'newest':
             return result.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
         case 'discount':
         default:
-            return result.sort((a, b) => computeDiscount(b.price, b.previous_price) - computeDiscount(a.price, a.previous_price));
+            return result.sort((a, b) => buyerProductDiscount(b) - buyerProductDiscount(a));
     }
 }
 function formatDiscountLandingCount(value) {
@@ -3091,7 +3091,7 @@ async function renderDiscountsPage(catalogOverride) {
     );
     const summary = document.getElementById('discountsSummary');
     const visibleMaxDiscount = filtered.reduce(
-        (max, item) => Math.max(max, computeDiscount(item.price, item.previous_price)),
+        (max, item) => Math.max(max, buyerProductDiscount(item)),
         0
     );
     if (summary) {
@@ -4407,13 +4407,13 @@ function applyCategoryFilters(items) {
         });
     switch (activeFilters.sortBy) {
         case 'price_asc':
-            result.sort((a, b) => (a.price || 0) - (b.price || 0));
+            result.sort((a, b) => buyerProductPriceSummary(a).min - buyerProductPriceSummary(b).min);
             break;
         case 'price_desc':
-            result.sort((a, b) => (b.price || 0) - (a.price || 0));
+            result.sort((a, b) => buyerProductPriceSummary(b).min - buyerProductPriceSummary(a).min);
             break;
         case 'discount':
-            result.sort((a, b) => computeDiscount(b.price, b.previous_price) - computeDiscount(a.price, a.previous_price));
+            result.sort((a, b) => buyerProductDiscount(b) - buyerProductDiscount(a));
             break;
         case 'newest':
         default:
@@ -4476,6 +4476,48 @@ function formatRubles(value) {
     const number = Number(value || 0);
     const safeNumber = Number.isFinite(number) ? Math.round(number) : 0;
     return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(safeNumber)} ₽`;
+}
+
+function buyerProductPriceSummary(product) {
+    const api = window.DZ_PRODUCT_CARD;
+    if (api && typeof api.priceSummary === 'function') {
+        return api.priceSummary(product);
+    }
+    const fallback = Math.max(0, Number(product && product.price) || 0);
+    return { min: fallback, max: fallback, varies: false, count: 1 };
+}
+function buyerProductEffectivePrice(product, size, color) {
+    const api = window.DZ_PRODUCT_CARD;
+    if (api && typeof api.resolvePrice === 'function') {
+        return api.resolvePrice(product, size, color);
+    }
+    return Math.max(0, Number(product && product.price) || 0);
+}
+function buyerProductDiscount(product) {
+    const summary = buyerProductPriceSummary(product);
+    if (summary.varies) return 0;
+    return computeDiscount(summary.min, product && product.previous_price);
+}
+function renderSelectedProductPrice(product) {
+    const priceEl = document.getElementById('productPrice');
+    if (!priceEl || !product) return;
+    const sizes = normalizeSizes(product.sizes);
+    const colors = normalizeProductColors(product);
+    const selectionComplete = (!sizes.length || selectedSize) && (!colors.length || selectedColor);
+    const summary = buyerProductPriceSummary(product);
+    const currentPrice = selectionComplete
+        ? buyerProductEffectivePrice(product, selectedSize, selectedColor)
+        : summary.min;
+    const prefix = !selectionComplete && summary.varies ? 'от ' : '';
+    const previous = !summary.varies && product.previous_price && Number(product.previous_price) > Number(currentPrice)
+        ? Number(product.previous_price)
+        : null;
+    const discount = previous ? computeDiscount(currentPrice, previous) : 0;
+    priceEl.innerHTML = `
+        <span class="nv-product-current-price">${prefix}${formatRubles(currentPrice)}</span>
+        ${previous ? `<span class="nv-product-old-price">${formatRubles(previous)}</span>` : ''}
+        ${discount > 0 ? `<span class="nv-product-discount">−${discount}%</span>` : ''}
+    `;
 }
 
 function resetBuyerHorizontalViewport() {
@@ -4852,8 +4894,10 @@ function buildBuyNowItem(product, options) {
         shop_slug: shopSlug,
         name: product.name,
         brand: product.brand || null,
-        price: Number(product.price),
-        previous_price: product.previous_price ? Number(product.previous_price) : null,
+        price: buyerProductEffectivePrice(product, options.size, options.color),
+        previous_price: buyerProductPriceSummary(product).varies
+            ? null
+            : (product.previous_price ? Number(product.previous_price) : null),
         photo: resolveProductVariantDisplayImage(product, options.color),
         qty: 1,
         size: options.size || null,
@@ -5186,13 +5230,7 @@ function openProductDetail(product) {
     }
     const priceEl = document.getElementById('productPrice');
     if (priceEl) {
-        const _discount = computeDiscount(product.price, product.previous_price);
-        priceEl.innerHTML = `
-    <span class="nv-product-current-price">${formatRubles(product.price)}</span>
-    ${product.previous_price && Number(product.previous_price) > Number(product.price)
-            ? `<span class="nv-product-old-price">${formatRubles(product.previous_price)}</span>` : ''}
-    ${_discount > 0 ? `<span class="nv-product-discount">−${_discount}%</span>` : ''}
-`;
+        renderSelectedProductPrice(product);
         // Звёзды рейтинга в карточке
         const starsEl = document.getElementById('productStarsRow');
         if (starsEl) {
@@ -5952,6 +5990,7 @@ function refreshProductVariantButtons() {
         }
     });
     updateProductVariantStockLabel();
+    renderSelectedProductPrice(currentProduct);
 }
 function selectSize(btn, size) {
     if (btn.disabled)
@@ -6374,7 +6413,13 @@ function getVariantAvailability(product, selectedSize, selectedColor) {
             color
         };
     }
-    return { ok: true, maxQty, size, color };
+    return {
+        ok: true,
+        maxQty,
+        size,
+        color,
+        price: buyerProductEffectivePrice(product, size, color)
+    };
 }
 function validateCartAvailability({ notify = true } = {}) {
     var _a;
@@ -6407,7 +6452,7 @@ function validateCartAvailability({ notify = true } = {}) {
         // Храним канонические значения из актуального каталога.
         item.size = availability.size;
         item.color = availability.color;
-        item.price = Number(product.price) || Number(item.price) || 0;
+        item.price = Number(availability.price) || Number(item.price) || 0;
         item.name = product.name || item.name;
         item.brand = product.brand || null;
         item.photo = item.photo || product.photo || (Array.isArray(product.photos) ? product.photos[0] : null) || null;
@@ -6459,8 +6504,10 @@ function addToCart(product, options = {}) {
         existing.shop_slug = shopSlug;
         existing.name = product.name;
         existing.brand = product.brand || existing.brand || null;
-        existing.price = Number(product.price);
-        existing.previous_price = product.previous_price ? Number(product.previous_price) : null;
+        existing.price = Number(availability.price);
+        existing.previous_price = buyerProductPriceSummary(product).varies
+            ? null
+            : (product.previous_price ? Number(product.previous_price) : null);
         existing.photo = resolveProductVariantDisplayImage(product, color);
     }
     else {
@@ -6472,8 +6519,10 @@ function addToCart(product, options = {}) {
             shop_slug: shopSlug,
             name: product.name,
             brand: product.brand || null,
-            price: Number(product.price),
-            previous_price: product.previous_price ? Number(product.previous_price) : null,
+            price: Number(availability.price),
+            previous_price: buyerProductPriceSummary(product).varies
+                ? null
+                : (product.previous_price ? Number(product.previous_price) : null),
             photo: resolveProductVariantDisplayImage(product, color),
             qty: 1,
             size,

@@ -47,7 +47,7 @@ PUBLIC_SELLER_KEYS = frozenset({
     "delivery_info", "return_policy", "active", "status", "plan_expires_at",
     "pickup_city", "pickup_address", "rating", "rating_avg", "reviews_count",
 })
-VARIANT_FIELDS = "id,product_id,size,color,stock,is_unassigned,stock_pool_id"
+VARIANT_FIELDS = "id,product_id,size,color,stock,is_unassigned,stock_pool_id,price_override"
 
 
 # Keep the historical private name for existing callers/tests while the actual

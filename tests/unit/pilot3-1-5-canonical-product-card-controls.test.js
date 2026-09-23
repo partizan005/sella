@@ -15,7 +15,7 @@ test('PILOT-3.1.5+ keeps one canonical product card owner across buyer surfaces'
   const marketplace = source('webapp/js/marketplace-app.js');
   const css = source('webapp/css/dz-product-card.css');
 
-  assert.match(shared, /const BUILD = 'PILOT3\.1\.6'/);
+  assert.match(shared, /const BUILD = 'PILOT4\.0'/);
   assert.match(shared, /function create\(product, options\)/);
   assert.match(shared, /function normalizeBrand\(product, shopName\)/);
   assert.match(home, /root\.DZ_PRODUCT_CARD\.create/);
@@ -63,12 +63,12 @@ test('PILOT-3.1.5+ cache chain remains deterministic from index to buyer assets'
   const frontend = source('webapp/js/frontend-composition.js');
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6A/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT4\.0/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT4\.0/);
+  assert.match(frontend, /const BUILD = 'PILOT4\.0'/);
   assert.match(frontend, /dz-product-card\.js\?v=' \+ BUILD/);
   assert.match(frontend, /dz-product-list-controls\.js\?v=' \+ BUILD/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.9'/);
   assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6B/);
   assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B/);
   assert.match(buyer, /dz-plp-filter-runtime\.js\?v=PILOT3\.1\.6/);

@@ -271,6 +271,14 @@ def checkout_create_sync(client, buyer_telegram_id: str, data: dict[str, Any]) -
         variant = variants_by_key.get((product_id, size.casefold(), color.casefold()))
         if not variant:
             raise OrderMutationError(409, f'Выбранный вариант товара "{product.get("name") or ""}" недоступен')
+        raw_price_override = variant.get("price_override")
+        if raw_price_override not in (None, ""):
+            try:
+                price = int(raw_price_override)
+            except (TypeError, ValueError) as error:
+                raise OrderMutationError(500, "Bad variant price") from error
+            if price < 1 or price > 10_000_000:
+                raise OrderMutationError(500, "Bad variant price")
         try:
             stock = max(0, int(variant.get("stock") or 0))
         except (TypeError, ValueError):

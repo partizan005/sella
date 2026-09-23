@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'SUPERADMIN2B.0';
+    const BUILD = 'PILOT4.0';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const CATEGORY_EXTRAS = {
@@ -175,7 +175,10 @@
             map.get(key).push({
                 size: row.size == null || row.size === '' ? null : String(row.size),
                 color: row.color == null || row.color === '' ? null : String(row.color),
-                stock: Math.max(0, Number(row.stock) || 0)
+                stock: Math.max(0, Number(row.stock) || 0),
+                price_override: row.price_override == null || row.price_override === ''
+                    ? null
+                    : Number(row.price_override)
             });
         });
         return map;
@@ -343,18 +346,32 @@
     }
 
     function canonicalVariants(sizes, colors, oldRows) {
-        const old = new Map((oldRows || []).map(row => [variantKey(row.size, row.color), Math.max(0, Number(row.stock) || 0)]));
+        const old = new Map((oldRows || []).map(row => [variantKey(row.size, row.color), {
+            stock: Math.max(0, Number(row.stock) || 0),
+            price_override: row.price_override == null || row.price_override === ''
+                ? null
+                : row.price_override
+        }]));
+        const valueFor = (size, color) => old.get(variantKey(size, color)) || { stock: 0, price_override: null };
         const result = [];
         if (!sizes.length && !colors.length) {
-            result.push({ size: null, color: null, stock: old.get(variantKey(null, null)) || 0 });
+            const saved = valueFor(null, null);
+            result.push({ size: null, color: null, stock: saved.stock, price_override: saved.price_override });
         } else if (sizes.length && colors.length) {
-            sizes.forEach(size => colors.forEach(color => result.push({
-                size, color, stock: old.get(variantKey(size, color)) || 0
-            })));
+            sizes.forEach(size => colors.forEach(color => {
+                const saved = valueFor(size, color);
+                result.push({ size, color, stock: saved.stock, price_override: saved.price_override });
+            }));
         } else if (sizes.length) {
-            sizes.forEach(size => result.push({ size, color: null, stock: old.get(variantKey(size, null)) || 0 }));
+            sizes.forEach(size => {
+                const saved = valueFor(size, null);
+                result.push({ size, color: null, stock: saved.stock, price_override: saved.price_override });
+            });
         } else {
-            colors.forEach(color => result.push({ size: null, color, stock: old.get(variantKey(null, color)) || 0 }));
+            colors.forEach(color => {
+                const saved = valueFor(null, color);
+                result.push({ size: null, color, stock: saved.stock, price_override: saved.price_override });
+            });
         }
         return result;
     }
@@ -466,11 +483,20 @@
     }
 
     function currentVariantRows() {
-        return Array.from(editorFields.variantHost.querySelectorAll('[data-variant-key]')).map(row => ({
-            size: row.dataset.size || null,
-            color: row.dataset.color || null,
-            stock: Math.max(0, parseInt(row.querySelector('input').value, 10) || 0)
-        }));
+        return Array.from(editorFields.variantHost.querySelectorAll('[data-variant-key]')).map(row => {
+            const stockInput = row.querySelector('.swe-stock-input');
+            const priceInput = row.querySelector('.swe-price-input');
+            const rawPrice = String(priceInput && priceInput.value || '').trim();
+            const parsedPrice = rawPrice === '' ? null : Number(rawPrice);
+            return {
+                size: row.dataset.size || null,
+                color: row.dataset.color || null,
+                stock: Math.max(0, parseInt(stockInput && stockInput.value, 10) || 0),
+                price_override: rawPrice === ''
+                    ? null
+                    : (Number.isInteger(parsedPrice) ? parsedPrice : rawPrice)
+            };
+        });
     }
 
     function renderVariants(forceCanonical) {
@@ -519,7 +545,23 @@
             };
             minus.addEventListener('click', event => { event.preventDefault(); stepStock(-1); });
             plus.addEventListener('click', event => { event.preventDefault(); stepStock(1); });
-            row.append(minus, stock, plus);
+
+            const priceWrap = node('label', 'swp-variant-price-wrap');
+            priceWrap.appendChild(node('small', '', 'Цена ₽'));
+            const priceOverride = textInput(
+                'number',
+                rowData.price_override == null ? '' : rowData.price_override,
+                'Базовая'
+            );
+            priceOverride.min = '1';
+            priceOverride.max = '10000000';
+            priceOverride.step = '1';
+            priceOverride.inputMode = 'numeric';
+            priceOverride.classList.add('swe-price-input');
+            priceOverride.setAttribute('aria-label', `Цена варианта ${label}. Пусто — базовая цена товара`);
+            priceWrap.appendChild(priceOverride);
+
+            row.append(minus, stock, plus, priceWrap);
             host.appendChild(row);
         });
     }
@@ -1544,6 +1586,20 @@ function addPhotoFiles(files) {
                 editorFields.variantHost.querySelector('input') || editorFields.rebuild
             );
         }
+        for (const row of Array.from(editorFields.variantHost.querySelectorAll('[data-variant-key]'))) {
+            const priceInput = row.querySelector('.swe-price-input');
+            if (!priceInput) continue;
+            const rawPrice = String(priceInput.value || '').trim();
+            if (!rawPrice) continue;
+            const parsedPrice = Number(rawPrice);
+            if (!/^\d+$/.test(rawPrice) || !Number.isInteger(parsedPrice) || parsedPrice < 1 || parsedPrice > 10000000) {
+                throw validationError(
+                    'Цена варианта должна быть целым числом от 1 до 10 000 000 ₽',
+                    row,
+                    priceInput
+                );
+            }
+        }
         const previouslySellable = new Set(
             (editorState.originalVariants || [])
                 .filter(row => Math.max(0, Number(row.stock) || 0) > 0 && row.color)
@@ -1898,8 +1954,13 @@ function requestColorMediaPruneConfirmation(colors) {
         rebuild.type = 'button';
         rebuild.addEventListener('click', () => renderVariants(true));
         const variantSummary = node('div', 'swp-variant-summary');
+        const priceHint = node(
+            'div',
+            'swp-variant-price-hint',
+            'Цена варианта необязательна. Оставьте пустой — будет использована базовая цена товара.'
+        );
         const variantHost = node('div', 'swp-variant-grid');
-        inventory.append(inventoryGrid, rebuild, variantSummary, variantHost);
+        inventory.append(inventoryGrid, rebuild, variantSummary, priceHint, variantHost);
         scroll.appendChild(inventory);
 
         const details = section('Характеристики');
