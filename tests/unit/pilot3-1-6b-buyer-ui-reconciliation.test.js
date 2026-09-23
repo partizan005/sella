@@ -34,8 +34,8 @@ test('PILOT-3.1.6B reconciles Storefront identity actions with buyer neutral UI'
   const js = source('webapp/js/dz-storefront-v2.js');
   const css = source('webapp/css/dz-storefront-v2.css');
 
-  assert.match(js, /function storeInitials\(value\)/);
-  assert.match(js, /storeInitials\(shop\.name\)/);
+  assert.doesNotMatch(js, /function storeInitials\(value\)/);
+  assert.match(js, /rootRef\.DZ_STORE_INITIALS\(shop\.name\)/);
   assert.match(css, /\.dz-storefront-v2-logo \{[\s\S]*width:\s*48px[\s\S]*height:\s*48px[\s\S]*border-radius:\s*14px/);
   assert.match(css, /\.dz-storefront-v2-share \{[\s\S]*border-radius:\s*999px[\s\S]*background:\s*var\(--nv-surface-strong\)/);
   assert.match(css, /\.dz-store-follow \{[\s\S]*border-radius:\s*999px/);
@@ -61,11 +61,11 @@ test('PILOT-3.1.6B cache chain refreshes every changed visual owner', () => {
 
   assert.match(index, /theme-appearance\.css\?v=PILOT3\.1\.6B/);
   assert.match(index, /dz-icons\.js\?v=PILOT3\.1\.6B/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.1/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.1'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.1'/);
   assert.match(buyer, /dz-home-v2\.css\?v=PILOT3\.1\.6B/);
   assert.match(buyer, /dz-storefront-v2\.css\?v=PILOT3\.1\.6B/);
-  assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B/);
+  assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B\.1/);
   assert.match(buyer, /dz-product-card\.css\?v=PILOT3\.1\.6B/);
 });

@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B';
+    const BUILD = 'PILOT3.1.6B.1';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -125,9 +125,9 @@
         function loadStorefrontRuntime() {
             addScript(
                 'script[data-dz-storefront-v2]',
-                './js/dz-storefront-v2.js?v=PILOT3.1.6B',
+                './js/dz-storefront-v2.js?v=PILOT3.1.6B.1',
                 'dzStorefrontV2',
-                'PILOT3.1.6',
+                'PILOT3.1.6B.1',
                 { async: false, load: loadStorefrontReturnBridge, error: loadStoresRouting }
             );
         }
@@ -135,9 +135,9 @@
         function loadStoresModel() {
             addScript(
                 'script[data-dz-stores-index]',
-                './js/dz-stores-index.js?v=LAUNCH3C.0',
+                './js/dz-stores-index.js?v=PILOT3.1.6B.1',
                 'dzStoresIndex',
-                'UI18C.0',
+                'PILOT3.1.6B.1',
                 { async: false, load: loadStorefrontRuntime, error: loadStorefrontRuntime }
             );
         }
