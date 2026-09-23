@@ -48,6 +48,8 @@ body.nevo-native-app #productPage .dz-product-media {
     box-shadow:none;
 }
 body.nevo-native-app #productPage .dz-product-media-frame {
+    position:relative;
+    isolation:isolate;
     width:100%;
     height:auto;
     min-height:0;
