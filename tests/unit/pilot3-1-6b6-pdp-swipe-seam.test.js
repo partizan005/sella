@@ -45,9 +45,9 @@ test('PILOT-3.1.6B.6 refreshes only the active PDP runtime cache chain', () => {
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
   const core = source('webapp/js/frontend-core-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.8/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.8/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.8'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.8'/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.8'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.9/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.9/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.9'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.9'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.9'/);
 });
