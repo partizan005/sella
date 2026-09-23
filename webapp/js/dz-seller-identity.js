@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.1';
+    const BUILD = 'PILOT3.1.6B.3';
 
     function clean(value) {
         return String(value == null ? '' : value)
@@ -29,12 +29,12 @@
 
     function safeLogoUrl(value) {
         const raw = clean(value);
-        if (!raw) return '';
+        if (!raw || !/^https:\/\//i.test(raw)) return '';
         if (typeof window.safeHttpsUrl === 'function') {
             return String(window.safeHttpsUrl(raw) || '');
         }
         try {
-            const url = new URL(raw, window.location && window.location.origin ? window.location.origin : undefined);
+            const url = new URL(raw);
             return url.protocol === 'https:' ? url.href : '';
         } catch (_) {
             return '';
@@ -69,12 +69,12 @@
 
         if (resolved.kind === 'image') {
             const image = document.createElement('img');
-            image.src = resolved.url;
             image.alt = '';
             image.loading = 'lazy';
             image.addEventListener('error', () => {
                 render(target, Object.assign({}, seller || {}, { logo: '' }));
             }, { once: true });
+            image.src = resolved.url;
             target.appendChild(image);
         } else if (resolved.kind === 'initial') {
             target.textContent = resolved.text;
