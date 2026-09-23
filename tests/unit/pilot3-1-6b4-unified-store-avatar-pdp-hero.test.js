@@ -13,7 +13,7 @@ function source(rel) {
 test('PILOT-3.1.6B.4 routes Home best-store avatars through seller identity authority', () => {
   const home = source('webapp/js/dz-home-v2.js');
 
-  assert.match(home, /const BUILD = 'PILOT3\.1\.6B\.4'/);
+  assert.match(home, /const BUILD = 'PILOT3\.1\.6B\.5'/);
   assert.match(home, /const identity = root && root\.DZ_SELLER_IDENTITY/);
   assert.match(home, /identity\.render\(avatar, \{/);
   assert.match(home, /shop_name: store\.name/);
@@ -63,10 +63,10 @@ test('PILOT-3.1.6B.4 refreshes Home and PDP media cache owners', () => {
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
   const core = source('webapp/js/frontend-core-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.4/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.4'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.4'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.5/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.5'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.5'/);
   assert.match(buyer, /dz-home-v2\.css\?v=PILOT3\.1\.6B\.4/);
-  assert.match(buyer, /dz-home-v2\.js\?v=PILOT3\.1\.6B\.4/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.4'/);
+  assert.match(buyer, /dz-home-v2\.js\?v=PILOT3\.1\.6B\.5/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.5'/);
 });

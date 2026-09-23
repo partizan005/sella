@@ -11,7 +11,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.2';
+    const BUILD = 'PILOT3.1.6B.5';
 
     function createController(rootRef, modelApi) {
         if (!rootRef || !rootRef.document) throw new Error('Stores routing requires document');
@@ -806,43 +806,25 @@
         }
 
         function homeStoreButton(store) {
-            const button = node('button', 'dz-home-store-card');
-            button.type = 'button';
-            const avatar = node('span', 'dz-home-store-avatar');
-            const logo = modelApi.safeUrl(rootRef, store.logo);
-            if (logo) {
-                const image = node('img');
-                image.src = logo;
-                image.alt = '';
-                image.loading = 'lazy';
-                avatar.appendChild(image);
-            } else {
-                avatar.textContent = modelApi.cleanText(store.name, 1).toUpperCase() || 'D';
-            }
-            const copy = node('span', 'dz-home-store-copy');
-            copy.appendChild(node('strong', '', store.name));
-            if (store.showRating) {
-                copy.appendChild(node(
-                    'small',
-                    'dz-home-store-rating',
-                    '★ ' + Number(store.rating).toFixed(1) + ' · ' + store.reviewsCount
-                ));
-            }
-            copy.appendChild(node('small', 'dz-home-store-count', String(store.productCount) + ' товаров'));
-            button.append(avatar, copy);
-            button.addEventListener('click', function () {
+            const homeApi = rootRef.DZ_HOME_V2;
+            if (!homeApi || typeof homeApi.createStoreCard !== 'function') return null;
+            return homeApi.createStoreCard(store, function () {
                 openStorefront(store, { origin: 'home', audience: storedBuyerAudience() });
             });
-            return button;
         }
 
         function patchHomeStores() {
             if (!rootRef.document.querySelector) return;
             const rail = rootRef.document.querySelector('#dzHomeV2 .dz-home-store-rail');
             if (!rail) return;
+            const homeApi = rootRef.DZ_HOME_V2;
+            if (!homeApi || typeof homeApi.createStoreCard !== 'function') return;
             const stores = deriveHomeStores();
             rail.replaceChildren();
-            stores.forEach(function (store) { rail.appendChild(homeStoreButton(store)); });
+            stores.forEach(function (store) {
+                const card = homeStoreButton(store);
+                if (card) rail.appendChild(card);
+            });
             const block = typeof rail.closest === 'function' ? rail.closest('.dz-home-section') : null;
             if (block) block.hidden = stores.length === 0;
             renderIcons();

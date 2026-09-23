@@ -90,7 +90,7 @@ test('PILOT-3.1.6B.3 refreshes identity and PDP cache owners', () => {
   const core = source('webapp/js/frontend-core-composition.js');
 
   assert.match(html, /dz-seller-identity\.js\?v=PILOT3\.1\.6B\.3/);
-  assert.match(html, /frontend-composition\.js\?v=PILOT3\.1\.6B\.4/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.4'/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.4'/);
+  assert.match(html, /frontend-composition\.js\?v=PILOT3\.1\.6B\.5/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.5'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.5'/);
 });
