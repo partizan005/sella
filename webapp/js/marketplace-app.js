@@ -4958,6 +4958,15 @@ function classifyProductMediaFit(media) {
     }
     const landscape = width / height >= 1.1;
     slide.dataset.dzMediaFit = landscape ? 'cover' : 'contain';
+    slide.removeAttribute('data-dz-media-backdrop');
+    slide.style.removeProperty('--dz-media-backdrop');
+    if (!landscape && media.tagName === 'IMG') {
+        const source = String(media.currentSrc || media.src || '').trim();
+        if (source) {
+            slide.dataset.dzMediaBackdrop = '1';
+            slide.style.setProperty('--dz-media-backdrop', 'url(' + JSON.stringify(source) + ')');
+        }
+    }
     slide.classList.add('is-media-ready');
 }
 
