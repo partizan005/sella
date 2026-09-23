@@ -374,39 +374,69 @@
 .swp-editor-sheet .swp-variant-price-wrap {
     min-width: 0;
     display: grid;
-    gap: 3px;
+    grid-template-columns: auto 128px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
 }
 .swp-editor-sheet .swp-variant-price-wrap small {
     color: var(--text-secondary, #8e8e93);
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.2;
 }
 .swp-editor-sheet .swe-price-input {
-    width: 100%;
+    width: 128px;
     min-width: 0;
-    height: 42px;
-    padding-inline: 9px;
-    border-radius: var(--sw-radius-control) !important;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--border, rgba(34,38,55,.14)) 88%, transparent);
+    border-radius: 12px !important;
+    background: color-mix(in srgb, var(--surface, #fff) 88%, var(--bg, #f2f2f7)) !important;
+    color: var(--text, #111) !important;
+    -webkit-text-fill-color: var(--text, #111) !important;
+    caret-color: var(--accent, #007aff);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
     text-align: right !important;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+.swp-editor-sheet .swe-price-input::placeholder {
+    color: var(--text-secondary, #8e8e93);
+    -webkit-text-fill-color: var(--text-secondary, #8e8e93);
+    opacity: 1;
+    font-weight: 500;
+}
+.swp-editor-sheet .swe-price-input:focus {
+    border-color: color-mix(in srgb, var(--accent, #007aff) 62%, var(--border, transparent));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #007aff) 14%, transparent);
+    outline: none;
+}
+.swp-editor-sheet .swe-price-input::-webkit-outer-spin-button,
+.swp-editor-sheet .swe-price-input::-webkit-inner-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
 }
 .swp-editor-sheet .swp-variant-price-hint {
-    margin: -2px 0 9px;
+    margin: -2px 0 10px;
     color: var(--text-secondary, #8e8e93);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 400;
-    line-height: 1.35;
+    line-height: 1.4;
 }
 @media (max-width: 520px) {
     .swp-editor-sheet .swp-variant-row {
         grid-template-columns: minmax(0, 1fr) 40px 52px 40px;
+        row-gap: 9px;
     }
     .swp-editor-sheet .swp-variant-price-wrap {
         grid-column: 1 / -1;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-        gap: 9px;
-        padding-left: 4px;
+        grid-template-columns: auto 128px;
+        gap: 12px;
+        padding: 0 0 2px 4px;
     }
 }
 

@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT4.0';
+    const BUILD = 'PILOT4.1';
     const MAX_PHOTOS = 5;
     const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
     const CATEGORY_EXTRAS = {
