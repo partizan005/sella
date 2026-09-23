@@ -4966,7 +4966,9 @@ function classifyProductMediaFit(media) {
     }
     slide.classList.add('is-media-ready');
     const slideIndex = Number(slide.dataset.index);
-    if (Number.isInteger(slideIndex) && slideIndex === currentPhotoIndex)
+    const backdrop = document.getElementById('productMediaBackdrop');
+    const backdropBusy = Boolean(productMediaBackdropSettleTimer || (backdrop && backdrop.classList.contains('is-dragging')));
+    if (Number.isInteger(slideIndex) && slideIndex === currentPhotoIndex && !backdropBusy)
         normalizeProductMediaBackdrop(slideIndex);
 }
 
