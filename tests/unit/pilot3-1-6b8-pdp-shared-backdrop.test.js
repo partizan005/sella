@@ -30,10 +30,12 @@ test('PILOT-3.1.6B.8 uses one shared backdrop viewport instead of per-slide back
 test('PILOT-3.1.6B.8 keeps contain and cover authority while storing only contain image backdrop sources', () => {
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(app, /width \/ height >= 1\.1/);
-  assert.match(app, /slide\.dataset\.dzMediaFit = landscape \? 'cover' : 'contain'/);
+  assert.match(app, /function resolveProductMediaFit\(width, height\)/);
+  assert.match(app, /const cropSafePortrait = ratio >= portraitCoverMinRatio && ratio < frameRatio/);
+  assert.match(app, /const landscape = ratio >= 1\.1/);
+  assert.match(app, /slide\.dataset\.dzMediaFit = fit/);
   assert.match(app, /slide\.removeAttribute\('data-dz-media-backdrop-source'\)/);
-  assert.match(app, /!landscape && media\.tagName === 'IMG'/);
+  assert.match(app, /fit === 'contain' && media\.tagName === 'IMG'/);
   assert.match(app, /slide\.dataset\.dzMediaBackdropSource = source/);
   assert.doesNotMatch(app, /slide\.style\.setProperty\('--dz-media-backdrop'/);
 });
@@ -82,11 +84,11 @@ test('PILOT-3.1.6B.8 refreshes only active PDP runtime/cache owners', () => {
   const core = source('webapp/js/frontend-core-composition.js');
   const home = source('webapp/js/dz-home-v2.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.8/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.8/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.8'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.8'/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.8'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.9/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.9/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.9'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.9'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.9'/);
   assert.match(home, /const BUILD = 'PILOT3\.1\.6B\.7'/);
   assert.match(index, /navigation-refinement\.css\?v=PILOT3\.1\.6B\.7/);
 });

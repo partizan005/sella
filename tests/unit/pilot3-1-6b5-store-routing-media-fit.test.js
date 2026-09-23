@@ -31,14 +31,16 @@ test('PILOT-3.1.6B.5 makes Home the single visual owner for best-store cards', (
   assert.doesNotMatch(patch, /avatar\.appendChild\(image\)/);
 });
 
-test('PILOT-3.1.6B.5 classifies PDP media by intrinsic orientation', () => {
+test('PILOT-3.1.6B.5 classifies PDP media from intrinsic dimensions through the canonical fit resolver', () => {
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(app, /function classifyProductMediaFit\(media\)/);
+  assert.match(app, /function resolveProductMediaFit\(width, height\)/);
   assert.match(app, /media\.naturalWidth \|\| media\.videoWidth/);
   assert.match(app, /media\.naturalHeight \|\| media\.videoHeight/);
-  assert.match(app, /width \/ height >= 1\.1/);
-  assert.match(app, /slide\.dataset\.dzMediaFit = landscape \? 'cover' : 'contain'/);
+  assert.match(app, /const frameRatio = 4 \/ 5/);
+  assert.match(app, /const portraitCoverMinRatio = 2 \/ 3/);
+  assert.match(app, /const landscape = ratio >= 1\.1/);
+  assert.match(app, /slide\.dataset\.dzMediaFit = fit/);
   assert.match(app, /bindProductMediaFit\(productImgEl\)/);
 });
 
@@ -66,11 +68,11 @@ test('PILOT-3.1.6B.5 refreshes every changed runtime owner', () => {
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
   const core = source('webapp/js/frontend-core-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.8/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.8/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.8'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.8'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.9/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.9/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.9'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.9'/);
   assert.match(buyer, /dz-home-v2\.js\?v=PILOT3\.1\.6B\.7/);
   assert.match(buyer, /dz-stores-routing\.js\?v=PILOT3\.1\.6B\.5/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.8'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.9'/);
 });

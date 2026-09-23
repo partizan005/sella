@@ -4944,6 +4944,19 @@ function getProductColorPhotos(product, color) {
     return Array.isArray(gallery) ? [...gallery] : [];
 }
 
+function resolveProductMediaFit(width, height) {
+    const safeWidth = Number(width || 0);
+    const safeHeight = Number(height || 0);
+    if (!safeWidth || !safeHeight)
+        return 'contain';
+    const ratio = safeWidth / safeHeight;
+    const frameRatio = 4 / 5;
+    const portraitCoverMinRatio = 2 / 3;
+    const cropSafePortrait = ratio >= portraitCoverMinRatio && ratio < frameRatio;
+    const landscape = ratio >= 1.1;
+    return (cropSafePortrait || landscape) ? 'cover' : 'contain';
+}
+
 function classifyProductMediaFit(media) {
     if (!media)
         return;
@@ -4956,10 +4969,10 @@ function classifyProductMediaFit(media) {
         slide.classList.add('is-media-ready');
         return;
     }
-    const landscape = width / height >= 1.1;
-    slide.dataset.dzMediaFit = landscape ? 'cover' : 'contain';
+    const fit = resolveProductMediaFit(width, height);
+    slide.dataset.dzMediaFit = fit;
     slide.removeAttribute('data-dz-media-backdrop-source');
-    if (!landscape && media.tagName === 'IMG') {
+    if (fit === 'contain' && media.tagName === 'IMG') {
         const source = String(media.currentSrc || media.src || '').trim();
         if (source)
             slide.dataset.dzMediaBackdropSource = source;
