@@ -75,10 +75,10 @@ test('PILOT-3.1.6B.3 retires per-photo aspect mutation from canonical PDP runtim
   assert.doesNotMatch(product, /dzHeroAspectBound/);
 });
 
-test('PILOT-3.1.6B.3 gives every PDP slide one stable square viewport with no inter-slide gap', () => {
+test('PILOT-3.1.6B.3 gives every PDP slide one stable uncropped viewport with no inter-slide gap', () => {
   const css = source('webapp/css/dz-buyer-product.css');
 
-  assert.match(css, /\.dz-product-media-frame \{[\s\S]*aspect-ratio:1 \/ 1;/);
+  assert.match(css, /\.dz-product-media-frame \{[\s\S]*aspect-ratio:4 \/ 5;/);
   assert.match(css, /\.dz-product-media-frame \.photo-slider \{[\s\S]*display:flex;[\s\S]*gap:0;/);
   assert.match(css, /\.dz-product-media-frame \.photo-slide \{[\s\S]*flex:0 0 100%;[\s\S]*min-width:100%;[\s\S]*max-width:100%;[\s\S]*overflow:hidden;/);
   assert.match(css, /\.dz-product-media-frame img,[\s\S]*\.dz-product-media-frame video \{[\s\S]*width:100%;[\s\S]*height:100%;[\s\S]*max-height:none;[\s\S]*object-fit:contain !important;/);
@@ -90,7 +90,7 @@ test('PILOT-3.1.6B.3 refreshes identity and PDP cache owners', () => {
   const core = source('webapp/js/frontend-core-composition.js');
 
   assert.match(html, /dz-seller-identity\.js\?v=PILOT3\.1\.6B\.3/);
-  assert.match(html, /frontend-composition\.js\?v=PILOT3\.1\.6B\.3/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.3'/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.3'/);
+  assert.match(html, /frontend-composition\.js\?v=PILOT3\.1\.6B\.4/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.4'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.4'/);
 });
