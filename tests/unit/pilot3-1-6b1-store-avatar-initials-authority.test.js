@@ -72,9 +72,9 @@ test('PILOT-3.1.6B.1 refreshes the store identity cache chain', () => {
   assert.match(stores, /const BUILD = 'PILOT3\.1\.6B\.2'/);
   assert.match(storefront, /const BUILD = 'PILOT3\.1\.6B\.1'/);
   assert.match(index, /dz-seller-identity\.js\?v=PILOT3\.1\.6B\.3/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.3/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.3'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.2'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.4/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.4'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.4'/);
   assert.match(buyer, /dz-stores-index\.js\?v=PILOT3\.1\.6B\.2/);
   assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B\.1/);
 });
