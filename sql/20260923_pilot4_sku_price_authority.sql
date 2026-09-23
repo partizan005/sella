@@ -42,7 +42,7 @@ left join public.product_variants pool
  and pool.is_unassigned = true
 where exact_variant.is_unassigned = false;
 
-revoke all on table public.product_variant_catalog from public, anon, authenticated;
+revoke all on table public.product_variant_catalog from public, anon, authenticated, service_role;
 grant select on table public.product_variant_catalog to service_role;
 
 create or replace function public.dz_replace_product_variants(
