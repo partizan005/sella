@@ -820,11 +820,12 @@ body.nevo-native-app .dz-home-store-avatar {
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 999px;
-    color: #fff;
-    background: #17191e;
-    font-size: 15px;
-    font-weight: 750;
+    border: 1px solid var(--dz-home-border);
+    border-radius: 12px;
+    color: var(--dz-home-text);
+    background: var(--dz-home-surface-strong);
+    font-size: 14px;
+    font-weight: 700;
 }
 
 body.nevo-native-app .dz-home-store-avatar img {
