@@ -4944,6 +4944,50 @@ function getProductColorPhotos(product, color) {
     return Array.isArray(gallery) ? [...gallery] : [];
 }
 
+function classifyProductMediaFit(media) {
+    if (!media)
+        return;
+    const slide = media.closest && media.closest('.photo-slide');
+    if (!slide)
+        return;
+    const width = Number(media.naturalWidth || media.videoWidth || 0);
+    const height = Number(media.naturalHeight || media.videoHeight || 0);
+    if (!width || !height) {
+        slide.classList.add('is-media-ready');
+        return;
+    }
+    const landscape = width / height >= 1.1;
+    slide.dataset.dzMediaFit = landscape ? 'cover' : 'contain';
+    slide.classList.add('is-media-ready');
+}
+
+function bindProductMediaFit(rootEl) {
+    if (!rootEl || !rootEl.querySelectorAll)
+        return;
+    rootEl.querySelectorAll('.photo-slide img').forEach(image => {
+        const sync = () => classifyProductMediaFit(image);
+        if (image.complete && image.naturalWidth)
+            sync();
+        else {
+            image.addEventListener('load', sync, { once: true });
+            image.addEventListener('error', () => {
+                image.closest('.photo-slide')?.classList.add('is-media-ready');
+            }, { once: true });
+        }
+    });
+    rootEl.querySelectorAll('.photo-slide video').forEach(video => {
+        const sync = () => classifyProductMediaFit(video);
+        if (video.readyState >= 1 && video.videoWidth)
+            sync();
+        else {
+            video.addEventListener('loadedmetadata', sync, { once: true });
+            video.addEventListener('error', () => {
+                video.closest('.photo-slide')?.classList.add('is-media-ready');
+            }, { once: true });
+        }
+    });
+}
+
 function renderProductMedia(product, photos, options = {}) {
     const oldImgEl = document.getElementById('productImg');
     const cleanImgEl = oldImgEl.cloneNode(false);
@@ -4997,6 +5041,7 @@ function renderProductMedia(product, photos, options = {}) {
             ` : ''}
         `;
         productImgEl.style.position = 'relative';
+        bindProductMediaFit(productImgEl);
         if (mediaSlides.length > 1) {
             initSwipe(productImgEl, mediaSlides.length);
         }
