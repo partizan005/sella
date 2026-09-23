@@ -157,11 +157,11 @@
 .swp-textarea {
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--border, rgba(34,38,55,.10));
+    border: 1px solid var(--sw-control-border, var(--border, rgba(34,38,55,.10)));
     border-radius: 12px;
     padding: 11px 12px;
-    background: color-mix(in srgb, var(--bg, #f5f6fa) 58%, var(--surface, #fff));
-    color: var(--text, #202124);
+    background: var(--sw-control-bg, color-mix(in srgb, var(--bg, #f5f6fa) 58%, var(--surface, #fff)));
+    color: var(--sw-control-text, var(--text, #202124));
     font: 500 13px/1.35 var(--font-ui, sans-serif);
     outline: none;
 }
@@ -323,6 +323,9 @@
     --sw-radius-card: 24px;
     --sw-radius-control: 16px;
     --sw-radius-action: 18px;
+    --sw-control-bg: color-mix(in srgb, var(--bg, #f5f6fa) 58%, var(--surface, #fff));
+    --sw-control-border: var(--border, rgba(34,38,55,.10));
+    --sw-control-text: var(--text, #202124);
 }
 .swp-editor-sheet .swp-section { border-radius: var(--sw-radius-group) !important; }
 .swp-editor-sheet .swp-input,
@@ -355,10 +358,10 @@
     padding: 0;
     display: grid;
     place-items: center;
-    border: 0;
+    border: 1px solid var(--sw-control-border);
     border-radius: var(--sw-radius-control);
-    background: color-mix(in srgb, var(--surface, #fff) 86%, var(--bg, #f2f2f7));
-    color: var(--text, #111);
+    background: var(--sw-control-bg);
+    color: var(--sw-control-text);
     font-size: 23px;
     line-height: 1;
 }
@@ -390,11 +393,11 @@
     min-width: 0;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid color-mix(in srgb, var(--border, rgba(34,38,55,.14)) 88%, transparent);
+    border: 1px solid var(--sw-control-border) !important;
     border-radius: 12px !important;
-    background: color-mix(in srgb, var(--surface, #fff) 88%, var(--bg, #f2f2f7)) !important;
-    color: var(--text, #111) !important;
-    -webkit-text-fill-color: var(--text, #111) !important;
+    background: var(--sw-control-bg) !important;
+    color: var(--sw-control-text) !important;
+    -webkit-text-fill-color: var(--sw-control-text) !important;
     caret-color: var(--accent, #007aff);
     font-size: 15px;
     font-weight: 600;
