@@ -92,7 +92,17 @@ body.nevo-native-app #productPage .dz-product-media-frame video {
     max-height:none;
     object-fit:contain !important;
     object-position:center;
+    opacity:0;
     background:var(--dz-pdp-surface) !important;
+    transition:opacity 180ms ease;
+}
+body.nevo-native-app #productPage .dz-product-media-frame .photo-slide.is-media-ready img,
+body.nevo-native-app #productPage .dz-product-media-frame .photo-slide.is-media-ready video {
+    opacity:1;
+}
+body.nevo-native-app #productPage .dz-product-media-frame .photo-slide[data-dz-media-fit="cover"] img,
+body.nevo-native-app #productPage .dz-product-media-frame .photo-slide[data-dz-media-fit="cover"] video {
+    object-fit:cover !important;
 }
 body.nevo-native-app #productPage .product-media-actions {
     position:absolute;
@@ -709,6 +719,8 @@ body.nevo-native-app #orderPage .nv-form-row:focus-within {
 
 @media (prefers-reduced-motion:reduce) {
     body.nevo-native-app #productPage .dz-product-media-frame .photo-slider,
+    body.nevo-native-app #productPage .dz-product-media-frame img,
+    body.nevo-native-app #productPage .dz-product-media-frame video,
     body.nevo-native-app #productPage .dz-product-media .photo-dot {
         transition:none !important;
     }
