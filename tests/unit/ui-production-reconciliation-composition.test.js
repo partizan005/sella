@@ -42,3 +42,14 @@ test('repeat-session first paint preloads Preview static buyer CSS without index
   assert.doesNotMatch(navigation, /seller-workspace-runtime/);
   assert.doesNotMatch(navigation, /buyer-returns-runtime/);
 });
+
+test('canonical Home has a first-paint pending gate with legacy fail-open', () => {
+  const index = fs.readFileSync(path.join(ROOT, 'webapp/index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(ROOT, 'webapp/js/dz-home-v2.js'), 'utf8');
+
+  assert.match(index, /<body class="[^"]*dz-home-v2-pending/);
+  assert.match(navigation, /body\.nevo-native-app\.dz-home-v2-pending #homePage/);
+  assert.match(buyer, /homeStyle\.addEventListener\('load', loadHomeRuntime/);
+  assert.match(buyer, /homeStyle\.addEventListener\('error', revealLegacyHomeFallback/);
+  assert.match(home, /page\.classList\.add\('dz-home-v2-ready'\)[\s\S]*body\.classList\.remove\('dz-home-v2-pending'\)/);
+});

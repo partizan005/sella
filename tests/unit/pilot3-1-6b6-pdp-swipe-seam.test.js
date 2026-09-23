@@ -14,7 +14,7 @@ test('PILOT-3.1.6B.6 masks iPhone WebKit seams without changing the 100% slide s
   const css = source('webapp/css/dz-buyer-product.css');
 
   assert.match(css, /\.photo-slider \{[\s\S]*display:flex;[\s\S]*gap:0;[\s\S]*touch-action:pan-y/);
-  assert.match(css, /\.photo-slide \{[\s\S]*flex:0 0 calc\(100% \+ 1px\);[\s\S]*width:calc\(100% \+ 1px\);[\s\S]*margin-right:-1px/);
+  assert.match(css, /\.photo-slide \{[\s\S]*flex:0 0 100%;[\s\S]*width:100%;[\s\S]*min-width:100%;[\s\S]*max-width:100%/);
 });
 
 test('PILOT-3.1.6B.6 keeps one transform owner for drag and snap', () => {
@@ -45,9 +45,9 @@ test('PILOT-3.1.6B.6 refreshes only the active PDP runtime cache chain', () => {
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
   const core = source('webapp/js/frontend-core-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.6/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.6/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.6'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.6'/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.6'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.7/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.7/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.7'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.7'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.7'/);
 });
