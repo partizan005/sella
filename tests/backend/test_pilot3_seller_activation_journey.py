@@ -9,7 +9,7 @@ from bot.seller_pilot_onboarding import (
 def _seller(**overrides):
     base = {
         "shop_name": "Pilot Shop",
-        "description": "Одежда и аксессуары",
+        "description": "Одежда и аксессуары для повседневной жизни",
         "logo": "https://example.com/logo.jpg",
         "phone": "",
         "delivery_info": "",
@@ -19,6 +19,15 @@ def _seller(**overrides):
     }
     base.update(overrides)
     return base
+
+
+def _ready_product(**overrides):
+    product = {"id": 1, "price": 2500, "stock": 2,
+               "photo": "https://example.com/item.jpg",
+               "variant_inventory_status": "ready",
+               "extra_fields": {"is_published": True}}
+    product.update(overrides)
+    return product
 
 
 def _pilot_event(event_id=1, seller_id="8", created_at="2026-09-21T19:03:30+00:00"):
@@ -59,7 +68,7 @@ def test_first_published_product_completes_launch_and_moves_to_acquisition():
             pickup_address="ул. Пример, 1",
             return_policy="Обмен и возврат по правилам магазина",
         ),
-        [{"id": 1, "extra_fields": {"is_published": True}}],
+        [_ready_product()],
         [],
     )
 
@@ -75,9 +84,9 @@ def test_hidden_product_does_not_complete_catalog_step():
         _seller(
             phone="+79990000000",
             delivery_info="Доставка по городу",
-            return_policy="14 дней",
+            return_policy="Обмен и возврат товара в течение 14 дней",
         ),
-        [{"id": 1, "extra_fields": {"is_published": False}}],
+        [_ready_product(extra_fields={"is_published": False})],
         [],
     )
 
@@ -90,9 +99,9 @@ def test_first_order_and_completed_order_advance_success_milestones():
     seller = _seller(
         phone="+79990000000",
         delivery_info="Ozon Доставка",
-        return_policy="14 дней",
+        return_policy="Обмен и возврат товара в течение 14 дней",
     )
-    products = [{"id": 1, "extra_fields": {"is_published": True}}]
+    products = [_ready_product()]
 
     pending = build_seller_activation_summary(
         seller,
@@ -119,9 +128,9 @@ def test_cancelled_order_does_not_count_as_first_order():
         _seller(
             phone="+79990000000",
             delivery_info="Доставка",
-            return_policy="14 дней",
+            return_policy="Обмен и возврат товара в течение 14 дней",
         ),
-        [{"id": 1, "extra_fields": {"is_published": True}}],
+        [_ready_product()],
         [{"id": "A", "status": "Отменён продавцом"}],
     )
 

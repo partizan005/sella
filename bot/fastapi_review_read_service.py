@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from bot.fastapi_read_service import resolve_seller_for_user_sync
+from bot.fastapi_read_service import _fetch_product_variant_rows_sync, resolve_seller_for_user_sync
 from bot.seller_pilot_onboarding import build_seller_activation_summary, latest_pilot10_success
 
 
@@ -311,7 +311,7 @@ def seller_analytics_sync(
     seller_id = seller["id"]
     products_result = (
         client.table("products")
-        .select("id,name,extra_fields")
+        .select("id,name,extra_fields,price,photo,photos,color_media,stock,sizes,colors,variant_inventory_status")
         .eq("seller_id", seller_id)
         .execute()
     )
@@ -319,6 +319,12 @@ def seller_analytics_sync(
     product_ids = [
         str(row.get("id")) for row in products if row.get("id") is not None
     ]
+    variants = (
+        _fetch_product_variant_rows_sync(
+            client, product_ids=product_ids, seller_id=seller_id,
+            include_unassigned=True,
+        ) if product_ids else []
+    )
     product_name_to_id = {
         str(product.get("name") or "").strip().lower(): str(product.get("id"))
         for product in products
@@ -441,6 +447,7 @@ def seller_analytics_sync(
         seller,
         products,
         orders,
+        variants=variants,
         pilot10_event=latest_pilot10_success(pilot10_result.data or []),
     )
 

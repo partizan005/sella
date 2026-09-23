@@ -37,8 +37,8 @@ test('Superadmin storefront preview is audience-neutral and returns to the same 
   assert.match(routing, /returnToSuperadminPreview/);
   assert.match(preview, /restoreRequestedPreview/);
   assert.match(preview, /preview_seller/);
-  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.2/);
-  assert.match(composition, /dz-stores-routing\.js\?v=PILOT3\.1\.2/);
+  assert.match(composition, /dz-storefront-v2\.css\?v=PILOT3\.1\.6B/);
+  assert.match(composition, /dz-stores-routing\.js\?v=PILOT3\.1\.6B\.5/);
 });
 
 test('seller preview mobile typography uses size before blanket bold', () => {
@@ -53,9 +53,9 @@ test('seller preview mobile typography uses size before blanket bold', () => {
 });
 
 test('seller preview bundle has no seller mutation endpoints', () => {
-  assert.match(preview, /BUILD = 'PILOT3\.1\.2'/);
+  assert.match(preview, /BUILD = 'PILOT5\.0'/);
   assert.match(preview, /DZ_SUPERADMIN_SELLER_PREVIEW_BUILD/);
-  assert.match(preview, /Открыть витрину/);
+  assert.match(superadmin, /Открыть витрину/);
   assert.doesNotMatch(preview, /\/seller-action/);
   assert.doesNotMatch(preview, /\/update-shop/);
   assert.doesNotMatch(preview, /\/add-product/);
@@ -83,5 +83,5 @@ test('preview uses canonical Control Plane tokens', () => {
 
 test('PILOT-3.1.2 cache markers load the preview bundle', () => {
   assert.match(superadmin, /superadmin-control-center-v2\.css\?v=PILOT3\.1\.2/);
-  assert.match(superadmin, /superadmin-seller-preview\.js\?v=PILOT3\.1\.2/);
+  assert.match(superadmin, /superadmin-seller-preview\.js\?v=PILOT5\.0/);
 });

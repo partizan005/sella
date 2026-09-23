@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.0';
+    const BUILD = 'PILOT5.0';
     const VIEWS = new Set(['dashboard', 'products', 'orders', 'stats', 'profile']);
     const STATUS_OPTIONS = Object.freeze({
         packing: Object.freeze({ label: 'В сборке', status: '📦 В сборке', icon: 'box' }),
@@ -416,6 +416,12 @@
         bar.style.width = Math.max(0, Math.min(100, Number(onboarding.progress || 0))) + '%';
         progress.appendChild(bar);
         card.appendChild(progress);
+
+        const blocker = onboarding.next_blocker;
+        if (!onboarding.launch_complete && blocker && blocker.detail) {
+            const count = Number(blocker.count || 0);
+            card.appendChild(el('p', 'sn-activation-empty', clean(blocker.detail, 160) + (count > 1 ? ` · блокирующих товаров: ${count}` : '')));
+        }
 
         const tasks = Array.isArray(onboarding.tasks) ? onboarding.tasks : [];
         if (!onboarding.launch_complete && tasks.length) {

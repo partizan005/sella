@@ -502,18 +502,25 @@ function sellerActivationMarkup(seller) {
         const nextLabel = onboarding.next_action && onboarding.next_action.label
             ? escHtml(onboarding.next_action.label)
             : 'Все ключевые шаги закрыты';
+        const nextBlocker = onboarding.next_blocker && onboarding.next_blocker.detail
+            ? escHtml(onboarding.next_blocker.detail)
+            : nextLabel;
+        const blockingProducts = Math.max(0, Number(onboarding.counts && onboarding.counts.blocking_products || 0));
+        const founding = onboarding.founding_seller
+            ? 'Founding' + (Number(onboarding.founding_seller_number || 0) > 0 ? ' #' + Number(onboarding.founding_seller_number) : '')
+            : 'Pilot10: нет';
         return `
             <div class="seller-activation-summary">
                 <div class="seller-activation-head">
                     <div>
-                        <strong>${stage}</strong>
+                        <strong>Ready: ${onboarding.launch_complete ? 'да' : 'нет'} · ${stage}</strong>
                         <span>${Number(onboarding.launch_done || 0)} из ${Number(onboarding.launch_total || 5)} шагов · ${Math.round(progress)}%</span>
                     </div>
                 </div>
                 <div class="seller-activation-progress" aria-label="Прогресс запуска ${Math.round(progress)}%">
                     <span style="width:${progress}%"></span>
                 </div>
-                <div class="seller-activation-next">${nextLabel}</div>
+                <div class="seller-activation-next">${nextBlocker} · ${blockingProducts} блокирующих товаров · ${escHtml(founding)}</div>
             </div>`;
     }
 
@@ -1176,6 +1183,6 @@ async function changePlan(telegramId, planSpec, selectEl) {
 
 
 </script>
-<script src="./js/superadmin-seller-preview.js?v=PILOT3.1.2"></script>
+<script src="./js/superadmin-seller-preview.js?v=PILOT5.0"></script>
 </body>
 </html>

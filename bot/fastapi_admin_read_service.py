@@ -16,6 +16,7 @@ from bot.seller_pilot_onboarding import (
     founding_seller_numbers,
     latest_pilot10_success,
 )
+from bot.fastapi_read_service import _fetch_product_variant_rows_sync
 
 
 HOME_BANNER_LIMIT = 4
@@ -275,18 +276,25 @@ def superadmin_data_sync(client, section: str) -> dict:
         ]
 
         products_by_seller: dict[str, list[dict]] = {}
+        variants_by_product: dict[str, list[dict]] = {}
         orders_by_seller: dict[str, list[dict]] = {}
         pilot_rows: list[dict] = []
         if seller_ids:
             products_result = (
                 client.table("products")
-                .select("id,seller_id,name,brand,price,stock,photo,extra_fields,created_at")
+                .select("id,seller_id,name,brand,price,stock,photo,photos,color_media,sizes,colors,variant_inventory_status,extra_fields,created_at")
                 .in_("seller_id", seller_ids)
                 .execute()
             )
             for product in products_result.data or []:
                 key = str(product.get("seller_id") or "")
                 products_by_seller.setdefault(key, []).append(product)
+            product_ids = [str(product["id"]) for product in (products_result.data or []) if product.get("id") is not None]
+            if product_ids:
+                for variant in _fetch_product_variant_rows_sync(
+                    client, product_ids=product_ids, include_unassigned=True,
+                ):
+                    variants_by_product.setdefault(str(variant.get("product_id")), []).append(variant)
 
             orders_result = (
                 client.table("orders")
@@ -324,6 +332,10 @@ def superadmin_data_sync(client, section: str) -> dict:
                 seller,
                 products_by_seller.get(key, []),
                 orders_by_seller.get(key, []),
+                variants=[
+                    variant for product in products_by_seller.get(key, [])
+                    for variant in variants_by_product.get(str(product.get("id")), [])
+                ],
                 pilot10_event=latest_pilot10_success(
                     pilot_by_seller.get(key, [])
                 ),
