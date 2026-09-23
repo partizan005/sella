@@ -4958,16 +4958,16 @@ function classifyProductMediaFit(media) {
     }
     const landscape = width / height >= 1.1;
     slide.dataset.dzMediaFit = landscape ? 'cover' : 'contain';
-    slide.removeAttribute('data-dz-media-backdrop');
-    slide.style.removeProperty('--dz-media-backdrop');
+    slide.removeAttribute('data-dz-media-backdrop-source');
     if (!landscape && media.tagName === 'IMG') {
         const source = String(media.currentSrc || media.src || '').trim();
-        if (source) {
-            slide.dataset.dzMediaBackdrop = '1';
-            slide.style.setProperty('--dz-media-backdrop', 'url(' + JSON.stringify(source) + ')');
-        }
+        if (source)
+            slide.dataset.dzMediaBackdropSource = source;
     }
     slide.classList.add('is-media-ready');
+    const slideIndex = Number(slide.dataset.index);
+    if (Number.isInteger(slideIndex) && slideIndex === currentPhotoIndex)
+        normalizeProductMediaBackdrop(slideIndex);
 }
 
 function bindProductMediaFit(rootEl) {
@@ -5018,7 +5018,12 @@ function renderProductMedia(product, photos, options = {}) {
         allPhotos.forEach(p => mediaSlides.push({ type: 'photo', url: p }));
     currentPhotoIndex = 0;
     if (mediaSlides.length > 0) {
+        cancelProductMediaBackdropSettle();
         productImgEl.innerHTML = `
+            <div class="dz-product-media-backdrop" id="productMediaBackdrop" aria-hidden="true">
+                <div class="dz-product-media-backdrop-layer is-current" data-dz-backdrop-current></div>
+                <div class="dz-product-media-backdrop-layer is-target" data-dz-backdrop-target></div>
+            </div>
             <div class="photo-slider" id="photoSlider">
                 ${mediaSlides.map((m, i) => {
             if (m.type === 'video') {
@@ -5052,6 +5057,7 @@ function renderProductMedia(product, photos, options = {}) {
         `;
         productImgEl.style.position = 'relative';
         bindProductMediaFit(productImgEl);
+        normalizeProductMediaBackdrop(currentPhotoIndex);
         if (mediaSlides.length > 1) {
             initSwipe(productImgEl, mediaSlides.length);
         }
