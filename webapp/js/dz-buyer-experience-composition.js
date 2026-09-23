@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.1';
+    const BUILD = 'PILOT3.1.6B.2';
     const pathname = String(window.location && window.location.pathname || '').toLowerCase();
     const isMarketplace = pathname === '/' || pathname.endsWith('/index.html');
     const isSuperadmin = pathname.endsWith('/superadmin.html');
@@ -135,9 +135,9 @@
         function loadStoresModel() {
             addScript(
                 'script[data-dz-stores-index]',
-                './js/dz-stores-index.js?v=PILOT3.1.6B.1',
+                './js/dz-stores-index.js?v=PILOT3.1.6B.2',
                 'dzStoresIndex',
-                'PILOT3.1.6B.1',
+                'PILOT3.1.6B.2',
                 { async: false, load: loadStorefrontRuntime, error: loadStorefrontRuntime }
             );
         }

@@ -50,14 +50,14 @@ test('PILOT-3.1.6B.1 centralizes canonical store initials semantics', () => {
   assert.equal(runtime.DZ_SELLER_IDENTITY.initials, initials);
 });
 
-test('PILOT-3.1.6B.1 Store list and Storefront consume one initials authority', () => {
+test('PILOT-3.1.6B.1+ buyer surfaces consume one seller identity authority', () => {
   const stores = source('webapp/js/dz-stores-index.js');
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
-  assert.match(stores, /rootRef\.DZ_STORE_INITIALS\(store\.name\)/);
+  assert.match(stores, /rootRef\.DZ_SELLER_IDENTITY/);
+  assert.match(stores, /identity\.render\(avatar/);
   assert.match(storefront, /rootRef\.DZ_STORE_INITIALS\(shop\.name\)/);
   assert.doesNotMatch(storefront, /function storeInitials\(value\)/);
-  assert.doesNotMatch(stores, /cleanText\(store\.name, 1\)\.toUpperCase\(\) \|\| 'D'[\s\S]*dz-store-card-avatar-fallback[\s\S]*cleanText\(store\.name, 1\)/);
 });
 
 test('PILOT-3.1.6B.1 refreshes the store identity cache chain', () => {
@@ -69,12 +69,12 @@ test('PILOT-3.1.6B.1 refreshes the store identity cache chain', () => {
   const storefront = source('webapp/js/dz-storefront-v2.js');
 
   assert.match(identity, /const BUILD = 'PILOT3\.1\.6B\.1'/);
-  assert.match(stores, /const BUILD = 'PILOT3\.1\.6B\.1'/);
+  assert.match(stores, /const BUILD = 'PILOT3\.1\.6B\.2'/);
   assert.match(storefront, /const BUILD = 'PILOT3\.1\.6B\.1'/);
   assert.match(index, /dz-seller-identity\.js\?v=PILOT3\.1\.6B\.1/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.1/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.1'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.1'/);
-  assert.match(buyer, /dz-stores-index\.js\?v=PILOT3\.1\.6B\.1/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.2/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.2'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.2'/);
+  assert.match(buyer, /dz-stores-index\.js\?v=PILOT3\.1\.6B\.2/);
   assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B\.1/);
 });

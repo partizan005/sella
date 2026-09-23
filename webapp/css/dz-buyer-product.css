@@ -39,11 +39,11 @@ body.nevo-native-app #productPage[data-dz-product-owner="dz-buyer-product"] {
 /* Hero */
 body.nevo-native-app #productPage .dz-product-media {
     position:relative;
-    width:calc(100% - 16px);
-    margin:8px 8px 0;
+    width:100%;
+    margin:0;
     overflow:hidden;
     border:0;
-    border-radius:28px;
+    border-radius:0;
     background:var(--dz-pdp-soft);
     box-shadow:none;
 }
@@ -193,6 +193,15 @@ body.nevo-native-app #productPage .dz-product-seller-store-icon {
     background:var(--dz-telegram-blue);
     font-size:15px;
     font-weight:650;
+}
+body.nevo-native-app #productPage .dz-product-seller-store-icon {
+    overflow:hidden;
+}
+body.nevo-native-app #productPage .dz-product-seller-store-icon img {
+    width:100%;
+    height:100%;
+    display:block;
+    object-fit:cover;
 }
 body.nevo-native-app #productPage .dz-product-seller-store-copy {
     display:flex;
