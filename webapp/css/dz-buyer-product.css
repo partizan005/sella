@@ -92,7 +92,7 @@ body.nevo-native-app #productPage .dz-product-media-frame video {
     max-height:none;
     object-fit:contain !important;
     object-position:center;
-    background:var(--dz-pdp-soft) !important;
+    background:var(--dz-pdp-surface) !important;
 }
 body.nevo-native-app #productPage .product-media-actions {
     position:absolute;
@@ -350,7 +350,7 @@ body.nevo-native-app #productPage .dz-product-options .size-guide-link {
     border:0;
     border-radius:999px;
     color:var(--dz-pdp-text);
-    background:var(--dz-pdp-surface);
+    background:var(--dz-pdp-soft);
     font-size:13px;
     font-weight:600;
 }
