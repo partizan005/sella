@@ -5,13 +5,26 @@
 (function () {
     'use strict';
 
-    const BUILD = 'UI11.0';
+    const BUILD = 'PILOT3.1.6B.1';
 
     function clean(value) {
         return String(value == null ? '' : value)
             .replace(/[\u0000-\u001f\u007f]+/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
+    }
+
+    function initials(value) {
+        const raw = clean(value);
+        if (!raw) return 'DZ';
+        const expanded = raw.replace(/([a-zа-яё])([A-ZА-ЯЁ])/g, '$1 $2');
+        const parts = expanded.split(/[\s._-]+/).filter(Boolean);
+        if (!parts.length) return 'DZ';
+        const first = Array.from(parts[0])[0] || '';
+        const second = parts.length > 1
+            ? (Array.from(parts[parts.length - 1])[0] || '')
+            : '';
+        return (first + second).toUpperCase().slice(0, 2) || 'DZ';
     }
 
     function safeLogoUrl(value) {
@@ -34,7 +47,7 @@
         if (logoUrl) return { kind: 'image', url: logoUrl };
 
         const shopName = clean(value.shop_name);
-        if (shopName) return { kind: 'initial', text: shopName.slice(0, 1).toUpperCase() };
+        if (shopName) return { kind: 'initial', text: initials(shopName) };
 
         return { kind: 'icon', icon: 'store' };
     }
@@ -71,8 +84,10 @@
         return resolved;
     }
 
+    window.DZ_STORE_INITIALS = initials;
     window.DZ_SELLER_IDENTITY = Object.freeze({
         build: BUILD,
+        initials,
         resolve,
         render
     });
