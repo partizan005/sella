@@ -7592,7 +7592,10 @@ function setProductMediaBackdropLayer(layer, source, opacity) {
     if (!layer)
         return;
     const normalized = String(source || '').trim();
-    layer.style.backgroundImage = normalized ? 'url(' + JSON.stringify(normalized) + ')' : 'none';
+    if (String(layer.dataset.dzBackdropSource || '') !== normalized) {
+        layer.dataset.dzBackdropSource = normalized;
+        layer.style.backgroundImage = normalized ? 'url(' + JSON.stringify(normalized) + ')' : 'none';
+    }
     layer.style.opacity = String(Math.max(0, Math.min(1, Number(opacity) || 0)));
 }
 function cancelProductMediaBackdropSettle() {
@@ -7614,10 +7617,15 @@ function normalizeProductMediaBackdrop(index) {
     setProductMediaBackdropLayer(state.target, '', 0);
 }
 function beginProductMediaBackdropDrag(index) {
-    normalizeProductMediaBackdrop(index);
+    cancelProductMediaBackdropSettle();
     const state = getProductMediaBackdropState();
-    if (state)
-        state.backdrop.classList.add('is-dragging');
+    if (!state)
+        return;
+    state.backdrop.classList.add('is-dragging');
+    state.backdrop.removeAttribute('data-dz-backdrop-target-index');
+    const source = getProductMediaBackdropSource(index);
+    setProductMediaBackdropLayer(state.current, source, source ? 1 : 0);
+    setProductMediaBackdropLayer(state.target, '', 0);
 }
 function previewProductMediaBackdrop(index, offsetPx, sliderWidth, total) {
     const state = getProductMediaBackdropState();
