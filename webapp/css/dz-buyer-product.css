@@ -93,7 +93,7 @@ body.nevo-native-app #productPage .dz-product-media-frame .photo-slide[data-dz-m
     background-size:cover;
     background-position:center;
     filter:blur(18px) saturate(.88);
-    opacity:.46;
+    opacity:.78;
     transform:scale(1.04);
 }
 body.nevo-native-app #productPage .dz-product-media-frame img,
