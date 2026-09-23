@@ -23,7 +23,7 @@ alter table public.product_variants
     add constraint product_variants_unassigned_price_check
     check (not is_unassigned or price_override is null);
 
-create or replace view public.product_variant_catalog as
+create or replace view public.product_variant_catalog with (security_invoker = true) as
 select
     exact_variant.id,
     exact_variant.product_id,
