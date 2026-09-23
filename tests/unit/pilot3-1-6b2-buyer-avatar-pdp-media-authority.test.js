@@ -26,7 +26,7 @@ test('PILOT-3.1.6B.2 Stores Index delegates logo and fallback rendering to selle
 test('PILOT-3.1.6B.2 PDP seller card consumes the same identity authority without local initials duplication', () => {
   const product = source('webapp/js/dz-buyer-product.js');
 
-  assert.match(product, /const BUILD = 'PILOT3\.1\.6B\.2'/);
+  assert.match(product, /const BUILD = 'PILOT3\.1\.6B\.3'/);
   assert.doesNotMatch(product, /function initials\(value\)/);
   assert.match(product, /const identity = window\.DZ_SELLER_IDENTITY/);
   assert.match(product, /identity\.render\(icon, \{/);
@@ -38,7 +38,7 @@ test('PILOT-3.1.6B.2 makes canonical PDP media full bleed without cropping produ
   const css = source('webapp/css/dz-buyer-product.css');
 
   assert.match(css, /#productPage \.dz-product-media \{[\s\S]*width:100%;[\s\S]*margin:0;[\s\S]*border-radius:0;/);
-  assert.match(css, /#productPage \.dz-product-media-frame img,[\s\S]*#productPage \.dz-product-media-frame video \{[\s\S]*width:100%;[\s\S]*height:auto;[\s\S]*object-fit:contain;/);
+  assert.match(css, /#productPage \.dz-product-media-frame img,[\s\S]*#productPage \.dz-product-media-frame video \{[\s\S]*width:100%;[\s\S]*height:100%;[\s\S]*object-fit:contain !important;/);
   assert.match(css, /#productPage \.product-media-actions \{[\s\S]*position:absolute/);
   assert.match(css, /#productPage \.dz-product-media \.photo-dots \{[\s\S]*bottom:14px/);
 });
@@ -49,9 +49,9 @@ test('PILOT-3.1.6B.2 refreshes Stores and canonical PDP asset cache chain', () =
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
   const core = source('webapp/js/frontend-core-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.2/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.2'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.3/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.3'/);
   assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.2'/);
   assert.match(buyer, /dz-stores-index\.js\?v=PILOT3\.1\.6B\.2/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.2'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.3'/);
 });

@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.2';
+    const BUILD = 'PILOT3.1.6B.3';
     const INFO_ICONS = Object.freeze({
         details: 'info',
         delivery: 'truck',
@@ -278,63 +278,15 @@
         }
     }
 
-    function currentMediaIndex(frame) {
-        const dots = Array.from(frame.querySelectorAll('.photo-dot'));
-        const active = dots.findIndex(dot => dot.classList.contains('active'));
-        return active >= 0 ? active : 0;
-    }
-
     function syncHeroAspect(frame = document.getElementById('productImg')) {
         if (!frame) return;
-        const slides = Array.from(frame.querySelectorAll('.photo-slide'));
-        if (!slides.length) {
-            frame.style.removeProperty('aspect-ratio');
-            return;
-        }
-        const index = Math.min(currentMediaIndex(frame), slides.length - 1);
-        const media = slides[index]?.querySelector('img, video');
-        if (!media) return;
-
-        const apply = () => {
-            const width = Number(media.naturalWidth || media.videoWidth || 0);
-            const height = Number(media.naturalHeight || media.videoHeight || 0);
-            if (width <= 0 || height <= 0) return;
-            frame.style.aspectRatio = `${width} / ${height}`;
-            frame.dataset.dzHeroMediaIndex = String(index);
-        };
-
-        const ready = media.tagName === 'IMG'
-            ? Boolean(media.complete && media.naturalWidth > 0)
-            : Number(media.readyState || 0) >= 1;
-        if (ready) {
-            apply();
-            return;
-        }
-        media.addEventListener(media.tagName === 'IMG' ? 'load' : 'loadedmetadata', apply, { once: true });
+        frame.style.removeProperty('aspect-ratio');
+        delete frame.dataset.dzHeroMediaIndex;
+        frame.dataset.dzHeroViewport = 'stable';
     }
 
     function bindHeroMedia() {
-        const frame = document.getElementById('productImg');
-        if (!frame) return;
-        if (frame.dataset.dzHeroMediaBound !== 'true') {
-            frame.dataset.dzHeroMediaBound = 'true';
-            frame.addEventListener('click', event => {
-                if (!event.target.closest('.photo-dot')) return;
-                window.queueMicrotask(() => syncHeroAspect(frame));
-            });
-        }
-        const slider = frame.querySelector('.photo-slider');
-        if (slider && slider.dataset.dzHeroAspectBound !== 'true') {
-            slider.dataset.dzHeroAspectBound = 'true';
-            slider.addEventListener('transitionend', () => syncHeroAspect(frame));
-        }
-        frame.querySelectorAll('img, video').forEach(media => {
-            if (media.dataset.dzHeroAspectBound === 'true') return;
-            media.dataset.dzHeroAspectBound = 'true';
-            const eventName = media.tagName === 'IMG' ? 'load' : 'loadedmetadata';
-            media.addEventListener(eventName, () => syncHeroAspect(frame), { once: true });
-        });
-        syncHeroAspect(frame);
+        syncHeroAspect(document.getElementById('productImg'));
     }
 
     function ensureInfoIcon(button, iconName) {
