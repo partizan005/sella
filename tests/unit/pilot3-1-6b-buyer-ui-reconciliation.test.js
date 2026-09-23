@@ -61,9 +61,9 @@ test('PILOT-3.1.6B cache chain refreshes every changed visual owner', () => {
 
   assert.match(index, /theme-appearance\.css\?v=PILOT3\.1\.6B/);
   assert.match(index, /dz-icons\.js\?v=PILOT3\.1\.6B/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.6/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.6'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.6'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.7/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.7'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.7'/);
   assert.match(buyer, /dz-home-v2\.css\?v=PILOT3\.1\.6B\.4/);
   assert.match(buyer, /dz-storefront-v2\.css\?v=PILOT3\.1\.6B/);
   assert.match(buyer, /dz-storefront-v2\.js\?v=PILOT3\.1\.6B\.1/);
