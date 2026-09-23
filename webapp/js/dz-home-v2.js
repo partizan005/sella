@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.5';
+    const BUILD = 'PILOT3.1.6B.7';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'kids']);
     const HOME_AUDIENCES = Object.freeze(['men', 'women', 'kids', 'all']);
@@ -661,14 +661,16 @@
     function ensureRoot() {
         const page = root.document.getElementById('homePage');
         if (!page) return null;
-        page.classList.add('dz-home-v2-ready');
         let home = root.document.getElementById('dzHomeV2');
-        if (home) return home;
-        home = node('main', 'dz-home-v2');
-        home.id = 'dzHomeV2';
-        const inline = root.document.getElementById('inlineSearchResults');
-        if (inline && inline.parentNode === page) inline.insertAdjacentElement('afterend', home);
-        else page.appendChild(home);
+        if (!home) {
+            home = node('main', 'dz-home-v2');
+            home.id = 'dzHomeV2';
+            const inline = root.document.getElementById('inlineSearchResults');
+            if (inline && inline.parentNode === page) inline.insertAdjacentElement('afterend', home);
+            else page.appendChild(home);
+        }
+        page.classList.add('dz-home-v2-ready');
+        if (root.document.body) root.document.body.classList.remove('dz-home-v2-pending');
         return home;
     }
 
