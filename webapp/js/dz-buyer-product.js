@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'LAUNCH4E1.0';
+    const BUILD = 'PILOT3.1.6B.2';
     const INFO_ICONS = Object.freeze({
         details: 'info',
         delivery: 'truck',
@@ -54,12 +54,6 @@
         swapClass(infoGroup?.querySelector('.product-info-tablist, .dz-product-info-list'), 'product-info-tablist', 'dz-product-info-list');
         infoGroup?.querySelectorAll('[data-product-info-tab]').forEach(button => swapClass(button, 'product-info-tab', 'dz-product-info-row'));
         infoGroup?.querySelectorAll('[data-product-info-panel]').forEach(panel => swapClass(panel, 'product-info-panel', 'dz-product-info-panel'));
-    }
-
-    function initials(value) {
-        const words = String(value || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
-        const result = words.map(word => Array.from(word)[0] || '').join('').toUpperCase();
-        return result || 'DZ';
     }
 
     function sellerRecord(product) {
@@ -213,7 +207,19 @@
         const icon = storeButton.querySelector('.dz-product-seller-store-icon');
         const strong = storeButton.querySelector('.dz-product-seller-store-copy strong');
 
-        if (icon) icon.textContent = initials(name);
+        if (icon) {
+            const identity = window.DZ_SELLER_IDENTITY;
+            if (identity && typeof identity.render === 'function') {
+                identity.render(icon, {
+                    shop_name: name,
+                    logo: sellerField(product, 'logo')
+                });
+            } else {
+                icon.textContent = typeof window.DZ_STORE_INITIALS === 'function'
+                    ? window.DZ_STORE_INITIALS(name)
+                    : (Array.from(name)[0] || 'D').toUpperCase();
+            }
+        }
         if (strong) strong.textContent = name;
         storeButton.hidden = false;
         storeButton.disabled = !slug;
