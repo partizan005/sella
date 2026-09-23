@@ -5,7 +5,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'UI18C.0';
+    const BUILD = 'PILOT3.1.6B.1';
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
         shoes: 'Обувь',
@@ -185,11 +185,14 @@
                 image.loading = 'lazy';
                 avatar.appendChild(image);
             } else {
+                const initials = rootRef && typeof rootRef.DZ_STORE_INITIALS === 'function'
+                    ? rootRef.DZ_STORE_INITIALS(store.name)
+                    : (cleanText(store.name, 1).toUpperCase() || 'D');
                 avatar.appendChild(node(
                     rootRef,
                     'span',
                     'dz-store-card-avatar-fallback',
-                    cleanText(store.name, 1).toUpperCase() || 'D'
+                    initials
                 ));
             }
 
