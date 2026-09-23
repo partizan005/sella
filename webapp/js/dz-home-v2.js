@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.4';
+    const BUILD = 'PILOT3.1.6B.5';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'kids']);
     const HOME_AUDIENCES = Object.freeze(['men', 'women', 'kids', 'all']);
@@ -870,34 +870,41 @@
         home.appendChild(promo);
     }
 
+    function createStoreCard(store, onOpen) {
+        const button = node('button', 'dz-home-store-card');
+        button.type = 'button';
+        const avatar = node('span', 'dz-home-store-avatar');
+        const identity = root && root.DZ_SELLER_IDENTITY;
+        if (identity && typeof identity.render === 'function') {
+            identity.render(avatar, {
+                shop_name: store.name,
+                logo: store.logo
+            });
+        } else {
+            avatar.textContent = root && typeof root.DZ_STORE_INITIALS === 'function'
+                ? root.DZ_STORE_INITIALS(store.name)
+                : (cleanText(store.name, 1).toUpperCase() || 'D');
+        }
+        const copy = node('span', 'dz-home-store-copy');
+        copy.appendChild(node('strong', '', store.name));
+        if (store.showRating) {
+            copy.appendChild(node('small', 'dz-home-store-rating', '★ ' + store.rating.toFixed(1) + ' · ' + formatReviewCount(store.reviewsCount)));
+        }
+        copy.appendChild(node('small', 'dz-home-store-count', formatProductCount(store.productCount)));
+        button.append(avatar, copy);
+        button.addEventListener('click', function () {
+            if (typeof onOpen === 'function') onOpen(store);
+            else openStore(store);
+        });
+        return button;
+    }
+
     function renderStores(home, model) {
         if (!model.stores.length) return;
         const block = section(MERCHANDISING_COPY.storesTitle, '', 'Все ›');
         const rail = node('div', 'dz-home-store-rail');
         model.stores.forEach(function (store) {
-            const button = node('button', 'dz-home-store-card');
-            button.type = 'button';
-            const avatar = node('span', 'dz-home-store-avatar');
-            const identity = root && root.DZ_SELLER_IDENTITY;
-            if (identity && typeof identity.render === 'function') {
-                identity.render(avatar, {
-                    shop_name: store.name,
-                    logo: store.logo
-                });
-            } else {
-                avatar.textContent = root && typeof root.DZ_STORE_INITIALS === 'function'
-                    ? root.DZ_STORE_INITIALS(store.name)
-                    : (cleanText(store.name, 1).toUpperCase() || 'D');
-            }
-            const copy = node('span', 'dz-home-store-copy');
-            copy.appendChild(node('strong', '', store.name));
-            if (store.showRating) {
-                copy.appendChild(node('small', 'dz-home-store-rating', '★ ' + store.rating.toFixed(1) + ' · ' + formatReviewCount(store.reviewsCount)));
-            }
-            copy.appendChild(node('small', 'dz-home-store-count', formatProductCount(store.productCount)));
-            button.append(avatar, copy);
-            button.addEventListener('click', function () { openStore(store); });
-            rail.appendChild(button);
+            rail.appendChild(createStoreCard(store));
         });
         const more = block.querySelector('.dz-home-section-more');
         if (more) more.addEventListener('click', function () {
@@ -1092,6 +1099,7 @@
         heroFallbackForAudience,
         chooseHero,
         deriveStoreModel,
+        createStoreCard,
         newestProducts,
         primaryProducts,
         buildHomeModel,
