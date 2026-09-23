@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.2';
+    const BUILD = 'PILOT5.0';
 
     function sellers() {
         try {
@@ -111,6 +111,17 @@
         bar.style.width = Math.max(0, Math.min(100, Number(onboarding.progress || 0))) + '%';
         progress.appendChild(bar);
         box.appendChild(progress);
+        const blocker = onboarding.next_blocker;
+        box.appendChild(el('div', 'seller-preview-fact',
+            'Ready: ' + (onboarding.launch_complete ? 'да' : 'нет') +
+            ' · ' + Number(onboarding.counts && onboarding.counts.blocking_products || 0) +
+            ' блокирующих товаров · ' +
+            (onboarding.founding_seller
+                ? 'Founding #' + Number(onboarding.founding_seller_number || 0)
+                : 'Pilot10: нет')));
+        if (blocker && blocker.detail) {
+            box.appendChild(el('div', 'seller-preview-fact', text(blocker.detail)));
+        }
         const tasks = el('div', 'seller-preview-checklist');
         (Array.isArray(onboarding.tasks) ? onboarding.tasks : []).forEach(task => {
             const row = el('div', 'seller-preview-check' + (task && task.done ? ' is-done' : ''));

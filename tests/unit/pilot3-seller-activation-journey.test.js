@@ -43,7 +43,7 @@ test('existing seller analytics carries onboarding without adding a FastAPI rout
 });
 
 test('Telegram-native Seller Workspace renders activation progress and next action', () => {
-  assert.match(native, /BUILD = 'PILOT3\.0'/);
+  assert.match(native, /BUILD = 'PILOT5\.0'/);
   assert.match(native, /sn-activation-card/);
   assert.match(native, /hydrateActivationCard/);
   assert.match(native, /post\('\/seller-analytics'\)/);
@@ -69,8 +69,8 @@ test('seller contact onboarding action is completable through trusted profile mu
 });
 
 test('PILOT-3 cache markers invalidate the native seller bundle', () => {
-  assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT3\.0'/);
+  assert.match(composition, /DZ_SELLER_TELEGRAM_BUILD = 'PILOT5\.0'/);
   assert.match(composition, /seller-workspace-profile\.js\?v=PILOT3\.0/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.0/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT5\.0/);
   assert.match(superadmin, /superadmin-control-center-v2\.css\?v=PILOT3\.1\.2/);
 });

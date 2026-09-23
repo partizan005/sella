@@ -6,7 +6,7 @@
     'use strict';
 
     const BUILD = 'PILOT4.0';
-    const CORE = './js/frontend-core-composition.js?v=' + BUILD;
+    const CORE = './js/frontend-core-composition.js?v=PILOT5.0';
     const BUYER = './js/dz-buyer-experience-composition.js?v=' + BUILD;
     const PRODUCT_CARD = './js/dz-product-card.js?v=' + BUILD;
     const PRODUCT_CONTROLS = './js/dz-product-list-controls.js?v=' + BUILD;

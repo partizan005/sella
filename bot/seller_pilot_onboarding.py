@@ -9,6 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
+
+from bot.store_merchandising_service import public_product_is_published
+from bot.product_color_media import iter_color_media_urls
 
 
 PILOT3_VERSION = "PILOT3.0"
@@ -37,11 +41,65 @@ def _text(value: Any) -> str:
     return str(value or "").strip()
 
 
-def _published(product: dict[str, Any]) -> bool:
-    extra = product.get("extra_fields")
-    if isinstance(extra, dict) and extra.get("is_published") is False:
+def _https_url(value: Any) -> bool:
+    try:
+        parsed = urlsplit(_text(value))
+        return parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+    except ValueError:
         return False
-    return True
+
+
+def _meaningful(value: Any, minimum: int) -> bool:
+    content = _text(value)
+    return len(content) >= minimum and len(set(content.casefold()) - set(" .,-_!")) >= 4
+
+
+def _shop_name(value: Any) -> bool:
+    name = _text(value)
+    return (
+        2 <= len(name) <= 100
+        and any(character.isalpha() for character in name)
+        and name.casefold() not in {"test", "тест", "тестовый магазин", "ок", "да"}
+    )
+
+
+def _positive_price(value: Any) -> bool:
+    try:
+        if isinstance(value, bool):
+            return False
+        amount = float(value)
+        return amount.is_integer() and 0 < amount <= 10_000_000
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def _product_blocker(product: dict[str, Any], variants: list[dict[str, Any]]) -> tuple[str, str] | None:
+    if _text(product.get("variant_inventory_status")) == "needs_setup":
+        return "variant_setup", "Настройте варианты опубликованного товара"
+    if not _positive_price(product.get("price")):
+        return "price", "Укажите корректную цену опубликованного товара"
+    media = [product.get("photo"), *(product.get("photos") or [] if isinstance(product.get("photos"), list) else [])]
+    color_media = product.get("color_media")
+    if isinstance(color_media, dict):
+        media.extend(iter_color_media_urls(color_media))
+    if not any(_https_url(url) for url in media):
+        return "media", "Добавьте фото опубликованного товара"
+    exact = [row for row in variants if str(row.get("product_id")) == str(product.get("id"))]
+    has_options = bool(_text(product.get("sizes")) or _text(product.get("colors")))
+    if exact:
+        buyable = any(
+            row.get("is_unassigned") is False
+            and _positive_price(row.get("price_override") if row.get("price_override") is not None else product.get("price"))
+            and _positive_price(row.get("stock"))
+            for row in exact
+        )
+    elif has_options:
+        buyable = False
+    else:
+        buyable = _positive_price(product.get("stock"))
+    if not buyable:
+        return "exact_sku", "Добавьте доступный остаток точного варианта товара"
+    return None
 
 
 def _cancelled(status: Any) -> bool:
@@ -84,21 +142,30 @@ def build_seller_activation_summary(
     products: list[dict[str, Any]] | None,
     orders: list[dict[str, Any]] | None,
     *,
+    variants: list[dict[str, Any]] | None = None,
     pilot10_event: dict[str, Any] | None = None,
     founding_number: int | None = None,
 ) -> dict[str, Any]:
     seller = seller or {}
     products = [row for row in (products or []) if isinstance(row, dict)]
     orders = [row for row in (orders or []) if isinstance(row, dict)]
+    variants = [row for row in (variants or []) if isinstance(row, dict)]
 
-    identity_done = all(
-        (
-            _text(seller.get("shop_name")),
-            _text(seller.get("description")),
-            _text(seller.get("logo")),
-        )
-    )
+    blockers: list[dict[str, Any]] = []
+    def block(task: str, code: str, detail: str, count: int = 0) -> None:
+        blockers.append({"task": task, "code": code, "detail": detail,
+                         "view": "products" if task == "catalog" else "profile", "count": count})
+
+    if not _shop_name(seller.get("shop_name")):
+        block("identity", "shop_name", "Укажите название магазина")
+    if not _meaningful(seller.get("description"), 20):
+        block("identity", "description", "Опишите магазин подробнее")
+    if not _https_url(seller.get("logo")):
+        block("identity", "logo", "Загрузите логотип магазина")
+    identity_done = not any(row["task"] == "identity" for row in blockers)
     contact_done = bool(_text(seller.get("phone")))
+    if not contact_done:
+        block("contact", "phone", "Добавьте телефон для заказов")
     fulfillment_done = bool(
         _text(seller.get("delivery_info"))
         or (
@@ -106,9 +173,31 @@ def build_seller_activation_summary(
             and _text(seller.get("pickup_address"))
         )
     )
-    returns_done = bool(_text(seller.get("return_policy")))
-    published_products = [product for product in products if _published(product)]
-    catalog_done = bool(published_products)
+    if not fulfillment_done:
+        block("fulfillment", "delivery_or_pickup", "Укажите доставку или город и адрес самовывоза")
+    returns_done = _meaningful(seller.get("return_policy"), 20)
+    if not returns_done:
+        block("returns", "return_policy", "Опишите условия возврата и обмена")
+    published_products = [product for product in products if public_product_is_published(product)]
+    product_blockers: dict[str, int] = {}
+    ready_products = 0
+    for product in published_products:
+        problem = _product_blocker(product, variants)
+        if problem:
+            product_blockers[problem[0]] = product_blockers.get(problem[0], 0) + 1
+        else:
+            ready_products += 1
+    for code, detail in (
+        ("variant_setup", "Настройте варианты опубликованных товаров"),
+        ("price", "Исправьте цены опубликованных товаров"),
+        ("media", "Добавьте фото опубликованных товаров"),
+        ("exact_sku", "Добавьте доступные точные остатки товаров"),
+    ):
+        if product_blockers.get(code):
+            block("catalog", code, detail, product_blockers[code])
+    if not published_products:
+        block("catalog", "no_published_product", "Опубликуйте первый товар")
+    catalog_done = bool(ready_products) and not product_blockers
 
     launch_tasks = [
         SellerActivationTask(
@@ -116,35 +205,35 @@ def build_seller_activation_summary(
             title="Оформите магазин",
             done=identity_done,
             action="profile",
-            detail="Название, описание и логотип",
+            detail=next((row["detail"] for row in blockers if row["task"] == "identity"), "Название, описание и логотип"),
         ),
         SellerActivationTask(
             key="contact",
             title="Добавьте контакт",
             done=contact_done,
             action="profile",
-            detail="Телефон для связи по заказам",
+            detail=next((row["detail"] for row in blockers if row["task"] == "contact"), "Телефон для связи по заказам"),
         ),
         SellerActivationTask(
             key="fulfillment",
             title="Настройте получение",
             done=fulfillment_done,
             action="profile",
-            detail="Доставка или точка самовывоза",
+            detail=next((row["detail"] for row in blockers if row["task"] == "fulfillment"), "Доставка или точка самовывоза"),
         ),
         SellerActivationTask(
             key="returns",
             title="Укажите возврат",
             done=returns_done,
             action="profile",
-            detail="Понятные условия для покупателя",
+            detail=next((row["detail"] for row in blockers if row["task"] == "returns"), "Понятные условия для покупателя"),
         ),
         SellerActivationTask(
             key="catalog",
             title="Опубликуйте первый товар",
             done=catalog_done,
             action="products",
-            detail="Минимум одна карточка в продаже",
+            detail=next((row["detail"] for row in blockers if row["task"] == "catalog"), "Минимум одна карточка в продаже"),
         ),
     ]
 
@@ -153,6 +242,7 @@ def build_seller_activation_summary(
     has_completed_order = any(_completed(order.get("status")) for order in active_orders)
 
     done_count = sum(1 for task in launch_tasks if task.done)
+    next_blocker = blockers[0] if blockers else None
     launch_complete = done_count == len(launch_tasks)
     progress = round(done_count / len(launch_tasks) * 100)
 
@@ -197,6 +287,8 @@ def build_seller_activation_summary(
         "launch_done": done_count,
         "launch_total": len(launch_tasks),
         "tasks": [task.as_dict() for task in launch_tasks],
+        "blockers": blockers,
+        "next_blocker": next_blocker,
         "milestones": {
             "first_product": catalog_done,
             "first_order": has_order,
@@ -205,6 +297,8 @@ def build_seller_activation_summary(
         "counts": {
             "products": len(products),
             "published_products": len(published_products),
+            "purchase_ready_products": ready_products,
+            "blocking_products": sum(product_blockers.values()),
             "orders": len(orders),
             "active_orders": len(active_orders),
         },
