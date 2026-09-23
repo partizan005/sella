@@ -157,8 +157,17 @@
         }).filter(Boolean);
     }
 
+    function productPriceSummary(product) {
+        const api = root.DZ_PRODUCT_CARD;
+        if (api && typeof api.priceSummary === 'function') return api.priceSummary(product);
+        const fallback = Math.max(0, Number(product && product.price) || 0);
+        return { min: fallback, max: fallback, varies: false, count: 1 };
+    }
+
     function discountPercent(product) {
-        const price = Number(product && product.price);
+        const summary = productPriceSummary(product);
+        if (summary.varies) return 0;
+        const price = Number(summary.min);
         const previous = Number(product && product.previous_price);
         if (!Number.isFinite(price) || !Number.isFinite(previous) || price <= 0 || previous <= price) return 0;
         return Math.max(1, Math.min(99, Math.round((1 - price / previous) * 100)));
@@ -510,7 +519,8 @@
         const source = product && typeof product === 'object' ? product : {};
         const extra = source.extra_fields && typeof source.extra_fields === 'object' ? source.extra_fields : {};
         const seller = sellerFromProduct(source);
-        const price = Number(source.price);
+        const summary = productPriceSummary(source);
+        const price = Number(summary.min);
         const discount = discountPercent(source);
         const rating = Number(source._avgStars || 0);
         const reviewsCount = Math.max(0, Math.trunc(Number(source._reviewCount) || 0));
@@ -518,6 +528,7 @@
             brand: cleanText(source.brand || extra.brand, 50),
             title: cleanText(source.name, 100) || 'Товар',
             price: Number.isFinite(price) ? price : 0,
+            pricePrefix: summary.varies ? 'от ' : '',
             previousPrice: discount ? Number(source.previous_price) : null,
             discount: discount,
             storeName: seller ? cleanText(seller.shop_name, 70) : '',
@@ -577,7 +588,7 @@
 
         card.appendChild(node('strong', 'dz-home-product-name', model.title));
         const priceRow = node('div', 'dz-home-product-price-row');
-        priceRow.appendChild(node('strong', 'dz-home-product-price', formatMoney(model.price)));
+        priceRow.appendChild(node('strong', 'dz-home-product-price', (model.pricePrefix || '') + formatMoney(model.price)));
         card.appendChild(priceRow);
         if (model.discount) {
             const priceMeta = node('div', 'dz-home-product-price-meta');

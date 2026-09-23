@@ -90,8 +90,17 @@
         }).filter(Boolean);
     }
 
+    function productPriceSummary(product) {
+        const api = rootRef.DZ_PRODUCT_CARD;
+        if (api && typeof api.priceSummary === 'function') return api.priceSummary(product);
+        const fallback = Math.max(0, Number(product && product.price) || 0);
+        return { min: fallback, max: fallback, varies: false, count: 1 };
+    }
+
     function calculateDiscountPercent(product) {
-        const price = Number(product && product.price);
+        const summary = productPriceSummary(product);
+        if (summary.varies) return 0;
+        const price = Number(summary.min);
         const previous = Number(product && product.previous_price);
         if (!Number.isFinite(price) || !Number.isFinite(previous) || price <= 0 || previous <= price) return 0;
         return Math.max(1, Math.min(99, Math.round((1 - price / previous) * 100)));
@@ -132,8 +141,8 @@
     function sortProducts(items, sortBy) {
         const sort = SORT_VALUES.has(sortBy) ? sortBy : 'newest';
         return items.slice().sort(function (a, b) {
-            if (sort === 'price_asc') return Number(a && a.price || 0) - Number(b && b.price || 0);
-            if (sort === 'price_desc') return Number(b && b.price || 0) - Number(a && a.price || 0);
+            if (sort === 'price_asc') return productPriceSummary(a).min - productPriceSummary(b).min;
+            if (sort === 'price_desc') return productPriceSummary(b).min - productPriceSummary(a).min;
             if (sort === 'rating') {
                 const aRating = Number(a && a._avgStars || 0);
                 const bRating = Number(b && b._avgStars || 0);
@@ -228,7 +237,7 @@
         }
         if (filters.priceBand) {
             result = result.filter(function (product) {
-                return priceMatchesBand(product && product.price, filters.priceBand);
+                return priceMatchesBand(productPriceSummary(product).min, filters.priceBand);
             });
         }
         if (filters.onlyDiscount) {
@@ -744,13 +753,15 @@
                     brand: productBrand(product)
                 });
             }
+            const summary = productPriceSummary(product);
             const discount = calculateDiscountPercent(product);
             const rating = Number(product && product._avgStars || 0);
             const reviewsCount = Math.max(0, Math.trunc(Number(product && product._reviewCount) || 0));
             return {
                 brand: productBrand(product),
                 title: cleanText(product && product.name, 100) || 'Товар',
-                price: Number(product && product.price) || 0,
+                price: Number(summary.min) || 0,
+                pricePrefix: summary.varies ? 'от ' : '',
                 previousPrice: discount ? Number(product && product.previous_price) : null,
                 discount: discount,
                 rating: Number.isFinite(rating) ? rating : 0,
@@ -827,7 +838,7 @@
                 model.title
             ));
             const priceRow = node('div', 'dz-home-product-price-row');
-            priceRow.appendChild(node('strong', 'dz-home-product-price', formatMoney(model.price)));
+            priceRow.appendChild(node('strong', 'dz-home-product-price', (model.pricePrefix || '') + formatMoney(model.price)));
             card.appendChild(priceRow);
             const meta = node(
                 'div',

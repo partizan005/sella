@@ -5,7 +5,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6';
+    const BUILD = 'PILOT4.0';
     const BRAND_PLACEHOLDERS = new Set(['no brand', 'nobrand', 'без бренда', 'none', 'null', 'n/a', '-']);
 
     function cleanText(value, max) {
@@ -40,6 +40,60 @@
     function productImage(product) {
         const photos = Array.isArray(product && product.photos) ? product.photos : [];
         return safeUrl(product && (product.photo || photos[0]) || '');
+    }
+
+    function canonicalVariantKey(value) {
+        return String(value || '').trim().toLocaleLowerCase('ru-RU');
+    }
+
+    function exactVariants(product) {
+        return Array.isArray(product && product.variants)
+            ? product.variants.filter(variant => variant && !variant.is_unassigned)
+            : [];
+    }
+
+    function validMoney(value, { allowZero = false } = {}) {
+        const amount = Number(value);
+        if (!Number.isInteger(amount)) return null;
+        if (amount < (allowZero ? 0 : 1) || amount > 10000000) return null;
+        return amount;
+    }
+
+    function variantEffectivePrice(product, variant) {
+        const override = validMoney(variant && variant.price_override);
+        const fallback = validMoney(product && product.price, { allowZero: true });
+        return override == null ? (fallback == null ? 0 : fallback) : override;
+    }
+
+    function priceSummary(product) {
+        const variants = exactVariants(product);
+        const stocked = variants.filter(variant => Math.max(0, Number(variant.stock) || 0) > 0);
+        const source = stocked.length ? stocked : variants;
+        const prices = source.length
+            ? source.map(variant => variantEffectivePrice(product, variant))
+            : [variantEffectivePrice(product, null)];
+        const distinct = [...new Set(prices.filter(price => Number.isFinite(price)))].sort((a, b) => a - b);
+        const fallback = variantEffectivePrice(product, null);
+        return {
+            min: distinct.length ? distinct[0] : fallback,
+            max: distinct.length ? distinct[distinct.length - 1] : fallback,
+            varies: distinct.length > 1,
+            count: distinct.length
+        };
+    }
+
+    function resolvePrice(product, size, color) {
+        const variants = exactVariants(product);
+        if (variants.length) {
+            const sizeKey = canonicalVariantKey(size);
+            const colorKey = canonicalVariantKey(color);
+            const exact = variants.find(variant =>
+                canonicalVariantKey(variant.size) === sizeKey
+                && canonicalVariantKey(variant.color) === colorKey
+            );
+            if (exact) return variantEffectivePrice(product, exact);
+        }
+        return priceSummary(product).min;
     }
 
     function discountPercent(product) {
@@ -80,8 +134,9 @@
     function cardModel(product, options) {
         const source = product && typeof product === 'object' ? product : {};
         const settings = options && typeof options === 'object' ? options : {};
-        const price = Number(source.price);
-        const discount = discountPercent(source);
+        const summary = priceSummary(source);
+        const price = Number(summary.min);
+        const discount = summary.varies ? 0 : discountPercent({ ...source, price });
         const rating = Number(source._avgStars || 0);
         const reviewsCount = Math.max(0, Math.trunc(Number(source._reviewCount) || 0));
         return {
@@ -89,6 +144,7 @@
             title: cleanText(source.name, 100) || 'Товар',
             image: productImage(source),
             price: Number.isFinite(price) ? price : 0,
+            pricePrefix: summary.varies ? 'от ' : '',
             previousPrice: discount ? Number(source.previous_price) : null,
             discount,
             rating: Number.isFinite(rating) ? rating : 0,
@@ -178,7 +234,7 @@
 
         const footer = node('div', 'dz-product-card-footer');
         const priceRow = node('div', 'dz-product-card-price-row');
-        priceRow.appendChild(node('strong', 'dz-product-card-price', formatMoney(model.price)));
+        priceRow.appendChild(node('strong', 'dz-product-card-price', model.pricePrefix + formatMoney(model.price)));
         if (model.discount && Number.isFinite(model.previousPrice)) {
             priceRow.appendChild(node('span', 'dz-product-card-old-price', formatMoney(model.previousPrice)));
         }
@@ -200,5 +256,15 @@
         return card;
     }
 
-    return Object.freeze({ BUILD, cardModel, create, normalizeBrand, discountPercent, formatMoney, formatReviewCount });
+    return Object.freeze({
+        BUILD,
+        cardModel,
+        create,
+        normalizeBrand,
+        discountPercent,
+        formatMoney,
+        formatReviewCount,
+        priceSummary,
+        resolvePrice
+    });
 });
