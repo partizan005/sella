@@ -47,7 +47,7 @@ test('PILOT-3.1.6B uses a real sort icon and a compact selected-value label', ()
   const controls = source('webapp/js/dz-product-list-controls.js');
 
   assert.match(icons, /'arrow-down-up':\s*'plp-sort-mask'/);
-  assert.match(controls, /const BUILD = 'PILOT3\.1\.6B\.1'/);
+  assert.match(controls, /const BUILD = 'PILOT3\.1\.6B'/);
   assert.match(controls, /const sortLabel = String\(settings\.sortLabel \|\| 'Новые'\)/);
   assert.match(controls, /actionButton\(sortLabel, 'arrow-down-up'/);
   assert.doesNotMatch(controls, /Сортировка ·/);
