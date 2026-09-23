@@ -49,7 +49,7 @@ test('PILOT-3.1.6B.4 adds smooth snap motion while keeping direct drag immediate
   const css = source('webapp/css/dz-buyer-product.css');
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(css, /\.photo-slider \{[\s\S]*transition:transform 280ms cubic-bezier\(\.22,1,\.36,1\)/);
+  assert.match(css, /\.photo-slider \{[\s\S]*transition:transform 320ms cubic-bezier\(\.22,1,\.36,1\)/);
   assert.match(css, /\.photo-slider\.dragging \{[\s\S]*transition:none/);
   assert.match(css, /will-change:transform/);
   assert.match(app, /slider\.classList\.add\('dragging'\)/);
@@ -63,10 +63,10 @@ test('PILOT-3.1.6B.4 refreshes Home and PDP media cache owners', () => {
   const buyer = source('webapp/js/dz-buyer-experience-composition.js');
   const core = source('webapp/js/frontend-core-composition.js');
 
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.5/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.5'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.5'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.6/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.6'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.6'/);
   assert.match(buyer, /dz-home-v2\.css\?v=PILOT3\.1\.6B\.4/);
   assert.match(buyer, /dz-home-v2\.js\?v=PILOT3\.1\.6B\.5/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.5'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.6'/);
 });

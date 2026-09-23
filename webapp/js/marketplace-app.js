@@ -7552,6 +7552,13 @@ async function confirmOrder() {
 }
 attachPhoneMask();
 let currentPhotoIndex = 0;
+function setPhotoSliderOffset(slider, index, offsetPx = 0) {
+    if (!slider)
+        return;
+    const safeIndex = Math.max(0, Number(index) || 0);
+    const safeOffset = Number.isFinite(offsetPx) ? offsetPx : 0;
+    slider.style.transform = `translate3d(calc(-${safeIndex * 100}% + ${safeOffset}px),0,0)`;
+}
 function goToPhoto(index) {
     const slider = document.getElementById('photoSlider');
     if (!slider)
@@ -7561,7 +7568,7 @@ function goToPhoto(index) {
         v.pause();
     }
     catch (_a) { } });
-    slider.style.transform = `translateX(-${index * 100}%)`;
+    setPhotoSliderOffset(slider, index);
     document.querySelectorAll('.photo-dot').forEach((dot, i) => {
         dot.classList.toggle('active', i === index);
     });
@@ -7603,9 +7610,7 @@ function initSwipe(el, total) {
                 offset = offset * 0.3;
             }
             const slider = document.getElementById('photoSlider');
-            if (slider) {
-                slider.style.transform = `translateX(calc(-${currentPhotoIndex * 100}% + ${offset}px))`;
-            }
+            setPhotoSliderOffset(slider, currentPhotoIndex, offset);
         }
     }, { passive: false });
     el.addEventListener('touchend', () => {
