@@ -4966,14 +4966,15 @@ function bindProductMediaFit(rootEl) {
         return;
     rootEl.querySelectorAll('.photo-slide img').forEach(image => {
         const sync = () => classifyProductMediaFit(image);
-        if (image.complete && image.naturalWidth)
-            sync();
-        else {
-            image.addEventListener('load', sync, { once: true });
-            image.addEventListener('error', () => {
-                image.closest('.photo-slide')?.classList.add('is-media-ready');
-            }, { once: true });
+        if (image.complete) {
+            if (image.naturalWidth) sync();
+            else image.closest('.photo-slide')?.classList.add('is-media-ready');
+            return;
         }
+        image.addEventListener('load', sync, { once: true });
+        image.addEventListener('error', () => {
+            image.closest('.photo-slide')?.classList.add('is-media-ready');
+        }, { once: true });
     });
     rootEl.querySelectorAll('.photo-slide video').forEach(video => {
         const sync = () => classifyProductMediaFit(video);
