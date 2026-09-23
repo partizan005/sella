@@ -8,7 +8,7 @@
 })(typeof window !== 'undefined' ? window : null, function (root) {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6';
+    const BUILD = 'PILOT3.1.6B.4';
     const AUDIENCE_STORAGE_KEY = 'dz_home_audience';
     const AUDIENCES = Object.freeze(['men', 'women', 'kids']);
     const HOME_AUDIENCES = Object.freeze(['men', 'women', 'kids', 'all']);
@@ -878,15 +878,16 @@
             const button = node('button', 'dz-home-store-card');
             button.type = 'button';
             const avatar = node('span', 'dz-home-store-avatar');
-            const logo = safeUrl(store.logo);
-            if (logo) {
-                const img = node('img');
-                img.src = logo;
-                img.alt = '';
-                img.loading = 'lazy';
-                avatar.appendChild(img);
+            const identity = root && root.DZ_SELLER_IDENTITY;
+            if (identity && typeof identity.render === 'function') {
+                identity.render(avatar, {
+                    shop_name: store.name,
+                    logo: store.logo
+                });
             } else {
-                avatar.textContent = cleanText(store.name, 1).toUpperCase() || 'D';
+                avatar.textContent = root && typeof root.DZ_STORE_INITIALS === 'function'
+                    ? root.DZ_STORE_INITIALS(store.name)
+                    : (cleanText(store.name, 1).toUpperCase() || 'D');
             }
             const copy = node('span', 'dz-home-store-copy');
             copy.appendChild(node('strong', '', store.name));
