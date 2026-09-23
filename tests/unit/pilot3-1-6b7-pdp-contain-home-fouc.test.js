@@ -18,16 +18,17 @@ test('PILOT-3.1.6B.7 removes the false 1px seam workaround and restores exact sl
   assert.doesNotMatch(css, /margin-right:-1px/);
 });
 
-test('PILOT-3.1.6B.7 fills contain letterbox from the same photo without cropping foreground media', () => {
+test('PILOT-3.1.6B.7 keeps contain foreground uncropped while B.8 retires the per-slide backdrop', () => {
   const css = source('webapp/css/dz-buyer-product.css');
   const app = source('webapp/js/marketplace-app.js');
 
-  assert.match(css, /\.photo-slide\[data-dz-media-backdrop="1"\]::before \{[\s\S]*background-image:var\(--dz-media-backdrop\)[\s\S]*background-size:cover[\s\S]*filter:blur\(18px\)/);
   assert.match(css, /object-fit:contain !important;[\s\S]*background:transparent !important;/);
-  assert.match(app, /slide\.removeAttribute\('data-dz-media-backdrop'\)/);
+  assert.doesNotMatch(css, /\.photo-slide\[data-dz-media-backdrop="1"\]::before/);
+  assert.doesNotMatch(css, /--dz-media-backdrop/);
+  assert.doesNotMatch(app, /slide\.dataset\.dzMediaBackdrop = '1'/);
+  assert.doesNotMatch(app, /slide\.style\.setProperty\('--dz-media-backdrop'/);
   assert.match(app, /!landscape && media\.tagName === 'IMG'/);
-  assert.match(app, /slide\.dataset\.dzMediaBackdrop = '1'/);
-  assert.match(app, /slide\.style\.setProperty\('--dz-media-backdrop', 'url\(' \+ JSON\.stringify\(source\) \+ '\)'\)/);
+  assert.match(app, /slide\.dataset\.dzMediaBackdropSource = source/);
 });
 
 test('PILOT-3.1.6B.7 prevents legacy Home flash until canonical Home CSS and root are ready', () => {
@@ -53,10 +54,10 @@ test('PILOT-3.1.6B.7 refreshes first-paint and PDP cache owners', () => {
   const core = source('webapp/js/frontend-core-composition.js');
 
   assert.match(index, /navigation-refinement\.css\?v=PILOT3\.1\.6B\.7/);
-  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.7/);
-  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.7/);
-  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.7'/);
-  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.7'/);
+  assert.match(index, /frontend-composition\.js\?v=PILOT3\.1\.6B\.8/);
+  assert.match(index, /marketplace-app\.js\?v=PILOT3\.1\.6B\.8/);
+  assert.match(frontend, /const BUILD = 'PILOT3\.1\.6B\.8'/);
+  assert.match(buyer, /const BUILD = 'PILOT3\.1\.6B\.8'/);
   assert.match(buyer, /dz-home-v2\.js\?v=PILOT3\.1\.6B\.7/);
-  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.7'/);
+  assert.match(core, /DZ_BUYER_PRODUCT_BUILD = 'PILOT3\.1\.6B\.8'/);
 });

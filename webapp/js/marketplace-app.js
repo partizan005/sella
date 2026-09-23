@@ -4958,16 +4958,18 @@ function classifyProductMediaFit(media) {
     }
     const landscape = width / height >= 1.1;
     slide.dataset.dzMediaFit = landscape ? 'cover' : 'contain';
-    slide.removeAttribute('data-dz-media-backdrop');
-    slide.style.removeProperty('--dz-media-backdrop');
+    slide.removeAttribute('data-dz-media-backdrop-source');
     if (!landscape && media.tagName === 'IMG') {
         const source = String(media.currentSrc || media.src || '').trim();
-        if (source) {
-            slide.dataset.dzMediaBackdrop = '1';
-            slide.style.setProperty('--dz-media-backdrop', 'url(' + JSON.stringify(source) + ')');
-        }
+        if (source)
+            slide.dataset.dzMediaBackdropSource = source;
     }
     slide.classList.add('is-media-ready');
+    const slideIndex = Number(slide.dataset.index);
+    const backdrop = document.getElementById('productMediaBackdrop');
+    const backdropBusy = Boolean(productMediaBackdropSettleTimer || (backdrop && backdrop.classList.contains('is-dragging')));
+    if (Number.isInteger(slideIndex) && slideIndex === currentPhotoIndex && !backdropBusy)
+        normalizeProductMediaBackdrop(slideIndex);
 }
 
 function bindProductMediaFit(rootEl) {
@@ -5018,7 +5020,12 @@ function renderProductMedia(product, photos, options = {}) {
         allPhotos.forEach(p => mediaSlides.push({ type: 'photo', url: p }));
     currentPhotoIndex = 0;
     if (mediaSlides.length > 0) {
+        cancelProductMediaBackdropSettle();
         productImgEl.innerHTML = `
+            <div class="dz-product-media-backdrop" id="productMediaBackdrop" aria-hidden="true">
+                <div class="dz-product-media-backdrop-layer is-current" data-dz-backdrop-current></div>
+                <div class="dz-product-media-backdrop-layer is-target" data-dz-backdrop-target></div>
+            </div>
             <div class="photo-slider" id="photoSlider">
                 ${mediaSlides.map((m, i) => {
             if (m.type === 'video') {
@@ -5052,6 +5059,7 @@ function renderProductMedia(product, photos, options = {}) {
         `;
         productImgEl.style.position = 'relative';
         bindProductMediaFit(productImgEl);
+        normalizeProductMediaBackdrop(currentPhotoIndex);
         if (mediaSlides.length > 1) {
             initSwipe(productImgEl, mediaSlides.length);
         }
@@ -7561,6 +7569,125 @@ async function confirmOrder() {
 }
 attachPhoneMask();
 let currentPhotoIndex = 0;
+let productMediaBackdropSettleTimer = null;
+let productMediaBackdropEpoch = 0;
+function getProductMediaBackdropState() {
+    const backdrop = document.getElementById('productMediaBackdrop');
+    if (!backdrop)
+        return null;
+    const current = backdrop.querySelector('[data-dz-backdrop-current]');
+    const target = backdrop.querySelector('[data-dz-backdrop-target]');
+    if (!current || !target)
+        return null;
+    return { backdrop, current, target };
+}
+function getProductMediaBackdropSource(index) {
+    const slider = document.getElementById('photoSlider');
+    if (!slider)
+        return '';
+    const slide = slider.querySelector(`.photo-slide[data-index="${Number(index)}"]`);
+    return String(slide && slide.dataset ? slide.dataset.dzMediaBackdropSource || '' : '').trim();
+}
+function setProductMediaBackdropLayer(layer, source, opacity) {
+    if (!layer)
+        return;
+    const normalized = String(source || '').trim();
+    if (String(layer.dataset.dzBackdropSource || '') !== normalized) {
+        layer.dataset.dzBackdropSource = normalized;
+        layer.style.backgroundImage = normalized ? 'url(' + JSON.stringify(normalized) + ')' : 'none';
+    }
+    layer.style.opacity = String(Math.max(0, Math.min(1, Number(opacity) || 0)));
+}
+function cancelProductMediaBackdropSettle() {
+    productMediaBackdropEpoch += 1;
+    if (productMediaBackdropSettleTimer) {
+        window.clearTimeout(productMediaBackdropSettleTimer);
+        productMediaBackdropSettleTimer = null;
+    }
+}
+function normalizeProductMediaBackdrop(index) {
+    cancelProductMediaBackdropSettle();
+    const state = getProductMediaBackdropState();
+    if (!state)
+        return;
+    state.backdrop.classList.remove('is-dragging');
+    state.backdrop.removeAttribute('data-dz-backdrop-target-index');
+    const source = getProductMediaBackdropSource(index);
+    setProductMediaBackdropLayer(state.current, source, source ? 1 : 0);
+    setProductMediaBackdropLayer(state.target, '', 0);
+}
+function beginProductMediaBackdropDrag(index) {
+    cancelProductMediaBackdropSettle();
+    const state = getProductMediaBackdropState();
+    if (!state)
+        return;
+    state.backdrop.classList.add('is-dragging');
+    state.backdrop.removeAttribute('data-dz-backdrop-target-index');
+    const source = getProductMediaBackdropSource(index);
+    setProductMediaBackdropLayer(state.current, source, source ? 1 : 0);
+    setProductMediaBackdropLayer(state.target, '', 0);
+}
+function previewProductMediaBackdrop(index, offsetPx, sliderWidth, total) {
+    const state = getProductMediaBackdropState();
+    if (!state)
+        return;
+    const width = Math.max(1, Number(sliderWidth) || 1);
+    const offset = Number(offsetPx) || 0;
+    const direction = offset < 0 ? 1 : (offset > 0 ? -1 : 0);
+    const targetIndex = Number(index) + direction;
+    const currentSource = getProductMediaBackdropSource(index);
+    if (!direction || targetIndex < 0 || targetIndex >= total) {
+        state.backdrop.removeAttribute('data-dz-backdrop-target-index');
+        setProductMediaBackdropLayer(state.current, currentSource, currentSource ? 1 : 0);
+        setProductMediaBackdropLayer(state.target, '', 0);
+        return;
+    }
+    const targetSource = getProductMediaBackdropSource(targetIndex);
+    const progress = Math.max(0, Math.min(1, Math.abs(offset) / width));
+    state.backdrop.dataset.dzBackdropTargetIndex = String(targetIndex);
+    setProductMediaBackdropLayer(state.current, currentSource, currentSource ? 1 - progress : 0);
+    setProductMediaBackdropLayer(state.target, targetSource, targetSource ? progress : 0);
+}
+function settleProductMediaBackdrop(fromIndex, toIndex) {
+    const state = getProductMediaBackdropState();
+    if (!state)
+        return;
+    cancelProductMediaBackdropSettle();
+    const epoch = productMediaBackdropEpoch;
+    const fromSource = getProductMediaBackdropSource(fromIndex);
+    const toSource = getProductMediaBackdropSource(toIndex);
+    const previewTarget = Number(state.backdrop.dataset.dzBackdropTargetIndex);
+    const hasMatchingPreview = Number.isInteger(previewTarget) && previewTarget === Number(toIndex);
+    state.backdrop.classList.remove('is-dragging');
+
+    if (!hasMatchingPreview) {
+        setProductMediaBackdropLayer(state.current, fromSource, fromSource ? 1 : 0);
+        setProductMediaBackdropLayer(state.target, toSource, 0);
+    }
+
+    const finish = () => {
+        if (epoch !== productMediaBackdropEpoch)
+            return;
+        if (Number(toIndex) === Number(fromIndex)) {
+            setProductMediaBackdropLayer(state.current, fromSource, fromSource ? 1 : 0);
+            state.target.style.opacity = '0';
+        }
+        else {
+            state.current.style.opacity = '0';
+            state.target.style.opacity = toSource ? '1' : '0';
+        }
+        productMediaBackdropSettleTimer = window.setTimeout(() => {
+            if (epoch !== productMediaBackdropEpoch)
+                return;
+            normalizeProductMediaBackdrop(toIndex);
+        }, 360);
+    };
+
+    if (!hasMatchingPreview && Number(toIndex) !== Number(fromIndex) && typeof window.requestAnimationFrame === 'function')
+        window.requestAnimationFrame(finish);
+    else
+        finish();
+}
 function setPhotoSliderOffset(slider, index, offsetPx = 0) {
     if (!slider)
         return;
@@ -7572,6 +7699,7 @@ function goToPhoto(index) {
     const slider = document.getElementById('photoSlider');
     if (!slider)
         return;
+    const previousIndex = currentPhotoIndex;
     // Пауза всех видео при смене слайда
     slider.querySelectorAll('video').forEach(v => { try {
         v.pause();
@@ -7581,6 +7709,7 @@ function goToPhoto(index) {
     document.querySelectorAll('.photo-dot').forEach((dot, i) => {
         dot.classList.toggle('active', i === index);
     });
+    settleProductMediaBackdrop(previousIndex, index);
     currentPhotoIndex = index;
 }
 function initSwipe(el, total) {
@@ -7600,6 +7729,7 @@ function initSwipe(el, total) {
         const slider = document.getElementById('photoSlider');
         if (slider)
             slider.classList.add('dragging');
+        beginProductMediaBackdropDrag(currentPhotoIndex);
     }, { passive: true });
     el.addEventListener('touchmove', e => {
         if (!isDragging)
@@ -7620,6 +7750,7 @@ function initSwipe(el, total) {
             }
             const slider = document.getElementById('photoSlider');
             setPhotoSliderOffset(slider, currentPhotoIndex, offset);
+            previewProductMediaBackdrop(currentPhotoIndex, offset, sliderWidth, total);
         }
     }, { passive: false });
     el.addEventListener('touchend', () => {
@@ -7647,6 +7778,21 @@ function initSwipe(el, total) {
                 goToPhoto(currentPhotoIndex); // не дотянул — snap back
             }
         }
+        else {
+            settleProductMediaBackdrop(currentPhotoIndex, currentPhotoIndex);
+        }
+        isHorizontal = null;
+    });
+    el.addEventListener('touchcancel', () => {
+        if (!isDragging)
+            return;
+        isDragging = false;
+        const slider = document.getElementById('photoSlider');
+        if (slider) {
+            slider.classList.remove('dragging');
+            setPhotoSliderOffset(slider, currentPhotoIndex);
+        }
+        settleProductMediaBackdrop(currentPhotoIndex, currentPhotoIndex);
         isHorizontal = null;
     });
 }
