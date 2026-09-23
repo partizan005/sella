@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.1';
+    const BUILD = 'PILOT3.1.6B.2';
     const CORE = './js/frontend-core-composition.js?v=' + BUILD;
     const BUYER = './js/dz-buyer-experience-composition.js?v=' + BUILD;
     const PRODUCT_CARD = './js/dz-product-card.js?v=' + BUILD;
