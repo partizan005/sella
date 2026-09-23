@@ -5,7 +5,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
     'use strict';
 
-    const BUILD = 'PILOT3.1.6B.1';
+    const BUILD = 'PILOT3.1.6B.2';
     const CATEGORY_LABELS = Object.freeze({
         clothes: 'Одежда',
         shoes: 'Обувь',
@@ -177,23 +177,17 @@
             button.setAttribute('aria-label', 'Открыть магазин ' + cleanText(store.name, 90));
 
             const avatar = node(rootRef, 'span', 'dz-store-card-avatar');
-            const logo = safeUrl(rootRef, store.logo);
-            if (logo) {
-                const image = node(rootRef, 'img');
-                image.src = logo;
-                image.alt = '';
-                image.loading = 'lazy';
-                avatar.appendChild(image);
+            const identity = rootRef && rootRef.DZ_SELLER_IDENTITY;
+            if (identity && typeof identity.render === 'function') {
+                identity.render(avatar, {
+                    shop_name: store.name,
+                    logo: store.logo
+                });
             } else {
                 const initials = rootRef && typeof rootRef.DZ_STORE_INITIALS === 'function'
                     ? rootRef.DZ_STORE_INITIALS(store.name)
                     : (cleanText(store.name, 1).toUpperCase() || 'D');
-                avatar.appendChild(node(
-                    rootRef,
-                    'span',
-                    'dz-store-card-avatar-fallback',
-                    initials
-                ));
+                avatar.textContent = initials;
             }
 
             const copy = node(rootRef, 'span', 'dz-store-card-copy');
