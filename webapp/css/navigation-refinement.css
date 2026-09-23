@@ -7,3 +7,9 @@
 @import url("./dz-buyer-notifications.css?v=UI17.4");
 
 /* Buyer bottom navigation remains owned by nevo-native-navigation.css. */
+
+/* Canonical Home first-paint gate.
+ * Legacy Home remains fail-open fallback, but cannot flash before Home V2 owns the page. */
+body.nevo-native-app.dz-home-v2-pending #homePage > :not(.buyer-topbar):not(#topSearchBar):not(#inlineSearchResults):not(#dzHomeV2) {
+    display: none !important;
+}
