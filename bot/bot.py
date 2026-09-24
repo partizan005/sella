@@ -37,6 +37,10 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from supabase import create_client
 from fastapi_return_notifications import resolve_seller_return_contact_sync
+from seller_registration_policy import (
+	seller_description_is_meaningful,
+	seller_shop_name_is_meaningful,
+)
 
 TOKEN = os.getenv("BOT_TOKEN")
 if not TOKEN:
@@ -141,7 +145,7 @@ BOT_UI_EMOJI_SLOTS = (
 	("open", "Открыть DZ"),
 	("orders", "Заказы"),
 	("store", "Магазин"),
-	("admin", "Управление магазином"),
+	("admin", "Администрирование"),
 	("link", "Ссылка на магазин"),
 	("support", "Поддержка"),
 	("assembly", "В сборку"),
@@ -641,23 +645,12 @@ def get_main_menu():
 
 
 def get_owner_menu(seller_id=None):
-	admin_url = (
-		f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
-		if seller_id
-		else "https://sella-chi.vercel.app/admin.html"
-	)
 	return InlineKeyboardMarkup(inline_keyboard=[
 		[nevo_button(
 			text="Открыть DZ",
 			emoji_key="open",
 			style="primary",
 			web_app=WebAppInfo(url=build_marketplace_url()),
-		)],
-		[nevo_button(
-			text="Управление магазином",
-			emoji_key="admin",
-			style="primary",
-			web_app=WebAppInfo(url=admin_url),
 		)],
 		[nevo_button(
 			text="Суперадмин",
@@ -675,24 +668,13 @@ def get_owner_menu(seller_id=None):
 def get_seller_menu(seller_id=None, is_admin=False):
 	if is_admin:
 		return get_owner_menu(seller_id=seller_id)
-	admin_url = (
-		f"https://sella-chi.vercel.app/admin.html?seller_id={seller_id}"
-		if seller_id
-		else "https://sella-chi.vercel.app/admin.html"
-	)
-	orders_url = f"{admin_url}&tab=orders" if "?" in admin_url else f"{admin_url}?tab=orders"
+	orders_url = build_marketplace_url(page="seller", seller_view="orders")
 	return InlineKeyboardMarkup(inline_keyboard=[
 		[nevo_button(
 			text="Открыть DZ",
 			emoji_key="open",
 			style="primary",
 			web_app=WebAppInfo(url=build_marketplace_url()),
-		)],
-		[nevo_button(
-			text="Управление магазином",
-			emoji_key="admin",
-			style="primary",
-			web_app=WebAppInfo(url=admin_url),
 		)],
 		[nevo_button(
 			text="Заказы магазина",
@@ -1154,6 +1136,9 @@ async def process_shop_name(message: Message, state: FSMContext):
 	if len(shop_name) > 50:
 		await message.answer("❌ Название слишком длинное. Максимум 50 символов.\n\nПопробуйте ещё раз:")
 		return
+	if not seller_shop_name_is_meaningful(shop_name):
+		await message.answer("❌ Укажите настоящее название магазина, а не тестовое значение.\n\nПопробуйте ещё раз:")
+		return
 	await state.update_data(shop_name=shop_name)
 	await message.answer(
 		f"Отлично! Название: {shop_name}\n\n"
@@ -1165,8 +1150,11 @@ async def process_shop_name(message: Message, state: FSMContext):
 @dp.message(SellerRegistration.waiting_description)
 async def process_description(message: Message, state: FSMContext):
 	description = (message.text or "").strip()
-	if len(description) < 10:
-		await message.answer("❌ Описание слишком короткое. Минимум 10 символов.\n\nПопробуйте ещё раз:")
+	if not seller_description_is_meaningful(description):
+		await message.answer(
+			"❌ Расскажите о магазине чуть подробнее — минимум 20 содержательных символов.\n\n"
+			"Например: что продаёте, для кого и чем отличаетесь."
+		)
 		return
 	if len(description) > 500:
 		await message.answer("❌ Описание слишком длинное. Максимум 500 символов.\n\nПопробуйте ещё раз:")
@@ -1230,6 +1218,7 @@ async def process_phone(message: Message, state: FSMContext):
 		"username": message.from_user.username or "",
 		"plan": "free",
 		"status": "pending",
+		"active": False,
 		"slug": slug
 	}
 
@@ -1283,106 +1272,67 @@ async def process_phone(message: Message, state: FSMContext):
 		f"📝 Описание: {data['description']}\n"
 		f"📞 Телефон: {phone}\n"
 		f"🆔 Telegram ID: {message.from_user.id}\n\n"
-		f"Для одобрения: /approve_{message.from_user.id}\n"
-		f"Для отказа: /reject_{message.from_user.id}"
+		"Проверьте заявку в Superadmin → Продавцы → Заявки.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			nevo_button(
+				text="Открыть Superadmin",
+				emoji_key="admin",
+				style="primary",
+				web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+			)
+		]]),
 	)
 
 	await message.answer(
 		"✅ Заявка отправлена!\n\n"
-		"Мы рассмотрим вашу заявку в течение 24 часов.\n"
-		"После одобрения вы получите доступ к своей админке.",
+		"Мы рассмотрим её в течение 24 часов. После одобрения в DZ откроется "
+		"кабинет продавца с чек-листом запуска.",
 		reply_markup=get_main_menu()
 	)
 	await state.clear()
 
 # ===== ОДОБРЕНИЕ / ОТКЛОНЕНИЕ =====
 @dp.message(lambda m: m.text and m.text.startswith("/activate_"))
-async def activate_subscription(message: Message):
+async def legacy_subscription_activation_command(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
 		return
-	parts = message.text.split("_")
-	plan = parts[1]
-	if plan not in ('basic', 'pro'):
-		await message.answer("❌ Неверный тариф.")
-		return
-	telegram_id = parts[2]
-	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-	target = supabase.table("sellers").select("id,plan").eq("telegram_id", telegram_id).limit(1).execute()
-	target_seller = target.data[0] if target.data else {}
-	supabase.table("sellers").update({
-		"plan": plan,
-		"plan_expires_at": expires_at,
-		"active": True
-	}).eq("telegram_id", telegram_id).execute()
-	record_bot_audit_event(
-		actor_telegram_id=message.from_user.id,
-		actor_role="superadmin",
-		seller_id=target_seller.get("id"),
-		action="subscription.plan_changed",
-		entity_type="seller",
-		entity_id=target_seller.get("id"),
-		metadata={"from_plan": target_seller.get("plan"), "to_plan": plan, "source": "bot_command"},
+	await message.answer(
+		"Ручное изменение тарифа перенесено в Superadmin. "
+		"Оплата и продление продавца оформляются через DZ Seller.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[nevo_button(
+				text="Открыть Superadmin",
+				emoji_key="admin",
+				style="primary",
+				web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+			)],
+			[nevo_button(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
+		]),
 	)
-	await bot.send_message(
-		int(telegram_id),
-		f"🎉 Тариф {'Start' if plan == 'basic' else 'Growth'} активирован!\n\n"
-		f"📅 Действует 30 дней\n"
-		f"Спасибо за оплату! 🙏"
-	)
-	await message.answer(f"✅ Тариф {plan} активирован для {telegram_id}!")
 
-@dp.message(lambda m: m.text and m.text.startswith("/approve_"))
-async def approve_seller(message: Message):
-	if message.from_user.id != ADMIN_CHAT_ID:
-		return
-	telegram_id = message.text.split("_")[1]
-	supabase.table("sellers").update({"status": "active", "active": True}).eq("telegram_id", telegram_id).execute()
-	result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
-	seller_for_audit = result.data[0] if result.data else {}
-	record_bot_audit_event(
-		actor_telegram_id=message.from_user.id,
-		actor_role="superadmin",
-		seller_id=seller_for_audit.get("id"),
-		action="seller.approve",
-		entity_type="seller",
-		entity_id=seller_for_audit.get("id"),
-		metadata={"source": "bot_command"},
-	)
-	seller = result.data[0] if result.data else None
-	shop_url = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{seller['slug']}" if seller and seller.get('slug') else "https://t.me/nevo_app_bot/nevo"
-	await bot.send_message(
-		int(telegram_id),
-		f"🎉 Ваш магазин одобрен!\n\n"
-		f"Теперь вы можете добавлять товары через кнопку Моя админка.\n\n"
-		f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
-		f"Поделитесь этой ссылкой с покупателями!\n"
-		f"Нажмите /start чтобы начать."
-	)
-	await message.answer(f"✅ Продавец {telegram_id} одобрен!")
 
-@dp.message(lambda m: m.text and m.text.startswith("/reject_"))
-async def reject_seller(message: Message):
+@dp.message(
+	lambda m: m.text
+	and (
+		m.text.startswith("/approve_")
+		or m.text.startswith("/reject_")
+	)
+)
+async def legacy_seller_moderation_command(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
 		return
-	telegram_id = message.text.split("_")[1]
-	target = supabase.table("sellers").select("id").eq("telegram_id", telegram_id).limit(1).execute()
-	target_seller_id = target.data[0].get("id") if target.data else None
-	supabase.table("sellers").delete().eq("telegram_id", telegram_id).execute()
-	record_bot_audit_event(
-		actor_telegram_id=message.from_user.id,
-		actor_role="superadmin",
-		seller_id=target_seller_id,
-		action="seller.reject_delete",
-		entity_type="seller",
-		entity_id=target_seller_id,
-		metadata={"source": "bot_command"},
+	await message.answer(
+		"Модерация заявок перенесена в Superadmin → Продавцы → Заявки.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			nevo_button(
+				text="Открыть Superadmin",
+				emoji_key="admin",
+				style="primary",
+				web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+			)
+		]]),
 	)
-	await bot.send_message(
-		int(telegram_id),
-		"❌ К сожалению, ваша заявка отклонена.\n"
-		"Свяжитесь с поддержкой для уточнения причин."
-	)
-	await message.answer(f"❌ Продавец {telegram_id} отклонён!")
+
 
 # ===== ПОДПИСКА =====
 @dp.message(Command("terms"))

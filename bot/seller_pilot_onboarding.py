@@ -13,6 +13,11 @@ from urllib.parse import urlsplit
 
 from bot.store_merchandising_service import public_product_is_published
 from bot.product_color_media import iter_color_media_urls
+from bot.seller_registration_policy import (
+    meaningful_text,
+    seller_description_is_meaningful,
+    seller_shop_name_is_meaningful,
+)
 
 
 PILOT3_VERSION = "PILOT3.0"
@@ -47,20 +52,6 @@ def _https_url(value: Any) -> bool:
         return parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
     except ValueError:
         return False
-
-
-def _meaningful(value: Any, minimum: int) -> bool:
-    content = _text(value)
-    return len(content) >= minimum and len(set(content.casefold()) - set(" .,-_!")) >= 4
-
-
-def _shop_name(value: Any) -> bool:
-    name = _text(value)
-    return (
-        2 <= len(name) <= 100
-        and any(character.isalpha() for character in name)
-        and name.casefold() not in {"test", "тест", "тестовый магазин", "ок", "да"}
-    )
 
 
 def _positive_price(value: Any) -> bool:
@@ -156,9 +147,9 @@ def build_seller_activation_summary(
         blockers.append({"task": task, "code": code, "detail": detail,
                          "view": "products" if task == "catalog" else "profile", "count": count})
 
-    if not _shop_name(seller.get("shop_name")):
+    if not seller_shop_name_is_meaningful(seller.get("shop_name")):
         block("identity", "shop_name", "Укажите название магазина")
-    if not _meaningful(seller.get("description"), 20):
+    if not seller_description_is_meaningful(seller.get("description")):
         block("identity", "description", "Опишите магазин подробнее")
     if not _https_url(seller.get("logo")):
         block("identity", "logo", "Загрузите логотип магазина")
@@ -175,7 +166,7 @@ def build_seller_activation_summary(
     )
     if not fulfillment_done:
         block("fulfillment", "delivery_or_pickup", "Укажите доставку или город и адрес самовывоза")
-    returns_done = _meaningful(seller.get("return_policy"), 20)
+    returns_done = meaningful_text(seller.get("return_policy"), 20)
     if not returns_done:
         block("returns", "return_policy", "Опишите условия возврата и обмена")
     published_products = [product for product in products if public_product_is_published(product)]
