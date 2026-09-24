@@ -1,4 +1,8 @@
 from bot.seller_pilot_onboarding import build_seller_activation_summary
+from bot.seller_registration_policy import (
+    seller_description_is_meaningful,
+    seller_shop_name_is_meaningful,
+)
 
 
 def seller(**updates):
@@ -105,3 +109,13 @@ def test_pilot10_grant_is_independent_of_launch_readiness():
     result = summary(seller(logo="да"), pilot10_event=event, founding_number=1)
     assert result["founding_seller"] is True
     assert result["launch_complete"] is False
+
+
+
+def test_registration_policy_matches_readiness_identity_gate():
+    assert seller_shop_name_is_meaningful("DZ Store") is True
+    assert seller_shop_name_is_meaningful("тест") is False
+    assert seller_description_is_meaningful(
+        "Одежда для города и повседневной жизни"
+    ) is True
+    assert seller_description_is_meaningful("одежда") is False

@@ -32,12 +32,17 @@ test('registration uses canonical launch-readiness validators', () => {
   assert.doesNotMatch(registration, /доступ к своей админке/);
 });
 
-test('bot moderation delegates to canonical trusted seller mutation service', () => {
+test('bot moderation has no duplicate seller mutation path', () => {
   const moderation = segment('# ===== ОДОБРЕНИЕ / ОТКЛОНЕНИЕ =====', '# ===== ПОДПИСКА =====');
-  assert.match(moderation, /seller_action_sync\(/);
-  assert.match(moderation, /"approve"/);
-  assert.match(moderation, /"reject"/);
-  assert.doesNotMatch(moderation, /table\("sellers"\)\.delete/);
-  assert.doesNotMatch(moderation, /Моя админка/);
-  assert.match(moderation, /Профиль → Кабинет продавца/);
+  assert.doesNotMatch(moderation, /table\("sellers"\)/);
+  assert.doesNotMatch(moderation, /seller_action_sync\(/);
+  assert.match(moderation, /Superadmin → Продавцы → Заявки/);
+  assert.match(moderation, /Открыть Superadmin/);
+});
+
+
+test('standalone Telegram bot imports dependency-free registration policy', () => {
+  assert.match(source, /from seller_registration_policy import \(/);
+  assert.doesNotMatch(source, /from fastapi_admin_mutation_service import/);
+  assert.doesNotMatch(source, /from seller_pilot_onboarding import/);
 });

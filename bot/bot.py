@@ -37,8 +37,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from supabase import create_client
 from fastapi_return_notifications import resolve_seller_return_contact_sync
-from fastapi_admin_mutation_service import AdminMutationError, seller_action_sync
-from seller_pilot_onboarding import (
+from seller_registration_policy import (
 	seller_description_is_meaningful,
 	seller_shop_name_is_meaningful,
 )
@@ -1273,8 +1272,15 @@ async def process_phone(message: Message, state: FSMContext):
 		f"📝 Описание: {data['description']}\n"
 		f"📞 Телефон: {phone}\n"
 		f"🆔 Telegram ID: {message.from_user.id}\n\n"
-		f"Для одобрения: /approve_{message.from_user.id}\n"
-		f"Для отказа: /reject_{message.from_user.id}"
+		"Проверьте заявку в Superadmin → Продавцы → Заявки.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			nevo_button(
+				text="Открыть Superadmin",
+				emoji_key="admin",
+				style="primary",
+				web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+			)
+		]]),
 	)
 
 	await message.answer(
@@ -1321,58 +1327,28 @@ async def activate_subscription(message: Message):
 	)
 	await message.answer(f"✅ Тариф {plan} активирован для {telegram_id}!")
 
-@dp.message(lambda m: m.text and m.text.startswith("/approve_"))
-async def approve_seller(message: Message):
+@dp.message(
+	lambda m: m.text
+	and (
+		m.text.startswith("/approve_")
+		or m.text.startswith("/reject_")
+	)
+)
+async def legacy_seller_moderation_command(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
 		return
-	telegram_id = message.text.split("_")[1]
-	try:
-		seller_action_sync(
-			supabase,
-			str(message.from_user.id),
-			"approve",
-			telegram_id,
-			None,
-			None,
-		)
-	except AdminMutationError as error:
-		await message.answer(f"❌ Не удалось одобрить продавца: {error.message}")
-		return
-	result = supabase.table("sellers").select("*").eq("telegram_id", telegram_id).execute()
-	seller = result.data[0] if result.data else None
-	shop_url = f"https://t.me/nevo_app_bot/nevo?startapp=shop_{seller['slug']}" if seller and seller.get('slug') else "https://t.me/nevo_app_bot/nevo"
-	await bot.send_message(
-		int(telegram_id),
-		f"🎉 Ваш магазин одобрен!\n\n"
-		f"Откройте DZ → Профиль → Кабинет продавца и завершите чек-лист запуска.\n\n"
-		f"🔗 Ссылка на ваш магазин:\n{shop_url}\n\n"
-		f"Публиковать магазин для покупателей стоит после готовности 5/5."
+	await message.answer(
+		"Модерация заявок перенесена в Superadmin → Продавцы → Заявки.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+			nevo_button(
+				text="Открыть Superadmin",
+				emoji_key="admin",
+				style="primary",
+				web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+			)
+		]]),
 	)
-	await message.answer(f"✅ Продавец {telegram_id} одобрен!")
 
-@dp.message(lambda m: m.text and m.text.startswith("/reject_"))
-async def reject_seller(message: Message):
-	if message.from_user.id != ADMIN_CHAT_ID:
-		return
-	telegram_id = message.text.split("_")[1]
-	try:
-		seller_action_sync(
-			supabase,
-			str(message.from_user.id),
-			"reject",
-			telegram_id,
-			None,
-			None,
-		)
-	except AdminMutationError as error:
-		await message.answer(f"❌ Не удалось отклонить продавца: {error.message}")
-		return
-	await bot.send_message(
-		int(telegram_id),
-		"❌ К сожалению, ваша заявка отклонена.\n"
-		"Свяжитесь с поддержкой для уточнения причин."
-	)
-	await message.answer(f"❌ Продавец {telegram_id} отклонён!")
 
 # ===== ПОДПИСКА =====
 @dp.message(Command("terms"))

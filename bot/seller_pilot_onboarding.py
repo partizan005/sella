@@ -13,6 +13,11 @@ from urllib.parse import urlsplit
 
 from bot.store_merchandising_service import public_product_is_published
 from bot.product_color_media import iter_color_media_urls
+from bot.seller_registration_policy import (
+    meaningful_text,
+    seller_description_is_meaningful,
+    seller_shop_name_is_meaningful,
+)
 
 
 PILOT3_VERSION = "PILOT3.0"
@@ -47,30 +52,6 @@ def _https_url(value: Any) -> bool:
         return parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
     except ValueError:
         return False
-
-
-def _meaningful(value: Any, minimum: int) -> bool:
-    content = _text(value)
-    return len(content) >= minimum and len(set(content.casefold()) - set(" .,-_!")) >= 4
-
-
-def _shop_name(value: Any) -> bool:
-    name = _text(value)
-    return (
-        2 <= len(name) <= 100
-        and any(character.isalpha() for character in name)
-        and name.casefold() not in {"test", "тест", "тестовый магазин", "ок", "да"}
-    )
-
-
-def seller_shop_name_is_meaningful(value: Any) -> bool:
-    """Public registration/readiness authority for seller shop names."""
-    return _shop_name(value)
-
-
-def seller_description_is_meaningful(value: Any) -> bool:
-    """Public registration/readiness authority for seller descriptions."""
-    return _meaningful(value, 20)
 
 
 def _positive_price(value: Any) -> bool:
@@ -185,7 +166,7 @@ def build_seller_activation_summary(
     )
     if not fulfillment_done:
         block("fulfillment", "delivery_or_pickup", "Укажите доставку или город и адрес самовывоза")
-    returns_done = _meaningful(seller.get("return_policy"), 20)
+    returns_done = meaningful_text(seller.get("return_policy"), 20)
     if not returns_done:
         block("returns", "return_policy", "Опишите условия возврата и обмена")
     published_products = [product for product in products if public_product_is_published(product)]
