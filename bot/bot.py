@@ -1293,39 +1293,23 @@ async def process_phone(message: Message, state: FSMContext):
 
 # ===== ОДОБРЕНИЕ / ОТКЛОНЕНИЕ =====
 @dp.message(lambda m: m.text and m.text.startswith("/activate_"))
-async def activate_subscription(message: Message):
+async def legacy_subscription_activation_command(message: Message):
 	if message.from_user.id != ADMIN_CHAT_ID:
 		return
-	parts = message.text.split("_")
-	plan = parts[1]
-	if plan not in ('basic', 'pro'):
-		await message.answer("❌ Неверный тариф.")
-		return
-	telegram_id = parts[2]
-	expires_at = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-	target = supabase.table("sellers").select("id,plan").eq("telegram_id", telegram_id).limit(1).execute()
-	target_seller = target.data[0] if target.data else {}
-	supabase.table("sellers").update({
-		"plan": plan,
-		"plan_expires_at": expires_at,
-		"active": True
-	}).eq("telegram_id", telegram_id).execute()
-	record_bot_audit_event(
-		actor_telegram_id=message.from_user.id,
-		actor_role="superadmin",
-		seller_id=target_seller.get("id"),
-		action="subscription.plan_changed",
-		entity_type="seller",
-		entity_id=target_seller.get("id"),
-		metadata={"from_plan": target_seller.get("plan"), "to_plan": plan, "source": "bot_command"},
+	await message.answer(
+		"Ручное изменение тарифа перенесено в Superadmin. "
+		"Оплата и продление продавца оформляются через DZ Seller.",
+		reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+			[nevo_button(
+				text="Открыть Superadmin",
+				emoji_key="admin",
+				style="primary",
+				web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+			)],
+			[nevo_button(text="Открыть DZ Seller", url=SELLER_BOT_URL)],
+		]),
 	)
-	await bot.send_message(
-		int(telegram_id),
-		f"🎉 Тариф {'Start' if plan == 'basic' else 'Growth'} активирован!\n\n"
-		f"📅 Действует 30 дней\n"
-		f"Спасибо за оплату! 🙏"
-	)
-	await message.answer(f"✅ Тариф {plan} активирован для {telegram_id}!")
+
 
 @dp.message(
 	lambda m: m.text

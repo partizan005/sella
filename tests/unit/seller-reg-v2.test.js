@@ -46,3 +46,12 @@ test('standalone Telegram bot imports dependency-free registration policy', () =
   assert.doesNotMatch(source, /from fastapi_admin_mutation_service import/);
   assert.doesNotMatch(source, /from seller_pilot_onboarding import/);
 });
+
+
+test('legacy tariff activation cannot mutate seller state from polling bot', () => {
+  const moderation = segment('# ===== ОДОБРЕНИЕ / ОТКЛОНЕНИЕ =====', '# ===== ПОДПИСКА =====');
+  assert.doesNotMatch(moderation, /\.update\(/);
+  assert.doesNotMatch(moderation, /table\("sellers"\)/);
+  assert.match(moderation, /Ручное изменение тарифа перенесено в Superadmin/);
+  assert.match(moderation, /Открыть DZ Seller/);
+});
