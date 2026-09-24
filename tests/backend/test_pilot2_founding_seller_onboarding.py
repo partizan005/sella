@@ -89,13 +89,32 @@ class _AuditQuery:
         return _Response(list(self.rows))
 
 
+class _SellerIdQuery:
+    def __init__(self, seller_ids):
+        self.rows = [{"id": seller_id} for seller_id in seller_ids]
+
+    def select(self, *_args, **_kwargs):
+        return self
+
+    def execute(self):
+        return _Response(list(self.rows))
+
+
 class _AuditClient:
-    def __init__(self, rows):
+    def __init__(self, rows, seller_ids=None):
         self.rows = rows
+        self.seller_ids = (
+            list(seller_ids)
+            if seller_ids is not None
+            else sorted({str(row.get("seller_id")) for row in rows if row.get("seller_id")})
+        )
 
     def table(self, name):
-        assert name == "audit_logs"
-        return _AuditQuery(list(self.rows))
+        if name == "audit_logs":
+            return _AuditQuery(list(self.rows))
+        if name == "sellers":
+            return _SellerIdQuery(self.seller_ids)
+        raise AssertionError(name)
 
 
 def _pilot_row(row_id, seller_id, request_id, outcome="requested"):
@@ -295,3 +314,19 @@ def test_expiry_worker_does_not_touch_legacy_paid_plan_without_expiry(monkeypatc
     assert sellers[0]["plan_expires_at"] is None
     assert audit == []
 
+
+
+
+def test_deleted_test_seller_does_not_consume_pilot10_slot():
+    rows = [_pilot_row(1, "seller-deleted", "request-deleted", "success")]
+    rows.extend(
+        _pilot_row(index + 1, f"seller-{index}", f"request-{index:02d}")
+        for index in range(1, PILOT10_MAX_SELLERS + 1)
+    )
+    live_sellers = [f"seller-{index}" for index in range(1, PILOT10_MAX_SELLERS + 1)]
+
+    _validate_pilot10_reservation_sync(
+        _AuditClient(rows, seller_ids=live_sellers),
+        seller_id=f"seller-{PILOT10_MAX_SELLERS}",
+        request_id=f"request-{PILOT10_MAX_SELLERS:02d}",
+    )

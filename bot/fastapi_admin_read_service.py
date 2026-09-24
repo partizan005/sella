@@ -314,8 +314,11 @@ def superadmin_data_sync(client, section: str) -> dict:
                 .order("id")
                 .execute()
             )
+            existing_seller_ids = {str(seller_id) for seller_id in seller_ids}
             pilot_rows = [
-                row for row in (pilot_result.data or []) if isinstance(row, dict)
+                row for row in (pilot_result.data or [])
+                if isinstance(row, dict)
+                and str(row.get("seller_id") or "") in existing_seller_ids
             ]
 
         founding_numbers = founding_seller_numbers(pilot_rows)

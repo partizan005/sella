@@ -63,6 +63,16 @@ def _shop_name(value: Any) -> bool:
     )
 
 
+def seller_shop_name_is_meaningful(value: Any) -> bool:
+    """Public registration/readiness authority for seller shop names."""
+    return _shop_name(value)
+
+
+def seller_description_is_meaningful(value: Any) -> bool:
+    """Public registration/readiness authority for seller descriptions."""
+    return _meaningful(value, 20)
+
+
 def _positive_price(value: Any) -> bool:
     try:
         if isinstance(value, bool):
@@ -156,9 +166,9 @@ def build_seller_activation_summary(
         blockers.append({"task": task, "code": code, "detail": detail,
                          "view": "products" if task == "catalog" else "profile", "count": count})
 
-    if not _shop_name(seller.get("shop_name")):
+    if not seller_shop_name_is_meaningful(seller.get("shop_name")):
         block("identity", "shop_name", "Укажите название магазина")
-    if not _meaningful(seller.get("description"), 20):
+    if not seller_description_is_meaningful(seller.get("description")):
         block("identity", "description", "Опишите магазин подробнее")
     if not _https_url(seller.get("logo")):
         block("identity", "logo", "Загрузите логотип магазина")

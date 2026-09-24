@@ -122,6 +122,12 @@ def _seller_target_sync(client, telegram_id: str):
 
 def _pilot10_active_reservations_sync(client) -> list[tuple[int, str, str]]:
     try:
+        sellers_result = client.table("sellers").select("id").execute()
+        existing_seller_ids = {
+            str(row.get("id") or "").strip()
+            for row in (sellers_result.data or [])
+            if str(row.get("id") or "").strip()
+        }
         result = (
             client.table("audit_logs")
             .select("id,seller_id,outcome,request_id,metadata")
@@ -145,7 +151,7 @@ def _pilot10_active_reservations_sync(client) -> list[tuple[int, str, str]]:
             continue
         request_id = str(row.get("request_id") or "").strip()
         seller_id = str(row.get("seller_id") or "").strip()
-        if not request_id or not seller_id:
+        if not request_id or not seller_id or seller_id not in existing_seller_ids:
             continue
         entry = requests.setdefault(
             request_id,
