@@ -878,6 +878,16 @@ async def start(message: Message, state: FSMContext):
 			await message.answer("Ошибка открытия товара.", reply_markup=get_main_menu())
 		return
 
+	# Owner authority is independent from seller lifecycle/state. A clean
+	# marketplace reset must never downgrade the DZ owner to the buyer menu.
+	if message.from_user.id == ADMIN_CHAT_ID:
+		await message.answer(
+			"DZ · режим владельца\n\n"
+			"Управление платформой и служебные инструменты.",
+			reply_markup=get_owner_menu(),
+		)
+		return
+
 	seller, seller_rows = get_canonical_seller(message.from_user.id)
 	if seller:
 		if seller["status"] == "active":
