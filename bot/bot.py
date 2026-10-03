@@ -41,6 +41,7 @@ from seller_registration_policy import (
 	seller_description_is_meaningful,
 	seller_shop_name_is_meaningful,
 )
+from seller_onboarding_digest import collect_admin_digest
 
 TOKEN = os.getenv("BOT_TOKEN")
 if not TOKEN:
@@ -938,6 +939,16 @@ async def menu_become_seller(callback: CallbackQuery, state: FSMContext):
 				),
 			)
 			return
+	record_bot_audit_event(
+		actor_telegram_id=callback.from_user.id,
+		actor_role="buyer",
+		action="seller.registration_started",
+		entity_type="seller_lead",
+		metadata={
+			"username": callback.from_user.username or "",
+			"full_name": callback.from_user.full_name or "",
+		},
+	)
 	await callback.message.answer(
 		"Создание магазина в DZ\n\nВведите название магазина."
 	)
@@ -1130,6 +1141,16 @@ async def become_seller(message: Message, state: FSMContext):
 		else:
 			await message.answer("Вы уже зарегистрированы как продавец! 😊")
 			return
+	record_bot_audit_event(
+		actor_telegram_id=message.from_user.id,
+		actor_role="buyer",
+		action="seller.registration_started",
+		entity_type="seller_lead",
+		metadata={
+			"username": message.from_user.username or "",
+			"full_name": message.from_user.full_name or "",
+		},
+	)
 	await message.answer(
 		"🏪 Регистрация магазина в DZ\n\n"
 		"Давайте создадим ваш магазин!\n\n"
@@ -2251,6 +2272,33 @@ async def check_subscriptions():
 
         await asyncio.sleep(3600)
 
+ONBOARDING_DIGEST_INTERVAL_SECONDS = 24 * 60 * 60
+
+
+async def check_seller_onboarding():
+	while True:
+		try:
+			digest = await asyncio.to_thread(
+				lambda: collect_admin_digest(supabase)
+			)
+			if digest:
+				await bot.send_message(
+					ADMIN_CHAT_ID,
+					digest,
+					reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+						nevo_button(
+							text="Открыть Superadmin",
+							emoji_key="admin",
+							style="primary",
+							web_app=WebAppInfo(url=SUPERADMIN_WEBAPP_URL),
+						)
+					]]),
+				)
+		except Exception as error:
+			print(f"Seller onboarding digest error: {error}", flush=True)
+		await asyncio.sleep(ONBOARDING_DIGEST_INTERVAL_SECONDS)
+
+
 async def clear_webhook_safely():
 	"""Best-effort webhook cleanup that never kills the whole app on a transient Telegram timeout."""
 	max_attempts = 3
@@ -2432,6 +2480,7 @@ async def run_lease_owned_bot():
             asyncio.create_task(check_subscriptions()),
             asyncio.create_task(check_price_drops()),
             asyncio.create_task(check_new_products()),
+            asyncio.create_task(check_seller_onboarding()),
         ]
         print("[bot_startup] BACKGROUND_TASKS_STARTED", flush=True)
         print("[bot_startup] TELEGRAM_POLLING_START", flush=True)
