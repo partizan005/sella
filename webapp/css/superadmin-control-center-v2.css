@@ -829,7 +829,7 @@ body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-security-icon {
 }
 body.superadmin-app[data-build^="SUPERADMIN2A"] .seller-preview-actions {
     display: grid;
-    grid-template-columns: 1fr 1.3fr;
+    grid-template-columns: .7fr 1fr 1.3fr;
     gap: 8px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     border-top: .5px solid var(--sa-separator);
