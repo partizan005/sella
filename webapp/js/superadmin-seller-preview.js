@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    const BUILD = 'PILOT5.0';
+    const BUILD = 'PILOT5.1';
 
     function sellers() {
         try {
@@ -217,6 +217,18 @@
         window.location.assign(url.href);
     }
 
+    function openSellerWorkspace(sellerId) {
+        const safeSellerId = String(sellerId || '').trim();
+        if (!safeSellerId) {
+            if (typeof window.showToast === 'function') window.showToast('У магазина нет корректного ID');
+            return;
+        }
+        const url = new URL('./admin.html', window.location.href);
+        url.searchParams.set('seller_id', safeSellerId);
+        url.searchParams.set('source', 'superadmin_seller_support');
+        window.location.assign(url.href);
+    }
+
     function closeSellerPreview() {
         const overlay = document.getElementById('sellerPreviewOverlay');
         if (!overlay || overlay.hidden) return;
@@ -252,10 +264,12 @@
 
         const note = el('div', 'seller-preview-security-note');
         note.appendChild(el('span', 'seller-preview-security-icon', '✓'));
-        note.appendChild(el('span', '', 'Владелец определяется по Telegram ID. Контактный телефон используется только для заказов. Режим просмотра не создаёт seller-session и не даёт выполнять действия от имени продавца.'));
+        note.appendChild(el('span', '', 'Предпросмотр остаётся read-only. «Управлять магазином» открывает отдельный Seller Workspace с superadmin-сессией и явно выбранным магазином; действия пишутся в audit как действия superadmin.'));
         root.appendChild(note);
 
         storefront.onclick = () => openStorefront(seller.slug, seller.id);
+        const adminButton = document.getElementById('sellerPreviewAdmin');
+        if (adminButton) adminButton.onclick = () => openSellerWorkspace(seller.id);
         overlay.hidden = false;
         window.requestAnimationFrame(() => overlay.classList.add('is-visible'));
         try { window.DZ_ICONS && window.DZ_ICONS.render(overlay); } catch (_) {}
@@ -298,6 +312,7 @@
     }
 
     window.openSellerPreview = openSellerPreview;
+    window.openSellerWorkspace = openSellerWorkspace;
     window.closeSellerPreview = closeSellerPreview;
     window.DZ_SUPERADMIN_SELLER_PREVIEW_BUILD = BUILD;
     restoreRequestedPreview();
