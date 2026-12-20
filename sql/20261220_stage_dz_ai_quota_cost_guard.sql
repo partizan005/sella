@@ -147,7 +147,7 @@ begin
             using errcode = 'P0001';
     end if;
 
-    v_global_limit := coalesce(v_flag.ai_daily_global_limit, 100);
+    v_global_limit := coalesce(v_flag.ai_daily_global_limit, 1000);
     v_seller_limit := v_ent.ai_daily_limit;
 
     if v_global_limit <= 0 then

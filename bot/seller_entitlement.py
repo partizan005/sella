@@ -87,7 +87,29 @@ def _first_row(data: Any) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
+def _seller_is_active(seller: dict[str, Any] | None) -> bool:
+    if not isinstance(seller, dict):
+        return True
+    if "status" in seller and str(seller.get("status") or "").strip().lower() != "active":
+        return False
+    if "active" in seller and seller.get("active") is not True:
+        return False
+    return True
+
+
+def _inactive_entitlement(seller: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "free_mode": False,
+        "effective_plan": seller_effective_plan(seller),
+        "product_limit": 0,
+        "ai_enabled": False,
+        "ai_daily_limit": 0,
+    }
+
+
 def _normalize_entitlement(row: dict[str, Any], seller: dict[str, Any]) -> dict[str, Any]:
+    if not _seller_is_active(seller):
+        return _inactive_entitlement(seller)
     product_limit = row.get("product_limit")
     if product_limit is not None:
         try:
@@ -96,8 +118,6 @@ def _normalize_entitlement(row: dict[str, Any], seller: dict[str, Any]) -> dict[
             product_limit = None
     free_mode = bool(row.get("free_mode"))
     effective_plan = str(row.get("effective_plan") or "free").strip().lower()
-    if free_mode:
-        product_limit = None
     ai_daily_limit = row.get("ai_daily_limit")
     if ai_daily_limit is not None:
         try:
@@ -114,6 +134,8 @@ def _normalize_entitlement(row: dict[str, Any], seller: dict[str, Any]) -> dict[
 
 
 def _legacy_entitlement(seller: dict[str, Any] | None) -> dict[str, Any]:
+    if not _seller_is_active(seller):
+        return _inactive_entitlement(seller)
     plan = seller_effective_plan(seller)
     capability = get_seller_plan_capability(plan)
     return {
@@ -182,23 +204,35 @@ def seller_effective_ai_sync(client: Any, seller: Any) -> tuple[bool, int | None
 
 
 def seller_free_mode_enabled_sync(client: Any) -> bool:
+    # Payment switch fails closed: only an explicit boolean from the RPC
+    # disables or enables paid subscriptions. Missing RPC, access errors and
+    # malformed answers keep subscriptions blocked.
     if client is None or not hasattr(client, "rpc"):
-        return False
+        return True
     try:
         response = client.rpc(RPC_SELLER_FREE_MODE_ENABLED, {}).execute()
     except Exception as error:
         if _is_rpc_unavailable(error):
-            return False
-        # Payment switch fails closed: a database error must never re-enable
-        # paid subscriptions while the free mode state is unknown.
+            return True
         logger.warning("seller_free_mode_enabled RPC failed: %s", type(error).__name__)
         return True
     data = _response_data(response)
     if isinstance(data, list):
-        data = data[0] if data else False
+        if len(data) != 1:
+            return True
+        data = data[0]
     if isinstance(data, dict):
-        data = data.get("seller_free_mode_enabled", data.get("enabled", False))
-    return bool(data)
+        if "seller_free_mode_enabled" in data:
+            data = data["seller_free_mode_enabled"]
+        elif "enabled" in data:
+            data = data["enabled"]
+        else:
+            return True
+    if isinstance(data, bool):
+        return data
+    if isinstance(data, str) and data.strip().lower() in ("true", "false"):
+        return data.strip().lower() == "true"
+    return True
 
 
 def payments_blocked_by_free_mode_sync(client: Any) -> bool:
@@ -256,16 +290,38 @@ def reserve_ai_generation_sync(
             code="AI_OUTPUT_LIMIT_INVALID",
         )
     reservation = str(reservation_id or uuid.uuid4())
-    _quota_call(
-        client,
-        RPC_AI_QUOTA_RESERVE,
-        {
-            "p_seller_id": int(seller_id),
-            "p_reservation_id": reservation,
-            "p_input_bytes": max(1, int(input_bytes)),
-            "p_max_output_tokens": max(1, int(max_output_tokens)),
-        },
-    )
+    try:
+        result = _quota_call(
+            client,
+            RPC_AI_QUOTA_RESERVE,
+            {
+                "p_seller_id": int(seller_id),
+                "p_reservation_id": reservation,
+                "p_input_bytes": max(1, int(input_bytes)),
+                "p_max_output_tokens": max(1, int(max_output_tokens)),
+            },
+        )
+    except AIQuotaError:
+        raise
+    except Exception as error:
+        logger.warning("AI quota reserve RPC failed: %s", type(error).__name__)
+        raise AIQuotaError(
+            503,
+            "Сервис AI-квот временно недоступен. Попробуйте позже",
+            code="AI_QUOTA_UNAVAILABLE",
+        ) from error
+    if (
+        not isinstance(result, dict)
+        or result.get("skipped")
+        or result.get("ok") is not True
+    ):
+        # Fail closed: without a confirmed reservation the provider must not
+        # be called and the platform budget is not spent.
+        raise AIQuotaError(
+            503,
+            "Сервис AI-квот временно недоступен. Попробуйте позже",
+            code="AI_QUOTA_UNAVAILABLE",
+        )
     return reservation
 
 

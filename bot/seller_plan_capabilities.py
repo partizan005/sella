@@ -172,7 +172,12 @@ def decorate_seller_entitlement(
     if effective_plan not in SELLER_PLAN_CAPABILITIES:
         effective_plan = fallback_plan
     if free_mode:
-        product_limit = None
+        product_limit = server["product_limit"] if "product_limit" in server else None
+        if product_limit is not None:
+            try:
+                product_limit = max(0, int(product_limit))
+            except (TypeError, ValueError):
+                product_limit = None
         ai_enabled = bool(server.get("ai_enabled", True))
         ai_daily_limit = server.get("ai_daily_limit")
         plan_name = "Бесплатный режим"

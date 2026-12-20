@@ -68,14 +68,14 @@ def check_entitlement_python() -> None:
     free_client = FakeClient(lambda name, params: [{
         "free_mode": True,
         "effective_plan": "free",
-        "product_limit": 5,
+        "product_limit": None,
         "ai_enabled": True,
-        "ai_daily_limit": 10,
+        "ai_daily_limit": 20,
     }])
     ent = se.seller_effective_entitlement_sync(free_client, {"id": 7, "plan": "free"})
     require(ent["free_mode"] is True, "free mode flag from RPC")
     require(ent["product_limit"] is None, "free mode must not impose a product limit")
-    require(ent["ai_enabled"] is True and ent["ai_daily_limit"] == 10, "AI limit comes from RPC")
+    require(ent["ai_enabled"] is True and ent["ai_daily_limit"] == 20, "AI limit comes from RPC")
     require(
         free_client.calls[0][0] == "seller_effective_entitlement"
         and free_client.calls[0][1] == {"p_seller_id": 7},
@@ -126,6 +126,31 @@ def check_entitlement_python() -> None:
         "paid catalog has no free mode",
     )
 
+    blocked_seller = {"id": 11, "plan": "free", "status": "blocked"}
+    blocked = se.seller_effective_entitlement_sync(free_client, blocked_seller)
+    require(blocked["free_mode"] is False, "blocked seller must not get free mode")
+    require(blocked["product_limit"] == 0, "blocked seller product limit must be 0")
+    require(blocked["ai_enabled"] is False and blocked["ai_daily_limit"] == 0,
+            "blocked seller must not get AI in free mode")
+    blocked_legacy = se.seller_effective_entitlement_sync(object(), blocked_seller)
+    require(blocked_legacy["product_limit"] == 0 and blocked_legacy["ai_enabled"] is False,
+            "blocked seller legacy fallback must grant nothing")
+    inactive_seller = {"id": 12, "plan": "basic", "status": "active", "active": False}
+    inactive = se.seller_effective_entitlement_sync(free_client, inactive_seller)
+    require(inactive["free_mode"] is False and inactive["product_limit"] == 0 and inactive["ai_enabled"] is False,
+            "inactive seller must not get capabilities")
+    blocked_decorated = spc.decorate_seller_entitlement(
+        se.apply_seller_entitlement(blocked_seller, blocked)
+    )
+    require(blocked_decorated["effective_product_limit"] == 0, "blocked decorated limit is 0")
+    require(blocked_decorated["unlimited_products"] is False, "blocked seller is not unlimited")
+    server_zero = spc.decorate_seller_entitlement(
+        {"id": 13, "plan": "free"},
+        entitlement={"free_mode": True, "effective_plan": "free", "product_limit": 0,
+                     "ai_enabled": False, "ai_daily_limit": 0},
+    )
+    require(server_zero["effective_product_limit"] == 0, "server product_limit 0 must not be overridden")
+
 
 def check_free_mode_switch() -> None:
     on = FakeClient(True)
@@ -133,10 +158,14 @@ def check_free_mode_switch() -> None:
     off = FakeClient(False)
     require(se.seller_free_mode_enabled_sync(off) is False, "switch false")
     missing = FakeClient(None, error=RuntimeError("PGRST202 Could not find the function"))
-    require(se.seller_free_mode_enabled_sync(missing) is False, "missing RPC falls back to off")
+    require(se.seller_free_mode_enabled_sync(missing) is True, "missing RPC keeps payments blocked")
+    forbidden = FakeClient(None, error=RuntimeError("permission denied for function"))
+    require(se.seller_free_mode_enabled_sync(forbidden) is True, "access error keeps payments blocked")
     broken = FakeClient(None, error=RuntimeError("connection reset"))
     require(se.seller_free_mode_enabled_sync(broken) is True, "DB error fails closed as on")
-    require(se.seller_free_mode_enabled_sync(object()) is False, "no rpc client")
+    require(se.seller_free_mode_enabled_sync(object()) is True, "no rpc client keeps payments blocked")
+    require(se.seller_free_mode_enabled_sync(FakeClient(None)) is True, "null answer keeps payments blocked")
+    require(se.seller_free_mode_enabled_sync(FakeClient([])) is True, "empty answer keeps payments blocked")
 
 
 def check_ai_quota_python() -> None:
@@ -169,6 +198,22 @@ def check_ai_quota_python() -> None:
         raise AssertionError("daily limit error must surface")
     except se.AIQuotaError as error:
         require(error.status == 429 and error.code == "AI_DAILY_LIMIT", "daily limit mapping")
+
+    for unreserved_client, label in (
+        (FakeClient(None, error=RuntimeError("PGRST202 Could not find the function")), "missing RPC"),
+        (FakeClient(None, error=RuntimeError("connection reset")), "DB error"),
+        (FakeClient({"skipped": True}), "skipped result"),
+        (FakeClient({}), "empty result"),
+        (None, "no client"),
+    ):
+        try:
+            se.reserve_ai_generation_sync(unreserved_client, 5, input_bytes=10)
+            raise AssertionError(f"AI reserve must fail closed on {label}")
+        except se.AIQuotaError as error:
+            require(
+                error.status == 503 and error.code == "AI_QUOTA_UNAVAILABLE",
+                f"AI reserve fail-closed mapping for {label}: {error.code}",
+            )
 
     commit_client = FakeClient({"status": "committed"})
     se.commit_ai_generation_sync(commit_client, "res-1")
@@ -271,6 +316,17 @@ def check_static_contracts() -> None:
     require("AI_PROVIDER_RESPONSE_MAX_BYTES" in ai_endpoint, "provider response cap")
     require("AI_GENERATION_MAX_INPUT_BYTES" in ai_endpoint, "input size cap")
     require("AI_GENERATION_MAX_PROVIDER_ATTEMPTS = 2" in ai_endpoint, "bounded provider attempts")
+    handler_at = ai_endpoint.index("_reserve_quota_sync,")
+    provider_at = ai_endpoint.index("description = await provider_generate(")
+    require(handler_at < provider_at, "provider must not be called before quota reservation")
+    require("AI_QUOTA_UNAVAILABLE" in read("bot/seller_entitlement.py"), "AI reserve fails closed")
+    update_service = read("bot/fastapi_product_update_service.py")
+    require("Seller not active" in update_service, "update rejects inactive seller")
+    require("launch_protected" in update_service, "protected products republish above limit")
+
+    plan_capabilities = read("bot/seller_plan_capabilities.py")
+    require("if free_mode:\n        product_limit = None" not in plan_capabilities,
+            "server product_limit must not be overwritten by free mode")
 
     tariffs = read("webapp/js/dz-early-launch-tariffs.js")
     require("Бесплатный режим" in tariffs, "tariffs free mode status")

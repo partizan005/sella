@@ -84,6 +84,8 @@ begin
 
     if v_will_be_published
        and not v_was_published
+       and not coalesce(old.launch_protected, false)
+       and not coalesce(new.launch_protected, false)
        and v_ent.product_limit is not null then
         select count(*)::integer
           into v_count

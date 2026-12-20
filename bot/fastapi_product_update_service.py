@@ -52,6 +52,8 @@ def update_product_sync(
     seller, _ = resolve_seller_for_user_sync(client, telegram_id, requested_seller_id)
     if not seller:
         raise ProductMutationError(403, "Seller not found")
+    if seller.get("status") != "active":
+        raise ProductMutationError(403, "Seller not active")
     seller_id = seller["id"]
     product_id = data.get("id")
     if not product_id:
@@ -60,7 +62,7 @@ def update_product_sync(
     check = (
         client.table("products")
         .select(
-            "id,price,previous_price,price_drop_sent,extra_fields,category,subcategory,"
+            "id,price,previous_price,price_drop_sent,extra_fields,launch_protected,category,subcategory,"
             "photo,photos,video_url,color_media,stock,size_stock,sizes,colors"
         )
         .eq("id", product_id)
@@ -180,7 +182,8 @@ def update_product_sync(
         existing_extra_fields = {}
     was_published = existing_extra_fields.get("is_published") is not False
     will_be_published = not isinstance(extra_fields, dict) or extra_fields.get("is_published") is not False
-    if will_be_published and not was_published:
+    launch_protected = existing_product.get("launch_protected") is True
+    if will_be_published and not was_published and not launch_protected:
         limit = seller_effective_product_limit_sync(client, seller)
         if limit is not None and _published_product_count_sync(
             client, seller_id, exclude_product_id=product_id

@@ -178,6 +178,10 @@ def main() -> int:
         check(scalar(db_name, "select (seller_effective_entitlement(4)).effective_plan") == "free",
               "expired pro plan must fall back to free")
 
+        check(scalar(db_name, """select ai_daily_limit_per_seller::text || '/' || ai_daily_global_limit::text
+            from public.platform_flags where flag_key='seller_free_mode'""") == "20/1000",
+              "default AI limits must be 20 per seller and 1000 platform-wide")
+
         # --- quota trigger outside free mode ---
         for i in range(5):
             run_psql(db_name, f"insert into public.products (seller_id, name) values (1, 'p{i}');")
@@ -250,12 +254,27 @@ def main() -> int:
         check(scalar(db_name, "select count(*) from public.products where seller_id=5 and launch_protected") == "0",
               "post-free-mode sellers must not get launch protection")
 
-        # Publishing a hidden product above the limit is rejected; editing a
-        # protected product stays allowed.
+        # A protected product may be republished even above the plan limit;
+        # an unprotected product above the limit must still be rejected.
         run_psql(db_name, """update public.products set extra_fields='{"is_published": false}'::jsonb
             where seller_id=1 and name='free0';""")
+        run_psql(db_name, """update public.products set extra_fields='{"is_published": true}'::jsonb
+            where seller_id=1 and launch_protected and name='free0';""")
+        check(scalar(db_name, """select extra_fields->>'is_published' from public.products
+            where seller_id=1 and name='free0'""") == "true",
+              "protected product must republish above plan limit")
+        run_psql(db_name, "select dz_admin_set_seller_free_mode(true, '900', 'probe');")
+        run_psql(db_name, "insert into public.sellers (id, telegram_id, plan) values (8, '1008', 'free');")
+        for i in range(6):
+            run_psql(db_name, f"""insert into public.products (seller_id, name, extra_fields)
+                values (8, 'u{i}', '{{"is_published": {'false' if i == 5 else 'true'}}}'::jsonb);""")
+        run_psql(db_name, "select dz_admin_set_seller_free_mode(false, '900', 'probe-end');")
+        run_psql(db_name, "update public.products set launch_protected=false where seller_id=8 and name='u5';")
         expect_error(db_name, """update public.products set extra_fields='{"is_published": true}'::jsonb
-            where seller_id=1 and name='free0';""", "NEVO_ERROR:PRODUCT_PLAN_LIMIT:5")
+            where seller_id=8 and name='u5';""", "NEVO_ERROR:PRODUCT_PLAN_LIMIT:5")
+        check(scalar(db_name, """select extra_fields->>'is_published' from public.products
+            where seller_id=8 and name='u5'""") == "false",
+              "unprotected product above limit must stay hidden")
         run_psql(db_name, """update public.products set name='edited' where seller_id=1 and name='free0';""")
         check(scalar(db_name, "select name from public.products where seller_id=1 and launch_protected order by id limit 1") == "p0",
               "protected products must remain editable/visible")
@@ -298,6 +317,29 @@ def main() -> int:
               f"exactly one concurrent insert on the limit must succeed, got rc={rc1},{rc2}")
         check(scalar(db_name, "select count(*) from public.products where seller_id=7") == "5",
               "concurrent inserts must not exceed the plan limit")
+
+        # --- blocked / inactive sellers never get free-mode capabilities ---
+        run_psql(db_name, "select dz_admin_set_seller_free_mode(true, '900', 'inactive', 20, 1000);")
+        run_psql(db_name, "insert into public.sellers (id, telegram_id, plan, status, active) values (9, '1009', 'free', 'blocked', true);")
+        run_psql(db_name, "insert into public.sellers (id, telegram_id, plan, status, active) values (10, '1010', 'free', 'active', false);")
+        for inactive_id in (9, 10):
+            check(scalar(db_name, f"select (seller_effective_entitlement({inactive_id})).free_mode") == "f",
+                  f"seller {inactive_id} must not receive free_mode")
+            check(scalar(db_name, f"select (seller_effective_entitlement({inactive_id})).product_limit") == "0",
+                  f"seller {inactive_id} product limit must be 0")
+            check(scalar(db_name, f"select (seller_effective_entitlement({inactive_id})).ai_enabled") == "f",
+                  f"seller {inactive_id} must not receive AI")
+            check(scalar(db_name, f"select (seller_effective_entitlement({inactive_id})).ai_daily_limit") == "0",
+                  f"seller {inactive_id} AI daily limit must be 0")
+            expect_error(db_name,
+                         f"insert into public.products (seller_id, name) values ({inactive_id}, 'nope');",
+                         "NEVO_ERROR:PRODUCT_PLAN_LIMIT:0")
+            expect_error(db_name,
+                         f"select dz_ai_quota_reserve({inactive_id}, '{uuid.uuid4()}', 100, 64);",
+                         "NEVO_ERROR:AI_DISABLED")
+        run_psql(db_name, "update public.sellers set status='active', active=true where id in (9, 10);")
+        check(scalar(db_name, "select (seller_effective_entitlement(9)).product_limit is null") == "t",
+              "restored active seller receives free mode again")
 
         # --- AI quota reservations ---
         run_psql(db_name, "select dz_admin_set_seller_free_mode(true, '900', 'ai', 2, 3);")
@@ -350,10 +392,10 @@ def main() -> int:
         check(scalar(db_name, "select used_count from public.seller_ai_daily_usage where seller_id=1") == "2",
               "ambiguous generation must keep quota reserved")
         # global limit across sellers
-        run_psql(db_name, "insert into public.sellers (id, telegram_id, plan) values (8, '1008', 'free');")
-        scalar(db_name, f"select dz_ai_quota_reserve(8, '{rid4}', 400, 64)::text")
+        run_psql(db_name, "insert into public.sellers (id, telegram_id, plan) values (40, '1040', 'free');")
+        scalar(db_name, f"select dz_ai_quota_reserve(40, '{rid4}', 400, 64)::text")
         expect_error(db_name,
-                     f"select dz_ai_quota_reserve(8, '{uuid.uuid4()}', 400, 64);",
+                     f"select dz_ai_quota_reserve(40, '{uuid.uuid4()}', 400, 64);",
                      "NEVO_ERROR:AI_GLOBAL_LIMIT")
 
         # concurrent reservations on the last quota unit
