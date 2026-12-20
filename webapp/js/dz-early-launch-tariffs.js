@@ -87,10 +87,19 @@
           price: '',
           details: `${period} · ${productText}${item.ai_description ? ' · AI' : ''}`,
           features: Object.freeze(Array.isArray(item.features) ? item.features.map(String) : []),
-          extraFeatures: Object.freeze([])
+          extraFeatures: Object.freeze([]),
+          freeMode: item.free_mode === true
         };
       });
     return mapped.length === 3 ? mapped : FALLBACK_TARIFFS;
+  }
+
+  function freeModeEnabled() {
+    if (window.DZ_SELLER_FREE_MODE === true) return true;
+    const source = Array.isArray(window.DZ_SELLER_PLAN_CATALOG)
+      ? window.DZ_SELLER_PLAN_CATALOG
+      : [];
+    return source.length > 0 && source.every(item => item && item.free_mode === true);
   }
 
   let selectedTariff = '';
@@ -247,7 +256,31 @@
     haptic('impact');
   }
 
+  function buildFreeModeSection() {
+    ensureStyles();
+    const section = node('section', 'dz-seller-tariffs dz-seller-free-mode');
+    section.dataset.dzEarlyLaunchTariffs = BUILD;
+    section.dataset.dzFreeMode = '1';
+    section.appendChild(node('strong', '', 'Тарифы продавца'));
+    section.appendChild(node('span', 'dz-seller-free-mode-badge', 'Бесплатный режим'));
+    section.appendChild(node(
+      'p',
+      'dz-seller-free-mode-copy',
+      'Сейчас все основные возможности DZ доступны продавцам бесплатно. Оплата подписки не требуется.'
+    ));
+    const list = node('ul', 'dz-seller-tariff-features');
+    [
+      'Товары — Без ограничений',
+      'Управление магазином, заказами и доставкой',
+      'AI-описания товаров в пределах дневного лимита',
+      'Новые товары сверх лимита тарифа после завершения бесплатного режима'
+    ].forEach(text => list.appendChild(node('li', '', text)));
+    section.appendChild(list);
+    return section;
+  }
+
   function buildTariffs() {
+    if (freeModeEnabled()) return buildFreeModeSection();
     ensureStyles();
     const section = node('section', 'dz-seller-tariffs');
     section.dataset.dzEarlyLaunchTariffs = BUILD;
@@ -374,7 +407,10 @@
   function ensureTariffs() {
     const subscription = document.querySelector('#sellerWorkspacePage [data-swprofile-subscription]');
     if (!subscription) return;
-    if (subscription.querySelector('[data-dz-early-launch-tariffs]')) return;
+    const existing = subscription.querySelector('[data-dz-early-launch-tariffs]');
+    const wantFree = freeModeEnabled();
+    if (existing && (existing.dataset.dzFreeMode === '1') === wantFree) return;
+    if (existing) existing.remove();
 
     const section = buildTariffs();
     const compliance = subscription.querySelector('[data-dz-compliance-link="seller-tariffs"]');
@@ -408,7 +444,12 @@
   document.addEventListener('click', handleInAppTariffEntry, true);
   document.addEventListener('click', scheduleRefresh, true);
   document.addEventListener('dz:open-seller-tariffs', openTariffSheet);
-  document.addEventListener('dz:seller-plan-catalog', scheduleRefresh);
+  document.addEventListener('dz:seller-plan-catalog', event => {
+    if (event && event.detail && typeof event.detail.freeMode === 'boolean') {
+      window.DZ_SELLER_FREE_MODE = event.detail.freeMode;
+    }
+    scheduleRefresh();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') scheduleRefresh();
   });

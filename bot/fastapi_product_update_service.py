@@ -27,6 +27,7 @@ from bot.fastapi_product_mutation_common import (
     _validated_general_product_media, _validated_product_cover,
     _variant_rpc_error, normalize_variant_inventory, product_limit_for_seller,
 )
+from bot.seller_entitlement import seller_effective_product_limit_sync
 
 
 def _load_product_variants_sync(client, product_id, seller_id) -> list[dict[str, Any]]:
@@ -180,8 +181,10 @@ def update_product_sync(
     was_published = existing_extra_fields.get("is_published") is not False
     will_be_published = not isinstance(extra_fields, dict) or extra_fields.get("is_published") is not False
     if will_be_published and not was_published:
-        limit = product_limit_for_seller(seller)
-        if _published_product_count_sync(client, seller_id, exclude_product_id=product_id) >= limit:
+        limit = seller_effective_product_limit_sync(client, seller)
+        if limit is not None and _published_product_count_sync(
+            client, seller_id, exclude_product_id=product_id
+        ) >= limit:
             raise ProductMutationError(403, f"Plan publish limit reached: {limit}")
 
     specs = data.get("specs")

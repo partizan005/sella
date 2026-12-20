@@ -9,6 +9,7 @@ from typing import Any
 from bot.fastapi_media_inspection import PRODUCT_IMAGE_MAX_BYTES
 from bot.fastapi_media_policy import owned_media_url, parse_storage_public_url
 from bot.fastapi_read_service import resolve_seller_for_user_sync
+from bot.seller_entitlement import seller_effective_ai_sync
 from bot.seller_plan_capabilities import seller_ai_enabled, seller_effective_plan
 
 
@@ -134,7 +135,8 @@ def prepare_ai_description_for_seller_sync(
     seller: dict[str, Any],
     photo_url: str,
 ) -> AIDescriptionContext:
-    if not seller_ai_enabled(seller):
+    ai_enabled, _ai_daily_limit = seller_effective_ai_sync(client, seller)
+    if not ai_enabled:
         raise AIDescriptionError(403, "AI description requires Growth")
     seller_id = str(seller["id"])
     photo_url = str(photo_url or "").strip()[:1024]

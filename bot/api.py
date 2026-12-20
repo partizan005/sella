@@ -2785,6 +2785,13 @@ async def verify_seller(request):
                 status=404,
             )
 
+        from bot.seller_entitlement import fetch_seller_entitlement_sync
+        from bot.seller_plan_capabilities import decorate_seller_entitlement
+
+        seller = decorate_seller_entitlement(
+            seller,
+            entitlement=fetch_seller_entitlement_sync(supabase, seller),
+        )
         return web.json_response({
             "ok": True,
             "telegram_id": telegram_id,
@@ -3158,12 +3165,13 @@ async def add_product(request):
         # Server-side product limit uses the effective plan.
         # An expired paid plan immediately behaves as Start/Free.
         limit = product_limit_for_seller(seller)
-        count_res = supabase.table("products") \
-            .select("id", count="exact") \
-            .eq("seller_id", seller["id"]) \
-            .execute()
-        if (count_res.count or 0) >= limit:
-            return web.json_response({"ok": False, "error": f"Plan limit reached: {limit}"}, status=403)
+        if limit is not None:
+            count_res = supabase.table("products") \
+                .select("id", count="exact") \
+                .eq("seller_id", seller["id"]) \
+                .execute()
+            if (count_res.count or 0) >= limit:
+                return web.json_response({"ok": False, "error": f"Plan limit reached: {limit}"}, status=403)
 
         # Базовые поля
         name = (data.get("name") or "").strip()[:200]
@@ -3565,7 +3573,7 @@ async def update_product(request):
                 seller_id,
                 exclude_product_id=product_id,
             )
-            if published_count >= limit:
+            if limit is not None and published_count >= limit:
                 return web.json_response(
                     {"ok": False, "error": f"Plan publish limit reached: {limit}"},
                     status=403,
@@ -5251,7 +5259,17 @@ async def generate_description(request):
             window=60,
         ):
             return rate_limit_response()
-        if seller_effective_plan(seller) not in {"pro", "vip"}:
+        from bot.seller_entitlement import (
+            AIQuotaError,
+            mark_ai_generation_ambiguous_sync,
+            refund_ai_generation_sync,
+            reserve_ai_generation_sync,
+            commit_ai_generation_sync,
+            seller_effective_ai_sync,
+        )
+
+        ai_enabled, _ai_daily_limit = seller_effective_ai_sync(supabase, seller)
+        if not ai_enabled:
             return web.json_response(
                 {"ok": False, "error": "AI description requires Pro"},
                 status=403,
@@ -5305,6 +5323,11 @@ async def generate_description(request):
             return web.json_response(
                 {"ok": False, "error": image_error, "code": image_error_code},
                 status=409 if image_error_code == "AI_IMAGE_INTEGRITY_FAILED" else 400,
+            )
+        if not image_bytes or len(image_bytes) > AI_GENERATION_MAX_IMAGE_BYTES:
+            return web.json_response(
+                {"ok": False, "error": "Фото превышает допустимый размер", "code": "AI_IMAGE_TOO_LARGE"},
+                status=413,
             )
 
         import base64
@@ -5386,6 +5409,52 @@ async def generate_description(request):
             sentence_marks = re.findall(r'[.!?…](?:["»)]|\s|$)', value)
             return 2 <= len(sentence_marks) <= 3
 
+        if len(prompt.encode("utf-8")) > AI_GENERATION_MAX_INPUT_BYTES:
+            return web.json_response(
+                {"ok": False, "error": "Слишком большой объём данных для AI-генерации", "code": "AI_INPUT_TOO_LARGE"},
+                status=413,
+            )
+        reservation_id = None
+        quota_finalized = False
+        try:
+            reserved = await asyncio.to_thread(
+                reserve_ai_generation_sync,
+                supabase,
+                int(seller["id"]),
+                input_bytes=max(
+                    1,
+                    min(
+                        AI_GENERATION_MAX_INPUT_BYTES,
+                        1024 + len(json.dumps({"category": category, "brand": brand, "name": product_name}, ensure_ascii=False).encode("utf-8")),
+                    ),
+                ),
+                max_output_tokens=AI_GENERATION_MAX_OUTPUT_TOKENS,
+            )
+            reservation_id = reserved
+        except AIQuotaError as quota_error:
+            return web.json_response(
+                {"ok": False, "error": quota_error.message, "code": quota_error.code},
+                status=quota_error.status,
+            )
+
+        async def _finalize_definite(reason):
+            nonlocal quota_finalized
+            if reservation_id and not quota_finalized:
+                quota_finalized = True
+                await asyncio.to_thread(refund_ai_generation_sync, supabase, reservation_id, reason)
+
+        async def _finalize_ambiguous(reason):
+            nonlocal quota_finalized
+            if reservation_id and not quota_finalized:
+                quota_finalized = True
+                await asyncio.to_thread(mark_ai_generation_ambiguous_sync, supabase, reservation_id, reason)
+
+        async def _finalize_commit():
+            nonlocal quota_finalized
+            if reservation_id and not quota_finalized:
+                quota_finalized = True
+                await asyncio.to_thread(commit_ai_generation_sync, supabase, reservation_id)
+
         timeout = aiohttp.ClientTimeout(total=45, connect=8, sock_read=32)
         text = ""
         interaction_status = ""
@@ -5432,10 +5501,12 @@ async def generate_description(request):
                     allow_redirects=False,
                 ) as response:
                     if 300 <= response.status < 400:
+                        await _finalize_ambiguous("provider_redirect")
                         return web.json_response(
                             {"ok": False, "error": "AI redirect blocked"}, status=502
                         )
                     if _normalized_content_type(response.headers.get("Content-Type")) != "application/json":
+                        await _finalize_ambiguous("provider_content_type")
                         return web.json_response(
                             {"ok": False, "error": "Invalid AI response"}, status=502
                         )
@@ -5445,6 +5516,7 @@ async def generate_description(request):
                         )
                     except (OverflowError, ValueError) as provider_error:
                         print(f"[generate_description] bounded response error: {provider_error}", flush=True)
+                        await _finalize_ambiguous("provider_response_invalid")
                         return web.json_response(
                             {"ok": False, "error": "Invalid AI response"}, status=502
                         )
@@ -5497,6 +5569,18 @@ async def generate_description(request):
                         else:
                             user_error = "AI временно недоступен. Повторите позже"
                             client_code = "AI_PROVIDER_UNAVAILABLE"
+                        if client_code in {
+                            "AI_RATE_LIMITED",
+                            "AI_ACCESS_REQUIRED",
+                            "AI_BILLING_REQUIRED",
+                            "AI_MODEL_UNAVAILABLE",
+                            "AI_PROVIDER_PRECONDITION",
+                            "AI_PROVIDER_IMAGE_REJECTED",
+                            "AI_PROVIDER_INVALID_REQUEST",
+                        }:
+                            await _finalize_definite(client_code)
+                        else:
+                            await _finalize_ambiguous(client_code)
                         return web.json_response(
                             {
                                 "ok": False,
@@ -5520,6 +5604,7 @@ async def generate_description(request):
                     flush=True,
                 )
             else:
+                await _finalize_commit()
                 return web.json_response(
                     {
                         "ok": False,
@@ -5539,6 +5624,7 @@ async def generate_description(request):
             )
             text = (clipped[: punctuation + 1] if punctuation >= 120 else clipped).rstrip()
 
+        await _finalize_commit()
         return web.json_response({
             "ok": True,
             "description": text,
@@ -5547,6 +5633,13 @@ async def generate_description(request):
 
     except Exception as error:
         print(f"[generate_description] error: {error}", flush=True)
+        try:
+            if "reservation_id" in locals() and reservation_id and not quota_finalized:
+                mark_ai_generation_ambiguous_sync(
+                    supabase, reservation_id, "provider_exception"
+                )
+        except Exception:
+            pass
         return web.json_response({"ok": False, "error": "Internal error"}, status=500)
 
 
@@ -5803,8 +5896,8 @@ async def get_seller_profile(request):
 PRODUCT_LIMITS = {
     "free": 5,
     "basic": 30,
-    "pro": 999999,
-    "vip": 999999,
+    "pro": None,
+    "vip": None,
 }
 
 
@@ -5834,7 +5927,9 @@ def seller_effective_plan(seller):
 
 
 def product_limit_for_seller(seller):
-    return PRODUCT_LIMITS.get(seller_effective_plan(seller), 5)
+    from bot.seller_entitlement import seller_effective_product_limit_sync
+
+    return seller_effective_product_limit_sync(supabase, seller)
 
 
 def hide_products_over_limit(seller_id, limit=5):
@@ -5842,7 +5937,7 @@ def hide_products_over_limit(seller_id, limit=5):
     try:
         result = (
             supabase.table("products")
-            .select("id,extra_fields,created_at")
+            .select("id,extra_fields,created_at,launch_protected")
             .eq("seller_id", seller_id)
             .order("created_at", desc=True)
             .execute()
@@ -5850,6 +5945,8 @@ def hide_products_over_limit(seller_id, limit=5):
         published_seen = 0
         hidden_count = 0
         for product in result.data or []:
+            if product.get("launch_protected") is True:
+                continue
             extra = product.get("extra_fields")
             if not isinstance(extra, dict):
                 extra = {}

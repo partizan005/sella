@@ -416,8 +416,8 @@ def record_bot_audit_event(
 PRODUCT_LIMITS = {
     "free": 5,
     "basic": 30,
-    "pro": 999999,
-    "vip": 999999,
+    "pro": None,
+    "vip": None,
 }
 
 
@@ -533,7 +533,7 @@ def hide_products_over_limit(seller_id, limit=5):
     try:
         result = (
             supabase.table("products")
-            .select("id,extra_fields,created_at")
+            .select("id,extra_fields,created_at,launch_protected")
             .eq("seller_id", seller_id)
             .order("created_at", desc=True)
             .execute()
@@ -541,6 +541,8 @@ def hide_products_over_limit(seller_id, limit=5):
         published_seen = 0
         hidden_count = 0
         for product in result.data or []:
+            if product.get("launch_protected") is True:
+                continue
             extra = product.get("extra_fields")
             if not isinstance(extra, dict):
                 extra = {}

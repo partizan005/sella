@@ -73,7 +73,7 @@ def hide_products_over_limit_sync(
     try:
         result = (
             client.table("products")
-            .select("id,extra_fields,created_at")
+            .select("id,extra_fields,created_at,launch_protected")
             .eq("seller_id", seller_id)
             .order("created_at", desc=True)
             .execute()
@@ -81,6 +81,8 @@ def hide_products_over_limit_sync(
         published_seen = 0
         hidden_count = 0
         for product in result.data or []:
+            if product.get("launch_protected") is True:
+                continue
             extra = product.get("extra_fields")
             if not isinstance(extra, dict):
                 extra = {}
@@ -386,3 +388,52 @@ def seller_action_sync(
         action=normalized_action,
         hidden_products=hidden_products,
     )
+
+
+def set_seller_free_mode_sync(
+    client,
+    admin_telegram_id: str,
+    enabled,
+    reason=None,
+    ai_daily_limit=None,
+    ai_daily_global_limit=None,
+) -> dict[str, Any]:
+    """Enable or disable the temporary DZ seller free mode via the audited SQL RPC."""
+    actor = str(admin_telegram_id or "").strip()
+    if not actor.isdigit():
+        raise AdminMutationError(400, "Invalid admin id")
+    if not isinstance(enabled, bool):
+        raise AdminMutationError(400, "enabled must be boolean")
+    normalized_reason = None
+    if reason is not None:
+        normalized_reason = str(reason).strip()
+        if len(normalized_reason) > 200:
+            raise AdminMutationError(400, "reason is too long")
+        normalized_reason = normalized_reason or None
+    params: dict[str, Any] = {
+        "p_enabled": enabled,
+        "p_actor_telegram_id": actor,
+        "p_reason": normalized_reason,
+    }
+    if ai_daily_limit is not None:
+        try:
+            params["p_ai_daily_limit_per_seller"] = int(ai_daily_limit)
+        except (TypeError, ValueError) as error:
+            raise AdminMutationError(400, "Invalid ai_daily_limit") from error
+    if ai_daily_global_limit is not None:
+        try:
+            params["p_ai_daily_global_limit"] = int(ai_daily_global_limit)
+        except (TypeError, ValueError) as error:
+            raise AdminMutationError(400, "Invalid ai_daily_global_limit") from error
+    try:
+        response = client.rpc("dz_admin_set_seller_free_mode", params).execute()
+    except Exception as error:
+        text = str(error)
+        if "ERROR:" in text:
+            code = text.split("ERROR:", 1)[1].split('"', 1)[0].split("'", 1)[0].strip()
+            raise AdminMutationError(400, code or "Free mode update rejected") from error
+        raise
+    data = getattr(response, "data", response)
+    if isinstance(data, list):
+        data = data[0] if data else {}
+    return data if isinstance(data, dict) else {}

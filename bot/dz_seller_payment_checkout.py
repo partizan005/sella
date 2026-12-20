@@ -9,6 +9,7 @@ provider final-charge limit permits that method.
 
 from __future__ import annotations
 
+import asyncio
 import html
 import os
 from decimal import Decimal
@@ -34,6 +35,10 @@ from dz_subscription_checkout import (
     SubscriptionCheckoutError,
     SubscriptionCheckoutService,
 )
+try:
+    from bot.seller_entitlement import seller_free_mode_enabled_sync
+except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
+    from seller_entitlement import seller_free_mode_enabled_sync
 from observability import capture_exception, log_event
 from platega_fixed_method import FixedMethodPlategaClient
 from platega_provider import (
@@ -270,6 +275,34 @@ async def _edit_or_answer(
         await callback.message.answer(text, reply_markup=markup)
 
 
+def _free_mode_text() -> str:
+    return (
+        "<b>DZ Seller · Бесплатный режим</b>\n\n"
+        "Сейчас все основные возможности DZ доступны продавцам бесплатно: "
+        "товары без ограничения по лимиту тарифа, управление магазином, "
+        "заказами и доставкой, AI-описания товаров в пределах дневного лимита.\n\n"
+        "Оплата подписки сейчас не требуется."
+    )
+
+
+def _free_mode_markup() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Моя подписка", callback_data="dzs_subscription")],
+        [
+            InlineKeyboardButton(text="Документы", callback_data="dzs_documents"),
+            InlineKeyboardButton(text="Поддержка", callback_data="dzs_support"),
+        ],
+    ])
+
+
+async def _free_mode_enabled(supabase) -> bool:
+    try:
+        return await asyncio.to_thread(seller_free_mode_enabled_sync, supabase)
+    except Exception as error:  # pragma: no cover - fail closed
+        capture_exception(error, event="dz_seller.payment.free_mode_check_failed")
+        return True
+
+
 class _PlategaCheckoutMiddleware(BaseMiddleware):
     def __init__(
         self,
@@ -293,6 +326,15 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
             plan_key = callback_data.removeprefix(_METHOD_SELECT_PREFIX)
             if plan_key not in _CHECKOUT_PLAN_KEYS:
                 return await handler(event, data)
+            if await _free_mode_enabled(self._seller_runtime.supabase):
+                await event.answer("Сейчас действует бесплатный режим")
+                await _edit_or_answer(
+                    event,
+                    text=_free_mode_text(),
+                    markup=_free_mode_markup(),
+                )
+                log_event("dz_seller.payment.method_blocked_free_mode", plan=plan_key)
+                return None
             await event.answer("Выберите способ оплаты")
             await _edit_or_answer(
                 event,
@@ -305,6 +347,16 @@ class _PlategaCheckoutMiddleware(BaseMiddleware):
         if parsed is None:
             return await handler(event, data)
         plan_key, payment_method = parsed
+
+        if await _free_mode_enabled(self._seller_runtime.supabase):
+            await event.answer("Сейчас действует бесплатный режим")
+            await _edit_or_answer(
+                event,
+                text=_free_mode_text(),
+                markup=_free_mode_markup(),
+            )
+            log_event("dz_seller.payment.checkout_blocked_free_mode", plan=plan_key)
+            return None
 
         await event.answer("Готовим защищённую оплату…")
 

@@ -11,7 +11,6 @@ PLAN_FREE = "free"
 PLAN_START = "basic"
 PLAN_GROWTH = "pro"
 PLAN_LEGACY_VIP = "vip"
-UNLIMITED_PRODUCT_LIMIT = 999_999
 
 
 @dataclass(frozen=True)
@@ -24,8 +23,8 @@ class SellerPlanCapability:
     features: tuple[str, ...]
 
     @property
-    def effective_product_limit(self) -> int:
-        return UNLIMITED_PRODUCT_LIMIT if self.product_limit is None else int(self.product_limit)
+    def effective_product_limit(self) -> int | None:
+        return None if self.product_limit is None else int(self.product_limit)
 
     def as_public_dict(self) -> dict[str, Any]:
         return {
@@ -135,7 +134,7 @@ def seller_effective_capability(
     return get_seller_plan_capability(seller_effective_plan(seller, now=now))
 
 
-def seller_product_limit(seller: dict[str, Any] | None) -> int:
+def seller_product_limit(seller: dict[str, Any] | None) -> int | None:
     return seller_effective_capability(seller).effective_product_limit
 
 
@@ -154,19 +153,60 @@ def decorate_seller_entitlement(
     seller: dict[str, Any] | None,
     *,
     now: datetime | None = None,
+    entitlement: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     if not seller:
         return seller
 
     result = dict(seller)
     raw_plan = str(result.get("plan") or PLAN_FREE).strip().lower()
-    effective_plan = seller_effective_plan(result, now=now)
-    capability = get_seller_plan_capability(effective_plan)
+    fallback_plan = seller_effective_plan(result, now=now)
+    capability = get_seller_plan_capability(fallback_plan)
 
+    attached = result.pop("__entitlement", None)
+    server = entitlement if isinstance(entitlement, dict) else (
+        attached if isinstance(attached, dict) else {}
+    )
+    free_mode = bool(server.get("free_mode", False))
+    effective_plan = str(server.get("effective_plan") or fallback_plan).strip().lower()
+    if effective_plan not in SELLER_PLAN_CAPABILITIES:
+        effective_plan = fallback_plan
+    if free_mode:
+        product_limit = None
+        ai_enabled = bool(server.get("ai_enabled", True))
+        ai_daily_limit = server.get("ai_daily_limit")
+        plan_name = "Бесплатный режим"
+    else:
+        product_limit = (
+            server["product_limit"]
+            if "product_limit" in server
+            else capability.product_limit
+        )
+        if product_limit is not None:
+            try:
+                product_limit = max(0, int(product_limit))
+            except (TypeError, ValueError):
+                product_limit = capability.product_limit
+        ai_enabled = bool(server.get("ai_enabled", capability.ai_description))
+        ai_daily_limit = server.get("ai_daily_limit")
+        plan_name = get_seller_plan_capability(effective_plan).public_name
+
+    result["free_mode"] = free_mode
     result["effective_plan"] = effective_plan
-    result["effective_plan_name"] = capability.public_name
-    result["effective_plan_expired"] = raw_plan != PLAN_FREE and effective_plan == PLAN_FREE
-    result["effective_product_limit"] = capability.product_limit
-    result["effective_ai_enabled"] = capability.ai_description
+    result["effective_plan_name"] = plan_name
+    result["effective_plan_expired"] = (
+        not free_mode
+        and raw_plan != PLAN_FREE
+        and effective_plan == PLAN_FREE
+    )
+    result["effective_product_limit"] = product_limit
+    result["unlimited_products"] = product_limit is None
+    result["effective_ai_enabled"] = ai_enabled
+    result["effective_ai_daily_limit"] = ai_daily_limit
     result["plan_catalog"] = public_seller_plan_catalog()
+    for entry in result["plan_catalog"]:
+        entry["free_mode"] = free_mode
+        if free_mode:
+            entry["product_limit"] = None
+            entry["unlimited_products"] = True
     return result

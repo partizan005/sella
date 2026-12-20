@@ -8,6 +8,7 @@ import hmac
 import json
 import os
 import re
+import uuid
 from io import BytesIO
 from typing import Any, Callable
 
@@ -34,9 +35,52 @@ from bot.fastapi_read_service import run_with_client_sync
 from bot.fastapi_runtime_config import API_VERSION
 from bot.fastapi_safe_reads import _limited, _response
 from bot.fastapi_security import parse_and_verify_init_data
+from bot.seller_entitlement import (
+    AI_GENERATION_MAX_INPUT_BYTES,
+    AI_GENERATION_MAX_OUTPUT_TOKENS,
+    AIQuotaError,
+    commit_ai_generation_sync,
+    is_definite_provider_failure,
+    mark_ai_generation_ambiguous_sync,
+    refund_ai_generation_sync,
+    reserve_ai_generation_sync,
+)
 
 
 GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+AI_GENERATION_MAX_PROVIDER_ATTEMPTS = 2
+
+
+def ai_generation_input_bytes(data: dict[str, Any]) -> int:
+    bounded_fields = {
+        "category": clean_ai_field(data.get("category"), 32),
+        "brand": clean_ai_field(data.get("brand"), 80),
+        "name": clean_ai_field(data.get("name"), 120),
+    }
+    encoded = json.dumps(bounded_fields, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return max(1, min(AI_GENERATION_MAX_INPUT_BYTES, 1024 + len(encoded)))
+
+
+def _reserve_quota_sync(client, seller_id, reservation_id, input_bytes):
+    return reserve_ai_generation_sync(
+        client,
+        int(seller_id),
+        reservation_id=reservation_id,
+        input_bytes=int(input_bytes),
+        max_output_tokens=AI_GENERATION_MAX_OUTPUT_TOKENS,
+    )
+
+
+def _commit_quota_sync(client, reservation_id):
+    return commit_ai_generation_sync(client, reservation_id)
+
+
+def _refund_quota_sync(client, reservation_id, reason):
+    return refund_ai_generation_sync(client, reservation_id, reason)
+
+
+def _ambiguous_quota_sync(client, reservation_id, reason):
+    return mark_ai_generation_ambiguous_sync(client, reservation_id, reason)
 
 
 def _ai_error(error: AIDescriptionError):
@@ -192,16 +236,20 @@ async def _generate_with_gemini(image_bytes: bytes, data: dict[str, Any]) -> str
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise AIDescriptionError(500, "AI не настроен на сервере", code="AI_NOT_CONFIGURED")
+    if not image_bytes or len(image_bytes) > AI_IMAGE_RESPONSE_MAX_BYTES:
+        raise AIDescriptionError(413, "Фото превышает допустимый размер", code="AI_IMAGE_TOO_LARGE")
     model = select_gemini_model(os.getenv("GEMINI_MODEL"))
     category = clean_ai_field(data.get("category"), 32).lower()
     brand = clean_ai_field(data.get("brand"), 80)
     name = clean_ai_field(data.get("name"), 120)
     base_prompt = _prompt(category, brand, name)
+    if len(base_prompt.encode("utf-8")) > AI_GENERATION_MAX_INPUT_BYTES:
+        raise AIDescriptionError(413, "Слишком большой объём данных для AI-генерации", code="AI_INPUT_TOO_LARGE")
     encoded = base64.b64encode(image_bytes).decode("ascii")
     timeout = aiohttp.ClientTimeout(total=45, connect=8, sock_read=32)
 
     async with aiohttp.ClientSession(timeout=timeout, auto_decompress=False, trust_env=False) as session:
-        for attempt in range(2):
+        for attempt in range(AI_GENERATION_MAX_PROVIDER_ATTEMPTS):
             prompt = base_prompt if attempt == 0 else (
                 base_prompt + "\n\nПредыдущая генерация оказалась незавершённой. Напиши текст заново с первого предложения: 2–3 предложения, 180–380 знаков, последнее предложение обязательно заверши точкой."
             )
@@ -211,7 +259,10 @@ async def _generate_with_gemini(image_bytes: bytes, data: dict[str, Any]) -> str
                     {"type": "text", "text": prompt},
                     {"type": "image", "mime_type": "image/jpeg", "data": encoded},
                 ],
-                "generation_config": {"thinking_level": "medium", "max_output_tokens": 800},
+                "generation_config": {
+                    "thinking_level": "medium",
+                    "max_output_tokens": AI_GENERATION_MAX_OUTPUT_TOKENS,
+                },
                 "store": False,
             }
             async with session.post(
@@ -297,7 +348,60 @@ def register_fastapi_ai_description(
             if not os.getenv("GEMINI_API_KEY", "").strip():
                 raise AIDescriptionError(500, "AI не настроен на сервере", code="AI_NOT_CONFIGURED")
             image_bytes = await image_loader(context.photo_url, context.asset)
-            description = await provider_generate(image_bytes, data)
+            reservation_id = str(uuid.uuid4())
+            input_bytes = ai_generation_input_bytes(data)
+            try:
+                await run_sync(
+                    _reserve_quota_sync,
+                    context.seller_id,
+                    reservation_id,
+                    input_bytes,
+                )
+            except AIQuotaError as quota_error:
+                raise AIDescriptionError(
+                    quota_error.status,
+                    quota_error.message,
+                    code=quota_error.code,
+                ) from quota_error
+            try:
+                description = await provider_generate(image_bytes, data)
+            except AIQuotaError as quota_error:
+                raise AIDescriptionError(
+                    quota_error.status,
+                    quota_error.message,
+                    code=quota_error.code,
+                ) from quota_error
+            except AIDescriptionError as provider_error:
+                if is_definite_provider_failure(provider_error.code):
+                    await run_sync(
+                        _refund_quota_sync,
+                        reservation_id,
+                        provider_error.code or "definite_failure",
+                    )
+                else:
+                    await run_sync(
+                        _ambiguous_quota_sync,
+                        reservation_id,
+                        provider_error.code or "ambiguous_provider_error",
+                    )
+                raise
+            except asyncio.TimeoutError as timeout_error:
+                await run_sync(_ambiguous_quota_sync, reservation_id, "timeout")
+                raise AIDescriptionError(
+                    504,
+                    "AI не ответил вовремя. Повторите попытку",
+                    code="AI_TIMEOUT",
+                ) from timeout_error
+            except Exception:
+                await run_sync(_ambiguous_quota_sync, reservation_id, "provider_exception")
+                raise
+            try:
+                await run_sync(_commit_quota_sync, reservation_id)
+            except Exception as commit_error:
+                print(
+                    f"[fastapi_generate_description] quota commit failed: {type(commit_error).__name__}",
+                    flush=True,
+                )
             description = str(description or "").strip()
             if len(description) > 1600:
                 clipped = description[:1600]

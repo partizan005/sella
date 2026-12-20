@@ -899,7 +899,7 @@
                 <small id="subscriptionCurrentExpiry">До 5 товаров</small>
             </div>
 
-            <div class="admin-subscription-plans">
+            <div class="admin-subscription-plans" id="subscriptionPlansBlock">
                 <article class="admin-subscription-plan">
                     <header>
                         <span class="admin-plan-symbol business">
@@ -924,7 +924,7 @@
                 </article>
             </div>
 
-            <div class="admin-stars-note">
+            <div class="admin-stars-note" id="subscriptionPaymentNote">
                 <i data-dz-icon="shield-check"></i>
                 <span>Цена и доступные способы оплаты всегда определяются доверенным backend DZ Seller.</span>
             </div>
@@ -4952,15 +4952,16 @@ function formatSellerPlanExpiry(value) {
 function renderSellerPlanCard() {
     if (!currentSeller) return;
 
+    const freeMode = currentSeller.free_mode === true;
     const plan = String(currentSeller.effective_plan || currentSeller.plan || 'free').toLowerCase();
-    const planName = formatAdminPlan(plan);
+    const planName = freeMode ? 'Бесплатный режим' : formatAdminPlan(plan);
     const serverLimit = currentSeller.effective_product_limit;
     const limit = serverLimit === null
         ? Infinity
         : (Number.isFinite(Number(serverLimit))
             ? Number(serverLimit)
             : getSellerProductLimit(plan));
-    const expiry = plan === 'free' ? '' : formatSellerPlanExpiry(currentSeller.plan_expires_at);
+    const expiry = freeMode || plan === 'free' ? '' : formatSellerPlanExpiry(currentSeller.plan_expires_at);
 
     const name = document.getElementById('profilePlanName');
     const meta = document.getElementById('profilePlanMeta');
@@ -4969,7 +4970,7 @@ function renderSellerPlanCard() {
 
     if (meta) {
         const limitText = limit === Infinity
-            ? 'Без ограничения товаров'
+            ? 'Без ограничений'
             : `До ${limit} товаров`;
 
         meta.textContent = expiry
@@ -4984,11 +4985,12 @@ function renderSellerPlanCard() {
 window.NEVO_ADMIN_BUILD = '3C.18.0';
 
 function updateSubscriptionSheetState() {
+    const freeMode = currentSeller?.free_mode === true;
     const currentPlan = String(
         currentSeller?.effective_plan || currentSeller?.plan || 'free'
     ).toLowerCase();
-    const currentName = formatAdminPlan(currentPlan);
-    const expiry = currentPlan === 'free'
+    const currentName = freeMode ? 'Бесплатный режим' : formatAdminPlan(currentPlan);
+    const expiry = freeMode || currentPlan === 'free'
         ? ''
         : formatSellerPlanExpiry(currentSeller?.plan_expires_at);
     const serverLimit = currentSeller?.effective_product_limit;
@@ -5003,12 +5005,16 @@ function updateSubscriptionSheetState() {
     if (planTarget) planTarget.textContent = currentName;
     if (expiryTarget) {
         const limitText = limit === Infinity
-            ? 'Без ограничения товаров'
+            ? 'Без ограничений'
             : `До ${limit} товаров`;
         expiryTarget.textContent = expiry
             ? `${limitText} · до ${expiry}`
             : limitText;
     }
+    const plansBlock = document.getElementById('subscriptionPlansBlock');
+    const paymentNote = document.getElementById('subscriptionPaymentNote');
+    if (plansBlock) plansBlock.hidden = freeMode;
+    if (paymentNote) paymentNote.hidden = freeMode;
 }
 
 function openDzSellerBot() {

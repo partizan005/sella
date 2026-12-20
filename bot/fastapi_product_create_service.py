@@ -20,6 +20,7 @@ from bot.fastapi_product_mutation_common import (
     _validated_product_cover, _variant_rpc_error,
     normalize_variant_inventory, product_limit_for_seller,
 )
+from bot.seller_entitlement import seller_effective_product_limit_sync
 
 
 def add_product_sync(
@@ -68,15 +69,16 @@ def add_product_sync(
         except Exception:
             pass
 
-    limit = product_limit_for_seller(seller)
-    count_res = (
-        client.table("products")
-        .select("id", count="exact")
-        .eq("seller_id", seller_id)
-        .execute()
-    )
-    if int(count_res.count or 0) >= limit:
-        raise ProductMutationError(403, f"Plan limit reached: {limit}")
+    limit = seller_effective_product_limit_sync(client, seller)
+    if limit is not None:
+        count_res = (
+            client.table("products")
+            .select("id", count="exact")
+            .eq("seller_id", seller_id)
+            .execute()
+        )
+        if int(count_res.count or 0) >= limit:
+            raise ProductMutationError(403, f"Plan limit reached: {limit}")
 
     name = (data.get("name") or "").strip()[:200]
     if not name:

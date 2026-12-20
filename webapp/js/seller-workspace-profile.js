@@ -104,10 +104,11 @@
         if (!seller) throw new Error('Профиль магазина не найден');
         sellerState = seller;
         window._currentSellerProfile = seller;
+        window.DZ_SELLER_FREE_MODE = seller.free_mode === true;
         if (Array.isArray(seller.plan_catalog)) {
             window.DZ_SELLER_PLAN_CATALOG = seller.plan_catalog;
             document.dispatchEvent(new CustomEvent('dz:seller-plan-catalog', {
-                detail: { catalog: seller.plan_catalog }
+                detail: { catalog: seller.plan_catalog, freeMode: seller.free_mode === true }
             }));
         }
         return seller;

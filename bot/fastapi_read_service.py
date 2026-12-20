@@ -17,6 +17,10 @@ from bot.category_control_service import (
     public_visible_category_codes_sync,
 )
 from bot.product_color_media import sanitize_stored_color_media
+from bot.seller_entitlement import (
+    apply_seller_entitlement,
+    seller_effective_entitlement_sync,
+)
 from bot.seller_plan_capabilities import decorate_seller_entitlement
 from bot.home_promo_service import public_home_promos_sync
 from bot.store_merchandising_service import (
@@ -435,6 +439,11 @@ def verify_seller_sync(client, telegram_id, requested_seller_id):
         telegram_id,
         requested_seller_id,
     )
+    if seller:
+        seller = apply_seller_entitlement(
+            seller,
+            seller_effective_entitlement_sync(client, seller),
+        )
     return decorate_seller_entitlement(seller), duplicate_count
 
 

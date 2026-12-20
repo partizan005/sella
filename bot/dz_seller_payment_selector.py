@@ -15,10 +15,57 @@ from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
 from dz_seller_plans import get_seller_plan_offer
+try:
+    from bot.seller_entitlement import seller_free_mode_enabled_sync
+except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
+    from seller_entitlement import seller_free_mode_enabled_sync
 from observability import capture_exception, log_event
 
 
 _PLAN_CALLBACKS = frozenset({"dzs_checkout_business", "dzs_checkout_pro"})
+
+
+def _free_mode_text(runtime: Any) -> str:
+    username = str(getattr(runtime, "MARKETPLACE_BOT_USERNAME", "") or "").strip()
+    lines = [
+        "<b>DZ Seller · Бесплатный режим</b>",
+        "",
+        "Сейчас все основные возможности DZ доступны продавцам бесплатно:",
+        "• товары без ограничения по лимиту тарифа;",
+        "• управление магазином, заказами и доставкой;",
+        "• AI-описания товаров в пределах дневного лимита.",
+        "",
+    ]
+    if username:
+        lines.append(f"Доступ используется в <b>@{html.escape(username)}</b>.")
+    else:
+        lines.append("Оплата подписки сейчас не требуется.")
+    return "\n".join(lines)
+
+
+def _free_mode_markup(runtime: Any) -> InlineKeyboardMarkup:
+    rows: list[list[InlineKeyboardButton]] = [
+        [_button("Моя подписка", callback_data="dzs_subscription")],
+        [
+            _button("Документы", callback_data="dzs_documents"),
+            _button("Поддержка", callback_data="dzs_support"),
+        ],
+    ]
+    marketplace_url = str(getattr(runtime, "MARKETPLACE_BOT_URL", "") or "").strip()
+    if marketplace_url:
+        rows.append([_button("Открыть DZ Marketplace", url=marketplace_url)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def _free_mode_enabled(runtime: Any) -> bool:
+    try:
+        return await asyncio.to_thread(
+            seller_free_mode_enabled_sync,
+            getattr(runtime, "supabase", None),
+        )
+    except Exception as error:  # pragma: no cover - fail closed
+        capture_exception(error, event="seller_payment.free_mode_check_failed")
+        return True
 
 
 def _button(
@@ -77,6 +124,20 @@ class _PaymentSelectorMiddleware(BaseMiddleware):
 
         plan_key = callback_data.removeprefix("dzs_checkout_")
         offer = get_seller_plan_offer(plan_key)
+
+        if await _free_mode_enabled(self.runtime):
+            await event.answer("Сейчас действует бесплатный режим")
+            await _edit_or_answer(
+                event,
+                text=_free_mode_text(self.runtime),
+                markup=_free_mode_markup(self.runtime),
+            )
+            log_event(
+                "seller_payment.selector_blocked_free_mode",
+                plan=offer.key,
+            )
+            return None
+
         seller = await self._seller(event.from_user.id)
 
         if not _active_seller(seller):

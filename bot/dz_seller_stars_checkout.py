@@ -34,6 +34,10 @@ from dz_seller_plans import (
     get_seller_plan_offer,
 )
 try:
+    from bot.seller_entitlement import seller_free_mode_enabled_sync
+except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
+    from seller_entitlement import seller_free_mode_enabled_sync
+try:
     from bot.seller_plan_capabilities import seller_effective_capability
 except ImportError:  # pragma: no cover - bot runtime imports modules from /app/bot
     from seller_plan_capabilities import seller_effective_capability
@@ -107,7 +111,31 @@ def _features(runtime: Any, plan_key: str) -> tuple[str, ...]:
         return ()
 
 
-def _main_menu(runtime: Any) -> InlineKeyboardMarkup:
+def _free_mode_text(runtime: Any) -> str:
+    return (
+        "<b>DZ Seller · Бесплатный режим</b>\n\n"
+        "Сейчас все основные возможности DZ доступны продавцам бесплатно:\n"
+        "• товары без ограничения по лимиту тарифа;\n"
+        "• управление магазином, заказами и доставкой;\n"
+        "• AI-описания товаров в пределах дневного лимита.\n\n"
+        f"Доступ используется в <b>@{runtime.MARKETPLACE_BOT_USERNAME}</b>."
+    )
+
+
+def _free_mode_keyboard(runtime: Any) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button("Моя подписка", callback_data="dzs_subscription")],
+        [
+            _button("Документы", callback_data="dzs_documents"),
+            _button("Поддержка", callback_data="dzs_support"),
+        ],
+        [_button("Открыть DZ Marketplace", url=runtime.MARKETPLACE_BOT_URL)],
+    ])
+
+
+def _main_menu(runtime: Any, free_mode: bool = False) -> InlineKeyboardMarkup:
+    if free_mode:
+        return _free_mode_keyboard(runtime)
     business = get_seller_plan_offer(PLAN_BUSINESS)
     pro = get_seller_plan_offer(PLAN_PRO)
     return InlineKeyboardMarkup(inline_keyboard=[
@@ -128,7 +156,9 @@ def _main_menu(runtime: Any) -> InlineKeyboardMarkup:
     ])
 
 
-def _home_text(runtime: Any) -> str:
+def _home_text(runtime: Any, free_mode: bool = False) -> str:
+    if free_mode:
+        return _free_mode_text(runtime)
     return (
         "<b>DZ Seller</b>\n"
         "Цифровые тарифы для продавцов DZ Marketplace.\n\n"
@@ -142,9 +172,17 @@ def _home_text(runtime: Any) -> str:
     )
 
 
-def _plan_text(runtime: Any, offer: SellerPlanOffer) -> str:
+def _plan_text(runtime: Any, offer: SellerPlanOffer, free_mode: bool = False) -> str:
     features = "\n".join(f"• {html.escape(item)}" for item in _features(runtime, offer.key))
     features_block = f"{features}\n\n" if features else ""
+    if free_mode:
+        return (
+            f"<b>DZ Seller · {html.escape(offer.title)}</b>\n\n"
+            f"<b>Возможности на {offer.access_days} дней</b>\n\n"
+            f"{features_block}"
+            "Сейчас действует бесплатный режим: все эти возможности уже доступны "
+            "без оплаты. Оплата подписок временно отключена."
+        )
     return (
         f"<b>DZ Seller · {html.escape(offer.title)}</b>\n\n"
         f"<b>Доступ на {offer.access_days} дней</b>\n\n"
@@ -154,14 +192,23 @@ def _plan_text(runtime: Any, offer: SellerPlanOffer) -> str:
     )
 
 
-def _plan_keyboard(offer: SellerPlanOffer) -> InlineKeyboardMarkup:
+def _plan_keyboard(offer: SellerPlanOffer, free_mode: bool = False) -> InlineKeyboardMarkup:
+    if free_mode:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [_button("Назад", callback_data="dzs_tariffs")],
+        ])
     return InlineKeyboardMarkup(inline_keyboard=[
         [_button("Выбрать способ оплаты", callback_data=f"dzs_checkout_{offer.key}")],
         [_button("Назад к тарифам", callback_data="dzs_tariffs")],
     ])
 
 
-def _checkout_text(runtime: Any, offer: SellerPlanOffer) -> str:
+def _checkout_text(runtime: Any, offer: SellerPlanOffer, free_mode: bool = False) -> str:
+    if free_mode:
+        return (
+            f"<b>DZ Seller · {html.escape(offer.title)}</b>\n\n"
+            "Бесплатный режим: оплата подписок временно не требуется."
+        )
     return (
         f"<b>Оформление {html.escape(offer.title)}</b>\n\n"
         f"К оплате: <b>{offer.stars_label}</b>\n"
@@ -173,7 +220,16 @@ def _checkout_text(runtime: Any, offer: SellerPlanOffer) -> str:
     )
 
 
-def _checkout_keyboard(runtime: Any, offer: SellerPlanOffer, seller_exists: bool) -> InlineKeyboardMarkup:
+def _checkout_keyboard(
+    runtime: Any,
+    offer: SellerPlanOffer,
+    seller_exists: bool,
+    free_mode: bool = False,
+) -> InlineKeyboardMarkup:
+    if free_mode:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [_button("Назад", callback_data="dzs_tariffs")],
+        ])
     rows: list[list[InlineKeyboardButton]] = []
     if seller_exists:
         rows.append([
@@ -188,10 +244,23 @@ def _checkout_keyboard(runtime: Any, offer: SellerPlanOffer, seller_exists: bool
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def _subscription_text(runtime: Any, seller: dict[str, Any]) -> str:
+def _subscription_text(runtime: Any, seller: dict[str, Any], free_mode: bool = False) -> str:
     shop_name = html.escape(str(seller.get("shop_name") or seller.get("name") or "DZ Seller"))
+    if free_mode:
+        return (
+            "<b>Моя подписка</b>\n\n"
+            f"Продавец: <b>{shop_name}</b>\n"
+            "Статус: <b>Бесплатный режим</b>\n"
+            "Лимит товаров: <b>Без ограничений</b>\n"
+            "AI-описания: <b>доступны</b>"
+        )
     capability = seller_effective_capability(seller)
     plan_name = capability.public_name
+    limit_line = (
+        "Лимит товаров: <b>Без ограничений</b>"
+        if capability.effective_product_limit is None
+        else f"Лимит товаров: <b>до {capability.effective_product_limit}</b>"
+    )
     expiry = (
         runtime._format_expiry(seller.get("plan_expires_at"))
         if capability.key != "free"
@@ -201,6 +270,7 @@ def _subscription_text(runtime: Any, seller: dict[str, Any]) -> str:
         "<b>Моя подписка</b>\n\n"
         f"Продавец: <b>{shop_name}</b>\n"
         f"Тариф: <b>{plan_name}</b>\n"
+        f"{limit_line}\n"
         f"Действует до: <b>{expiry}</b>"
     )
 
@@ -413,7 +483,21 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
             capture_exception(error, event="stars.seller_lookup_failed")
             return None
 
+    async def _free_mode(self) -> bool:
+        try:
+            return await asyncio.to_thread(seller_free_mode_enabled_sync, self.supabase)
+        except Exception:
+            return True
+
     async def _send_invoice(self, callback: CallbackQuery, offer: SellerPlanOffer) -> None:
+        if await self._free_mode():
+            await callback.answer("Бесплатный режим: оплата временно не требуется", show_alert=True)
+            await _edit_or_answer(
+                callback,
+                _free_mode_text(self.runtime),
+                _free_mode_keyboard(self.runtime),
+            )
+            return
         seller = await self._seller(callback.from_user.id)
         if not _active_seller(seller):
             await callback.answer("Активный продавец DZ не найден", show_alert=True)
@@ -497,6 +581,17 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
         log_event("stars.invoice_sent", component="telegram_stars", plan=offer.key)
 
     async def _pre_checkout(self, query: PreCheckoutQuery) -> None:
+        if await self._free_mode():
+            await self.bot.answer_pre_checkout_query(
+                pre_checkout_query_id=query.id,
+                ok=False,
+                error_message=(
+                    "Бесплатный режим DZ: оплата подписок временно отключена. "
+                    "Оплата не списана."
+                ),
+            )
+            log_event("stars.pre_checkout_blocked_free_mode", component="telegram_stars")
+            return
         order_id = _parse_payload(query.invoice_payload)
         if order_id is None:
             if str(query.currency or "").upper() == STARS_CURRENCY:
@@ -643,7 +738,11 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
                 return None
             text = str(event.text or "").strip().split(maxsplit=1)[0].lower()
             if text in {"/start", "/tariffs"}:
-                await event.answer(_home_text(self.runtime), reply_markup=_main_menu(self.runtime))
+                free_mode = await self._free_mode()
+                await event.answer(
+                    _home_text(self.runtime, free_mode),
+                    reply_markup=_main_menu(self.runtime, free_mode),
+                )
                 return None
             if text == "/subscription":
                 seller = await self._seller(event.from_user.id)
@@ -656,7 +755,11 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
                         ]),
                     )
                     return None
-                await event.answer(_subscription_text(self.runtime, seller), reply_markup=_main_menu(self.runtime))
+                free_mode = await self._free_mode()
+                await event.answer(
+                    _subscription_text(self.runtime, seller, free_mode),
+                    reply_markup=_main_menu(self.runtime, free_mode),
+                )
                 return None
             return await handler(event, data)
 
@@ -666,23 +769,34 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
         callback_data = str(event.data or "")
         if callback_data == "dzs_tariffs":
             await event.answer()
-            await _edit_or_answer(event, _home_text(self.runtime), _main_menu(self.runtime))
+            free_mode = await self._free_mode()
+            await _edit_or_answer(
+                event,
+                _home_text(self.runtime, free_mode),
+                _main_menu(self.runtime, free_mode),
+            )
             return None
 
         if callback_data in {"dzs_plan_business", "dzs_plan_pro"}:
             await event.answer()
             offer = get_seller_plan_offer(callback_data.removeprefix("dzs_plan_"))
-            await _edit_or_answer(event, _plan_text(self.runtime, offer), _plan_keyboard(offer))
+            free_mode = await self._free_mode()
+            await _edit_or_answer(
+                event,
+                _plan_text(self.runtime, offer, free_mode),
+                _plan_keyboard(offer, free_mode),
+            )
             return None
 
         if callback_data in {"dzs_checkout_business", "dzs_checkout_pro"}:
             await event.answer()
             offer = get_seller_plan_offer(callback_data.removeprefix("dzs_checkout_"))
+            free_mode = await self._free_mode()
             seller = await self._seller(event.from_user.id)
             await _edit_or_answer(
                 event,
-                _checkout_text(self.runtime, offer),
-                _checkout_keyboard(self.runtime, offer, _active_seller(seller)),
+                _checkout_text(self.runtime, offer, free_mode),
+                _checkout_keyboard(self.runtime, offer, _active_seller(seller), free_mode),
             )
             return None
 
@@ -690,6 +804,15 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
             # Old Platega buttons can survive in existing Telegram messages.
             # Route them to the current official Stars checkout instead of
             # creating an external digital-goods payment inside Telegram.
+            free_mode = await self._free_mode()
+            if free_mode:
+                await event.answer("Бесплатный режим: оплата временно не требуется")
+                await _edit_or_answer(
+                    event,
+                    _free_mode_text(self.runtime),
+                    _free_mode_keyboard(self.runtime),
+                )
+                return None
             await event.answer("Оплата в Telegram теперь проходит через Stars")
             offer = get_seller_plan_offer(callback_data.removeprefix("dzs_provider_"))
             seller = await self._seller(event.from_user.id)
@@ -719,7 +842,12 @@ class _StarsCheckoutMiddleware(BaseMiddleware):
                     ]),
                 )
                 return None
-            await _edit_or_answer(event, _subscription_text(self.runtime, seller), _main_menu(self.runtime))
+            free_mode = await self._free_mode()
+            await _edit_or_answer(
+                event,
+                _subscription_text(self.runtime, seller, free_mode),
+                _main_menu(self.runtime, free_mode),
+            )
             return None
 
         return await handler(event, data)
