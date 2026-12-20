@@ -58,7 +58,7 @@ def main() -> None:
     require(plans, "stars_price=9000", "Business Stars authority")
     require(plans, "stars_price=18500", "Pro Stars authority")
     require(plans, 'price_rub=Decimal("9900.00")', "Business RUB authority")
-    require(plans, 'price_rub=Decimal("19990.00")', "Pro RUB authority")
+    require(plans, 'price_rub=Decimal("19900.00")', "Pro RUB authority")
     require(plans, 'billing_period: str = "monthly"', "monthly-only plan period")
 
     # Telegram Stars remains the canonical in-Telegram payment rail.
@@ -180,10 +180,10 @@ def main() -> None:
     forbid(cleanup_sql, " CASCADE;", "destructive cascade")
 
     # Legal surface already describes both channels.
-    require(terms, "Business — 9 000 ⭐ за 30 дней", "Business Stars terms")
-    require(terms, "Pro — 18 500 ⭐ за 30 дней", "Pro Stars terms")
-    require(terms, "Business — 9 900 ₽ за 30 дней", "Business RUB terms")
-    require(terms, "Pro — 19 990 ₽ за 30 дней", "Pro RUB terms")
+    require(terms, "Start — 9 000 ⭐ за 30 дней", "Start Stars terms")
+    require(terms, "Growth — 18 500 ⭐ за 30 дней", "Growth Stars terms")
+    require(terms, "Start — 9 900 ₽ за 30 дней", "Start RUB terms")
+    require(terms, "Growth — 19 900 ₽ за 30 дней", "Growth RUB terms")
     require(terms, "внешний платёжный канал", "external payment legal boundary")
     require(terms, "автопродление не включается", "one-time legal contract")
 

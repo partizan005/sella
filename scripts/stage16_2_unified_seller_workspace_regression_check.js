@@ -14,7 +14,7 @@ function assert(condition, message) {
 const apiServer = read('bot/api_server.py');
 const backend = read('bot/seller_workspace.py');
 const apiClient = read('webapp/js/api-client.js');
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const runtime = read('webapp/js/seller-workspace-runtime.js');
 const products = read('webapp/js/seller-workspace-products.js');
 const profile = read('webapp/js/seller-workspace-profile.js');

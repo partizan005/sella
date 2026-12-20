@@ -9,7 +9,7 @@ function assert(condition, message) {
 }
 
 const apiClient = read('webapp/js/api-client.js');
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const native = read('webapp/js/seller-workspace-telegram.js');
 const css = read('webapp/css/seller-workspace-telegram.css');
 const baseRuntime = read('webapp/js/seller-workspace-runtime.js');
@@ -18,9 +18,10 @@ const profile = read('webapp/js/seller-workspace-profile.js');
 const browserSeller = native + '\n' + baseRuntime + '\n' + products + '\n' + profile;
 
 assert(
-    composition.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+    composition.includes("const DZ_SELLER_TELEGRAM_BUILD = 'PILOT5.0'") &&
+    composition.includes("'./js/seller-workspace-telegram.js?v=' + encodeURIComponent(DZ_SELLER_TELEGRAM_BUILD)") &&
     composition.includes("'nevoSellerTelegramRuntime',") &&
-    composition.includes("'16.2F.0'"),
+    composition.includes("'PILOT5.0'"),
     'frontend composition must load the hardened Telegram-native seller runtime with a fresh cache version'
 );
 assert(

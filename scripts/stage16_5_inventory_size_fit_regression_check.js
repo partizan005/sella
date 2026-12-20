@@ -9,7 +9,7 @@ const requireTrue = (condition, message) => {
     if (!condition) throw new Error(`STAGE16_5_REGRESSION: ${message}`);
 };
 
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const seller = read('webapp/js/stage16-5-seller-size-fit.js');
 const dirtyGuard = read('webapp/js/stage16-5-editor-dirty-guard.js');
 const buyerSizeFit = read('webapp/js/dz-buyer-size-fit.js');
@@ -21,10 +21,10 @@ const productCss = read('webapp/css/dz-buyer-product.css');
 const marketplace = read('webapp/js/marketplace-app.js');
 const sellerProducts = read('webapp/js/seller-workspace-products.js');
 
-requireTrue(composition.includes("const DZ_STAGE16_5_BUILD = '16.5.5'"), 'seller Stage 16.5 compatibility build must stay pinned');
-requireTrue(composition.includes("const DZ_BUYER_SIZE_FIT_BUILD = '1.1.0'"), 'canonical buyer size-fit build must stay pinned');
+requireTrue(composition.includes("const DZ_STAGE16_5_BUILD = 'SUPERADMIN2B.0'"), 'seller Stage 16.5 compatibility build must stay pinned');
+requireTrue(composition.includes("const DZ_BUYER_SIZE_FIT_BUILD = 'SUPERADMIN2B.0'"), 'canonical buyer size-fit build must stay pinned');
 requireTrue(composition.includes("const DZ_BUYER_STOCK_POOLS_BUILD = '1.0.0'"), 'canonical buyer stock-pool build must stay pinned');
-requireTrue(composition.includes("const DZ_BUYER_PRODUCT_BUILD = '1.5.1'"), 'canonical buyer PDP build must stay pinned');
+requireTrue(composition.includes("const DZ_BUYER_PRODUCT_BUILD = 'PILOT3.1.6B.9'"), 'canonical buyer PDP build must stay pinned');
 requireTrue(composition.includes('stage16-5-seller-size-fit.js'), 'seller Stage 16.5 module must remain composed');
 requireTrue(composition.includes('stage16-5-editor-dirty-guard.js'), 'seller unsaved-edit guard must remain composed');
 for (const asset of ['dz-seller-size-fit.css', 'dz-buyer-size-fit.css', 'dz-buyer-stock-pools.css', 'dz-buyer-product.css', 'dz-buyer-size-fit.js', 'dz-buyer-stock-pools.js', 'dz-buyer-product.js']) {
@@ -44,7 +44,7 @@ requireTrue(seller.includes('extras.size_scheme'), 'seller mutation boundary mus
 requireTrue(seller.includes('automaticSizeChart'), 'seller must build the automatic DZ size guide');
 requireTrue(seller.includes("source: 'dz_standard'"), 'automatic size guides must identify DZ as their source');
 requireTrue(seller.includes('chart.rows.length ? chart : null'), 'empty automatic charts must not be advertised to buyers');
-requireTrue(seller.includes("category === 'shoes'"), 'seller chart must distinguish shoes from clothing');
+requireTrue(seller.includes("productTypeForCategory(category)") && seller.includes("productType === 'shoes'"), 'seller chart must distinguish shoes from clothing');
 requireTrue(seller.includes('foot_cm'), 'shoe chart must support per-size foot length');
 requireTrue(seller.includes('chest') && seller.includes('waist') && seller.includes('hips'), 'clothing chart must support standard measurements');
 requireTrue(sellerProducts.includes("['fit', 'Посадка'"), 'existing garment fit/cut field must remain separate');

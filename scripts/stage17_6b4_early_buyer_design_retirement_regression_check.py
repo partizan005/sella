@@ -15,6 +15,8 @@ cart = text("webapp/css/nevo-native-cart-checkout.css")
 returns = text("webapp/css/buyer-reviews-returns.css")
 tokens = text("webapp/css/tokens.css")
 notifications = text("webapp/css/navigation-refinement.css")
+notification_sheet = text("webapp/css/dz-buyer-notifications.css")
+reconciliation = text("webapp/css/dz-reconciliation.css")
 
 require(not (ROOT / "webapp/css/design-system.css").exists(), "design-system.css must stay retired")
 require(not (ROOT / "webapp/css/design-refinement.css").exists(), "design-refinement.css must stay retired")
@@ -38,9 +40,9 @@ for marker in (
 for marker in ("--nevo-navy-900", "--nevo-indigo-600", "--nevo-success"):
     require(marker in tokens, f"compatibility token missing: {marker}")
 
-# Live residual rules were extracted to focused owners.
-require("Stage 17.6B.4 — shop banner fallback" in home, "shop banner fallback missing")
-require("#shopBannerAvatar" in home, "shop banner avatar selector missing")
+# Live residual rules were extracted to focused owners; Home V2 hides the legacy shop banner.
+require("#homePage.dz-home-v2-ready #shopBanner" in reconciliation and "display: none !important" in reconciliation, "Home V2 must hide the legacy shop banner fallback")
+require('id="shopBannerAvatar"' in index and 'id="shopBannerName"' in index, "legacy shop banner compatibility shell missing")
 require("!important" not in home, "native home/search owner must remain free of !important")
 require("Stage 17.6B.4 — cart toast feedback" in cart, "cart toast owner missing")
 require("#cart-toast" in cart, "cart toast selector missing")
@@ -48,8 +50,9 @@ require("Stage 17.6B.4 — Returns shell" in returns, "Returns shell extraction 
 require("#returnsPage .order-history-hero" in returns, "Returns hero owner missing")
 require("#returnsPage .profile-card" in returns, "Returns card owner missing")
 
-# Notifications remain explicitly owned by navigation-refinement.css.
+# Notifications remain explicitly owned by dz-buyer-notifications.css via navigation-refinement.css.
+require('@import url("./dz-buyer-notifications.css?v=UI17.4")' in notifications, "notification owner import missing")
 for marker in (".notification-overlay", ".notification-panel", ".notification-item"):
-    require(marker in notifications, f"notification owner lost: {marker}")
+    require(marker in notification_sheet, f"notification owner lost: {marker}")
 
 print("Stage 17.6B.4 early buyer design retirement regression: PASS")

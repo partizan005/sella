@@ -8,7 +8,7 @@ function assert(condition, message) {
   }
 }
 
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const polish = read('webapp/js/seller-workspace-polish.js');
 const products = read('webapp/js/seller-workspace-products.js');
 const css = read('webapp/css/seller-workspace-polish.css');
@@ -22,7 +22,8 @@ assert(
 
 assert(
   composition.includes('function loadSellerPolish()') &&
-  composition.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+  composition.includes("const DZ_SELLER_TELEGRAM_BUILD = 'PILOT5.0'") &&
+  composition.includes("'./js/seller-workspace-telegram.js?v=' + encodeURIComponent(DZ_SELLER_TELEGRAM_BUILD)") &&
   composition.includes('{ async: false, load: loadSellerPolish, error: loadSellerNavigationStability }') &&
   !composition.includes('NevoGuardedMutationObserver'),
   'native runtime must load deterministically without MutationObserver monkey-patching'

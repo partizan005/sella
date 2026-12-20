@@ -72,7 +72,21 @@ def main() -> None:
 
     admin_source = text(WEBAPP / "admin.html")
     require("<title>DZ Admin</title>" in admin_source, "seller admin title must be DZ")
-    require("DZ не получает и не хранит" in admin_source, "seller payment disclosure must name DZ")
+    require(
+        "Тарифы и оплата в DZ Seller" in admin_source
+        and "@dz_seller_bot" in admin_source
+        and "backend DZ Seller" in admin_source,
+        "seller payment disclosure must name DZ Seller",
+    )
+    require(
+        "Telegram Stars прямо внутри" not in admin_source,
+        "seller payment disclosure must not claim in-app Telegram Stars checkout",
+    )
+    require(
+        "Цена и доступные способы оплаты всегда определяются доверенным backend DZ Seller."
+        in admin_source,
+        "seller payment disclosure must defer price and payment methods to DZ Seller backend",
+    )
 
     superadmin_source = text(WEBAPP / "superadmin.html")
     require("<title>DZ — Центр управления</title>" in superadmin_source, "Control Plane title must be DZ")
@@ -99,17 +113,47 @@ def main() -> None:
     require("const BOT_USERNAME = 'dz_app_bot';" in seller_navigation, "seller navigation must use DZ bot username")
     require("Магазин DZ" in seller_navigation, "seller navigation share title must expose DZ")
 
-    early_launch = text(WEBAPP / "js" / "dz-early-launch-tariffs.js")
-    require("price: '9 000" in early_launch, "Business Stars price must remain visible")
-    require("price: '18 500" in early_launch, "Pro Stars price must remain visible")
+    plan_capabilities = text(BOT / "seller_plan_capabilities.py")
     require(
-        "SELLER_BOT_URL = 'https://t.me/dz_seller_bot'" in early_launch and "Telegram Stars" in early_launch,
-        "seller tariff UI must route to DZ Seller Stars checkout",
+        "def public_seller_plan_catalog()" in plan_capabilities
+        and 'result["plan_catalog"] = public_seller_plan_catalog()' in plan_capabilities,
+        "backend must expose public seller plan catalog on seller entitlement",
+    )
+
+    read_service = text(BOT / "fastapi_read_service.py")
+    require(
+        "return decorate_seller_entitlement(seller), duplicate_count" in read_service,
+        "verify-seller response must include backend plan catalog",
+    )
+
+    profile_loader = text(WEBAPP / "js" / "seller-workspace-profile.js")
+    require(
+        "window.DZ_SELLER_PLAN_CATALOG = seller.plan_catalog" in profile_loader
+        and "dz:seller-plan-catalog" in profile_loader,
+        "seller workspace must publish backend plan catalog to tariffs",
+    )
+
+    early_launch = text(WEBAPP / "js" / "dz-early-launch-tariffs.js")
+    require(
+        "function serverTariffs()" in early_launch
+        and "Array.isArray(window.DZ_SELLER_PLAN_CATALOG)" in early_launch,
+        "seller tariff UI must load tariffs from backend plan catalog",
+    )
+    require(
+        "price: ''" in early_launch
+        and "price: '9 000" not in early_launch
+        and "price: '18 500" not in early_launch,
+        "seller tariff UI must not hardcode prices; prices are owned by DZ Seller backend",
+    )
+    require(
+        "SELLER_BOT_URL = 'https://t.me/dz_seller_bot'" in early_launch
+        and "Telegram Stars" not in early_launch,
+        "seller tariff UI must route to DZ Seller bot without legacy Stars checkout copy",
     )
     require("0% комиссии DZ с продаж" in early_launch, "zero marketplace commission must stay explicit")
     require("Enterprise" not in early_launch, "Enterprise must remain hidden during early launch")
 
-    print("DZ_BRAND_REGRESSION_OK canonical_dz_surface=true compatibility_isolated=true")
+    print("DZ_BRAND_REGRESSION_OK canonical_dz_surface=true backend_catalog_wired=true")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ function assert(condition, message) {
   }
 }
 
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const runtime = read('webapp/js/stage16-2g-telegram-ui.js');
 const css = read('webapp/css/stage16-2g-telegram-ui.css');
 

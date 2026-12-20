@@ -9,7 +9,7 @@ function assert(condition, message) {
 }
 
 const apiClient = read('webapp/js/api-client.js');
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const apiServer = read('bot/api_server.py');
 const api = read('bot/api.py');
 const navigation = read('webapp/js/seller-navigation-stability.js');

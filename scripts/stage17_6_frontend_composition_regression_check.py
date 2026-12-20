@@ -16,7 +16,7 @@ def require(condition: bool, message: str) -> None:
 config = read('webapp/js/config.js')
 api_client = read('webapp/js/api-client.js')
 runtime = read('webapp/js/runtime-stability.js')
-composition = read('webapp/js/frontend-composition.js')
+composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js')
 index = read('webapp/index.html')
 admin = read('webapp/admin.html')
 superadmin = read('webapp/superadmin.html')
@@ -38,7 +38,7 @@ for asset in (
     'dz-buyer-product.js',
 ):
     require(asset not in runtime, f'runtime-stability.js must not own feature asset: {asset}')
-require('window.NEVO_RUNTIME = Object.freeze' in runtime, 'runtime-stability.js must retain the proven NEVO_RUNTIME contract')
+require('window.NEVO_RUNTIME=Object.freeze' in runtime, 'runtime-stability.js must retain the proven NEVO_RUNTIME contract')
 
 # One explicit composition owner preserves all proven feature bundles.
 required_assets = (
@@ -71,7 +71,7 @@ for asset in required_assets:
 for retired in ('stage16-5-size-fit.css', 'stage16-5-buyer-size-fit.js', 'stage16-5-5-buyer-variant-ux.css'):
     require(retired not in composition, f'retired buyer ownership returned: {retired}')
 
-require(re.search(r"const BUILD = '\d+\.\d+\.\d+';", composition) is not None, 'composition build marker missing')
+require(re.search(r"const BUILD = '[A-Za-z0-9._-]+';", composition) is not None, 'composition build marker missing')
 require("const isMarketplace" in composition and "const isAdmin" in composition and "const isSuperadmin" in composition, 'composition path scopes missing')
 require('if (!isMarketplace && !isSuperadmin) return;' in composition, 'Control Plane path scope changed')
 require('if (!isMarketplace) return;' in composition, 'marketplace-only feature scope missing')

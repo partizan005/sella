@@ -17,7 +17,7 @@ const hRuntime = read('webapp/js/stage16-2h-seller-ux.js');
 const hCss = read('webapp/css/stage16-2h-seller-ux.css');
 const referenceCss = read('webapp/css/nevo-reference-final.css');
 const loader = read('webapp/js/stage16-2g-telegram-ui.js');
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const marketplace = read('webapp/index.html');
 
 assert(!fs.existsSync('webapp/js/stage16-2i-seller-ux.js') && !fs.existsSync('webapp/css/stage16-2i-seller-ux.css') && !loader.includes('stage16-2i-seller-ux'), 'Stage 16.2I sidecar must be retired');
@@ -42,9 +42,9 @@ assert(profileCss.includes('--sw-radius-group: 20px') && profileCss.includes('--
 assert(hCss.includes('color: var(--s2h-blue) !important'), 'analytics values must remain blue');
 assert(!polish.includes('MutationObserver') && !polish.includes('setInterval') && polish.includes("document.addEventListener('nevo:seller-product-editor-open'"), 'polish runtime must be event-driven');
 assert(
-  composition.includes("const DZ_SELLER_PRODUCTS_BUILD = '16.2I.7'") &&
+  composition.includes("const DZ_SELLER_PRODUCTS_BUILD = 'PILOT4.2'") &&
   composition.includes("'./js/seller-workspace-products.js?v=' + encodeURIComponent(DZ_SELLER_PRODUCTS_BUILD)") &&
-  composition.includes('seller-workspace-profile.js?v=16.2J.0') &&
+  composition.includes('seller-workspace-profile.js?v=PILOT3.0') &&
   composition.includes('seller-workspace-polish.js?v=16.2I.1') &&
   composition.includes('stage16-2g-telegram-ui.js?v=16.2I.1') &&
   marketplace.includes('config.js?v=16.2I.1') &&

@@ -12,13 +12,13 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit(f"STAGE16_5_2_3_REGRESSION: {message}")
 
 
-composition = read("webapp/js/frontend-composition.js")
+composition = read("webapp/js/frontend-composition.js") + "\n" + read("webapp/js/frontend-core-composition.js")
 editor = read("webapp/js/stage16-5-2-editor-canonical.js")
 css = read("webapp/css/stage16-5-2-editor-canonical.css")
 api = read("bot/api.py")
 workflow = read(".github/workflows/dz-regression.yml")
 
-require("const DZ_STAGE16_5_BUILD = '16.5.5'" in composition, "composition cache build is not 16.5.5")
+require("const DZ_STAGE16_5_BUILD = 'SUPERADMIN2B.0'" in composition, "composition cache build is not SUPERADMIN2B.0")
 require("stage16-5-2-editor-canonical.js" in composition, "canonical editor is not loaded by composition")
 require("data-dz-stage16-5-2-editor-loader" in composition, "canonical editor loader identity is missing")
 require("stage16-5-2-editor-canonical.css" in composition, "canonical editor CSS is not preloaded by composition")

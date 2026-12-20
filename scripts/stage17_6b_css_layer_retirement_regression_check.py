@@ -21,7 +21,7 @@ for retired in (
 
 require('./css/profile-v2.css' not in INDEX, "legacy profile-v2 stylesheet link returned")
 require('./css/nevo-native-navigation.css' not in INDEX, "legacy Stage 13 navigation link returned")
-require('./css/theme-appearance.css?v=17.6B.1' in INDEX, "canonical appearance stylesheet is not linked")
+require('./css/theme-appearance.css?v=PILOT3.1.6B' in INDEX, "canonical appearance stylesheet is not linked")
 
 require('class="nevo-ref-tabbar" id="bottomNav"' in INDEX, "canonical tabbar must remain")
 for key in ("home", "catalog", "cart", "orders", "profile"):
@@ -39,11 +39,10 @@ for token in (
     require(token in REF, f"canonical tabbar owner missing: {token}")
 
 for token in (
-    '.theme-appearance-overlay',
-    '.theme-appearance-sheet',
-    '.theme-appearance-option',
-    '.theme-appearance-check',
-    'body.theme-appearance-open',
+    '.theme-inline-card',
+    '.theme-inline-segment',
+    '.theme-inline-option',
+    '.theme-inline-option.is-active',
     '@media (prefers-reduced-motion: reduce)',
 ):
     require(token in THEME, f"appearance behavior/style missing: {token}")

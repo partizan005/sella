@@ -34,7 +34,7 @@ require("DZ_SELLER_IDENTITY" in SELLER, "seller avatar fallback must delegate to
 require("|| 'D').toUpperCase()" not in SELLER, "local D avatar fallback must stay retired")
 require("|| 'N').toUpperCase()" not in SELLER, "legacy N avatar fallback must stay removed")
 require(
-    "${planLabel(value && value.plan)} · ${sellerStatusLabel(value && value.status)}" in SELLER,
+    "${planLabel(value && (value.effective_plan || value.plan))} · ${sellerStatusLabel(value && value.status)}" in SELLER,
     "seller home identity must render localized status",
 )
 require("|| 'active'" not in SELLER, "raw active fallback must not leak into seller UI")

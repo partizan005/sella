@@ -9,7 +9,7 @@ function assert(condition, message) {
 }
 
 const apiClient = read('webapp/js/api-client.js');
-const composition = read('webapp/js/frontend-composition.js');
+const composition = read('webapp/js/frontend-composition.js') + '\n' + read('webapp/js/frontend-core-composition.js');
 const apiServer = read('bot/api_server.py');
 const api = read('bot/api.py');
 const navigation = read('webapp/js/seller-navigation-stability.js');
@@ -80,7 +80,8 @@ assert(
 );
 
 assert(
-  composition.includes('seller-workspace-telegram.js?v=16.2F.0') &&
+  composition.includes("const DZ_SELLER_TELEGRAM_BUILD = 'PILOT5.0'") &&
+  composition.includes("'./js/seller-workspace-telegram.js?v=' + encodeURIComponent(DZ_SELLER_TELEGRAM_BUILD)") &&
   composition.includes('seller-workspace-polish.js?v=16.2I.1') &&
   composition.includes('seller-navigation-stability.js?v=16.2F.0') &&
   !composition.includes('NevoGuardedMutationObserver'),

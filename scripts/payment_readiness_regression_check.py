@@ -74,7 +74,7 @@ require("subscribe_" in bot_guard and "confirm_subscribe_" in bot_guard, "bot gu
 require("BANK_REVIEW_CODE" in seller_bot, "DZ Seller must retain the bank-review code-word contract")
 require("install_payment_readiness(bot_runtime)" in bot_entrypoint, "production bot entrypoint must install readiness boundary")
 
-require("const BUILD = 'PILOT1.0'" in early_launch, "Mini App tariff bridge must match PILOT-1")
+require("const BUILD = 'PILOT2.0'" in early_launch, "Mini App tariff bridge must match PILOT-2")
 require("name: 'Start'" in early_launch and "name: 'Growth'" in early_launch, "Mini App must expose canonical public plan names")
 require("9 000 ⭐" not in early_launch and "18 500 ⭐" not in early_launch, "Mini App must not duplicate payment prices")
 require("Оформить ${tariff.name}" in early_launch, "Mini App must expose an explicit checkout CTA per tariff")

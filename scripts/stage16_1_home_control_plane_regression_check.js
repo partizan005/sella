@@ -52,7 +52,7 @@ assert(apiServer.includes('from control_plane import register_control_plane'), '
 assert(apiServer.indexOf('register_control_plane(app)') < apiServer.indexOf('web.AppRunner('), 'Control routes registered too late');
 
 // Shared browser bootstrap: no duplication into the legacy large UI owners.
-assert(coreComposition.includes('control-plane-runtime.js?v=SUPERADMIN2D.1'), 'Control Plane browser bootstrap missing');
+assert(coreComposition.includes('control-plane-runtime.js?v=LAUNCH4E5.0'), 'Control Plane browser bootstrap missing');
 assert(runtime.includes("apiJson('/public/home'"), 'buyer does not read public Home API');
 assert(runtime.includes("apiJson('/control/home/banners/list'"), 'superadmin list request missing');
 assert(runtime.includes("apiJson('/control/home/banners/save'"), 'superadmin save request missing');
@@ -95,11 +95,11 @@ assert(neutralCss.includes('.nevo-control-banner-edit'), 'edit/pencil override m
 assert(neutralCss.includes('.nevo-control-field input:focus'), 'neutral editor focus state missing');
 assert(neutralCss.includes('.nevo-control-primary-button:disabled'), 'neutral editor disabled state missing');
 assert(!/(?:\.dz-home|#homePage|\.seller-|\.orders-|\.taxonomy-|\.category-|\.notification-)/i.test(neutralCss), 'neutral Home override leaks into frozen UI');
-assert(runtime.includes("const BUILD = 'SUPERADMIN2D.1'"), 'Control Plane runtime cache key not advanced');
-assert(superadmin.includes('frontend-composition.js?v=SUPERADMIN2D.1'), 'Superadmin composition cache key not advanced');
-assert(composition.includes("const BUILD = 'RECON.7-SUPERADMIN2D1'"), 'composition cache key not advanced');
-assert(coreComposition.includes("control-plane-runtime.js?v=SUPERADMIN2D.1"), 'Control Plane loader cache key not advanced');
-assert(indexHtml.includes('frontend-composition.js?v=SUPERADMIN2D.0'), 'buyer composition cache key changed outside scope');
+assert(runtime.includes("const BUILD = 'LAUNCH4E5.0'"), 'Control Plane runtime cache key not advanced');
+assert(superadmin.includes('frontend-composition.js?v=LAUNCH4E5.0'), 'Superadmin composition cache key not advanced');
+assert(composition.includes("const BUILD = 'PILOT4.0'"), 'composition cache key not advanced');
+assert(coreComposition.includes("control-plane-runtime.js?v=LAUNCH4E5.0"), 'Control Plane loader cache key not advanced');
+assert(indexHtml.includes('frontend-composition.js?v=PILOT5.0'), 'buyer composition cache key changed outside scope');
 
 if (!process.exitCode) {
   console.log('STAGE_16_1_OK');

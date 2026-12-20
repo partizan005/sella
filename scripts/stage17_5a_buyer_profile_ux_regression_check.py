@@ -30,7 +30,9 @@ for marker, label in (
     ('onclick="openFavorites(\'profile\')"', "favorites"),
     ('id="profileSellerEntry"', "seller entry"),
     ('https://t.me/dz_app_bot', "support"),
-    ('onclick="openThemeAppearanceSheet()"', "appearance settings"),
+    ('onclick="setThemeAppearance(\'light\')"', "appearance settings"),
+    ('onclick="setThemeAppearance(\'dark\')"', "appearance settings"),
+    ('onclick="setThemeAppearance(\'system\')"', "appearance settings"),
 ):
     require(marker in personal, f"functional {label} entry must remain")
 
