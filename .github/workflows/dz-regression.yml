@@ -54,6 +54,7 @@ jobs:
             bot/dz_seller_webhook.py \
             bot/dz_payment_readiness.py \
             scripts/dependency_lock_check.py \
+            scripts/inner_html_safety_regression_check.py \
             scripts/dz_brand_cutover_regression_check.py \
             scripts/payment_readiness_regression_check.py \
             scripts/stage16_payment_core_regression_check.py \
@@ -135,6 +136,9 @@ jobs:
 
       - name: Stage 17.3 permanent security gate
         run: python scripts/stage17_3_permanent_security_gate_regression_check.py
+
+      - name: innerHTML safety regression
+        run: python scripts/inner_html_safety_regression_check.py
 
       - name: DZ brand cutover regression
         run: python scripts/dz_brand_cutover_regression_check.py

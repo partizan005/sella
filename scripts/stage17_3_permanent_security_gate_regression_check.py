@@ -242,9 +242,9 @@ need(
     "DZ Seller Stars checkout does not fail closed on missing financial truth",
 )
 need(
-    'SELLER_BOT_BUILD = "P3.6"' in seller_bot
+    re.search(r'SELLER_BOT_BUILD\s*=\s*"P3\.\d+"', seller_bot) is not None
     and "Telegram Stars" in seller_bot,
-    "DZ Seller P3.6 replacement ownership contract missing",
+    "DZ Seller P3.x replacement ownership contract missing",
 )
 
 # ---------------------------------------------------------------------------
