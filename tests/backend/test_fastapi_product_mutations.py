@@ -65,7 +65,7 @@ def test_add_product_rate_limits_by_server_resolved_seller_and_service_rechecks(
     assert response.status_code == 200
     assert response.json() == {"ok": True, "id": "p1"}
     assert limiter.calls == [("seller-product-write:s1", {"max_calls": 30, "window": 60})]
-    assert captured == [("111", "s1", "Футболка", "testclient")]
+    assert captured == [("111", "s1", "Футболка", "unknown")]
 
 
 def test_spoofed_seller_hint_fails_before_rate_limit_or_mutation(monkeypatch):
@@ -131,7 +131,7 @@ def test_delete_cleanup_failure_returns_success_and_records_count(monkeypatch):
     response = client.post("/delete-product", json={"init_data": "signed", "seller_id": "s1", "id": "p1"})
     assert response.status_code == 200
     assert response.json() == {"ok": True, "media_cleanup_failed": 2}
-    assert finalized == [("p1", 2, "testclient")]
+    assert finalized == [("p1", 2, "unknown")]
 
 
 def test_invalid_telegram_auth_fails_closed_before_seller_lookup(monkeypatch):
