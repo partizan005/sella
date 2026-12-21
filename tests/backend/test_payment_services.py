@@ -256,6 +256,7 @@ async def test_stars_precheckout_revalidates_server_price_before_approval(
         return {"id": 77, "status": "active", "active": True}
 
     monkeypatch.setattr(modules.stars, "_load_order_sync", lambda supabase, value: dict(order))
+    monkeypatch.setattr(modules.stars, "seller_free_mode_enabled_sync", lambda supabase: False)
 
     def forbidden_pending(*args, **kwargs):
         raise AssertionError("pending mutation must not run for stale Stars price")
@@ -294,6 +295,7 @@ async def test_stars_precheckout_approves_only_matching_order_seller_and_amount(
         return {"id": 77, "status": "active", "active": True}
 
     monkeypatch.setattr(modules.stars, "_load_order_sync", lambda supabase, value: dict(order))
+    monkeypatch.setattr(modules.stars, "seller_free_mode_enabled_sync", lambda supabase: False)
     monkeypatch.setattr(
         modules.stars,
         "_ensure_pending_sync",
