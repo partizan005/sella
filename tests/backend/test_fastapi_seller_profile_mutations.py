@@ -65,7 +65,7 @@ class _RPC:
 
     def execute(self):
         self.client.rpc_calls.append((self.name, dict(self.params)))
-        if self.name != "nevo_append_audit_log":
+        if self.name != "dz_append_audit_log":
             raise AssertionError(f"unexpected rpc: {self.name}")
         if self.client.fail_audit:
             raise RuntimeError("audit unavailable")

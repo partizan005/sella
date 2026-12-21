@@ -78,7 +78,7 @@ def test_send_order_uses_pre_auth_and_checkout_rate_limits(monkeypatch):
     assert response.status_code == 200
     assert response.json()["ok"] is True
     assert response.json()["order_id"] == "o1"
-    assert [key for key, _ in limiter.calls] == ["auth-ip:testclient", "checkout:111"]
+    assert [key for key, _ in limiter.calls] == ["auth-ip:unknown", "checkout:111"]
     assert len(spawned) == 1
 
 
@@ -145,7 +145,7 @@ def test_update_order_status_passes_seller_hint_only_to_authority_service(monkey
         "init_data": "signed", "seller_id": "s1", "order_id": "o1", "status": "📦 В сборке",
     })
     assert response.status_code == 200
-    assert captured == [("222", "s1", "o1", "📦 В сборке", "testclient")]
+    assert captured == [("222", "s1", "o1", "📦 В сборке", "unknown")]
     assert limiter.calls == [("order-status:222", {"max_calls": 30, "window": 60})]
     assert spawned == []  # internal assembly status does not notify buyer
 

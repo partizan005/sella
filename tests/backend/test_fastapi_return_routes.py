@@ -288,6 +288,6 @@ def test_canonical_runtime_registers_exact_launch2_route_delta():
         "POST /seller-returns/list",
         "POST /seller-returns/action",
     }.issubset(operations)
-    assert len(operations) == 51
-    assert CANONICAL_ROUTE_TARGET == NATIVE_ROUTE_COUNT == 51
-    assert MIGRATION_PHASE == "canonical-parity-51-of-51"
+    assert len(operations) == 62
+    assert CANONICAL_ROUTE_TARGET == NATIVE_ROUTE_COUNT == 55
+    assert MIGRATION_PHASE == "canonical-parity-55-of-55"

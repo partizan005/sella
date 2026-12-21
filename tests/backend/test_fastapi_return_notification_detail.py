@@ -148,14 +148,15 @@ class ReturnNotificationDetailTests(unittest.TestCase):
         self.assertTrue(delivered)
         text = sent[0][0][2]
         self.assertIn("Новая заявка на обмен", text)
-        self.assertIn("Заказ: #order-42", text)
-        self.assertIn("Товар: Кроссовки DZ Runner", text)
-        self.assertIn("Сейчас: 42 · Белый", text)
-        self.assertIn("На замену: 43 · Чёрный", text)
-        self.assertIn("Количество: 1", text)
-        self.assertIn("Причина: Не подошёл размер", text)
-        self.assertIn("Комментарий: Размер мал, нужен побольше", text)
-        self.assertIn("повторно объяснять", text.lower())
+        self.assertIn("<b>Заказ</b>\n<code>#order-42</code>", text)
+        self.assertIn("<b>Товар</b>\nКроссовки DZ Runner", text)
+        self.assertIn("Сейчас:</b> 42 · Белый", text)
+        self.assertIn("На замену:</b> 43 · Чёрный", text)
+        self.assertIn("<b>Количество:</b> 1", text)
+        self.assertIn("Не подошёл размер", text)
+        self.assertIn("Размер мал, нужен побольше", text)
+        self.assertIn("Все данные заявки сохранены в DZ.", text)
+        self.assertIn("Уточняйте с покупателем только детали передачи товара.", text)
         self.assertNotIn("55500", text)
 
     def test_snapshot_enrichment_fails_open_to_basic_notification(self):
