@@ -88,7 +88,7 @@ def test_authoritative_seller_plan_catalog_has_expected_prices_and_terms():
     assert business.stars_currency == "XTR"
 
     assert pro.internal_plan == "pro"
-    assert pro.price_label == "19 990 ₽"
+    assert pro.price_label == "19 900 ₽"
     assert pro.stars_price == 18500
     assert pro.access_days == 30
 

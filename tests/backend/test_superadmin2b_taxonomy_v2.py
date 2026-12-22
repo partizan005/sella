@@ -35,8 +35,8 @@ class Superadmin2BTaxonomyV2Contracts(unittest.TestCase):
         self.assertIn("archived_at timestamptz", sql)
         self.assertIn("alter table public.marketplace_subcategories enable row level security", sql)
         self.assertIn("create policy marketplace_subcategories_deny_all", sql)
-        self.assertRegex(sql, r"revoke all .* marketplace_subcategories from public, anon, authenticated")
-        self.assertRegex(sql, r"grant .* marketplace_subcategories to service_role")
+        self.assertRegex(sql, r"revoke all .* public\.marketplace_subcategories from public, anon, authenticated")
+        self.assertRegex(sql, r"grant .* public\.marketplace_subcategories to service_role")
 
     def test_all_52_previous_seller_subcategories_are_seeded(self):
         sql = self.sql

@@ -90,11 +90,22 @@ class _Supabase:
                     "created_at": "2026-01-02T00:00:00+00:00",
                 },
             ],
+            "marketplace_categories": [
+                {
+                    "code": "clothes",
+                    "title": "Одежда",
+                    "product_type": "clothes",
+                    "is_visible": True,
+                    "archived_at": None,
+                    "position": 1,
+                },
+            ],
             "products": [
                 {
                     "id": 1,
                     "name": "Published",
                     "seller_id": 77,
+                    "category": "clothes",
                     "created_at": "2026-01-03T00:00:00+00:00",
                     "colors": "Black, White",
                     "color_media": {
@@ -111,6 +122,7 @@ class _Supabase:
                     "id": 2,
                     "name": "Draft",
                     "seller_id": 77,
+                    "category": "clothes",
                     "created_at": "2026-01-04T00:00:00+00:00",
                     "colors": "Black",
                     "color_media": {"Black": ["https://cdn/draft.jpg"]},
@@ -120,6 +132,7 @@ class _Supabase:
                     "id": 3,
                     "name": "Blocked seller product",
                     "seller_id": 88,
+                    "category": "clothes",
                     "created_at": "2026-01-05T00:00:00+00:00",
                     "colors": "Black",
                     "color_media": {"Black": ["https://cdn/blocked.jpg"]},
@@ -129,6 +142,7 @@ class _Supabase:
                     "id": 4,
                     "name": "Malformed media",
                     "seller_id": 77,
+                    "category": "clothes",
                     "created_at": "2026-01-06T00:00:00+00:00",
                     "colors": "Black",
                     "color_media": ["not-an-object"],

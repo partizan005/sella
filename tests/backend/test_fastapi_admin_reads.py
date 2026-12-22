@@ -110,7 +110,7 @@ class _FakeClient:
         return _Query(self, name)
 
     def rpc(self, name, params):
-        assert name == "nevo_online_user_count"
+        assert name == "dz_online_user_count"
         assert 20 <= int(params["p_window_seconds"]) <= 3600
         return SimpleNamespace(execute=lambda: _Result(7))
 

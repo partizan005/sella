@@ -33,6 +33,13 @@ class Query:
         self.filters.append((key, value))
         return self
 
+    def is_(self, key, value):
+        self.filters.append((key, value))
+        return self
+
+    def order(self, *_args, **_kwargs):
+        return self
+
     def limit(self, *_args):
         return self
 
@@ -86,6 +93,17 @@ class FakeClient:
         return RPC(self, name, params)
 
     def execute_query(self, query):
+        if query.table == "marketplace_categories" and query.action == "select":
+            rows = [{
+                "code": "clothes",
+                "title": "Одежда",
+                "product_type": "clothes",
+                "is_visible": True,
+                "archived_at": None,
+            }]
+            return SimpleNamespace(data=rows, count=len(rows))
+        if query.table == "marketplace_subcategories" and query.action == "select":
+            return SimpleNamespace(data=[], count=0)
         if query.table == "products" and query.action == "select" and query.count_mode == "exact":
             return SimpleNamespace(data=[], count=self.product_count)
         if query.table == "products" and query.action == "select":
@@ -263,6 +281,7 @@ def test_update_metadata_only_never_replaces_inventory_but_full_edit_does(monkey
     client = FakeClient()
     client.product_row = {
         "id": "p1", "price": 2000, "previous_price": None, "price_drop_sent": False,
+        "category": "clothes", "subcategory": None,
         "extra_fields": {"is_published": True}, "photo": IMAGE_S1, "photos": [IMAGE_S1],
         "video_url": None, "stock": 0, "size_stock": {"M": 2}, "sizes": "M", "colors": "Black",
         "color_media": {"Black": [IMAGE_S1]},
@@ -290,6 +309,7 @@ def test_update_maps_reserved_variant_conflict(monkeypatch):
     client = FakeClient()
     client.product_row = {
         "id": "p1", "price": 2000, "previous_price": None, "price_drop_sent": False,
+        "category": "clothes", "subcategory": None,
         "extra_fields": {}, "photo": IMAGE_S1, "photos": [IMAGE_S1], "video_url": None,
         "stock": 0, "size_stock": {"M": 2}, "sizes": "M", "colors": "Black",
         "color_media": {"Black": [IMAGE_S1]},
@@ -350,6 +370,8 @@ def existing_editable_product(*, colors="Black", color_media=None):
         "price": 2000,
         "previous_price": None,
         "price_drop_sent": False,
+        "category": "clothes",
+        "subcategory": None,
         "extra_fields": {"is_published": True},
         "photo": IMAGE_S1,
         "photos": [IMAGE_S1],

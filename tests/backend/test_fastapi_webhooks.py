@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from bot import fastapi_dz_seller_webhook as seller_adapter
 from bot import fastapi_server
+from bot.platega_reconciliation import record_reconciliation_summary
 
 
 SECRET = "dz_fastapi_webhook_secret_123"
@@ -99,6 +100,7 @@ class _FakeSupabase:
 
 
 async def _idle_reconciliation(_supabase):
+    record_reconciliation_summary({"seen": 0, "pending": 0, "finalized": 0, "errors": 0})
     await asyncio.Event().wait()
 
 
@@ -146,7 +148,7 @@ def test_shadow_fastapi_webhooks_are_mounted_but_side_effects_fail_closed(
     assert seller.json()["code"] == "FASTAPI_EXTERNAL_LIFECYCLE_INACTIVE"
     assert platega.status_code == 503
     assert diagnostic["external_lifecycle_enabled"] is False
-    assert diagnostic["native_route_count"] == 51
+    assert diagnostic["native_route_count"] == 55
 
 
 def test_fastapi_seller_webhook_secret_background_dispatch_and_lifecycle(

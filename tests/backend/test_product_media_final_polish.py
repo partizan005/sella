@@ -34,6 +34,16 @@ class Query:
         self.filters.append((key, value))
         return self
 
+    def is_(self, key, value):
+        self.filters.append((key, value))
+        return self
+
+    def order(self, *_args, **_kwargs):
+        return self
+
+    def limit(self, *_args):
+        return self
+
     def insert(self, payload):
         self.action = "insert"
         self.payload = payload
@@ -50,6 +60,17 @@ class Query:
 
     def execute(self):
         self.client.calls.append((self.table, self.action, self.payload, tuple(self.filters)))
+        if self.table == "marketplace_categories" and self.action == "select":
+            rows = [{
+                "code": "clothes",
+                "title": "Одежда",
+                "product_type": "clothes",
+                "is_visible": True,
+                "archived_at": None,
+            }]
+            return SimpleNamespace(data=rows, count=len(rows))
+        if self.table == "marketplace_subcategories" and self.action == "select":
+            return SimpleNamespace(data=[], count=0)
         if self.table == "products" and self.action == "select" and self.count_mode == "exact":
             return SimpleNamespace(data=[], count=0)
         if self.table == "products" and self.action == "select":
@@ -135,6 +156,8 @@ def existing_product(*, colors="Black", color_media=None):
     return {
         "id": "p1",
         "price": 2000,
+        "category": "clothes",
+        "subcategory": None,
         "previous_price": None,
         "price_drop_sent": False,
         "extra_fields": {"is_published": True},

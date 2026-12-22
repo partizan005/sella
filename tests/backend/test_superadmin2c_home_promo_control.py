@@ -104,10 +104,10 @@ class _AllowLimiter:
         return SimpleNamespace(limited=False, retry_after=60)
 
 
-def _payload(audience="all", **overrides):
+def _payload(slot="all", **overrides):
     data = {
-        "id": f"discounts:{audience}",
-        "audience": audience,
+        "id": f"discounts:{slot}",
+        "audience": slot,
         "expected_version": 1,
         "is_enabled": True,
         "eyebrow": "Только сегодня",

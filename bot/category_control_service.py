@@ -488,7 +488,15 @@ def category_is_visible_sync(client, code: str) -> bool:
 
 
 def require_assignable_category_sync(client, code) -> str:
-    row = _category_row_sync(client, normalize_category_code(code), require_visible=True)
+    normalized = normalize_category_code(code)
+    try:
+        row = _category_row_sync(client, normalized, require_visible=True)
+    except Exception as error:
+        raise CategoryControlError(
+            503,
+            "Категория сейчас недоступна для публикации товара",
+            code="CATEGORY_UNAVAILABLE",
+        ) from error
     if not row:
         raise CategoryControlError(
             400,
@@ -507,7 +515,14 @@ def category_product_type_sync(client, code) -> str:
 
 def require_assignable_taxonomy_sync(client, category, subcategory) -> dict[str, Any]:
     code = normalize_category_code(category)
-    category_row = _category_row_sync(client, code, require_visible=True)
+    try:
+        category_row = _category_row_sync(client, code, require_visible=True)
+    except Exception as error:
+        raise CategoryControlError(
+            503,
+            "Категория сейчас недоступна для публикации товара",
+            code="CATEGORY_UNAVAILABLE",
+        ) from error
     if not category_row:
         raise CategoryControlError(
             400,

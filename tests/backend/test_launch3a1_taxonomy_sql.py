@@ -23,8 +23,8 @@ class Launch3A1TaxonomySQLContracts(unittest.TestCase):
         self.assertIn("archived_at timestamptz", sql)
         self.assertIn("alter table public.marketplace_categories enable row level security", sql)
         self.assertIn("create policy marketplace_categories_deny_all", sql)
-        self.assertRegex(sql, r"revoke all .* marketplace_categories from public, anon, authenticated")
-        self.assertRegex(sql, r"grant .* marketplace_categories to service_role")
+        self.assertRegex(sql, r"revoke all .* public\.marketplace_categories from public, anon, authenticated")
+        self.assertRegex(sql, r"grant .* public\.marketplace_categories to service_role")
 
     def test_category_code_is_stable_safe_slug_and_featured_requires_visible(self):
         sql = self.normalized

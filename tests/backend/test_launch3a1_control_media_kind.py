@@ -47,9 +47,10 @@ def test_category_image_dimensions_are_squareish_and_bounded():
         validate_control_image_dimensions("category_image", 1400, 600)
 
 
-def test_home_banner_category_target_uses_taxonomy_authority_with_five_code_fail_open():
+def test_home_banner_category_target_uses_taxonomy_authority_and_fails_closed():
     client = _UnavailableTaxonomyClient()
-    assert _validate_target_sync(client, "category", "clothes") == ("category", "clothes")
+    with pytest.raises(ControlMutationError):
+        _validate_target_sync(client, "category", "clothes")
     with pytest.raises(ControlMutationError):
         _validate_target_sync(client, "category", "made_up_category")
 
