@@ -270,6 +270,8 @@ class PreviewHandler(BaseHTTPRequestHandler):
             )
         if resolved.suffix == ".html":
             body = body.replace(
+                b"'https://nevo-api.twc1.net'", b"window.location.origin"
+            ).replace(
                 b"SUPABASE_URL: 'https://afuqlhopqxuxiyrmckwo.supabase.co'",
                 b"SUPABASE_URL: window.location.origin",
             ).replace(
