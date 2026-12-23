@@ -1,0 +1,60 @@
+/* Preview-only contrast fixes for the DZ visual preview. */
+html body.nevo-native-app {
+    --nv-text-secondary: #3f4654;
+    --nv-accent: #00448c;
+    --nv-accent-soft: #e3edfb;
+    --dz-telegram-blue: #00448c;
+    --dz-pdp-secondary: #3f4654;
+    --nevo-system-blue: #00448c;
+    --nevo-system-text-2: #3f4654;
+}
+
+html body.nevo-native-app #productPage {
+    --nv-text-secondary: #3f4654;
+    --nv-accent: #00448c;
+    --dz-telegram-blue: #00448c;
+    --dz-pdp-secondary: #3f4654;
+    --nevo-system-blue: #00448c;
+    --nevo-system-text-2: #3f4654;
+}
+
+html body.nevo-native-app .nv-product-discount,
+html body.nevo-native-app .dz-product-card-discount {
+    background: #9e1b33 !important;
+    color: #fff !important;
+}
+
+html body.nevo-native-app .search-native-summary,
+html body.nevo-native-app .search-result-body .product-brand {
+    color: #3f4654 !important;
+}
+
+html body.nevo-native-app .search-result-tag,
+html body.nevo-native-app .search-group-count {
+    color: #00448c !important;
+}
+
+html body.nevo-native-app #productPage .copy-address-btn {
+    color: #00448c !important;
+}
+
+html body.nevo-native-app #productPage:not([hidden]) {
+    max-height: calc(100vh - 69px);
+    max-height: calc(100dvh - 69px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+html body.nevo-native-app .top-search-bar .ts-input.nv-catalog-search-entry {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--nv-text);
+    background: transparent;
+    text-align: left;
+}

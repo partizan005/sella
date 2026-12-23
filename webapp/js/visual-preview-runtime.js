@@ -27,6 +27,13 @@
         document.documentElement.setAttribute('data-dz-visual-preview', '1');
     } catch (error) { /* ignore */ }
 
+    try {
+        var contrastSheet = document.createElement('link');
+        contrastSheet.rel = 'stylesheet';
+        contrastSheet.href = '/css/visual-preview-contrast.css?v=2';
+        document.head.appendChild(contrastSheet);
+    } catch (error) { /* ignore */ }
+
     // Never keep the Vercel share token in the visible URL, history or share text.
     try {
         var current = new URL(window.location.href);

@@ -2674,20 +2674,25 @@ function bindInlineSearch() {
     if (!input || input._bound)
         return;
     input._bound = true;
-    input.readOnly = true;
-    const openFromBar = (event) => {
-        if (event && event.target && event.target.closest && event.target.closest('[data-dz-home-filter]'))
-            return;
-        if (event)
-            event.preventDefault();
-        openSearchFromTopBar();
-    };
-    input.addEventListener('focus', () => {
-        bar.classList.remove('search-hidden');
-        openSearchFromTopBar();
-    });
-    input.addEventListener('click', openFromBar);
-    bar.addEventListener('click', openFromBar);
+    const previewInline = window.__DZ_VISUAL_PREVIEW__ === true;
+    input.readOnly = !previewInline;
+    if (previewInline) {
+        input.addEventListener('input', () => renderInlineResults(input.value));
+    } else {
+        const openFromBar = (event) => {
+            if (event && event.target && event.target.closest && event.target.closest('[data-dz-home-filter]'))
+                return;
+            if (event)
+                event.preventDefault();
+            openSearchFromTopBar();
+        };
+        input.addEventListener('focus', () => {
+            bar.classList.remove('search-hidden');
+            openSearchFromTopBar();
+        });
+        input.addEventListener('click', openFromBar);
+        bar.addEventListener('click', openFromBar);
+    }
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
