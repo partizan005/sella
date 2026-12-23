@@ -505,7 +505,7 @@
 
             <!-- Верхняя строка поиска (живой ввод) -->
             <div class="top-search-bar" id="topSearchBar">
-                <input class="ts-input" id="topSearchInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Искать товары и магазины…" aria-label="Поиск">
+                <input class="ts-input" id="topSearchInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Искать товары, бренды и магазины…" aria-label="Поиск">
                 <span class="ts-clear" id="topSearchClear" onclick="clearInlineSearch()" aria-label="Очистить"><i data-dz-icon="x" class="lucide-action"></i></span>
                 <span class="ts-icon"><i data-dz-icon="search" class="lucide-action"></i></span>
             </div>
@@ -896,10 +896,10 @@
         <div class="search-page" id="searchPage" hidden aria-hidden="true" style="display:none;">
             <header class="native-search-header" aria-label="Поиск по каталогу">
                 <button class="native-search-back" type="button" onclick="closeSearch()" aria-label="Вернуться назад">
-                    <i data-dz-icon="chevron-left"></i>
+                    <i data-dz-icon="chevron-left"></i><span>Назад</span>
                 </button>
                 <div class="search-panel">
-                    <input class="search-input" id="searchInput" type="search" inputmode="search" enterkeyhint="search" placeholder="Товары, бренды и категории" autocomplete="off" aria-label="Поиск по каталогу">
+                    <input class="search-input" id="searchInput" type="search" inputmode="search" enterkeyhint="search" placeholder="Искать товары, бренды и магазины…" autocomplete="off" aria-label="Поиск по каталогу">
                 </div>
                 <button class="native-search-clear" id="nativeSearchClear" type="button" onclick="clearFullSearch()" aria-label="Очистить поиск">
                     <i data-dz-icon="x"></i>

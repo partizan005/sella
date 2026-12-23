@@ -49,7 +49,12 @@ STUB_TELEGRAM_SCRIPT = """\
         + '%22allows_write_to_pm%22%3Atrue%7D&auth_date=1767000000&hash=0000preview0000'
         + '&start_param=preview';
     var haptic = { impactOccurred: function () {}, notificationOccurred: function () {}, selectionChanged: function () {} };
-    var back = { onClicked: { on: function () {}, off: function () {} }, show: function () {}, hide: function () {} };
+    var noop = function () {};
+    var back = {
+        onClicked: { on: noop, off: noop },
+        onClick: noop, offClick: noop,
+        show: noop, hide: noop, isVisible: false
+    };
     window.Telegram = {
         WebApp: {
             initData: initData,
@@ -59,6 +64,7 @@ STUB_TELEGRAM_SCRIPT = """\
             isExpanded: true, viewportHeight: window.innerHeight, viewportStableHeight: window.innerHeight,
             HapticFeedback: haptic, BackButton: back,
             onEvent: function () {}, offEvent: function () {},
+            isVersionAtLeast: function () { return true; },
             openLink: function (url) { window.open(url, '_blank'); },
             openTelegramLink: function (url) { window.open(url, '_blank'); },
             ready: function () {}, expand: function () {}, close: function () {},
@@ -105,11 +111,46 @@ CSP = (
     "frame-ancestors 'none'"
 )
 
+# Preview-served copies of the URL sanitizers accept same-origin relative media
+# paths, because the demo payloads live under /webapp/assets on this local
+# server. Production files on disk are never modified.
+SCRIPT_SHIMS = {
+    "js/security.js": (
+        b"const url = new URL(String(value), window.location.origin);\n"
+        b"            return url.protocol === 'https:' ? url.href : '';",
+        b"const raw = String(value).trim();\n"
+        b"            if (raw.charAt(0) === '/' && raw.charAt(1) !== '/') return window.location.origin + raw;\n"
+        b"            const url = new URL(raw, window.location.origin);\n"
+        b"            const sameOriginHttp = window.location.protocol === 'http:' && url.origin === window.location.origin;\n"
+        b"            return url.protocol === 'https:' || sameOriginHttp ? url.href : '';",
+    ),
+    "js/dz-taxonomy-registry.js": (
+        b"const url = new URL(String(value || ''), 'https://dz.invalid/');\n"
+        b"            return url.protocol === 'https:' ? url.href : '';",
+        b"const raw = String(value || '').trim();\n"
+        b"            if (raw.charAt(0) === '/' && raw.charAt(1) !== '/') return window.location.origin + raw;\n"
+        b"            const url = new URL(raw, 'https://dz.invalid/');\n"
+        b"            const sameOriginHttp = window.location.protocol === 'http:' && url.origin === window.location.origin;\n"
+        b"            return url.protocol === 'https:' || sameOriginHttp ? url.href : '';",
+    ),
+}
+
+
+def apply_script_shim(rel: str, body: bytes) -> bytes:
+    shim = SCRIPT_SHIMS.get(rel)
+    if shim is None:
+        return body
+    old, new = shim
+    if old not in body:
+        raise RuntimeError(f"visual preview shim no longer matches {rel}")
+    return body.replace(old, new, 1)
+
+
 # Paths answered with demo payloads instead of the production backend.
 GET_ROUTES = {
     "/public/home": lambda qs: demo.home_payload(),
     "/public-catalog": lambda qs: demo.catalog_payload((qs.get("shop") or [None])[0]),
-    "/public/categories": lambda qs: {"categories": demo.CATEGORIES},
+    "/public/categories": lambda qs: {"categories": demo.category_registry_rows(), "fallback": False},
     "/public/product-media": lambda qs: demo.PRODUCT_MEDIA,
     "/my-orders": lambda qs: demo.order_history_payload(),
     "/favorites/list": lambda qs: demo.FAVORITES,
@@ -194,9 +235,6 @@ class PreviewHandler(BaseHTTPRequestHandler):
                 product_id = int(path.rsplit("/", 1)[-1].split(".")[0])
                 self.send_json(demo.product_payload(product_id))
                 return
-            if path == "/webapp/js/config.js":
-                self.serve_config()
-                return
             if path.startswith("/webapp/"):
                 self.serve_static(path)
                 return
@@ -253,6 +291,9 @@ class PreviewHandler(BaseHTTPRequestHandler):
         if resolved is None:
             self.send_json(demo_error("NOT_FOUND", "Визуальное превью: файл не найден"), 404)
             return
+        if resolved == (WEBAPP_ROOT / "js" / "config.js").resolve():
+            self.serve_config()
+            return
         content_type = mimetypes.guess_type(str(resolved))[0] or "application/octet-stream"
         if content_type.startswith("text/") or content_type in ("application/javascript", "application/json"):
             content_type += "; charset=utf-8"
@@ -268,6 +309,12 @@ class PreviewHandler(BaseHTTPRequestHandler):
                 )).encode(),
                 body,
             )
+        if resolved.suffix == ".js":
+            try:
+                rel = resolved.relative_to(WEBAPP_ROOT).as_posix()
+            except ValueError:
+                rel = ""
+            body = apply_script_shim(rel, body)
         if resolved.suffix == ".html":
             body = body.replace(
                 b"'https://nevo-api.twc1.net'", b"window.location.origin"

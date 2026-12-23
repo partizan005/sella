@@ -2275,32 +2275,189 @@ function goBack() {
         openHomePage();
     }
 }
+function searchMediaUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw)
+        return '';
+    if (raw.charAt(0) === '/' && raw.charAt(1) !== '/') {
+        try {
+            return new URL(raw, window.location.origin).href;
+        }
+        catch (_) {
+            return '';
+        }
+    }
+    return safeHttpsUrl(raw);
+}
+function getSearchCategoryModels() {
+    const products = Array.isArray(window._catalog) ? window._catalog : [];
+    const api = window.DZ_HOME_V2;
+    const list = api && typeof api.deriveCategoryModel === 'function'
+        ? (api.deriveCategoryModel(products, 'all') || [])
+        : [];
+    const visible = list.filter(category => category && category.key && Number(category.count) > 0);
+    if (visible.length)
+        return visible;
+    const seen = new Set();
+    const fallback = [];
+    products.forEach(item => {
+        const key = String((item && item.category) || '').trim();
+        if (!key || seen.has(key))
+            return;
+        seen.add(key);
+        fallback.push({
+            key: key,
+            label: typeof formatCategoryLabel === 'function' ? formatCategoryLabel(key) : key,
+            count: products.filter(product => String((product && product.category) || '') === key).length,
+            image: '',
+        });
+    });
+    return fallback;
+}
+function getSearchStoreModels() {
+    const products = Array.isArray(window._catalog) ? window._catalog : [];
+    const api = window.DZ_HOME_V2;
+    if (api && typeof api.deriveStoreModel === 'function')
+        return api.deriveStoreModel(products, 'all') || [];
+    return [];
+}
+function getPopularSearchQueries() {
+    const candidates = ['Кроссовки', 'Худи', 'Сумка', 'Парфюм', 'Косметика', 'Лукбук'];
+    return candidates.filter(term => getSearchMatches(term).length > 0);
+}
+function getPopularSearchProducts(limit) {
+    const products = Array.isArray(window._catalog) ? window._catalog : [];
+    return products.filter(item => item && item.id && item.name).slice(0, limit || 6);
+}
+function openSearchLandingProduct(productId) {
+    hapticSelection();
+    const item = (Array.isArray(window._catalog) ? window._catalog : []).find(product => String(product.id) === String(productId));
+    if (!item)
+        return;
+    const input = document.getElementById('searchInput');
+    if (input) {
+        input.blur();
+        input.readOnly = true;
+        setTimeout(() => { input.readOnly = false; }, 150);
+    }
+    document.body.classList.remove('search-mode');
+    const searchPage = document.getElementById('searchPage');
+    if (searchPage)
+        searchPage.style.display = 'none';
+    currentCategory = 'search';
+    captureProductReturnState('searchPage', 'search');
+    openProductDetail(item);
+}
+function renderSearchLanding(results) {
+    const categories = getSearchCategoryModels();
+    const popular = getPopularSearchQueries();
+    const popularProducts = getPopularSearchProducts(6);
+    const popularProductCards = popularProducts.map(item => {
+        const imageUrl = safeHttpsUrl(item.photo || ((item.photos || [])[0] || ''));
+        const categoryLabel = typeof formatCategoryLabel === 'function'
+            ? formatCategoryLabel(item.category)
+            : String(item.category || 'Каталог');
+        return `
+            <div class="search-result-card" onclick="openSearchLandingProduct(${inlineJsArg(item.id)})">
+                <div class="search-result-img">
+                    ${imageUrl
+                        ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
+                        : `<div class="home-pick-placeholder">${escHtml(item.icon || '•')}</div>`}
+                </div>
+                <div class="search-result-body">
+                    <div class="search-result-tag">${escHtml(categoryLabel)}</div>
+                    ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                    <div class="search-result-name">${escHtml(item.name || 'Товар')}</div>
+                    <div class="search-result-price">${Number(item.price || 0).toLocaleString('ru-RU')} ₽</div>
+                </div>
+                <span class="search-result-chevron" aria-hidden="true">›</span>
+            </div>`;
+    }).join('');
+    const categoryCards = categories.map(category => {
+        const image = searchMediaUrl(category.image);
+        return `
+            <button class="search-landing-category" type="button" onclick="runSearchSuggestion(${inlineJsArg(category.label)})">
+                <span class="search-landing-category-media">
+                    ${image ? `<img src="${escHtml(image)}" alt="" loading="lazy">` : `<i data-dz-icon="shopping-bag"></i>`}
+                </span>
+                <span class="search-landing-category-name">${escHtml(category.label)}</span>
+                <span class="search-landing-category-count">${escHtml(formatProductCount(category.count))}</span>
+            </button>`;
+    }).join('');
+    results.innerHTML = `
+        <div class="search-landing">
+            <section class="search-landing-block" aria-label="Категории">
+                <div class="search-landing-head">
+                    <h2>Категории</h2>
+                    <button class="search-landing-all" type="button" onclick="openAllCategoriesSheet()">Все категории ›</button>
+                </div>
+                <div class="search-landing-categories">${categoryCards || '<div class="search-landing-empty">Категории появятся после загрузки каталога</div>'}</div>
+            </section>
+            <section class="search-landing-block" aria-label="Популярные товары">
+                <div class="search-landing-head"><h2>Популярные товары</h2></div>
+                ${popularProducts.length
+                    ? `<div class="search-results-grid">${popularProductCards}</div>`
+                    : '<div class="search-landing-empty">Товары появятся после загрузки каталога</div>'}
+            </section>
+            <section class="search-landing-block" aria-label="Популярные запросы">
+                <div class="search-landing-head"><h2>Популярные запросы</h2></div>
+                ${popular.length
+                    ? `<div class="search-suggestions search-landing-chips">${popular.map(term => `<button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion(${inlineJsArg(term)})">${escHtml(term)}</button>`).join('')}</div>`
+                    : '<div class="search-landing-empty">Популярные запросы появятся после загрузки каталога</div>'}
+            </section>
+        </div>`;
+    if (window.DZ_ICONS)
+        window.DZ_ICONS?.render(document);
+}
+function openSearchCategory(key) {
+    if (!key)
+        return;
+    hapticSelection();
+    document.body.classList.remove('search-mode');
+    const searchPage = document.getElementById('searchPage');
+    if (searchPage)
+        searchPage.style.display = 'none';
+    if (typeof openCategory === 'function')
+        openCategory(key);
+}
+function openSearchStore(slug) {
+    if (!slug)
+        return;
+    hapticSelection();
+    document.body.classList.remove('search-mode');
+    const searchPage = document.getElementById('searchPage');
+    if (searchPage)
+        searchPage.style.display = 'none';
+    const routing = window.DZ_STORES_ROUTING;
+    if (routing && typeof routing.openStorefront === 'function') {
+        Promise.resolve(routing.openStorefront({ slug: slug }, { origin: 'search' })).catch(() => { });
+        return;
+    }
+    if (typeof openAllShops === 'function')
+        openAllShops();
+}
 function renderSearchResults(items, query) {
-    var _a;
     const results = document.getElementById('searchResults');
     if (!results)
         return;
     const list = items || [];
     const text = String(query || '').trim();
     if (!text) {
-        results.innerHTML = `
-            <div class="search-result-empty">
-                <div class="search-result-empty-icon"><i data-dz-icon="search"></i></div>
-                <div class="search-result-empty-title">Найдите нужное</div>
-                <div class="search-result-empty-text">Ищите по названию, бренду или категории. Результаты появятся сразу.</div>
-                <div class="search-suggestions" aria-label="Популярные категории">
-                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Одежда')">Одежда</button>
-                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Обувь')">Обувь</button>
-                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Косметика')">Косметика</button>
-                    <button class="search-suggestion-chip" type="button" onclick="runSearchSuggestion('Парфюм')">Парфюм</button>
-                </div>
-            </div>
-        `;
-        if (window.DZ_ICONS)
-            window.DZ_ICONS?.render(document);
+        renderSearchLanding(results);
         return;
     }
-    if (!list.length) {
+    const normalizedQuery = normalizeSearchQuery(text);
+    const categories = getSearchCategoryModels().filter(category => {
+        const label = normalizeSearchQuery(category.label);
+        const key = normalizeSearchQuery(category.key);
+        return label.includes(normalizedQuery) || key.includes(normalizedQuery);
+    });
+    const stores = getSearchStoreModels().filter(store => {
+        const name = normalizeSearchQuery(store && store.name);
+        const slug = normalizeSearchQuery(store && store.slug);
+        return name.includes(normalizedQuery) || slug.includes(normalizedQuery);
+    });
+    if (!list.length && !categories.length && !stores.length) {
         results.innerHTML = `
             <div class="search-result-empty">
                 <div class="search-result-empty-icon"><i data-dz-icon="package-search"></i></div>
@@ -2315,43 +2472,97 @@ function renderSearchResults(items, query) {
             window.DZ_ICONS?.render(document);
         return;
     }
-    const countLabel = list.length === 1 ? '1 результат' : `${list.length} результатов`;
+    const total = list.length + categories.length + stores.length;
+    const countLabel = total === 1 ? '1 результат' : `${total} результатов`;
+    const productSection = list.length
+        ? `
+            <section class="search-group" aria-label="Товары">
+                <div class="search-group-title">Товары <span class="search-group-count">${list.length}</span></div>
+                <div class="search-results-grid">
+                    ${list.map((item, index) => {
+                        const imageUrl = safeHttpsUrl(item.photo || ((item.photos || [])[0] || ''));
+                        const categoryLabel = typeof formatCategoryLabel === 'function'
+                            ? formatCategoryLabel(item.category)
+                            : String(item.category || 'Каталог');
+                        const favorite = isFavorite(item.id);
+                        return `
+                            <div class="search-result-card" onclick="openSearchResult(${index})">
+                                <div class="search-result-img">
+                                    ${imageUrl
+                                        ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
+                                        : `<div class="home-pick-placeholder">${escHtml(item.icon || '•')}</div>`}
+                                </div>
+                                <div class="search-result-body">
+                                    <div class="search-result-tag">${escHtml(categoryLabel)}</div>
+                                    ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
+                                    <div class="search-result-name">${escHtml(item.name || 'Товар')}</div>
+                                    <div class="search-result-price">${Number(item.price || 0).toLocaleString('ru-RU')} ₽</div>
+                                </div>
+                                <button
+                                    class="search-result-favorite ${favorite ? 'active' : ''}"
+                                    type="button"
+                                    data-id="${escHtml(String(item.id || ''))}"
+                                    onclick="onFavClick(event, ${inlineJsArg(item.id)})"
+                                    aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
+                                >
+                                    <i data-dz-icon="heart"></i>
+                                </button>
+                                <span class="search-result-chevron" aria-hidden="true">›</span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </section>`
+        : '';
+    const categorySection = categories.length
+        ? `
+            <section class="search-group" aria-label="Категории">
+                <div class="search-group-title">Категории <span class="search-group-count">${categories.length}</span></div>
+                <div class="search-group-categories">
+                    ${categories.map(category => {
+                        const image = searchMediaUrl(category.image);
+                        return `
+                            <button class="search-category-result" type="button" onclick="openSearchCategory(${inlineJsArg(category.key)})">
+                                <span class="search-group-media">
+                                    ${image ? `<img src="${escHtml(image)}" alt="" loading="lazy">` : `<i data-dz-icon="shopping-bag"></i>`}
+                                </span>
+                                <span class="search-group-body">
+                                    <span class="search-group-name">${escHtml(category.label)}</span>
+                                    <span class="search-group-meta">${escHtml(formatProductCount(category.count))}</span>
+                                </span>
+                                <span class="search-result-chevron" aria-hidden="true">›</span>
+                            </button>`;
+                    }).join('')}
+                </div>
+            </section>`
+        : '';
+    const storeSection = stores.length
+        ? `
+            <section class="search-group" aria-label="Магазины">
+                <div class="search-group-title">Магазины <span class="search-group-count">${stores.length}</span></div>
+                <div class="search-group-stores">
+                    ${stores.map(store => {
+                        const image = searchMediaUrl(store.logo);
+                        return `
+                            <button class="search-store-result" type="button" onclick="openSearchStore(${inlineJsArg(store.slug)})">
+                                <span class="search-group-media search-group-media--store">
+                                    ${image ? `<img src="${escHtml(image)}" alt="" loading="lazy">` : `<i data-dz-icon="store"></i>`}
+                                </span>
+                                <span class="search-group-body">
+                                    <span class="search-group-name">${escHtml(store.name || 'Магазин')}</span>
+                                    <span class="search-group-meta">${escHtml(formatProductCount(store.productCount || 0))}${store.showRating ? ` · ★ ${Number(store.rating).toFixed(1)}` : ''}</span>
+                                </span>
+                                <span class="search-result-chevron" aria-hidden="true">›</span>
+                            </button>`;
+                    }).join('')}
+                </div>
+            </section>`
+        : '';
     results.innerHTML = `
         <div class="search-native-summary">${escHtml(countLabel)}</div>
-        <div class="search-results-grid">
-            ${list.map((item, index) => {
-                const imageUrl = safeHttpsUrl(item.photo || ((item.photos || [])[0] || ''));
-                const categoryLabel = typeof formatCategoryLabel === 'function'
-                    ? formatCategoryLabel(item.category)
-                    : String(item.category || 'Каталог');
-                const favorite = isFavorite(item.id);
-                return `
-                    <div class="search-result-card" onclick="openSearchResult(${index})">
-                        <div class="search-result-img">
-                            ${imageUrl
-                                ? `<img src="${escHtml(imageUrl)}" alt="${escHtml(item.name || 'Товар')}" loading="lazy">`
-                                : `<div class="home-pick-placeholder">${escHtml(item.icon || '•')}</div>`}
-                        </div>
-                        <div class="search-result-body">
-                            <div class="search-result-tag">${escHtml(categoryLabel)}</div>
-                            ${item.brand ? `<div class="product-brand">${escHtml(item.brand)}</div>` : ''}
-                            <div class="search-result-name">${escHtml(item.name || 'Товар')}</div>
-                            <div class="search-result-price">${Number(item.price || 0).toLocaleString('ru-RU')} ₽</div>
-                        </div>
-                        <button
-                            class="search-result-favorite ${favorite ? 'active' : ''}"
-                            type="button"
-                            data-id="${escHtml(String(item.id || ''))}"
-                            onclick="onFavClick(event, ${inlineJsArg(item.id)})"
-                            aria-label="${favorite ? 'Удалить из избранного' : 'Добавить в избранное'}"
-                        >
-                            <i data-dz-icon="heart"></i>
-                        </button>
-                        <span class="search-result-chevron" aria-hidden="true">›</span>
-                    </div>
-                `;
-            }).join('')}
-        </div>
+        ${productSection}
+        ${categorySection}
+        ${storeSection}
     `;
     if (window.DZ_ICONS)
         window.DZ_ICONS?.render(document);
@@ -2434,27 +2645,49 @@ function openSearchWithQuery(query) {
     searchQuery = String(query || '').trim();
     openSearch();
 }
-// === Живой поиск прямо в верхней строке (как Ozon) ===
+// === Поиск: строка на главной открывает отдельный экран поиска ===
 let _inlineSearchTimer = null;
+function openSearchFromTopBar() {
+    if (document.body.classList.contains('search-mode'))
+        return;
+    const input = document.getElementById('topSearchInput');
+    const box = document.getElementById('inlineSearchResults');
+    if (box) {
+        box.classList.remove('open');
+        box.innerHTML = '';
+    }
+    const pendingQuery = input ? input.value.trim() : '';
+    if (input) {
+        if (input.readOnly) {
+            input.blur();
+        }
+    }
+    if (pendingQuery) {
+        openSearchWithQuery(pendingQuery);
+        return;
+    }
+    openSearch();
+}
 function bindInlineSearch() {
     const input = document.getElementById('topSearchInput');
     const bar = document.getElementById('topSearchBar');
     if (!input || input._bound)
         return;
     input._bound = true;
-    input.addEventListener('input', () => {
-        const val = input.value;
-        bar.classList.toggle('has-text', val.length > 0);
-        clearTimeout(_inlineSearchTimer);
-        _inlineSearchTimer = setTimeout(() => renderInlineResults(val), 100);
-    });
+    input.readOnly = true;
+    const openFromBar = (event) => {
+        if (event && event.target && event.target.closest && event.target.closest('[data-dz-home-filter]'))
+            return;
+        if (event)
+            event.preventDefault();
+        openSearchFromTopBar();
+    };
     input.addEventListener('focus', () => {
-        // при фокусе строка должна быть видна (не скрыта скроллом)
         bar.classList.remove('search-hidden');
-        if (input.value.trim())
-            renderInlineResults(input.value);
+        openSearchFromTopBar();
     });
-    // Enter — открыть полную страницу поиска с этим запросом
+    input.addEventListener('click', openFromBar);
+    bar.addEventListener('click', openFromBar);
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -3305,24 +3538,12 @@ if (window.matchMedia) {
 installCatalogHorizontalGuard();
 resetBuyerHorizontalViewport();
 updatePage('homePage');
-// Меняющиеся подсказки в placeholder строки поиска (когда пусто и нет фокуса)
+// Постоянная подсказка в строке поиска на главной
 (function () {
-    const hints = ['Искать платье…', 'Искать кроссовки…', 'Искать парфюм…', 'Искать сумку…', 'Искать косметику…', 'Искать товары и магазины…'];
-    let hi = 0;
     const input = document.getElementById('topSearchInput');
     if (!input)
         return;
-    setInterval(() => {
-        if (document.activeElement === input)
-            return; // печатает — не трогаем
-        if (input.value)
-            return; // есть текст — не трогаем
-        const tsb = document.getElementById('topSearchBar');
-        if (tsb && tsb.style.display === 'none')
-            return;
-        hi = (hi + 1) % hints.length;
-        input.placeholder = hints[hi];
-    }, 3000);
+    input.placeholder = 'Искать товары, бренды и магазины…';
 })();
 // Скрытие строки поиска при скролле вниз, показ при скролле вверх (как Ozon)
 (function () {

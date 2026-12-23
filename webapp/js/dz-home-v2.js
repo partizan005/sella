@@ -652,7 +652,7 @@
         }
 
         const search = root.document.getElementById('topSearchInput');
-        if (search) search.placeholder = 'Поиск товаров, брендов и магазинов…';
+        if (search) search.placeholder = 'Искать товары, бренды и магазины…';
         const searchBar = root.document.getElementById('topSearchBar');
         if (searchBar && !searchBar.querySelector('[data-dz-home-filter]')) {
             const filter = node('button', 'dz-home-search-filter');
@@ -1001,9 +1001,8 @@
         if (!home) return model;
         home.hidden = false;
         home.replaceChildren();
-        renderAudience(home, model);
         renderHero(home, model);
-        renderTrust(home);
+        renderAudience(home, model);
         renderCategories(home, model);
         renderProductRail(
             home,
@@ -1012,10 +1011,9 @@
             model.primary,
             'dz-home-primary'
         );
-        renderPromo(home, model);
         renderStores(home, model);
         renderProductRail(home, 'Новинки', 'Свежие поступления от магазинов DZ', model.newest, 'dz-home-newest');
-        renderSellerCta(home);
+        renderPromo(home, model);
         renderIcons();
         if (root.DZ_STORES_ROUTING && typeof root.DZ_STORES_ROUTING.patchHomeStores === 'function') {
             try { root.DZ_STORES_ROUTING.patchHomeStores(); } catch (_) {}

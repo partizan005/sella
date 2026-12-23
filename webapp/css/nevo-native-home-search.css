@@ -290,7 +290,7 @@ body.nevo-native-app .native-search-header {
     top: 0;
     z-index: 70;
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    grid-template-columns: auto minmax(0, 1fr) 34px;
     align-items: center;
     gap: 7px;
     padding: 8px var(--nv-home-page-inline) 10px;
@@ -311,6 +311,18 @@ body.nevo-native-app .native-search-clear {
     background: transparent;
 }
 
+body.nevo-native-app .native-search-back {
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px 0 2px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 body.nevo-native-app .native-search-back:active,
 body.nevo-native-app .native-search-clear:active {
     background: var(--nv-accent-soft);
@@ -320,6 +332,11 @@ body.nevo-native-app .native-search-back svg,
 body.nevo-native-app .native-search-clear svg {
     width: 20px;
     height: 20px;
+}
+
+body.nevo-native-app .native-search-back svg {
+    width: 18px;
+    height: 18px;
 }
 
 body.nevo-native-app .search-panel {
@@ -587,6 +604,226 @@ body.nevo-native-app .search-suggestion-chip {
     font: inherit;
     font-size: 9.5px;
     font-weight: 780;
+}
+
+/* ===== SEARCH LANDING & GROUPED RESULTS ===== */
+body.nevo-native-app .search-landing {
+    display: grid;
+    gap: 18px;
+}
+
+body.nevo-native-app .search-landing-block {
+    display: grid;
+    gap: 10px;
+}
+
+body.nevo-native-app .search-landing-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+body.nevo-native-app .search-landing-head h2 {
+    margin: 0;
+    color: var(--nv-text);
+    font-size: 16px;
+    font-weight: 820;
+    letter-spacing: -0.01em;
+}
+
+body.nevo-native-app .search-landing-all {
+    padding: 0;
+    border: 0;
+    color: var(--nv-accent);
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .search-landing-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+body.nevo-native-app .search-landing-category {
+    display: grid;
+    gap: 6px;
+    padding: 0 0 2px;
+    border: 0;
+    border-radius: 14px;
+    color: var(--nv-text);
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+
+body.nevo-native-app .search-landing-category-media {
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--nv-surface-strong);
+    color: var(--nv-text-secondary);
+}
+
+body.nevo-native-app .search-landing-category-media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+body.nevo-native-app .search-landing-category-media svg {
+    width: 24px;
+    height: 24px;
+}
+
+body.nevo-native-app .search-landing-category-name {
+    color: var(--nv-text);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.25;
+}
+
+body.nevo-native-app .search-landing-category-count {
+    color: var(--nv-text-secondary);
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+body.nevo-native-app .search-landing-empty {
+    color: var(--nv-text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+body.nevo-native-app .search-suggestions.search-landing-chips {
+    justify-content: flex-start;
+    margin-top: 0;
+    gap: 8px;
+}
+
+body.nevo-native-app .search-landing-chips .search-suggestion-chip {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 720;
+}
+
+body.nevo-native-app .search-group {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+body.nevo-native-app .search-group-title {
+    display: flex;
+    align-items: center;
+    margin: 0 3px;
+    color: var(--nv-text);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+body.nevo-native-app .search-group-count {
+    min-width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 7px;
+    padding: 0 6px;
+    border-radius: 999px;
+    color: var(--nv-accent);
+    background: var(--nv-accent-soft);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+body.nevo-native-app .search-group-categories,
+body.nevo-native-app .search-group-stores {
+    display: grid;
+    gap: 8px;
+}
+
+body.nevo-native-app .search-category-result,
+body.nevo-native-app .search-store-result {
+    width: 100%;
+    min-height: 64px;
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 12px 8px 8px;
+    border: 1px solid var(--nv-border);
+    border-radius: var(--nv-home-card-radius);
+    color: var(--nv-text);
+    background: var(--nv-surface);
+    box-shadow: var(--nv-shadow-card);
+    font: inherit;
+    text-align: left;
+}
+
+body.nevo-native-app .search-group-media {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 12px;
+    color: var(--nv-text-secondary);
+    background: var(--nv-surface-strong);
+}
+
+body.nevo-native-app .search-group-media--store {
+    border-radius: 50%;
+}
+
+body.nevo-native-app .search-group-media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+body.nevo-native-app .search-group-media svg {
+    width: 22px;
+    height: 22px;
+}
+
+body.nevo-native-app .search-group-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+body.nevo-native-app .search-group-name {
+    overflow: hidden;
+    color: var(--nv-text);
+    font-size: 13.5px;
+    font-weight: 760;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.nevo-native-app .search-group-meta {
+    color: var(--nv-text-secondary);
+    font-size: 11.5px;
+    line-height: 1.25;
+}
+
+@media (min-width: 720px) {
+    body.nevo-native-app .search-landing-categories {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
 }
 
 /* ===== ALL CATEGORIES SHEET ===== */

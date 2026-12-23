@@ -197,6 +197,33 @@ SELLER_ANALYTICS = {
     "conversion": 0,
 }
 
+def category_registry_rows() -> list[dict]:
+    rows = []
+    for index, category in enumerate(CATEGORIES):
+        rows.append({
+            "code": category["code"],
+            "title": category["name"],
+            "summary": "",
+            "image_url": category["image_url"],
+            "position": category.get("sort", index + 1),
+            "is_featured": True,
+            "product_type": "generic",
+            "available_product_count": sum(
+                1 for product in PRODUCTS if product.get("category") == category["code"]
+            ),
+            "version": 1,
+            "subcategories": [
+                {
+                    "title": sub["name"],
+                    "position": sub.get("sort", sub_index + 1),
+                    "available_product_count": 0,
+                }
+                for sub_index, sub in enumerate(category.get("subcategories", []))
+            ],
+        })
+    return rows
+
+
 TAXONOMY = {
     "categories": [
         {"id": c["id"], "code": c["code"], "name": c["name"], "sort": c["sort"],
