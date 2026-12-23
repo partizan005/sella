@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <script src="./js/visual-preview-runtime.js?v=1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, minimum-scale=1, user-scalable=no">
     <title>DZ</title>
     <meta name="theme-color" content="#f4f6fb" id="nevoThemeColorMeta">
@@ -69,7 +70,7 @@
 <script id="nevo-critical-runtime-fallback">
 (function () {
     'use strict';
-    var API_ORIGIN = 'https://nevo-api.twc1.net';
+    var API_ORIGIN = window.__DZ_VISUAL_PREVIEW__ === true ? window.location.origin : 'https://nevo-api.twc1.net';
     function revealApplication() {
         var root = document.documentElement;
         root.classList.remove('nevo-runtime-booting');
@@ -91,8 +92,8 @@
     if (!window.NEVO_CONFIG) {
         window.NEVO_CONFIG = Object.freeze({
             API_URL: API_ORIGIN,
-            SUPABASE_URL: 'https://afuqlhopqxuxiyrmckwo.supabase.co',
-            SUPABASE_KEY: 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd'
+            SUPABASE_URL: window.__DZ_VISUAL_PREVIEW__ === true ? window.location.origin : 'https://afuqlhopqxuxiyrmckwo.supabase.co',
+            SUPABASE_KEY: window.__DZ_VISUAL_PREVIEW__ === true ? '' : 'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd'
         });
         window.API_URL = API_ORIGIN;
         window.SUPABASE_URL = window.NEVO_CONFIG.SUPABASE_URL;
@@ -513,7 +514,7 @@
 
             <div class="hero-slider" id="heroSlider">
                 <div class="hero-slide active" onclick="openCategory('clothes')">
-                    <div class="hero-slide-bg" style="background-image: url('https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/banner/hero-clothes.png');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('/assets/banners/hero-clothes.jpg');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
                         <div class="hero-slide-kicker">DZ · Одежда</div>
@@ -523,7 +524,7 @@
                     </div>
                 </div>
                 <div class="hero-slide" onclick="openCategory('beauty')">
-                    <div class="hero-slide-bg" style="background-image: url('https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/banner/hero-beauty.png');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('/assets/banners/hero-beauty.jpg');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
                         <div class="hero-slide-kicker">DZ · Косметика</div>
@@ -533,7 +534,7 @@
                     </div>
                 </div>
                 <div class="hero-slide" onclick="openCategory('perfume')">
-                    <div class="hero-slide-bg" style="background-image: url('https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/banner/hero-perfume.png');"></div>
+                    <div class="hero-slide-bg" style="background-image: url('/assets/banners/hero-perfume.jpg');"></div>
                     <div class="hero-slide-overlay"></div>
                     <div class="hero-slide-content">
                         <div class="hero-slide-kicker">DZ · Парфюм</div>
@@ -564,7 +565,7 @@
                     <article class="home-category-item" id="categoryBtnClothes" data-category="clothes">
                         <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelClothes" onclick="toggleHomeCategory('clothes')">
                             <span class="home-category-image">
-                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="" loading="lazy">
+                                <img src="/assets/categories/clothes.jpg" alt="" loading="lazy">
                             </span>
                             <span class="home-category-copy">
                                 <strong>Одежда</strong>
@@ -581,7 +582,7 @@
                     <article class="home-category-item" id="categoryBtnShoes" data-category="shoes">
                         <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelShoes" onclick="toggleHomeCategory('shoes')">
                             <span class="home-category-image">
-                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="" loading="lazy">
+                                <img src="/assets/categories/shoes.jpg" alt="" loading="lazy">
                             </span>
                             <span class="home-category-copy">
                                 <strong>Обувь</strong>
@@ -598,7 +599,7 @@
                     <article class="home-category-item" id="categoryBtnBeauty" data-category="beauty">
                         <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelBeauty" onclick="toggleHomeCategory('beauty')">
                             <span class="home-category-image">
-                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="" loading="lazy">
+                                <img src="/assets/categories/beauty.jpg" alt="" loading="lazy">
                             </span>
                             <span class="home-category-copy">
                                 <strong>Косметика</strong>
@@ -615,7 +616,7 @@
                     <article class="home-category-item" id="categoryBtnAccessories" data-category="accessories">
                         <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelAccessories" onclick="toggleHomeCategory('accessories')">
                             <span class="home-category-image">
-                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2" alt="" loading="lazy">
+                                <img src="/assets/categories/accessories.jpg" alt="" loading="lazy">
                             </span>
                             <span class="home-category-copy">
                                 <strong>Аксессуары</strong>
@@ -632,7 +633,7 @@
                     <article class="home-category-item" id="categoryBtnPerfume" data-category="perfume">
                         <button class="home-category-row" type="button" aria-expanded="false" aria-controls="homeCategoryPanelPerfume" onclick="toggleHomeCategory('perfume')">
                             <span class="home-category-image">
-                                <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2" alt="" loading="lazy">
+                                <img src="/assets/categories/perfume.jpg" alt="" loading="lazy">
                             </span>
                             <span class="home-category-copy">
                                 <strong>Парфюм</strong>
@@ -686,7 +687,7 @@
                     <p>Повседневные вещи, акцентные модели и новые поступления.</p>
                 </div>
                 <span class="native-catalog-header-image" aria-hidden="true">
-                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="">
+                    <img src="/assets/categories/clothes.jpg" alt="">
                 </span>
             </header>
             <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в одежде">
@@ -707,7 +708,7 @@
                     <p>Уход, макияж и beauty-позиции от локальных магазинов.</p>
                 </div>
                 <span class="native-catalog-header-image" aria-hidden="true">
-                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="">
+                    <img src="/assets/categories/beauty.jpg" alt="">
                 </span>
             </header>
             <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в косметике">
@@ -728,7 +729,7 @@
                     <p>Пары на каждый день, под сезон и под ваш образ.</p>
                 </div>
                 <span class="native-catalog-header-image" aria-hidden="true">
-                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="">
+                    <img src="/assets/categories/shoes.jpg" alt="">
                 </span>
             </header>
             <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в обуви">
@@ -749,7 +750,7 @@
                     <p>Сумки, часы, украшения и детали, которые собирают образ.</p>
                 </div>
                 <span class="native-catalog-header-image" aria-hidden="true">
-                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2" alt="">
+                    <img src="/assets/categories/accessories.jpg" alt="">
                 </span>
             </header>
             <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в аксессуарах">
@@ -770,7 +771,7 @@
                     <p>Женские, мужские и универсальные ароматы для себя и в подарок.</p>
                 </div>
                 <span class="native-catalog-header-image" aria-hidden="true">
-                    <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2" alt="">
+                    <img src="/assets/categories/perfume.jpg" alt="">
                 </span>
             </header>
             <button class="top-search-bar native-catalog-search" type="button" onclick="openSearch()" aria-label="Искать в парфюме">
@@ -836,15 +837,15 @@
                 </div>
                 <div class="nv-catalog-category-grid">
                     <button type="button" onclick="openCategory('clothes')">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2" alt="" loading="lazy">
+                        <img src="/assets/categories/clothes.jpg" alt="" loading="lazy">
                         <span>Одежда</span>
                     </button>
                     <button type="button" onclick="openCategory('shoes')">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2" alt="" loading="lazy">
+                        <img src="/assets/categories/shoes.jpg" alt="" loading="lazy">
                         <span>Обувь</span>
                     </button>
                     <button type="button" onclick="openCategory('beauty')">
-                        <img src="https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2" alt="" loading="lazy">
+                        <img src="/assets/categories/beauty.jpg" alt="" loading="lazy">
                         <span>Красота</span>
                     </button>
                     <button type="button" onclick="openCategory('accessories')">
@@ -1562,9 +1563,9 @@
     </button>
 </nav>
 
-    <script src="./js/config.js?v=16.2I.1"></script>
-<script src="./js/security.js?v=3C.34.0"></script>
-<script src="./js/api-client.js?v=16.2I.1"></script>
+    <script src="./js/config.js?v=16.2I.1-preview"></script>
+<script src="./js/security.js?v=3C.34.0-preview"></script>
+<script src="./js/api-client.js?v=16.2I.1-preview"></script>
 <script src="./js/telegram-auth.js?v=3C.34.0"></script>
 <script src="./js/runtime-stability.js?v=3C.34.0"></script>
 <script src="./js/dz-icons.js?v=PILOT3.1.6B"></script>

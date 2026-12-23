@@ -1,0 +1,583 @@
+{
+  "ok": true,
+  "products": [
+    {
+      "id": 1,
+      "title": "Худи DZ Basic",
+      "name": "Худи DZ Basic",
+      "description": "Плотное худи оверсайз с начинкой из футера трёхнитки.",
+      "brand": "DZ",
+      "category": "clothes",
+      "subcategory": "hoodies",
+      "shop_id": 900001,
+      "shop_name": "DZ Visual Preview",
+      "shop_slug": "preview-shop",
+      "price": 3490,
+      "previous_price": 4290,
+      "photo": "/assets/products/hoodie.jpg",
+      "photos": [
+        "/assets/products/hoodie.jpg"
+      ],
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": "чёрный,серый",
+      "status": "active",
+      "in_stock": true,
+      "sellers": {
+        "id": 900001,
+        "slug": "preview-shop",
+        "shop_name": "DZ Visual Preview",
+        "name": "DZ Visual Preview",
+        "active": true,
+        "plan_expires_at": "2099-12-31T00:00:00Z",
+        "pickup_city": "Москва",
+        "pickup_address": "Демо-пункт выдачи, 1"
+      },
+      "variants": [
+        {
+          "id": 1000,
+          "product_id": null,
+          "size": "S",
+          "color": "чёрный",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1001,
+          "product_id": null,
+          "size": "S",
+          "color": "серый",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1002,
+          "product_id": null,
+          "size": "M",
+          "color": "чёрный",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1003,
+          "product_id": null,
+          "size": "M",
+          "color": "серый",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1004,
+          "product_id": null,
+          "size": "L",
+          "color": "чёрный",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1005,
+          "product_id": null,
+          "size": "L",
+          "color": "серый",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1006,
+          "product_id": null,
+          "size": "XL",
+          "color": "чёрный",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1007,
+          "product_id": null,
+          "size": "XL",
+          "color": "серый",
+          "price_override": null,
+          "price": 3490,
+          "stock": 5,
+          "is_unassigned": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Кроссовки DZ Runner",
+      "name": "Кроссовки DZ Runner",
+      "description": "Лёгкие кроссовки для города с амортизирующей подошвой.",
+      "brand": "DZ",
+      "category": "shoes",
+      "subcategory": "sneakers",
+      "shop_id": 900001,
+      "shop_name": "DZ Visual Preview",
+      "shop_slug": "preview-shop",
+      "price": 6990,
+      "previous_price": null,
+      "photo": "/assets/products/sneakers.jpg",
+      "photos": [
+        "/assets/products/sneakers.jpg"
+      ],
+      "sizes": [
+        "39",
+        "40",
+        "41",
+        "42"
+      ],
+      "colors": "белый",
+      "status": "active",
+      "in_stock": true,
+      "sellers": {
+        "id": 900001,
+        "slug": "preview-shop",
+        "shop_name": "DZ Visual Preview",
+        "name": "DZ Visual Preview",
+        "active": true,
+        "plan_expires_at": "2099-12-31T00:00:00Z",
+        "pickup_city": "Москва",
+        "pickup_address": "Демо-пункт выдачи, 1"
+      },
+      "variants": [
+        {
+          "id": 1000,
+          "product_id": null,
+          "size": "39",
+          "color": "белый",
+          "price_override": null,
+          "price": 6990,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1001,
+          "product_id": null,
+          "size": "40",
+          "color": "белый",
+          "price_override": null,
+          "price": 6990,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1002,
+          "product_id": null,
+          "size": "41",
+          "color": "белый",
+          "price_override": null,
+          "price": 6990,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1003,
+          "product_id": null,
+          "size": "42",
+          "color": "белый",
+          "price_override": null,
+          "price": 6990,
+          "stock": 5,
+          "is_unassigned": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Сумка кожаная DZ",
+      "name": "Сумка кожаная DZ",
+      "description": "Компактная кожаная сумка через плечо.",
+      "brand": "DZ",
+      "category": "accessories",
+      "subcategory": "bags",
+      "shop_id": 900001,
+      "shop_name": "DZ Visual Preview",
+      "shop_slug": "preview-shop",
+      "price": 5490,
+      "previous_price": 6190,
+      "photo": "/assets/products/bag.jpg",
+      "photos": [
+        "/assets/products/bag.jpg"
+      ],
+      "sizes": [
+        "OS"
+      ],
+      "colors": "коричневый",
+      "status": "active",
+      "in_stock": true,
+      "sellers": {
+        "id": 900001,
+        "slug": "preview-shop",
+        "shop_name": "DZ Visual Preview",
+        "name": "DZ Visual Preview",
+        "active": true,
+        "plan_expires_at": "2099-12-31T00:00:00Z",
+        "pickup_city": "Москва",
+        "pickup_address": "Демо-пункт выдачи, 1"
+      },
+      "variants": [
+        {
+          "id": 1000,
+          "product_id": null,
+          "size": "OS",
+          "color": "коричневый",
+          "price_override": null,
+          "price": 5490,
+          "stock": 5,
+          "is_unassigned": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Парфюм DZ Amber 50 мл",
+      "name": "Парфюм DZ Amber 50 мл",
+      "description": "Тёплый амбровый аромат с древесными нотами.",
+      "brand": "DZ",
+      "category": "perfume",
+      "subcategory": "",
+      "shop_id": 900001,
+      "shop_name": "DZ Visual Preview",
+      "shop_slug": "preview-shop",
+      "price": 4990,
+      "previous_price": null,
+      "photo": "/assets/products/perfume.jpg",
+      "photos": [
+        "/assets/products/perfume.jpg"
+      ],
+      "sizes": [
+        "50 мл"
+      ],
+      "colors": "",
+      "status": "active",
+      "in_stock": true,
+      "sellers": {
+        "id": 900001,
+        "slug": "preview-shop",
+        "shop_name": "DZ Visual Preview",
+        "name": "DZ Visual Preview",
+        "active": true,
+        "plan_expires_at": "2099-12-31T00:00:00Z",
+        "pickup_city": "Москва",
+        "pickup_address": "Демо-пункт выдачи, 1"
+      },
+      "variants": [
+        {
+          "id": 1000,
+          "product_id": null,
+          "size": "50 мл",
+          "color": "",
+          "price_override": null,
+          "price": 4990,
+          "stock": 5,
+          "is_unassigned": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Набор косметики DZ Glow",
+      "name": "Набор косметики DZ Glow",
+      "description": "Сыворотка, крем и патчи в подарочном наборе.",
+      "brand": "DZ",
+      "category": "beauty",
+      "subcategory": "cosmetics",
+      "shop_id": 900001,
+      "shop_name": "DZ Visual Preview",
+      "shop_slug": "preview-shop",
+      "price": 2990,
+      "previous_price": 3590,
+      "photo": "/assets/products/cosmetics.jpg",
+      "photos": [
+        "/assets/products/cosmetics.jpg"
+      ],
+      "sizes": [
+        "OS"
+      ],
+      "colors": "",
+      "status": "active",
+      "in_stock": true,
+      "sellers": {
+        "id": 900001,
+        "slug": "preview-shop",
+        "shop_name": "DZ Visual Preview",
+        "name": "DZ Visual Preview",
+        "active": true,
+        "plan_expires_at": "2099-12-31T00:00:00Z",
+        "pickup_city": "Москва",
+        "pickup_address": "Демо-пункт выдачи, 1"
+      },
+      "variants": [
+        {
+          "id": 1000,
+          "product_id": null,
+          "size": "OS",
+          "color": "",
+          "price_override": null,
+          "price": 2990,
+          "stock": 5,
+          "is_unassigned": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Лукбук DZ Fashion",
+      "name": "Лукбук DZ Fashion",
+      "description": "Капсульный образ сезона из базовых вещей DZ.",
+      "brand": "DZ",
+      "category": "clothes",
+      "subcategory": "outerwear",
+      "shop_id": 900001,
+      "shop_name": "DZ Visual Preview",
+      "shop_slug": "preview-shop",
+      "price": 8990,
+      "previous_price": null,
+      "photo": "/assets/products/hero-fashion.jpg",
+      "photos": [
+        "/assets/products/hero-fashion.jpg"
+      ],
+      "sizes": [
+        "S",
+        "M"
+      ],
+      "colors": "бежевый",
+      "status": "active",
+      "in_stock": true,
+      "sellers": {
+        "id": 900001,
+        "slug": "preview-shop",
+        "shop_name": "DZ Visual Preview",
+        "name": "DZ Visual Preview",
+        "active": true,
+        "plan_expires_at": "2099-12-31T00:00:00Z",
+        "pickup_city": "Москва",
+        "pickup_address": "Демо-пункт выдачи, 1"
+      },
+      "variants": [
+        {
+          "id": 1000,
+          "product_id": null,
+          "size": "S",
+          "color": "бежевый",
+          "price_override": null,
+          "price": 8990,
+          "stock": 5,
+          "is_unassigned": false
+        },
+        {
+          "id": 1001,
+          "product_id": null,
+          "size": "M",
+          "color": "бежевый",
+          "price_override": null,
+          "price": 8990,
+          "stock": 5,
+          "is_unassigned": false
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": 1000,
+      "product_id": 1,
+      "size": "S",
+      "color": "чёрный",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1001,
+      "product_id": 1,
+      "size": "S",
+      "color": "серый",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1002,
+      "product_id": 1,
+      "size": "M",
+      "color": "чёрный",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1003,
+      "product_id": 1,
+      "size": "M",
+      "color": "серый",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1004,
+      "product_id": 1,
+      "size": "L",
+      "color": "чёрный",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1005,
+      "product_id": 1,
+      "size": "L",
+      "color": "серый",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1006,
+      "product_id": 1,
+      "size": "XL",
+      "color": "чёрный",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1007,
+      "product_id": 1,
+      "size": "XL",
+      "color": "серый",
+      "price_override": null,
+      "price": 3490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1000,
+      "product_id": 2,
+      "size": "39",
+      "color": "белый",
+      "price_override": null,
+      "price": 6990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1001,
+      "product_id": 2,
+      "size": "40",
+      "color": "белый",
+      "price_override": null,
+      "price": 6990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1002,
+      "product_id": 2,
+      "size": "41",
+      "color": "белый",
+      "price_override": null,
+      "price": 6990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1003,
+      "product_id": 2,
+      "size": "42",
+      "color": "белый",
+      "price_override": null,
+      "price": 6990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1000,
+      "product_id": 3,
+      "size": "OS",
+      "color": "коричневый",
+      "price_override": null,
+      "price": 5490,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1000,
+      "product_id": 4,
+      "size": "50 мл",
+      "color": "",
+      "price_override": null,
+      "price": 4990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1000,
+      "product_id": 5,
+      "size": "OS",
+      "color": "",
+      "price_override": null,
+      "price": 2990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1000,
+      "product_id": 6,
+      "size": "S",
+      "color": "бежевый",
+      "price_override": null,
+      "price": 8990,
+      "stock": 5,
+      "is_unassigned": false
+    },
+    {
+      "id": 1001,
+      "product_id": 6,
+      "size": "M",
+      "color": "бежевый",
+      "price_override": null,
+      "price": 8990,
+      "stock": 5,
+      "is_unassigned": false
+    }
+  ],
+  "shop": {
+    "id": 900001,
+    "slug": "preview-shop",
+    "name": "DZ Visual Preview",
+    "shop_name": "DZ Visual Preview",
+    "description": "Демо-магазин для визуальной проверки интерфейса DZ.",
+    "logo": "/assets/categories/clothes.jpg",
+    "is_active": true,
+    "active": true,
+    "rating": 4.9,
+    "products_count": 6
+  },
+  "total": 6
+}

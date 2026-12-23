@@ -1,0 +1,117 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/public/home",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/home.json"
+    },
+    {
+      "source": "/public/categories",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/categories.json"
+    },
+    {
+      "source": "/public/catalog",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/catalog.json"
+    },
+    {
+      "source": "/public-catalog",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/catalog.json"
+    },
+    {
+      "source": "/public/product-media",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/product-media.json"
+    },
+    {
+      "source": "/my-orders",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/my-orders.json"
+    },
+    {
+      "source": "/favorites/list",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/favorites.json"
+    },
+    {
+      "source": "/seller-products",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-products.json"
+    },
+    {
+      "source": "/seller-orders",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-orders.json"
+    },
+    {
+      "source": "/seller-returns/list",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-returns-list.json"
+    },
+    {
+      "source": "/seller-product-variants",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-product-variants.json"
+    },
+    {
+      "source": "/seller-analytics",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-analytics.json"
+    },
+    {
+      "source": "/seller/taxonomy",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-taxonomy.json"
+    },
+    {
+      "source": "/seller/profile",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/seller-profile.json"
+    },
+    {
+      "source": "/shop-subscriptions/status",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/subscription-status.json"
+    },
+    {
+      "source": "/notification-preferences",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/notification-preferences.json"
+    },
+    {
+      "source": "/heartbeat",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/heartbeat.json"
+    },
+    {
+      "source": "/track-event",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/track-event.json"
+    },
+    {
+      "source": "/reviews/public",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "destination": "/preview-demo/reviews-public.json"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "sella-.*-partizan005s-projects\\.vercel\\.app" }],
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://telegram.org; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+        },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
+        { "key": "Cache-Control", "value": "no-store, max-age=0" },
+        { "key": "Pragma", "value": "no-cache" }
+      ]
+    }
+  ]
+}

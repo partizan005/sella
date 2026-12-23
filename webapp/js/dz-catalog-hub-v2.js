@@ -13,26 +13,27 @@
     const CATEGORY_PAGE_IDS = Object.freeze([
         'clothesPage', 'shoesPage', 'beautyPage', 'accessoriesPage', 'perfumePage', 'dynamicCategoryPage'
     ]);
+    const PREVIEW = !!(root && root.__DZ_VISUAL_PREVIEW__ === true);
     const CATEGORY_META = Object.freeze({
         clothes: Object.freeze({
             label: 'Одежда',
-            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2'
+            image: PREVIEW ? '/assets/categories/clothes.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2'
         }),
         shoes: Object.freeze({
             label: 'Обувь',
-            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2'
+            image: PREVIEW ? '/assets/categories/shoes.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2'
         }),
         beauty: Object.freeze({
             label: 'Косметика',
-            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2'
+            image: PREVIEW ? '/assets/categories/beauty.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2'
         }),
         accessories: Object.freeze({
             label: 'Аксессуары',
-            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2'
+            image: PREVIEW ? '/assets/categories/accessories.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2'
         }),
         perfume: Object.freeze({
             label: 'Парфюм',
-            image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2'
+            image: PREVIEW ? '/assets/categories/perfume.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2'
         })
     });
     const OUT_OF_STOCK = new Set(['out_of_stock', 'out_stock', 'sold_out', 'none']);

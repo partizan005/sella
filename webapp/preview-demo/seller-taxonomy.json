@@ -1,0 +1,73 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "code": "clothes",
+      "name": "Одежда",
+      "sort": 1,
+      "subcategories": [
+        {
+          "id": 11,
+          "code": "hoodies",
+          "name": "Худи и свитшоты",
+          "sort": 1
+        },
+        {
+          "id": 12,
+          "code": "outerwear",
+          "name": "Верхняя одежда",
+          "sort": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "shoes",
+      "name": "Обувь",
+      "sort": 2,
+      "subcategories": [
+        {
+          "id": 21,
+          "code": "sneakers",
+          "name": "Кроссовки",
+          "sort": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "beauty",
+      "name": "Красота",
+      "sort": 3,
+      "subcategories": [
+        {
+          "id": 31,
+          "code": "cosmetics",
+          "name": "Косметика",
+          "sort": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "code": "perfume",
+      "name": "Парфюм",
+      "sort": 4,
+      "subcategories": []
+    },
+    {
+      "id": 5,
+      "code": "accessories",
+      "name": "Аксессуары",
+      "sort": 5,
+      "subcategories": [
+        {
+          "id": 51,
+          "code": "bags",
+          "name": "Сумки",
+          "sort": 1
+        }
+      ]
+    }
+  ]
+}

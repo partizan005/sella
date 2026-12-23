@@ -30,8 +30,18 @@
     }
 
     function safeImageUrl(value) {
+        const raw = String(value || '');
+        if (window.__DZ_VISUAL_PREVIEW__ === true) {
+            try {
+                const url = new URL(raw, window.location.href);
+                if (url.origin !== window.location.origin) return '';
+                return url.pathname + url.search;
+            } catch (_) {
+                return '';
+            }
+        }
         try {
-            const url = new URL(String(value || ''));
+            const url = new URL(raw);
             if (url.protocol !== 'https:' || url.hostname !== SUPABASE_HOST) return '';
             return url.href;
         } catch (_) {

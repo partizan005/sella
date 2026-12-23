@@ -34,7 +34,11 @@
         if (!value)
             return '';
         try {
-            const url = new URL(String(value), window.location.origin);
+            const raw = String(value);
+            if (window.__DZ_VISUAL_PREVIEW__ === true && raw.charAt(0) === '/' && raw.charAt(1) !== '/') {
+                return window.location.origin + raw;
+            }
+            const url = new URL(raw, window.location.origin);
             return url.protocol === 'https:' ? url.href : '';
         }
         catch (_) {

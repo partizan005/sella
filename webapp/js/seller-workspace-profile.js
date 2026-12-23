@@ -7,7 +7,7 @@
     'use strict';
 
     const BUILD = 'PILOT3.0';
-    const SHOP_ORIGIN = 'https://sella-chi.vercel.app';
+    const SHOP_ORIGIN = window.__DZ_VISUAL_PREVIEW__ === true ? window.location.origin : 'https://sella-chi.vercel.app';
 
     let installed = false;
     let panel = null;

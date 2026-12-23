@@ -1,0 +1,17 @@
+{
+  "images": [
+    {
+      "url": "/assets/products/hoodie.jpg",
+      "sort": 1
+    },
+    {
+      "url": "/assets/products/sneakers.jpg",
+      "sort": 2
+    },
+    {
+      "url": "/assets/products/bag.jpg",
+      "sort": 3
+    }
+  ],
+  "videos": []
+}

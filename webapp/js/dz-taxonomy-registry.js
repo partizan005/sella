@@ -11,34 +11,35 @@
     const BUILD = 'SUPERADMIN2B.0';
     const SAFE_CODE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
     const PRODUCT_TYPES = new Set(['generic', 'clothes', 'shoes', 'accessories', 'beauty', 'perfume']);
+    const PREVIEW = !!(root && root.__DZ_VISUAL_PREVIEW__ === true);
     const FALLBACK = Object.freeze([
         Object.freeze({
             code: 'clothes', title: 'Одежда', summary: 'Мужская · Женская · Верхняя',
-            image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
+            image_url: PREVIEW ? '/assets/categories/clothes.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
             position: 10, is_featured: false, product_type: 'clothes', available_product_count: 0,
             subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'shoes', title: 'Обувь', summary: 'Кроссовки · Ботинки · Сандалии',
-            image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
+            image_url: PREVIEW ? '/assets/categories/shoes.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
             position: 20, is_featured: false, product_type: 'shoes', available_product_count: 0,
             subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'beauty', title: 'Косметика', summary: 'Уход · Макияж · Для волос',
-            image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
+            image_url: PREVIEW ? '/assets/categories/beauty.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
             position: 30, is_featured: false, product_type: 'beauty', available_product_count: 0,
             subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'accessories', title: 'Аксессуары', summary: 'Сумки · Часы · Украшения',
-            image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
+            image_url: PREVIEW ? '/assets/categories/accessories.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
             position: 40, is_featured: false, product_type: 'accessories', available_product_count: 0,
             subcategories: Object.freeze([]), version: 1
         }),
         Object.freeze({
             code: 'perfume', title: 'Парфюм', summary: 'Женские · Мужские · Унисекс',
-            image_url: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
+            image_url: PREVIEW ? '/assets/categories/perfume.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
             position: 50, is_featured: false, product_type: 'perfume', available_product_count: 0,
             subcategories: Object.freeze([]), version: 1
         })
@@ -63,7 +64,11 @@
 
     function safeHttpsUrl(value) {
         try {
-            const url = new URL(String(value || ''), 'https://dz.invalid/');
+            const raw = String(value || '');
+            if (window.__DZ_VISUAL_PREVIEW__ === true && raw.charAt(0) === '/' && raw.charAt(1) !== '/') {
+                return window.location.origin + raw;
+            }
+            const url = new URL(raw, 'https://dz.invalid/');
             return url.protocol === 'https:' ? url.href : '';
         } catch (_) {
             return '';

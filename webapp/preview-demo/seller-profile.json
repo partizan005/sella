@@ -1,0 +1,15 @@
+{
+  "seller": {
+    "id": 900001,
+    "shop_name": "DZ Visual Preview",
+    "shop_slug": "preview-shop",
+    "status": "active",
+    "plan": "free_preview",
+    "is_active": true
+  },
+  "stats": {
+    "products": 6,
+    "orders": 0,
+    "returns": 0
+  }
+}

@@ -25,7 +25,6 @@ import argparse
 import json
 import mimetypes
 import posixpath
-import re
 import sys
 import threading
 import time
@@ -35,9 +34,6 @@ from urllib.parse import parse_qs, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WEBAPP_ROOT = REPO_ROOT / "webapp"
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
-
-import visual_preview_demo_data as demo  # noqa: E402
 
 OFFICIAL_TELEGRAM_SCRIPT_URL = "https://telegram.org/js/telegram-web-app.js"
 STUB_TELEGRAM_SCRIPT = """\
@@ -76,26 +72,14 @@ STUB_TELEGRAM_SCRIPT = """\
 })();
 """
 
-# Overrides for the shared config so every request stays on this origin.
-CONFIG_OVERRIDE_REPLACEMENTS = (
-    (b"'https://nevo-api.twc1.net'", b"window.location.origin"),
-    (b"'https://afuqlhopqxuxiyrmckwo.supabase.co'", b"window.location.origin"),
-    (b"'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd'", b"''"),
-)
-
 # index.html loads the Telegram widget from the CDN; rewrite it in memory to
 # the local handler (real Telegram clients are redirected to the official URL).
+# The preview runtime flag is injected into HTML responses so the committed
+# preview-aware config and visual-preview-runtime.js act as on Vercel Preview.
 TELEGRAM_SRC_REPLACEMENTS = (
     (b'src="https://telegram.org/js/telegram-web-app.js"',
      b'src="/telegram-web-app.js"'),
 )
-
-# Demo placeholder images baked into index.html (production Supabase CDN).
-CATEGORY_IMAGE_MAP = {
-    "clothes": "clothes.jpg", "shoes": "shoes.jpg", "beauti": "beauty.jpg",
-    "beauty": "beauty.jpg", "acces": "accessories.jpg", "parfem": "perfume.jpg",
-    "perfume": "perfume.jpg",
-}
 
 CSP = (
     "default-src 'self'; "
@@ -103,68 +87,39 @@ CSP = (
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; "
     "font-src 'self' data:; "
-    "connect-src 'self'; "
+    "connect-src 'self' https://telegram.org; "
     "media-src 'self' blob:; "
+    "frame-src 'none'; "
     "object-src 'none'; "
     "base-uri 'self'; "
     "form-action 'self'; "
-    "frame-ancestors 'none'"
+    "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
 )
 
-# Preview-served copies of the URL sanitizers accept same-origin relative media
-# paths, because the demo payloads live under /webapp/assets on this local
-# server. Production files on disk are never modified.
-SCRIPT_SHIMS = {
-    "js/security.js": (
-        b"const url = new URL(String(value), window.location.origin);\n"
-        b"            return url.protocol === 'https:' ? url.href : '';",
-        b"const raw = String(value).trim();\n"
-        b"            if (raw.charAt(0) === '/' && raw.charAt(1) !== '/') return window.location.origin + raw;\n"
-        b"            const url = new URL(raw, window.location.origin);\n"
-        b"            const sameOriginHttp = window.location.protocol === 'http:' && url.origin === window.location.origin;\n"
-        b"            return url.protocol === 'https:' || sameOriginHttp ? url.href : '';",
-    ),
-    "js/dz-taxonomy-registry.js": (
-        b"const url = new URL(String(value || ''), 'https://dz.invalid/');\n"
-        b"            return url.protocol === 'https:' ? url.href : '';",
-        b"const raw = String(value || '').trim();\n"
-        b"            if (raw.charAt(0) === '/' && raw.charAt(1) !== '/') return window.location.origin + raw;\n"
-        b"            const url = new URL(raw, 'https://dz.invalid/');\n"
-        b"            const sameOriginHttp = window.location.protocol === 'http:' && url.origin === window.location.origin;\n"
-        b"            return url.protocol === 'https:' || sameOriginHttp ? url.href : '';",
-    ),
-}
+PREVIEW_FLAG_SCRIPT = b"<script>window.__DZ_VISUAL_PREVIEW__=true;</script>"
+PREVIEW_DEMO_DIR = WEBAPP_ROOT / "preview-demo"
 
-
-def apply_script_shim(rel: str, body: bytes) -> bytes:
-    shim = SCRIPT_SHIMS.get(rel)
-    if shim is None:
-        return body
-    old, new = shim
-    if old not in body:
-        raise RuntimeError(f"visual preview shim no longer matches {rel}")
-    return body.replace(old, new, 1)
-
-
-# Paths answered with demo payloads instead of the production backend.
-GET_ROUTES = {
-    "/public/home": lambda qs: demo.home_payload(),
-    "/public-catalog": lambda qs: demo.catalog_payload((qs.get("shop") or [None])[0]),
-    "/public/categories": lambda qs: {"categories": demo.category_registry_rows(), "fallback": False},
-    "/public/product-media": lambda qs: demo.PRODUCT_MEDIA,
-    "/my-orders": lambda qs: demo.order_history_payload(),
-    "/favorites/list": lambda qs: demo.FAVORITES,
-    "/seller-products": lambda qs: demo.SELLER_PRODUCTS,
-    "/seller-orders": lambda qs: demo.SELLER_ORDERS,
-    "/seller-returns/list": lambda qs: {"items": [], "total": 0},
-    "/seller-product-variants": lambda qs: {"items": []},
-    "/seller-analytics": lambda qs: demo.SELLER_ANALYTICS,
-    "/seller/taxonomy": lambda qs: demo.seller_taxonomy_payload(),
-    "/seller/profile": lambda qs: demo.SELLER_PROFILE,
-    "/shop-subscriptions/status": lambda qs: demo.SUBSCRIPTION_STATUS,
-    "/notification-preferences": lambda qs: {"email": True, "push": True},
-    "/heartbeat": lambda qs: {"ok": True, "ts": int(time.time())},
-    "/track-event": lambda qs: {"ok": True},
+# Preview-only routes -> committed static JSON, same mapping as webapp/vercel.json.
+STATIC_ROUTES = {
+    "/public/home": "home.json",
+    "/public/categories": "categories.json",
+    "/public/catalog": "catalog.json",
+    "/public-catalog": "catalog.json",
+    "/public/product-media": "product-media.json",
+    "/my-orders": "my-orders.json",
+    "/favorites/list": "favorites.json",
+    "/seller-products": "seller-products.json",
+    "/seller-orders": "seller-orders.json",
+    "/seller-returns/list": "seller-returns-list.json",
+    "/seller-product-variants": "seller-product-variants.json",
+    "/seller-analytics": "seller-analytics.json",
+    "/seller/taxonomy": "seller-taxonomy.json",
+    "/seller/profile": "seller-profile.json",
+    "/shop-subscriptions/status": "subscription-status.json",
+    "/notification-preferences": "notification-preferences.json",
+    "/heartbeat": "heartbeat.json",
+    "/track-event": "track-event.json",
+    "/reviews/public": "reviews-public.json",
 }
 
 MUTATING_OK = {"/track-event", "/heartbeat", "/favorites/list", "/reviews/public"}
@@ -186,6 +141,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", CSP)
         if extra:
             for key, value in extra.items():
                 self.send_header(key, value)
@@ -226,14 +182,10 @@ class PreviewHandler(BaseHTTPRequestHandler):
                         "application/javascript; charset=utf-8",
                     )
                 return
-            if path in GET_ROUTES:
+            if path in STATIC_ROUTES:
                 # Small latency so the UI loading states are visible like in production.
                 time.sleep(0.15)
-                self.send_json(GET_ROUTES[path](query))
-                return
-            if path.startswith("/public/product/") and path.endswith(".json"):
-                product_id = int(path.rsplit("/", 1)[-1].split(".")[0])
-                self.send_json(demo.product_payload(product_id))
+                self.serve_demo_json(STATIC_ROUTES[path])
                 return
             if path.startswith("/webapp/"):
                 self.serve_static(path)
@@ -286,52 +238,30 @@ class PreviewHandler(BaseHTTPRequestHandler):
             return None
         return resolved
 
+    def serve_demo_json(self, name: str) -> None:
+        target = PREVIEW_DEMO_DIR / name
+        if not target.is_file():
+            self.send_json(demo_error("NOT_FOUND", "Визуальное превью: демо-файл не найден"), 404)
+            return
+        self.send_bytes(200, target.read_bytes(), "application/json; charset=utf-8")
+
     def serve_static(self, path: str) -> None:
         resolved = self.resolve_webapp_path(path)
         if resolved is None:
             self.send_json(demo_error("NOT_FOUND", "Визуальное превью: файл не найден"), 404)
             return
-        if resolved == (WEBAPP_ROOT / "js" / "config.js").resolve():
-            self.serve_config()
-            return
         content_type = mimetypes.guess_type(str(resolved))[0] or "application/octet-stream"
         if content_type.startswith("text/") or content_type in ("application/javascript", "application/json"):
             content_type += "; charset=utf-8"
         body = resolved.read_bytes()
-        extra = {}
         if resolved.suffix in (".html", ".js"):
             for old, new in TELEGRAM_SRC_REPLACEMENTS:
                 body = body.replace(old, new)
-            body = re.sub(
-                rb"https://afuqlhopqxuxiyrmckwo\.supabase\.co/storage/v1/object/public/products/categories/[^\"'\s?]*",
-                lambda m: ("/assets/categories/" + CATEGORY_IMAGE_MAP.get(
-                    next((key for key in CATEGORY_IMAGE_MAP if key.encode() in m.group(0)), "clothes")
-                )).encode(),
-                body,
-            )
-        if resolved.suffix == ".js":
-            try:
-                rel = resolved.relative_to(WEBAPP_ROOT).as_posix()
-            except ValueError:
-                rel = ""
-            body = apply_script_shim(rel, body)
-        if resolved.suffix == ".html":
-            body = body.replace(
-                b"'https://nevo-api.twc1.net'", b"window.location.origin"
-            ).replace(
-                b"SUPABASE_URL: 'https://afuqlhopqxuxiyrmckwo.supabase.co'",
-                b"SUPABASE_URL: window.location.origin",
-            ).replace(
-                b"'sb_publishable_l0eJswsN_g_DJb5vWelysw_EA55hkpd'", b"''"
-            )
-            extra["Content-Security-Policy"] = CSP
-        self.send_bytes(200, body, content_type, extra)
-
-    def serve_config(self) -> None:
-        body = (WEBAPP_ROOT / "js" / "config.js").read_bytes()
-        for old, new in CONFIG_OVERRIDE_REPLACEMENTS:
-            body = body.replace(old, new)
-        self.send_bytes(200, body, "application/javascript; charset=utf-8")
+        if resolved.suffix == ".html" and b"__DZ_VISUAL_PREVIEW__=true" not in body:
+            head = b"<head>"
+            if head in body:
+                body = body.replace(head, head + b"\n    " + PREVIEW_FLAG_SCRIPT, 1)
+        self.send_bytes(200, body, content_type)
 
     def log_message(self, fmt: str, *args) -> None:  # quiet default
         if VERBOSE.get("on"):

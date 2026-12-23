@@ -484,7 +484,7 @@ function _shareProductData() {
     if (!product)
         return null;
     return {
-        url: `https://nevo-api.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`,
+        url: `${DZ_PREVIEW_MODE ? window.location.origin : 'https://nevo-api.twc1.net'}/share/product/${encodeURIComponent(String(product.id || ''))}`,
         text: `${product.name} — ${buyerProductPriceSummary(product).varies ? 'от ' : ''}${buyerProductPriceSummary(product).min.toLocaleString('ru-RU')} ₽`,
         title: product.name || 'DZ',
     };
@@ -521,7 +521,7 @@ function copyProductLink() {
     const product = window._openProduct;
     if (!product)
         return;
-    const url = `https://nevo-api.twc1.net/share/product/${encodeURIComponent(String(product.id || ''))}`;
+    const url = `${DZ_PREVIEW_MODE ? window.location.origin : 'https://nevo-api.twc1.net'}/share/product/${encodeURIComponent(String(product.id || ''))}`;
     try {
         trackEvent(product.id, 'share');
     }
@@ -599,7 +599,7 @@ function _shareShopData() {
         return null;
     const name = window._shareShopName || (window._currentShop && window._currentShop.shop_name) || 'DZ';
     return {
-        url: `https://nevo-api.twc1.net/share/shop/${encodeURIComponent(String(slug || ''))}`,
+        url: `${DZ_PREVIEW_MODE ? window.location.origin : 'https://nevo-api.twc1.net'}/share/shop/${encodeURIComponent(String(slug || ''))}`,
         text: `${name} — магазин на DZ`,
         title: name,
     };
@@ -1542,7 +1542,7 @@ function goHome() {
     updatePage('homePage');
 }
 function openAllShops() {
-    window.location.href = 'https://sella-chi.vercel.app';
+    window.location.href = DZ_PREVIEW_MODE ? '/index.html' : 'https://sella-chi.vercel.app';
 }
 function openHomePage() {
     applyTheme();
@@ -2829,7 +2829,7 @@ function syncOrderHistoryFromCart(nameValue, phoneValue, addressValue) {
 let _favPrevPage = null;
 function openSellerLink(type) {
     const seller = window._currentSellerProfile;
-    const base = 'https://sella-chi.vercel.app/admin.html?v=3C.18.0';
+    const base = DZ_PREVIEW_MODE ? '/admin.html?v=3C.18.0' : 'https://sella-chi.vercel.app/admin.html?v=3C.18.0';
     let url = '';
     if (type === 'admin')
         url = `${base}&tab=dashboard`;
@@ -2854,7 +2854,7 @@ function openSellerLink(type) {
     else if (type === 'add')
         url = `${base}&tab=products&action=add-product`;
     else if (type === 'superadmin')
-        url = 'https://sella-chi.vercel.app/superadmin.html?v=3C.22.0';
+        url = DZ_PREVIEW_MODE ? '/superadmin.html?v=3C.22.0' : 'https://sella-chi.vercel.app/superadmin.html?v=3C.22.0';
     if (url)
         window.location.href = url;
 }
@@ -3859,35 +3859,36 @@ function normalizeSizes(value) {
         .filter(Boolean);
 }
 const HOME_CATEGORY_STORAGE_KEY = 'nevo_home_expanded_category_v1';
+const DZ_PREVIEW_MODE = window.__DZ_VISUAL_PREVIEW__ === true;
 const HOME_CATEGORY_CONFIG = {
     clothes: {
         label: 'Одежда',
         summary: 'Мужская · Женская · Верхняя',
-        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
+        image: DZ_PREVIEW_MODE ? '/assets/categories/clothes.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20clothes.png?v=2',
         elementSuffix: 'Clothes'
     },
     shoes: {
         label: 'Обувь',
         summary: 'Кроссовки · Ботинки · Сандалии',
-        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
+        image: DZ_PREVIEW_MODE ? '/assets/categories/shoes.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20shoes.png?v=2',
         elementSuffix: 'Shoes'
     },
     beauty: {
         label: 'Косметика',
         summary: 'Уход · Макияж · Для волос',
-        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
+        image: DZ_PREVIEW_MODE ? '/assets/categories/beauty.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20beauti.png?v=2',
         elementSuffix: 'Beauty'
     },
     accessories: {
         label: 'Аксессуары',
         summary: 'Сумки · Часы · Украшения',
-        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
+        image: DZ_PREVIEW_MODE ? '/assets/categories/accessories.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20acces.png?v=2',
         elementSuffix: 'Accessories'
     },
     perfume: {
         label: 'Парфюм',
         summary: 'Женские · Мужские · Унисекс',
-        image: 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
+        image: DZ_PREVIEW_MODE ? '/assets/categories/perfume.jpg' : 'https://afuqlhopqxuxiyrmckwo.supabase.co/storage/v1/object/public/products/categories/ChatGPT%20parfem.png?v=2',
         elementSuffix: 'Perfume'
     }
 };

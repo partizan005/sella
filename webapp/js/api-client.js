@@ -111,7 +111,7 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
         const headers = new Headers(customHeaders || {});
         await attachTelegramOnlyHeader(url, headers);
-        const requestOptions = Object.assign(Object.assign({}, fetchOptions), { headers, signal: controller ? controller.signal : externalSignal, credentials: fetchOptions.credentials || 'omit', cache: fetchOptions.cache || 'no-store' });
+        const requestOptions = Object.assign(Object.assign({}, fetchOptions), { headers, signal: controller ? controller.signal : externalSignal, credentials: fetchOptions.credentials || (window.__DZ_VISUAL_PREVIEW__ === true ? 'same-origin' : 'omit'), cache: fetchOptions.cache || 'no-store' });
         try {
             return await fetch(url, requestOptions);
         }

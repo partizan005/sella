@@ -1,0 +1,94 @@
+{
+  "categories": [
+    {
+      "code": "clothes",
+      "title": "Одежда",
+      "summary": "",
+      "image_url": "/assets/categories/clothes.jpg",
+      "position": 1,
+      "is_featured": true,
+      "product_type": "generic",
+      "available_product_count": 2,
+      "version": 1,
+      "subcategories": [
+        {
+          "title": "Худи и свитшоты",
+          "position": 1,
+          "available_product_count": 0
+        },
+        {
+          "title": "Верхняя одежда",
+          "position": 2,
+          "available_product_count": 0
+        }
+      ]
+    },
+    {
+      "code": "shoes",
+      "title": "Обувь",
+      "summary": "",
+      "image_url": "/assets/categories/shoes.jpg",
+      "position": 2,
+      "is_featured": true,
+      "product_type": "generic",
+      "available_product_count": 1,
+      "version": 1,
+      "subcategories": [
+        {
+          "title": "Кроссовки",
+          "position": 1,
+          "available_product_count": 0
+        }
+      ]
+    },
+    {
+      "code": "beauty",
+      "title": "Красота",
+      "summary": "",
+      "image_url": "/assets/categories/beauty.jpg",
+      "position": 3,
+      "is_featured": true,
+      "product_type": "generic",
+      "available_product_count": 1,
+      "version": 1,
+      "subcategories": [
+        {
+          "title": "Косметика",
+          "position": 1,
+          "available_product_count": 0
+        }
+      ]
+    },
+    {
+      "code": "perfume",
+      "title": "Парфюм",
+      "summary": "",
+      "image_url": "/assets/categories/perfume.jpg",
+      "position": 4,
+      "is_featured": true,
+      "product_type": "generic",
+      "available_product_count": 1,
+      "version": 1,
+      "subcategories": []
+    },
+    {
+      "code": "accessories",
+      "title": "Аксессуары",
+      "summary": "",
+      "image_url": "/assets/categories/accessories.jpg",
+      "position": 5,
+      "is_featured": true,
+      "product_type": "generic",
+      "available_product_count": 1,
+      "version": 1,
+      "subcategories": [
+        {
+          "title": "Сумки",
+          "position": 1,
+          "available_product_count": 0
+        }
+      ]
+    }
+  ],
+  "fallback": false
+}
